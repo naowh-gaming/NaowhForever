@@ -834,6 +834,26 @@ do
     Check("Superior Defense (450 armor) up: Scroll of Protection IV (240) does not remind", t.Shown(), "")
 end
 
+-- A stronger Arcane Intellect or Divine Spirit blocks the same stat's elixir in game, so it does not remind.
+do
+    local WISDOM, GREATER_INTELLECT, SPIRIT_ELIXIR = 3383, 9179, 250348
+    local t = Fixture({ settings = { personalBuffs = false }, instance = "raid",
+        bags = { WISDOM }, auras = { player = { { 1461, 1700, 1800 } } } })
+    t.Login()
+    Check("Arcane Intellect (+15) up: Elixir of Wisdom (+6) does not remind", t.Shown(), "")
+    t.state.bags = { GREATER_INTELLECT }
+    t.Fire("BAG_UPDATE_DELAYED"); t.Advance(0.5)
+    Check("Elixir of Greater Intellect (+25) beats it and still reminds", t.Shown(), "item:" .. GREATER_INTELLECT)
+    t.state.auras.player = { { 23028, 1700, 1800 } }
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("Arcane Brilliance (+31) up: Elixir of Greater Intellect does not remind", t.Shown(), "")
+    t.state.bags = { SPIRIT_ELIXIR }
+    t.state.auras.player = { { 27841, 1700, 1800 } }
+    t.Fire("UNIT_AURA", "player")
+    t.Fire("BAG_UPDATE_DELAYED"); t.Advance(0.5)
+    Check("Divine Spirit (+40) up: the +25 Spirit elixir does not remind", t.Shown(), "")
+end
+
 -- A carried scroll reminds one stat at a time, the class buff it does not stack with counts as
 -- its buff, and a scroll you do not carry never reminds, with Only If I Carry One on or off.
 do

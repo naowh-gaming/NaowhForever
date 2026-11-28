@@ -98,12 +98,12 @@ end
 
 D.RAID = {
     { key = "intellect", name = "Arcane Intellect", class = "MAGE", skip = { WARRIOR = true, ROGUE = true },
-        spells = { 10157, 10156, 1461, 1460, 1459, 23028 } },
+        spells = { 10157, 10156, 1461, 1460, 1459, 23028 }, amounts = { 31, 22, 15, 7, 2, 31 } },
     { key = "stamina", name = "Power Word: Fortitude", class = "PRIEST",
         spells = { 10938, 10937, 2791, 1245, 1244, 1243, 21564, 21562 } },
     { key = "spirit", name = "Divine Spirit", class = "PRIEST", talent = true,
         skip = { WARRIOR = true, ROGUE = true },
-        spells = { 27841, 14819, 14818, 14752, 27681 } },
+        spells = { 27841, 14819, 14818, 14752, 27681 }, amounts = { 40, 33, 23, 17, 40 } },
     { key = "wild", name = "Mark of the Wild", class = "DRUID",
         spells = { 9885, 9884, 8907, 5234, 6756, 5232, 1126, 21850, 21849 } },
     { key = "blessing", name = "Paladin Blessings", class = "PALADIN",
@@ -112,13 +112,14 @@ D.RAID = {
             20217, 25898, 19979, 19978, 19977, 25890 } },
 }
 
-local raidSpells = {}
-for _, family in ipairs(D.RAID) do raidSpells[family.key] = family.spells end
+local raidFamily = {}
+for _, family in ipairs(D.RAID) do raidFamily[family.key] = family end
 D.SCROLL_AURAS = {}
 for _, scroll in ipairs(D.SCROLLS) do
     local auras = {}
     for _, id in ipairs(scroll.auras) do auras[#auras + 1] = id end
-    for _, id in ipairs(raidSpells[scroll.raid] or {}) do auras[#auras + 1] = id end
+    local raid = raidFamily[scroll.raid]
+    for _, id in ipairs(raid and raid.spells or {}) do auras[#auras + 1] = id end
     for _, id in ipairs(scroll.items) do
         D.SCROLL_AURAS[id] = auras
         table.insert(D.DEFAULT_GROUPS.scroll.items, id)
@@ -141,6 +142,8 @@ for _, elixir in ipairs(D.ELIXIRS) do
         if elixir.amounts and scroll.amounts and scroll.stat == (elixir.scroll or elixir.stat) then
             AddOutranked(elixir.items, elixir.amounts, scroll.auras, scroll.amounts)
             AddOutranked(scroll.items, scroll.amounts, elixir.auras, elixir.amounts)
+            local raid = raidFamily[scroll.raid]
+            if raid then AddOutranked(elixir.items, elixir.amounts, raid.spells, raid.amounts) end
         end
     end
 end
@@ -149,7 +152,7 @@ D.ATTRACTOR = { items = { 281371, 275730 }, auras = { 1297774 } }
 
 D.OTHER = {
     { name = "Kreeg's Stout Beatdown", items = { 18284 }, auras = { 22790 } },
-    { name = "Stamina drinks", items = { 21151, 18269, 21114, 17048, 20709 },
+    { name = "Stamina drinks", items = { 21151, 18269, 21114, 287972, 17048, 20709 },
         auras = { 25804, 22789, 25722, 20875, 25037 } },
     { name = "Juju Power", items = { 12451 }, auras = { 16323, 11405 } },
     { name = "Juju Might", items = { 12460 }, auras = { 16329, 17038 } },

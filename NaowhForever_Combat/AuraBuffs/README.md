@@ -304,6 +304,9 @@ NaowhForever_Combat/AuraBuffs/
   ren0m could not drink a +4 Minor Agility elixir over a +9 Scroll of Agility II, as the game refuses the weaker
   buff. Only Agility was seen in game; Strength, Intellect, Spirit and Armor are assumed to follow the same rule.
   The amounts are the client's SpellEffect base points (build 1.60.1.70938).
+- An Intellect or Spirit elixir also does not remind while a stronger Arcane Intellect or Divine Spirit is up
+  (the scroll's `raid` family, with `amounts` on `D.RAID`, build 1.60.1.71091): Gingi was asked for an
+  Intellect elixir the game would not let them drink over their Intellect buff.
 - Other Buffs Reminder (`otherBuffs`, off by default) is Robin's ask: Kreeg's Stout Beatdown, the stamina drinks
   (Gordok Green Grog and the Rumsey Rums), Juju Power, Might and Guile, Zanza and the five Blasted Lands items
   (`D.OTHER`). They stack with elixirs, so they are a kind of their own: in the elixir group, Kreeg's would have

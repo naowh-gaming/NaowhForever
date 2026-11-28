@@ -9,6 +9,8 @@
   twice.
 - Stat Weights: gear in a lighter armor type your class can still wear (a druid's cloth, a hunter's
   leather) gets its upgrade line again, so a healing druid in cloth sees its upgrades.
+- Buff Reminders: an Intellect or Spirit elixir no longer reminds while a stronger Arcane Intellect
+  or Divine Spirit is up, and Other Buffs counts Forever's Rumsey Rum Dark.
 
 ### Changed
 - Stat Weights: on a spec that is not the one your tooltips use, the window says which spec they use,
