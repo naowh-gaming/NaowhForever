@@ -853,9 +853,19 @@ do
     row.box:ClearFocus()
     Flush()
     check("left at 0, it drops off again", not Shown(1):find("Intellect", 1, true))
+    check("on your own spec, no link to switch", not window.use.shown)
     window.specs.onPick("combat-rogue")
     check("another spec's weights a click away", window.specs.picked == "combat-rogue"
-        and window.sample.text:find("Combat", 1, true) and window.note.text.text:find("^Default"))
+        and window.note.text.text:find("^Default"))
+    check("and it says the tooltips still use yours, with a link to use this one",
+        window.sample.text:find("Tooltips use Assassination", 1, true) and window.use.shown
+        and window.use.text == "Use Combat")
+    window.use.onClick()
+    Flush()
+    check("the link makes it your spec, and the tooltip line comes back", SW.ActiveSpec() == "combat-rogue"
+        and not window.use.shown and window.sample.text:find("+9% upgrade", 1, true))
+    SW.PickSpec(nil)
+    Flush()
     window.specs.onPick("assassination-rogue")
     -- With a BiS list: its best upgrades by these weights, and the sample line on the best.
     ns.BiS = { On = function() return true end, Lists = {

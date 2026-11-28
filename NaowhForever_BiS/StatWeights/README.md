@@ -31,7 +31,8 @@ per class, its three trees as the talent tree's groups, read as its own talent f
 them), or the one you pick. Each character keeps its own pick.
 
 The switch and your spec are a card on the BiS List's settings page. The window has a switch
-between your class's specs and a sample of the tooltip line; on the left only the stats the spec
+between your class's specs and a sample of the tooltip line (on a spec that is not yours, which spec the
+tooltips use instead, and a link to make the one shown yours); on the left only the stats the spec
 uses, each a bar (how much it counts next to the others) and a number to type over, percents
 and weapon dps under their own title, a changed one marked with its own reset. 0 takes a stat
 off; Add a stat puts one on at 0 for your number. On the right, your BiS list's best upgrades

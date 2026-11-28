@@ -50,6 +50,8 @@ local TEXT_TURN_ON_BIS = ns.L("Turn on the BiS List and pick your BiS to see you
 local TEXT_SHOWN_OF = ns.L("%d of %d")
 local TEXT_SPEC_TIP = ns.L("The weights for %s.")
 local TEXT_SAMPLE = ns.L("On gear that is an upgrade:  ")
+local TEXT_TOOLTIPS_USE = ns.L("Tooltips use %s") .. DOT
+local TEXT_USE_SPEC = ns.L("Use %s")
 local TEXT_CHANGED = ns.L("Your weights") .. DOT .. ns.L("%d changed")
 local TEXT_DEFAULTS = ns.L("Default weights") .. DOT
 local TEXT_TITLE, TEXT_ABOUT = ns.L("Stat Weights"), ns.L("What a point of each stat is worth to your spec.")
@@ -427,6 +429,22 @@ local function PaintNote(changed)
     window.note:SetWidth(math.max(1, math.ceil(window.note.text:GetStringWidth())))
 end
 
+-- Tooltips weigh gear by your active spec, not the tab shown: on another spec's tab the line says which one they
+-- use, with a link to make this one yours.
+local function PaintSample(Parts, spec, gain)
+    local active = SW.ActiveSpec()
+    local other = active ~= editing and SW.Spec(active)
+    window.use:SetShown(other and true or false)
+    if other then
+        Parts.SetLink(window.use, TEXT_USE_SPEC:format(spec.name))
+        window.sample:SetPoint("RIGHT", window.use, "LEFT", 0, 0)
+        window.sample:SetText(TEXT_TOOLTIPS_USE:format(other.name))
+    else
+        window.sample:SetPoint("RIGHT", window.use, "RIGHT", 0, 0)
+        window.sample:SetText(TEXT_SAMPLE .. Parts.UpgradeLine(gain, spec.name))
+    end
+end
+
 function Draw()
     local Parts = ns.Shared.Parts
     local spec = SW.Spec(editing)
@@ -438,7 +456,7 @@ function Draw()
     local listH = FillWeights(window.weights, weights)
     local upH = FillUpgrades(window.upgrades, weights)
     local id = upgrades[1]
-    window.sample:SetText(TEXT_SAMPLE .. Parts.UpgradeLine(id and gainOf[id] or SAMPLE_GAIN, spec.name))
+    PaintSample(Parts, spec, id and gainOf[id] or SAMPLE_GAIN)
     PaintNote(changed)
     window.weights.child:SetHeight(listH)
     window.upgrades.child:SetHeight(upH)
@@ -496,14 +514,20 @@ local function TitleBar(Parts, St)
     import:SetPoint("RIGHT", export, "LEFT", -St.BAR_GAP, 0)
 end
 
-local function Specs(Parts, top, pad)
+local function UseEditing()
+    SW.PickSpec(editing)
+end
+
+local function Specs(Parts, St, top, pad)
     local specs = SpecTabs()
     window.specs = Parts.Tabs(window, NO_TAB_W, specs, PickSpec)
     Parts.FitTabs(window.specs, specs, CARD_INSET)
     window.specs:SetPoint("TOPLEFT", CARD + pad, -top)
     window.sample = ns.Font(window, SMALL_SIZE, nil, T.muted)
     window.sample:SetPoint("LEFT", window.specs, "RIGHT", NOTE_GAP, 0)
-    window.sample:SetPoint("RIGHT", -(CARD + pad), 0)
+    window.use = Parts.Link(window, UseEditing)
+    window.use:SetPoint("RIGHT", window, "TOPRIGHT", -(CARD + pad), -(top + St.TAB_H / 2))
+    window.sample:SetPoint("RIGHT", window.use, "RIGHT", 0, 0)
     window.sample:SetJustifyH("RIGHT")
     window.sample:SetWordWrap(false)
 end
@@ -517,7 +541,7 @@ local function Build()
     Parts.FooterBrand(window, PAGE)
     window.note = Parts.FooterNote(window, "")
     local top = HEADER + PAD
-    Specs(Parts, top, PAD)
+    Specs(Parts, St, top, PAD)
     window.cardsTop = top + St.TAB_H + PAD
     window.footerH = FOOTER + CARD
     local half = math.floor((WIDTH - CARD * 2 - CARD_GAP) / 2)

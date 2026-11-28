@@ -8,6 +8,10 @@
 - Stat Weights: a druid's spec switch names Feral DPS and Feral Tank instead of showing "Feral"
   twice.
 
+### Changed
+- Stat Weights: on a spec that is not the one your tooltips use, the window says which spec they use,
+  with a link to switch to the one you are editing.
+
 ## 1.5.1
 
 ### Added

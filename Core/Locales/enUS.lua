@@ -4068,6 +4068,7 @@ L["On Cooldown"] = true
 L["On Flights"] = true
 L["On gear that is an upgrade for your spec, a line saying by how much (\"+9% upgrade\"). The BiS List uses these weights either way."] = true
 L["On gear that is an upgrade:  "] = true
+L["Tooltips use %s"] = true
 L["On it now: "] = true
 L["On it now: an enchant from elsewhere."] = true
 L["On its own: no quest leads to it or follows it"] = true
