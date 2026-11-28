@@ -35,6 +35,9 @@ local ITEMS = {
     [33] = { "INVTYPE_WAIST", {} },
     [34] = { "INVTYPE_2HWEAPON", { ITEM_MOD_HIT_RATING_SHORT = 10 } },
     [35] = { "INVTYPE_2HWEAPON", {} },
+    [36] = { "INVTYPE_WEAPONMAINHAND", { ITEM_MOD_HIT_RATING_SHORT = 30 } },
+    [37] = { "INVTYPE_HOLDABLE", { ITEM_MOD_HIT_RATING_SHORT = 30, ITEM_MOD_AGILITY_SHORT = 10 } },
+    [38] = { "INVTYPE_HOLDABLE", { ITEM_MOD_HIT_RATING_SHORT = 50 } },
 }
 
 -- A secret number: any arithmetic or comparison on it fails, as in the game.
@@ -483,6 +486,24 @@ do
     check("a ring over the weaker one you wear", SW.Gain(3, 12, weights, power) > 0 and SW.Gain(3, 11, weights, power) < 0)
     local twoHand = SW.Gain(6, 16, weights, power, 17)
     check("a two-hander against both hands", math.abs(twoHand - 100 * (40 - 20 - 7.5) * w.dps / power) < 1e-6)
+    local notified = 0
+    SW.OnChange(function() notified = notified + 1 end)
+    ns.StatWeightSettings.Set("itemPercent", true)
+    check("Percent of Item Replaced tells every upgrade list", notified == 1)
+    check("Percent of Item Replaced: over the gloves you wear",
+        math.abs(SW.Gain(1, 10, weights, power) - 100 * (10 * w.agi - 10 * w.ap) / (10 * w.ap)) < 1e-6)
+    check("and a two-hander over both hands", math.abs(SW.Gain(6, 16, weights, power, 17)
+        - 100 * (40 - 20 - 7.5) / (20 + 7.5)) < 1e-6)
+    check("over nothing worn: your whole character", math.abs(SW.Gain(9, 1, weights, power)
+        - 100 * w.sta / power) < 1e-6)
+    local worn = state.worn
+    state.worn, state.dualWield = { [16] = 7 }, true
+    power = SW.Power(weights)
+    check("the slot it gains most in, not the bigger percent of a smaller base",
+        math.abs(SW.BestGain(14, "item:14", weights, power) - 100 * 15 * w.dps / power) < 1e-6)
+    state.worn, state.dualWield = worn, nil
+    power = SW.Power(weights)
+    ns.StatWeightSettings.Set("itemPercent", false)
     state.worn[17] = nil
     check("an off-hand item beside a one-hander adds its worth", SW.BestGain(11, "item:11", weights, power) ~= nil)
     check("no two-hander held: your bags are not read", state.scans == 0)
@@ -596,11 +617,44 @@ do
     check("secret stats: hit as last read", math.abs(SW.Gain(30, 10, w, SW.Power(w)) - 100 * 2 * w.hit / before) < 1e-6)
     state.secret = false
     state.talentHit = 6
-    check("the Gear Score card's hit: only what counts", SW.CountedHitRating("ITEM_MOD_HIT_RATING_SHORT", 30, w) == 20
-        and SW.CountedHitRating("ITEM_MOD_AGILITY_SHORT", 30, w) == 30)
+    local card = { ITEM_MOD_HIT_RATING_SHORT = 30, ITEM_MOD_AGILITY_SHORT = 30 }
+    SW.CountHit(card, w)
+    check("the Gear Score card's hit: only what counts", card.ITEM_MOD_HIT_RATING_SHORT == 20
+        and card.ITEM_MOD_AGILITY_SHORT == 30)
     local mage = SW.For("frost-mage")
     state.talentSpellHit = 6
-    check("a caster's hit against the 17% spell cap", SW.CountedHitRating("ITEM_MOD_HIT_RATING_SHORT", 150, mage) == 110)
+    card = { ITEM_MOD_HIT_RATING_SHORT = 150 }
+    SW.CountHit(card, mage)
+    check("a caster's hit against the 17% spell cap", card.ITEM_MOD_HIT_RATING_SHORT == 110)
+    card = { ITEM_MOD_HIT_RATING_SHORT = 100, ITEM_MOD_HIT_SPELL_RATING_SHORT = 50 }
+    SW.CountHit(card, mage)
+    check("a caster's hit and spell hit share what is left under the cap",
+        card.ITEM_MOD_HIT_RATING_SHORT == 100 and math.abs(card.ITEM_MOD_HIT_SPELL_RATING_SHORT - 10) < 1e-9)
+    state.talentSpellHit = nil
+    -- Holding a two-hander, a one-hander and the bag partner beside it fill one hit cap.
+    state.worn = { [16] = 35 }
+    state.bags = { 37 }
+    power = SW.Power(w)
+    local gain, partner = SW.BestGain(36, "item:36", w, power)
+    check("a partner's hit past the cap is worth nothing", partner == "item:37"
+        and math.abs(gain - 100 * (2 * w.hit + 10 * w.agi) / power) < 1e-6)
+    local function BagsChanged()
+        for _, watcher in ipairs(state.watchers) do
+            if watcher.events.BAG_UPDATE then watcher.onEvent(watcher, "BAG_UPDATE") end
+        end
+    end
+    state.bags = { 38, 11 }
+    BagsChanged()
+    gain, partner = SW.BestGain(36, "item:36", w, power)
+    check("the best partner adds nothing past the cap: the next one", partner == "item:11"
+        and math.abs(gain - 100 * (2 * w.hit + 5 * w.agi) / power) < 1e-6)
+    state.bags = {}
+    BagsChanged()
+    gain, partner = SW.BestGain(36, "item:36", w, power)
+    check("no partner: the one-hander alone", partner == nil and math.abs(gain - 100 * 2 * w.hit / power) < 1e-6)
+    local view = io.open("NaowhForever_BiS/BiS/View/View.lua"):read("*a")
+    check("the BiS List and its Gear Score card redraw on a talent change",
+        view:match("local EVENTS = {[^}]-\"TRAIT_CONFIG_UPDATED\"") ~= nil)
 end
 do
     local ns, state = Fixture("HUNTER")

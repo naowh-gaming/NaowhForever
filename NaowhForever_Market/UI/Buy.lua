@@ -155,6 +155,7 @@ local function BuildUpgrades()
     upgrades.frame:SetPoint("BOTTOMRIGHT")
     gear = CreateFrame("Frame")
     gear:SetScript("OnEvent", Page.Stale)
+    if ns.StatWeights then ns.StatWeights.OnChange(Page.Stale) end
 end
 
 local function ShowView(key)

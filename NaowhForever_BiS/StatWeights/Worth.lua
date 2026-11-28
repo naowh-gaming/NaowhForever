@@ -6,6 +6,7 @@ local IsItemDataCachedByID = C_Item.IsItemDataCachedByID
 local GetItemInfo, GetItemInfoInstant = C_Item.GetItemInfo, C_Item.GetItemInfoInstant
 
 local SW = ns.StatWeights
+local S = SW.Settings
 local Items = ns.Shared.Items
 local GAME_KEYS, PER_PERCENT = SW.GAME_KEYS, SW.PER_PERCENT
 
@@ -13,6 +14,7 @@ local MAIN_HAND, OFF_HAND = 16, 17
 local CACHE_MAX = 600
 local SPEED = 2.6
 local MIN_GAIN = 0.5
+local SAME = 1e-9
 local PERCENT = SW.PERCENT
 local ANY_SUBCLASS = 0
 local CLOAK = "INVTYPE_CLOAK"
@@ -168,11 +170,13 @@ local function ReadHit()
     hitNow[SPELL_HIT] = GetCombatRatingBonus(CR_HIT_SPELL) + GetSpellHitModifier()
 end
 
-local function HitBeyondCap(weights, stats, item, slot, also)
+local function HitBeyondCap(weights, stats, item, slot, also, partner, partnerStats)
     local off = GetInventoryItemID("player", OFF_HAND)
     local offAfter = off
     if slot == OFF_HAND then
         offAfter = item
+    elseif partner then
+        offAfter = partner
     elseif also == OFF_HAND then
         offAfter = nil
     end
@@ -181,6 +185,7 @@ local function HitBeyondCap(weights, stats, item, slot, also)
         local weight = weights[kind] or 0
         if weight ~= 0 then
             local delta = HitOf(stats, kind) - WornHit(slot, kind) - WornHit(also, kind)
+            if partnerStats then delta = delta + HitOf(partnerStats, kind) end
             local counted = CountedHit(hitNow[kind], delta, HitCap(kind, off), HitCap(kind, offAfter))
             fix = fix + weight * (counted - delta)
         end
@@ -237,13 +242,22 @@ local function Partners(weights)
     return found
 end
 
-local function WithPartner(gain, id, slot, weights, power)
+local function Paired(gain, item, slot, weights, power, also, link, worth)
+    if not (worth and worth > 0) then return nil end
+    local paired = SW.Gain(item, slot, weights, power, also, link)
+    if paired and paired > gain + SAME then return paired end
+end
+
+local function WithPartner(gain, item, id, slot, weights, power, also)
     if NeedsDualWield(id, slot) and not CanDualWield() then return gain end
     local hand = Partners(weights)[OTHER_HAND[slot]]
-    local link, worth = hand.link, hand.worth
-    if hand.id == id then link, worth = hand.nextLink, hand.nextWorth end
-    if not (worth and worth > 0) then return gain end
-    return gain + PERCENT * worth / power, link
+    if hand.id ~= id then
+        local paired = Paired(gain, item, slot, weights, power, also, hand.link, hand.worth)
+        if paired then return paired, hand.link end
+    end
+    local paired = Paired(gain, item, slot, weights, power, also, hand.nextLink, hand.nextWorth)
+    if paired then return paired, hand.nextLink end
+    return gain
 end
 
 SW.MIN_GAIN = MIN_GAIN
@@ -283,24 +297,39 @@ function SW.Power(weights)
     return power
 end
 
-function SW.Gain(item, slot, weights, power, also)
+function SW.Gain(item, slot, weights, power, also, partner)
     if not (weights and power and power > 0) then return nil end
     local stats = Stats(item)
     local worn = WornWorth(slot, weights)
     local other = 0
     if also then other = WornWorth(also, weights) end
-    if not (stats and worn and other) then return nil end
-    local worth = Worth(stats, weights, DpsShare(slot)) + HitBeyondCap(weights, stats, item, slot, also)
-    return PERCENT * (worth - worn - other) / power
+    local partnerStats = partner and Stats(partner)
+    if not (stats and worn and other) or (partner and not partnerStats) then return nil end
+    local worth = Worth(stats, weights, DpsShare(slot))
+        + HitBeyondCap(weights, stats, item, slot, also, partner, partnerStats)
+    if partnerStats then worth = worth + Worth(partnerStats, weights, DpsShare(OTHER_HAND[slot])) end
+    local base = power
+    if S.Get("itemPercent") and worn + other > 0 then base = worn + other end
+    return PERCENT * (worth - worn - other) / base, base
 end
 
-function SW.CountedHitRating(gameKey, rating, weights)
-    if gameKey ~= HIT_RATING and gameKey ~= SPELL_HIT_RATING then return rating end
-    local kind = SPELL_HIT
-    if gameKey == HIT_RATING and (weights[HIT] or 0) >= (weights[SPELL_HIT] or 0) then kind = HIT end
+function SW.CountHit(stats, weights)
     ReadHit()
-    local per = PER_PERCENT[gameKey]
-    return per * CountedHit(hitNow[kind], rating / per, HitCap(kind, GetInventoryItemID("player", OFF_HAND)))
+    local off = GetInventoryItemID("player", OFF_HAND)
+    local kind = (weights[HIT] or 0) >= (weights[SPELL_HIT] or 0) and HIT or SPELL_HIT
+    local spellBefore = 0
+    local rating = stats[HIT_RATING]
+    if rating then
+        local hit = rating / PER_PERCENT[HIT_RATING]
+        stats[HIT_RATING] = PER_PERCENT[HIT_RATING] * CountedHit(hitNow[kind], hit, HitCap(kind, off))
+        if kind == SPELL_HIT then spellBefore = hit end
+    end
+    rating = stats[SPELL_HIT_RATING]
+    if rating then
+        local per = PER_PERCENT[SPELL_HIT_RATING]
+        stats[SPELL_HIT_RATING] = per * CountedHit(hitNow[SPELL_HIT] + spellBefore, rating / per,
+            HitCap(SPELL_HIT, off))
+    end
 end
 
 function SW.BestGain(id, link, weights, power)
@@ -310,7 +339,7 @@ function SW.BestGain(id, link, weights, power)
     local twoHand = Items.IsTwoHand(id)
     local main = GetInventoryItemID("player", MAIN_HAND)
     local wornTwoHand = main ~= nil and Items.IsTwoHand(main)
-    local best, partner
+    local best, bestBase, partner
     for i = 1, #slots do
         local slot = slots[i]
         local also
@@ -319,13 +348,19 @@ function SW.BestGain(id, link, weights, power)
         elseif slot == OFF_HAND and wornTwoHand then
             also = MAIN_HAND
         end
-        local gain = SW.Gain(link or id, slot, weights, power, also)
+        local gain, base = SW.Gain(link or id, slot, weights, power, also)
         local with
         if gain and wornTwoHand and not twoHand and OTHER_HAND[slot] then
-            gain, with = WithPartner(gain, id, slot, weights, power)
+            gain, with = WithPartner(gain, link or id, id, slot, weights, power, also)
         end
-        if gain and (not best or gain > best) then best, partner = gain, with end
+        if gain and (not best or gain * base > best * bestBase) then best, bestBase, partner = gain, base, with end
     end
     if not (best and best >= MIN_GAIN) then return nil end
     return best, partner
 end
+
+local function OnSetting(key)
+    if key == "itemPercent" then SW.Notify() end
+end
+
+S.OnChange(OnSetting)

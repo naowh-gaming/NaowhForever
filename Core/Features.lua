@@ -176,6 +176,7 @@ ns.FEATURES = {
     statWeights = {
         enabled = false,
         allSpecs = false,
+        itemPercent = false,
         healerMana = false,
         manaUpgrades = false,
         upgradeMarks = false,

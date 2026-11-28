@@ -263,11 +263,13 @@ function Doll:Paint(list)
     Parts.SetTabs(self.looks, LOOKS)
     for _, button in ipairs(self.buttons) do PaintButton(button, list, self.look) end
     local outfit = Outfit(list)
-    if outfit == self.outfit then return end
-    self.outfit = outfit
-    Dress(self.model)
+    local changed = outfit ~= self.outfit
+    if changed then
+        self.outfit = outfit
+        Dress(self.model)
+    end
     local gains = B.View.PaintScoreCard(self.gainsBlock, list, self.look)
-    if not gains.waiting then return end
+    if not (changed and gains.waiting) then return end
     local ids = wipe(self.ids)
     for _, gear in ipairs(Items.GEAR_SLOTS) do ids[#ids + 1] = list.slots[gear[1]] end
     Items.OnLoaded(ids, self.refreshFn)

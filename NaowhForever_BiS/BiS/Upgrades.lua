@@ -8,7 +8,7 @@ local SW = ns.StatWeights
 
 local OFF_HAND = B.C.OFF_HAND
 
-local gains = {}
+local gains, whole = {}, {}
 
 local function Weights()
     local spec = L.CurrentSpec()
@@ -20,19 +20,20 @@ B.Upgrades = U
 
 function U.Read(list)
     wipe(gains)
+    wipe(whole)
     local weights = Weights()
-    if not weights then return gains end
+    if not weights then return gains, whole end
     local power = SW.Power(weights)
     local idle = B.OffHandIdle(list)
     for _, gear in ipairs(Items.GEAR_SLOTS) do
         local slot = gear[1]
         local id = list.slots[slot]
         if id and not (slot == OFF_HAND and idle) and not Items.Wearing(slot, id) then
-            local gain = SW.Gain(id, slot, weights, power)
-            if gain and gain > 0 then gains[slot] = gain end
+            local gain, base = SW.Gain(id, slot, weights, power)
+            if gain and gain > 0 then gains[slot], whole[slot] = gain, gain * base / power end
         end
     end
-    return gains
+    return gains, whole
 end
 
 function U.Gain(itemID, slot)

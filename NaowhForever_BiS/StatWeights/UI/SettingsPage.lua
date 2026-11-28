@@ -61,6 +61,8 @@ Settings.Page("BiS List/Settings"):Card({
         { key = "allSpecs", label = "All Specs on Tooltips", toggle = true,
           help = "The upgrade line for each of your class's specs, not only yours: yours first, then the others "
               .. "it is an upgrade for." },
+        { key = "itemPercent", label = "Percent of Item Replaced", toggle = true,
+          help = "Upgrade percents measured against the item you wear there, not your whole character." },
         { key = "upgradeMarks", label = "Upgrade Marks", toggle = true,
           help = "An upgrade arrow and percent on quest rewards, merchants, loot and the auction house." },
         { key = "healerMana", label = "Healer Mana", toggle = true,

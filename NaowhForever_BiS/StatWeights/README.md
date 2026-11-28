@@ -16,6 +16,9 @@ scales on the BiS List's title bar), and only their changes are kept, for the ac
 - **On (All Specs on Tooltips):** that line for each of your class's specs, each by its own weights:
   yours first (with its mana line), then every other spec the item is an upgrade for, in the class's
   order. Upgrade Marks and the BiS List stay on your spec.
+- **On (Percent of Item Replaced):** every upgrade percent (tooltips, Upgrade Marks, the BiS List, the
+  Dungeon Journal, the Market) is the gain over what the item replaced is worth, not over your whole
+  character, so the numbers read bigger. Where nothing is worn, it stays the whole-character percent.
 - **On (Upgrade Marks):** the arrow and percent on the item itself, no hover needed: quest rewards
   (at the quest giver and in the quest log and map), merchants, the loot window, loot rolls and the
   auction house's browse list. Among two or more reward choices, a gold coin marks the one that
@@ -128,7 +131,20 @@ StatWeights/
   pass. A pass that met an item the game had no data for yet listens for `GET_ITEM_INFO_RECEIVED`
   once, so the pass is made again when it arrives. A partner is always an item you have: two new
   items offered together do not pair with each other, and a second copy of the item hovered is not
-  its partner.
+  its partner. The pair's hit is counted against one cap together (the partner in the off hand sets the
+  dual-wield cap). Partners are ranked by their own worth, so when the best adds nothing past the cap
+  the next best is tried, and one that adds no more than `SAME` is left off the line.
+- Percent of Item Replaced divides by the worth of what leaves (both hands for a two-hander, the
+  two-hander for an item paired with a partner); with nothing worn there is nothing to divide by, so
+  the whole-character percent stands. Turning it on or off is a weights change (`SW.Notify`), so every
+  list of upgrades is weighed again. `SW.Gain` returns the base it divided by, so `SW.BestGain` picks the
+  slot that gains the most worth, not the bigger percent of a smaller base, and the BiS List's Run Next
+  adds up whole-character gains (`B.Upgrades.Read`'s second table), never percents of different items.
+- The Gear Score card's hit and spell hit rating are counted with `SW.CountHit`: a caster's hit rating
+  first, then spell hit rating in what is left under the 17% cap, so the two never count the same
+  headroom twice. The BiS List (and the card with it) redraws on `TRAIT_CONFIG_UPDATED`, since talent hit
+  moves the cap's headroom; the card is repainted on every redraw, and the model dressed again only
+  when your gear or picks change.
 - The comparison tooltips beside an item's (what you wear) have no `GetItem` on this client: those go
   by the ID. An item's own link is read where there is one, for its random stats.
 - A simulator's export is WoWSims' EP export: `( <tool>: v1: "Name": Class=Rogue, Agility=2.1, ... )`.
