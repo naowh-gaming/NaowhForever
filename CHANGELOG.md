@@ -5,6 +5,8 @@
 ### Fixed
 - The Market: buying a commodity no longer shows "Internal auction error" after the purchase goes
   through.
+- Stat Weights: a druid's spec switch names Feral DPS and Feral Tank instead of showing "Feral"
+  twice.
 
 ## 1.5.1
 
