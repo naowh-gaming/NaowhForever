@@ -394,11 +394,17 @@ local function FillUpgrades(card, weights)
     return shown > 0 and shown * UP_ROW_H or UP_ROW_H
 end
 
+-- A tab drops the name's last word to fit, unless two specs would then read the same ("Feral DPS", "Feral Tank").
 local function SpecTabs()
-    local items = {}
+    local items, seen = {}, {}
     for _, spec in ipairs(SW.ClassSpecs()) do
-        items[#items + 1] = { key = spec.key, label = spec.name:match(SPEC_SHORT) or spec.name,
-            tip = TEXT_SPEC_TIP:format(spec.name) }
+        local short = spec.name:match(SPEC_SHORT) or spec.name
+        seen[short] = (seen[short] or 0) + 1
+        items[#items + 1] = { key = spec.key, label = short, name = spec.name, tip = TEXT_SPEC_TIP:format(spec.name) }
+    end
+    for _, item in ipairs(items) do
+        if seen[item.label] > 1 then item.label = item.name end
+        item.name = nil
     end
     return items
 end
