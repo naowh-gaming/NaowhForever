@@ -841,6 +841,7 @@ local function Build()
     panel.compact:SetPoint("RIGHT", panel.close, "LEFT", -BUTTON_GAP, 0)
     panel:SetScript("OnHide", StopTicker)
     Regions()
+    panel:Hide()
 end
 
 local function Show(run)
