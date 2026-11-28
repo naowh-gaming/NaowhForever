@@ -6,6 +6,8 @@ local GetItemInfoInstant = C_Item.GetItemInfoInstant
 local Items = ns.Shared.Items
 
 local WEAPON_CLASS = 2
+local ARMOR_CLASS = 4
+local PLATE = 4
 local NO_ARMOR_TYPE = 0
 local SHIELD_SUBCLASS = 6
 local HEAVY_ARMOR_LEVEL = 40
@@ -146,3 +148,16 @@ function Items.ClassCanUse(class, item)
 end
 
 ns.ClassCanUse = Items.ClassCanUse
+
+-- What a class can put on at a level, any armor up to its heaviest (a druid's cloth too), unlike the BiS List's
+-- ClassCanUse, which keeps to the armor a class is meant to wear.
+function Items.ClassCanWear(class, item, level)
+    local itemClass, sub = item[FACT_CLASS], item[FACT_SUBCLASS]
+    if itemClass ~= ARMOR_CLASS or sub == NO_ARMOR_TYPE or sub == SHIELD_SUBCLASS or RELIC[sub] or sub > PLATE then
+        return Items.ClassCanUse(class, item)
+    end
+    local heaviest = level < HEAVY_ARMOR_LEVEL and ARMOR_BEFORE_HEAVY[class] or ARMOR[class]
+    return heaviest ~= nil and sub <= heaviest
+end
+
+ns.ClassCanWear = Items.ClassCanWear

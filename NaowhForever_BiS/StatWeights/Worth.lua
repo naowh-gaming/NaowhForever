@@ -104,7 +104,7 @@ local function WornWorth(slot, weights)
 end
 
 local function Usable(id, link)
-    local canUse = ns.ClassCanUse
+    local canUse = ns.ClassCanWear
     if not canUse then return true end
     local _, _, _, equipLoc, _, itemClass, subclass = GetItemInfoInstant(id)
     local _, _, _, _, required = GetItemInfo(link or id)
@@ -112,7 +112,7 @@ local function Usable(id, link)
     myClass = myClass or select(2, UnitClass("player"))
     if equipLoc == CLOAK then subclass = ANY_SUBCLASS end
     facts[FACT_CLASS], facts[FACT_SUBCLASS], facts[FACT_REQUIRED] = itemClass, subclass, required
-    return canUse(myClass, facts)
+    return canUse(myClass, facts, UnitLevel("player"))
 end
 
 local function Wearing(id, slots)

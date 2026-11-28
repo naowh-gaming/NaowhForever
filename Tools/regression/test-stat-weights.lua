@@ -68,6 +68,7 @@ local function Fixture(class)
     local env = setmetatable({
         _G = { NaowhForever = ns },
         UnitClass = function() return class, class end,
+        UnitLevel = function() return 60 end,
         -- While state.secret, your stats come back secret, as the game hands them out then.
         UnitStat = function() if state.secret then return SECRET, SECRET end return 50, 50 end,
         UnitAttackSpeed = function()
@@ -379,7 +380,7 @@ do
     local ns, state = Fixture("WARRIOR")
     local SW = ns.StatWeights
     -- Weigh the stats. Whether a warrior can wear the piece is its own check.
-    ns.ClassCanUse = nil
+    ns.ClassCanWear = nil
     -- No spec on the page. Gloves in the bag against the pair equipped.
     ITEMS[20] = { "INVTYPE_HAND", { ITEM_MOD_STRENGTH_SHORT = 10 } }
     ITEMS[21] = { "INVTYPE_HAND", { ITEM_MOD_STAMINA_SHORT = 40 } }
@@ -653,14 +654,13 @@ do
     check("a comparison tooltip, which has no GetItem: no error, weighed by its ID", #shopping.lines == 1)
     -- The BiS List's class rules: what your class does not wear is no upgrade.
     local asked
-    ns.ClassCanUse = function(class, item) asked = class .. " " .. item[1] .. " " .. item[2]; return false end
-    check("nor on gear your class does not wear, by the BiS List's rules", #Lines(1) == 0
-        and asked == "ROGUE 4 2")
+    ns.ClassCanWear = function(class, item, level) asked = class .. " " .. item[1] .. " " .. item[2] .. " " .. level; return false end
+    check("nor on gear your class cannot wear", #Lines(1) == 0 and asked:find("^ROGUE 4 2 %d+$"))
     ITEMS[1][1] = "INVTYPE_CLOAK"
     Lines(1)
-    check("a cloak asked as anyone's, not as cloth", asked == "ROGUE 4 0")
+    check("a cloak asked as anyone's, not as cloth", asked:find("^ROGUE 4 0 "))
     ITEMS[1][1] = "INVTYPE_HAND"
-    ns.ClassCanUse = nil
+    ns.ClassCanWear = nil
     check("only your spec's line by default", #Lines(1) == 1)
     S.Set("allSpecs", true)
     lines = Lines(1)
@@ -949,7 +949,7 @@ do
     env.UnitLevel = function() return 60 end
     env.GetManaRegenFromSpirit = function() return 10, 1.5 end
     -- Every item here is leather; whether a priest can wear it is its own check.
-    ns.ClassCanUse = nil
+    ns.ClassCanWear = nil
     SW.PickSpec("holy-priest")
     S.Set("enabled", true)
     local OnItem = state.postCalls[1]
@@ -975,6 +975,26 @@ do
     check("nothing for an item with no mana", not table.concat(Lines(1), " "):find("mana", 1, true))
     SW.PickSpec("shadow-priest")
     check("not for a damage spec", not table.concat(Lines(10), " "):find("mana", 1, true))
+end
+
+-------------------------------------------------------------------------------
+--  What a class can wear, for upgrades: any armor up to its heaviest at its level, not only the
+--  armor the BiS List keeps it to (a druid healing in cloth still sees its upgrades)
+-------------------------------------------------------------------------------
+do
+    local ns = Fixture("DRUID")
+    local Wear = ns.Shared.Items.ClassCanWear
+    local function Armor(sub) return { 4, sub, nil, 1 } end
+    check("a druid can wear cloth and leather", Wear("DRUID", Armor(1), 30) and Wear("DRUID", Armor(2), 30))
+    check("but not mail", not Wear("DRUID", Armor(3), 60))
+    check("a hunter wears mail from 40, not before", not Wear("HUNTER", Armor(3), 39) and Wear("HUNTER", Armor(3), 40)
+        and Wear("HUNTER", Armor(1), 39))
+    check("a warrior wears plate from 40", not Wear("WARRIOR", Armor(4), 39) and Wear("WARRIOR", Armor(4), 40))
+    check("a mage only cloth", Wear("MAGE", Armor(1), 60) and not Wear("MAGE", Armor(2), 60))
+    check("shields and relics keep the class rules", not Wear("DRUID", Armor(6), 60) and Wear("DRUID", Armor(8), 60)
+        and not Wear("PALADIN", Armor(8), 60) and Wear("PALADIN", Armor(6), 60))
+    check("a cloak or necklace is anyone's", Wear("WARRIOR", Armor(0), 10))
+    check("weapons as before", Wear("DRUID", { 2, 10, nil, 1 }, 10) and not Wear("DRUID", { 2, 7, nil, 1 }, 60))
 end
 
 print(("test-stat-weights: %d checks passed"):format(checks))

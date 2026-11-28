@@ -8,7 +8,8 @@ scales on the BiS List's title bar), and only their changes are kept, for the ac
   BiS and on Run Next use these weights (yours where you changed them).
 - **On (Upgrades on Tooltips):** a line on the tooltip of gear that is an upgrade for your spec,
   in its name: "Fire: (arrow) +9% upgrade", and under it what the item is weighed against.
-  Nothing on gear that is not one. A ring or trinket is weighed against the weaker of the two
+  Nothing on gear that is not one, nor on gear you cannot wear (any armor up to your class's heaviest
+  at your level counts: a druid's cloth does, mail does not; `Items.ClassCanWear`). A ring or trinket is weighed against the weaker of the two
   you wear, a two-hander against both hands. While you hold a two-hander, a one-hander or an
   off-hand item is weighed with the best item in your bags for the other hand, and the line
   names it: "+4% upgrade (dot) Combat (dot) with Thrash Blade".

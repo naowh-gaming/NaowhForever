@@ -7,6 +7,8 @@
   through.
 - Stat Weights: a druid's spec switch names Feral DPS and Feral Tank instead of showing "Feral"
   twice.
+- Stat Weights: gear in a lighter armor type your class can still wear (a druid's cloth, a hunter's
+  leather) gets its upgrade line again, so a healing druid in cloth sees its upgrades.
 
 ## 1.5.1
 
