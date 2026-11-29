@@ -15,6 +15,7 @@ local VISIT_EVENTS = { "BANKFRAME_OPENED", "BANKFRAME_CLOSED" }
 local CHANGE_EVENTS = { "PLAYERBANKSLOTS_CHANGED", "BAG_UPDATE_DELAYED" }
 
 local events, open, pending
+local visits = 0
 
 local Bank = {}
 Market.Bank = Bank
@@ -34,6 +35,7 @@ end
 
 local function Seen(data)
     data.at = time()
+    visits = visits + 1
     if Bank.onChange then Bank.onChange() end
 end
 
@@ -83,6 +85,13 @@ function Bank.Worth()
     for id, count in pairs(data.items) do total = total + Worth.Each(id) * count end
     for id, count in pairs(data.bound) do total = total + Worth.Each(id, true) * count end
     return total, data.at
+end
+
+function Bank.Items()
+    if not On() then return end
+    local data = ns.Shared.CharacterData(STORE)
+    if not (data and data.at) then return end
+    return data.items, data.bound, visits
 end
 
 local function Apply()

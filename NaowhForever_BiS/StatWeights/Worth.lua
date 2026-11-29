@@ -194,20 +194,18 @@ local function HitBeyondCap(weights, stats, item, slot, also, partner, partnerSt
     return fix
 end
 
-local function Offer(hand, id, link, worth)
+local function Offer(hand, id, link, worth, inBank)
     if not hand.worth or worth > hand.worth then
-        if hand.id ~= id then hand.nextLink, hand.nextWorth = hand.link, hand.worth end
-        hand.id, hand.link, hand.worth = id, link, worth
+        if hand.id ~= id then hand.nextLink, hand.nextWorth, hand.nextInBank = hand.link, hand.worth, hand.inBank end
+        hand.id, hand.link, hand.worth, hand.inBank = id, link, worth, inBank
     elseif id ~= hand.id and (not hand.nextWorth or worth > hand.nextWorth) then
-        hand.nextLink, hand.nextWorth = link, worth
+        hand.nextLink, hand.nextWorth, hand.nextInBank = link, worth, inBank
     end
 end
 
-local function OfferBagItem(found, bag, bagSlot, weights, dualWield)
-    local id = C_Container.GetContainerItemID(bag, bagSlot)
+local function OfferItem(found, id, link, weights, dualWield, inBank)
     local slots = id and Items.SlotsFor(id)
     if not (slots and OTHER_HAND[slots[1]]) or Items.IsTwoHand(id) then return end
-    local link = C_Container.GetContainerItemLink(bag, bagSlot)
     local usable = Usable(id, link)
     if usable == false then return end
     local stats = usable and Stats(link)
@@ -218,21 +216,32 @@ local function OfferBagItem(found, bag, bagSlot, weights, dualWield)
     for i = 1, #slots do
         local slot = slots[i]
         if dualWield or not NeedsDualWield(id, slot) then
-            Offer(found[slot], id, link, Worth(stats, weights, DpsShare(slot)))
+            Offer(found[slot], id, link, Worth(stats, weights, DpsShare(slot)), inBank)
         end
     end
+end
+
+local function OfferBank(found, bankItems, weights, dualWield)
+    if not bankItems then return end
+    for id in pairs(bankItems) do OfferItem(found, id, id, weights, dualWield, true) end
 end
 
 local function Partners(weights)
     local found = partners[weights]
     local dualWield = CanDualWield()
-    if found and found.dualWield == dualWield then return found end
-    found = { [MAIN_HAND] = {}, [OFF_HAND] = {}, dualWield = dualWield }
+    local bank = ns.Market and ns.Market.Bank
+    local bankItems, bankBound, bankSeen
+    if bank then bankItems, bankBound, bankSeen = bank.Items() end
+    if found and found.dualWield == dualWield and found.bankSeen == bankSeen then return found end
+    found = { [MAIN_HAND] = {}, [OFF_HAND] = {}, dualWield = dualWield, bankSeen = bankSeen }
     for bag = 0, NUM_BAG_SLOTS do
         for bagSlot = 1, C_Container.GetContainerNumSlots(bag) do
-            OfferBagItem(found, bag, bagSlot, weights, dualWield)
+            local id = C_Container.GetContainerItemID(bag, bagSlot)
+            if id then OfferItem(found, id, C_Container.GetContainerItemLink(bag, bagSlot), weights, dualWield) end
         end
     end
+    OfferBank(found, bankItems, weights, dualWield)
+    OfferBank(found, bankBound, weights, dualWield)
     partners[weights] = found
     Remembering()
     if not bagsWatched then
@@ -253,10 +262,10 @@ local function WithPartner(gain, item, id, slot, weights, power, also)
     local hand = Partners(weights)[OTHER_HAND[slot]]
     if hand.id ~= id then
         local paired = Paired(gain, item, slot, weights, power, also, hand.link, hand.worth)
-        if paired then return paired, hand.link end
+        if paired then return paired, hand.link, hand.inBank end
     end
     local paired = Paired(gain, item, slot, weights, power, also, hand.nextLink, hand.nextWorth)
-    if paired then return paired, hand.nextLink end
+    if paired then return paired, hand.nextLink, hand.nextInBank end
     return gain
 end
 
@@ -340,7 +349,7 @@ function SW.BestGain(id, link, weights, power)
     local twoHand = Items.IsTwoHand(id)
     local main = GetInventoryItemID("player", MAIN_HAND)
     local wornTwoHand = main ~= nil and Items.IsTwoHand(main)
-    local best, bestBase, partner
+    local best, bestBase, partner, partnerInBank
     for i = 1, #slots do
         local slot = slots[i]
         local also
@@ -350,14 +359,16 @@ function SW.BestGain(id, link, weights, power)
             also = MAIN_HAND
         end
         local gain, base = SW.Gain(link or id, slot, weights, power, also)
-        local with
+        local with, inBank
         if gain and wornTwoHand and not twoHand and OTHER_HAND[slot] then
-            gain, with = WithPartner(gain, link or id, id, slot, weights, power, also)
+            gain, with, inBank = WithPartner(gain, link or id, id, slot, weights, power, also)
         end
-        if gain and (not best or gain * base > best * bestBase) then best, bestBase, partner = gain, base, with end
+        if gain and (not best or gain * base > best * bestBase) then
+            best, bestBase, partner, partnerInBank = gain, base, with, inBank
+        end
     end
     if not (best and best >= MIN_GAIN) then return nil end
-    return best, partner
+    return best, partner, partnerInBank
 end
 
 local function OnSetting(key)

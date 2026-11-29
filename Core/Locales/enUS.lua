@@ -8697,6 +8697,7 @@ L["Shows the next quest of each key and attunement on your map; click one for a 
 L["Generate BiS List"] = true
 L["A list of your best gear for your level, which keeps up as you level."] = true
 L["with %s"] = true
+L["with %s in your bank"] = true
 L["Nothing hidden yet."] = true
 L["Messages Trade Spam Filter has hidden: %d. The last %d:"] = true
 L["%d hidden"] = true

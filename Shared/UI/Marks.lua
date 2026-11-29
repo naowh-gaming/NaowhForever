@@ -34,6 +34,7 @@ local TEXT_SECOND = ns.L("Your second pick")
 local TEXT_RANKED = ns.L("#%d on your BiS list")
 local TEXT_UPGRADE = ns.L("% upgrade|r")
 local TEXT_WITH = ns.L("with %s")
+local TEXT_WITH_BANK = ns.L("with %s in your bank")
 local TEXT_NEW = ns.L("New in WoW Forever|r")
 
 local marks = {}
@@ -110,12 +111,13 @@ function Parts.RankLine(rank, listName)
         .. (listName and ns.Color("muted", PLACE_DOT .. listName) or "")
 end
 
-function Parts.UpgradeLine(gain, specName, word, partner)
+function Parts.UpgradeLine(gain, specName, word, partner, inBank)
     upgradeArrow = upgradeArrow or UPGRADE_ICON:format(St.UPGRADE_ATLAS, -Parts.TOOLTIP_DROP)
     local name = partner and C_Item.GetItemInfo(partner)
+    local with = inBank and TEXT_WITH_BANK or TEXT_WITH
     return upgradeArrow .. " " .. St.UPGRADE_CODE .. "+" .. math.floor(gain + 0.5) .. (word or TEXT_UPGRADE)
         .. (specName and ns.Color("muted", PLACE_DOT .. specName) or "")
-        .. (name and ns.Color("muted", PLACE_DOT .. TEXT_WITH:format(name)) or "")
+        .. (name and ns.Color("muted", PLACE_DOT .. with:format(name)) or "")
 end
 
 function Parts.IsForever(kind, id)

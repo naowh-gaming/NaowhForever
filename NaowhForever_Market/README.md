@@ -892,6 +892,9 @@ NaowhForever_Market/
   for a longer total in the card's 260 pixels, so each is a row, a label left and coins right. The card's
   own total and its five items stay the bags': a click on one sells it from your bags, and Sell's queue
   never reads the bank.
+- `Bank.Items()` gives the kept items and bound items, with a count of looks at the bank this session,
+  for the Stat Weights' partner for the other hand; it gives nothing while Include Bank is off, so a
+  bank no longer watched is not offered.
 - With Include Bank off no bank event is registered and no frame is made. Turned on with the bank already
   open, it is read at the next visit.
 - Mailbox Total (`tooltipMail`, off, under Tooltip Lines) adds one line to the tooltip of a mail in the inbox:

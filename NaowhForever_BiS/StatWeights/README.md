@@ -12,7 +12,8 @@ scales on the BiS List's title bar), and only their changes are kept, for the ac
   at your level counts: a druid's cloth does, mail does not; `Items.ClassCanWear`). A ring or trinket is weighed against the weaker of the two
   you wear, a two-hander against both hands. While you hold a two-hander, a one-hander or an
   off-hand item is weighed with the best item in your bags for the other hand, and the line
-  names it: "+4% upgrade (dot) Combat (dot) with Thrash Blade".
+  names it: "+4% upgrade (dot) Combat (dot) with Thrash Blade". With the Market's Include Bank on,
+  your bank as last seen is searched too: "with Thrash Blade in your bank".
 - **On (All Specs on Tooltips):** that line for each of your class's specs, each by its own weights:
   yours first (with its mana line), then every other spec the item is an upgrade for, in the class's
   order. Upgrade Marks and the BiS List stay on your spec.
@@ -135,6 +136,12 @@ StatWeights/
   its partner. The pair's hit is counted against one cap together (the partner in the off hand sets the
   dual-wield cap). Partners are ranked by their own worth, so when the best adds nothing past the cap
   the next best is tried, and one that adds no more than `SAME` is left off the line.
+- The bank can be read only while it is open, so a bank partner comes from the Market's copy of it
+  (`Market.Bank.Items`), read only when the Market is loaded and its Include Bank is on; without it
+  only your bags count. That copy has item IDs alone, so a random-stat item there is weighed without
+  its suffix. A copy of the same item in your bags is named there, not in the bank. The pass is made
+  again when the Market looks at the bank again (`Items`' third value counts its looks), as well as
+  after the bag events.
 - Percent of Item Replaced divides by the worth of what leaves (both hands for a two-hander, the
   two-hander for an item paired with a partner); with nothing worn there is nothing to divide by, so
   the whole-character percent stands. Turning it on or off is a weights change (`SW.Notify`), so every
