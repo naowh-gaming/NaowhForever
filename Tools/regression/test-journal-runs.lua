@@ -118,6 +118,7 @@ local function Fixture(opts)
         IsInRaid = function() return false end,
         GetNumSubgroupMembers = function() return 0 end,
         GOLD_AMOUNT = "%d Gold", SILVER_AMOUNT = "%d Silver", COPPER_AMOUNT = "%d Copper",
+        INSTANCE_RESET_SUCCESS = "%s has been reset.",
         Enum = { EncounterLootDropRollState = { NeedMainSpec = 0, NeedOffSpec = 1 } },
         C_LootHistory = { GetSortedInfoForDrop = function(enc, key) return seen.drops[enc .. ":" .. key] end },
         strsplit = Split,
@@ -324,6 +325,39 @@ Case("a reset instance seen on coming back starts a new run from the door, its b
     w.guids = { target = "Creature-0-1-36-701-501-CC" }
     w.Fire("PLAYER_TARGET_CHANGED")
     assert(w.Runs.Open() == second, "the same copy changes nothing")
+end)
+
+Case("resetting the instance outside starts the next run from the door, with its gold and XP", function()
+    local w = Fixture()
+    w.Enter()
+    w.Kill(1, 60)
+    local first = w.Runs.Open()
+    w.now = w.now + 30
+    w.Leave()
+    w.Fire("CHAT_MSG_SYSTEM", "Someone says: The Deadmines has been reset.x")
+    w.Fire("CHAT_MSG_SYSTEM", SECRET)
+    w.Fire("CHAT_MSG_SYSTEM", "The Deadmines has been reset.")
+    w.now = w.now + 60
+    w.Enter()
+    local second = w.Runs.Open()
+    assert(second ~= first and first.ended, "a new run")
+    assert(second.start == w.now and not second.partial, "from the door, not a reset run")
+    w.Fire("CHAT_MSG_MONEY", "You loot 5 Silver")
+    w.xp = 200
+    w.Fire("PLAYER_XP_UPDATE", "player")
+    w.Kill(1, 90)
+    assert(w.Runs.Open() == second, "the first kill keeps the run")
+    assert(w.Runs.Split(second, w.boss(1)) == 90 and second.copper == 500 and second.xp == 100,
+        "the split, gold and XP from the door")
+end)
+
+Case("a reset line while inside changes nothing", function()
+    local w = Fixture()
+    w.Enter()
+    local run = w.Runs.Open()
+    w.Fire("CHAT_MSG_SYSTEM", "The Deadmines has been reset.")
+    w.Kill(1, 60)
+    assert(w.Runs.Open() == run and w.Runs.Split(run, w.boss(1)) == 60, "the same run")
 end)
 
 Case("a boss of another dungeon on the same instance map starts that dungeon's run", function()

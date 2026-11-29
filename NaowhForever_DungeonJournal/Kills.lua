@@ -18,7 +18,9 @@ local KILLS_KEY, RUN_KEY = "journalKills", "journalRun"
 local DROP_LINE, DROP_FIELD = "\n", "\t"
 local EACH_LINE = "[^\n]+"
 local LINK_AND_ROLLS = "^(.-)\t(.*)$"
-local EVENTS = { "ENCOUNTER_START", "ENCOUNTER_END", "PLAYER_ENTERING_WORLD" }
+local MAGIC = "([%(%)%.%%%+%-%*%?%[%]%^%$])"
+local NAME = "%%%%s"
+local EVENTS = { "ENCOUNTER_START", "ENCOUNTER_END", "PLAYER_ENTERING_WORLD", "CHAT_MSG_SYSTEM" }
 
 local TEXT_RECORD = ns.L("New record on %s: %s, was %s.")
 
@@ -27,6 +29,7 @@ local spare = {}
 local pulled = {}
 local lines, linePool = {}, {}
 local killListeners, runListeners = {}, {}
+local resetPattern
 local EMPTY = {}
 local frame
 
@@ -302,7 +305,18 @@ local function OnEncounter(event, encounterID, success)
     if boss then Add(boss, started and GetTime() - started, Team.Now()) end
 end
 
+local function OnReset(text)
+    if type(text) ~= "string" or issecretvalue(text) then return end
+    if not resetPattern then
+        resetPattern = "^" .. INSTANCE_RESET_SUCCESS:gsub(MAGIC, "%%%1"):gsub(NAME, ".+") .. "$"
+    end
+    if not text:match(resetPattern) then return end
+    local run = J.CharacterData(RUN_KEY)
+    if run and run.left then run.map, run.at, run.left = nil, nil, nil end
+end
+
 local function OnEvent(_, event, encounterID, _, _, _, success)
+    if event == "CHAT_MSG_SYSTEM" then return OnReset(encounterID) end
     if event == "PLAYER_ENTERING_WORLD" then
         Kills.NoteRun(J.Current(), encounterID == true)
         return

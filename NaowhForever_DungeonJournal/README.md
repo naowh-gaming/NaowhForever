@@ -903,8 +903,10 @@ in the pull request it opens.
   `GetTime`'s, in milliseconds. Saved data is written at a reload, logout or quit: a kill since
   then is lost if the game crashes.
 - A run is the kills since you came into the dungeon: back within `RUN_GRACE` (15 minutes) after
-  leaving (a death, a reload) is the same run; it ends after `RUN_MAX` (4 hours), when a boss of
-  it is killed again (a reset), or at a login outside.
+  leaving (a death, a reload) is the same run; it ends after `RUN_MAX` (4 hours), when the game
+  says outside that an instance has been reset (`INSTANCE_RESET_SUCCESS`; a reset resets every
+  instance you are not saved to, so the name is not matched), when a boss of it is killed again
+  (a reset someone else made), or at a login outside.
 - The Run Panel's runs follow that run (`Kills.OnRun`, `Kills.OnKill`), so they start and end
   with it. A run picked up by a reset starts at that kill, not at the door: it is marked `partial`
   and left out of bests and averages, since the trash before it is missing from its times.
@@ -912,6 +914,8 @@ in the pull request it opens.
   the instance (`Shared.LayerOf`), read from kills, your target and nameplates. Back inside within
   `RUN_GRACE` after a reset, the first creature of a new copy ends the old run and starts a new one
   from the time you came in (`Kills.NewRun`), so its bosses show alive again before the first pull.
+  A run reset and re-entered within `RUN_GRACE` kept going here on Forever 1.60.1 (seen 2026-11-28 in
+  Scarlet Monastery, Graveyard) until the reset line above was read too.
 - A kill of another dungeon's boss starts that dungeon's run from the time you came in. Scarlet
   Monastery's four wings share instance map 189, and Lower and Upper Blackrock Spire share 229, so
   hopping wings within `RUN_GRACE` keeps the same instance run. Without leaving the instance the new
