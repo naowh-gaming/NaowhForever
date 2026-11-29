@@ -543,8 +543,10 @@ local function SetTitle(row, entry, width, compact, tight)
     end
     row.title:SetText(name)
     row.where:SetWidth(compact and row:GetWidth() - left or width)
-    row.where:SetText(Plain(entry.where))
-    row.where:SetShown(not tight)
+    local where = Plain(entry.where)
+    if entry.inLog then where = tight and StatusText(entry) or StatusText(entry) .. TEXT_SPACER .. where end
+    row.where:SetText(where)
+    row.where:SetShown(not tight or entry.inLog)
     row.name:SetSize(math.max(1, math.min(math.ceil(row.title:GetStringWidth()), width)),
         math.ceil(row.title:GetStringHeight()) + NAME_PAD)
 end
@@ -597,7 +599,7 @@ Kinds.quest = {
         local width = row:GetWidth() - TITLE_LEFT - RIGHT_W - GAP * 2 - row.spill
         SetTitle(row, entry, width, compact, tight)
         local height = QUEST_TOP + math.ceil(row.title:GetStringHeight()) + QUEST_BOTTOM
-        if not tight then height = height + QUEST_LINE_GAP + math.ceil(row.where:GetStringHeight()) end
+        if row.where:IsShown() then height = height + QUEST_LINE_GAP + math.ceil(row.where:GetStringHeight()) end
         PlaceIcons(row, compact)
         return height
     end,

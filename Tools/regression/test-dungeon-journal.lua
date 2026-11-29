@@ -2138,6 +2138,13 @@ do
         check("one in your log: it opens", tracker:IsShown())
         local logOnly = Quests.List(deadmines.quests, {}, {}, false, false, true)
         check("listing that quest alone", #logOnly == 1 and logOnly[1].quest == mine.quest)
+        local mineRow
+        for _, made in ipairs(state.made) do
+            local parent = rawget(made, "markHit") and made:GetParent()
+            if parent and rawget(parent, "tracker") and rawget(made, "quest") == mine.quest then mineRow = made end
+        end
+        check("its row says it is in your log, under its name", mineRow and mineRow.where:IsShown()
+            and rawget(mineRow.where, "text"):find("In log", 1, true) ~= nil)
         S.Set("trackerLogOnlyMaxLevel", false)
         check("off again, the rest are back", #Quests.List(deadmines.quests, {}, {}) > 1 and tracker:IsShown())
         state.logged[mine.quest[1]], state.onQuest, state.maxLevel = nil, nil, nil
