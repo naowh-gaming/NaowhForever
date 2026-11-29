@@ -314,6 +314,7 @@ local function Apply()
     if hooked then return end
     hooked = true
     hooksecurefunc(C_TradeSkillUI, "CraftRecipe", OnCraft)
+    hooksecurefunc(C_TradeSkillUI, "CraftEnchant", OnCraft)
     if C_TradeSkillUI.StopRecipeRepeat then hooksecurefunc(C_TradeSkillUI, "StopRecipeRepeat", Stop) end
 end
 
