@@ -48,7 +48,9 @@ J.QuestData = {
         { 95204, "Crest of Lordaeron", 16, "B", false, "Inside Dungeon - Crest of Lordaeron drop", alt = { 95189 } },
         { 95250, "Abominable Creatures", 16, "A", true, "Inside Dungeon - Captain Truman, on the left as you enter" },
         { 95195, "Bloodied Insignia", 16, "A", false, "Inside Dungeon - Bloodied Insignia drop from the undead; hand in to General Marcus Jonathan in Stormwind City" },
-        { 92415, "Remember That I Love You", 15, "A", false, "Inside Dungeon - Blood-Stained Parchment or Last Scrawlings of Edward Heartweaver" },
+        { 92415, "Remember That I Love You", 15, "A", false, "Inside Dungeon - Blood-Stained Parchment or Last Scrawlings of Edward Heartweaver",
+            steps = { 95161 },
+            next = { { 1453, 56.3, 54.0, "Stormwind City - Orphan Matron Nightingale (56.3, 54.0)" } } },
     } },
     { name = "Shadowfang Keep", map = 33, levels = { 20, 30 }, quests = {
         { 1013, "The Book of Ur", 16, "H", true, "Undercity, Apothecarium - Keeper Bel'dugur (53.7, 54.5)", 1458, 53.7, 54.5 },
@@ -73,6 +75,7 @@ J.QuestData = {
         { 1654, "The Test of Righteousness", 20, "A", "pre", "Paladin only - Ironforge, inside Gates - Jordan Stilwell Starts with Tome of Valor quest chains; starts in different places depending on race. See Paladin Quest guide below. (52.5, 36.9)", 1426, 52.5, 36.9, class = "PALADIN" },
         { 1442, "Seeking the Kor Gem", 20, "A", "pre", "Paladin only - Darkshore, Auberdine - Thundris Windweaver Part of The Test of Righteousness (37.4, 40.1)", 1439, 37.4, 40.1, class = "PALADIN" },
         { 95036, "A Moon-Kissed Blade", 20, "H", false, "Paladin only - Silverpine Forest, The Sepulcher - Lumina Windsinger (43.2, 40.8)", 1421, 43.2, 40.8, class = "PALADIN", races = 16 },
+        { 95042, "Seeking the Kor Gem", 20, "H", true, "Paladin only - Ashenvale, Zoram'gar Outpost - Ulric Frostveil (11.8, 34.4)", 1440, 11.8, 34.4, class = "PALADIN" },
     } },
     { name = "The Stockade", map = 34, levels = { 24, 32 }, quests = {
         { 387, "Quell The Uprising", 22, "A", true, "Stormwind, Outside Stockades - Warden Thelwater (51.5, 69.4)", 1453, 51.5, 69.4 },
@@ -272,6 +275,7 @@ J.QuestData = {
         { 4341, "Kharan Mighthammer", 50, "A", "pre", "Ironforge, Throne Room - King Magni Bronzebeard Complete 2 quests first, starting with The Smoldering Ruins of Thaurissan (39.1, 56.2)", 1455, 39.1, 56.2 },
         { 4362, "The Fate of the Kingdom", 50, "A", "pre", "Ironforge, Throne Room - King Magni Bronzebeard Complete 2 quests first, starting with Kharan Mighthammer (39.1, 56.2)", 1455, 39.1, 56.2 },
         { 4241, "Marshal Windsor", 48, "A", "pre", "Burning Steppes, Morgan's Vigil - Marshal Maxwell Complete 2 quests first, starting with Dragonkin Menace (84.7, 69)", 1428, 84.7, 69.0 },
+        { 4242, "Abandoned Hope", 48, "A", "pre", "Blackrock Depths, Prison Cell - Marshal Windsor Complete Marshal Windsor first" },
         { 4322, "Jail Break!", 50, "A", "pre", "Blackrock Depths, Prison Cell - Marshal Windsor Complete 6 quests first, starting with Dragonkin Menace and moving through Marshal Windsor until A Shred of Hope" },
         { 81790, "Materials of Significance", 45, "A", false, "Paladin only - Felwood, Bloodvenom Falls - Gregory (44.6, 52)", 1448, 44.6, 52.0, class = "PALADIN" },
         { 4136, "Ribbly Screwspigot", 50, "B", true, "Burning Steppes, Flame Crest - Yuka Screwspigot Can pick up breadcrumb Yuka Screwspigot in Steamwheedle Port for easy XP (66.1, 21.9)", 1428, 66.1, 21.9 },
@@ -283,7 +287,6 @@ J.QuestData = {
         { 3911, "The Last Element", 48, "B", true, "TBD" },
         { 4083, "The Spectral Chalice", 40, "B", true, "Blackrock Depths - the Spectral Chalice, an object" },
         { 4295, "Rocknot's Ale", 42, "B", true, "Blackrock Depths, Grim Guzzler Repeatable" },
-        { 7604, "A Binding Contract", 60, "B", false, "Blackrock Depths - starts from a Thorium Brotherhood Contract" },
         { 9015, "The Challenge", 58, "B", "pre", "Dire Maul - Falrin Treeshaper Complete The Instigator's Enchantment first" },
     } },
     { name = "Dire Maul - East", map = 429, levels = { 54, 60 }, quests = {
@@ -425,6 +428,7 @@ J.QuestTurnIns = {
     [95204] = { 1458, 73.5, 32.5, "Oran Snakewrithe, Undercity" },
     [95189] = { 1453, 69.2, 29.4, "Lady Dena Kennedy, Stormwind City" },
     [92415] = { 1453, 56.2, 54.2, "Orphan Matron Nightingale, Stormwind City" },
+    [4242] = { 1428, 84.7, 69.0, "Marshal Maxwell, Burning Steppes" },
     [6561] = { 1456, 70.8, 33.4, "Bashana Runetotem, Thunder Bluff" },
     [6562] = { 1440, 11.6, 34.3, "Je'neu Sancrea, Zoram'gar Outpost" },
     [6564] = { 1440, 11.6, 34.3, "Je'neu Sancrea, Zoram'gar Outpost" },

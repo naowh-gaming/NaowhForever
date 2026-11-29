@@ -3024,7 +3024,7 @@ do
                 check("it starts, takes or is used for a quest: " .. data.name, roles > 0)
             end
         end
-        check("the quest givers and objects of every classic dungeon with one inside", entries == 60 and maps == 21)
+        check("the quest givers and objects of every classic dungeon with one inside", entries == 59 and maps == 21)
 
         local function QuestPins()
             local list = {}

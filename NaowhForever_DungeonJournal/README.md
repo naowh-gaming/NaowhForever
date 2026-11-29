@@ -297,7 +297,8 @@ The rules, in plain words:
   not open says "Not open on Forever yet." at the top of its page (`closed` in its data). The
   Drowned City was opened by hand before any source had its bosses' loot.
 - A boss nobody has loot for yet says so on its card. Keys and quest items are left out: the
-  Journal lists gear (uncommon or better) and the recipes a boss drops (common or better).
+  Journal lists gear (uncommon or better), the recipes a boss drops (common or better), and an
+  item placed on a boss by hand in `add` whatever it is (Golem Lord Argelmach's Golem Heart).
 
 To refresh it all: `python Tools/sources/wowsrc.py` (new pages), `python Tools/sources/wowsrc.py --resolve`
 (new names), `python Tools/sources/recipe_drops.py` (the recipes each boss drops, by their item XML),
@@ -534,7 +535,8 @@ in the pull request it opens.
   Anniversary's, through wago.tools; Forever's has no dungeon rows), on a floor where that puts the
   placed bosses within 0.05 of their pins. Dire Maul West's floors overlap in height and the table
   puts its library a floor too low, so its spawn-only spots were left out. The Grim Guzzler's three
-  quest NPCs and Ribbly Screwspigot are fitted to Blackrock Depths' placed bosses instead.
+  quest NPCs and Ribbly Screwspigot are fitted to Blackrock Depths' placed bosses instead. Hurley
+  Blackbreath's and Plugger Spazzring's pins are the shared data set's later spots (2026-11-28).
   Scholomance and Shadowfang Keep use other pictures, and Forever's own dungeons have no spawns:
   what is left there is placed in game.
 - City of Dalaran uses two explicit pictures named Sewers and Streets in the floor switch.
