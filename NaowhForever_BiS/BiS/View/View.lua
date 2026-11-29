@@ -45,7 +45,8 @@ local TEXT_NO_WORLD_NEAR = ns.L("No world drops for this slot within 10 levels o
 local TEXT_QUESTS = ns.L("Quests for your BiS")
 local TEXT_QUESTS_OFF = ns.L("Turn on the Dungeon Journal to see the quests that reward your picks, "
     .. "with their chains and waypoints.")
-local EVENTS = { "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "PLAYER_LEVEL_UP", "TRAIT_CONFIG_UPDATED" }
+local EVENTS = { "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "PLAYER_LEVEL_UP", "TRAIT_CONFIG_UPDATED",
+    "LEARNED_SPELL_IN_SKILL_LINE" }
 local GROUPS = {
     { title = ns.L("Armor"), slots = { 1, 2, 3, 15, 5, 9, 10, 6, 7, 8 } },
     { title = ns.L("Jewelry"), slots = { 11, 12, 13, 14 } },
