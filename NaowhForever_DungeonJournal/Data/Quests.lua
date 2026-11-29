@@ -46,8 +46,8 @@ J.QuestData = {
         { 92421, "Light's Justice", 15, "H", true, "Undercity, Morbin Lightbane (57.8, 89.8)", 1458, 57.8, 89.8 },
         { 97288, "Unending Torment", 15, "H", false, "Inside Dungeon - Abominable Head drop", steps = { 97289, 97290, 97291, 97292 } },
         { 95204, "Crest of Lordaeron", 16, "B", false, "Inside Dungeon - Crest of Lordaeron drop", alt = { 95189 } },
-        { 95250, "Abominable Creatures", 16, "A", true, "TBD" },
-        { 95195, "Bloodied Insignia", 16, "A", false, "Stormwind City - General Marcus Jonathan (69.2, 82.7)", 1453, 69.2, 82.7 },
+        { 95250, "Abominable Creatures", 16, "A", true, "Inside Dungeon - Captain Truman, on the left as you enter" },
+        { 95195, "Bloodied Insignia", 16, "A", false, "Inside Dungeon - Bloodied Insignia drop from the undead; hand in to General Marcus Jonathan in Stormwind City" },
         { 92415, "Remember That I Love You", 15, "A", false, "Inside Dungeon - Blood-Stained Parchment or Last Scrawlings of Edward Heartweaver" },
     } },
     { name = "Shadowfang Keep", map = 33, levels = { 20, 30 }, quests = {
