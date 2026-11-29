@@ -5,6 +5,8 @@
 ### Fixed
 - Professions: a recipe's description shows its item's own Use: text, so Instant Poison IV says 130
   charges, as its tooltip does, instead of 1,800.
+- Professions: one-button Enchanting macros that click the game's Create button work again with the
+  Naowh window on, as long as an item is chosen in Item to enchant.
 
 ## 1.6.0
 

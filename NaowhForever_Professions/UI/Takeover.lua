@@ -535,20 +535,29 @@ local function OnBlizzardPlaced()
     Drag.Follow()
 end
 
+-- Puts Naowh's selected recipe and chosen item on Blizzard's hidden crafting page. Done on every
+-- render, not only as Create is clicked: a macro's CreateButton:Click() does nothing while the button
+-- is disabled, so Blizzard's page must already hold the recipe and the item for it to be enabled.
 local function OnBlizzardCreate()
+    if not (hooked and ProfessionsFrame) or W.linked then return end
     local info = win and win:IsShown() and R.SelectedInfo()
     if not info then return end
     local page = ProfessionsFrame.CraftingPage
     local shown = page.SchematicForm:GetRecipeInfo()
-    if not (shown and shown.recipeID == info.recipeID) then page:SelectRecipe(info) end
+    local changed = not (shown and shown.recipeID == info.recipeID)
+    if changed then page:SelectRecipe(info) end
     local loc = P.EnchantSlot.Location(info.recipeID)
     local guid = loc and C_Item.GetItemGUID(loc)
     local transaction = page.SchematicForm:GetTransaction()
     local held = transaction:GetEnchantAllocation()
     if (held and held:GetItemGUID()) ~= guid then
         transaction:SetEnchantAllocation(guid and Item:CreateFromItemGUID(guid))
+        changed = true
     end
+    if changed and page.ValidateControls then page:ValidateControls() end
 end
+
+P.SyncBlizzardCreate = OnBlizzardCreate
 
 local function HookBlizzard()
     hooked = true

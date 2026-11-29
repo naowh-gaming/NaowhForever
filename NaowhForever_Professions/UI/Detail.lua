@@ -241,6 +241,7 @@ function Detail.Render()
     local unmet = Describe(info, output, made)
     local sold = FillSold(info)
     local slot = P.EnchantSlot.Render(info, sold)
+    if P.SyncBlizzardCreate then P.SyncBlizzardCreate() end
     d.reagentsLabel:ClearAllPoints()
     d.reagentsLabel:SetPoint("TOPLEFT", d.desc, "BOTTOMLEFT", 0, -REAGENTS_GAP - sold - slot)
     if W.orders then return P.OrderPanel.RenderDetail(info) end
