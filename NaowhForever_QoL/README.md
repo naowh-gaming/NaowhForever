@@ -1275,6 +1275,12 @@ NaowhForever_QoL/
   the database: Forever's client has no such table. Each spell's rank is Forever's own Spell table
   ("Rank 2"), shipped as numbers (`ns.ScoutPetRanks`) so no translated "Rank" text is parsed.
   Forever renamed Screech to Demoralizing Screech; the IDs are the same.
+- Forever's new pet abilities and ranks (Savage Rend, Swipe, Web, Thunderstomp 4) are in no
+  CreatureSpellData row: their ranks are the pet families' skill lines in Forever's own tables
+  (CreatureFamily, SkillLineAbility), and the beasts that teach them are the ones Wowhead Forever's
+  page of each spell lists under Taught by. Such a beast counts as tameable.
+- An ability's ranks include the ones no beast teaches, so a pet that learned a rank elsewhere is
+  read at its real rank and gets no alert for a lower one.
 - Your pet's rank of an ability is the highest rank in its spellbook
   (`C_SpellBook.IsSpellKnown(spell, Enum.SpellBookSpellBank.Pet)`), read again after UNIT_PET or
   PET_BAR_UPDATE. A taught rank above it is green; an ability your pet has no rank of is not
