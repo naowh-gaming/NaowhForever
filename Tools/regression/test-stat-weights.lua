@@ -507,6 +507,11 @@ do
     state.worn[17] = nil
     check("an off-hand item beside a one-hander adds its worth", SW.BestGain(11, "item:11", weights, power) ~= nil)
     check("no two-hander held: your bags are not read", state.scans == 0)
+    check("no dual wield: a weaker one-hander is no upgrade for the empty off hand",
+        SW.BestGain(8, "item:8", weights, power) == nil)
+    state.dualWield = true
+    check("with dual wield it is", SW.BestGain(8, "item:8", weights, power) ~= nil)
+    state.dualWield = nil
     state.worn[16] = 6
     check("but costs you the two-hander you hold", SW.BestGain(11, "item:11", weights, power) == nil)
     state.worn[16], state.uncached = 17, { [17] = true }

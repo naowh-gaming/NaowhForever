@@ -120,8 +120,9 @@ StatWeights/
   speeds from just before; they are forgotten when your gear or level changes, so no gain is shown
   from numbers that no longer hold.
 - Under `MIN_GAIN` (half a percent) is no upgrade. A ring or trinket is weighed against the weaker of
-  the two you wear, a two-hander against both hands. The game files a cloak under cloth; everyone
-  wears one, so its subclass is read as 0 for the class rules.
+  the two you wear, a two-hander against both hands. A weapon is weighed in the off hand only when
+  `CanDualWield`. The game files a cloak under cloth; everyone wears one, so its subclass is read as
+  0 for the class rules.
 - An item for one hand costs you the two-hander you hold, so it is weighed with a partner for the
   other hand: the best in your bags that your class can use, and for a weapon in the off hand only
   when `CanDualWield`. Both hands' best and next best (for when the item hovered is itself the best)
