@@ -43,6 +43,7 @@ local ATTUNE_PAGES = {
     { key = "class", label = "Class", tip = "Your class's own quest chains and Tier 0.5, step by step." },
 }
 local RANKS = { "Apprentice", "Journeyman", "Expert", "Artisan" }
+local GROUP_LATER, GROUP_DONE, GROUP_OTHER = "Later", "Done", "classOther"
 local NO_EVENTS = {}
 local TEXT_TITLE = ns.L("Discovery")
 local TEXT_ABOUT = ns.L("Library books, the Sleeping Bag, a field journal, quests and rares to find around Azeroth.")
@@ -61,6 +62,8 @@ local TEXT_HAVE = ns.L("Done")
 local TEXT_ITEM = ns.L("Item ")
 local TEXT_OTHER_CLASS = ns.L("Other Class Quests")
 local TEXT_ONE_OF = ns.L("One of these, whichever you are given:")
+local TEXT_LATER = ns.L("Later")
+local TEXT_FINISHED = ns.L("Finished")
 
 local window, scroll, view, questScroll
 local listTop, pagedTop
@@ -70,6 +73,8 @@ local attunePage = "raids"
 local zones
 local zoneBooks = {}
 local rankCounts = {}
+local opened, drawnOpen, toggles = {}, {}, {}
+local nowList, laterList, doneList = {}, {}, {}
 
 local Draw = {}
 
@@ -106,6 +111,26 @@ local function DrawBag(self)
     self:Fit(EVENTS)
 end
 
+local function Toggle(key)
+    local toggle = toggles[key]
+    if not toggle then
+        toggle = function()
+            opened[key] = not drawnOpen[key]
+            view:Redraw()
+        end
+        toggles[key] = toggle
+    end
+    return toggle
+end
+
+local function OpenSection(self, key, title, count, default)
+    local open = opened[key]
+    if open == nil then open = default end
+    drawnOpen[key] = open
+    self:SectionToggle(title, count, open, Toggle(key))
+    return open
+end
+
 local function KeyLine(self, entry, at, total)
     local name = Attune.Title(entry)
     if not name then
@@ -116,12 +141,12 @@ local function KeyLine(self, entry, at, total)
     return TEXT_KEY:format(name, have and TEXT_HAVE or TEXT_STEP_OF:format(at, total))
 end
 
-local function DrawKey(self, entry)
+local function DrawKey(self, entry, open)
     local steps = Attune.Steps(entry)
     local at = Attune.At(entry)
     local rows = 0
     for _, step in ipairs(steps) do rows = rows + (type(step) == "table" and #step or 1) end
-    self:Section(entry.dungeon, rows)
+    if not OpenSection(self, entry, entry.dungeon, rows, open) then return end
     self:Note(KeyLine(self, entry, at, #steps))
     local n = 0
     for i, step in ipairs(steps) do
@@ -139,11 +164,12 @@ local function DrawKey(self, entry)
     self:Space(Style.SECTION_GAP)
 end
 
-local function DrawClassChain(self, chain)
+local function DrawClassChain(self, chain, open)
+    local first = chain.steps[1][1]
     local at, total = ns.Completo.Quests.ChainAt(chain)
     local rows = 0
     for _, step in ipairs(chain.steps) do rows = rows + #step end
-    self:Section(Attune.Name(chain.steps[1][1]), rows)
+    if not OpenSection(self, first, Attune.Name(first), rows, open) then return end
     self:Note(at > total and TEXT_HAVE or TEXT_STEP_OF:format(at, total))
     local n = 0
     for i, step in ipairs(chain.steps) do
@@ -155,25 +181,83 @@ local function DrawClassChain(self, chain)
     self:Space(Style.SECTION_GAP)
 end
 
+local function IsKey(item)
+    return item.dungeon ~= nil
+end
+
+local function LevelOrder(a, b)
+    local levelA = IsKey(a) and Attune.Level(a) or a.level
+    local levelB = IsKey(b) and Attune.Level(b) or b.level
+    if levelA ~= levelB then return levelA < levelB end
+    return (a.dungeon or a.name) < (b.dungeon or b.name)
+end
+
+local function PlaceKey(entry)
+    local list = nowList
+    if Attune.Finished(entry) then
+        list = doneList
+    elseif Attune.Ahead(Attune.Steps(entry)[1], Attune.At(entry)) then
+        list = laterList
+    end
+    list[#list + 1] = entry
+end
+
+local function PlaceChain(chain)
+    local at, total = ns.Completo.Quests.ChainAt(chain)
+    local list = nowList
+    if at > total then
+        list = doneList
+    elseif Attune.Ahead(chain.steps[1][1], at) then
+        list = laterList
+    end
+    list[#list + 1] = chain
+end
+
+local function DrawList(self, list, open)
+    for _, item in ipairs(list) do
+        if IsKey(item) then DrawKey(self, item, open) else DrawClassChain(self, item, open) end
+    end
+end
+
+local function DrawGroup(self, key, title, list)
+    if #list == 0 then return end
+    if OpenSection(self, attunePage .. key, title, #list, false) then DrawList(self, list, false) end
+end
+
+local function DrawLaterAndDone(self)
+    DrawGroup(self, GROUP_LATER, TEXT_LATER, laterList)
+    DrawGroup(self, GROUP_DONE, TEXT_FINISHED, doneList)
+end
+
 local function DrawClass(self)
     for _, entry in ipairs(ns.Attunements.list) do
-        if entry.class then DrawKey(self, entry) end
+        if entry.class then PlaceKey(entry) end
     end
     local chains, singles = Attune.ClassQuests()
-    for _, chain in ipairs(chains) do DrawClassChain(self, chain) end
-    if #singles > 0 then self:Section(TEXT_OTHER_CLASS, #singles) end
-    for j, id in ipairs(singles) do
-        self:Add("attune", id, ns.Completo.Quests.Level(id), Attune.ClassState(id, 1, 1), j % 2 == 0)
+    for _, chain in ipairs(chains) do PlaceChain(chain) end
+    table.sort(nowList, LevelOrder)
+    table.sort(laterList, LevelOrder)
+    DrawList(self, nowList, true)
+    if #singles > 0 and OpenSection(self, GROUP_OTHER, TEXT_OTHER_CLASS, #singles, true) then
+        for j, id in ipairs(singles) do
+            self:Add("attune", id, ns.Completo.Quests.Level(id), Attune.ClassState(id, 1, 1), j % 2 == 0)
+        end
     end
+    DrawLaterAndDone(self)
     self:Fit(CLASS_EVENTS)
 end
 
 local function DrawAttunements(self)
+    wipe(nowList)
+    wipe(laterList)
+    wipe(doneList)
     if attunePage == "class" then return DrawClass(self) end
     local raids = attunePage == "raids"
     for _, entry in ipairs(ns.Attunements.list) do
-        if not entry.class and (entry.raid == true) == raids then DrawKey(self, entry) end
+        if not entry.class and (entry.raid == true) == raids then PlaceKey(entry) end
     end
+    DrawList(self, nowList, true)
+    DrawLaterAndDone(self)
     self:Fit(EVENTS)
 end
 

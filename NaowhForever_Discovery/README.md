@@ -7,8 +7,8 @@ and your road to the Friend of the Library rewards; its Sleeping Bag tab the bag
 chain, step by step. Each has a tracker and map pins, and the books a nearby alert and a waypoint
 to the nearest one. Its Attunements
 tab has the quest chain for each dungeon key and attunement, the step you are on first, with a
-tracker and map pins of its own, and a Class page with your class's own quest chains, Tier 0.5's
-(Dungeon Set 2) first. Its Field
+tracker and map pins of its own, and a Class page with your class's own quest chains and Tier 0.5
+(Dungeon Set 2). Its Field
 Journal tab is a page each for fish, herbs and dishes: every one there is, where to find it, and
 how many this character has caught, picked or cooked. Off by default, every feature too: players
 turn it on in its settings pages (Discovery/Library Books, Discovery/Sleeping Bag,
@@ -169,13 +169,19 @@ keep their names for the rest of the addon.
   once its quest or the classic one it replaced is handed in, so a classic quest done before Forever
   replaced it still counts. A step of Bodley's that is one of four is done once any of them is; its next
   quest is the one in your log, or else the first.
-- The Class page lists Tier 0.5 first, then the Quest List's chains that start with a quest only your
+- The Class page lists Tier 0.5 and the Quest List's chains that start with a quest only your
   class can take, by level, then your class's other quests that are in no such chain. A class quest in a chain that
   starts with an ordinary quest is listed among the others: the chain is not a class chain. Repeatable
   quests are left out, a holiday's quests while it is off, and a quest another one closed (Heeding the
   Call from the other trainers). The Quest List's own An Earnest Proposition chain is left out: Tier 0.5
   shows it. A step of several quests is a row for each; one handed in shows done
   while the rest of its step is still to do, and one the game does not offer yet waits as Later.
+- On each Attunements page a chain not started whose first quest is above your level goes under
+  Later, and a finished one under Finished, both folded: a level 30 character opened on Tier 0.5's
+  29 steps at level 58. A chain once started stays in the list, whatever level its next step needs.
+  Which sections are open is kept until you log out, not saved.
+- An attunement row's tooltip lists the quest's item rewards from the Dungeon Journal's
+  `QuestRewards` when that addon is loaded. It has only dungeon quests, so most class quests show none.
 - A key is one to work on (`Attune.Next`) until its last quest is handed in or you carry it, once you
   have started it or are of its first quest's level. The Attunements tracker has a row for each, with
   its next quest; it hides when there is none, and its X closes it until you enter another zone, as
