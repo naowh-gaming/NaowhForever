@@ -267,6 +267,8 @@ Case("bests and averages leave out the run asked about", function()
     assert(second.done == 200 and w.Runs.IsBest(second) and not w.Runs.IsBest(first), "beaten")
     local out = w.Runs.Summary("Deadmines", {})
     assert(out.runs == 2 and out.finished == 2 and out.best == 200 and out.time == 250, "the summary")
+    local sums = w.Runs.Totals({})
+    assert(sums.runs == 2 and sums.time == 500 and sums.needWon == 0, "the character's totals")
 end)
 
 Case("a boss of the run killed again starts a reset run that sets no bests", function()

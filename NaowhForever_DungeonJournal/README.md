@@ -114,7 +114,7 @@ NaowhForever_DungeonJournal/
     FavouritesPanel.lua Favourites on the window's title bar, not in New Layout: each favourite, where it drops, a tick once you have it
     FiltersMenu.lua    the title bar's Filters icon and its menu
     FactionSwitch.lua  the Alliance and Horde switch beside the search
-    RunsPage.lua       the Runs tab: your runs by dungeon, and the picked run's times, splits, loot and the rest
+    RunsPage.lua       the Runs tab: your runs by dungeon or best times, the character's totals, and the picked run's times, splits, loot and the rest
     Window.lua         the Journal's window (/nfjournal, /nfdj, its own key binding) and its tabs
     MapPanel.lua       the Journal beside the world map; folds the game's quest log in a dungeon
     EntrancePins.xml   loads EntrancePins.lua, then the pin's template
@@ -942,6 +942,8 @@ in the pull request it opens.
   rate meaningless. The panel's time and rates tick once a second (`TICK_SECONDS`) while a run is
   open and not finished; everything else redraws on an event, at most once every `REDRAW_DELAY`
   (0.2 seconds), since a trash pull fires several kill, XP and money events together.
+- The Runs tab's totals add up every kept run, so they cover the last `KEEP` (50) runs, not the
+  character's whole life. Gold is the coin looted only: a run keeps no vendor price for its loot.
 - Closing the panel keeps it closed for that run; the run's summary or `/nf run` opens it again.
 - Loot is read from the game's own "You receive loot" line; its text can be secret in an
   encounter, and that item is not kept. The rolls may come just before the line or just after
