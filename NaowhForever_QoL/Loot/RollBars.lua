@@ -31,7 +31,7 @@ local BOE_RGB = { r = 1, g = 0.82, b = 0 }
 local BIND_ON_EQUIP = Enum.ItemBind and Enum.ItemBind.OnEquip or 2
 local MS, MINUTE = 1000, 60
 local SETTINGS_PAGE, SETTINGS_CARD = "QoL/Loot & Items", "QoL/Loot & Items:lootRollBars"
-local EVENTS = { "LOOT_HISTORY_UPDATE_DROP", "LOOT_HISTORY_CLEAR_HISTORY" }
+local EVENTS = { "LOOT_HISTORY_UPDATE_DROP", "LOOT_HISTORY_CLEAR_HISTORY", "GROUP_LEFT" }
 local BUTTONS = { "NeedButton", "GreedButton", "TransmogButton", "PassButton" }
 local ATLAS = { NeedButton = "need", GreedButton = "greed", TransmogButton = "transmog", PassButton = "pass" }
 local ROLL_TYPE = { NeedButton = 1, GreedButton = 2, TransmogButton = 4, PassButton = 0 }
@@ -50,6 +50,7 @@ local TEXT_WON = ns.L("Won by %s")
 local TEXT_WON_ROLL = ns.L("Won by %s (%d)")
 local TEXT_ALL_PASSED = ns.L("Everyone passed")
 local GRACE = 5
+local MAX_WAIT = 300
 local TEXT_EUI_SKIN = ns.L("Roll Bars: EllesmereUI's Blizzard Skin also restyles the roll popups. Turn off its Loot "
     .. "Roll Popups (EllesmereUI > Blizzard Skin) and reload, or the two looks mix.")
 local TEXT_EUI_OFF = ns.L("Roll Bars turned off EllesmereUI's skin for the roll popups. Reload to finish.")
@@ -575,7 +576,7 @@ end
 
 local function Expire(r, seconds)
     if r.expire then r.expire:Cancel() end
-    r.expire = C_Timer.NewTimer(seconds, function()
+    r.expire = C_Timer.NewTimer(math.min(math.max(tonumber(seconds) or 0, 0), MAX_WAIT), function()
         r.expire = nil
         RemoveResult(r)
     end)
@@ -672,7 +673,19 @@ local function FindDrop(f, link)
     end
 end
 
+local function Abandon()
+    if IsInGroup() then return end
+    for i = #results, 1, -1 do
+        local r = results[i]
+        if not skins[r].done then RemoveResult(r) end
+    end
+end
+
 local function OnEvent(_, event, encounterID, lootKey)
+    if event == "GROUP_LEFT" then
+        C_Timer.After(0, Abandon)
+        return
+    end
     if event == "LOOT_HISTORY_CLEAR_HISTORY" then
         for _, s in pairs(skins) do s.drop = nil end
         return

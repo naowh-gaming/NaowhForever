@@ -1845,6 +1845,7 @@ NaowhForever_QoL/
 - Everything Roll Bars changes on a frame is put back when it is turned off: the regions it moves are snapshotted the first time it styles a frame.
 - The roll counts and who rolled come from the loot history (`LOOT_HISTORY_UPDATE_DROP`, `C_LootHistory.GetSortedInfoForDrop`), matched to a popup by its link the first time it shows, as picks made before it showed are already in the history. Every ID, link and name is checked with `issecretvalue` first.
 - Blizzard hides its popup as soon as you pick, or when the roll ends. With Show Winner on, a copy of it stays in the stack until the history names a winner, then shows "Won by" for Winner Time. A popup hidden only because the whole UI was (Alt+Z, a cinematic) is still shown, so it is left alone.
+- A copy still waiting for its winner is dropped when the player leaves the group (`GROUP_LEFT`, checked a frame later with `IsInGroup`): hearthing or leaving before the roll ends means the history never names one, and the copy stayed up until a reload. Its wait is also capped at `MAX_WAIT` seconds, so a bad timer value can never keep a copy up for good. Blizzard's own popup is left to Blizzard.
 - Forever has no global `GetDetailedItemLevelInfo`, only `C_Item.GetDetailedItemLevelInfo`.
 - On the bar, Item Name is a copy of the name on the bar's own layer, as the bar covers Blizzard's.
 - The BiS Flash plays once per roll (its `rollID`). Samples have none, so the preview and Test Rolls flash again on every repaint.
