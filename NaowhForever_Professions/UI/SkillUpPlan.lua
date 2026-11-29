@@ -293,7 +293,10 @@ end
 
 local function Toggle()
     W.planOpen = not W.planOpen or nil
-    if W.planOpen then Plan.Invalidate() end
+    if W.planOpen then
+        W.trainersOpen = nil
+        Plan.Invalidate()
+    end
     P.Detail.Render()
 end
 

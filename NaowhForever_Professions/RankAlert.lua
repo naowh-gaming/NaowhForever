@@ -150,6 +150,11 @@ ns.ProfessionRank = {
     Waypoint = function(npc)
         if npc and ns.PlaceWaypoint then ns.PlaceWaypoint(npc[C.NPC_NAME], npc[C.NPC_MAP], npc[C.NPC_X], npc[C.NPC_Y]) end
     end,
+    Name = RankName,
+    Level = function(rank)
+        return rank.level or RANK_LEVEL[rank.cap]
+    end,
+    How = Where,
 }
 
 function ns.ProfessionRankCheck()

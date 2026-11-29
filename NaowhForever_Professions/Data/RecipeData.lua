@@ -3975,6 +3975,11 @@ ns.RecipeData = {
                 { 12245, "Vendor-Tron 1000", "AH", 1443, 60.2, 38.2 },
             } },
             { spell = 21943, item = 17721, skill = 165, yellow = 185, grey = 205, recipe = 17722, source = "drop", world = 38 },
+            { spell = 1294289, item = 274490, skill = 165, yellow = 170, grey = 180, recipe = 274491, source = "vendor", vendors = {
+                { 253139, "Gorhak", "AH", 1443, 66.2, 79.4 },
+            }, sellers = {
+                { "Molkar", "AH", 405 },
+            } },
             { spell = 3777, item = 4260, skill = 170, yellow = 190, grey = 210, recipe = 4300, source = "drop", world = 39 },
             { spell = 439110, skill = 170, yellow = 215, grey = 235, recipe = 4300, source = "drop", world = 39 },
             { spell = 3779, item = 4264, skill = 175, yellow = 195, grey = 215, recipe = 4301, source = "drop", world = 40 },

@@ -22,6 +22,7 @@
     <Script file="Favorites.lua"/>
     <Script file="RecipeFinder.lua"/>
     <Script file="RankAlert.lua"/>
+    <Script file="Trainers.lua"/>
     <Script file="Auctions.lua"/>
     <Script file="Filters.lua"/>
     <Script file="Entries.lua"/>
@@ -58,6 +59,7 @@
     <Script file="UI\Window.lua"/>
     <Script file="UI\TitleButtons.lua"/>
     <Script file="UI\SkillUpPlan.lua"/>
+    <Script file="UI\Trainers.lua"/>
     <Script file="UI\Takeover.lua"/>
     <Script file="UI\ShoppingAdd.lua"/>
     <Script file="UI\ShoppingWindow.lua"/>
