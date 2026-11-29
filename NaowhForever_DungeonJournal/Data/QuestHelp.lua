@@ -174,7 +174,7 @@ ns.Journal.QuestItems = {
     [7070] = { { 17756, 10 } },
     [7201] = { { 11129, 10 } },
     [7441] = { { 18261, 1, 14354 } },
-    [7463] = { { 18299, 1, 13280 } },
+    [7463] = { { 18299, 1 } },
     [7488] = { { 18426, 1, 14327 } },
     [7489] = { { 18426, 1, 14327 } },
     [7498] = { { 18356, 1 } },
@@ -189,7 +189,6 @@ ns.Journal.QuestItems = {
     [7507] = { { 18401, 1 } },
     [7508] = { { 18513, 1 } },
     [7509] = { { 18492, 1 }, { 18488, 1 } },
-    [7604] = { { 18628, 1 }, { 17203, 1 } },
     [7703] = { { 18336, 1 } },
     [7848] = { { 18412, 1 } },
     [8258] = { { 18880, 1, 14516 } },
@@ -258,9 +257,11 @@ ns.Journal.QuestBreadcrumbs = {
         { 4133, "Vivian Lagrave", 55, "H", nil, "Undercity - Apothecary Zinge (50.1, 68.0)", 1458, 50.1, 68.0, to = 4134 },
         { 4324, "Yuka Screwspigot", 53, "B", nil, "Tanaris - Yorba Screwspigot (67.0, 24.0)", 1446, 67.0, 24.0, to = 4136 },
     } },
-    ["Dire Maul"] = { quests = {
+    ["Dire Maul - East"] = { quests = {
         { 7492, "Camp Mojache", 57, "H", nil, "Orgrimmar - Warcaller Gorlach (48.2, 66.1)", 1454, 48.2, 66.1, to = 7489 },
         { 7494, "Feathermoon Stronghold", 57, "A", nil, "Ironforge - Courier Hammerfall (56.2, 81.6)", 1455, 56.2, 81.6, to = 7488 },
+    } },
+    ["Dire Maul - West"] = { quests = {
         { 7562, "Mor'zul Bloodbringer", 58, "B", nil, "Orgrimmar - Kurgul (47.5, 46.7)", 1454, 47.5, 46.7, class = "WARLOCK", to = 7563 },
     } },
     ["Excavation Site: Wetlands"] = { quests = {
