@@ -172,6 +172,7 @@ ns.FEATURES = {
         crafting = false,
         runPanel = true,
         newLayout = true,
+        showBreadcrumbs = false,
     },
     statWeights = {
         enabled = false,

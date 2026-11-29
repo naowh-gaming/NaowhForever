@@ -60,6 +60,8 @@ local TEXT_FOR = ns.L("For")
 local TEXT_EVERYONE = ns.L("everyone")
 local TEXT_STARTS = ns.L("Starts")
 local TEXT_CHAIN = ns.L("Chain")
+local TEXT_LEADS_TO = ns.L("Leads to")
+local TEXT_OPTIONAL = ns.L(" (optional breadcrumb)")
 local TEXT_AFTER, TEXT_THEN = ns.L("after "), ns.L("then ")
 local TEXT_STEP_OF = ns.L("step %d of %d")
 local TEXT_SHARING = ns.L("Sharing")
@@ -211,6 +213,7 @@ local function DetailLines(entry)
     Fact(TEXT_FOR, ForWhom(quest))
     local where = quest[QUEST.WHERE]
     if where and where ~= "" then Fact(TEXT_STARTS, Plain(where)) end
+    if quest.to then Fact(TEXT_LEADS_TO, Quests.StepName(quest.to) .. ns.Color("muted", TEXT_OPTIONAL)) end
     ChainFact(quest)
     local shareable = quest[QUEST.SHAREABLE]
     if shareable == true then

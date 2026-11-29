@@ -391,6 +391,7 @@ function View.New(parent)
     view.trackCounts = {}
     view.openRecipes = {}
     view.questList, view.questPool = {}, {}
+    view.crumbList, view.crumbPool = {}, {}
     view.skipped, view.skippedBoss = {}, {}
     view.trash = {}
     view.found = {}

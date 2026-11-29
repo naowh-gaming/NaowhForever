@@ -54,6 +54,7 @@ local stepAfter
 local byID, dungeonOf
 local noneParts, noneClasses, noneOrder = {}, {}, {}
 local closes
+local crumbOf, crumbsTo
 local EMPTY = {}
 
 local function StepAny(step, check)
@@ -234,6 +235,7 @@ local function Taken(id)
 end
 
 local function LostTo(quest)
+    if quest.to and Taken(quest.to) then return quest.to end
     local list = J.QuestClosedBy[quest[ID]]
     if not (list and S.Get("questHelp")) then return end
     for i = 1, #list do
@@ -626,12 +628,66 @@ function Q.List(data, out, pool, withDone, withLow, logOnly)
     return out
 end
 
-function Q.Signature(data)
-    local signature = 0
-    for _, quest in ipairs(data.quests) do
+local function AddSignature(signature, quests)
+    for _, quest in ipairs(quests) do
         signature = (signature * SIGNATURE_BASE + RANK[Kind(quest)]) % SIGNATURE_MOD
     end
     return signature
+end
+
+function Q.Breadcrumbs(data)
+    return S.Get("showBreadcrumbs") and J.QuestBreadcrumbs[data.name] or nil
+end
+
+function Q.Signature(data)
+    local crumbs = Q.Breadcrumbs(data)
+    return AddSignature(AddSignature(0, data.quests), crumbs and crumbs.quests or EMPTY)
+end
+
+local function IndexBreadcrumbs()
+    crumbOf, crumbsTo = {}, {}
+    for _, data in pairs(J.QuestBreadcrumbs) do
+        for _, crumb in ipairs(data.quests) do
+            if not crumbOf[crumb[ID]] then
+                crumbOf[crumb[ID]] = crumb
+                crumbsTo[crumb.to] = crumbsTo[crumb.to] or {}
+                table.insert(crumbsTo[crumb.to], crumb)
+            end
+        end
+    end
+end
+
+function Q.Breadcrumb(id)
+    if not S.Get("showBreadcrumbs") then return end
+    if not crumbOf then IndexBreadcrumbs() end
+    return crumbOf[id]
+end
+
+local function InChain(chain, id)
+    for i = 1, #chain do
+        if Covers(chain[i], id) then return true end
+    end
+    return false
+end
+
+local function AddLeads(out, chain, id)
+    for _, crumb in ipairs(crumbsTo[id] or EMPTY) do
+        if not InChain(chain, crumb[ID]) and Q.ForMe(crumb) then out[#out + 1] = crumb end
+    end
+end
+
+function Q.ChainBreadcrumbs(chain, out)
+    wipe(out)
+    if not S.Get("showBreadcrumbs") then return out end
+    if not crumbsTo then IndexBreadcrumbs() end
+    for _, step in ipairs(chain) do
+        if type(step) == "table" then
+            for i = 1, #step do AddLeads(out, chain, step[i]) end
+        else
+            AddLeads(out, chain, step)
+        end
+    end
+    return out
 end
 
 function Q.Count(data)

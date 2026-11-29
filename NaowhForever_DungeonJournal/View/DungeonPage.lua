@@ -17,6 +17,7 @@ local SKIPPED_TITLE = { missingBisOnly = ns.L("Nothing you're missing"), upgrade
     usableOnly = ns.L("Nothing for your class"), lootMinLevel = ns.L("Nothing in your level range") }
 
 local TEXT_QUESTS = ns.L("Dungeon Quests")
+local TEXT_BREADCRUMBS = ns.L("Breadcrumb Quests")
 local TEXT_TRACKER = ns.L("Tracker")
 local TEXT_SHARE_ALL = ns.L("Share All")
 local TEXT_NO_QUESTS = ns.L("No quests here.")
@@ -40,6 +41,10 @@ local chipLabels = {}
 
 local function OpenQuests()
     S.Set("questsOpen", not S.Get("questsOpen"))
+end
+
+local function OpenBreadcrumbs()
+    S.Set("breadcrumbsOpen", not S.Get("breadcrumbsOpen"))
 end
 
 local function OpenTracker(dungeon)
@@ -137,12 +142,27 @@ function ViewMixin:DrawTrash(boss, shown, query, x, w)
     return self:CloseCard(card, top)
 end
 
+function ViewMixin:DrawBreadcrumbs(dungeon)
+    local crumbs = dungeon.quests and Quests.Breadcrumbs(dungeon.quests)
+    if not crumbs then return end
+    local list = Quests.List(crumbs, self.crumbList, self.crumbPool, S.Get("showDoneQuests"), S.Get("showLowQuests"))
+    if #list == 0 then return end
+    local open = S.Get("breadcrumbsOpen")
+    self:Add("section", TEXT_BREADCRUMBS, #list, open, OpenBreadcrumbs)
+    if not open then return end
+    for i = 1, #list do
+        self:Add("quest", list[i], i)
+        if list[i].quest == self.openQuest then self:DrawQuestDetail(list[i]) end
+    end
+end
+
 function ViewMixin:DrawQuests(list)
     local open = S.Get("questsOpen")
     self:Add("section", TEXT_QUESTS, QuestCount(self.dungeon, list), open, OpenQuests, TEXT_TRACKER, OpenTracker,
         self.dungeon, nil, nil, IsInGroup() and TEXT_SHARE_ALL or nil, ShareAll)
     if open then
         for i = 1, #list do self:Add("quest", list[i], i) end
+        self:DrawBreadcrumbs(self.dungeon)
     end
     self:Space(SECTION_SPACE)
 end
@@ -199,6 +219,7 @@ function ViewMixin:DrawAside(dungeon)
         self:Add("quest", list[i], i)
         if list[i].quest == self.openQuest then self:DrawQuestDetail(list[i]) end
     end
+    self:DrawBreadcrumbs(dungeon)
     self:Finish()
 end
 

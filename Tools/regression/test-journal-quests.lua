@@ -47,6 +47,7 @@ local function Data()
         QuestChainStarts = { [141] = { 1436, 56.3, 47.5, "Gryan Stoutmantle" } },
         QuestTurnIns = {},
         QuestClosedBy = {}, QuestClosedByNames = {},
+        QuestBreadcrumbs = {},
         QuestTips = {},
     }
 end
@@ -60,7 +61,10 @@ local function Fixture(opts)
     local level, levels = opts.level or 20, opts.levels or {}
     local seen = { placed = {}, printed = {}, requested = {} }
     local J = Data()
-    J.Settings = { Get = function(key) return key == "questHelp" and opts.help == true end }
+    J.Settings = { Get = function(key)
+        if key == "showBreadcrumbs" then return opts.crumbs == true end
+        return key == "questHelp" and opts.help == true
+    end }
     for _, quest in ipairs(opts.extra or {}) do table.insert(J.QuestData[1].quests, quest) end
     local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
         Journal = J,
@@ -395,6 +399,53 @@ Case("a lost quest is listed last, greyed, with no waypoint, and counted nowhere
     local Q2, _, _, J2 = LockFixture({ help = false, on = { 911 } })
     local _, before = Q2.Progress(J2.QuestData[1])
     assert(done == 0 and total == before - 1, total .. " " .. before)
+end)
+
+-- 950 leads to Plain, 951 to a step of Red Silk Bandanas' chain, 952 is that chain's first step and
+-- 953 is Horde's.
+local CRUMBS = { ["The Deadmines"] = { quests = {
+    { 950, "To Plain", 20, "A", nil, "Elsewhere", 1411, 1, 1, to = 600 },
+    { 951, "To Defias", 20, "A", nil, "Elsewhere", 1411, 2, 2, to = 132 },
+    { 952, "Defias Start", 20, "A", nil, "Elsewhere", 1411, 3, 3, to = 132 },
+    { 953, "Horde Way", 20, "H", nil, "Elsewhere", 1411, 4, 4, to = 600 },
+} } }
+
+local function CrumbFixture(opts)
+    local Q, q, seen, J = Fixture(opts)
+    J.QuestBreadcrumbs = CRUMBS
+    J.QuestPrereqs[214] = { 952, 65, 132, 135, 141, 142, 155 }
+    return Q, q, seen, J
+end
+
+Case("breadcrumbs are listed only with Breadcrumb Quests on, and lost once their quest is taken", function()
+    local Q, _, _, J = CrumbFixture({ levels = AT_30 })
+    assert(Q.Breadcrumbs(J.QuestData[1]) == nil and Q.Breadcrumb(952) == nil)
+    Q, _, _, J = CrumbFixture({ crumbs = true, levels = AT_30 })
+    local list = Q.List(Q.Breadcrumbs(J.QuestData[1]), {}, {})
+    assert(#list == 3, "Horde's breadcrumb is not for an Alliance player")
+    for _, entry in ipairs(list) do assert(entry.kind == "pickup", entry.quest[1] .. " " .. entry.kind) end
+    Q, _, _, J = CrumbFixture({ crumbs = true, levels = AT_30, done = { 600 } })
+    list = Q.List(Q.Breadcrumbs(J.QuestData[1]), {}, {})
+    local last = list[#list]
+    assert(last.quest[1] == 950 and last.kind == "lost" and last.lostTo == 600, "lost without Quest Help too")
+end)
+
+Case("a chain's breadcrumbs come before it, and one already in it is marked", function()
+    local Q, q = CrumbFixture({ crumbs = true })
+    local before = Q.ChainBreadcrumbs(Q.Chain(q[214]), {})
+    assert(#before == 1 and before[1][1] == 951, "only the breadcrumb not in the chain")
+    assert(Q.Breadcrumb(952) and Q.Breadcrumb(952).to == 132 and not Q.Breadcrumb(65))
+    Q, q = CrumbFixture({})
+    assert(#Q.ChainBreadcrumbs(Q.Chain(q[214]), {}) == 0)
+end)
+
+Case("the signature follows the breadcrumbs while they are on", function()
+    local Q, _, _, J = CrumbFixture({ crumbs = true })
+    local Q2, _, _, J2 = CrumbFixture({ crumbs = true, on = { 950 } })
+    assert(Q.Signature(J.QuestData[1]) ~= Q2.Signature(J2.QuestData[1]))
+    Q, _, _, J = CrumbFixture({})
+    Q2, _, _, J2 = CrumbFixture({ on = { 950 } })
+    assert(Q.Signature(J.QuestData[1]) == Q2.Signature(J2.QuestData[1]))
 end)
 
 Case("the signature changes when a quest is lost", function()
@@ -848,6 +899,15 @@ Case("the generated quest help data names real quests and items", function()
         assert(byID[id], "a quest closed that is not listed: " .. id)
         for _, other in ipairs(list) do
             assert(other ~= id and (byID[other] or J.QuestClosedByNames[other]), "no name for closer " .. other)
+        end
+    end
+    local dungeons = {}
+    for _, dungeon in ipairs(J.QuestData) do dungeons[dungeon.name] = dungeon end
+    for name, data in pairs(J.QuestBreadcrumbs) do
+        assert(dungeons[name], "breadcrumbs for a dungeon the Journal does not list: " .. name)
+        for _, crumb in ipairs(data.quests) do
+            assert(not byID[crumb[1]], "a breadcrumb that is a dungeon quest: " .. crumb[1])
+            assert(crumb.to and crumb[2] and crumb[4]:find("^[ABH]$"), "a bad breadcrumb: " .. crumb[1])
         end
     end
     -- In Search of Thaelrid is lost once Blackfathom Villainy is taken; Valthalak's pieces are one per dungeon.

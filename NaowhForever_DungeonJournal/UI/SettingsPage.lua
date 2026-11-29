@@ -255,6 +255,7 @@ local function DeclareJournal()
             Toggle("crafting", "Crafting", "A hammer on the title bar lists every profession's recipes, with their skill and source.",
                 "profession recipe craft enchant consumable gear"),
             Toggle("questHelp", "Quest Help", "Warns before a quest is lost, and shows what quests and summons need."),
+            Toggle("showBreadcrumbs", "Breadcrumb Quests", "Lists the optional quests that lead you to a dungeon's quests."),
         },
     })
     page:Card({

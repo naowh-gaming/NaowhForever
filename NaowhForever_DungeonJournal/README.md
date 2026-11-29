@@ -62,7 +62,7 @@ NaowhForever_DungeonJournal/
     Keys.lua           the keys each dungeon needs or opens doors and shortcuts with, and what calls a boss, by hand
     Art.lua            each dungeon's loading screen from the game's files, for Dungeon Art, by hand
     Paintings.lua      each classic dungeon's painting and each boss's face from the game's files, for New Layout, generated
-    QuestHelp.lua      which quests close another for good, and the items each quest asks for, generated
+    QuestHelp.lua      which quests close another for good, the items each quest asks for, and the breadcrumbs to each dungeon's quests, generated
     QuestTips.lua      what to know before a dungeon quest or a step of its chain, by quest ID, by hand
     QuestRewards.lua   the items each quest rewards, to choose from and to get, generated
   View/                drawing a page on the shared row engine; used by the window, the map panel and the popups
@@ -579,7 +579,11 @@ in the pull request it opens.
   page, as `boss_quests.py` cached them (`quest_objectives_cache.json`); the boss is one of its
   dungeon whose name the game's own name for the item carries (ItemSparse, through wago.tools), else
   the one boss the objective names when it asks for one item and no kill. No other source says which
-  boss drops a quest item: the Journal's loot leaves quest items out.
+  boss drops a quest item: the Journal's loot leaves quest items out. `QuestBreadcrumbs` (a dungeon's
+  name -> `{ quests = { ... } }`) is the Quest List's breadcrumbs (`D.Breadcrumb`) that lead to one of
+  the dungeon's quests or a step of its chain, as `Data/Quests.lua` records with `to`, the quest each
+  leads to; their name, level, side, class and giver are the Quest List's. One that is a row of the
+  dungeon is left out.
 - `Data/BossInfo.lua`: NPC ID -> `{ lowest level, highest level (-1: ??; both nil where its
   page has no level), classification (0 normal, 1 elite, 2 rare elite, 3 boss, 4 rare), creature
   type (Wowhead's number: 7 is Humanoid), title or nil }`. A boss with no level shows none, on its
@@ -772,6 +776,10 @@ in the pull request it opens.
   longer offered, counted in neither the dungeon's quests nor its progress. The game never says a
   quest is closed, so this is the catalog's rule, not the server's answer. A quest in your log is
   never closed by it, so the quest panel has no warning to show.
+- Breadcrumb Quests (`showBreadcrumbs`, off by default) folds a dungeon's breadcrumbs under its
+  quests, puts the ones a quest's chain does not already have before its first step in the chain
+  menu, and marks the ones it does as optional. A breadcrumb is no longer offered once the quest it
+  leads to is in your log or done, as the Quest List has it, with or without Quest Help.
 - A key's chain (Quest Help) is its quest's chain as the quest rows show it: a click opens the same
   chain menu, Shift-click still links the key. The step you are on is the one after the last handed in, as for prerequisites.
 - Forever gives a quest link (`GetQuestLink`) only for a quest in your log, even after
