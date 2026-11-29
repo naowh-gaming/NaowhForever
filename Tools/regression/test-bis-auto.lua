@@ -33,6 +33,7 @@ local function Fixture(o)
         _G = { NaowhForever = ns },
         wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
         UnitLevel = function() return o.level or 20 end,
+        CanDualWield = function() return o.dualWield == true end,
         GetInventoryItemID = function(_, slot) return (o.worn or {})[slot] end,
         GetInventoryItemLink = function(_, slot) return (o.worn or {})[slot] and "worn:" .. o.worn[slot] end,
         C_Item = { RequestLoadItemDataByID = function(id) requested[id] = true end },
@@ -234,6 +235,10 @@ Case("a gear change ranks what you wear against the pool already scored; a level
     o.level = 21
     m.Auto.Build(m.spec)
     assert(o.gathers > gathers, "a level up gathers again")
+    gathers = o.gathers
+    o.dualWield = true
+    m.Auto.Build(m.spec)
+    assert(o.gathers > gathers, "learning to dual wield gathers again")
 end)
 
 Case("switching to another Auto list refills it", function()
@@ -241,7 +246,7 @@ Case("switching to another Auto list refills it", function()
     o.list = { id = 1, auto = true, slots = {}, extra = {} }
     local m = Fixture(o)
     m.B.ListChanged()
-    assert(#m.timers == 1 and m.frame.events.PLAYER_LEVEL_UP)
+    assert(#m.timers == 1 and m.frame.events.PLAYER_LEVEL_UP and m.frame.events.LEARNED_SPELL_IN_SKILL_LINE)
     m.timers[1]()
     o.list = { id = 2, auto = true, slots = {}, extra = {} }
     m.B.ListChanged()

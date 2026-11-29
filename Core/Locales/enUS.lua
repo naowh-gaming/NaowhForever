@@ -5957,6 +5957,7 @@ L["Unmark"] = true
 L["Unmark every item marked as junk?"] = true
 L["unpriced"] = true
 L["Unused while your main hand's BiS is a two-hander."] = true
+L["Unused until you can dual wield."] = true
 L["Up"] = true
 L["Up for a roll"] = true
 L["up for a roll"] = true
