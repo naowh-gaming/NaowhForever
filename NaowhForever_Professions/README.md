@@ -89,7 +89,7 @@ NaowhForever_Professions/
     TitleButtons.lua   the feature buttons on its title bar, lined up left of the close button (P.TitleButtons)
     SkillUpPlan.lua    the Skill-up Plan in the middle column, and its title bar button (P.SkillUpPlanView)
     ShoppingAdd.lua    Add to List under a recipe, and the button that opens the shopping list
-    ShoppingWindow.lua the Shopping List window: crafts, other items, materials, docked beside the profession window or detached (ns.ToggleShoppingList)
+    ShoppingWindow.lua the Shopping List window: crafts, other items, materials, docked beside the profession window or detached, and Copy for TSM (ns.ToggleShoppingList)
     ShoppingConsumables.lua the Consumables picker beside the Shopping List: search and favourites
     ShoppingVendor.lua Shopping List materials sold by the open merchant, with Buy and Buy All
     ShoppingList.lua   the shopping list beside the auction house: check and buy
@@ -675,6 +675,10 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   drops the label at a width where English keeps it. Without it the button is the square `Parts.BarIcon`
   makes, as wide as it is tall. The empty-list message spans the list's current width, not the window's
   starting one.
+- Copy for TSM, built only when `TSM_API` is there as the window is first made and shown while there are
+  materials to buy, puts those materials (not the vendor ones) in `ns.ShowCopyBox` as one TSM search:
+  `Name/exact/xCount` for each, joined by `;`, to paste into TSM's Shopping search.
+  A material whose name has not loaded yet is left out.
 - The shopping list makes a material from its parts, up to 4 levels down, only when whole crafts cost
   less than buying what is needed, and never from a recipe with a cooldown (it makes a few a day; a
   shared cooldown can read 0 on the spell). What was bought counts at every level, and a craft taken

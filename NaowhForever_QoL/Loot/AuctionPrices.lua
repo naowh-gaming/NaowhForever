@@ -33,7 +33,11 @@ local REALM_JOIN = "-"
 local BLACKWATER = "Blackwater"
 local FRIENDLY = "friendly"
 local TSM_SOURCE = "dbminbuyout"
+local TSM_FALLBACK = "dbmarket"
 local TSM_ITEM = "i:"
+local AUCTIONATOR_FRESH = SECONDS_PER_HOUR
+local SOURCES = { { auto = "Auto", tsm = "TSM First", auctionator = "Auctionator First" },
+    { "auto", "tsm", "auctionator" } }
 local AUCTIONATOR = "Auctionator"
 local CALLER = "NaowhForever"
 local function Tag() return ns.Color("accent", "Naowh AH") end
@@ -258,30 +262,60 @@ local function TsmLoaded()
     return TSM_API ~= nil
 end
 
+local function TsmValue(source, itemID)
+    local ok, value = pcall(TSM_API.GetCustomPriceValue, source, TSM_ITEM .. itemID)
+    if ok then return value end
+end
+
 local function TsmPrice(itemID)
     if not (TSM_API and S.Get("ahTsm")) then return end
-    local ok, value = pcall(TSM_API.GetCustomPriceValue, TSM_SOURCE, TSM_ITEM .. itemID)
-    if ok then return value end
+    return TsmValue(TSM_SOURCE, itemID) or TsmValue(TSM_FALLBACK, itemID)
 end
 
 local function AuctionatorLoaded()
     return C_AddOns.IsAddOnLoaded(AUCTIONATOR)
 end
 
+local function AuctionatorScans()
+    local account = ns.AccountSettings()
+    account.ahAuctionatorAt = account.ahAuctionatorAt or {}
+    return account.ahAuctionatorAt
+end
+
 local function OnAuctionatorUpdate()
     if not S.Get("ahAuctionator") then return end
+    AuctionatorScans()[Key()] = GetServerTime()
     if ns.ProfWindowRefresh then ns.ProfWindowRefresh() end
     if ns.MarketRefresh then ns.MarketRefresh() end
 end
 
+local function WatchAuctionator()
+    if auctionatorHooked then return end
+    auctionatorHooked = true
+    pcall(Auctionator.API.v1.RegisterForDBUpdate, CALLER, OnAuctionatorUpdate)
+end
+
 local function AuctionatorPrice(itemID)
     if not (S.Get("ahAuctionator") and AuctionatorLoaded()) then return end
-    if not auctionatorHooked then
-        auctionatorHooked = true
-        pcall(Auctionator.API.v1.RegisterForDBUpdate, CALLER, OnAuctionatorUpdate)
-    end
+    WatchAuctionator()
     local ok, value = pcall(Auctionator.API.v1.GetAuctionPriceByItemID, CALLER, itemID)
     if ok then return value end
+end
+
+local function AuctionatorFirst()
+    local source = S.Get("ahSource")
+    if source ~= "auto" then return source == "auctionator" end
+    local at = AuctionatorScans()[Key()]
+    return at ~= nil and GetServerTime() - at < AUCTIONATOR_FRESH
+end
+
+local function AddonPrice(itemID)
+    local first, second, firstTag, secondTag = TsmPrice, AuctionatorPrice, TEXT_EACH_TSM, TEXT_EACH_AUCTIONATOR
+    if AuctionatorFirst() then first, second, firstTag, secondTag = second, first, secondTag, firstTag end
+    local price = first(itemID)
+    if price then return price, firstTag end
+    price = second(itemID)
+    if price then return price, secondTag end
 end
 
 function ns.AuctionSuffixPrice(itemID, link)
@@ -293,7 +327,7 @@ function ns.AuctionPrice(itemID, link)
     if not itemID then return end
     local suffixPrice, suffixAt = ns.AuctionSuffixPrice(itemID, link)
     if suffixPrice then return suffixPrice, suffixAt end
-    local addon = TsmPrice(itemID) or AuctionatorPrice(itemID)
+    local addon = AddonPrice(itemID)
     if addon then return addon end
     local price, at = Lookup(itemID)
     return price, at
@@ -763,6 +797,7 @@ local function OnEvent(_, event, added)
         if earlyAt == GetTime() then OnReplicate() end
         earlyAt = nil
         ShowButton()
+        if S.Get("ahAuctionator") and AuctionatorLoaded() then WatchAuctionator() end
         if S.Get("ahAutoScan") then C_Timer.After(AUTO_DELAY, AutoScan) end
     elseif event == "AUCTION_HOUSE_CLOSED" then
         OnClosed()
@@ -822,7 +857,7 @@ local function AddPrices(tooltip, id)
     local right
     if price then
         right = C_CurrencyInfo.GetCoinTextureString(price, COIN_SIZE)
-            .. (priceAt and TEXT_EACH:format(age) or TsmPrice(id) and TEXT_EACH_TSM or TEXT_EACH_AUCTIONATOR)
+            .. (priceAt and TEXT_EACH:format(age) or select(2, AddonPrice(id)))
     elseif age then
         right = at == feedTime and TEXT_FEED_AGE:format(age) or TEXT_AGE:format(age, "")
     else
@@ -864,7 +899,7 @@ local function OnSettingChanged(key)
     if key == "ahPrices" and button then button:SetShown(S.Get("ahPrices")) end
     if key == "ahCapture" then HookReplicate() end
     if key == "ahTooltip" or key == "ahCrates" or key == "ahWrits" or key == "ahVendor" then HookTooltip() end
-    if key == "ahTsm" or key == "ahAuctionator" then
+    if key == "ahTsm" or key == "ahAuctionator" or key == "ahSource" then
         if ns.ProfWindowRefresh then ns.ProfWindowRefresh() end
         if ns.MarketRefresh then ns.MarketRefresh() end
         if ns.AuctionPricesChanged then ns.AuctionPricesChanged() end
@@ -917,5 +952,7 @@ ns.Shared.Settings.Page("QoL/Loot & Items", S):Card({
           needs = TsmLoaded, why = "Needs TradeSkillMaster",
           help = "Tooltips, The Market and Professions use TradeSkillMaster's lowest buyout for an item, "
               .. "and your own scans and Naowh's prices for an item TSM has no price for." },
+        { key = "ahSource", label = "Prices From", choice = SOURCES, needs = { "ahAuctionator", "ahTsm" },
+          help = "Which addon's price comes first; Auto prefers Auctionator right after it scans." },
     },
 })

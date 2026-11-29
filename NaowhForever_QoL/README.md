@@ -710,17 +710,24 @@ NaowhForever_QoL/
   turned on, it would change nothing. `PriceShare.lua` loads before `AuctionPrices.lua` so the row's card
   can name that function.
 - TSM Prices (`ahTsm`, off) makes `ns.AuctionPrice` ask TradeSkillMaster first, through its public
-  `TSM_API.GetCustomPriceValue` with `dbminbuyout` (the source Bag Space and the Loot Feed already read), and fall
-  back to the scans and Naowh's prices for an item TSM has no price for. Every single-item price goes through
+  `TSM_API.GetCustomPriceValue` with `dbminbuyout` (the source Bag Space and the Loot Feed already read), then
+  `dbmarket` for an item TSM has seen but has no current listing of, and fall back to the scans and Naowh's prices for an item TSM has no price for. Every single-item price goes through
   `ns.AuctionPrice`, so tooltips, The Market and Professions follow it. `ns.AuctionPriceList` stays our own
   data: the price history records it, other addons are answered from it, and TSM has no call for a whole list.
   A TSM price has no age, so the tooltip line reads "each, TSM". The row is unavailable without TSM loaded.
 - Auctionator Prices (`ahAuctionator`, off) does the same through Auctionator's public
-  `Auctionator.API.v1.GetAuctionPriceByItemID`, asked after TSM and before our scans, so a player who scans with
+  `Auctionator.API.v1.GetAuctionPriceByItemID`, asked after TSM (see Prices From) and before our scans, so a player who scans with
   Auctionator needs no scan of ours. It asks only while the Auctionator addon is loaded: Prices for Other Addons
   sets `_G.Auctionator` to our own stand-in when Auctionator is not installed, and that stand-in answers from
-  `ns.AuctionPrice`. The tooltip line reads "each, Auctionator". The first Auctionator price asked registers once
-  with `RegisterForDBUpdate`, and each update refreshes Professions and The Market while the setting is on.
+  `ns.AuctionPrice`. The tooltip line reads "each, Auctionator". The first Auctionator price asked, or the auction
+  house opening, registers once with `RegisterForDBUpdate`, and each update refreshes Professions and The Market
+  while the setting is on.
+- Prices From (`ahSource`, `tsm`) orders the two when both are on: TSM First is how it always worked, Auctionator
+  First swaps them. Auto puts Auctionator first for an hour after its last scan of this house and TSM first
+  otherwise. Neither addon's public API says when it last scanned: Auctionator's age is whole days per item
+  and TSM_API has none, so the time is when Auctionator's `RegisterForDBUpdate` last fired (its full scan
+  finishing or a search's prices processed), kept per house in `account.ahAuctionatorAt`. Auto does not
+  redraw when that hour runs out; the next redraw picks TSM.
 - Scan on Opening waits for Blizzard's window on screen (`ns.AuctionHouseShown`). TradeSkillMaster opens its own
   window instead and keeps Blizzard's hidden or shrunk away; a scan behind it would spend the 15-minute fast
   scan its own scans want and replace its searches.
