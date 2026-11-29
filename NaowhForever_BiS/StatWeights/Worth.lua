@@ -125,8 +125,9 @@ local function Wearing(id, slots)
 end
 
 local function NeedsDualWield(id, slot)
+    if slot ~= OFF_HAND then return false end
     local _, _, _, equipLoc = GetItemInfoInstant(id)
-    return slot == OFF_HAND and DUAL_WIELD[equipLoc] == true
+    return DUAL_WIELD[equipLoc] == true
 end
 
 local function HitOf(stats, kind)
