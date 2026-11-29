@@ -298,6 +298,7 @@ end
 
 function SW.Gain(item, slot, weights, power, also, partner)
     if not (weights and power and power > 0) then return nil end
+    if NeedsDualWield(item, slot) and not CanDualWield() then return nil end
     local stats = Stats(item)
     local worn = WornWorth(slot, weights)
     local other = 0
@@ -338,24 +339,21 @@ function SW.BestGain(id, link, weights, power)
     local twoHand = Items.IsTwoHand(id)
     local main = GetInventoryItemID("player", MAIN_HAND)
     local wornTwoHand = main ~= nil and Items.IsTwoHand(main)
-    local dualWield = CanDualWield()
     local best, bestBase, partner
     for i = 1, #slots do
         local slot = slots[i]
-        if dualWield or not NeedsDualWield(id, slot) then
-            local also
-            if slot == MAIN_HAND and twoHand then
-                also = OFF_HAND
-            elseif slot == OFF_HAND and wornTwoHand then
-                also = MAIN_HAND
-            end
-            local gain, base = SW.Gain(link or id, slot, weights, power, also)
-            local with
-            if gain and wornTwoHand and not twoHand and OTHER_HAND[slot] then
-                gain, with = WithPartner(gain, link or id, id, slot, weights, power, also)
-            end
-            if gain and (not best or gain * base > best * bestBase) then best, bestBase, partner = gain, base, with end
+        local also
+        if slot == MAIN_HAND and twoHand then
+            also = OFF_HAND
+        elseif slot == OFF_HAND and wornTwoHand then
+            also = MAIN_HAND
         end
+        local gain, base = SW.Gain(link or id, slot, weights, power, also)
+        local with
+        if gain and wornTwoHand and not twoHand and OTHER_HAND[slot] then
+            gain, with = WithPartner(gain, link or id, id, slot, weights, power, also)
+        end
+        if gain and (not best or gain * base > best * bestBase) then best, bestBase, partner = gain, base, with end
     end
     if not (best and best >= MIN_GAIN) then return nil end
     return best, partner

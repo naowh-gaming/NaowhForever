@@ -148,7 +148,10 @@ local function Fixture(class)
         },
         C_Item = {
             -- Every item armour (class 4, subclass 2); none needs a level.
-            GetItemInfoInstant = function(id) return id, "", "", ITEMS[id] and ITEMS[id][1], 0, 4, 2 end,
+            GetItemInfoInstant = function(id)
+                id = tonumber(id) or tonumber(id:match("item:(%d+)"))
+                return id, "", "", ITEMS[id] and ITEMS[id][1], 0, 4, 2
+            end,
             GetItemInfo = function() return "name", "link", 3, 10, 0 end,
             GetItemStats = function(link)
                 local item = ITEMS[tonumber(link:match("item:(%d+)"))]
@@ -509,8 +512,10 @@ do
     check("no two-hander held: your bags are not read", state.scans == 0)
     check("no dual wield: a weaker one-hander is no upgrade for the empty off hand",
         SW.BestGain(8, "item:8", weights, power) == nil)
+    check("nor for a BiS list's off hand", SW.Gain(8, 17, weights, power) == nil)
     state.dualWield = true
     check("with dual wield it is", SW.BestGain(8, "item:8", weights, power) ~= nil)
+    check("and so is the BiS list's", SW.Gain(8, 17, weights, power) > 0)
     state.dualWield = nil
     state.worn[16] = 6
     check("but costs you the two-hander you hold", SW.BestGain(11, "item:11", weights, power) == nil)
