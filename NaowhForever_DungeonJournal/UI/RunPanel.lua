@@ -8,6 +8,7 @@ local Runs = J.Runs
 local Loot = J.Loot
 local Quests = J.Quests
 local Team = J.Team
+local Favourites = J.Favourites
 local Parts = ns.Shared.Parts
 local VP = J.View.Parts
 local St = J.Style
@@ -91,6 +92,8 @@ local TEXT_DELTA = "%s%s"
 local TEXT_MINUS, TEXT_PLUS = "-", "+"
 local TEXT_NONE = "-"
 local TEXT_ICON = "|T%s:0|t %s"
+local TEXT_MARKED = "%s %s"
+local FAVOURITE_MARK = Parts.Inline(St.FAVOURITE, St.FAVOURITE_RGB, ICON_DROP)
 
 local panel, body
 local shown, mode
@@ -199,6 +202,14 @@ local function MissingBis(boss)
     if not (boss.loot and Loot.BisOn()) then return nil end
     for i = 1, #boss.loot do
         if Loot.Missing(boss.loot[i]) then return boss.loot[i] end
+    end
+end
+
+local function MissingFavourite(boss, from)
+    if not (boss.loot and Favourites.On()) then return nil end
+    for i = from or 1, #boss.loot do
+        local id = boss.loot[i]
+        if Favourites.Is(id) and not Loot.Have(id) then return id, i end
     end
 end
 
@@ -342,6 +353,13 @@ local function BossEnter(row)
             any = true
         end
     end
+    local id, at = MissingFavourite(boss)
+    while id do
+        local rgb = St.FAVOURITE_RGB
+        GameTooltip:AddLine(TEXT_ICON:format(C_Item.GetItemIconByID(id), Loot.Name(id) or ""), rgb.r, rgb.g, rgb.b)
+        any = true
+        id, at = MissingFavourite(boss, at + 1)
+    end
     local quest = QuestFor(boss)
     if quest then
         GameTooltip:AddLine(TEXT_ICON:format(St.BANG, Quests.Name(quest)), St.CARRIED_RGB.r, St.CARRIED_RGB.g, St.CARRIED_RGB.b)
@@ -441,7 +459,8 @@ local function FillRow(row, run, boss, next)
     row.face:SetVertexColor(shade, shade, shade)
     row.tick:SetShown(split ~= nil)
     SetRing(row.ring, boss == next and T.accent or T.grey)
-    row.name:SetText(boss.name)
+    local favourite = not split and MissingFavourite(boss)
+    row.name:SetText(favourite and TEXT_MARKED:format(boss.name, FAVOURITE_MARK) or boss.name)
     Paint(row.name, split and T.muted or T.fg)
     row.when:SetText("")
     row.delta:SetText("")
@@ -880,7 +899,7 @@ local function OnSettingChanged(key)
         panel:Paint()
     elseif key == "runScale" then
         panel:SetScale(Scale())
-    elseif key == "runCompact" and shown and panel:IsShown() then
+    elseif (key == "runCompact" or key == "favourites") and shown and panel:IsShown() then
         Draw(shown)
     end
 end
@@ -898,5 +917,10 @@ function ns.ToggleRunPanel()
     Show(run)
 end
 
+local function FavouritesChanged()
+    if panel and panel:IsShown() and shown then Draw(shown) end
+end
+
 Runs.OnChange(OnRuns)
 S.OnChange(OnSettingChanged)
+hooksecurefunc(Favourites, "Toggle", FavouritesChanged)

@@ -890,6 +890,10 @@ in the pull request it opens.
   it, else the first faction that rewards it. One no longer in the data stays listed, with nowhere
   to open. The star is an outline, so it reads apart from the BiS List's filled rank stars on the
   same row.
+- A Run Panel boss row still to be killed has the same star after its name while it drops a
+  favourite you do not have yet (`Loot.Have`), and its tooltip lists those items, as the line on
+  entering a dungeon does. It is drawn again when a favourite is added or taken off
+  (`Favourites.Toggle`) or the Favourites switch changes.
 - A favourite is named on entering its dungeon only when it is not in your bags, bank or worn
   (`Loot.Have`), once per visit: not again after a reload or a second loading screen inside, and
   for every wing of a shared instance (Scarlet Monastery, Blackrock Spire). An item the game has
