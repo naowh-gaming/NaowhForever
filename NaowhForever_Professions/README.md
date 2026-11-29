@@ -77,7 +77,7 @@ NaowhForever_Professions/
     OrderPanel.lua     the order controls and the order column (P.OrderPanel)
     CancelForm.lua     a druid's Create, Create All and Start leave the form first (P.CancelForm)
     Detail.lua         the middle column for one of your recipes (P.Detail)
-    EnchantSlot.lua    an Enchanting recipe's item slot: pick the item and Create enchants it, no targeting cursor (P.EnchantSlot)
+    EnchantSlot.lua    an Enchanting recipe's item slot: pick the item and Create or Create All enchants it, no targeting cursor (P.EnchantSlot)
     Learn.lua          the middle column for an unlearned recipe, and the where-lines Detail also uses (P.Learn)
     Book.lua           the overview's profession cards, on the game's card art (P.Book)
     BookStandIn.lua    in combat, still pictures of the game's ability buttons on the overview cards
@@ -834,6 +834,9 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   spell already waits on the cursor, which would land on their item instead of the enchant clicked.
 - An enchant over one the item already has asks first, in the game's own popup (`TRADE_REPLACE_ENCHANT`),
   which is left to you.
+- The Enchanting item slot's Create and Create All pass their count to `CraftEnchant` as its number of
+  casts on the chosen item. Each cast over an enchant still asks in the game's popup: its Yes may only
+  be answered by the game's own code (`test-enchant-replace.lua`).
 - The panel holds secure buttons, so it is protected: it is built and shown out of combat only, and on
   `PLAYER_REGEN_DISABLED`, the last moment it still may, it closes and lets go of its anchor on the trade
   window; it comes back when combat ends.

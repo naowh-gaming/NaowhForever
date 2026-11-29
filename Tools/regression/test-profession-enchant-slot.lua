@@ -1,6 +1,6 @@
 -- Run with Lua 5.1 from the repository root: the Enchanting item slot (UI/EnchantSlot.lua, Recipes.lua Craft).
 -- An Enchanting recipe gets a slot under its description. Picking an item in it makes Create cast
--- CraftEnchant on that item, once; without one Create starts the recipe and leaves the targeting cursor.
+-- CraftEnchant on that item as many times as asked; without one Create starts the recipe and leaves the targeting cursor.
 local Load = dofile("Tools/regression/load_files.lua")
 
 local checks = 0
@@ -182,8 +182,8 @@ check("hiding the slot closes the picker", not Picker():IsShown())
 
 W.selectedID = 7418
 R.Craft(5)
-check("Create enchants the chosen item once, no cursor",
-    #casts == 1 and casts[1][1] == "enchant" and casts[1][2] == 7418 and casts[1][3] == 1
+check("Create enchants the chosen item as many times as asked, no cursor",
+    #casts == 1 and casts[1][1] == "enchant" and casts[1][2] == 7418 and casts[1][3] == 5
     and casts[1][4] == nil and casts[1][5] == "guidB")
 Click("RightButton")
 R.Craft(5)
