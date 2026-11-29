@@ -7,7 +7,7 @@ local Shared = ns.Shared
 local Items = Shared.Items
 local St = B.Style
 
-local OFF_HAND = B.C.OFF_HAND
+local MAIN_HAND, OFF_HAND = B.C.MAIN_HAND, B.C.OFF_HAND
 local SECTION_SPACE = St.SECTION_SPACE
 local JOURNAL = "NaowhForever_DungeonJournal"
 local TEXT_TURN_ON_JOURNAL = ns.L("Turn On Dungeon Journal")
@@ -17,6 +17,7 @@ local TEXT_ROUTE = ns.L("Route")
 local TEXT_NEXT_STOP, TEXT_AFTER_THAT = ns.L("Next stop"), ns.L("After that")
 local TEXT_ROUTE_EMPTY = ns.L("Nothing left to get: every pick you can go and get is yours.")
 local TEXT_OFF_HAND_IDLE = ns.L("Unused while your main hand's BiS is a two-hander.")
+local TEXT_NO_DUAL_WIELD = ns.L("Unused until you can dual wield.")
 local TEXT_YOUR_PICKS = ns.L("Your picks")
 local TEXT_NO_PICKS = ns.L("Nothing picked yet. Click an item below: the first is your BiS.")
 local TEXT_RANKED = ns.L("Ranked")
@@ -44,7 +45,8 @@ local TEXT_NO_WORLD_NEAR = ns.L("No world drops for this slot within 10 levels o
 local TEXT_QUESTS = ns.L("Quests for your BiS")
 local TEXT_QUESTS_OFF = ns.L("Turn on the Dungeon Journal to see the quests that reward your picks, "
     .. "with their chains and waypoints.")
-local EVENTS = { "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "PLAYER_LEVEL_UP", "TRAIT_CONFIG_UPDATED" }
+local EVENTS = { "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "PLAYER_LEVEL_UP", "TRAIT_CONFIG_UPDATED",
+    "LEARNED_SPELL_IN_SKILL_LINE" }
 local GROUPS = {
     { title = ns.L("Armor"), slots = { 1, 2, 3, 15, 5, 9, 10, 6, 7, 8 } },
     { title = ns.L("Jewelry"), slots = { 11, 12, 13, 14 } },
@@ -137,7 +139,10 @@ function ViewMixin:DrawSlot(slot)
     if open then
         for rank = 2, #picks do self:Add("backup", slot, picks[rank], rank, #picks) end
     end
-    if slot == OFF_HAND and picks[1] and B.OffHandIdle(self.list) then self:Note(TEXT_OFF_HAND_IDLE) end
+    if slot == OFF_HAND and picks[1] and B.OffHandIdle(self.list) then
+        local main = self.list.slots[MAIN_HAND]
+        self:Note(main and Items.IsTwoHand(main) and TEXT_OFF_HAND_IDLE or TEXT_NO_DUAL_WIELD)
+    end
 end
 
 function ViewMixin:DrawGroup(group, keep)

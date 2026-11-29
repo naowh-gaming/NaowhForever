@@ -376,6 +376,21 @@ function Runs.Summary(dungeonKey, out)
     return out
 end
 
+function Runs.Totals(out)
+    out.runs, out.time, out.xp, out.copper, out.needWon, out.needLost = 0, 0, 0, 0, 0, 0
+    local mine = Mine(false)
+    for i = 1, mine and #mine or 0 do
+        local run = mine[i]
+        if J.Get(run.dungeon) then
+            out.runs = out.runs + 1
+            out.time = out.time + Runs.Elapsed(run)
+            out.xp, out.copper = out.xp + run.xp, out.copper + run.copper
+            out.needWon, out.needLost = out.needWon + run.needWon, out.needLost + run.needLost
+        end
+    end
+    return out
+end
+
 function Runs.TrashTotal(dungeonKey)
     return TrashTotals()[dungeonKey]
 end

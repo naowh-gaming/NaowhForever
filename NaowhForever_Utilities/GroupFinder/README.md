@@ -219,6 +219,13 @@ kills.
   own applications and acknowledgements go through.
 - The send queue keeps to `BURST` at once then `RATE` a second, holds during chat lockdown, and waits
   again when the game answers with its own throttle.
+- An activity finds its Journal dungeon by the dungeon's `activity` ID, else by its name, else the longest
+  dungeon name it starts with, else the one dungeon whose name starts with it, else the one dungeon on its
+  instance. Dire Maul's wings share one instance and their translated names need not match the game's
+  activity names, so each wing has its activity ID (813 East, 814 West, 815 North, GroupFinderActivity,
+  build 1.60.1.71139, through wago.tools).
+- Before Dire Maul was split, cards and card requests named it `DireMaul`. A request for that key is
+  answered for the wing your own listing is for, so an older client still gets your kills and quests.
 - Listings are not read in chat-messaging lockdown, when the search results are secret. A listing or
   member with a secret field is skipped. Members' roles are the ones they signed up as (`lfgRoles`),
   as Group Finder Roles reads them.

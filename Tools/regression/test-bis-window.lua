@@ -246,6 +246,7 @@ local function Fixture()
             t[key] = function(...) original(...); fn(...) end
         end,
         C_Timer = { After = function(_, fn) state.timers[#state.timers + 1] = fn end },
+        CanDualWield = function() return state.dualWield == true end,
         -- Bag Marks' bag reads (its own test is test-bag-marks's; off here).
         C_Container = { GetContainerItemID = function() end, GetContainerItemLink = function() end },
         C_Item = {
@@ -359,6 +360,16 @@ for _, gear in ipairs(ns.Shared.Items.GEAR_SLOTS) do
     end
 end
 check("a pick for each slot", filled > 10)
+local oneHander
+for _, id in ipairs(B.Rankings.Candidates(16, B.Lists.CurrentSpec())) do
+    local slots = ns.Shared.Items.SlotsFor(id)
+    if slots and slots[2] == 17 then oneHander = id break end
+end
+check("a one-hander in a list's off hand is unused without dual wield",
+    oneHander and B.OffHandIdle({ slots = { [17] = oneHander } }))
+state.dualWield = true
+check("and counts once you can", not B.OffHandIdle({ slots = { [17] = oneHander } }))
+state.dualWield = nil
 check("and the window redraws with them: one row a slot, no backups open", view.pools.slotRow.used == 17
     and view.pools.pick.used == 0)
 check("with somewhere to run next", view.pools.place.used > 0 and view.pools.place.used <= 3)

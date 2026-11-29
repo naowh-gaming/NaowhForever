@@ -9,6 +9,7 @@ local RULES = { "Shared/Shared.lua", "Shared/Data/Replaced.lua", "Shared/Style.l
 local SEP = " \194\183 "
 
 local CLASS_IDS = { WARRIOR = 1, ROGUE = 4, SHAMAN = 7, MAGE = 8 }
+local DUAL_WIELD = { WARRIOR = true, ROGUE = true, HUNTER = true }
 
 local EQUIP = {
     [1] = "INVTYPE_HEAD", [2] = "INVTYPE_HEAD", [3] = "INVTYPE_HEAD", [4] = "INVTYPE_HEAD",
@@ -40,11 +41,15 @@ local function Dungeons()
     return dungeons
 end
 
-local function Env(ns, class, level)
+local function Env(ns, class, level, dualWield)
     return setmetatable({
         _G = { NaowhForever = ns },
         UnitClass = function() return class, class, CLASS_IDS[class] end,
         UnitLevel = function() return level end,
+        CanDualWield = function()
+            if dualWield ~= nil then return dualWield end
+            return DUAL_WIELD[class] == true
+        end,
         UnitFactionGroup = function() return "Alliance" end,
         wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
         C_Item = {
@@ -58,12 +63,12 @@ local function Env(ns, class, level)
 end
 
 -- With journal false, the Journal has not loaded.
-local function Fixture(class, level, sources, journal)
+local function Fixture(class, level, sources, journal, dualWield)
     local list = Dungeons()
     local settings = { bisPvP = true }
     local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower, BiSData = { sources = sources or {}, specs = {} }, BiSLeveling = { specs = {}, sources = {} }, BiSCrafts = {}, BiSClassQuests = {}, BiSWorldDrops = {}, BiSQuestLevels = {}, BiSSpots = {}, BiSOtherSide = {}, QoLSettings = { Get = function(key) return settings[key] end },
         Journal = journal ~= false and { Items = FACTS, Dungeons = function() return list end } or nil }
-    Load(RULES, Env(ns, class, level))
+    Load(RULES, Env(ns, class, level, dualWield))
     ns.Shared.ItemFacts = FACTS
     local R = ns.BiS.Rankings
     return { Usable = R.Usable, DungeonDrops = R.DungeonDrops, R = R, ns = ns, settings = settings }
@@ -143,6 +148,8 @@ Case("a drop is offered in every slot it fits", function()
     assert(List(m.DungeonDrops(15, {}, true)) == "6")
     m = Fixture("WARRIOR", 20)
     assert(List(m.DungeonDrops(17, {}, true)) == "7,9")
+    m = Fixture("WARRIOR", 20, nil, nil, false)
+    assert(List(m.DungeonDrops(17, {}, true)) == "7", "no weapon in the off hand before Dual Wield")
 end)
 
 Case("only classes that dual wield get weapons in the off hand", function()

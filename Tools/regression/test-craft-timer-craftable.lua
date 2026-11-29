@@ -7,7 +7,7 @@ local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
 
 local RECIPE = 3946
-local boot, bar, events, craftHook, settingHook, stopHook, unlockHook, lockHook, saveHook
+local boot, bar, events, craftHook, enchantHook, settingHook, stopHook, unlockHook, lockHook, saveHook
 local later = {}
 local casting
 local craftable = 0
@@ -73,6 +73,7 @@ local env = setmetatable({
     C_Timer = { NewTicker = function() return { Cancel = Noop } end, After = function(_, fn) later[#later + 1] = fn end },
     hooksecurefunc = function(_, name, fn)
         if name == "CraftRecipe" then craftHook = fn end
+        if name == "CraftEnchant" then enchantHook = fn end
         if name == "Set" then settingHook = fn end
         if name == "StopRecipeRepeat" then stopHook = fn end
         if name == "ShowUnlockMode" then unlockHook = fn end
@@ -83,7 +84,7 @@ env._G = env
 
 Load({ "NaowhForever_Professions/UI/CraftTimer.lua" }, env)
 boot.OnEvent(boot, "PLAYER_LOGIN")
-check("logging in hooks CraftRecipe", craftHook ~= nil)
+check("logging in hooks CraftRecipe and CraftEnchant", craftHook ~= nil and enchantHook == craftHook)
 
 craftHook(RECIPE, 20)
 check("Create x20 with no reagents shows no bar", bar == nil or not bar.shown)

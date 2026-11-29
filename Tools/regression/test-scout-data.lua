@@ -17,7 +17,8 @@ local CAMP_BENEFITS, BOOSTED_REST = 1229741, 1229451
 local ARMOR, SCHOOLS_IMMUNE, MECHANICS_IMMUNE, FIRE_SCHOOL, STUN_BIT, FEAR_BIT = 1, 2, 3, 4, 12, 5
 local PACKED_MAX = 600 * 1024
 local MIN_CREATURES, MIN_STATS, MIN_TAMEABLE = 3000, 4500, 400
-local MIN_TEACHERS, MIN_PET_ABILITIES = 250, 12
+local MIN_TEACHERS, MIN_PET_ABILITIES = 250, 20
+local HIGHLAND_RAPTOR, SAVAGE_REND_2, THUNDERSTOMP_4 = 1015, 1265066, 1264455
 local PRAIRIE_WOLF_ALPHA, BITE_1, BITE_2, BITE_8, FURIOUS_HOWL_1 = 2960, 17253, 17255, 17261, 24604
 local STAT_FIELDS = 9
 
@@ -110,6 +111,8 @@ for _, chain in ipairs(ns.ScoutPetRanks) do
 end
 check("each pet ability's ranks are spell and rank pairs, rising", #ns.ScoutPetRanks >= MIN_PET_ABILITIES and ascending)
 check("Bite has its eight ranks, 17253 the first and 17261 the last", rankOf[BITE_1] == 1 and rankOf[BITE_8] == 8)
+check("Forever's new ranks are ranked, one no beast teaches too", rankOf[SAVAGE_REND_2] == 2
+    and rankOf[THUNDERSTOMP_4] == 4)
 
 local taught = Unpack(ns.ScoutTeachesPacked)
 check("what beasts teach unpacks to a creature ID and its spells, pair by pair",
@@ -128,6 +131,8 @@ check(("many beasts teach an ability (%d), each tameable and each spell ranked")
 check("a Prairie Wolf Alpha teaches Bite 2 and Furious Howl 1", Has(teaches[PRAIRIE_WOLF_ALPHA], BITE_2)
     and Has(teaches[PRAIRIE_WOLF_ALPHA], FURIOUS_HOWL_1))
 check("a beast Forever adds teaches nothing the data can show", teaches[VULDREN] == nil)
+check("a Highland Raptor teaches Savage Rend 2, and can be tamed", Has(teaches[HIGHLAND_RAPTOR], SAVAGE_REND_2)
+    and tameable[HIGHLAND_RAPTOR] ~= nil)
 
 local numbers = Unpack(ns.ScoutStatsPacked)
 check("the stats unpack to a creature ID and its numbers, pair by pair", type(numbers) == "table" and #numbers % 2 == 0)

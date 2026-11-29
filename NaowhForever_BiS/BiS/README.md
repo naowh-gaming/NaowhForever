@@ -180,6 +180,9 @@ Other modules call in through `ns`: `ns.IsBisItem` (the Journal, Bag Space, the 
   is cut to `NAME_MAX` letters.
 - A two-hander as the main hand's BiS leaves the off hand unused: its picks are kept, not counted,
   until the main hand's BiS is a one-hander again.
+- So does a weapon in the off hand while `CanDualWield` is false. The picker's drop, craft, quest
+  and world lists and the Auto list offer off-hand weapons only once you can dual wield (the spec's
+  ranked list stays as written), and learning it scores the Auto list's pool again.
 - Share strings are parsed as data, never run. Version 1 is a flat item list, placed as an old saved
   list is; 2 has BiS picks only; 3 has next picks unordered, put in the spec's ranked order; 4 has
   next picks in order. A spec-only list adds `only`, which older versions skip and add as a class

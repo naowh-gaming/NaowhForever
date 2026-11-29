@@ -46,6 +46,7 @@ local METHODS = {
     CreateTexture = function(f) return Frame(f) end,
     CreateFontString = function(f) return Frame(f) end,
     SetScrollChild = function(f, child) f.child = child end,
+    SetRotation = function(f, turn) f.turn = turn end,
 }
 local META = { __index = function(_, key)
     if METHODS[key] then return METHODS[key] end
@@ -189,6 +190,8 @@ ns.Completo = { Tabs = { Build = function(host) return Frame(host) end, Show = N
         Level = function() return 40 end,
         Mine = function() return true end,
         Requires = function(id) return id == 3802 and { 3801 } or {} end,
+        Blocking = function(id) return id == 3802 and { 3801 } or {} end,
+        Title = function(id) return "Quest " .. id end,
         Giver = function() return "Franclorn Forgewright" end,
         RequiredLevel = function() return 48 end,
         Spot = function(id) if OUTSIDE[id] then return 1428, 29, 28.9 end end,
@@ -221,6 +224,15 @@ local function Sections(view)
     local out = {}
     for i, row in ipairs(Rows(view, "section")) do out[i] = row.text:GetText() end
     return out
+end
+
+local function OpenSections(view)
+    for _, row in ipairs(Rows(view, "section")) do
+        if row.onToggle and (rawget(row.arrow, "turn") or 0) == 0 then
+            row.onToggle()
+            return OpenSections(view)
+        end
+    end
 end
 
 local function Find(rows, key, id)
@@ -315,27 +327,46 @@ local function Same(a, b)
     end
     return true
 end
-check("the Attunements tab opens on Raids, a section for each raid", window.attunePages:IsShown()
-    and not window.pages:IsShown() and #raids > 0 and Same(Sections(view), raids))
+local LATER = ns.Upper("Later")
+check("the Attunements tab opens on Raids, every raid under your level folded into Later", window.attunePages:IsShown()
+    and not window.pages:IsShown() and #raids > 0 and Same(Sections(view), { LATER }) and #Rows(view, "attune") == 0)
+OpenSections(view)
+table.insert(raids, 1, LATER)
+check("opened, Later has a section for each raid", Same(Sections(view), raids))
 Click(window.attunePages.buttons[2])
+check("Dungeons keeps its own Later, still folded", Same(Sections(view), { LATER }))
+OpenSections(view)
 local keys = Rows(view, "attune")
+table.insert(dungeons, 1, LATER)
 check("Dungeons: a section for each dungeon's key, a row for each quest", Same(Sections(view), dungeons)
-    and #dungeons > 0 and #keys == #dungeons + 1)
+    and #dungeons > 1 and #keys == #dungeons)
 check("a key's line: the item and the step you are on", Rows(view, "note")[2].text:GetText() == "Item 11000: Step 1 of 2")
+Rows(view, "section")[2].onToggle()
+check("a key folds to its heading", #Rows(view, "attune") == #keys - 1)
+Rows(view, "section")[2].onToggle()
 check("a quest given inside a dungeon: no pin, the dungeon named, the level it needs", keys[1].title:GetText() == "Quest 7046"
     and keys[1].where:GetText() == "Celebras the Redeemed, inside Maraudon" and keys[1].status:GetText() == "Needs level 48"
     and not keys[1].pin:IsShown())
 check("the step after the one you are on waits", keys[3].quest == 3802 and keys[3].status:GetText() == "Later"
     and keys[3].where:GetText() == "Franclorn Forgewright, Zone 1428 (29.0, 28.9)" and keys[3].pin:IsShown())
+tip = {}
 keys[3].scripts.OnEnter(keys[3])
+check("its tooltip: the level, the level it needs and the quest before it", tip[2] == "Level: 40"
+    and tip[3] == "Requires level: 48" and tip[4] == "Requires quest: Quest 3801")
 Click(keys[3].pin)
 check("its pin is a waypoint to who gives it", waypoint[1] == "Quest 3802" and waypoint[2] == 1428)
 
 Click(window.attunePages.buttons[3])
+local OTHER = ns.Upper("Other Class Quests")
+check("Class: the other class quests, then Tier 0.5 and the class chain folded into Later",
+    Same(Sections(view), { OTHER, LATER }) and #Rows(view, "attune") == 1)
+OpenSections(view)
 local classRows = Rows(view, "attune")
 local notes = Rows(view, "note")
-check("Class: Tier 0.5 first, a section for each class chain, then the other class quests",
-    Same(Sections(view), { "TIER 0.5", "QUEST 7562", ns.Upper("Other Class Quests") }))
+check("opened, Later is in level order: Tier 0.5, then the class chain",
+    Same(Sections(view), { OTHER, LATER, "TIER 0.5", "QUEST 7562" }))
+check("an other class quest shows its level", classRows[1].quest == 4488 and classRows[1].level:GetText() == 40)
+table.remove(classRows, 1)
 check("Tier 0.5's line: its last quest and the step you are on", notes[1].text:GetText() == "Quest 84201: Step 1 of 29")
 check("each of Bodley's one-of steps says so", notes[2].text:GetText() == "One of these, whichever you are given:"
     and notes[5].text:GetText() == "One of these, whichever you are given:")
@@ -345,9 +376,20 @@ check("under its level, Tier 0.5's first step says the level it needs", classRow
     and classRows[2].status:GetText() == "Later")
 local TIER = 41
 check("a class chain's line: the step you are on", notes[6].text:GetText() == "Step 1 of 2")
-check("a row for each quest of each step, the other class quest last", #classRows == TIER + 4 and classRows[TIER + 4].quest == 4488)
+check("a row for each quest of each step", #classRows == TIER + 3)
 check("in a step of two, the one handed in is done and the other still to do", classRows[TIER + 1].status:GetText() == "Done"
     and classRows[TIER + 2].status:GetText() == "Needs level 48" and classRows[TIER + 3].status:GetText() == "Later")
-check("an other class quest shows its level", classRows[TIER + 4].level:GetText() == 40)
+
+env.UnitLevel = function() return 60 end
+Click(window.attunePages.buttons[2])
+Click(window.attunePages.buttons[3])
+check("at their level, Tier 0.5 and the class chain sit in level order above the other class quests, as you left them open",
+    Same(Sections(view), { "TIER 0.5", "QUEST 7562", OTHER }))
+local chainAt = ns.Completo.Quests.ChainAt
+ns.Completo.Quests.ChainAt = function() return 3, 2 end
+Click(window.attunePages.buttons[2])
+Click(window.attunePages.buttons[3])
+check("a finished class chain moves to Finished, folded", Same(Sections(view), { "TIER 0.5", OTHER, ns.Upper("Finished") }))
+ns.Completo.Quests.ChainAt = chainAt
 
 print("test-field-journal-window: " .. checks .. " checks passed")

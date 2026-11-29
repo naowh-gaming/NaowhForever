@@ -18,13 +18,13 @@ local REFRESH_DELAY = 0.5
 local PAIR = Items.PAIR
 local AFTER = { [12] = 11, [14] = 13, [OFF_HAND] = MAIN_HAND }
 local TRINKETS = { [13] = true, [14] = true }
-local EVENTS = { "PLAYER_LEVEL_UP", "PLAYER_EQUIPMENT_CHANGED" }
+local EVENTS = { "PLAYER_LEVEL_UP", "PLAYER_EQUIPMENT_CHANGED", "LEARNED_SPELL_IN_SKILL_LINE" }
 local LOADED = "GET_ITEM_INFO_RECEIVED"
 local NONE = {}
 
 local pool, pending = {}, {}
 local base, scores, ranked, chosen, current = {}, {}, {}, {}, {}
-local scoredKey, scoredWeights, scoredTop, poolWaiting
+local scoredKey, scoredWeights, scoredTop, scoredDualWield, poolWaiting
 local simRank = {}
 local sortBy
 local waiting = false
@@ -168,12 +168,13 @@ function Auto.Build(spec)
         return Listen()
     end
     local top = UnitLevel("player") + S.Get("bisAutoAhead")
-    if spec.key ~= scoredKey or weights ~= scoredWeights or top ~= scoredTop then
+    local dualWield = CanDualWield()
+    if spec.key ~= scoredKey or weights ~= scoredWeights or top ~= scoredTop or dualWield ~= scoredDualWield then
         waiting = false
         wipe(pending)
         Gather(spec)
         ScorePool(weights, top)
-        scoredKey, scoredWeights, scoredTop, poolWaiting = spec.key, weights, top, waiting
+        scoredKey, scoredWeights, scoredTop, scoredDualWield, poolWaiting = spec.key, weights, top, dualWield, waiting
     end
     waiting = poolWaiting
     for _, gear in ipairs(Items.GEAR_SLOTS) do Rank(gear[1], weights) end

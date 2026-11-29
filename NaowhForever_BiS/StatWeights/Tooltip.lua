@@ -14,8 +14,8 @@ local function ManaLine(tooltip, id, link, spec)
     if not (spec.healer and S.Get("manaUpgrades")) then return end
     local mana = SW.ManaWeights()
     if not mana then return end
-    local gain, partner = SW.BestGain(id, link, mana, SW.Power(mana))
-    if gain then tooltip:AddLine(UpgradeLine(gain, spec.name, TEXT_MANA, partner)) end
+    local gain, partner, inBank = SW.BestGain(id, link, mana, SW.Power(mana))
+    if gain then tooltip:AddLine(UpgradeLine(gain, spec.name, TEXT_MANA, partner, inBank)) end
 end
 
 local function TooltipLink(tooltip)
@@ -27,8 +27,8 @@ end
 
 local function SpecLine(tooltip, id, link, spec)
     local weights = SW.For(spec.key)
-    local best, partner = SW.BestGain(id, link, weights, SW.Power(weights))
-    if best then tooltip:AddLine(UpgradeLine(best, spec.name, nil, partner)) end
+    local best, partner, inBank = SW.BestGain(id, link, weights, SW.Power(weights))
+    if best then tooltip:AddLine(UpgradeLine(best, spec.name, nil, partner, inBank)) end
 end
 
 local function OnItem(tooltip, data)

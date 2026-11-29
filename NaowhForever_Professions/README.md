@@ -46,6 +46,7 @@ NaowhForever_Professions/
   Favorites.lua        favourite recipes (P.Favorites, ns.ProfFavorites)
   RecipeFinder.lua     the unlearned recipes, what they need and where they come from (ns.RecipeFinder)
   RankAlert.lua        a profession ready for its next rank, in the window and once in chat (ns.ProfessionRank)
+  Trainers.lua         a profession's trainers of your faction, by the highest rank each teaches (P.Trainers)
   Auctions.lua         your active auction quantities, kept per character (P.Auctions)
   Filters.lua          the Filter menu's rules, kept per profession (P.Filters)
   Entries.lua          what the recipe list holds, by category and group (P.Entries)
@@ -77,7 +78,7 @@ NaowhForever_Professions/
     OrderPanel.lua     the order controls and the order column (P.OrderPanel)
     CancelForm.lua     a druid's Create, Create All and Start leave the form first (P.CancelForm)
     Detail.lua         the middle column for one of your recipes (P.Detail)
-    EnchantSlot.lua    an Enchanting recipe's item slot: pick the item and Create enchants it, no targeting cursor (P.EnchantSlot)
+    EnchantSlot.lua    an Enchanting recipe's item slot: pick the item and Create or Create All enchants it, no targeting cursor (P.EnchantSlot)
     Learn.lua          the middle column for an unlearned recipe, and the where-lines Detail also uses (P.Learn)
     Book.lua           the overview's profession cards, on the game's card art (P.Book)
     BookStandIn.lua    in combat, still pictures of the game's ability buttons on the overview cards
@@ -88,8 +89,10 @@ NaowhForever_Professions/
     Takeover.lua       showing it over Blizzard's window, docking Blizzard's tabs and cards, dragging, events
     TitleButtons.lua   the feature buttons on its title bar, lined up left of the close button (P.TitleButtons)
     SkillUpPlan.lua    the Skill-up Plan in the middle column, and its title bar button (P.SkillUpPlanView)
+    Trainers.lua       the Trainers pane in the middle column: the ranks and who teaches them, and its title bar
+                       button (P.TrainersView)
     ShoppingAdd.lua    Add to List under a recipe, and the button that opens the shopping list
-    ShoppingWindow.lua the Shopping List window: crafts, other items, materials, docked beside the profession window or detached (ns.ToggleShoppingList)
+    ShoppingWindow.lua the Shopping List window: crafts, other items, materials, docked beside the profession window or detached, and Copy for TSM (ns.ToggleShoppingList)
     ShoppingConsumables.lua the Consumables picker beside the Shopping List: search and favourites
     ShoppingVendor.lua Shopping List materials sold by the open merchant, with Buy and Buy All
     ShoppingList.lua   the shopping list beside the auction house: check and buy
@@ -328,7 +331,7 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   your skill in it instead of the open window's. For a profession you do not have, its cap is taken as
   unlimited so no next-rank step shows. Clicking the recipe sets a waypoint to the first place in that
   text that is on a map, which is the nearest trainer, seller or quest giver.
-- The title-bar buttons (Disenchant, Shopping List, Reagents, Crafting Queue, Skill-up Plan, Alts, Link) are lined up by `UI/TitleButtons.lua`
+- The title-bar buttons (Disenchant, Shopping List, Reagents, Crafting Queue, Skill-up Plan, Alts, Link, Trainers) are lined up by `UI/TitleButtons.lua`
   rather than each placing itself: each shown one takes the next place left of the close button, in a
   set order, so any mix of features never overlaps and a hidden button leaves no gap. Each re-lines
   them when it shows or hides, so the features need not know about each other.
@@ -417,7 +420,7 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   `Parts.ThresholdLine`).
 - On the overview the title bar keeps the buttons that need no open profession: Shopping List,
   Crafting Queue, Reagents and Alts show there (each also answers `P.Book.Render`, so they exist when
-  the overview is the first thing opened), and Disenchant, Skill-up Plan, Link and TSM hide.
+  the overview is the first thing opened), and Disenchant, Skill-up Plan, Link, TSM and Trainers hide.
 - Once dragged, Blizzard's window is moved to where ours was put, out of combat only (it holds
   secure buttons); anchoring it to ours instead would make ours protected. The panel manager places
   it again whenever any panel opens or closes, so its SetPoint is hooked. EllesmereUI's Shifter puts
@@ -675,6 +678,10 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   drops the label at a width where English keeps it. Without it the button is the square `Parts.BarIcon`
   makes, as wide as it is tall. The empty-list message spans the list's current width, not the window's
   starting one.
+- Copy for TSM, built only when `TSM_API` is there as the window is first made and shown while there are
+  materials to buy, puts those materials (not the vendor ones) in `ns.ShowCopyBox` as one TSM search:
+  `Name/exact/xCount` for each, joined by `;`, to paste into TSM's Shopping search.
+  A material whose name has not loaded yet is left out.
 - The shopping list makes a material from its parts, up to 4 levels down, only when whole crafts cost
   less than buying what is needed, and never from a recipe with a cooldown (it makes a few a day; a
   shared cooldown can read 0 on the spell). What was bought counts at every level, and a craft taken
@@ -746,6 +753,17 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   BAG_UPDATE_DELAYED counts what arrived, up to what was bought. Buy and Buy All wait until it lands or
   the game shows an error; a purchase still on its way when the merchant closes is not counted, and stays
   on the list. With no free bag slot nothing is bought.
+- Trainers is a view on `RecipeData` with no switch: like Link it is only a title bar button, placed from
+  the same `Window.Render` and `Book.Render` hooks, and its pane is made on first open, with no events or
+  timers. It shows for your own profession, not
+  a linked one, and lists Apprentice (cap 75, from any of the profession's trainers) before the data's
+  ranks, each with its skill, level and price, book or quest from the Next-rank alert's own text (the
+  nearest teacher or seller on a click). A trainer's highest rank is the last trainer-taught rank whose
+  `t` names it; a rank with no `t` is every trainer's, and a book or quest rank no trainer's. So a trainer
+  in no rank's `t` teaches Apprentice only; a specialty row in a `t` (Annora) is listed with the trainers. Only your faction's are listed, nearest first.
+- The Apprentice rank's level and price are not in the data, and the client has no table of either, so the
+  pane gives neither. Its rows are worked out again only when the profession, your map or a rank book's
+  name loading changes, so a redraw with it open makes no garbage.
 - Herbalism and Skinning have no recipes: their ranks are Mining's (same skill and cost) and their
   trainers come from the town map data. A rank needs level 10, 20 and 35 for caps 150, 225 and 300
   unless its data says otherwise.
@@ -834,6 +852,9 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   spell already waits on the cursor, which would land on their item instead of the enchant clicked.
 - An enchant over one the item already has asks first, in the game's own popup (`TRADE_REPLACE_ENCHANT`),
   which is left to you.
+- The Enchanting item slot's Create and Create All pass their count to `CraftEnchant` as its number of
+  casts on the chosen item. Each cast over an enchant still asks in the game's popup: its Yes may only
+  be answered by the game's own code (`test-enchant-replace.lua`).
 - The panel holds secure buttons, so it is protected: it is built and shown out of combat only, and on
   `PLAYER_REGEN_DISABLED`, the last moment it still may, it closes and lets go of its anchor on the trade
   window; it comes back when combat ends.
@@ -927,6 +948,9 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
 - Favorite trainer and merchant stars: `test-profession-favorite-marks.lua`.
 - Learned Recipe Vendors: `test-professions-memory.lua` (a learned recipe's sellers, their waypoint, a
   new price, and no garbage per redraw).
+- Trainers: `test-professions-memory.lua` (the ranks first, each Alliance trainer once under the highest rank
+  it teaches, Apprentice-only trainers, a waypoint on click, Annora under Artisan Enchanting, Cooking's book
+  and quest ranks, and no garbage per redraw).
 - Trade Enchants: `test-profession-trade-enchants.lua`; its recipe data is current: `Tools/tests/test_enchant_slots.py`.
 - Disenchant Deals and Only When Worth Disenchanting: `test-profession-disenchant-deals.lua`. In game, with
   Detailed Deal Tooltips and Only When Worth Disenchanting on, a green whose scan price after the cut

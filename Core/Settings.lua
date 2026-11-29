@@ -101,7 +101,7 @@ local S = UI.ModuleSettings("qol", {
     alertsPos = { point = "CENTER", relPoint = "CENTER", x = -519, y = 167 },
     ahPrices = F.ahPrices, ahCapture = F.ahCapture, ahTooltip = F.ahTooltip, ahCrates = F.ahCrates, ahWrits = F.ahWrits,
     ahVendor = F.ahVendor, ahShare = F.ahShare, ahTsm = F.ahTsm, ahAuctionator = F.ahAuctionator,
-    ahAutoScan = F.ahAutoScan, ahAutoScanMinutes = 15,
+    ahSource = "tsm", ahAutoScan = F.ahAutoScan, ahAutoScanMinutes = 15,
     altCounts = F.altCounts, mailAlts = F.mailAlts, mailQuickAttach = F.mailQuickAttach, mailExpiry = F.mailExpiry,
     xpTicker = F.xpTicker, xpTickerLevel = true, xpTickerElapsed = true,
     xpTickerHideResting = true, xpTickerFont = "", xpTickerFontSize = 24, xpTickerOutline = "",

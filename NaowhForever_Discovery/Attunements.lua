@@ -75,6 +75,11 @@ local function Current(step)
     return step[1]
 end
 
+local function First(step)
+    if type(step) == "table" then return step[1] end
+    return step
+end
+
 local function OnPage(Q, chain)
     for _, entry in ipairs(ns.Attunements.list) do
         if entry.class then
@@ -134,11 +139,23 @@ function Attune.Have(entry)
     return entry.item ~= nil and C_Item.GetItemCount(entry.item, true) > 0
 end
 
+function Attune.Ahead(first, at)
+    return at == 1 and UnitLevel("player") < ns.Completo.Quests.RequiredLevel(First(first))
+end
+
+function Attune.Finished(entry)
+    return Attune.At(entry) > #Attune.Steps(entry) or Attune.Have(entry)
+end
+
+function Attune.Level(entry)
+    return ns.Completo.Quests.Level(First(Attune.Steps(entry)[1]))
+end
+
 function Attune.Next(entry)
     local list = Attune.Steps(entry)
     local at = Attune.At(entry)
     if at > #list or Attune.Have(entry) then return nil end
-    if at == 1 and UnitLevel("player") < ns.Completo.Quests.RequiredLevel(list[1]) then return nil end
+    if Attune.Ahead(list[1], at) then return nil end
     return Current(list[at]), at
 end
 
@@ -176,6 +193,11 @@ function Attune.ClassQuests()
     end
     table.sort(classChains, ChainOrder)
     return classChains, classSingles
+end
+
+function Attune.Rewards(id)
+    local J = ns.Journal
+    return J ~= nil and J.QuestRewards ~= nil and J.QuestRewards[id] or nil
 end
 
 function Attune.ClassState(id, i, at)

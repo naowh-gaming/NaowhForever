@@ -214,6 +214,8 @@ end
 function Detail.Render()
     local d = win.detail
     if ns.ShoppingListRender then ns.ShoppingListRender(nil) end
+    if W.trainersOpen and P.TrainersView.Render() then return end
+    if win.trainers then win.trainers:Hide() end
     if W.planOpen and P.SkillUpPlanView.Render() then return end
     if win.plan then win.plan:Hide() end
     if W.selectedUnlearned then return ShowLearn() end

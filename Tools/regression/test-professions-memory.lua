@@ -353,6 +353,7 @@ ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, L
             function S.OnChange(fn) listeners[#listeners + 1] = fn end
             return S
         end,
+        SlimScroll = function(parent) return Widget(parent) end,
     },
     ThemeTint = function() return nil end,
     Solid = function(parent) return Widget(parent) end,
@@ -1066,6 +1067,65 @@ check("off, the plan's button hides", not planButton:IsShown())
 state.selectedID, state.selectedUnlearned = savedID, savedUnlearned
 Redraw()
 
+-- Trainers: its title bar button shows the profession's ranks and the trainers of your faction, grouped
+-- by the highest rank each teaches, in the middle column.
+do
+    local function TrainersButton()
+        for _, child in ipairs(win.children) do
+            if child.label and child.label.text == "Trainers" then return child end
+        end
+    end
+    local trainersButton = TrainersButton()
+    check("the Trainers button is on the title bar", trainersButton and trainersButton:IsShown())
+    trainersButton.scripts.OnClick(trainersButton)
+    local tailoring = ns.RecipeData[PROF]
+    local trainersPane = win.trainers
+    check("the trainers show in place of the recipe pane", trainersPane and trainersPane:IsShown()
+        and not win.detail:IsShown() and not win.learn:IsShown())
+    local trainerRows = {}
+    for _, row in ipairs(trainersPane.rows) do
+        if row:IsShown() then trainerRows[#trainerRows + 1] = row end
+    end
+    local firstGroup = 3 + #tailoring.ranks
+    check("the ranks come first, Apprentice before the data's own", trainerRows[1].name.text == "Ranks"
+        and trainerRows[2].detail.text == "Up to 75\nAny trainer below"
+        and trainerRows[3].name.text == "Journeyman Tailoring"
+        and trainerRows[3].detail.text:find("^Up to 150, skill 50, level 10\nTrain it for ") ~= nil
+        and trainerRows[firstGroup - 1].detail.text:find("^Up to 300, skill 200, level 35\n") ~= nil)
+    check("the trainers who teach Artisan come first", trainerRows[firstGroup].name.text == "Artisan Tailoring (up to 300)"
+        and trainerRows[firstGroup + 1].npc[2] == "Timothy Worthington"
+        and trainerRows[firstGroup + 2].npc == nil)
+    local trainersListed, horde, twice, seen, apprenticeOnly = 0, 0, false, {}, false
+    for i = firstGroup, #trainerRows do
+        local npc = trainerRows[i].npc
+        if npc then
+            trainersListed = trainersListed + 1
+            if npc[3] == "H" then horde = horde + 1 end
+            twice = twice or seen[npc] ~= nil
+            seen[npc] = true
+        elseif trainerRows[i].name.text == "Apprentice only (up to 75)" then
+            apprenticeOnly = true
+        end
+    end
+    local alliance = 0
+    for _, npc in ipairs(tailoring.trainers) do
+        if npc[3] ~= "H" then alliance = alliance + 1 end
+    end
+    check("each Alliance trainer is listed once, and no Horde one", trainersListed == alliance and horde == 0 and not twice)
+    check("trainers in no rank's list teach Apprentice only", apprenticeOnly)
+    local trainerPlaced
+    ns.PlaceWaypoint = function(name, map, x, y) trainerPlaced = { name, map, x, y } end
+    local trainerRow = trainerRows[firstGroup + 1]
+    trainerRow.scripts.OnClick(trainerRow)
+    check("a click on a trainer sets a waypoint there", trainerPlaced and trainerPlaced[1] == "Timothy Worthington"
+        and trainerPlaced[2] == trainerRow.npc[4])
+    ns.PlaceWaypoint = nil
+    Report("full redraw with the trainers open", Redraw, 4, 0.05)
+    trainersButton.scripts.OnClick(trainersButton)
+    check("the button again goes back to the recipe", not trainersPane:IsShown()
+        and (win.detail:IsShown() or win.learn:IsShown()))
+end
+
 -- Learned Recipe Vendors: a learned recipe a vendor sells shows who sells it under its description,
 -- and a click on a seller sets a waypoint there.
 local function SoldToAlliance(r)
@@ -1451,6 +1511,11 @@ do
     check("Expert and Artisan Alchemy do not send players to Felwood",
         not Names(171, 2):find("Shurome", 1, true) and not Names(171, 3):find("Shurome", 1, true))
     check("Artisan Enchanting points to Annora, not the nearest enchanting trainer", Names(333, 3) == "Annora")
+    local enchanting = ns.Professions.Trainers.Groups(ns.RecipeData[333])
+    check("the Trainers pane lists Annora under Artisan Enchanting", enchanting[1].rank.cap == 300
+        and enchanting[1].npcs[1][2] == "Annora")
+    check("Cooking's trainers teach up to Journeyman: its higher ranks are a book and a quest",
+        ns.Professions.Trainers.Groups(ns.RecipeData[185])[1].rank.cap == 150)
 end
 
 if #failures > 0 then

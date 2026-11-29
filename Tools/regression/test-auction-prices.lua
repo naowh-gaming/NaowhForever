@@ -876,7 +876,8 @@ local tsm = { GetCustomPriceValue = function(source, item)
 end }
 local tsmRow
 for _, row in ipairs(t.card.rows) do if row.key == "ahTsm" then tsmRow = row end end
-Check("TSM Prices is the card's last row, unavailable without TSM", tsmRow == t.card.rows[#t.card.rows]
+Check("TSM Prices sits just above Prices From, the card's last row, and is unavailable without TSM",
+    tsmRow == t.card.rows[#t.card.rows - 1] and t.card.rows[#t.card.rows].key == "ahSource"
     and tsmRow.needs() == false)
 t.env.TSM_API = tsm
 Check("with TSM loaded it is free, and off it asks TSM nothing", tsmRow.needs() == true
@@ -886,6 +887,7 @@ local tsmPrice, tsmAt = t.ns.AuctionPrice(10)
 Check("on, an item TSM prices is its lowest buyout, with no age", tsmPrice == 555 and tsmAt == nil
     and tsmAsked[1] == "dbminbuyout i:10")
 Check("an item TSM has no price for keeps the scan's", t.ns.AuctionPrice(20) == 70)
+Check("and asks for TSM's market value when it has no lowest buyout", tsmAsked[#tsmAsked] == "dbmarket i:20")
 lines = t.Tooltip(10)
 Check("its tooltip line says TSM in place of an age", #lines == 1 and lines[1].right == "555c |cff808080each, TSM|r")
 lines = t.Tooltip(20)
@@ -957,6 +959,57 @@ t.ns.AuctionPrice(10)
 Check("turning it back on does not register again", #atrUpdates == 1)
 t.env.Auctionator.API.v1.GetAuctionPriceByItemID = function() error("Auctionator failed") end
 Check("an error inside Auctionator falls back to the scan", t.ns.AuctionPrice(10) == 49)
+
+t = Setup(true, false, true, nil, true)
+t.Priced({ [10] = 49, [20] = 70, [30] = 90 }, 300)
+local atrUpdate
+t.env.C_AddOns.IsAddOnLoaded = function(name) return name == "Auctionator" end
+t.env.Auctionator = { API = { v1 = {
+    GetAuctionPriceByItemID = function(_, itemID)
+        if itemID == 10 or itemID == 30 then return 444 end
+    end,
+    RegisterForDBUpdate = function(_, callback) atrUpdate = callback end,
+} } }
+t.env.TSM_API = { GetCustomPriceValue = function(source, item)
+    if item == "i:10" or item == "i:20" then return source == "dbminbuyout" and 555 or nil end
+    if item == "i:30" and source == "dbmarket" then return 333 end
+end }
+t.settings.Set("ahTsm", true)
+t.settings.Set("ahAuctionator", true)
+local srcRow
+for _, row in ipairs(t.card.rows) do if row.key == "ahSource" then srcRow = row end end
+Check("Prices From needs both Auctionator Prices and TSM Prices", srcRow and srcRow.needs[1] == "ahAuctionator"
+    and srcRow.needs[2] == "ahTsm" and srcRow.choice[2][1] == "auto")
+Check("TSM First, the default's value, is how it always worked", t.ns.AuctionPrice(10) == 555)
+Check("an item with only a TSM market value takes it ahead of Auctionator's", t.ns.AuctionPrice(30) == 333)
+local srcProf, srcMarket, srcChanged = 0, 0, 0
+t.ns.ProfWindowRefresh = function() srcProf = srcProf + 1 end
+t.ns.MarketRefresh = function() srcMarket = srcMarket + 1 end
+t.ns.AuctionPricesChanged = function() srcChanged = srcChanged + 1 end
+t.settings.Set("ahSource", "auctionator")
+Check("changing Prices From refreshes Professions, The Market and the price listeners", srcProf == 1
+    and srcMarket == 1 and srcChanged == 1)
+Check("Auctionator First takes Auctionator's price", t.ns.AuctionPrice(10) == 444)
+Check("and TSM's for an item Auctionator has no price for", t.ns.AuctionPrice(20) == 555)
+lines = t.Tooltip(20)
+Check("labelled TSM", lines[1].right == "555c |cff808080each, TSM|r")
+lines = t.Tooltip(10)
+Check("Auctionator's is labelled Auctionator", lines[1].right == "444c |cff808080each, Auctionator|r")
+t.settings.Set("ahSource", "auto")
+Check("Auto with no Auctionator scan seen is TSM first", t.ns.AuctionPrice(10) == 555)
+t.Fire("AUCTION_HOUSE_SHOW")
+Check("opening the auction house registers for Auctionator's updates", atrUpdate ~= nil)
+atrUpdate()
+Check("after an Auctionator scan Auto is Auctionator first", t.ns.AuctionPrice(10) == 444
+    and t.ns.AuctionPrice(20) == 555)
+t.Advance(3599)
+Check("for the rest of the hour", t.ns.AuctionPrice(10) == 444)
+t.Advance(1)
+Check("and TSM first once the scan is an hour old", t.ns.AuctionPrice(10) == 555)
+t.settings.Set("ahAuctionator", false)
+atrUpdate()
+t.settings.Set("ahAuctionator", true)
+Check("an update while Auctionator Prices is off is not counted as a scan", t.ns.AuctionPrice(10) == 555)
 
 local THREAD, THREAD_AT_VENDOR, LINEN = 4291, "500c", 2589
 t = Setup(true, false, true)

@@ -42,6 +42,7 @@ local function Index()
         local plain = Plain(dungeon.name)
         byName[plain] = dungeon.key
         names[#names + 1] = plain
+        if dungeon.activity then activityKey[dungeon.activity] = dungeon.key end
         local map = dungeon.quests and dungeon.quests.map
         if map then byMap[map] = byMap[map] == nil and dungeon.key or false end
     end
@@ -73,9 +74,9 @@ function Listings.Match(fullName, mapID)
 end
 
 function Listings.DungeonOf(activityID)
+    if not Index() then return nil end
     local key = activityKey[activityID]
     if key ~= nil then return key or nil end
-    if not Index() then return nil end
     local info = C_LFGList.GetActivityInfoTable(activityID)
     local name = info and info.fullName
     if type(name) ~= "string" or Secret(name) or Secret(info.mapID) then return nil end

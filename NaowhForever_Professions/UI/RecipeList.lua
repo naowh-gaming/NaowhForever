@@ -146,7 +146,7 @@ local function RedrawAll()
 end
 
 local function SelectRecipe(info)
-    W.selectedID, W.selectedUnlearned, W.planOpen = info.recipeID, nil, nil
+    W.selectedID, W.selectedUnlearned, W.planOpen, W.trainersOpen = info.recipeID, nil, nil, nil
     List.Render()
     P.Detail.Render()
 end
@@ -165,7 +165,7 @@ local function OnRowClick(self, button)
         Entries.Build()
         List.Render()
     elseif e.unlearned then
-        W.selectedUnlearned, W.planOpen = e.unlearned, nil
+        W.selectedUnlearned, W.planOpen, W.trainersOpen = e.unlearned, nil, nil
         List.Render()
         P.Detail.Render()
     elseif IsModifiedClick("CHATLINK") then

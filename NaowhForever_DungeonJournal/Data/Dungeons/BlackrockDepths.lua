@@ -28,7 +28,7 @@ ns.Journal.AddDungeon("BlackrockDepths", {
             { npc = 9056, name = "Fineous Darkvire", model = 8704, encounters = { 234 }, loot = { 11841, 11842, 11839, 22223 }, chance = { 24, 23, 21, 19 } },
             { npc = 9016, name = "Bael'Gar", model = 12162, encounters = { 235 }, loot = { 11802, 11803, 11807, 11805 }, chance = { 34, 33, 19, 7 } },
             { npc = 9033, name = "General Angerforge", model = 8756, encounters = { 236 }, loot = { 11820, 11816, 11821, 11817, 11810 }, chance = { 23, 23, 15, 13, 11 } },
-            { npc = 8983, name = "Golem Lord Argelmach", model = 8759, encounters = { 237 }, loot = { 11823, 11822, 11669, 11819, 273113 }, chance = { 36, 36, 11, 9, 0 } },
+            { npc = 8983, name = "Golem Lord Argelmach", model = 8759, encounters = { 237 }, loot = { 11823, 11822, 11669, 11819, 273113, 273127 }, chance = { 36, 36, 11, 9, 0, 0 } },
             { npc = 9537, name = "Hurley Blackbreath", model = 8658, encounters = { 238 }, loot = { 18044, 18043, 22275, 11735 }, chance = { 26, 24, 23, 9 } },
             { npc = 9502, name = "Phalanx", model = 8177, encounters = { 239 }, loot = { 11744, 11745, 227947, 11743, 276879 }, chance = { 31, 30, 29, 3, 0 } },
             { npc = 9543, name = "Ribbly Screwspigot", model = 8667, encounters = { 240 }, loot = { 11612, 227901 } },

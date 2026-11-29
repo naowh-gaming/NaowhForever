@@ -114,7 +114,7 @@ NaowhForever_DungeonJournal/
     FavouritesPanel.lua Favourites on the window's title bar, not in New Layout: each favourite, where it drops, a tick once you have it
     FiltersMenu.lua    the title bar's Filters icon and its menu
     FactionSwitch.lua  the Alliance and Horde switch beside the search
-    RunsPage.lua       the Runs tab: your runs by dungeon, and the picked run's times, splits, loot and the rest
+    RunsPage.lua       the Runs tab: your runs by dungeon or best times, the character's totals, and the picked run's times, splits, loot and the rest
     Window.lua         the Journal's window (/nfjournal, /nfdj, its own key binding) and its tabs
     MapPanel.lua       the Journal beside the world map; folds the game's quest log in a dungeon
     EntrancePins.xml   loads EntrancePins.lua, then the pin's template
@@ -297,7 +297,8 @@ The rules, in plain words:
   not open says "Not open on Forever yet." at the top of its page (`closed` in its data). The
   Drowned City was opened by hand before any source had its bosses' loot.
 - A boss nobody has loot for yet says so on its card. Keys and quest items are left out: the
-  Journal lists gear (uncommon or better) and the recipes a boss drops (common or better).
+  Journal lists gear (uncommon or better), the recipes a boss drops (common or better), and an
+  item placed on a boss by hand in `add` whatever it is (Golem Lord Argelmach's Golem Heart).
 
 To refresh it all: `python Tools/sources/wowsrc.py` (new pages), `python Tools/sources/wowsrc.py --resolve`
 (new names), `python Tools/sources/recipe_drops.py` (the recipes each boss drops, by their item XML),
@@ -396,7 +397,8 @@ in the pull request it opens.
   Forever's redrawn maps. The new dungeons' quests are by hand. Every dungeon's `levels` are
   the game's own: its Group Finder activity's `MinLevel` and `MaxLevelSuggestion` (GroupFinderActivity,
   build 1.60.1.70938, through wago.tools, read 2026-11-14), by the instance's map ID. Dire Maul's three
-  wings are one dungeon here, so it takes the lowest and the highest (East 54, all 60). The Barrow Deeps
+  wings share one instance, so each takes its own activity's (813 East 54 to 60, 814 West 56 to 60,
+  815 North 56 to 60, build 1.60.1.71139). The Barrow Deeps
   and Hyjal Summit have no activity yet.
   City of Dalaran's quests are by hand too, from their Wowhead Forever pages (2026-10-05). The
   quests ForeverChanges' dungeon quest guide has that Wowhead's lacked (Destruction in Deadmines,
@@ -533,7 +535,8 @@ in the pull request it opens.
   Anniversary's, through wago.tools; Forever's has no dungeon rows), on a floor where that puts the
   placed bosses within 0.05 of their pins. Dire Maul West's floors overlap in height and the table
   puts its library a floor too low, so its spawn-only spots were left out. The Grim Guzzler's three
-  quest NPCs and Ribbly Screwspigot are fitted to Blackrock Depths' placed bosses instead.
+  quest NPCs and Ribbly Screwspigot are fitted to Blackrock Depths' placed bosses instead. Hurley
+  Blackbreath's and Plugger Spazzring's pins are the shared data set's later spots (2026-11-28).
   Scholomance and Shadowfang Keep use other pictures, and Forever's own dungeons have no spawns:
   what is left there is placed in game.
 - City of Dalaran uses two explicit pictures named Sewers and Streets in the floor switch.
@@ -638,7 +641,8 @@ in the pull request it opens.
 - A dungeon's key or attunement tag on New Layout's home page shows only for a key without `opens`
   in `Data/Keys.lua`: one needed to get in, not one for doors, shortcuts or a summon.
 - New Layout's lockout line matches a saved instance by `GetSavedInstanceInfo`'s map ID against
-  the dungeon's `instance`. Its reset counts down from the last `UPDATE_INSTANCE_INFO`, not from now.
+  the dungeon's `instance`. Dire Maul's wings are one instance (429) and its saved entry names no wing,
+  so one Dire Maul lockout shows on all three wings, as Scarlet Monastery's does on its four. Its reset counts down from the last `UPDATE_INSTANCE_INFO`, not from now.
 - `Media/Maps` pictures are 1024 by 1024 DXT1 BLP files with mipmaps, about 700 KB each. As TGA
   they were 2 to 3 MB each and most of the addon's download.
 - The map frame stretches its picture to the frame, so a 1000 by 667 or 1200 by 800 picture is
@@ -737,14 +741,26 @@ in the pull request it opens.
   so it is added the first time the setting is on and checks the setting on every tooltip.
 - `J.OPTION_GROUPS` is the one list the Filters menu and the settings page are built from, so
   both offer the same switches in the same words, and either changes the other.
-- Dungeons sharing one instance (Scarlet Monastery's wings, Lower and Upper Blackrock Spire) are
-  told apart by the map you stand on (`WING_MAPS`, Scarlet Monastery's 302 to 305), else by the
-  subzone (`SUBZONES`), else by the one last told apart in that instance, forgotten when you
-  leave; before any, the data's order, the first first. Many rooms have no subzone in
+- Dungeons sharing one instance (Scarlet Monastery's wings, Lower and Upper Blackrock Spire, Dire
+  Maul's East, West and North) are told apart by the map you stand on (`WING_MAPS`, Scarlet
+  Monastery's 302 to 305, Dire Maul's floors 235 to 240 by UiMapGroupMember), else by the subzone
+  (`SUBZONES`), else by the one last told apart in that instance, forgotten when you leave; before any, the data's order, the first first. Many rooms have no subzone in
   WMOAreaTable, so the subzone alone put the Cathedral on the Graveyard. Blackrock Spire's halves
   share one map, so only subzones tell them apart: Hordemar City and Hall of Blackhand are left
   out, as the way into Upper runs through them. The subzone may only be known after the loading
   screen, so the quest tracker also listens for `ZONE_CHANGED` and `ZONE_CHANGED_INDOORS`.
+- Dire Maul's three wings are three dungeons (`DireMaulEast`, `DireMaulWest`, `DireMaulNorth`), as
+  the game's Group Finder and players treat them: each has its own entrance in Feralas, bosses
+  and quests, and they share one lockout. They share one instance and one map picture, so `Data/Maps.lua` builds
+  each wing's map from the whole one (North floor 1, West 2 to 4, East 5 and 6) with the pins and
+  quest givers on its floors; givers with no pin go to West. What was saved under the old
+  `DireMaul` key moves once per account (`journalSplitDone`): a finished run to the wing it finished
+  (its old wing number), as it may hold kills from the other wings; an unfinished run and loot to the
+  wing their kills (by encounter) or boss belong to, else East; and as each new dungeon has one wing a moved run's `wing` becomes 1 so it counts for best times; trash totals
+  from the moved finished runs, as the old total covered every wing; map pins the player moved to
+  each wing whose map has that pin or the entrance; and a BiS route's Dire Maul step to the three
+  wings in its place, East, West, North, as each is now a place of its own.
+  The Crescent Key opens doors in West and North, so it is listed on both.
 - Factions here walk the map up to its zone: a cave's or a town's map counts as its zone's. In
   a battleground only your side's factions count.
 - A creature's NPC ID comes from its GUID (`J.NpcID`), and a GUID the game keeps secret (enemies
@@ -909,6 +925,10 @@ in the pull request it opens.
   it, else the first faction that rewards it. One no longer in the data stays listed, with nowhere
   to open. The star is an outline, so it reads apart from the BiS List's filled rank stars on the
   same row.
+- A Run Panel boss row still to be killed has the same star after its name while it drops a
+  favourite you do not have yet (`Loot.Have`), and its tooltip lists those items, as the line on
+  entering a dungeon does. It is drawn again when a favourite is added or taken off
+  (`Favourites.Toggle`) or the Favourites switch changes.
 - A favourite is named on entering its dungeon only when it is not in your bags, bank or worn
   (`Loot.Have`), once per visit: not again after a reload or a second loading screen inside, and
   for every wing of a shared instance (Scarlet Monastery, Blackrock Spire). An item the game has
@@ -922,8 +942,10 @@ in the pull request it opens.
   `GetTime`'s, in milliseconds. Saved data is written at a reload, logout or quit: a kill since
   then is lost if the game crashes.
 - A run is the kills since you came into the dungeon: back within `RUN_GRACE` (15 minutes) after
-  leaving (a death, a reload) is the same run; it ends after `RUN_MAX` (4 hours), when a boss of
-  it is killed again (a reset), or at a login outside.
+  leaving (a death, a reload) is the same run; it ends after `RUN_MAX` (4 hours), when the game
+  says outside that an instance has been reset (`INSTANCE_RESET_SUCCESS`; a reset resets every
+  instance you are not saved to, so the name is not matched), when a boss of it is killed again
+  (a reset someone else made), or at a login outside.
 - The Run Panel's runs follow that run (`Kills.OnRun`, `Kills.OnKill`), so they start and end
   with it. A run picked up by a reset starts at that kill, not at the door: it is marked `partial`
   and left out of bests and averages, since the trash before it is missing from its times.
@@ -931,6 +953,8 @@ in the pull request it opens.
   the instance (`Shared.LayerOf`), read from kills, your target and nameplates. Back inside within
   `RUN_GRACE` after a reset, the first creature of a new copy ends the old run and starts a new one
   from the time you came in (`Kills.NewRun`), so its bosses show alive again before the first pull.
+  A run reset and re-entered within `RUN_GRACE` kept going here on Forever 1.60.1 (seen 2026-11-28 in
+  Scarlet Monastery, Graveyard) until the reset line above was read too.
 - A kill of another dungeon's boss starts that dungeon's run from the time you came in. Scarlet
   Monastery's four wings share instance map 189, and Lower and Upper Blackrock Spire share 229, so
   hopping wings within `RUN_GRACE` keeps the same instance run. Without leaving the instance the new
@@ -961,6 +985,8 @@ in the pull request it opens.
   rate meaningless. The panel's time and rates tick once a second (`TICK_SECONDS`) while a run is
   open and not finished; everything else redraws on an event, at most once every `REDRAW_DELAY`
   (0.2 seconds), since a trash pull fires several kill, XP and money events together.
+- The Runs tab's totals add up every kept run, so they cover the last `KEEP` (50) runs, not the
+  character's whole life. Gold is the coin looted only: a run keeps no vendor price for its loot.
 - Closing the panel keeps it closed for that run; the run's summary or `/nf run` opens it again.
 - Loot is read from the game's own "You receive loot" line; its text can be secret in an
   encounter, and that item is not kept. The rolls may come just before the line or just after

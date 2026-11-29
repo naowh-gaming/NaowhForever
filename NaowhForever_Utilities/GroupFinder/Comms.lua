@@ -370,10 +370,22 @@ end
 
 local Handle = {}
 
+local function AskedFor(dungeonKey)
+    local J = ns.Journal
+    local split = dungeonKey and J and J.SPLITS[dungeonKey]
+    if not split then return dungeonKey end
+    for _, activityID in ipairs(C_LFGList.GetActiveEntryInfo().activityIDs) do
+        local key = GF.Listings.DungeonOf(activityID)
+        for _, wing in ipairs(split.into) do
+            if key == wing then return key end
+        end
+    end
+end
+
 function Handle.Q(sender, id, dungeonKey, now)
     if not GF.Group.Answering() then return Drop("unlisted") end
     if not MayAnswer(Key(sender), now) then return Drop("answered") end
-    Send(sender, Card.Reply(id, Card.Mine(dungeonKey), GF.Group.Info()))
+    Send(sender, Card.Reply(id, Card.Mine(AskedFor(dungeonKey)), GF.Group.Info()))
 end
 
 local function KeepGroup(card, group)

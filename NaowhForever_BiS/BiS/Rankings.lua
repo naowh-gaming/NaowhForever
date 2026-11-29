@@ -21,7 +21,6 @@ local SOURCE_SEP = " \194\183 "
 local PLACE_PATTERN = "^(.*)" .. SOURCE_SEP .. "(.+)$"
 local TEXT_TRASH = ns.L("Trash drop")
 local WORLD_DROP = "World drop"
-local DUAL_WIELD = { WARRIOR = true, ROGUE = true, HUNTER = true }
 local NOT_A_PLACE = { Crafted = true, Quest = true, ["Quest (Horde)"] = true, ["Quest (Alliance)"] = true,
     ["Quest Reward"] = true, [WORLD_DROP] = true, Reputation = true }
 local OTHER_SIDE_QUEST = { Alliance = "Quest (Horde)", Horde = "Quest (Alliance)" }
@@ -108,7 +107,7 @@ local function IsGear(item)
 end
 
 local function Wieldable(itemClass, slot)
-    return not (slot == OFF_HAND and itemClass == WEAPON and not DUAL_WIELD[playerClass])
+    return not (slot == OFF_HAND and itemClass == WEAPON and not CanDualWield())
 end
 
 local function Near(id, item, level, near)

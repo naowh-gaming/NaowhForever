@@ -568,6 +568,26 @@ do
         and math.abs(gain - 100 * (30 + 14 - 40) * w.dps / power) < 1e-6)
     state.bags, state.dualWield = {}, nil
     BagsChanged()
+    -- The Market's last look at your bank is searched for a partner too, and the line says so.
+    local seen = 1
+    local bank = { [13] = 1 }
+    ns.Market = { Bank = { Items = function() return bank, {}, seen end } }
+    local inBank
+    gain, partner, inBank = SW.BestGain(12, "item:12", weights, power)
+    check("a partner in your bank pairs", math.abs(gain - pair) < 1e-6 and partner == 13 and inBank == true)
+    state.bags = { 13 }
+    BagsChanged()
+    partner, inBank = select(2, SW.BestGain(12, "item:12", weights, power))
+    check("the same item in your bags is named there", partner == "item:13" and inBank == nil)
+    state.bags = {}
+    BagsChanged()
+    check("an off-hand item finds no partner in a bank of off-hand items", SW.BestGain(13, "item:13", weights, power) == nil)
+    bank = { [12] = 1 }
+    check("the bank is not read again until the Market looks again", SW.BestGain(13, "item:13", weights, power) == nil)
+    seen = 2
+    check("then it is", select(2, SW.BestGain(13, "item:13", weights, power)) == 12)
+    ns.Market = nil
+    check("without the Market, only your bags", SW.BestGain(13, "item:13", weights, power) == nil)
     state.worn[16], state.worn[17] = 7, 8
     state.speed, state.offSpeed = 2, 1.5
     check("an enchant's point of weapon damage: a point of dps over the weapon's speed",

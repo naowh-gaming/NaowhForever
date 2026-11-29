@@ -185,7 +185,7 @@ local function Craft(count)
     local target = P.EnchantSlot.Location(info.recipeID)
     local ok, err
     if target then
-        ok, err = pcall(C_TradeSkillUI.CraftEnchant, info.recipeID, 1, nil, target)
+        ok, err = pcall(C_TradeSkillUI.CraftEnchant, info.recipeID, count, nil, target)
     else
         ok, err = pcall(C_TradeSkillUI.CraftRecipe, info.recipeID, count)
     end
