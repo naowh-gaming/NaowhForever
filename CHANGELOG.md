@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+- Professions: a recipe's description shows its item's own Use: text, so Instant Poison IV says 130
+  charges, as its tooltip does, instead of 1,800.
+
 ## 1.6.0
 
 ### Fixed
