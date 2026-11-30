@@ -147,6 +147,7 @@ ns.FEATURES = {
         quizCamp = true,
         aimTrainer = true,
         dailyWord = false,
+        blockDrop = false,
         waypoints = true,
         waypointRestedXP = false,
         waypointPolestar = false,

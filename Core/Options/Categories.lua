@@ -86,7 +86,7 @@ local CATEGORIES = {
               "QoL/Travel:transportTimers" } },
           { name = "Object Highlights", cards = { "QoL/Glimmer" } },
           { name = "Flight Games", cards = { "QoL/Travel:flightGames", "QoL/Travel:quiz", "QoL/Travel:dailyWord",
-              "QoL/Travel:aimTrainer" } },
+              "QoL/Travel:blockDrop", "QoL/Travel:aimTrainer" } },
       } },
     { name = "Crafting & Market", band = "WORLD", navIcon = "hammer",
       subtitle = "Crafting, gathering, fishing, enchanting and The Market.",

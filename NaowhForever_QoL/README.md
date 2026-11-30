@@ -175,6 +175,7 @@ NaowhForever_QoL/
     Quiz.lua            the Quiz (ns.ToggleQuiz, ns.QuizOffer, ns.QuizDismiss)
     DailyWordData.lua   the Daily Word's answers and accepted words, generated
     DailyWord.lua       the Daily Word (/nf word, ns.DailyWordPlay, ns.DailyWordOffer, ns.DailyWordDismiss)
+    BlockDrop.lua       Block Drop, the falling-blocks game with Hold and a three-piece queue (/nf blocks, ns.BlockDropPlay, ns.BlockDropDismiss)
   Media/
     crosshair_ring.tga  the Crosshair's ring
     MouseRing/          the Mouse Ring's rings, glows and trail
@@ -918,8 +919,9 @@ NaowhForever_QoL/
 - Daily Word First (`flightWordFirst`) opens the Daily Word ahead of the Quiz or Aim Trainer while
   today's word is not done. Only its close button hands over to the chosen game (`ns.FlightWordClosed`):
   a game button or landing also hides it, and that must not open a second game.
-- The Flight Timer has one icon button per game (the Quiz, each Aim Trainer mode and the Daily
-  Word), so a game opens in one click. A game whose feature is off keeps its button, greyed out,
+- The Flight Timer has one icon button per game (the Quiz, the Aim Trainer's Gridshot and Reflex,
+  Block Drop and the Daily Word), so a game opens in one click. Hexakill gave its button to Block
+  Drop and stays in the Aim Trainer's Mode switch. A game whose feature is off keeps its button, greyed out,
   with a tooltip saying where to turn it on, as the old Games menu did for the Aim Trainer.
 - A game a flight opened by itself shows an eye beside its close button
   (`ns.FlightGameHideButton`, `ns.FlightGameOffered`), so a player can stop that from the game
@@ -1369,6 +1371,27 @@ NaowhForever_QoL/
 - Shared results mark each letter with raid target icons, `{rt4}` (green triangle) in place,
   `{rt1}` (yellow star) elsewhere in the word and `{rt5}` (moon) not in it: chat cannot color text
   or show the colored squares other word games share.
+
+### Block Drop
+- Its keys reach the game only while a round runs: OnKeyDown stops a game key going on to the
+  player's bindings with `SetPropagateKeyboardInput(false)` and lets every other key through. That
+  call is refused in combat, so the window closes when combat starts and never opens in it.
+- A held move or soft drop repeats from the OnUpdate that already runs the fall (`REPEAT_DELAY`,
+  `REPEAT_EVERY`) until OnKeyUp; a repeated OnKeyDown for a key already held is ignored, so the
+  speed does not depend on the client's key repeat.
+- The seven pieces take the item quality colours (`ITEM_QUALITY_COLORS`), and each comes from a
+  shuffled bag of all seven, so no piece is missing for long.
+- A piece that cannot fall locks at once; a turn tries the piece in place, then one and two
+  columns either side (`KICKS`), so it turns against a wall.
+- Hold swaps the falling piece once per piece (`canHold`, reset when a piece locks), and the
+  Next column shows the three pieces after it (`QUEUE`).
+- A clear scores its lines' points, plus `COMBO_POINTS` for each clear in a row before it, half
+  as much again for a four-line clear right after another (`B2B_RATE`, which other clears end and
+  a lock without a clear does not), and `ALL_CLEAR_POINTS` when it empties the board, all times
+  the level. A short callout on the board names the best of these.
+- Enter starts or carries on a game but is never held back while a round runs, so chat keeps it.
+- The best score is the account's (`blockDropBest`). Closing the window mid-round, as landing
+  does, still keeps a new best.
 
 ### Boat and Zeppelin Timers
 - The game draws nothing for a boat or zeppelin on the minimap: no tracking type, area POI or

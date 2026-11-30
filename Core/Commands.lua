@@ -16,6 +16,7 @@ local WINDOW_KEYS = { scrap = { "ToggleScrapList", "Junk List", "Quality of Life
     disenchant = { "ToggleDisenchant", "Disenchant", "Professions" }, quiz = { "ToggleQuiz", "Quiz", "Quality of Life" },
     aim = { "ToggleAimTrainer", "Aim Trainer", "Quality of Life" },
     word = { "ToggleDailyWord", "Daily Word", "Quality of Life" },
+    blocks = { "ToggleBlockDrop", "Block Drop", "Quality of Life" },
     efficiency = { "ToggleSpellEfficiencyReport", "Mana Efficiency", "Quality of Life" } }
 local TOTEM_PAGES, TOTEMS_PER_PAGE = 3, 4
 local TIP_TITLE = { r = 1, g = 0.82, b = 0 }
@@ -47,6 +48,7 @@ local HELP_LINES = {
     ns.L("/nf shopping: the Professions Shopping List"),
     ns.L("/nf quiz: the WoW quiz"),
     ns.L("/nf word: the Daily Word"),
+    ns.L("/nf blocks: Block Drop"),
     "/nf setup: the onboarding",
     ns.L("/nfquests (or /nfcompleto): the Quest List, in Discovery"),
 }
@@ -141,6 +143,8 @@ SlashCmdList["NAOWHFOREVER"] = function(msg)
         ns.ToggleQuiz()
     elseif cmd == "word" and ns.ToggleDailyWord then
         ns.ToggleDailyWord()
+    elseif cmd == "blocks" and ns.ToggleBlockDrop then
+        ns.ToggleBlockDrop()
     elseif cmd == "xp" and ns.XPTickerCommand then
         ns.XPTickerCommand(arg)
     elseif cmd == "dungeon" and ns.ToggleJournalWindow then
