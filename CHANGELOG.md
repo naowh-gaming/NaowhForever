@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Fixed
+- Professions: Minimap Node Tooltips no longer lists every ore that can grow on a shared spawn (Iron,
+  Gold and Silver) when you hover one. The game hides which one is up, so those spots get no line.
 - Professions: a recipe's description shows its item's own Use: text, so Instant Poison IV says 130
   charges, as its tooltip does, instead of 1,800.
 - Professions: one-button Enchanting macros that click the game's Create button work again with the

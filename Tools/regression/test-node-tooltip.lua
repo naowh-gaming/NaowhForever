@@ -2,7 +2,7 @@
 -- Hovering a herb or vein on the minimap adds the skill it needs to the game's tooltip: red below it, then
 -- in its skill-up colour, a gear bonus counting. The tooltip's text is a secret value, so the node is found
 -- by where the cursor is: the herb and vein spawn under it in Glimmer's spot list, as Glimmer's minimap
--- pins place them, only the kinds being tracked. Ores sharing a spawn each get a named line. It never
+-- pins place them, only the kinds being tracked. Ores sharing a spawn get no line. It never
 -- drives the minimap's soft cursor, as Forever stopped answering a probe away from the real cursor. Without
 -- Quality of Life it adds nothing. Switched off it adds nothing and listens to nothing, and on a client
 -- whose node names are not English it stays off. The data table matches Glimmer's herbs and veins, name
@@ -190,10 +190,7 @@ profession.oreBonus = 0
 events.OnEvent(events, "SKILL_LINES_CHANGED")
 
 added = Hover(-40, 0)
-check("ores sharing a spawn each name their own need", #added == 3
-    and added[1].text == "Silver Vein: Requires Mining 75"
-    and added[2].text == "Gold Vein: Requires Mining 155"
-    and added[3].text == "Iron Deposit: Requires Mining 125")
+check("ores sharing a spawn add no line, as the hidden title alone says which is up", #added == 0)
 
 added = Hover(0, -40)
 check("Peacebloom says the Herbalism it needs", #added == 1 and added[1].text == "Requires Herbalism 1")

@@ -10,7 +10,6 @@ local C = P.C
 local TIER_ORANGE, TIER_YELLOW, TIER_GREEN, TIER_GREY = 0, 1, 2, 3
 local EVENTS = { "SKILL_LINES_CHANGED", "PLAYER_ENTERING_WORLD" }
 local TEXT_REQUIRES = ns.L("Requires %s %d")
-local TEXT_NAMED = "%s: %s"
 local TEXT_PROFESSION = { herb = ns.L("Herbalism"), ore = ns.L("Mining") }
 local PICK_PX = 9
 local SAME_PX = 2
@@ -136,15 +135,14 @@ local function Lookup()
             found[#found + 1] = hit.node
         end
     end
+    if #found > 1 then wipe(found) end
 end
 
-local function AddNeed(tooltip, node, named)
+local function AddNeed(tooltip, node)
     local kind, need = node[1], node[2]
     local over = Scan.Skill(kind) - need
     local c = over < 0 and Style.RED_RGB or Style.DIFFICULTY_RGB[Tier(over)]
-    local text = TEXT_REQUIRES:format(TEXT_PROFESSION[kind], need)
-    if named then text = TEXT_NAMED:format(node[3], text) end
-    tooltip:AddLine(text, c.r, c.g, c.b)
+    tooltip:AddLine(TEXT_REQUIRES:format(TEXT_PROFESSION[kind], need), c.r, c.g, c.b)
 end
 
 local function OnMinimapTooltip(tooltip)
@@ -158,8 +156,8 @@ local function OnMinimapTooltip(tooltip)
         lastKey, lastCheck = key, now
         Lookup()
     end
-    if #found == 0 then return end
-    for _, node in ipairs(found) do AddNeed(tooltip, node, #found > 1) end
+    if not found[1] then return end
+    AddNeed(tooltip, found[1])
     tooltip:Show()
 end
 
