@@ -10720,3 +10720,5 @@ L["Ranks by the whole stack or by one item."] = "Sortiert nach dem gesamten Stap
 L["Batch (stack)"] = "Stapel"
 L["Individual (unit)"] = "Einzeln"
 L["Vendor est."] = "Händler gesch."
+L["Leave Bind on Pickup Items"] = "Beim Aufheben gebundene Gegenstände liegen lassen"
+L["Auto loot leaves Bind on Pickup items in the loot window for you to take."] = "Automatisches Plündern lässt beim Aufheben gebundene Gegenstände im Beutefenster, damit du sie selbst nimmst."

@@ -10720,3 +10720,5 @@ L["Ranks by the whole stack or by one item."] = "전체 묶음 또는 아이템 
 L["Batch (stack)"] = "묶음 (중첩)"
 L["Individual (unit)"] = "개별 (1개)"
 L["Vendor est."] = "상인 추정"
+L["Leave Bind on Pickup Items"] = "획득 시 귀속 아이템 남기기"
+L["Auto loot leaves Bind on Pickup items in the loot window for you to take."] = "자동 획득이 획득 시 귀속 아이템을 전리품 창에 남겨 직접 가져가게 합니다."

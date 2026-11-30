@@ -9240,3 +9240,5 @@ L["Ranks by the whole stack or by one item."] = true
 L["Batch (stack)"] = true
 L["Individual (unit)"] = true
 L["Vendor est."] = true
+L["Leave Bind on Pickup Items"] = true
+L["Auto loot leaves Bind on Pickup items in the loot window for you to take."] = true

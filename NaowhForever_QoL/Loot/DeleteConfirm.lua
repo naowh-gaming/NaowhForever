@@ -72,5 +72,7 @@ ns.Shared.Settings.Page("QoL/Loot & Items", S):Card({
               .. "link you can hover for its tooltip." },
         { key = "fastLoot", label = "Faster Auto Loot", toggle = true,
           help = "Loots automatically without hiding the loot window. Hold Shift to loot manually." },
+        { key = "fastLootSkipBop", label = "Leave Bind on Pickup Items", toggle = true,
+          help = "Auto loot leaves Bind on Pickup items in the loot window for you to take." },
     },
 })

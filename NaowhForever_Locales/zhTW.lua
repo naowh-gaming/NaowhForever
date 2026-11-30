@@ -10722,3 +10722,5 @@ L["Ranks by the whole stack or by one item."] = "依整組或單個物品排序�
 L["Batch (stack)"] = "整組（堆疊）"
 L["Individual (unit)"] = "單個（單位）"
 L["Vendor est."] = "商人估價"
+L["Leave Bind on Pickup Items"] = "保留拾取後綁定的物品"
+L["Auto loot leaves Bind on Pickup items in the loot window for you to take."] = "自動拾取會把拾取後綁定的物品留在拾取視窗中，由你自己拿取。"

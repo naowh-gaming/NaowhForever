@@ -94,7 +94,7 @@ local S = UI.ModuleSettings("qol", {
     lootRollBarsNameRGB = { r = 1, g = 1, b = 1 }, lootRollBarsBarBg = "bar", lootRollBarsBarBgColor = { r = 0, g = 0, b = 0 },
     lootRollBarsBarBgAlpha = 0.25, lootRollBarsBoe = true, lootRollBarsBoePos = "buttons", lootRollBarsBoeX = 0,
     lootRollBarsBoeY = 0,
-    hideLootWindow = F.hideLootWindow, fastLoot = F.fastLoot,
+    hideLootWindow = F.hideLootWindow, fastLoot = F.fastLoot, fastLootSkipBop = false,
     lootFeedWidth = 340, lootFeedHeight = 36, lootFeedSpacing = -1, lootFeedGrowth = "up",
     lootFeedFont = "", lootFeedFontSize = 11, lootFeedCountSize = false, lootFeedOutline = "OUTLINE",
     lootFeedPos = { point = "CENTER", relPoint = "CENTER", x = -508, y = 322 },

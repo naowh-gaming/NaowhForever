@@ -10730,3 +10730,5 @@ L["Ranks by the whole stack or by one item."] = "Classe selon la pile entière o
 L["Batch (stack)"] = "Lot (pile)"
 L["Individual (unit)"] = "Individuel (unité)"
 L["Vendor est."] = "Marchand est."
+L["Leave Bind on Pickup Items"] = "Laisser les objets liés quand ramassés"
+L["Auto loot leaves Bind on Pickup items in the loot window for you to take."] = "La fouille automatique laisse les objets liés quand ramassés dans la fenêtre de butin pour que vous les preniez."

@@ -10720,3 +10720,5 @@ L["Ranks by the whole stack or by one item."] = "Ранжирует по все�
 L["Batch (stack)"] = "Партия (стопка)"
 L["Individual (unit)"] = "Отдельно (один)"
 L["Vendor est."] = "Торговец, оценка"
+L["Leave Bind on Pickup Items"] = "Оставлять предметы, становящиеся персональными при поднятии"
+L["Auto loot leaves Bind on Pickup items in the loot window for you to take."] = "Автосбор оставляет в окне добычи предметы, становящиеся персональными при поднятии, чтобы вы забрали их сами."
