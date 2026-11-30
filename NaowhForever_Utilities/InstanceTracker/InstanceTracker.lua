@@ -29,7 +29,7 @@ ns.InstanceTrackerSettings = S
 
 local MAX_RUNS = 80
 local HOUR = 3600
-local HOURLY_CAP = 10
+local HOURLY_CAP = 5
 
 local TIME_GAP = 2
 local LINE_GAP = 1

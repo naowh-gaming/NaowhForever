@@ -33,7 +33,7 @@ local function Stamp(at)
     return { at = at, name = "Deadmines" }
 end
 
-Case("two characters in the same hour add toward 10", function()
+Case("two characters in the same hour add toward the cap", function()
     local lists = {
         { Stamp(NOW - 10), Stamp(NOW - 20), Stamp(NOW - 30) },
         { Stamp(NOW - 40), Stamp(NOW - 50) },

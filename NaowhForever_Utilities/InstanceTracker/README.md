@@ -23,7 +23,7 @@ NaowhForever_Utilities/InstanceTracker/
 - On Forever `UnitName` is the first name and `UnitFullName` the whole one ("Glyadin Skywolf");
   both stop at a hyphen, and `UnitFullName` has been seen handing back "Name-Realm" in its first
   return, so a realm glued on is stripped. Nova's messages arrive under the first name.
-- The cap is the account's: 10 new dungeons or raids in a rolling hour, summed over every
+- The cap is the account's: `HOURLY_CAP` (5, lowered by Blizzard from 10) new dungeons or raids in a rolling hour, summed over every
   character's list (Track Alts only changes what is listed). A login or reload inside does not
   count; a different group zoning in does (one shared name keeps the visit, and an empty roster
   while grouped has not loaded yet); a later matching zone id takes the count back. The warning

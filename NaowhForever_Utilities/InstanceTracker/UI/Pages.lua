@@ -139,14 +139,14 @@ end
 function ns.BuildInstanceHourPage(parent, y)
     local W, IT = UI.Widgets, ns.InstanceTracker
     local _, h
+    local count, cap, frees = IT.Hour()
     _, h = W:Note(parent, OffText()
-        .. ns.L("New dungeon and raid instances "
-        .. "on this account count toward one 10-per-hour cap. "
+        .. string.format(ns.L("New dungeon and raid instances "
+        .. "on this account count toward one %d-per-hour cap. "
         .. "Walking back into one you have not reset does not count. The chat warning is set "
-        .. "under Instance Tracker settings."), y); y = y - h
+        .. "under Instance Tracker settings."), cap), y); y = y - h
     _, h = W:SectionHeader(parent, "THIS HOUR", y); y = y - h
 
-    local count, cap, frees = IT.Hour()
     local summary = string.format(ns.L("Account this hour: %d of %d"), count, cap)
     if count > 0 then summary = summary .. ns.L("   next frees in ") .. IT.Duration(frees) end
     local left = cap - count
