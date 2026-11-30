@@ -9241,4 +9241,5 @@ L["Batch (stack)"] = true
 L["Individual (unit)"] = true
 L["Vendor est."] = true
 L["Leave Bind on Pickup Items"] = true
-L["Auto loot leaves Bind on Pickup items in the loot window for you to take."] = true
+L["Leaves Bind on Pickup items in the loot window. The game's own Auto Loot still takes them."] = true
+L["Needs Faster Auto Loot or Hide Blizzard Loot Window"] = true
