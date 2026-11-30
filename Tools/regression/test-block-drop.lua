@@ -24,11 +24,13 @@ local function fixture(settings)
     function M:RegisterEvent(e) self.events[e] = true end
     function M:UnregisterAllEvents() self.events = {} end
     function M:Show()
+        if self.kind == "Texture" then s.paints = (s.paints or 0) + 1 end
         if self.shown then return end
         self.shown = true
         if self.scripts.OnShow then self.scripts.OnShow(self) end
     end
     function M:Hide()
+        if self.kind == "Texture" then s.paints = (s.paints or 0) + 1 end
         if not self.shown then return end
         self.shown = false
         if self.scripts.OnHide then self.scripts.OnHide(self) end
@@ -37,7 +39,12 @@ local function fixture(settings)
     function M:IsShown() return self.shown end
     function M:SetText(t) self.text = t end
     function M:SetFormattedText(f, ...) self.text = f:format(...) end
-    function M:SetColorTexture(r, g, b, a) self.color = { r, g, b, a } end
+    function M:SetColorTexture(r, g, b, a)
+        self.color = { r, g, b, a }
+        s.paints = (s.paints or 0) + 1
+    end
+    function M:GetStringWidth() return #tostring(self.text) * 12 end
+    function M:SetTextScale(v) self.textScale = v end
     function M:SetPropagateKeyboardInput(v) self.propagate = v end
     function M:CreateTexture() return new("Texture", self) end
     function M:GetHeight() return 22 end
@@ -54,6 +61,7 @@ local function fixture(settings)
     }
     local ns = {
         L = dofile("Tools/regression/locale_stub.lua").L, QoLSettings = S,
+        QoLConstants = dofile("Tools/regression/qol_constants.lua"),
         THEME = { bg = {}, panel = { r = 0, g = 0, b = 0 }, muted = {}, accent = {}, fg = {} },
         UI = { CenterPosition = function() return { point = "CENTER", relPoint = "CENTER", x = 1, y = 2 } end,
             CloseOnEscape = function(self, key)
@@ -190,7 +198,7 @@ end
 local function Shown(grid)
     for i = 1, #grid do
         local c = grid[i].color
-        if c and c[4] ~= 0.5 then return c[1], c[4] end
+        if grid[i].shown and c then return c[1], c[4] end
     end
 end
 
@@ -296,19 +304,32 @@ do
         end
     end
     s.key("SPACE")
+    check("no row flashes before a clear", not w.flashes[19].shown and not w.flashes[18].shown)
     fillBottom(2)
     s.key("SPACE")
     check("a first clear names no combo", not w.callout.shown and tonumber(w.stats[2].text) == 2)
+    check("the cleared rows flash", w.flashes[19].shown and w.flashes[18].shown and not w.flashes[17].shown)
     fillBottom(1)
     s.key("SPACE")
-    check("the second clear in a row is Combo x2", w.callout.shown and w.callout.text == "Combo x2")
-    s.now = s.now + 2
-    s.update()
-    check("and the callout goes after a moment", not w.callout.shown)
+    check("the second clear in a row is Combo x2", w.callout.shown and w.callout.label.text == "Combo x2")
+    fillBottom(4)
     s.key("SPACE")
+    check("four lines at once say so", w.callout.label.text == "Four Lines!")
+    fillBottom(3)
+    s.key("SPACE")
+    check("the tenth line calls out the new level", w.callout.label.text == "Level 2"
+        and tonumber(w.stats[3].text) == 2)
+    check("a score that fits keeps its full size", w.stats[1].textScale == 1)
+    local before = s.paints
+    s.key("LEFT")
+    check("a move repaints only the cells that change", s.paints - before <= 80)
     fillBottom(1)
     s.key("SPACE")
-    check("a drop without a clear ends the run of clears", not w.callout.shown)
+    s.key("ESCAPE")
+    s.ns.BlockDropPlay(nil)
+    local lit = false
+    for row = 0, R.ROWS - 1 do lit = lit or w.flashes[row].shown end
+    check("closing mid-flash leaves no row lit on the next open", w.shown and not lit)
 end
 
 do

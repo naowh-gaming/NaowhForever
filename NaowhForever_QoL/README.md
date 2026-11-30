@@ -1381,6 +1381,8 @@ NaowhForever_QoL/
   speed does not depend on the client's key repeat.
 - The seven pieces take the item quality colours (`ITEM_QUALITY_COLORS`), and each comes from a
   shuffled bag of all seven, so no piece is missing for long.
+- Each block's light top and dark bottom edge (`EDGE_ALPHA`) are hairlines, so they stay one pixel
+  at any UI scale; the ghost and a used Hold piece leave them off, so they read as not solid.
 - A piece that cannot fall locks at once; a turn tries the piece in place, then one and two
   columns either side (`KICKS`), so it turns against a wall.
 - Hold swaps the falling piece once per piece (`canHold`, reset when a piece locks), and the

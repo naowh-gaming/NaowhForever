@@ -2,13 +2,14 @@
 local ns = _G.NaowhForever
 
 local GetTime = GetTime
-local floor, max, random = math.floor, math.max, math.random
+local floor, max, min, random = math.floor, math.max, math.min, math.random
 
 local S = ns.QoLSettings
 local T = ns.THEME
 local UI = ns.UI
 local Parts, St = ns.Shared.Parts, ns.Shared.Style
 local BORDER_RGB = St.BORDER_RGB
+local WHITE_RGB = ns.QoLConstants.WHITE_RGB
 
 local COLS, ROWS = 10, 20
 local KINDS = 7
@@ -32,7 +33,6 @@ local SOFT_POINTS, HARD_POINTS = 1, 2
 local LINES_PER_LEVEL = 10
 local FIRST_FALL, FALL_STEP, MIN_FALL = 0.8, 0.85, 0.08
 local REPEAT_DELAY, REPEAT_EVERY = 0.17, 0.05
-local CALLOUT_TIME = 1.2
 local IDLE, RUNNING, PAUSED, OVER = 1, 2, 3, 4
 local KEYS = { LEFT = "left", A = "left", RIGHT = "right", D = "right", DOWN = "down", S = "down",
     UP = "cw", W = "cw", X = "cw", Z = "ccw", Q = "ccw", LCTRL = "ccw", RCTRL = "ccw",
@@ -43,25 +43,38 @@ local START_KEYS = { SPACE = true, ENTER = true }
 local PAGE = "QoL/Travel"
 local PAD, SIDE_GAP, SIDE_W = 10, 10, 84
 local HEADER_H = St.WINDOW_HEADER
-local CELL, CELL_GAP, SMALL_CELL = 16, 1, 12
-local PREVIEW_COLS, PREVIEW_ROWS, PREVIEW_GAP = 4, 2, 8
+local CELL, CELL_GAP = 16, 1
+local HOLD_CELL, NEXT_CELLS = 14, { 14, 10, 10 }
+local PREVIEW_COLS, PREVIEW_ROWS = 4, 2
 local BOARD_W, BOARD_H = COLS * CELL, ROWS * CELL
-local PANEL_W = PAD + SIDE_W + SIDE_GAP + BOARD_W + SIDE_GAP + SIDE_W + PAD
-local PANEL_H = HEADER_H + PAD + BOARD_H + PAD
+local BOARD_X, BOARD_TOP = PAD + SIDE_W + SIDE_GAP, HEADER_H + PAD
+local PANEL_W = BOARD_X + BOARD_W + SIDE_GAP + SIDE_W + PAD
+local PANEL_H = BOARD_TOP + BOARD_H + PAD
 local PANEL_ALPHA = 0.96
-local EMPTY_ALPHA, GHOST_ALPHA, HOLD_USED_ALPHA = 0.5, 0.25, 0.4
-local LABEL_SIZE, VALUE_SIZE, LABEL_GAP, STAT_GAP = 10, 16, 2, 10
+local GRID_ALPHA, EDGE_ALPHA = 0.35, 0.4
+local GHOST_ALPHA, HOLD_USED_ALPHA = 0.25, 0.4
+local CARD_PAD, CARD_GAP, LABEL_ROW, BOX_GAP = 6, 8, 16, 8
+local HOLD_CARD_H = CARD_PAD + LABEL_ROW + PREVIEW_ROWS * HOLD_CELL + CARD_PAD
+local NEXT_CARD_H = CARD_PAD + LABEL_ROW + PREVIEW_ROWS * (NEXT_CELLS[1] + NEXT_CELLS[2] + NEXT_CELLS[3])
+    + 2 * BOX_GAP + CARD_PAD
+local STATS_ROW = 18
+local LABEL_SIZE, SCORE_SIZE, STAT_SIZE, SCORE_GAP = 10, 20, 12, 2
+local STATS_CARD_H = CARD_PAD + LABEL_ROW + SCORE_SIZE + CARD_GAP + 3 * STATS_ROW + CARD_PAD
+local SCORE_ROOM = SIDE_W - 2 * CARD_PAD
 local HINT_SIZE, SUB_SIZE, HELP_SIZE, CALLOUT_SIZE, LINE_GAP = 18, 11, 10, 16, 6
-local PREVIEW_TOP, CALLOUT_TOP = 18, 60
-local MESSAGE_LEVEL = 5
+local CALLOUT_TOP, CALLOUT_H, CALLOUT_RISE = 60, 24, 14
+local POP_FROM, POP_IN, POP_HOLD, POP_OUT = 1.5, 0.15, 0.8, 0.3
+local FLASH_ALPHA, FLASH_TIME = 0.7, 0.25
+local TOP_LEVEL = 4
+local MESSAGE_LEVEL = 6
 local HIDE_GAP = 4
 local DEFAULT_Y = 40
 
 local TEXT_TITLE = "Block Drop"
 local TEXT_IN_COMBAT = ns.L("Block Drop can't open in combat.")
 local TEXT_OFF = ns.L("Block Drop is off. Turn it on in Map & Travel > Flight Games.")
-local TEXT_HOLD, TEXT_NEXT = ns.L("Hold"), ns.L("Next")
-local STAT_LABELS = { ns.L("Score"), ns.L("Lines"), ns.L("Level"), ns.L("Best") }
+local TEXT_HOLD, TEXT_NEXT, TEXT_SCORE = ns.L("Hold"), ns.L("Next"), ns.L("Score")
+local STAT_LABELS = { ns.L("Lines"), ns.L("Level"), ns.L("Best") }
 local TEXT_START = ns.L("Click or press Space")
 local TEXT_START_SUB = ns.L("Clear lines before you land.")
 local TEXT_PAUSED = ns.L("Paused")
@@ -71,6 +84,7 @@ local TEXT_NEW_BEST = ns.L("New Best!")
 local TEXT_OVER_SUB = ns.L("Click or press Space to play again.")
 local TEXT_HELP = ns.L("Arrows move\nUp turns, Z back\nSpace drops\nC holds\nP pauses")
 local TEXT_ALL_CLEAR = ns.L("All Clear!")
+local TEXT_LEVEL = ns.L("Level %d")
 local TEXT_B2B = ns.L("Back-to-Back")
 local TEXT_FOUR = ns.L("Four Lines!")
 local TEXT_COMBO = ns.L("Combo x%d")
@@ -81,14 +95,14 @@ local TEXT_COUNT = "%d"
 local TEXT_FLIGHT = "flight"
 
 local turns = {}
-local board, bag, queue = {}, {}, {}
+local board, bag, queue, clearedRows = {}, {}, {}, {}
 local panel, openedFor, events
 local state = IDLE
 local kind, turn, px, py = 1, 0, 0, 0
 local holdKind, canHold = 0, true
 local score, lines, level, fallAt = 0, 0, 1, 0
 local combo, backToBack = -1, false
-local heldAction, repeatAt, calloutUntil = nil, 0, nil
+local heldAction, repeatAt = nil, 0
 
 for k = 1, KINDS do
     local shape, size = SHAPES[k], SHAPES[k][1]
@@ -121,7 +135,7 @@ local function Fits(k, r, x, y)
     return true
 end
 
-local function ClearLines()
+local function ClearLines(rows)
     local cleared, write = 0, ROWS - 1
     for row = ROWS - 1, 0, -1 do
         local full = true
@@ -130,6 +144,7 @@ local function ClearLines()
         end
         if full then
             cleared = cleared + 1
+            if rows then rows[#rows + 1] = row end
         else
             if write ~= row then
                 for col = 0, COLS - 1 do board[write * COLS + col + 1] = board[row * COLS + col + 1] end
@@ -182,13 +197,14 @@ end
 
 local Look = {}
 
-function Look.Cell(tex, k, alpha)
-    if k == 0 then
-        tex:SetColorTexture(T.panel.r, T.panel.g, T.panel.b, EMPTY_ALPHA)
-    else
-        local c = ITEM_QUALITY_COLORS[KIND_QUALITY[k]]
-        tex:SetColorTexture(c.r, c.g, c.b, alpha or 1)
-    end
+local function Edge(parent, tex, side, color)
+    local edge = parent:CreateTexture(nil, "ARTWORK", nil, 1)
+    edge:SetColorTexture(color.r, color.g, color.b, EDGE_ALPHA)
+    edge:SetPoint(side .. "LEFT", tex)
+    edge:SetPoint(side .. "RIGHT", tex)
+    ns.Hairline(edge, "h")
+    edge:Hide()
+    return edge
 end
 
 local function NewGrid(parent, cols, rows, size)
@@ -198,23 +214,48 @@ local function NewGrid(parent, cols, rows, size)
             local tex = parent:CreateTexture(nil, "ARTWORK")
             tex:SetSize(size - CELL_GAP, size - CELL_GAP)
             tex:SetPoint("TOPLEFT", col * size, -row * size)
+            tex:Hide()
+            tex.shine = Edge(parent, tex, "TOP", WHITE_RGB)
+            tex.shade = Edge(parent, tex, "BOTTOM", BORDER_RGB)
             cells[row * cols + col + 1] = tex
         end
     end
     return cells
 end
 
-local function NewPreview(column, y)
-    local frame = CreateFrame("Frame", nil, column)
-    frame:SetPoint("TOPLEFT", 0, -y)
-    frame:SetSize(PREVIEW_COLS * SMALL_CELL, PREVIEW_ROWS * SMALL_CELL)
-    return NewGrid(frame, PREVIEW_COLS, PREVIEW_ROWS, SMALL_CELL), frame
+function Look.Cell(tex, k, alpha)
+    alpha = alpha or 1
+    if tex.kind == k and tex.alpha == alpha then return end
+    tex.kind, tex.alpha = k, alpha
+    if k == 0 then
+        tex:Hide()
+        tex.shine:Hide()
+        tex.shade:Hide()
+        return
+    end
+    local c = ITEM_QUALITY_COLORS[KIND_QUALITY[k]]
+    local solid = alpha == 1
+    tex:SetColorTexture(c.r, c.g, c.b, alpha)
+    tex:Show()
+    tex.shine:SetShown(solid)
+    tex.shade:SetShown(solid)
 end
 
 local function Label(parent, text)
     local label = ns.Font(parent, LABEL_SIZE, nil, T.muted)
     label:SetText(text)
     return label
+end
+
+local function NewPreview(column, y, size)
+    local box = CreateFrame("Frame", nil, column)
+    box:SetPoint("TOP", 0, -y)
+    box:SetSize(PREVIEW_COLS * size, PREVIEW_ROWS * size)
+    local frame = CreateFrame("Frame", nil, box)
+    frame:SetSize(PREVIEW_COLS * size, PREVIEW_ROWS * size)
+    local grid = NewGrid(frame, PREVIEW_COLS, PREVIEW_ROWS, size)
+    grid.box, grid.frame, grid.size = box, frame, size
+    return grid
 end
 
 function Look.Header(f)
@@ -229,16 +270,85 @@ function Look.Header(f)
     f.notOnFlights:SetPoint("RIGHT", f.close, "LEFT", -HIDE_GAP, 0)
 end
 
+local function AnimDone(anim)
+    anim:GetParent():Hide()
+end
+
+local function NewFlash(area, row)
+    local flash = ns.Solid(area, "OVERLAY", WHITE_RGB, 1)
+    flash:SetPoint("TOPLEFT", 0, -row * CELL)
+    flash:SetSize(BOARD_W - CELL_GAP, CELL - CELL_GAP)
+    flash:Hide()
+    flash.anim = flash:CreateAnimationGroup()
+    local fade = flash.anim:CreateAnimation("Alpha")
+    fade:SetFromAlpha(FLASH_ALPHA)
+    fade:SetToAlpha(0)
+    fade:SetDuration(FLASH_TIME)
+    flash.anim:SetScript("OnFinished", AnimDone)
+    return flash
+end
+
+local function NewCallout(area)
+    local callout = CreateFrame("Frame", nil, area)
+    callout:SetSize(BOARD_W, CALLOUT_H)
+    callout:SetPoint("TOP", 0, -CALLOUT_TOP)
+    callout:SetFrameLevel(area:GetFrameLevel() + TOP_LEVEL)
+    callout.label = ns.Font(callout, CALLOUT_SIZE, "OUTLINE", T.accent)
+    callout.label:SetPoint("CENTER")
+    local anim = callout:CreateAnimationGroup()
+    local grow = anim:CreateAnimation("Scale")
+    grow:SetScaleFrom(POP_FROM, POP_FROM)
+    grow:SetScaleTo(1, 1)
+    grow:SetDuration(POP_IN)
+    grow:SetSmoothing("OUT")
+    grow:SetOrder(1)
+    local appear = anim:CreateAnimation("Alpha")
+    appear:SetFromAlpha(0)
+    appear:SetToAlpha(1)
+    appear:SetDuration(POP_IN)
+    appear:SetOrder(1)
+    local rise = anim:CreateAnimation("Translation")
+    rise:SetOffset(0, CALLOUT_RISE)
+    rise:SetDuration(POP_OUT)
+    rise:SetStartDelay(POP_HOLD)
+    rise:SetSmoothing("IN")
+    rise:SetOrder(2)
+    local fade = anim:CreateAnimation("Alpha")
+    fade:SetFromAlpha(1)
+    fade:SetToAlpha(0)
+    fade:SetDuration(POP_OUT)
+    fade:SetStartDelay(POP_HOLD)
+    fade:SetOrder(2)
+    anim:SetScript("OnFinished", AnimDone)
+    callout.anim = anim
+    callout:Hide()
+    return callout
+end
+
 function Look.Board(f)
     local area = CreateFrame("Frame", nil, f)
-    area:SetPoint("TOPLEFT", PAD + SIDE_W + SIDE_GAP, -(HEADER_H + PAD))
+    area:SetPoint("TOPLEFT", BOARD_X, -BOARD_TOP)
     area:SetSize(BOARD_W, BOARD_H)
     area:EnableMouse(true)
+    ns.Solid(area, "BACKGROUND", T.bg, 1):SetAllPoints()
+    ns.Border(area, BORDER_RGB)
+    for col = 1, COLS - 1 do
+        local line = ns.Solid(area, "BORDER", T.line, GRID_ALPHA)
+        line:SetPoint("TOPLEFT", col * CELL - CELL_GAP, 0)
+        line:SetPoint("BOTTOMLEFT", col * CELL - CELL_GAP, 0)
+        ns.Hairline(line, "v")
+    end
+    for row = 1, ROWS - 1 do
+        local line = ns.Solid(area, "BORDER", T.line, GRID_ALPHA)
+        line:SetPoint("TOPLEFT", 0, -(row * CELL - CELL_GAP))
+        line:SetPoint("TOPRIGHT", 0, -(row * CELL - CELL_GAP))
+        ns.Hairline(line, "h")
+    end
     f.area = area
     f.cells = NewGrid(area, COLS, ROWS, CELL)
-    f.callout = ns.Font(area, CALLOUT_SIZE, "OUTLINE", T.accent)
-    f.callout:SetPoint("TOP", 0, -CALLOUT_TOP)
-    f.callout:Hide()
+    f.flashes = {}
+    for row = 0, ROWS - 1 do f.flashes[row] = NewFlash(area, row) end
+    f.callout = NewCallout(area)
     local message = CreateFrame("Frame", nil, area)
     message:SetAllPoints()
     message:SetFrameLevel(area:GetFrameLevel() + MESSAGE_LEVEL)
@@ -252,36 +362,52 @@ function Look.Board(f)
     f.message = message
 end
 
-local function Column(f, anchor, x)
+local function Column(f, x)
     local column = CreateFrame("Frame", nil, f)
-    column:SetPoint("TOPLEFT", f.area, anchor, x, 0)
+    column:SetPoint("TOPLEFT", x, -BOARD_TOP)
     column:SetSize(SIDE_W, BOARD_H)
     return column
 end
 
+local function Card(f, x, top, h)
+    f.backdrop:Card(x, top, PANEL_W - x - SIDE_W, PANEL_H - top - h)
+end
+
+local function StatRow(column, y, name)
+    local key = Label(column, name)
+    key:SetPoint("TOPLEFT", CARD_PAD, -y)
+    local value = ns.Font(column, STAT_SIZE)
+    value:SetPoint("TOPRIGHT", -CARD_PAD, -y)
+    return value
+end
+
 function Look.Left(f)
-    local column = Column(f, "TOPLEFT", -(SIDE_GAP + SIDE_W))
-    Label(column, TEXT_HOLD):SetPoint("TOPLEFT")
-    local hold, frame = NewPreview(column, PREVIEW_TOP)
-    f.hold = hold
-    f.stats = {}
-    local above = frame
+    local column = Column(f, PAD)
+    Card(f, PAD, BOARD_TOP, HOLD_CARD_H)
+    Label(column, TEXT_HOLD):SetPoint("TOPLEFT", CARD_PAD, -CARD_PAD)
+    f.hold = NewPreview(column, CARD_PAD + LABEL_ROW, HOLD_CELL)
+    local top = HOLD_CARD_H + CARD_GAP
+    Card(f, PAD, BOARD_TOP + top, STATS_CARD_H)
+    Label(column, TEXT_SCORE):SetPoint("TOPLEFT", CARD_PAD, -(top + CARD_PAD))
+    local scoreValue = ns.Font(column, SCORE_SIZE, nil, T.accent)
+    scoreValue:SetPoint("TOPLEFT", CARD_PAD, -(top + CARD_PAD + LABEL_ROW - SCORE_GAP))
+    f.stats = { scoreValue }
+    local y = top + CARD_PAD + LABEL_ROW + SCORE_SIZE + CARD_GAP
     for i, name in ipairs(STAT_LABELS) do
-        local key = Label(column, name)
-        key:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -STAT_GAP)
-        local value = ns.Font(column, VALUE_SIZE)
-        value:SetPoint("TOPLEFT", key, "BOTTOMLEFT", 0, -LABEL_GAP)
-        f.stats[i] = value
-        above = value
+        f.stats[i + 1] = StatRow(column, y + (i - 1) * STATS_ROW, name)
     end
 end
 
 function Look.Right(f)
-    local column = Column(f, "TOPRIGHT", SIDE_GAP)
-    Label(column, TEXT_NEXT):SetPoint("TOPLEFT")
+    local x = BOARD_X + BOARD_W + SIDE_GAP
+    local column = Column(f, x)
+    Card(f, x, BOARD_TOP, NEXT_CARD_H)
+    Label(column, TEXT_NEXT):SetPoint("TOPLEFT", CARD_PAD, -CARD_PAD)
     f.next = {}
+    local y = CARD_PAD + LABEL_ROW
     for i = 1, QUEUE do
-        f.next[i] = NewPreview(column, PREVIEW_TOP + (i - 1) * (PREVIEW_ROWS * SMALL_CELL + PREVIEW_GAP))
+        f.next[i] = NewPreview(column, y, NEXT_CELLS[i])
+        y = y + PREVIEW_ROWS * NEXT_CELLS[i] + BOX_GAP
     end
     local help = ns.Font(column, HELP_SIZE, nil, T.muted)
     help:SetPoint("BOTTOMLEFT")
@@ -293,12 +419,12 @@ end
 function Look.New(f)
     f:SetSize(PANEL_W, PANEL_H)
     f.backdrop = Parts.Backdrop(f)
-    f.backdrop:Paint(PANEL_ALPHA)
     ns.Border(f, BORDER_RGB)
     Look.Header(f)
     Look.Board(f)
     Look.Left(f)
     Look.Right(f)
+    f.backdrop:Paint(PANEL_ALPHA)
 end
 
 function Look.Message(f, hint, sub)
@@ -311,10 +437,42 @@ function Look.Preview(grid, k, alpha)
     for i = 1, #grid do Look.Cell(grid[i], 0) end
     if k == 0 then return end
     local cells = turns[k][0]
-    local top = k == 1 and 1 or 0
+    local left, right, top, bottom = PREVIEW_COLS, 0, PREVIEW_ROWS, 0
     for i = 1, #cells, 2 do
-        Look.Cell(grid[(cells[i + 1] - top) * PREVIEW_COLS + cells[i] + 1], k, alpha)
+        left, right = min(left, cells[i]), max(right, cells[i])
+        top, bottom = min(top, cells[i + 1]), max(bottom, cells[i + 1])
     end
+    for i = 1, #cells, 2 do
+        Look.Cell(grid[(cells[i + 1] - top) * PREVIEW_COLS + cells[i] - left + 1], k, alpha)
+    end
+    local size = grid.size
+    grid.frame:ClearAllPoints()
+    grid.frame:SetPoint("TOPLEFT", grid.box, "TOPLEFT", (PREVIEW_COLS - (right - left + 1)) * size / 2,
+        -(PREVIEW_ROWS - (bottom - top + 1)) * size / 2)
+end
+
+function Look.Flash(f, rows)
+    for _, row in ipairs(rows) do
+        local flash = f.flashes[row]
+        flash.anim:Stop()
+        flash:Show()
+        flash.anim:Play()
+    end
+end
+
+function Look.StopFlashes(f)
+    for row = 0, ROWS - 1 do
+        local flash = f.flashes[row]
+        flash.anim:Stop()
+        flash:Hide()
+    end
+end
+
+function Look.Score(fs, points)
+    fs:SetTextScale(1)
+    fs:SetText(BreakUpLargeNumbers(points))
+    local width = fs:GetStringWidth()
+    if width > SCORE_ROOM then fs:SetTextScale(SCORE_ROOM / width) end
 end
 
 local function PaintQueue()
@@ -327,7 +485,7 @@ end
 
 local function PaintStats()
     local s = panel.stats
-    s[1]:SetFormattedText(TEXT_COUNT, score)
+    Look.Score(s[1], score)
     s[2]:SetFormattedText(TEXT_COUNT, lines)
     s[3]:SetFormattedText(TEXT_COUNT, level)
     s[4]:SetText(BreakUpLargeNumbers(max(Best() or 0, score)))
@@ -353,9 +511,15 @@ local function Paint()
 end
 
 local function Callout(text)
-    panel.callout:SetText(text)
-    panel.callout:SetShown(text ~= nil)
-    calloutUntil = text and GetTime() + CALLOUT_TIME or nil
+    local callout = panel.callout
+    callout.anim:Stop()
+    if not text then
+        callout:Hide()
+        return
+    end
+    callout.label:SetText(text)
+    callout:Show()
+    callout.anim:Play()
 end
 
 local function SaveBest()
@@ -402,12 +566,16 @@ local function Scored(cleared)
     local big = cleared == BIG_CLEAR
     local b2b = big and backToBack
     local allClear = Empty()
+    local was = level
     backToBack = big
     score = score + ClearPoints(cleared, level, combo, b2b, allClear)
     lines = lines + cleared
     level = floor(lines / LINES_PER_LEVEL) + 1
+    Look.Flash(panel, clearedRows)
     if allClear then
         Callout(TEXT_ALL_CLEAR)
+    elseif level > was then
+        Callout(TEXT_LEVEL:format(level))
     elseif b2b then
         Callout(TEXT_B2B)
     elseif big then
@@ -424,7 +592,8 @@ local function Lock()
         if cy < 0 then return GameOver() end
         board[cy * COLS + px + cells[i] + 1] = kind
     end
-    Scored(ClearLines())
+    wipe(clearedRows)
+    Scored(ClearLines(clearedRows))
     canHold = true
     PaintHold()
     NextPiece()
@@ -497,7 +666,6 @@ end
 
 function Tick()
     local now = GetTime()
-    if calloutUntil and now >= calloutUntil then Callout(nil) end
     if heldAction and now >= repeatAt then
         repeatAt = now + REPEAT_EVERY
         Act(heldAction)
@@ -509,6 +677,7 @@ function Tick()
 end
 
 local function Reset()
+    Look.StopFlashes(panel)
     for i = 1, COLS * ROWS do board[i] = 0 end
     score, lines, level = 0, 0, 1
     holdKind, canHold = 0, true
