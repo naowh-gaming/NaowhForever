@@ -24,12 +24,13 @@ local function Pickup(table, name, ...)
     if fn then Run(NAME, fn, ...) end
 end
 
-local function CharacterMacro()
+local function CharacterMacro(body)
     local account = _G.MAX_ACCOUNT_MACROS or MACRO_ACCOUNT_MAX
     local _, made = _G.GetNumMacros()
     made = made or 0
     for index = account + 1, account + made do
-        if _G.GetMacroInfo(index) == MACRO_NAME then return index, made end
+        local name, _, text = _G.GetMacroInfo(index)
+        if name == MACRO_NAME and text == body then return index, made end
     end
     return nil, made
 end
@@ -39,10 +40,8 @@ local function PickMacro(button)
     if type(body) ~= "string" or body == "" then return end
     if #body > MACRO_BODY_MAX then return ns.Print(TEXT_LONG) end
     local icon = Has(button.icon, "GetTexture") and button.icon:GetTexture() or MACRO_ICON
-    local index, made = CharacterMacro()
-    if index then
-        Run(NAME, _G.EditMacro, index, MACRO_NAME, icon, body)
-    else
+    local index, made = CharacterMacro(body)
+    if not index then
         if made >= (_G.MAX_CHARACTER_MACROS or MACRO_CHARACTER_MAX) then return ns.Print(TEXT_FULL) end
         index = Run(NAME, _G.CreateMacro, MACRO_NAME, icon, body, true)
     end
