@@ -1307,9 +1307,12 @@ do
     local function Setup(account)
         local w = Start(account or { rxpWindow = true })
         local env = w.env
-        w.calls, w.slots, w.charMacros, w.shift = {}, {}, 0, true
+        w.calls, w.slots, w.charMacros, w.shift, w.bar = {}, {}, 0, true, {}
         local function Note(...) w.calls[#w.calls + 1] = { ... } end
         env.GetNumMacros = function() return 5, w.charMacros end
+        env.GetActionInfo = function(slot)
+            if w.bar[slot] then return "macro", w.bar[slot] end
+        end
         env.GetMacroInfo = function(index)
             local slot = w.slots[index]
             if type(slot) == "table" then return slot[1], 1, slot[2] end
@@ -1392,11 +1395,26 @@ do
     Drag(egg)
     Check(#w.calls == 1 and w.calls[1][1] == "macro" and w.calls[1][2] == 121,
         "the same text dragged again picks its own macro up: no second one is made")
-    w.calls = {}
-    Drag(Macro(w, "Sit", "/sit", 134414))
+    w.calls, w.bar = {}, { [37] = 121 }
+    local sit = Macro(w, "Sit", "/sit", 134414)
+    Drag(sit)
     Check(#w.calls == 2 and w.calls[1][1] == "create" and w.calls[1][2] == OURS and w.calls[1][3] == 134414
         and w.calls[1][4] == "/sit" and w.calls[2][1] == "macro",
         "another button's text gets a macro of its own: the one already on a bar is not written over")
+    w.calls, w.bar = {}, {}
+    Drag(sit)
+    Check(#w.calls == 2 and w.calls[1][1] == "edit" and w.calls[1][2] == 121 and w.calls[1][3] == OURS
+        and w.calls[1][4] == 134414 and w.calls[1][5] == "/sit" and w.calls[2][1] == "macro" and w.calls[2][2] == 121,
+        "one of ours on no bar is written over instead, so the character's macros do not fill up")
+    w.calls, w.charMacros, w.slots, w.bar = {}, 18, {}, {}
+    for index = 121, 138 do w.slots[index] = index == 130 and { OURS, BODY } or "Mine" end
+    Drag(sit)
+    Check(#w.calls == 2 and w.calls[1][1] == "edit" and w.calls[1][2] == 130,
+        "with every macro made, one of ours on no bar still takes the new text")
+    w.calls, w.bar = {}, { [1] = 130 }
+    Drag(sit)
+    Check(#w.calls == 0, "and with ours all on bars, nothing is written over and nothing is picked up")
+    w.calls, w.charMacros, w.slots, w.bar = {}, 1, { [121] = { OURS, BODY } }, {}
     w.calls, w.charMacros, w.slots = {}, 3, { [5] = { OURS, BODY }, [121] = "Mine", [123] = { OURS, BODY } }
     Drag(egg)
     Check(#w.calls == 1 and w.calls[1][1] == "macro" and w.calls[1][2] == 123,
@@ -1434,10 +1452,10 @@ do
     w.charMacros = 17
     Drag(egg)
     Check(#w.calls == 2 and w.calls[1][1] == "create", "and with 17 there is")
-    w.calls, w.printed, w.charMacros, w.slots[121] = {}, {}, 18, { OURS, "/sit" }
+    w.calls, w.printed, w.charMacros, w.slots[121], w.bar = {}, {}, 18, { OURS, "/sit" }, { [1] = 121 }
     Drag(egg)
-    Check(#w.calls == 0 and #w.printed == 1, "one of ours for another text does not make room")
-    w.calls, w.printed, w.slots[121] = {}, {}, { OURS, BODY }
+    Check(#w.calls == 0 and #w.printed == 1, "one of ours for another text, still on a bar, does not make room")
+    w.calls, w.printed, w.slots[121], w.bar = {}, {}, { OURS, BODY }, {}
     Drag(egg)
     Check(#w.calls == 1 and w.calls[1][1] == "macro", "but the one for this text, which is there, needs no room")
     w.slots, w.calls, w.charMacros = {}, {}, 0
