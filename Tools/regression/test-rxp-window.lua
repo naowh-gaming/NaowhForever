@@ -1310,7 +1310,11 @@ do
         w.calls, w.slots, w.charMacros, w.shift = {}, {}, 0, true
         local function Note(...) w.calls[#w.calls + 1] = { ... } end
         env.GetNumMacros = function() return 5, w.charMacros end
-        env.GetMacroInfo = function(index) return w.slots[index] end
+        env.GetMacroInfo = function(index)
+            local slot = w.slots[index]
+            if type(slot) == "table" then return slot[1], 1, slot[2] end
+            return slot, 1, nil
+        end
         env.CreateMacro = function(...) Note("create", ...) return 121 end
         env.EditMacro = function(...) Note("edit", ...) return (...) end
         env.PickupMacro = function(...) Note("macro", ...) end
@@ -1384,25 +1388,29 @@ do
     Check(#w.calls == 2 and w.calls[1][1] == "create" and w.calls[1][2] == OURS and w.calls[1][3] == 132834
         and w.calls[1][4] == BODY and w.calls[1][5] == true and w.calls[2][1] == "macro" and w.calls[2][2] == 121,
         "a macro is made for the character, with one name, the button's picture and text, and picked up")
-    w.calls, w.charMacros, w.slots[121] = {}, 1, OURS
-    Drag(Macro(w, "Sit", "/sit", 134414))
-    Check(#w.calls == 2 and w.calls[1][1] == "edit" and w.calls[1][2] == 121 and w.calls[1][3] == OURS
-        and w.calls[1][4] == 134414 and w.calls[1][5] == "/sit" and w.calls[2][1] == "macro" and w.calls[2][2] == 121,
-        "another button's macro is written over the same one, and picked up: no second macro is made")
-    w.calls, w.charMacros, w.slots = {}, 3, { [5] = OURS, [121] = "Mine", [123] = OURS }
+    w.calls, w.charMacros, w.slots[121] = {}, 1, { OURS, BODY }
     Drag(egg)
-    Check(#w.calls == 2 and w.calls[1][1] == "edit" and w.calls[1][2] == 123,
+    Check(#w.calls == 1 and w.calls[1][1] == "macro" and w.calls[1][2] == 121,
+        "the same text dragged again picks its own macro up: no second one is made")
+    w.calls = {}
+    Drag(Macro(w, "Sit", "/sit", 134414))
+    Check(#w.calls == 2 and w.calls[1][1] == "create" and w.calls[1][2] == OURS and w.calls[1][3] == 134414
+        and w.calls[1][4] == "/sit" and w.calls[2][1] == "macro",
+        "another button's text gets a macro of its own: the one already on a bar is not written over")
+    w.calls, w.charMacros, w.slots = {}, 3, { [5] = { OURS, BODY }, [121] = "Mine", [123] = { OURS, BODY } }
+    Drag(egg)
+    Check(#w.calls == 1 and w.calls[1][1] == "macro" and w.calls[1][2] == 123,
         "ours is looked for among the character's macros, after the account's, and found where it is")
-    w.calls, w.charMacros, w.slots = {}, 2, { [5] = OURS, [121] = "Mine", [122] = "Other" }
+    w.calls, w.charMacros, w.slots = {}, 2, { [5] = { OURS, BODY }, [121] = "Mine", [122] = "Other" }
     Drag(egg)
     Check(#w.calls == 2 and w.calls[1][1] == "create", "a macro of that name among the account's is not ours and is not written over")
-    w.calls, w.slots, w.charMacros = {}, { [5] = OURS }, 0
+    w.calls, w.slots, w.charMacros = {}, { [5] = { OURS, BODY } }, 0
     Drag(egg)
     Check(#w.calls == 2 and w.calls[1][1] == "create", "also with the character having none")
     w.env.MAX_ACCOUNT_MACROS = 36
-    w.calls, w.slots, w.charMacros = {}, { [37] = OURS, [121] = OURS }, 1
+    w.calls, w.slots, w.charMacros = {}, { [37] = { OURS, BODY }, [121] = { OURS, BODY } }, 1
     Drag(egg)
-    Check(#w.calls == 2 and w.calls[1][1] == "edit" and w.calls[1][2] == 37,
+    Check(#w.calls == 1 and w.calls[1][1] == "macro" and w.calls[1][2] == 37,
         "the number of account macros is the game's own when it says it")
     w.env.MAX_ACCOUNT_MACROS = nil
     w.slots, w.calls, w.charMacros = {}, {}, 0
@@ -1426,9 +1434,12 @@ do
     w.charMacros = 17
     Drag(egg)
     Check(#w.calls == 2 and w.calls[1][1] == "create", "and with 17 there is")
-    w.calls, w.printed, w.charMacros, w.slots[121] = {}, {}, 18, OURS
+    w.calls, w.printed, w.charMacros, w.slots[121] = {}, {}, 18, { OURS, "/sit" }
     Drag(egg)
-    Check(#w.calls == 2 and w.calls[1][1] == "edit", "but ours, which is there, needs no room")
+    Check(#w.calls == 0 and #w.printed == 1, "one of ours for another text does not make room")
+    w.calls, w.printed, w.slots[121] = {}, {}, { OURS, BODY }
+    Drag(egg)
+    Check(#w.calls == 1 and w.calls[1][1] == "macro", "but the one for this text, which is there, needs no room")
     w.slots, w.calls, w.charMacros = {}, {}, 0
     Drag(Macro(w, "Nothing", "", 1))
     Check(#w.calls == 0, "a macro with no text is not made")
