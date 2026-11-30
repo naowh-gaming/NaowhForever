@@ -31,7 +31,7 @@ NaowhForever_QoL/
                                    at one size, and its events
     UI/Minimap.lua                 where herbs and veins grow, as icons on the minimap
     UI/MapPins.xml                 the Gathered pin's template, and the file that fills it
-    UI/MapPins.lua                 the herbs and veins you gathered on the world map, noted as you loot them
+    UI/MapPins.lua                 every spot herbs and veins grow, and the ones you gathered, on the world map, noted as you loot them
     UI/SettingsPage.lua            its tab, QoL > Glimmer, declared as cards, with its previews
   TopBar/                          the Top Bar, its card on QoL > Interface; its own README has its files
   Interface/
@@ -2002,14 +2002,14 @@ NaowhForever_QoL/
   quest to pick up or hand in, the only living NPCs Glimmer lights. Quest objects get the line of the
   quest objective they count for. Quest Item Sparkle keeps the game's loot sparkle on quest items
   through graphics presets. Minimap Icons shows every spot herbs and ore grow near you, ringed in their
-  skill-up color, and Gathered on the Map every herb and vein you gather.
+  skill-up color, and Gathered on the Map every herb and vein you gather, and every spot they grow.
 - Quest Givers were part of Quest Objects until they got their own category, and turning Quest Objects
   off was the only way to keep the nameplate off quest NPCs. A profile with no `giver` setting yet
   takes `quest`, `questStyle` and `questColor` for it on `ns.Apply`, which also runs on a profile
   switch; once `giver` is set it never runs again for that profile.
 - Its spots (25,177 on 44 maps) used to be the load-on-demand NaowhForever_GlimmerData; they are now one string in
   QoL, CBOR deflated in Base64 (about 130 KB), which Spots.Load unpacks with the client's own C_EncodingUtil
-  the first time Minimap Icons or Gathered on the Map needs them (about 1.2 MB as a table, measured in Lua 5.1),
+  the first time Minimap Icons or Every Spawn Point needs them (about 1.2 MB as a table, measured in Lua 5.1),
   then lets the string go. A player who never turns those on holds only the string, and there is one addon
   fewer in the list. It never unpacks in combat. An old NaowhForever_GlimmerData folder is switched off at
   login with a note to delete it.
@@ -2117,11 +2117,17 @@ NaowhForever_QoL/
 - The spot data loads the first time Minimap Icons is on, out of combat: loading an addon in combat is
   not something to rely on, so it waits for the fight to end, and only then does `PLAYER_REGEN_ENABLED`
   redraw the icons. A skill-up repaints their rings, and redraws them only when it changes whether
-  herbs or ore show. Gathered on the Map alone never loads the data.
+  herbs or ore show. Gathered Herbs and Ore alone never loads the data.
+- Every Spawn Point draws a zone's spots on the world map (up to about 1,400 in the busiest zone, fewer
+  with Only My Professions), on the zone maps only, since the spots are kept by zone. A spot with a
+  gathered pin of the same node within `SNAP` is left to that pin: gathers noted while the data was not
+  loaded sit where the player stood, not on the spot. Each refresh works out a node's ring color once,
+  since its skill-up tier asks the game for your professions. The open map redraws when your skills
+  change, and after combat if it was opened in combat before the data was unpacked.
 - Only My Professions shows herbs to an herbalist and ore to a miner, and nothing to a character with
   neither (the spot data is not even unpacked); players read a character with no gathering showing both
-  as the setting not working. It is a Minimap Icons setting: Gathered on the Map shows the account's
-  gathers on any character.
+  as the setting not working. It applies to the minimap icons and Every Spawn Point: Gathered Herbs and
+  Ore shows the account's gathers on any character.
 - A gather is noted when the loot window opens while the soft target is a herb or vein in reach and
   the loot came from it (`GetLootSourceInfo`), so it needs no spell IDs and a corpse looted beside a
   node does not count. One node counts once per loot window, even if it is opened again. Where it is

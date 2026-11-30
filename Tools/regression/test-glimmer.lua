@@ -199,9 +199,10 @@ local function Session(settings, opts)
                 p.GetMap = function() return {
                     GetMapID = function() return 1429 end,
                     RemoveAllPinsByTemplate = function() for k in pairs(game.pins) do game.pins[k] = nil end end,
-                    AcquirePin = function(_, _, entry, x, y, mapID)
-                        game.pins[#game.pins + 1] = entry
-                        game.at[entry] = { x, y, mapID }
+                    AcquirePin = function(_, _, id, spotX, spotY, x, y, mapID, entry)
+                        local pin = entry or { id = id, x = spotX, y = spotY, spawn = true }
+                        game.pins[#game.pins + 1] = pin
+                        game.at[pin] = { x, y, mapID }
                     end,
                 } end
             end,
@@ -951,6 +952,70 @@ do
         and cvars.graphicsOutlineMode == "2" and account.glimmerSoftCVars == nil and account.glimmerSparkleCVars == nil)
 end
 
+-- Every Spawn Point: the zone's spots on the world map, for the gathering you have, without listening to loot.
+do
+    local s = Session({ enabled = true, spawnPins = true })
+    s.Login()
+    check("spawn pins do not listen to loot", not Listening(s, "LOOT_READY"))
+    check("they listen for skill changes and the end of combat", Listening(s, "SKILL_LINES_CHANGED")
+        and Listening(s, "PLAYER_REGEN_ENABLED"))
+    check("and do not unpack the spot data before the map draws", s.dataLoaded == nil)
+    s.game.mapShown = true
+    s.game.combat = true
+    s.provider:RefreshAllData()
+    check("the map drawn in combat before the data is unpacked: no spots", #s.game.pins == 0 and s.dataLoaded == nil)
+    s.game.combat = false
+    s.Fire("PLAYER_REGEN_ENABLED")
+    check("a miner sees both veins and not the herb", #s.game.pins == 2 and s.game.pins[1].spawn
+        and s.game.pins[1].id ~= 1618 and s.game.pins[2].id ~= 1618)
+    local tin
+    for _, pin in ipairs(s.game.pins) do if pin.id == TIN then tin = pin end end
+    local at = s.game.at[tin]
+    check("placed at its spot on its own map", at[1] == 0.9 and at[2] == 0.9 and at[3] == 1429)
+    s.game.herbalism = 50
+    s.Fire("SKILL_LINES_CHANGED")
+    check("learning Herbalism adds the herb to the open map", #s.game.pins == 3)
+    s.game.herbalism = 0
+    s.Fire("SKILL_LINES_CHANGED")
+    s.Set("myProfessions", false)
+    check("Only My Professions off: the herb too", #s.game.pins == 3)
+    s.Set("herb", false)
+    check("herbs off: not on the map", #s.game.pins == 2)
+    s.env.NaowhForeverGatheredPinMixin.OnClick({ spotX = 900, spotY = 900, node = s.ns.Glimmer.NODES[TIN],
+        mapID = 1429 }, "LeftButton")
+    check("a spawn pin's waypoint is its spot", s.waypoint and s.waypoint[2] == 1429 and s.waypoint[3] == 90
+        and s.waypoint[4] == 90)
+    s.Set("spawnPins", false)
+    check("switched off: gone from the map", #s.game.pins == 0)
+end
+
+-- Every Spawn Point with nothing wanted never unpacks the spot data.
+do
+    local n = Session({ enabled = true, spawnPins = true })
+    n.game.mining = 0
+    n.Login()
+    n.game.mapShown = true
+    n.provider:RefreshAllData()
+    check("no gathering profession: no spots, and the data stays packed", #n.game.pins == 0 and n.dataLoaded == nil)
+end
+
+-- Both on: a spot you have gathered at shows once, as its gathered pin.
+do
+    local b = Session({ enabled = true, spawnPins = true, gatheredPins = true })
+    b.Login()
+    local copper = { id = COPPER, x = 503, y = 517, count = 2, last = 0 }
+    local far = { id = TIN, x = 700, y = 700, count = 1, last = 0 }
+    b.account.glimmerGathered = { [1429] = { ["1731:503:517"] = copper, ["1732:700:700"] = far } }
+    b.game.mapShown = true
+    b.provider:RefreshAllData()
+    local spawned, gathered = 0, 0
+    for _, pin in ipairs(b.game.pins) do
+        if pin.spawn then spawned = spawned + 1 else gathered = gathered + 1 end
+    end
+    check("a gather noted beside its spot hides that spot; a far one hides nothing", spawned == 1 and gathered == 2)
+    check("gathered pins still listen to loot", Listening(b, "LOOT_READY"))
+end
+
 -- With the spot data loaded, a first gather is pinned at the data's own spot.
 do
     local d = Session({ enabled = true, gatheredPins = true, minimapIcons = true })
@@ -987,8 +1052,8 @@ do
     check("a node of the zone beside it is pinned too", #g.game.pins == 2 and at ~= nil)
     check("where OpenMap draws it, past the map underneath's edge, knowing its own map",
         math.abs(at[1] - 1.1) < 1e-9 and math.abs(at[2] - 0.5) < 1e-9 and at[3] == 1430)
-    g.env.NaowhForeverGatheredPinMixin.OnClick({ entry = beside, node = g.ns.Glimmer.NODES[COPPER], mapID = 1430 },
-        "LeftButton")
+    g.env.NaowhForeverGatheredPinMixin.OnClick({ spotX = beside.x, spotY = beside.y, node = g.ns.Glimmer.NODES[COPPER],
+        mapID = 1430 }, "LeftButton")
     check("its waypoint is on its own map", g.waypoint and g.waypoint[2] == 1430 and g.waypoint[3] == 10)
     api.stitched = false
 end

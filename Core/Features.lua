@@ -326,6 +326,7 @@ ns.FEATURES = {
         questSparkle = false,
         minimapIcons = false,
         gatheredPins = false,
+        spawnPins = false,
     },
     swingTimer = {
         enabled = true,
