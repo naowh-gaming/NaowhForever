@@ -286,6 +286,33 @@ end
 
 do
     local s = fixture({ blockDrop = true })
+    math.randomseed(1)
+    s.ns.BlockDropPlay(nil)
+    local w = s.window()
+    local R = s.R
+    local function fillBottom(rows)
+        for row = R.ROWS - rows, R.ROWS - 1 do
+            for col = 0, R.COLS - 1 do R.board[row * R.COLS + col + 1] = 3 end
+        end
+    end
+    s.key("SPACE")
+    fillBottom(2)
+    s.key("SPACE")
+    check("a first clear names no combo", not w.callout.shown and tonumber(w.stats[2].text) == 2)
+    fillBottom(1)
+    s.key("SPACE")
+    check("the second clear in a row is Combo x2", w.callout.shown and w.callout.text == "Combo x2")
+    s.now = s.now + 2
+    s.update()
+    check("and the callout goes after a moment", not w.callout.shown)
+    s.key("SPACE")
+    fillBottom(1)
+    s.key("SPACE")
+    check("a drop without a clear ends the run of clears", not w.callout.shown)
+end
+
+do
+    local s = fixture({ blockDrop = true })
     s.taxi = true
     s.ns.ToggleBlockDrop()
     local w = s.window()

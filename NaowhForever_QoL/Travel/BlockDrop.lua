@@ -413,7 +413,7 @@ local function Scored(cleared)
     elseif big then
         Callout(TEXT_FOUR)
     elseif combo > 0 then
-        Callout(TEXT_COMBO:format(combo))
+        Callout(TEXT_COMBO:format(combo + 1))
     end
 end
 
