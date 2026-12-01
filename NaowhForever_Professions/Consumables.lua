@@ -45,6 +45,7 @@ local function SharedList(group)
     if group == "potion" then
         list = Tagged(ns.HEALING_POTIONS)
         for _, e in ipairs(Tagged(ns.MANA_POTIONS, ManaTag)) do list[#list + 1] = e end
+        for _, e in ipairs(D.POTIONS) do list[#list + 1] = e end
     elseif group == "weapon" then
         local buffs = ns.BuffReminderData
         list = Tagged(buffs and buffs.WEAPON_ITEMS or D.WEAPON_ITEMS, WeaponStat)
@@ -110,7 +111,7 @@ local function Fill(row, e, lv, level, group, stats, mine, mana)
     local shown, isBest = not mine, false
     for _, line in ipairs(Lines(group, e, stats, mine, mana)) do
         if lv <= level or lv == soonest[line] then shown = true end
-        if lv == best[line] and lowest[line] < highest[line] then isBest = true end
+        if lv == best[line] and lowest[line] < highest[line] and not D.UNRANKED[group] then isBest = true end
     end
     if not shown then return false end
     row.level, row.name = lv, Items.Name(e[1])

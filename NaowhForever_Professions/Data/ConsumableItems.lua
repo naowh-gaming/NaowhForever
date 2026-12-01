@@ -2,7 +2,8 @@
 local ns = _G.NaowhForever
 
 ns.Professions.ConsumableItems = {
-    GROUPS = { "food", "flask", "elixir", "potion", "scroll", "weapon", "bandage" },
+    GROUPS = { "food", "flask", "elixir", "potion", "scroll", "weapon", "bandage", "explosive", "other" },
+    UNRANKED = { other = true },
     CLASS_STATS = {
         WARRIOR = { str = true, agi = true, ap = true },
         ROGUE = { agi = true, ap = true },
@@ -34,7 +35,7 @@ ns.Professions.ConsumableItems = {
             { 2681, "str" }, { 2682, "int" }, { 2888, "str" }, { 3663 }, { 5472 }, { 5474 }, { 5477, "int" },
             { 6290, "ap" }, { 6888 }, { 6890, "str" }, { 7806 }, { 7807 }, { 7808 }, { 11584 },
             { 12224, "int" }, { 17197 }, { 17198 }, { 20516 }, { 21254 }, { 249865, "heal" }, { 249871, "spi" },
-            { 250079, "int" },
+            { 250079, "int" }, { 12217 }, { 18284, "spi" }, { 21151 },
         },
         flask = {
             { 274273 }, { 274274 }, { 274275 }, { 274276 }, { 13510 }, { 13511, "mana" }, { 13512, "spell" },
@@ -61,7 +62,13 @@ ns.Professions.ConsumableItems = {
             { 1477, "agi" }, { 2289, "str" }, { 1711 }, { 2290, "int" }, { 1478 }, { 1712, "spi" },
             { 954, "str" }, { 3012, "agi" }, { 955, "int" }, { 1180 }, { 1181, "spi" }, { 3013 },
         },
+        explosive = { { 18641 }, { 10646 } },
+        other = {
+            { 12451, "str" }, { 12460, "ap" }, { 12455 }, { 12457 }, { 20520, "mana" }, { 250953 }, { 8956 },
+            { 13457 }, { 13456 }, { 13458 }, { 13459 }, { 13461 }, { 5634 }, { 3387 },
+        },
     },
+    POTIONS = { { 250943, "ap" }, { 9224, "ap" }, { 250955, "ap" }, { 250954, "spell" } },
     WEAPON_ITEMS = {
         20750, 20749, 20748, 20747, 20746, 20745, 20744, 23123, 3829, 3824,
         23122, 18262, 12404, 7964, 2871, 2863, 2862,

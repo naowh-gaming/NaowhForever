@@ -44,6 +44,7 @@ local ENCHANT_KEY = "enchant:"
 local GROUP_NAMES = {
     food = ns.L("Food & Drink"), flask = ns.L("Flasks"), elixir = ns.L("Elixirs"), potion = ns.L("Potions"),
     scroll = ns.L("Scrolls"), weapon = ns.L("Weapon Enhancements"), bandage = ns.L("Bandages"),
+    explosive = ns.L("Explosives"), other = ns.L("Other"),
 }
 local SLOT_NAMES = {
     weapon = ns.L("Weapon"), twohand = ns.L("Two-Hand"), [5] = ns.L("Chest"), [16] = ns.L("Back (slot)"),

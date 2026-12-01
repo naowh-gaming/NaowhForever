@@ -25,6 +25,9 @@ local LV = {
     [12404] = 35, [18262] = 50, [20750] = 40, [20748] = 45,                              -- stones, oils
     [3012] = 10, [1477] = 25, [4425] = 40,                                               -- agility scrolls
     [13512] = 50,                                                                        -- the one spell flask
+    [250943] = 55, [9224] = 40,                                                          -- attack power potions
+    [12451] = 0, [13457] = 48, [3387] = 45,                                              -- juju, protection
+    [18641] = 0, [10646] = 0,                                                            -- explosives
 }
 
 -- A frame that answers what the picker asks of it and records what it was told.
@@ -203,6 +206,11 @@ for _, s in pairs(D.WEAPON_STATS) do check("known weapon stat " .. s, stats[s]) 
 for _, class in ipairs({ "WARRIOR", "ROGUE", "HUNTER", "MAGE", "WARLOCK", "PRIEST", "PALADIN", "SHAMAN", "DRUID" }) do
     check("stats for " .. class, D.CLASS_STATS[class] ~= nil)
 end
+for _, e in ipairs(D.POTIONS) do
+    check("potion listed once: " .. e[1], not seen[e[1]])
+    seen[e[1]] = true
+    for i = 2, #e do check("known stat on " .. e[1] .. ": " .. e[i], stats[e[i]]) end
+end
 check("weapons and bandages are not item groups of the data", D.ITEMS.weapon == nil and D.ITEMS.bandage == nil)
 
 -- The fallback copies match the lists their modules own.
@@ -267,6 +275,16 @@ check("mage: everyone's items too", by[13445] and by[13446])
 -- A class the table does not know sees what suits everyone.
 by = Picked(45, "MONK", true, false)
 check("unknown class: armor and healing potions only", by[13445] and by[13446] and not by[3391] and not by[9179])
+
+-- Raid extras: attack power potions with the potions; jujus, protection potions and the like under
+-- Other, which marks no Best; explosives on their own.
+by, best = Picked(60, "WARRIOR", true, false)
+check("raid: frenzy and slaying potions", by[250943] == "potion" and by[9224] == "potion" and best[250943])
+check("raid: juju, protection and invulnerability under Other",
+    by[12451] == "other" and by[13457] == "other" and by[3387] == "other")
+check("raid: Other marks no Best", not best[13457] and not best[3387] and not best[12451])
+check("raid: protection potions leave Best with the healing potion", best[13446])
+check("raid: explosives", by[18641] == "explosive" and by[10646] == "explosive")
 
 -- Only for my class off: everything, every level, the best still marked.
 local order

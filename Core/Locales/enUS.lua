@@ -625,6 +625,7 @@ L["Add an Item"] = true
 L["Add an item above, or click Add to List under a recipe: what you need to buy lands here."] = true
 L["Adds one more."] = true
 L["Bandages"] = true
+L["Explosives"] = true
 L["Bottom"] = true
 L["Buy"] = true
 L["Buy All"] = true
