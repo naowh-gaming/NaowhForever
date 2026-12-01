@@ -128,7 +128,7 @@ Check("a vendor price of nothing is no outlet", outlet == "sell" and best == 5 a
 
 local PATTERN, CAP, CAP_SPELL, FORMULA, FORMULA_SPELL, LEATHERWORKING = 9001, 9002, 9003, 9004, 9005, 165
 Check("without the recipe data no recipe is priced", Cr.Teaches(PATTERN) == nil and Cr.Cost(CAP) == nil)
-t.ns.RecipeData = { [LEATHERWORKING] = { recipes = {
+t.ns.RecipeData = { [LEATHERWORKING] = { skillSpell = 2108, recipes = {
     { spell = CAP_SPELL, item = CAP, recipe = PATTERN },
     { spell = FORMULA_SPELL, recipe = FORMULA },
     { spell = 9006, item = SHIRT },
@@ -138,7 +138,7 @@ t.scan[CAP] = 200
 Cr.Changed()
 local quote = Cr.Teaches(PATTERN)
 Check("a recipe item prices what it teaches: materials bought, every item it makes sold after the cut",
-    quote.output == CAP and quote.prof == LEATHERWORKING and quote.made == 2 and quote.cost == 3 * 20 + 10
+    quote.output == CAP and quote.prof == LEATHERWORKING and quote.skill == 2108 and quote.made == 2 and quote.cost == 3 * 20 + 10
     and quote.outlet == "sell" and quote.sale == 2 * 190 and quote.profit == 380 - 70)
 quote = Cr.Cost(CAP)
 Check("and the item it makes is priced the same, known by nobody", quote.recipe == CAP_SPELL and quote.profit == 310)

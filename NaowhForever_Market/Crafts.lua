@@ -186,7 +186,8 @@ local function Index(recipes, mats)
         for _, r in ipairs(data.recipes) do
             local need = mats[r.spell]
             if need then
-                local e = { spell = r.spell, prof = prof, output = r.item, made = need.made or 1, need = need }
+                local e = { spell = r.spell, prof = prof, skill = data.skillSpell, output = r.item, made = need.made or 1,
+                    need = need }
                 if r.recipe then byPattern[r.recipe] = e end
                 if r.item and not byCraft[r.item] then byCraft[r.item] = e end
             end
@@ -211,7 +212,8 @@ local function Quote(e)
         outlet, each = Crafts.Outlet(Net(e.output), Disenchant(e.output), select(VENDOR_PRICE, GetItemInfo(e.output)))
     end
     if not (cost or outlet) then return end
-    quote.recipe, quote.prof, quote.output, quote.made, quote.cost = e.spell, e.prof, e.output, e.made, cost
+    quote.recipe, quote.prof, quote.skill, quote.output, quote.made = e.spell, e.prof, e.skill, e.output, e.made
+    quote.cost = cost
     quote.outlet, quote.sale = outlet, outlet and each * e.made
     quote.profit = cost and quote.sale and quote.sale - cost
     return quote

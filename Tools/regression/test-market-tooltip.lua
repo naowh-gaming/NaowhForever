@@ -204,11 +204,12 @@ Check("your last sale reads its price for one, the sale's amount over its quanti
 
 local PATTERN, CAP, CAP_SPELL, LINEN, LEATHERWORKING = 9001, 9002, 9003, 2589, 165
 local buy = { [LINEN] = 20 }
-ns.RecipeData = { [LEATHERWORKING] = { recipes = { { spell = CAP_SPELL, item = CAP, recipe = PATTERN } } } }
+ns.RecipeData = { [LEATHERWORKING] = { skillSpell = 2108, recipes = { { spell = CAP_SPELL, item = CAP, recipe = PATTERN } } } }
 ns.Professions.RecipeReagents = { [CAP_SPELL] = { LINEN, 3, made = 2 } }
 ns.Professions.Shopping = { Makes = function() return {} end, MakesOf = function() end,
     BuyPrice = function(item) return buy[item] end, VendorPrice = function() end }
-env.C_TradeSkillUI = { GetProfessionInfoBySkillLineID = function() return { professionName = "Leatherworking" } end }
+env.C_TradeSkillUI = { GetProfessionInfoBySkillLineID = function() end }
+env.C_Spell = { GetSpellName = function(id) return id == 2108 and "Leatherworking" or nil end }
 t.scan[CAP] = 200
 ns.Market.Crafts.Changed()
 Check("craft costs stay off the tooltip until Craft Costs is on", S.Get("tooltipCrafts") == false

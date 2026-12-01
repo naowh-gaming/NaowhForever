@@ -164,7 +164,7 @@ local function CostLines(itemID, known)
     if known then return end
     quote = Crafts.Cost(itemID)
     if not quote then return end
-    Add(TEXT_MADE_BY, ProfessionName(quote.prof))
+    Add(TEXT_MADE_BY, quote.skill and C_Spell.GetSpellName(quote.skill) or "")
     QuoteLines(quote)
 end
 
