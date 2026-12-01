@@ -11,14 +11,14 @@ end
 
 local ATLAS, FALLBACK = "Profession-button-red-crossmark", "Interface/RAIDFRAME/ReadyCheck-NotReady"
 local OUTLINE_ATLAS, OUTLINE_SUBLEVEL = "common-sidetab-hover", 7
-local WIN = {}
+local WIN = { GetFrameStrata = function() return "HIGH" end, GetFrameLevel = function() return 5 end }
 local textures = 0
 local function Env(atlasKnown, tabsLeft, frame)
     local hooks = 0
     textures = 0
     local env = {
         UNLEARN_ATLAS = ATLAS, UNLEARN_FALLBACK = FALLBACK, UNLEARN_SIZE = 20, outlines = {},
-        TAB_OUTLINE_ATLAS = OUTLINE_ATLAS, TAB_OUTLINE_SUBLEVEL = OUTLINE_SUBLEVEL,
+        TAB_OUTLINE_ATLAS = OUTLINE_ATLAS, TAB_OUTLINE_SUBLEVEL = OUTLINE_SUBLEVEL, TAB_LEVEL = 20, tabLayers = {},
         TABS_DROP = -60, EMPTY = {}, win = WIN, tabsLeft = tabsLeft, mirrored = {}, flippedArt = {},
         hookedArt = {}, placing = false, ProfessionsFrame = frame,
         FLIP = { LEFT = "RIGHT", RIGHT = "LEFT", TOPLEFT = "TOPRIGHT", TOPRIGHT = "TOPLEFT",
@@ -74,6 +74,11 @@ local function Tab()
     tab.art = art
     function tab:GetRegions() return self.art end
     function tab:SetIgnoreParentAlpha(on) self.ignoring = on end
+    tab.strata, tab.level = "MEDIUM", 3
+    function tab:GetFrameStrata() return self.strata end
+    function tab:GetFrameLevel() return self.level end
+    function tab:SetFrameStrata(s) self.strata = s end
+    function tab:SetFrameLevel(l) self.level = l end
     return tab
 end
 local function Frame()
@@ -150,6 +155,19 @@ Case("docked tabs that something else moves off the window are docked again, and
     Dock(false)
     HeadPlaced(head)
     assert(head.points[1][2] == "parent", "put back, it stays where Blizzard has it")
+end)
+Case("docked tabs sit above the window, so one moved over it can still be clicked, and go back under it", function()
+    for _, left in ipairs({ false, true }) do
+        local frame = Frame()
+        local head, tab = frame.ProfessionsOverviewTab, frame.rightProfessionTabs[1]
+        local _, _, _, _, Dock = Env(true, left, frame)
+        Dock(true)
+        Dock(true)
+        assert(head.strata == "HIGH" and head.level == 25 and tab.strata == "HIGH" and tab.level == 25, "above")
+        Dock(false)
+        assert(head.strata == "MEDIUM" and head.level == 3 and tab.strata == "MEDIUM" and tab.level == 3,
+            "Blizzard's layer back, not the raised one saved by docking twice")
+    end
 end)
 Case("Dock Shopping List on: the tabs move to the left edge, mirrored, with no outline", function()
     local frame = Frame()

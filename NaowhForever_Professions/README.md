@@ -290,7 +290,9 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   back when its Default UI button puts Blizzard's window back.
 - Blizzard's profession tabs switch profession by casting its spell, which only Blizzard's code may
   do, so the real tabs move onto our window's right edge, or its left edge with Dock Shopping List on,
-  and ignore their invisible parent's alpha.
+  and ignore their invisible parent's alpha. Docked, they also take our window's strata, `TAB_LEVEL`
+  levels above it (past its own parts), and go back to Blizzard's when undocked: in Blizzard's strata,
+  one below ours, a tab that another addon moves over our window would sit under it, out of reach.
 - On the left edge the tabs are mirrored so their open side faces the window, and put back when
   undocked: their atlas art is flipped and their anchors swapped; the icons keep their look. The
   icon's mask is turned half a turn instead: a MaskTexture with flipped tex coords hides the icon,
