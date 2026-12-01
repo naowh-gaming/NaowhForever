@@ -6,7 +6,7 @@ local account = {}
 local shoppingList, shoppingHave = {}, {}
 local shoppingAdds = {}
 local selected, quantity
-local craftHook, applyHook
+local craftHook, enchantHook, applyHook
 local openProfession = 1
 local protectedOpenCalls = 0
 local settings = { enabled = true, shoppingList = true, craftQueue = false }
@@ -84,6 +84,10 @@ local tradeSkill = {
     CraftRecipe = function(id, count)
         crafts[#crafts + 1] = { id = id, count = count }
         if craftHook then craftHook(id, count) end
+    end,
+    CraftEnchant = function(id, count)
+        crafts[#crafts + 1] = { id = id, count = count, enchant = true }
+        if enchantHook then enchantHook(id, count) end
     end,
     OpenRecipe = function() protectedOpenCalls = protectedOpenCalls + 1 end,
 }
@@ -173,7 +177,9 @@ local env = setmetatable({
     UnitName = function() return playerName end,
     UnitGUID = function() return playerGUID end,
     hooksecurefunc = function(_, name, fn)
-        if name == "CraftRecipe" then craftHook = fn elseif name == "Apply" then applyHook = fn end
+        if name == "CraftRecipe" then craftHook = fn
+        elseif name == "CraftEnchant" then enchantHook = fn
+        elseif name == "Apply" then applyHook = fn end
     end,
     InCombatLockdown = function() return false end,
     UNKNOWNOBJECT = "Unknown",
@@ -380,6 +386,22 @@ assert(crafts[#crafts].id == 101 and crafts[#crafts].count == 1,
     "Craft Next ignored the bag-room batch cap")
 queue.Clear()
 bagRoom = 999
+
+-- An Enchanting recipe with an item in its slot crafts through CraftEnchant, once if the item already has an enchant.
+local recipes = ns.Professions.Recipes
+local craftRecipe = recipes.Craft
+recipes.Craft = function() tradeSkill.CraftEnchant(ns.Professions.State.selectedID, 1) end
+inventory[2000] = 3
+queue.Add(tradeSkill.GetRecipeInfo(101), 3)
+queue.Click()
+queue.Click()
+assert(crafts[#crafts].enchant and queue.Active().started and queue.Active().requested == 1,
+    "the queue did not follow a craft sent through CraftEnchant")
+event(frames[1], "UNIT_SPELLCAST_SUCCEEDED", "player", nil, 101)
+assert(queue.List().crafts[101].count == 2 and not queue.Active().started and queue.Active().requested == 2,
+    "the queue did not move on after an enchant cast")
+recipes.Craft = craftRecipe
+queue.Clear()
 
 queue.Add(tradeSkill.GetRecipeInfo(100), 1)
 Wipe(shoppingAdds)
