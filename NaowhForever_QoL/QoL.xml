@@ -123,6 +123,7 @@
     <Script file="Travel\Quiz.lua"/>
     <Script file="Travel\DailyWordData.lua"/>
     <Script file="Travel\DailyWord.lua"/>
+    <Script file="Travel\BlockDrop.lua"/>
     <Script file="Travel\AimTrainer.lua"/>
     <Script file="Travel\AimBoard.lua"/>
     <Include file="TopBar\TopBar.xml"/>

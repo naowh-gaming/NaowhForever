@@ -1,7 +1,7 @@
 -- Run with Lua 5.1 from the repository root: the panel's Buy page and The Market's Prices page share one search
 -- list and Watch box. Buy lists only the Watch List, under your price first; typing searches your scans; Watch,
--- a row's x and Stop Watching change the list. Prices lists your bags and keeps the Watch box, and its filter lists
--- only the Craftsman's Writs in your scans, all of them or one profession's. Cheap Upgrades adds an Upgrades view
+-- a row's x and Stop Watching change the list. Prices lists your bags, and your bank when it is kept, and keeps the
+-- Watch box, and its filter lists only the Craftsman's Writs in your scans, all of them or one profession's. Cheap Upgrades adds an Upgrades view
 -- while on: its gear biggest gain first or by required level, each row's level, gain and price, its own price box,
 -- and a click to search it.
 local checks = 0
@@ -38,7 +38,8 @@ local itemNames = { [101] = "Black Lotus", [102] = "Arcanite Bar", [103] = "Blue
 local ALCHEMY, TAILORING = 171, 197
 local professionNames = { [ALCHEMY] = "Alchemy", [TAILORING] = "Tailoring" }
 local menu, lastChart
-local bags = { { itemID = 104 }, { itemID = 102 } }
+local bags = { { itemID = 104, worth = 700 }, { itemID = 102, worth = 600 } }
+local bank
 local account = {}
 local refreshed, buttons, moneyBoxes = 0, {}, {}
 local GREEN, WHITE = { r = 0, g = 1, b = 0 }, { r = 1, g = 1, b = 1 }
@@ -160,7 +161,8 @@ ns.Market = {
         PickItem = function(itemID, owner, who) browse.item, browse.owner, browse.who = itemID, owner, who end,
     },
     Searches = { Watch = function() end, Stop = function() end, Run = function(search) ran = search end },
-    Worth = { Read = function() return bags end },
+    Worth = { Read = function() return bags end, Each = function(id) return prices[id] end },
+    Bank = { Items = function() return bank end },
     Chart = { New = function(parent)
         local chart = Frame("Frame", parent)
         lastChart = chart
@@ -340,6 +342,12 @@ check("so an item outside it is not found", IDs() == "")
 pricesSearch:SetText("")
 Pick("All Items")
 check("All Items goes back to your bags", IDs() == "104,102" and filter.label == "All Items")
+bank = { [101] = 2, [102] = 1, [105] = 9 }
+Prices.Draw()
+check("with the bank kept, its items with a scan price join the list, most valuable first", IDs() == "102,101,104")
+bank = nil
+Prices.Draw()
+check("and without it, the list is your bags alone", IDs() == "104,102")
 
 local views = tabBars[#tabBars]
 local labels = {}

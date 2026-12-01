@@ -494,6 +494,14 @@ local function StackRoom(itemID)
     return room
 end
 
+local function LeftForYou(slot)
+    if not S.Get("fastLootSkipBop") then return false end
+    local link = GetLootSlotLink(slot)
+    if not link then return false end
+    local bindType = select(14, C_Item.GetItemInfo(link))
+    return bindType == nil or bindType == Enum.ItemBind.OnAcquire
+end
+
 local function AllTakeable()
     local threshold = IsInGroup() and GetLootThreshold()
     local items = 0
@@ -502,6 +510,7 @@ local function AllTakeable()
         if locked then return false end
         if not (isCoin or currencyID) then
             if threshold and quality and quality >= threshold then return false end
+            if LeftForYou(i) then return false end
             local link = GetLootSlotLink(i)
             if not (link and quantity and quantity <=StackRoom(C_Item.GetItemInfoInstant(link))) then items = items + 1 end
         end
@@ -538,9 +547,11 @@ local function OnLootReady()
     local gen = lootGen
     local count = GetNumLootItems()
     for i = 1, count do
-        C_Timer.After(LOOT_STEP * i, function()
-            if gen == lootGen then LootSlot(i) end
-        end)
+        if not LeftForYou(i) then
+            C_Timer.After(LOOT_STEP * i, function()
+                if gen == lootGen then LootSlot(i) end
+            end)
+        end
     end
     C_Timer.After(LOOT_STEP * count + LOOT_GRACE, function()
         if gen == lootGen then ShowLootWindow() end

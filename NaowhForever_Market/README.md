@@ -398,7 +398,9 @@ NaowhForever_Market/
   `MIN_LETTERS` (2) letters typed, and only among the items the client already holds data for
   (`C_Item.IsItemDataCachedByID`): asking for thousands of names at once would flood the game with
   item loads. It lists at most `MAX_RESULTS` (50). With nothing typed it lists the items in your bags
-  that have a scan price, most valuable first.
+  that have a scan price, most valuable first. With Include Bank on it adds the bank as Bank last kept it
+  (`Bank.Items()`, unbound items only, each counted with what the bags hold of it) under "In your bags or
+  bank"; with it off no bank is kept, so there is none to list.
 - Price Graph's filter beside the search lists only Craftsman's Writs: every one in your scans, or the ones a
   profession fills, named by the client (`GetTradeSkillDisplayName`). A writ's profession is the one that
   crafts what it asks for: `Tools/build/market_writs.py` reads each writ quest's asked-for item from the

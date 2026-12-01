@@ -66,11 +66,14 @@ local function fixture(settings, extra)
         QuizPlay = function(reason) s.played = 'quiz:' .. reason end,
         AimPlay = function(m, reason) s.played = 'aim:' .. m .. ':' .. reason end,
         DailyWordPlay = function(reason) s.played = 'word:' .. reason end,
+        BlockDropPlay = function(reason) s.played = 'blocks:' .. reason end,
         AimTrainerOn = function() return s.aimOn end,
         DailyWordOn = function() return s.wordOn end,
+        BlockDropOn = function() return s.blocksOn end,
         QuizDismiss = function(reason) s.dismissed.quiz = reason or true end,
         AimDismiss = function(reason) s.dismissed.aim = reason or true end,
-        DailyWordDismiss = function(reason) s.dismissed.word = reason or true end }
+        DailyWordDismiss = function(reason) s.dismissed.word = reason or true end,
+        BlockDropDismiss = function(reason) s.dismissed.blocks = reason or true end }
     function ns.OnApply(fn) local was = ns.Apply ns.Apply = function(...) was(...) fn(...) end end
     local env = { _G = { NaowhForever = ns }, UIParent = frame(), CreateFrame = frame,
         MainMenuBarVehicleLeaveButton = leave,
@@ -304,7 +307,8 @@ do
     check('each icon is a real file path', land.icon.texture == 'Interface\\AddOns\\NaowhForever_QoL\\Media\\Flight\\land'
         and s.button('word').icon.texture == 'Interface\\AddOns\\NaowhForever_QoL\\Media\\Flight\\word')
     check('a flight shows the Land button and one button per game', land.shown and s.button('quiz').shown
-        and s.button('gridshot').shown and s.button('hexakill').shown and s.button('reflex').shown and s.button('word').shown)
+        and s.button('gridshot').shown and s.button('reflex').shown and s.button('blocks').shown and s.button('word').shown)
+    check('Hexakill has no button of its own', s.button('hexakill') == nil)
     land._onClick()
     check('Land asks to land early', s.landRequests == 1)
     check('an unknown route is just in flight', s.text('In flight'))
@@ -319,7 +323,7 @@ do
     check('by default a flight offers the Aim Trainer, once', #s.offers == 1 and s.offers[1] == 'aim:flight')
     s.land()
     check('landing closes what a flight opened', s.dismissed.quiz == 'flight' and s.dismissed.aim == 'flight'
-        and s.dismissed.word == 'flight')
+        and s.dismissed.word == 'flight' and s.dismissed.blocks == 'flight')
 end
 do
     local s = fixture()
@@ -338,6 +342,17 @@ do
     check('turning the Daily Word on lights its button', s.button('word').enabled)
     s.button('word')._onClick()
     check('and it opens the Daily Word', s.played == 'word:flight')
+    check('Block Drop off: its button is greyed out, saying where to turn it on', s.button('blocks').enabled == false
+        and s.button('blocks').tipBody:find('Block Drop', 1, true))
+    s.blocksOn = true
+    s.set('blockDrop', true)
+    check('turning Block Drop on lights its button', s.button('blocks').enabled)
+    s.dismissed = {}
+    s.button('blocks')._onClick()
+    check('and it opens Block Drop, closing the other games', s.played == 'blocks:flight'
+        and s.dismissed.quiz and s.dismissed.aim and s.dismissed.word and not s.dismissed.blocks)
+    s.button('quiz')._onClick()
+    check('another game closes Block Drop', s.dismissed.blocks == true)
     s.combat = true
     s.played = nil
     s.button('quiz')._onClick()
@@ -359,7 +374,7 @@ do
     eye._onClick()
     check('the eye leaves the game buttons and opens nothing by itself', s.settings.flightGame == 'none')
     check('it closes what the flight opened', s.dismissed.quiz == 'flight' and s.dismissed.aim == 'flight'
-        and s.dismissed.word == 'flight')
+        and s.dismissed.word == 'flight' and s.dismissed.blocks == 'flight')
     check('and says so in chat', s.printed and s.printed:find('game buttons', 1, true))
     check('with nothing opening by itself, no eye', not s.ns.FlightGameOffered('flight'))
     check('the game buttons stay', s.button('quiz').shown)

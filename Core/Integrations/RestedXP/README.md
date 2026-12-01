@@ -282,12 +282,15 @@ Core/Integrations/RestedXP/
   each asks `ns.RXPWindowActive()` first). Shift because RestedXP's buttons run their macro, spell or item on the press
   of a plain click (`type1`, `AnyDown`), and a pressed modifier is not matched by that unprefixed attribute, so the
   press that starts the drag does not run it first. A spell, a toy, an item in a bag or one worn is picked up where it
-  is. A macro has no place to be picked up from, so a real one is made: one macro of the character's, named
-  `RXP Active Item`, written again with the button's text and picture each time one is dragged, so that the
-  character's 18 macros do not fill up and no macro of the player's is written over: only the character's macros are
-  looked in (those after the `MAX_ACCOUNT_MACROS` account ones), so an account macro of that name is left alone too.
-  It is one macro, so what an earlier drag left on a bar becomes the latest one's. Over 255 letters or with all 18 of
-  the character's macros made, it says so and picks nothing up; in a fight nothing is.
+  is. A macro has no place to be picked up from, so a real one is made: a macro of the character's, named
+  `RXP Active Item`, for each text dragged. A drag of a text already made picks that macro up again, so the same
+  button dragged twice adds nothing. A new text first takes over one of ours that is on no action slot
+  (`GetActionInfo` over `ACTION_SLOTS`), and only makes a macro when every one of ours is on a bar, so what an earlier
+  drag left on a bar keeps doing what it did, and a guide's many buttons do not fill the 18 macro slots. That also
+  holds if the game ever hands a body back changed, so it never matches. Only the character's macros are looked in
+  (those after the `MAX_ACCOUNT_MACROS` account ones), so no macro of the player's and no account macro of that name is
+  touched. Over 255 letters, or with all 18 of the character's macros made and ours all on bars, it says so and picks
+  nothing up; in a fight nothing is.
   The buttons are on the widget of the window (`activeItemWindow`) since RestedXP 4.11.39, and were on its frame
   (`activeItemFrame`) before; `Items` takes the widget where there is one.
 - The Active Items window, where RestedXP puts the macro, spell and item buttons of a step (the /sit macro of a die

@@ -1,4 +1,5 @@
--- MapPins.lua: the herbs and veins you have gathered, on the world map, and noting each one as you gather it.
+-- MapPins.lua: every spot herbs and veins grow and the ones you have gathered, on the world map, and noting each
+-- one as you gather it.
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -12,15 +13,18 @@ local TEMPLATE = "NaowhForeverGatheredPinTemplate"
 local PIN_SCALE = 0.5
 local PERCENT = 100
 local LOOT_SOURCE_STRIDE = 2
+local CELLS = 1000
 local EMPTY = {}
-local OWN_KEYS = { enabled = true, gatheredPins = true, gatheredPinSize = true, ore = true, herb = true,
-    myProfessions = true, skillColors = true, oreColor = true, herbColor = true }
+local SPAWN_EVENTS = { "SKILL_LINES_CHANGED", "PLAYER_REGEN_ENABLED" }
+local OWN_KEYS = { enabled = true, gatheredPins = true, spawnPins = true, gatheredPinSize = true, ore = true,
+    herb = true, myProfessions = true, skillColors = true, oreColor = true, herbColor = true }
 local TEXT_LINE = "%s (%d)"
 local TEXT_COUNT = ns.L("Gathered %d times, last %s.")
 local TEXT_WAYPOINT = ns.L("Click for a waypoint (again to remove it).")
 
 local provider = CreateFromMixins(MapCanvasDataProviderMixin)
-local added, events, lastGUID
+local added, events, lastGUID, pinSize
+local spots, colors, icons, near = {}, {}, {}, {}
 
 NaowhForeverGatheredPinMixin = CreateFromMixins(MapCanvasPinMixin)
 
@@ -28,12 +32,39 @@ function NaowhForeverGatheredPinMixin:ApplyCurrentScale()
     ns.Shared.ScalePin(self, PIN_SCALE)
 end
 
-local function On()
+local function Gathered()
     return G.On() and S.Get("gatheredPins")
+end
+
+local function Spawns()
+    return G.On() and S.Get("spawnPins")
+end
+
+local function On()
+    return Gathered() or Spawns()
 end
 
 local function Redraw()
     if added and WorldMapFrame:IsShown() then provider:RefreshAllData() end
+end
+
+local function RingColor(id, kind)
+    local c = colors[id]
+    if not c then
+        local tier = S.Get("skillColors") and Spots.Tier(id)
+        c = tier and St.TIER_RGB[tier] or S.Get(kind .. "Color")
+        colors[id] = c
+    end
+    return c
+end
+
+local function Icon(kind)
+    local icon = icons[kind]
+    if not icon then
+        icon = C_Spell.GetSpellTexture(C.ICON_SPELL[kind])
+        icons[kind] = icon
+    end
+    return icon
 end
 
 function NaowhForeverGatheredPinMixin:OnLoad()
@@ -43,15 +74,13 @@ end
 
 function NaowhForeverGatheredPinMixin:CheckMouseButtonPassthrough() end
 
-function NaowhForeverGatheredPinMixin:OnAcquired(entry, x, y, mapID)
+function NaowhForeverGatheredPinMixin:OnAcquired(id, spotX, spotY, x, y, mapID, entry)
     ns.Shared.PinClicks(self)
-    local node = G.NODES[entry.id]
-    self.entry, self.node, self.mapID = entry, node, mapID
-    local size = S.Get("gatheredPinSize")
-    self:SetSize(size, size)
-    self.Icon:SetTexture(C_Spell.GetSpellTexture(C.ICON_SPELL[node[1]]))
-    local tier = S.Get("skillColors") and Spots.Tier(entry.id)
-    local c = tier and St.TIER_RGB[tier] or S.Get(node[1] .. "Color")
+    local node = G.NODES[id]
+    self.id, self.spotX, self.spotY, self.entry, self.node, self.mapID = id, spotX, spotY, entry, node, mapID
+    self:SetSize(pinSize, pinSize)
+    self.Icon:SetTexture(Icon(node[1]))
+    local c = RingColor(id, node[1])
     self.Ring:SetVertexColor(c.r, c.g, c.b)
     self:SetPosition(x, y)
     self:ApplyCurrentScale()
@@ -62,12 +91,12 @@ function NaowhForeverGatheredPinMixin:OnMouseEnter()
     local m, soft = T.muted, T.accentSoft
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText(TEXT_LINE:format(ns.L(node[3]), node[2]), 1, 1, 1)
-    local tier = Spots.Tier(entry.id)
+    local tier = Spots.Tier(self.id)
     if tier then
         local c = St.TIER_RGB[tier]
         GameTooltip:AddLine(Target.TierText(node[1], node[2], tier), c.r, c.g, c.b)
     end
-    GameTooltip:AddLine(TEXT_COUNT:format(entry.count, ns.Shared.Ago(entry.last)), m.r, m.g, m.b)
+    if entry then GameTooltip:AddLine(TEXT_COUNT:format(entry.count, ns.Shared.Ago(entry.last)), m.r, m.g, m.b) end
     GameTooltip:AddLine(TEXT_WAYPOINT, soft.r, soft.g, soft.b)
     GameTooltip:Show()
 end
@@ -78,9 +107,34 @@ end
 
 function NaowhForeverGatheredPinMixin:OnClick(button)
     if button ~= "LeftButton" then return end
-    local entry = self.entry
-    ns.ToggleWaypoint(ns.L(self.node[3]), self.mapID, entry.x * PERCENT / C.SPOT_SCALE,
-        entry.y * PERCENT / C.SPOT_SCALE)
+    ns.ToggleWaypoint(ns.L(self.node[3]), self.mapID, self.spotX * PERCENT / C.SPOT_SCALE,
+        self.spotY * PERCENT / C.SPOT_SCALE)
+end
+
+local function Cell(id, cellX, cellY)
+    return (id * CELLS + cellX) * CELLS + cellY
+end
+
+local function NoteGathered(entry)
+    local key = Cell(entry.id, math.floor(entry.x / C.SNAP), math.floor(entry.y / C.SNAP))
+    local list = near[key]
+    if not list then
+        list = {}
+        near[key] = list
+    end
+    list[#list + 1] = entry
+end
+
+local function NearGathered(id, x, y)
+    local cellX, cellY = math.floor(x / C.SNAP), math.floor(y / C.SNAP)
+    for dx = -1, 1 do
+        for dy = -1, 1 do
+            for _, entry in ipairs(near[Cell(id, cellX + dx, cellY + dy)] or EMPTY) do
+                if (entry.x - x) ^ 2 + (entry.y - y) ^ 2 <= C.SNAP * C.SNAP then return true end
+            end
+        end
+    end
+    return false
 end
 
 local function AddGathered(map, mapID)
@@ -88,7 +142,22 @@ local function AddGathered(map, mapID)
         local node = G.NODES[entry.id]
         local x, y
         if node and S.Get(node[1]) then x, y = OpenMap.Spot(map, mapID, entry.x / C.SPOT_SCALE, entry.y / C.SPOT_SCALE) end
-        if x then map:AcquirePin(TEMPLATE, entry, x, y, mapID) end
+        if x then
+            map:AcquirePin(TEMPLATE, entry.id, entry.x, entry.y, x, y, mapID, entry)
+            NoteGathered(entry)
+        end
+    end
+end
+
+local function AddSpawns(map, mapID)
+    local anyGathered = next(near) ~= nil
+    for i = 1, Spots.ForMap(mapID, spots) do
+        local at = i * 3
+        local id, spotX, spotY = spots[at - 2], spots[at - 1], spots[at]
+        local x, y = OpenMap.Spot(map, mapID, spotX / C.SPOT_SCALE, spotY / C.SPOT_SCALE)
+        if x and not (anyGathered and NearGathered(id, spotX, spotY)) then
+            map:AcquirePin(TEMPLATE, id, spotX, spotY, x, y, mapID)
+        end
     end
 end
 
@@ -99,8 +168,16 @@ end
 function provider:RefreshAllData()
     self:RemoveAllData()
     if not On() then return end
+    wipe(colors)
+    pinSize = S.Get("gatheredPinSize")
     local map = self:GetMap()
-    for _, mapID in ipairs(OpenMap.Maps(map)) do AddGathered(map, mapID) end
+    local gathered = Gathered()
+    local spawns = Spawns() and (Spots.Wanted("ore") or Spots.Wanted("herb")) and Spots.Load()
+    for _, mapID in ipairs(OpenMap.Maps(map)) do
+        wipe(near)
+        if gathered then AddGathered(map, mapID) end
+        if spawns then AddSpawns(map, mapID) end
+    end
 end
 
 local function GatheredSource(...)
@@ -127,6 +204,14 @@ local function OnLoot()
     end
 end
 
+local function OnEvent(_, event)
+    if event == "LOOT_READY" then
+        OnLoot()
+    elseif event ~= "PLAYER_REGEN_ENABLED" or not ns.GlimmerSpots then
+        Redraw()
+    end
+end
+
 local function Apply()
     if On() then
         if not added then
@@ -135,11 +220,15 @@ local function Apply()
         end
         if not events then
             events = CreateFrame("Frame")
-            events:SetScript("OnEvent", OnLoot)
+            events:SetScript("OnEvent", OnEvent)
         end
-        events:RegisterEvent("LOOT_READY")
-    elseif events then
+    end
+    if events then
         events:UnregisterAllEvents()
+        if Gathered() then events:RegisterEvent("LOOT_READY") end
+        if Spawns() then
+            for _, event in ipairs(SPAWN_EVENTS) do events:RegisterEvent(event) end
+        end
     end
     Redraw()
 end

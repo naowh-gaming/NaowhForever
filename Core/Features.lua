@@ -147,6 +147,7 @@ ns.FEATURES = {
         quizCamp = true,
         aimTrainer = true,
         dailyWord = false,
+        blockDrop = false,
         waypoints = true,
         waypointRestedXP = false,
         waypointPolestar = false,
@@ -326,6 +327,7 @@ ns.FEATURES = {
         questSparkle = false,
         minimapIcons = false,
         gatheredPins = false,
+        spawnPins = false,
     },
     swingTimer = {
         enabled = true,

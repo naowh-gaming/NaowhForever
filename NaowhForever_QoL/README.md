@@ -31,7 +31,7 @@ NaowhForever_QoL/
                                    at one size, and its events
     UI/Minimap.lua                 where herbs and veins grow, as icons on the minimap
     UI/MapPins.xml                 the Gathered pin's template, and the file that fills it
-    UI/MapPins.lua                 the herbs and veins you gathered on the world map, noted as you loot them
+    UI/MapPins.lua                 every spot herbs and veins grow, and the ones you gathered, on the world map, noted as you loot them
     UI/SettingsPage.lua            its tab, QoL > Glimmer, declared as cards, with its previews
   TopBar/                          the Top Bar, its card on QoL > Interface; its own README has its files
   Interface/
@@ -175,6 +175,7 @@ NaowhForever_QoL/
     Quiz.lua            the Quiz (ns.ToggleQuiz, ns.QuizOffer, ns.QuizDismiss)
     DailyWordData.lua   the Daily Word's answers and accepted words, generated
     DailyWord.lua       the Daily Word (/nf word, ns.DailyWordPlay, ns.DailyWordOffer, ns.DailyWordDismiss)
+    BlockDrop.lua       Block Drop, the falling-blocks game with Hold and a three-piece queue (/nf blocks, ns.BlockDropPlay, ns.BlockDropDismiss)
   Media/
     crosshair_ring.tga  the Crosshair's ring
     MouseRing/          the Mouse Ring's rings, glows and trail
@@ -918,8 +919,9 @@ NaowhForever_QoL/
 - Daily Word First (`flightWordFirst`) opens the Daily Word ahead of the Quiz or Aim Trainer while
   today's word is not done. Only its close button hands over to the chosen game (`ns.FlightWordClosed`):
   a game button or landing also hides it, and that must not open a second game.
-- The Flight Timer has one icon button per game (the Quiz, each Aim Trainer mode and the Daily
-  Word), so a game opens in one click. A game whose feature is off keeps its button, greyed out,
+- The Flight Timer has one icon button per game (the Quiz, the Aim Trainer's Gridshot and Reflex,
+  Block Drop and the Daily Word), so a game opens in one click. Hexakill gave its button to Block
+  Drop and stays in the Aim Trainer's Mode switch. A game whose feature is off keeps its button, greyed out,
   with a tooltip saying where to turn it on, as the old Games menu did for the Aim Trainer.
 - A game a flight opened by itself shows an eye beside its close button
   (`ns.FlightGameHideButton`, `ns.FlightGameOffered`), so a player can stop that from the game
@@ -1376,6 +1378,29 @@ NaowhForever_QoL/
 - Shared results mark each letter with raid target icons, `{rt4}` (green triangle) in place,
   `{rt1}` (yellow star) elsewhere in the word and `{rt5}` (moon) not in it: chat cannot color text
   or show the colored squares other word games share.
+
+### Block Drop
+- Its keys reach the game only while a round runs: OnKeyDown stops a game key going on to the
+  player's bindings with `SetPropagateKeyboardInput(false)` and lets every other key through. That
+  call is refused in combat, so the window closes when combat starts and never opens in it.
+- A held move or soft drop repeats from the OnUpdate that already runs the fall (`REPEAT_DELAY`,
+  `REPEAT_EVERY`) until OnKeyUp; a repeated OnKeyDown for a key already held is ignored, so the
+  speed does not depend on the client's key repeat.
+- The seven pieces take the item quality colours (`ITEM_QUALITY_COLORS`), and each comes from a
+  shuffled bag of all seven, so no piece is missing for long.
+- Each block's light top and dark bottom edge (`EDGE_ALPHA`) are hairlines, so they stay one pixel
+  at any UI scale; the ghost and a used Hold piece leave them off, so they read as not solid.
+- A piece that cannot fall locks at once; a turn tries the piece in place, then one and two
+  columns either side (`KICKS`), so it turns against a wall.
+- Hold swaps the falling piece once per piece (`canHold`, reset when a piece locks), and the
+  Next column shows the three pieces after it (`QUEUE`).
+- A clear scores its lines' points, plus `COMBO_POINTS` for each clear in a row before it, half
+  as much again for a four-line clear right after another (`B2B_RATE`, which other clears end and
+  a lock without a clear does not), and `ALL_CLEAR_POINTS` when it empties the board, all times
+  the level. A short callout on the board names the best of these.
+- Enter starts or carries on a game but is never held back while a round runs, so chat keeps it.
+- The best score is the account's (`blockDropBest`). Closing the window mid-round, as landing
+  does, still keeps a new best.
 
 ### Boat and Zeppelin Timers
 - The game draws nothing for a boat or zeppelin on the minimap: no tracking type, area POI or
@@ -1841,7 +1866,8 @@ NaowhForever_QoL/
 - Chat payloads can be secret; nothing in one is worth recovering, so a secret one is dropped.
 - Count Bank Items adds the bank Alts.lua saved (`ns.BankCount`) to the bags: on Forever, `C_Item.GetItemCount`'s bank flag left the bank out (reported in game). The bank is saved when it opens, so a character's bank counts from its first visit to the bank.
 - Hide Blizzard Loot Window takes every slot on LOOT_READY, one every `LOOT_STEP` (0.05 s). The window still opens and closes as normal, as hiding it would close the loot: it is shrunk to `SHRUNK` scale instead. Its open and close animations both drive alpha, so alpha cannot hide it, and it is clamped to the screen, so it cannot be moved off it. The taint scan allows its two `LootFrame:SetScale` calls.
-- The window stays full size whenever something would be left for the player: a group roll, a locked item, or bags too full. An item that tops up a stack already in the bags needs no free slot, so full bags alone do not bring the window back. Still open `LOOT_GRACE` (1 s) after the last slot, something could not be taken, so the window comes back. Only a full-bags error during a loot matters, so errors are listened to only while one is open.
+- The window stays full size whenever something would be left for the player: a group roll, a locked item, a Bind on Pickup item with Leave Bind on Pickup Items on, or bags too full. An item that tops up a stack already in the bags needs no free slot, so full bags alone do not bring the window back. Still open `LOOT_GRACE` (1 s) after the last slot, something could not be taken, so the window comes back. Only a full-bags error during a loot matters, so errors are listened to only while one is open.
+- Leave Bind on Pickup Items reads the bind type from `C_Item.GetItemInfo`, which is nil for an item the client has not cached yet. That item is left too, so a Bind on Pickup item is never taken by mistake.
 - The window gets its size back after its close animation finishes, so it never flashes on the way out.
 - A Spacing of -1 lets neighbouring lines share one border.
 
@@ -2008,14 +2034,14 @@ NaowhForever_QoL/
   quest to pick up or hand in, the only living NPCs Glimmer lights. Quest objects get the line of the
   quest objective they count for. Quest Item Sparkle keeps the game's loot sparkle on quest items
   through graphics presets. Minimap Icons shows every spot herbs and ore grow near you, ringed in their
-  skill-up color, and Gathered on the Map every herb and vein you gather.
+  skill-up color, and Gathered on the Map every herb and vein you gather, and every spot they grow.
 - Quest Givers were part of Quest Objects until they got their own category, and turning Quest Objects
   off was the only way to keep the nameplate off quest NPCs. A profile with no `giver` setting yet
   takes `quest`, `questStyle` and `questColor` for it on `ns.Apply`, which also runs on a profile
   switch; once `giver` is set it never runs again for that profile.
 - Its spots (25,177 on 44 maps) used to be the load-on-demand NaowhForever_GlimmerData; they are now one string in
   QoL, CBOR deflated in Base64 (about 130 KB), which Spots.Load unpacks with the client's own C_EncodingUtil
-  the first time Minimap Icons or Gathered on the Map needs them (about 1.2 MB as a table, measured in Lua 5.1),
+  the first time Minimap Icons or Every Spawn Point needs them (about 1.2 MB as a table, measured in Lua 5.1),
   then lets the string go. A player who never turns those on holds only the string, and there is one addon
   fewer in the list. It never unpacks in combat. An old NaowhForever_GlimmerData folder is switched off at
   login with a note to delete it.
@@ -2123,11 +2149,17 @@ NaowhForever_QoL/
 - The spot data loads the first time Minimap Icons is on, out of combat: loading an addon in combat is
   not something to rely on, so it waits for the fight to end, and only then does `PLAYER_REGEN_ENABLED`
   redraw the icons. A skill-up repaints their rings, and redraws them only when it changes whether
-  herbs or ore show. Gathered on the Map alone never loads the data.
+  herbs or ore show. Gathered Herbs and Ore alone never loads the data.
+- Every Spawn Point draws a zone's spots on the world map (up to about 1,400 in the busiest zone, fewer
+  with Only My Professions), on the zone maps only, since the spots are kept by zone. A spot with a
+  gathered pin of the same node within `SNAP` is left to that pin: gathers noted while the data was not
+  loaded sit where the player stood, not on the spot. Each refresh works out a node's ring color once,
+  since its skill-up tier asks the game for your professions. The open map redraws when your skills
+  change, and after combat if it was opened in combat before the data was unpacked.
 - Only My Professions shows herbs to an herbalist and ore to a miner, and nothing to a character with
   neither (the spot data is not even unpacked); players read a character with no gathering showing both
-  as the setting not working. It is a Minimap Icons setting: Gathered on the Map shows the account's
-  gathers on any character.
+  as the setting not working. It applies to the minimap icons and Every Spawn Point: Gathered Herbs and
+  Ore shows the account's gathers on any character.
 - A gather is noted when the loot window opens while the soft target is a herb or vein in reach and
   the loot came from it (`GetLootSourceInfo`), so it needs no spell IDs and a corpse looted beside a
   node does not count. One node counts once per loot window, even if it is opened again. Where it is
