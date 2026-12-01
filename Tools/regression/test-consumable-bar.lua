@@ -42,6 +42,8 @@ local KNOWN = {
     [5514] = { 134104, 4, 5405, 0 },  -- Mana Agate, filed as Armor, Miscellaneous
     [12662] = { 134417, 7, 16666, 11 }, -- Demonic Rune, filed as Trade Goods, Other
     [20520] = { 136192, 7, 27869, 11 }, -- Dark Rune, filed as Trade Goods, Other
+    [10646] = { 133581, 0, 13241, 0 }, -- Goblin Sapper Charge: Consumable, Explosives and Devices
+    [12451] = { 134309, 12, 16323, 0 }, -- Juju Power, filed as a Quest item
 }
 
 -- Food and drink by the spell they cast, as Shared/Game/Consumables.lua reads them.
@@ -923,6 +925,8 @@ do
     check('explosives and devices count, filed as Trade Goods', cat(s, 18641) == 'explosive'
         and cat(s, 10587) == 'device')
     check('other Trade Goods do not', cat(s, 4359) == nil)
+    check('Forever files bombs as Consumable, Explosives and Devices', cat(s, 10646) == 'explosive')
+    check('Jujus are other consumables, though the game files them as Quest items', cat(s, 12451) == 'other')
     check('Demonic and Dark Runes are potions, though the game files them as Trade Goods',
         cat(s, 12662) == 'potion' and cat(s, 20520) == 'potion')
     local caster = fixture({ consumableBar = true })

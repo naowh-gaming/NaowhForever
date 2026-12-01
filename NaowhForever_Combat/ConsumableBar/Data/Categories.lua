@@ -9,11 +9,12 @@ CB.Data = {
     NAMES = { potion = "Potions", elixir = "Elixirs", flask = "Flasks", scroll = "Scrolls",
         food = "Food & Drink", bandage = "Bandages", weapon = "Weapon Enhancements",
         healthstone = "Healthstones", explosive = "Explosives", device = "Devices", other = "Other Consumables" },
-    BY_SUBCLASS = { [1] = "potion", [2] = "elixir", [3] = "flask", [4] = "scroll",
+    BY_SUBCLASS = { [0] = "explosive", [1] = "potion", [2] = "elixir", [3] = "flask", [4] = "scroll",
         [5] = "food", [6] = "weapon", [7] = "bandage" },
     TRADE_GOODS = { [2] = "explosive", [3] = "device" },
-    -- Mana Agate is filed as Armor, Miscellaneous; the other Mana Gems are Consumables.
-    OTHER = { [5514] = true },
+    -- Mana Agate is filed as Armor, Miscellaneous; the other Mana Gems are Consumables. Jujus are filed as Quest items.
+    OTHER = { [5514] = true, [12450] = true, [12451] = true, [12455] = true, [12457] = true, [12458] = true,
+        [12459] = true, [12460] = true },
     RUNES = { [12662] = true, [20520] = true },
     WEAPON = {
         [2862] = true, [2863] = true, [2871] = true, [7964] = true, [12404] = true, [18262] = true,
