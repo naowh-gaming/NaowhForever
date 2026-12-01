@@ -57,7 +57,7 @@ NaowhForever_Professions/
   ShoppingPlan.lua     the shopping list's store (crafts and other items) and make-or-buy plan (P.Shopping)
   ReagentUses.lua      what each reagent goes into, who knows each recipe, what crafting gains over selling
                        (P.ReagentUses)
-  Consumables.lua      the consumables that suit you, by class, mana and level, the best marked (P.Consumables)
+  Consumables.lua      the consumables that suit you, by class, mana and level, the best marked, and every enchant by slot (P.Consumables)
   CraftQueue.lua       queued crafts, prerequisites, missing materials and click-driven execution (P.CraftQueue)
   Patterns.lua         favourites at a trainer, and their patterns to buy (P.Patterns, ns.TrainerServiceInfo)
   Disenchant.lua       the bag items Disenchant can take, the ones you keep, the next one (P.Disenchant)
@@ -93,7 +93,7 @@ NaowhForever_Professions/
                        button (P.TrainersView)
     ShoppingAdd.lua    Add to List under a recipe, and the button that opens the shopping list
     ShoppingWindow.lua the Shopping List window: crafts, other items, materials, docked beside the profession window or detached, and Copy for TSM (ns.ToggleShoppingList)
-    ShoppingConsumables.lua the Consumables picker beside the Shopping List: search and favourites
+    ShoppingConsumables.lua the Consumables picker beside the Shopping List: search, favourites and enchants
     ShoppingVendor.lua Shopping List materials sold by the open merchant, with Buy and Buy All
     ShoppingList.lua   the shopping list beside the auction house: check and buy
     ReagentList.lua    the Reagents list the Reagents window and The Market share (P.ReagentList)
@@ -681,6 +681,13 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   offered again.
 - The search box above the list keeps the rows whose name holds what is typed, any case. Typing and a star
   only lay out the rows already picked again, with no new pick; reopening the picker clears the search.
+- Below the consumables the picker offers every enchant (`Consumables.Enchants`), so anyone can buy the
+  materials for an enchanter, without knowing the recipe. The list is `EnchantSlots` with materials from
+  `RecipeReagents` and the skill from Enchanting's trainer data, grouped by the gear it goes on (any weapon,
+  two-handers, then armour) and highest skill first; an enchant missing from either is left out. Its row
+  notes the skill and counts crafts: + and the box put it on the list as a craft with those saved
+  materials (`Shopping.Add`), as Add to List does, so it shows under Crafts and its materials are bought like
+  any. A favourite enchant is kept as `enchant:<spell ID>` so it never shares an item's star.
 - The Shopping List's Consumables button keeps its label only while the title, the subtitle and the whole
   button fit side by side, measured when the window shows and as it is resized, so a longer translation
   drops the label at a width where English keeps it. Without it the button is the square `Parts.BarIcon`
