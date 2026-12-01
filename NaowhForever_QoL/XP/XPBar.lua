@@ -310,7 +310,7 @@ local function Duration(seconds)
     return TEXT.MINUTES:format(m)
 end
 
-local hideBlizzard = false
+local hideBlizzard = {}
 local hooked = {}
 
 local function BlizzardBars()
@@ -323,25 +323,29 @@ local function BlizzardBars()
     return list
 end
 
-local function ShowsXP(frame)
+local function Hides(frame)
     local enum = StatusTrackingBarInfo and StatusTrackingBarInfo.BarsEnum
-    return frame.shownBarIndex == nil or not enum or frame.shownBarIndex == enum.Experience
+    if frame.shownBarIndex == nil or not enum then return hideBlizzard.Experience == true end
+    for kind in pairs(hideBlizzard) do
+        if frame.shownBarIndex == enum[kind] then return true end
+    end
+    return false
 end
 
 local function Refresh(frame)
-    frame:SetAlpha(hideBlizzard and ShowsXP(frame) and 0 or 1)
+    frame:SetAlpha(Hides(frame) and 0 or 1)
 end
 
 local function OnBlizzardShow(self)
-    if hideBlizzard and ShowsXP(self) then Refresh(self) end
+    if Hides(self) then Refresh(self) end
 end
 
 local function OnBlizzardPending(self)
-    if hideBlizzard then Refresh(self) end
+    if next(hideBlizzard) then Refresh(self) end
 end
 
 local function OnBlizzardUpdate(self)
-    if hideBlizzard and self:GetAlpha() > 0 and ShowsXP(self) then self:SetAlpha(0) end
+    if next(hideBlizzard) and self:GetAlpha() > 0 and Hides(self) then self:SetAlpha(0) end
 end
 
 local function HookBlizzard(frame)
@@ -354,9 +358,10 @@ local function HookBlizzard(frame)
     frame:HookScript("OnUpdate", OnBlizzardUpdate)
 end
 
-local function SetBlizzardHidden(hide)
-    if hide == hideBlizzard then return end
-    hideBlizzard = hide
+function ns.HideBlizzardBar(kind, hide)
+    hide = hide or nil
+    if hide == hideBlizzard[kind] then return end
+    hideBlizzard[kind] = hide
     for _, frame in ipairs(BlizzardBars()) do
         HookBlizzard(frame)
         Refresh(frame)
@@ -728,6 +733,9 @@ function Look.Fit(b, total, h)
     end
 end
 
+Look.Paint = PaintBar
+ns.XPBarLook = Look
+
 local function ShowsText(which)
     for _, slot in ipairs(SLOTS) do
         if S.Get(slot.key) == which then return true end
@@ -922,7 +930,7 @@ local function Apply()
         Played.Drop("xpBar")
         if clock then clock:Cancel(); clock = nil end
         if bar then bar:Hide() end
-        SetBlizzardHidden(false)
+        ns.HideBlizzardBar("Experience", false)
         sessionStart, sessionXP = nil, 0
         return
     end
@@ -954,7 +962,7 @@ local function Apply()
     if ShowsText("played") then Played.Want("xpBar") else Played.Drop("xpBar") end
     if not clock then clock = C_Timer.NewTicker(CLOCK_TICK, Update) end
 
-    SetBlizzardHidden(not S.Get("xpBarKeepBlizzard"))
+    ns.HideBlizzardBar("Experience", not S.Get("xpBarKeepBlizzard"))
     ScanQuests()
     bar.mover:SetShown(unlocked == true)
     Hover.Mouse()

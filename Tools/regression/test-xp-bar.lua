@@ -655,21 +655,42 @@ do
 end
 
 -- Keep Blizzard XP Bar: off, the bar fades Blizzard's experience bar out; on, it stays up and
--- keeps its space between the action bars.
+-- keeps its space between the action bars. The Reputation Bar fades the reputation bar the same
+-- way, and neither brings back the bar the other faded.
 do
     local source = Read("NaowhForever_QoL/XP/XPBar.lua")
     local chunk = 'local BLIZZARD_BARS = { "MainMenuExpBar" }\n'
-        .. assert(source:match("(local hideBlizzard = false\n.-\nlocal function SetBlizzardHidden%(hide%).-\nend)\n"))
-    local exp = { alpha = 1, SetAlpha = function(self, a) self.alpha = a end, HookScript = function() end }
-    local env = { MainMenuExpBar = exp, hooksecurefunc = function() end }
+        .. assert(source:match("(local hideBlizzard = {}\n.-\nfunction ns%.HideBlizzardBar%(kind, hide%).-\nend)\n"))
+    local function Bar(index)
+        return { alpha = 1, shownBarIndex = index, SetAlpha = function(self, a) self.alpha = a end,
+            HookScript = function() end }
+    end
+    local exp = Bar()
+    local ns = {}
+    local env = { MainMenuExpBar = exp, hooksecurefunc = function() end, ns = ns }
     env._G = env
-    local SetBlizzardHidden = Load(chunk .. "\nreturn SetBlizzardHidden", env)
-    SetBlizzardHidden(true)
+    Load(chunk, env)
+    ns.HideBlizzardBar("Experience", true)
     check("the XP Bar fades Blizzard's out", exp.alpha == 0)
-    SetBlizzardHidden(false)
+    ns.HideBlizzardBar("Experience", false)
     check("Keep Blizzard XP Bar brings it back", exp.alpha == 1)
     check("Apply hides it only while the setting is off",
-        source:find('SetBlizzardHidden(not S.Get("xpBarKeepBlizzard"))', 1, true) ~= nil)
+        source:find('ns.HideBlizzardBar("Experience", not S.Get("xpBarKeepBlizzard"))', 1, true) ~= nil)
+
+    local xp, rep = Bar(4), Bar(1)
+    env.StatusTrackingBarInfo = { BarsEnum = { None = -1, Reputation = 1, Experience = 4 } }
+    env.StatusTrackingBarManager = { barContainers = { xp, rep } }
+    ns.HideBlizzardBar("Experience", true)
+    check("with both bars up, only the experience one fades", xp.alpha == 0 and rep.alpha == 1)
+    ns.HideBlizzardBar("Reputation", true)
+    check("the Reputation Bar fades the reputation one", xp.alpha == 0 and rep.alpha == 0)
+    ns.HideBlizzardBar("Experience", false)
+    check("bringing back the experience bar leaves the reputation one faded", xp.alpha == 1 and rep.alpha == 0)
+    xp.shownBarIndex, rep.shownBarIndex = 1, 4
+    ns.HideBlizzardBar("Experience", true)
+    check("a container follows the bar it shows now", xp.alpha == 0 and rep.alpha == 0)
+    ns.HideBlizzardBar("Reputation", false)
+    check("and comes back when that bar is kept", xp.alpha == 1 and rep.alpha == 0)
 end
 
 -- Rested starts after the quest XP shown, not under it.
