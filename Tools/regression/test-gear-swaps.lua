@@ -345,7 +345,7 @@ do
     check("Hide on the helm hides it, the cloak still left alone", g.helm == false and g.cloak == nil)
     g.G.SetLook("Raid", "cloak", true)
     g.G.SetLook("Raid", "helm", nil)
-    check("Leave As It Is clears just that part", g.G.Look("Raid", "helm") == nil and g.G.Look("Raid", "cloak") == true)
+    check("Leave As It Is clears just that part", g.G.GetLook("Raid", "helm") == nil and g.G.GetLook("Raid", "cloak") == true)
     g.G.SetLook("Raid", "cloak", nil)
     check("and the set's entry goes once both are left", g.settings.gearLooks.Raid == nil)
 end

@@ -234,7 +234,7 @@ function G.FromBank(setID)
     ns.Print(TEXT_FROM_BANK:format(moved, name))
 end
 
-function G.Look(name, part)
+function G.GetLook(name, part)
     local look = S.Get("gearLooks")[name]
     return look and look[part]
 end
