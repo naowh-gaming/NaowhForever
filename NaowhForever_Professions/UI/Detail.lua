@@ -50,6 +50,7 @@ local TIP_TRACK_HELP = ns.L("Shows this recipe's reagents in your objective trac
 
 local EMPTY = {}
 local lines, parts = {}, {}
+local requestedText = {}
 local drawnRecipe, drawnUnmet, drawnCooldown
 local usablePending = false
 local usable = CreateFrame("Frame")
@@ -109,12 +110,19 @@ end
 
 -- The made item's Use: text, as its own tooltip shows it. The recipe's text can be wrong where the
 -- item's is right: Instant Poison IV's recipe says 1,800 charges (its 30 minutes in seconds), the item 130.
+-- GetSpellDescription is empty until the spell's text is loaded, and nothing else loads it.
 local function UseText(output)
     if not output then return nil end
     local okSpell, _, spellID = pcall(C_Item.GetItemSpell, output)
     if not (okSpell and spellID) then return nil end
     local okDesc, text = pcall(C_Spell.GetSpellDescription, spellID)
-    return okDesc and text ~= "" and text or nil
+    if okDesc and text and text ~= "" then return text end
+    if not requestedText[spellID] and C_Spell.DoesSpellExist(spellID) then
+        requestedText[spellID] = true
+        Spell:CreateFromSpellID(spellID):ContinueOnSpellLoad(function()
+            if win:IsShown() then Detail.Render() end
+        end)
+    end
 end
 
 local function Describe(info, output, made)
