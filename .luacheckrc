@@ -93,7 +93,7 @@ read_globals = {
     "GetInstanceInfo", "GetInventoryItemDurability", "GetInventoryItemID",
     "GetInventoryItemCooldown", "GetInventoryItemLink", "GetInventoryItemQuality", "GetInventoryItemTexture",
     "GetLootRollItemInfo", "GetLootRollItemLink", "GroupLootContainer", "GroupLootFrameIconFrame_OnEnter", "ResetCursor",
-    "NEED", "GREED", "PASS",
+    "CursorUpdate", "NEED", "GREED", "PASS",
     "TRANSMOGRIFICATION", "HIGHLIGHT_FONT_COLOR", "RED_FONT_COLOR", "NumberFontNormal",
     "GetLootSlotInfo", "GetLootSlotLink", "GetLootSlotType", "GetLootSourceInfo", "GetLootThreshold",
     "GetMacroBody", "GetMacroInfo", "GetMacroIndexByName", "GetMacroSpell", "GetMaxLevelForPlayerExpansion",
