@@ -226,6 +226,7 @@ local S = UI.ModuleSettings("qol", {
     blessShowFury = false, blessFont = "", blessOutline = "OUTLINE", blessThemeColors = false,
     blessLabelStyle = "name",
     blessSmart = false, blessRespect = false, blessWait = false, blessTank = "none", blessAssist = "none",
+    blessPallyPower = false,
     blessInParty = true, blessSolo = true, blessBench = false, blessShowAuto = false, blessShowClasses = true,
     blessShowSeal = false, blessAllAuras = false, blessAutoGreater = false, blessTooltips = true, blessPlayerList = true, blessListSide = "TOP",
     blessBorder = "black", blessBackground = "none", blessBackgroundAlpha = 0.6, blessWindowScale = 1,

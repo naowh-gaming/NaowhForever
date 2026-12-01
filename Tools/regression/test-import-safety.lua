@@ -2,7 +2,9 @@
 -- do to us. Bombs, cycles, shared tables, deep nesting, numbers that do not save, escape codes in
 -- names, flooding and claims made for someone else are each refused without an error and without
 -- touching saved data. Offline: no client taint, rendering or real addon channel.
-rawset(_G, "C_AddOns", { DoesAddOnExist = function() return false end, GetAddOnEnableState = function() return 0 end })
+local pallyPowerLoaded = false
+rawset(_G, "C_AddOns", { DoesAddOnExist = function() return false end, GetAddOnEnableState = function() return 0 end,
+    IsAddOnLoaded = function(name) return pallyPowerLoaded and name == "PallyPower" end })
 strmatch = string.match
 dofile("Libs/LibStub/LibStub.lua")
 dofile("Libs/LibDeflate/LibDeflate.lua")
@@ -273,8 +275,16 @@ do
     local function Send(text, sender)
         fire.scripts.OnEvent(fire, "CHAT_MSG_ADDON", "NaowhBless", text, "PARTY", sender or "Holy Man")
     end
-    local queued = 0
-    env.C_Timer.After = function() queued = queued + 1 end
+    local queued, timers = 0, {}
+    env.C_Timer.After = function(_, fn)
+        queued = queued + 1
+        timers[#timers + 1] = fn
+    end
+    local function Later()
+        local due = timers
+        timers = {}
+        for _, fn in ipairs(due) do fn() end
+    end
     Send("R", "Me Self")
     check("our own request is not answered", queued == 0)
     Send("R", "Stranger Danger")
@@ -465,6 +475,91 @@ do
     account.blessingPreset = { ["Lux-Aeterna"] = { classes = { WARRIOR = "kings" } } }
     check("a preset holding only a PallyPower paladin loads nothing", ns.Blessings.LoadPreset() == false)
     account.blessingPreset = nil
+
+    -- Share with PallyPower: your plan goes out in PallyPower's own messages, its changes naming you are taken by
+    -- its rules, and a PallyPower paladin's plan can be changed from here.
+    env.C_Item = { GetItemCount = function() return 4 end }
+    env.C_Spell = { GetSpellCooldown = function() return { startTime = 0, duration = 0 } end }
+    store.classes, store.players, store.aura, store.free = { WARRIOR = "might", PRIEST = "wisdom" }, {}, "concentration", nil
+    Later()
+    local function Find(text, from)
+        for i = from or 1, #sent do
+            if sent[i] == text then return i end
+        end
+    end
+    local plan, self, aself = Find("NaowhBless F|m---w----C|mwkDRCSFIT"), Find("PLPWR SELF 607010nnnnnn@2n1nnnnnn"),
+        Find("PLPWR ASELF 70501030303010@3")
+    check("a broadcast sends your plan to PallyPower after your own", plan and self and aself and plan < self)
+    check("with your Symbols and cooldowns", Find("PLPWR FREEASSIGN NO | SYMCOUNT 4 | COOLDOWNS:0:0:0:0", aself) ~= nil)
+    PallyPower(sent[self]:sub(7), "Lux Aeterna")
+    check("PallyPower's reading of it is your plan", lux.classes.WARRIOR == "might" and lux.classes.PRIEST == "wisdom"
+        and lux.classes.ROGUE == nil and lux.known.might and lux.known.wisdom and lux.known.kings)
+    local mark = queued
+    PallyPower("REQ", "Stranger Danger")
+    check("a request from outside the group is not answered", queued == mark)
+    PallyPower("REQ", "Lux Aeterna")
+    check("PallyPower's request is answered with a broadcast", queued == mark + 1)
+    Later()
+    PallyPower("ASSIGN Me Self 1 3", "Lux Aeterna")
+    check("a PallyPower paladin without the lead cannot change your plan", store.classes.WARRIOR == "might")
+    env.UnitIsGroupLeader = function(u) return u == "party2" end
+    mark = queued
+    PallyPower("ASSIGN Me Self 1 3", "Lux Aeterna")
+    check("the leader can, and your plan goes out again", store.classes.WARRIOR == "kings" and queued == mark + 1)
+    PallyPower("PASSIGN Me Self@n2nnnnnnn", "Lux Aeterna")
+    check("PASSIGN sets each of your classes", store.classes.ROGUE == "might" and store.classes.WARRIOR == nil
+        and store.classes.PRIEST == nil)
+    PallyPower("AASSIGN Me Self 1", "Lux Aeterna")
+    check("AASSIGN sets your aura", store.aura == "devotion")
+    env.C_SpellBook.IsSpellKnown = function(id) return id ~= 20217 and id ~= 25898 end
+    PallyPower("MASSIGN Me Self 3", "Lux Aeterna")
+    check("a blessing you have not learned is none", next(store.classes) == nil)
+    env.C_SpellBook.IsSpellKnown = function() return true end
+    env.UnitIsGroupLeader = function() return false end
+    store.free = true
+    PallyPower("ASSIGN Me Self 9 1", "Lux Aeterna")
+    check("with Free Assignment on, anyone in the group can", store.classes.SHAMAN == "wisdom")
+    store.players["Player-9-000001"] = "kings"
+    PallyPower("CLEAR SKIP", "Lux Aeterna")
+    check("CLEAR SKIP clears your classes and own choices and keeps your aura", next(store.classes) == nil
+        and next(store.players) == nil and store.aura == "devotion")
+    store.free = nil
+    PallyPower("PASSIGN Lux Aeterna@3nnnnnnnn", "Lux Aeterna")
+    env.UnitIsGroupLeader = function(u) return u == "player" end
+    ns.Blessings.SetFor("Lux-Aeterna", "PRIEST", "kings")
+    check("a PallyPower paladin's class is changed in its own message", sent[#sent] == "PLPWR ASSIGN Lux Aeterna 3 3"
+        and lux.classes.PRIEST == "kings")
+    ns.Blessings.SetFor("Lux-Aeterna", "WARRIOR", nil)
+    check("and cleared with none", sent[#sent] == "PLPWR ASSIGN Lux Aeterna 1 0" and lux.classes.WARRIOR == nil)
+    ns.Blessings.SetFor("Lux-Aeterna", "AURA", "devotion")
+    check("their aura too", sent[#sent] == "PLPWR AASSIGN Lux Aeterna 1" and lux.aura == "devotion")
+    env.InCombatLockdown = function() return true end
+    mark = #sent
+    ns.Blessings.SetFor("Lux-Aeterna", "MAGE", "wisdom")
+    ns.Blessings.SetFor("Lux-Aeterna", "MAGE", "kings")
+    check("nothing is sent in combat", #sent == mark)
+    env.InCombatLockdown = function() return false end
+    ns.Blessings.AfterCombat()
+    check("the last change is sent once combat ends", Find("PLPWR ASSIGN Lux Aeterna 7 3", mark + 1) ~= nil
+        and not Find("PLPWR ASSIGN Lux Aeterna 7 1", mark + 1))
+    env.UnitIsGroupLeader = function() return false end
+    pallyPowerLoaded = true
+    mark = #sent
+    ns.Blessings.SharePallyPower()
+    check("with PallyPower itself loaded, it speaks for you and Naowh Forever sends nothing", #sent == mark)
+    pallyPowerLoaded = false
+    ns.QoLSettings.Get = function(key) return key ~= "blessPallyPower" end
+    mark = #sent
+    ns.Blessings.SharePallyPower()
+    check("with Share with PallyPower off, your plan is not sent to PallyPower", #sent == mark)
+    mark = queued
+    PallyPower("REQ", "Lux Aeterna")
+    check("nor is its request answered", queued == mark)
+    env.UnitIsGroupLeader = function(u) return u == "party2" end
+    PallyPower("ASSIGN Me Self 1 2", "Lux Aeterna")
+    check("nor are its changes to your plan taken", store.classes.WARRIOR == nil)
+    env.UnitIsGroupLeader = function() return false end
+    ns.QoLSettings.Get = function() return true end
     units.party2 = nil
     env.GetNumSubgroupMembers = function() return 1 end
     local before = #sent

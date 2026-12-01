@@ -30,6 +30,7 @@ rawset(_G, "RAID_CLASS_COLORS", { PALADIN = {} })
 
 local cells = {}
 local lead = false
+local sync = false
 local B = {
     Look = { ICON_CROP = 0.07, ICON_BORDER = {}, CLASS_ICON_PATH = "class-" },
     AURA_COLUMN = "AURA",
@@ -37,6 +38,7 @@ local B = {
     AURAS = {}, BLESSINGS = {},
 }
 function B.CanAssign() return lead end
+function B.PallyPowerSync() return sync end
 function B.IsPaladin() return false end
 function B.Others()
     return {
@@ -99,5 +101,12 @@ lead = true
 check("the grid draws while you lead", pcall(Build))
 check("leading, only the Naowh Forever paladin's row is clickable, never PallyPower's",
     Clickable() == columns)
+
+sync = true
+check("the grid draws while sharing with PallyPower", pcall(Build))
+check("leading and sharing, the PallyPower paladin's row is clickable too", Clickable() == 2 * columns)
+lead = false
+Build()
+check("sharing alone, without the lead, still changes nobody's row", Clickable() == 0)
 
 print(("test-blessing-assignments: %d checks passed"):format(checks))

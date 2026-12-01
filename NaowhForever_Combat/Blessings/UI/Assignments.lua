@@ -182,7 +182,7 @@ local function Rows(roster)
         local plan = others[who]
         rows[#rows + 1] = { who = who, plan = plan, players = plan.players,
             can = function(entry) return plan.known[entry.key] end,
-            set = not plan.pallyPower and (lead or (mayFree and plan.free)) and function(column, key)
+            set = (not plan.pallyPower or B.PallyPowerSync()) and (lead or (mayFree and plan.free)) and function(column, key)
                 B.SetFor(who, column, key)
                 ns.UI:RefreshPage(true)
             end }
@@ -293,7 +293,7 @@ function ns.BuildBlessingAssignmentsPage(parent, y)
     local W = UI.Widgets
     local _, h = W:Note(parent, TEXT_INTRO, y)
     y = y - h
-    if PallyPowerListed() then
+    if PallyPowerListed() and not B.PallyPowerSync() then
         _, h = W:Note(parent, TEXT_PALLYPOWER_NOTE, y)
         y = y - h
     end

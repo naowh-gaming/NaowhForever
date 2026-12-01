@@ -169,5 +169,6 @@ function B.SetFor(who, column, key)
     local plan = others[who]
     if not plan then return end
     if column == "AURA" then plan.aura = key else plan.classes[column] = key end
+    if plan.pallyPower then return B.AssignPallyPower(plan, column, key) end
     B.SendPlan(who, plan.classes, plan.aura)
 end

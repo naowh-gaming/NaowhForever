@@ -21,7 +21,7 @@ NaowhForever_Combat/Blessings/
   Memory.lua                   the blessings you cast in a battleground or arena, where auras are hidden
   Buffs.lua                    who has which blessing for how long, who is in range, who is next
   Plans.lua                    plans shared with the group's paladins over addon messages
-  PallyPower.lua               the plans of the group's paladins running PallyPower, read from its messages
+  PallyPower.lua               the plans of the group's paladins running PallyPower, read from its messages, and yours sent to them
   Status.lua                   your Symbols of Kings and Lay on Hands and Divine Intervention cooldowns
   Report.lua                   the paladins' blessings as lines of chat
   AutoAssign.lua               Auto-Assign and the saved preset
@@ -159,22 +159,36 @@ NaowhForever_Combat/Blessings/
   Wisdom, Might, Kings and three Forever no longer has, read as none; its auras are Devotion, Retribution,
   Concentration, Shadow, Frost, Fire and Sanctity. Both orders are PallyPower's own, listed in PallyPower.lua
   apart from ours, so reordering `CLASSES` or `AURAS` here cannot change how its messages read. A rank
-  of `n` is a spell they have not learned. Their plan is shown, reported and planned around but never set from
-  here, and a paladin who also runs Naowh Forever keeps that plan. Only `SELF` makes a PallyPower plan: an
+  of `n` is a spell they have not learned. Their plan is shown, reported and planned around, set from here only
+  with Share with PallyPower on (below), and a paladin who also runs Naowh Forever keeps that plan. Only `SELF` makes a PallyPower plan: an
   `ASELF` or status line from a paladin we have no plan for is dropped, so they stay unheard and can be asked.
-  While one is listed, a note under the window's intro says their blessings change only in PallyPower.
+  While one is listed and Share with PallyPower is off, a note under the window's intro says their blessings change
+  only in PallyPower.
 - PallyPower sends `SELF` on joining and when asked, and every change after it as `ASSIGN <name> <class>
   <blessing>`, `PASSIGN <name>@<a digit per class>`, `MASSIGN <name> <blessing>` (every class), `AASSIGN <name>
   <aura>` or `CLEAR`, never a new `SELF`, so the plan would go stale without them. They are taken as its own
   clients take them: from that paladin, the leader or an assistant, or anyone while the paladin's Free Assignment
   is on (`FREEASSIGN YES` on their status line). `CLEAR` from the leader or an assistant clears every PallyPower
   paladin, from anyone else only those with Free Assignment on, and `CLEAR SKIP` keeps the auras. A change naming
-  a paladin who runs Naowh Forever is left alone, as their client ignores it. Their per-player choices
-  (`NASSIGN`) are not read.
+  another paladin who runs Naowh Forever is left alone: their own client takes it or not, then sends its plan again.
+  Their per-player choices (`NASSIGN`) are not read.
 - `REQ` asks for every PallyPower plan, and PallyPower answers it with all of its own messages, to the whole raid
   in a raid instance and by whisper elsewhere, so whispers on its prefix are read too, from group members only.
   A paladin in the group who has given no plan is asked once (by GUID), not on every sync: a paladin with
   Blessings off or no addon never answers. Refresh asks again, and a sync skipped in combat asks once it ends.
+- Share with PallyPower (`blessPallyPower`, off) makes the link two-way, unless PallyPower itself is loaded, which
+  then speaks for you. A paladin's broadcast then ends with
+  PallyPower's own `SELF`, `ASELF` and status line, after our plan, so a client running Naowh Forever has our plan
+  first and drops the rest; `REQ` is answered with that broadcast. A rank is the highest one learned, in hex, with
+  talent `0` (the improved-blessing talents are not read), and the blessing slots Forever no longer has are `nn`. A
+  cooldown goes as its time left twice (`duration:left`), which PallyPower reads as started now. `ASSIGN`, `PASSIGN`,
+  `MASSIGN`, `AASSIGN` and `CLEAR` naming you change your plan when they come from the leader or an assistant, or
+  from anyone while your Free Assignment is on, as PallyPower takes them; your plan then goes out again, so a
+  blessing you have not learned, dropped here, is put right on their side too. `CLEAR` also empties your own
+  choices, as PallyPower's does. The leader, or any paladin for a PallyPower paladin with Free Assignment on, can change
+  that paladin's row: each change goes as `ASSIGN <name> <class> <blessing>` or `AASSIGN <name> <aura>`, `0` for
+  none, under the name their messages come from, and waits for the end of combat like every other message.
+  Auto-Assign, Clear and Load Preset still plan around them, and per-player choices are still neither read nor sent.
 - Free Assignment is a flag on your plan (`X` in the known list, `free`): with it on, any paladin in the group
   may set your plan, not only the leader or an assistant (`MayPlan`); without it nothing changes. A paladin
   with it on shows as editable in everyone's Blessings window.
@@ -285,5 +299,8 @@ NaowhForever_Combat/Blessings/
 - `lua Tools/regression/test-import-safety.lua`: another paladin's per-player choices are capped, they
   are heard however their sender spells their name, and a plan set for them names their GUID. A PallyPower
   paladin's plan, aura, status and later changes are read by PallyPower's own rules, bad input changes nothing,
-  an unanswered paladin is asked once, and Auto-Assign never sends them a plan.
+  an unanswered paladin is asked once, and Auto-Assign never sends them a plan. With Share with PallyPower your
+  plan goes out in its messages, its changes naming you are taken by its rules, and theirs are sent from the grid.
+- `lua Tools/regression/test-blessing-assignments.lua`: the grid's rows you may change, a PallyPower paladin's too
+  while you lead and share with PallyPower.
 - `lua Tools/regression/test-combat-perf.lua`: a bar refresh reads each member's buffs once.

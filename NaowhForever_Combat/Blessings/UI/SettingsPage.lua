@@ -538,6 +538,8 @@ page:Card({
           help = "Cast a Greater Blessing only when the whole class is in range." },
         RoleRow("blessTank", "Tanks Get", "The blessing tanks get instead of their class blessing."),
         RoleRow("blessAssist", "Main Assist Gets", "The blessing a Main Assist gets instead of their class blessing."),
+        { key = "blessPallyPower", label = "Share with PallyPower", toggle = true, needs = On, why = BLESSINGS_OFF,
+          help = "Paladins running PallyPower see your blessings, and either addon can plan them." },
         Group("Visibility"),
         { key = "blessInParty", label = "Use in Party", toggle = true, needs = On, why = BLESSINGS_OFF,
           help = "Show the bar in a party. It always shows in a raid." },
