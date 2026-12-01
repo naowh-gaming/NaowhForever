@@ -29,6 +29,7 @@ local BRAND_GAP = 5
 local EDGE_RGB, SHADOW_ALPHA = St.WINDOW_EDGE_RGB, St.WINDOW_SHADOW_ALPHA
 local CORNER, CORNER_HOLE, RADIUS_MAX = St.WINDOW_CORNER, St.WINDOW_CORNER_HOLE, St.WINDOW_RADIUS_MAX
 local ELLESMERE_SKIN = "EllesmereUIBlizzardSkin"
+local SLICE_MIN = 1
 local TEXT_BACK = ns.L("Back")
 local TEXT_ADDON = "Naowh Forever"
 local TEXT_OPEN_OPTIONS = ns.L("Click to open its options.")
@@ -71,23 +72,20 @@ local function Place(window, positionKey)
     end
 end
 
--- EllesmereUI's Corner Radius for its window skins, so both addons' windows match; square without them.
 local function EllesmereRadius()
     if not (EllesmereUIDB and C_AddOns.IsAddOnLoaded(ELLESMERE_SKIN)) then return 0 end
     local radius = tonumber(EllesmereUIDB.blizzWinCornerRadius) or 0
     return math.max(0, math.min(RADIUS_MAX, math.floor(radius)))
 end
 
--- A mask still loading its art leaves a texture drawn before it blank or square until something redraws it.
 local function Mask(frame)
     local mask = frame:CreateMaskTexture()
     mask:SetBlockingLoadsRequested(true)
     return mask
 end
 
--- Radius 0 is a 3x3 mask sliced at 1: a 1x1 mask would blend its clamp color across the whole window.
 local function Shape(mask, file, radius, wrap)
-    local margin = math.max(radius, 1)
+    local margin = math.max(radius, SLICE_MIN)
     mask:SetTexture(file .. radius .. ".tga", wrap, wrap)
     mask:SetTextureSliceMargins(margin, margin, margin, margin)
     mask:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched)
@@ -132,8 +130,6 @@ function WindowEdge:Round(texture)
     texture:AddMaskTexture(self.body)
 end
 
--- The flat skin's window edge: a grey line with a dark shadow outside it, its corners rounded like
--- EllesmereUI's windows. body is the window's fill; Round() any other texture that reaches a corner.
 function Parts.WindowEdge(window, body)
     local host = CreateFrame("Frame", nil, window)
     host:SetAllPoints()
