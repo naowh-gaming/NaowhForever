@@ -137,7 +137,9 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   uses when on. A spot is where a node can grow, not one that is up, and the hidden title is the only
   thing that tells blips apart, so any minimap tooltip within `PICK_PX` of a spot (a party member, a
   quest blip, a node already gathered) gets the line too. Ores share spawn points (Silver Vein, Gold Vein and Iron Deposit) and only the hidden title says
-  which one is up, so a shared spawn adds no line rather than every candidate's. The tooltip's width stays readable, but
+  which one is up, so a shared spawn adds no line rather than every candidate's. Glimmer often stores a
+  shared spot under one ore only, so the ores that mostly share spawns (`SHARED`: Tin Vein through Rich
+  Thorium Vein) add no line anywhere; herbs, Copper and Heavy Thorium rarely share. The tooltip's width stays readable, but
   every line's width goes secret with the title's, so nothing can be measured to tell them apart.
 - Glimmer's node names are English and the locale files have none, so Minimap Node Tooltips works only
   on an English client (`enUS`, `enGB`). On any other its card is not shown and it stays off, even with a
