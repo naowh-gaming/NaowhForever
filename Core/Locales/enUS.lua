@@ -8190,6 +8190,8 @@ L["A Collect button beside your inbox takes all your mail, or only sold, bought 
 L["%d-day average"] = true
 L["Average Price"] = true
 L["Item tooltips show the item's average lowest price over the past week."] = true
+L["Craft Costs"] = true
+L["Recipes and crafted items show what their materials cost and the profit at your last scan."] = true
 L["How many to post"] = true
 L["Default Quantity"] = true
 L["Puts how many Sell offers to post back to all you have, for every type of item."] = true
@@ -8304,6 +8306,7 @@ L["Opens Buy with %d %s, what you are short of for one craft."] = true
 L["Puts the materials for one craft on your Shopping List, to buy on this character."] = true
 L["Made by"] = true
 L["Materials %s"] = true
+L["Materials not all scanned"] = true
 L["profit %s"] = true
 L["loss %s"] = true
 L["Crafts into"] = true
