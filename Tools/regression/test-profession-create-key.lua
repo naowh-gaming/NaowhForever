@@ -1,7 +1,8 @@
 -- Run with Lua 5.1 from the repository root: the Create key presses Create, and with the game's
 -- Replace Enchant prompt up it answers that instead. Only a secure click may call
 -- C_Item.ReplaceEnchant, so the key is a secure button that clicks the prompt's own button; the
--- addon never calls it or clicks the prompt from Lua.
+-- addon never calls it or clicks the prompt from Lua. A druid's press leaves the shapeshift form
+-- first, as the Create button's own secure layer does: Forever refuses a craft in a form.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
 
@@ -21,13 +22,14 @@ local function Frame(name, template)
     return f
 end
 
-local state = { combat = false, dialog = nil }
+local state = { combat = false, dialog = nil, class = "WARRIOR" }
 local yes = {}
 local prompt = { GetButton1 = function() return yes end }
 local env = {
     NaowhForever = { Professions = {} },
     CreateFrame = function(_, name, _, template) return Frame(name, template) end,
     InCombatLockdown = function() return state.combat end,
+    UnitClass = function() return "Class", state.class end,
     StaticPopup_FindVisible = function(which)
         assert(which == "REPLACE_ENCHANT")
         return state.dialog
@@ -62,12 +64,15 @@ local function Press()
     key.scripts.PreClick(key, "LeftButton", true)
     key.scripts.PostClick(key, "LeftButton", true)
     key.scripts.PreClick(key, "LeftButton", false)
-    local armed = key.attributes.type
+    local armed, before = key.attributes.type, crafted
     key.scripts.PostClick(key, "LeftButton", false)
-    return armed
+    return armed, before
 end
 
-check("a press crafts once and arms nothing", Press() == nil and crafted == 1)
+local armed, before = Press()
+check("a press crafts once and arms nothing", armed == nil and crafted == 1)
+check("after the secure action, so a druid is out of the form by then", before == 0)
+check("the macro it carries only leaves the form", key.attributes.macrotext == "/cancelform")
 
 state.dialog = prompt
 check("with the prompt up a press arms a click", Press() == "click")
@@ -88,6 +93,17 @@ create.visible = nil
 state.combat = true
 check("in combat the key does nothing", Press() == nil and crafted == 1)
 state.combat = false
+state.dialog = nil
+
+state.class = "DRUID"
+made = #frames
+Build(create, OnCreate)
+key = frames[made + 1]
+armed = Press()
+check("a druid's press leaves the form, then crafts", armed == "macro" and crafted == 2)
+check("and is disarmed after", key.attributes.type == nil)
+state.dialog = prompt
+check("a druid's press on the prompt only answers it", Press() == "click" and crafted == 2)
 state.dialog = nil
 
 local function Read(path)

@@ -1,12 +1,15 @@
--- CreateKey.lua: a key for Create. With the game's Replace Enchant prompt up, the press answers it instead: only a secure click may.
+-- CreateKey.lua: a key for Create. With the game's Replace Enchant prompt up, the press answers it instead: only a secure click may. A druid leaves the form first.
 local ns = _G.NaowhForever
 
 local P = ns.Professions
 
 local NAME = "NaowhForeverCreate"
 local REPLACE = "REPLACE_ENCHANT"
+local DRUID = "DRUID"
+local MACRO = "/cancelform"
 
 local create, onCreate, key, events
+local druid, crafting
 
 local function OnPreClick(self, _, down)
     if down or InCombatLockdown() or not create:IsVisible() then return end
@@ -15,19 +18,26 @@ local function OnPreClick(self, _, down)
         self:SetAttribute("clickbutton", dialog:GetButton1())
         self:SetAttribute("type", "click")
     elseif create:IsEnabled() then
-        onCreate()
+        crafting = true
+        if druid then self:SetAttribute("type", "macro") end
     end
 end
 
 local function OnPostClick(self, _, down)
-    if down or InCombatLockdown() then return end
-    self:SetAttribute("type", nil)
+    if down then return end
+    if crafting then
+        crafting = false
+        onCreate()
+    end
+    if not InCombatLockdown() then self:SetAttribute("type", nil) end
 end
 
 local function Build()
     key = CreateFrame("Button", NAME, UIParent, "SecureActionButtonTemplate")
     key:RegisterForClicks("LeftButtonUp", "LeftButtonDown")
     key:SetAttribute("useOnKeyDown", false)
+    key:SetAttribute("macrotext", MACRO)
+    druid = select(2, UnitClass("player")) == DRUID
     key:SetScript("PreClick", OnPreClick)
     key:SetScript("PostClick", OnPostClick)
 end
