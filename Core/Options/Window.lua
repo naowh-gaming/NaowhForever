@@ -611,14 +611,21 @@ local function WindowFrame()
     window:SetMovable(true)
     window:SetClampedToScreen(true)
     window:EnableMouse(true)
+    local fill
     if ns.foreverSkin then
         ns.Shared.Parts.Backdrop(window):Paint(1)
     else
-        ns.Solid(window, "BACKGROUND", T.bg, ns.ThemeAlpha(T.bg)):SetAllPoints()
+        fill = ns.Solid(window, "BACKGROUND", T.bg, ns.ThemeAlpha(T.bg))
+        fill:SetAllPoints()
     end
     ns.Shared.Parts.Shadow(window)
-    local border = ns.Border(window, ns.Shared.Style.BORDER_RGB)
-    if ns.foreverSkin then ns.Shared.Parts.ForeverFrame(window) end
+    local border
+    if ns.foreverSkin then
+        border = ns.Border(window, ns.Shared.Style.BORDER_RGB)
+        ns.Shared.Parts.ForeverFrame(window)
+    else
+        border = ns.Shared.Parts.WindowEdge(window, fill)
+    end
     window:SetScript("OnKeyDown", OnWindowKeyDown)
     return border
 end
@@ -631,7 +638,9 @@ local function Brand(top, border)
         ns.Solid(brand, "BACKGROUND", T.panel, 1):SetAllPoints()
     else
         local St = ns.Shared.Style
-        ns.Solid(brand, "BACKGROUND", St.BORDER_RGB, St.SIDEBAR_SHADE):SetAllPoints()
+        local fill = ns.Solid(brand, "BACKGROUND", St.BORDER_RGB, St.SIDEBAR_SHADE)
+        fill:SetAllPoints()
+        border:Round(fill)
     end
     local brandEdge = ns.Solid(brand, "ARTWORK", T.line, 1)
     brandEdge:SetPoint("TOPRIGHT"); brandEdge:SetPoint("BOTTOMRIGHT"); ns.Hairline(brandEdge, "v")
@@ -754,13 +763,15 @@ function Forever.Frame()
     ns.Shared.Parts.ForeverPanes(window, ns.Shared.Style.FOREVER_BAND_H, SIDEBAR_W)
 end
 
-local function Sidebar()
+local function Sidebar(border)
     local sidebar = CreateFrame("Frame", nil, window)
     sidebar:SetPoint("TOPLEFT", 0, -(window.forever and Forever.Top() or TOP_H)); sidebar:SetPoint("BOTTOMLEFT")
     sidebar:SetWidth(SIDEBAR_W)
     if not window.forever then
         local St = ns.Shared.Style
-        ns.Solid(sidebar, "BACKGROUND", St.BORDER_RGB, St.SIDEBAR_SHADE):SetAllPoints()
+        local fill = ns.Solid(sidebar, "BACKGROUND", St.BORDER_RGB, St.SIDEBAR_SHADE)
+        fill:SetAllPoints()
+        border:Round(fill)
     end
     local edge = ns.Solid(sidebar, "ARTWORK", T.line, 1)
     edge:SetPoint("TOPRIGHT"); edge:SetPoint("BOTTOMRIGHT"); ns.Hairline(edge, "v")
@@ -884,7 +895,7 @@ end
 local function CreateWindow()
     local border = WindowFrame()
     if window.forever then Forever.Frame() else TopBar(border) end
-    local sidebar = Sidebar()
+    local sidebar = Sidebar(border)
     ContentHeader()
     scrollFrame = UI.SlimScroll(window, nil, SCROLL_BAR_GAP)
     scrollChild = CreateFrame("Frame", nil, scrollFrame)
@@ -943,11 +954,13 @@ local function ModuleWindowFrame()
     win:EnableMouse(true)
     if ns.foreverSkin then
         ns.Shared.Parts.Backdrop(win):Paint(1)
+        ns.Border(win, ns.Shared.Style.BORDER_RGB)
+        ns.Shared.Parts.ForeverFrame(win)
     else
-        ns.Solid(win, "BACKGROUND", T.bg, ns.ThemeAlpha(T.bg)):SetAllPoints()
+        local fill = ns.Solid(win, "BACKGROUND", T.bg, ns.ThemeAlpha(T.bg))
+        fill:SetAllPoints()
+        ns.Shared.Parts.WindowEdge(win, fill)
     end
-    ns.Border(win, ns.Shared.Style.BORDER_RGB)
-    if ns.foreverSkin then ns.Shared.Parts.ForeverFrame(win) end
     win:SetScript("OnKeyDown", CloseOnEscape)
     return win
 end

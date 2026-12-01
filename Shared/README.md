@@ -202,7 +202,10 @@ Each file uses only the ones above it in `Shared.xml`. Every part sits on `ns.Sh
 - **A window:** `Parts.Window`, `Parts.TitleBar`, `Parts.BarButton`,
   `Parts.Logo` (the title bar's logo alone, opening a settings page), `Parts.FooterBrand`, `Parts.Resizable(window, sizeKey, minW, minH, onSized, onReleased)` (a corner
   grip; the size is kept; `onSized` and `onReleased`, run as the grip is let go, are optional). See
-  `NaowhForever_BiS/BiS/UI/Window.lua` for a short one.
+  `NaowhForever_BiS/BiS/UI/Window.lua` for a short one. On the Naowh skin a window's edge is
+  `Parts.WindowEdge(window, fill)` (`window.edge`): a grey line, a dark shadow outside it, and corners
+  rounded at EllesmereUI's window Corner Radius (square without its Blizzard Skin), read again each
+  time the window shows or the UI scale changes. A texture other than the fill that reaches a corner needs `window.edge:Round(texture)`.
 - **A tracker:** `Parts.TrackerPanel(title, opts)` builds a tracker's window once, on first
   use: the window look, the title (click and drag), a scrolling body, a cog, its place kept.
   Every option is optional:

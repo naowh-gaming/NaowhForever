@@ -71,6 +71,7 @@ local METHODS = {
     GetEffectiveScale = function() return 1 end,
     GetFrameLevel = function() return 1 end,
     CreateTexture = function(f) return Frame(f) end,
+    CreateMaskTexture = function(f) return Frame(f) end,
     CreateFontString = function(f) return Frame(f) end,
 }
 local META = { __index = function(_, key)
@@ -194,7 +195,7 @@ tooltip.IsForbidden = function(self) return self.forbidden == true end
 local MANAGER = { IsAnyMenuOpen = function() return false end }
 local menus = { modified = {} }
 local ns
-ns = { GamepadStandDown = function() return false end, L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower, MEDIA = dofile("Tools/regression/core_media.lua"),
+ns = { FitPixels = function(_, fit) fit(1) end, GamepadStandDown = function() return false end, L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower, MEDIA = dofile("Tools/regression/core_media.lua"),
     THEME = setmetatable({}, { __index = function() return WHITE end }),
     QoLSettings = S,
     GroupInspect = GI,
@@ -320,6 +321,7 @@ local env = setmetatable({
     C_PaperDollInfo = { GetInventorySlotInfoForInvSlot = function(slot) return slot, "empty:" .. slot, false end },
 }, { __index = _G })
 env._G = env
+env.Enum = { UITextureSliceMode = { Stretched = 1 } }
 
 -------------------------------------------------------------------------------
 --  Loading: off, nothing made, nothing listened to

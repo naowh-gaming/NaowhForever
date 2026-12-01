@@ -53,6 +53,7 @@ local METHODS = {
     IsForbidden = function() return false end,
     GetEffectiveScale = function() return 1 end,
     CreateTexture = function(f) return Frame(f) end,
+    CreateMaskTexture = function(f) return Frame(f) end,
     CreateFontString = function(f) return Frame(f) end,
     CreateAnimationGroup = function(f) return Frame(f) end,
     CreateAnimation = function(f) return Frame(f) end,
@@ -78,7 +79,7 @@ local S = { Get = function(k) return settings[k] end, Set = function(k, v) setti
 local printed, confirms, prompts, copies = {}, {}, {}, {}
 local account = {}
 local handedOff
-local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
+local ns = { FitPixels = function(_, fit) fit(1) end, L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
     GamepadStandDown = function() return false end,
     QoLSettings = S, QoLConstants = dofile("Tools/regression/qol_constants.lua"),
     Print = function(text) printed[#printed + 1] = text end,
@@ -201,7 +202,8 @@ local env = setmetatable({
     end,
     ConsoleExec = function() executed = executed + 1 end,
     RunScript = function() executed = executed + 1 end,
-    Enum = { ConsoleCommandType = { Cvar = CVAR, Command = COMMAND, Macro = 2, Script = SCRIPT } },
+    Enum = { ConsoleCommandType = { Cvar = CVAR, Command = COMMAND, Macro = 2, Script = SCRIPT },
+        UITextureSliceMode = { Stretched = 1 } },
     Menu = { GetManager = function() return { IsAnyMenuOpen = function() return false end } end },
     GameTooltip = tooltip,
     InCombatLockdown = function() return combat end,

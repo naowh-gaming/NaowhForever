@@ -124,6 +124,7 @@ local function Load(account, atlases, files, extra)
             GetAddOnEnableState = function() return 2 end },
         C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end },
         InCombatLockdown = function() return false end,
+        Enum = { UITextureSliceMode = { Stretched = 1 } },
         UnitGUID = function() return "Player-1" end,
         UnitClass = function() return "Warrior", "WARRIOR", 1 end,
         GameTooltip = New("Frame"),
@@ -272,6 +273,19 @@ do
         and tabs.buttons[1].idleArt == nil and tabs.buttons[1].idleFill == nil and c.toggle.w == 40)
     check("Naowh: a strip asButtons is the same segments", not choice.asButtons and choice.buttons[1].mark
         and choice.buttons[1].redArt == nil)
+    check("Naowh: a window's backdrop sits inside its edge, square without EllesmereUI", window.edge
+        and window.backdrop.gradient.mask == window.edge.body and window.edge.body.texture == St.WINDOW_CORNER .. "0.tga")
+    _G.EllesmereUIDB = { blizzWinCornerRadius = 6 }
+    local rounded = ns.Shared.Parts.Window(400, 300, "test")
+    _G.EllesmereUIDB = { blizzWinCornerRadius = 40 }
+    local capped = ns.Shared.Parts.Window(400, 300, "test")
+    _G.EllesmereUIDB = nil
+    check("Naowh: a window rounds at EllesmereUI's Corner Radius, its shadow one wider",
+        rounded.edge.body.texture == St.WINDOW_CORNER .. "6.tga"
+        and rounded.edge.shadow.outer.texture == St.WINDOW_CORNER .. "7.tga"
+        and rounded.edge.line.hole.texture == St.WINDOW_CORNER_HOLE .. "5.tga")
+    check("Naowh: a radius past the masks rounds at the largest", capped.edge.body.texture
+        == St.WINDOW_CORNER .. St.WINDOW_RADIUS_MAX .. ".tga")
     check("Naowh: the game's art is never asked for", #atlasCalls == 0 and #layouts == 0 and window.backdrop.pattern == nil)
 end
 
@@ -395,7 +409,7 @@ do
     local ns = Load({ skin = "classic" }, ALL)
     local window = ns.Shared.Parts.Window(400, 300, "test")
     check("Classic+: saved as Forever and read as it", ns.AccountSettings().skin == "forever" and ns.Skin() == "forever"
-        and ns.foreverSkin and window.forever ~= nil)
+        and ns.foreverSkin and window.forever ~= nil and window.edge == nil)
 end
 
 -- Forever, on a client with every atlas and file.

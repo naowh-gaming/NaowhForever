@@ -48,6 +48,8 @@ local METHODS = {
     IsVisible = function(f) return rawget(f, "shown") ~= false end,
     IsMouseOver = function() return false end,
     CreateTexture = function(f) return Frame(f) end,
+    CreateMaskTexture = function(f) return Frame(f) end,
+    GetFrameLevel = function() return 1 end,
     CreateFontString = function(f) return Frame(f) end,
 }
 local META = { __index = function(_, key)
@@ -104,7 +106,7 @@ local UI = {
         Button = function() return nil, 30 end,
     },
 }
-local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower, MEDIA = dofile("Tools/regression/core_media.lua"),
+local ns = { FitPixels = function(_, fit) fit(1) end, L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower, MEDIA = dofile("Tools/regression/core_media.lua"),
     GamepadStandDown = function() return false end,
     THEME = setmetatable({}, { __index = function() return WHITE end }),
     UI = UI,
@@ -207,6 +209,7 @@ local env = setmetatable({
     end,
 }, { __index = _G })
 env._G = env
+env.Enum = { UITextureSliceMode = { Stretched = 1 } }
 
 Load({
     "Shared/Shared.lua", "Shared/Data/Replaced.lua", "Shared/Data/Forever.lua", "Shared/Style.lua", "Shared/Game/Items.lua", "Shared/Game/Gear.lua", "Shared/Game/Places.lua",
@@ -441,7 +444,7 @@ check("the Demon Books row is the warlock's only", booksRow.key == "demonBooks" 
 env.UnitClass = function() return "Warlock", "WARLOCK", 9 end
 env.UnitCreatureFamily = NOTHING
 env.TooltipDataProcessor = { AddTooltipPostCall = NOTHING }
-env.Enum = { TooltipDataType = { Item = 0 } }
+env.Enum.TooltipDataType = { Item = 0 }
 env.MerchantFrame = { IsShown = function() return false end }
 ns.GamepadStandDown = function() return false end
 check("and shows for a warlock", not booksRow.hidden())

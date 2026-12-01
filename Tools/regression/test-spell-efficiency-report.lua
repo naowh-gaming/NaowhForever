@@ -36,6 +36,7 @@ local METHODS = {
     IsForbidden = function() return false end,
     GetEffectiveScale = function() return 1 end,
     CreateTexture = function(f) return Frame(f) end,
+    CreateMaskTexture = function(f) return Frame(f) end,
     CreateFontString = function(f) return Frame(f) end,
     CreateAnimationGroup = function(f) return Frame(f) end,
     CreateAnimation = function(f) return Frame(f) end,
@@ -64,7 +65,7 @@ local settings = {
 local S = { Get = function(k) return settings[k] end, Set = function(k, v) settings[k] = v end,
     Default = function(k) return settings[k] end }
 local minimap = {}
-local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
+local ns = { FitPixels = function(_, fit) fit(1) end, L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
     GamepadStandDown = function() return false end,
     QoLSettings = S, QoLConstants = dofile("Tools/regression/qol_constants.lua"),
     Print = NOTHING, Apply = NOTHING, AccountSettings = function() return {} end,
@@ -133,7 +134,7 @@ local env = setmetatable({
     C_SpellBook = { IsSpellKnown = function(id) return known[id] == true end },
     C_ClassTalents = { GetActiveConfigID = NOTHING },
     C_Traits = { GetNodeInfo = NOTHING },
-    Enum = { PowerType = { Mana = 0 }, TooltipDataType = { Spell = 1, Macro = 25 } },
+    Enum = { PowerType = { Mana = 0 }, TooltipDataType = { Spell = 1, Macro = 25 }, UITextureSliceMode = { Stretched = 1 } },
     TooltipDataProcessor = { AddTooltipPostCall = NOTHING },
     UnitLevel = function() return 60 end,
     GetSpellBonusHealing = function() return 0 end,

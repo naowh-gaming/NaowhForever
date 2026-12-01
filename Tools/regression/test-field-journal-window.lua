@@ -44,6 +44,7 @@ local METHODS = {
     IsVisible = function(f) return rawget(f, "shown") ~= false end,
     IsMouseOver = function() return false end,
     CreateTexture = function(f) return Frame(f) end,
+    CreateMaskTexture = function(f) return Frame(f) end,
     CreateFontString = function(f) return Frame(f) end,
     SetScrollChild = function(f, child) f.child = child end,
     SetRotation = function(f, turn) f.turn = turn end,
@@ -88,7 +89,7 @@ local UI = {
         return S
     end,
 }
-local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
+local ns = { FitPixels = function(_, fit) fit(1) end, L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
     MEDIA = dofile("Tools/regression/core_media.lua"),
     GamepadStandDown = function() return false end,
     THEME = setmetatable({}, { __index = function() return WHITE end }),
@@ -164,6 +165,7 @@ local env = setmetatable({
     MenuUtil = { CreateContextMenu = NOTHING },
 }, { __index = _G })
 env._G = env
+env.Enum = { UITextureSliceMode = { Stretched = 1 } }
 
 Load({
     "Shared/Shared.lua", "Shared/Data/Replaced.lua", "Shared/Data/Forever.lua", "Shared/Style.lua", "Shared/Game/Items.lua",

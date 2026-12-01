@@ -669,6 +669,7 @@ local function Register(region, fit)
     fitters[owner][region] = fit
     fit(OnePixel(region))
 end
+ns.FitPixels = Register
 
 function ns.Hairline(tex, axis)
     Register(tex, function(px)

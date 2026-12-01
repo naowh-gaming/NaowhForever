@@ -36,6 +36,7 @@ local METHODS = {
     IsForbidden = function() return false end,
     GetEffectiveScale = function() return 1 end,
     CreateTexture = function(f) return Frame(f) end,
+    CreateMaskTexture = function(f) return Frame(f) end,
     CreateFontString = function(f) return Frame(f) end,
     CreateAnimationGroup = function(f) return Frame(f) end,
     CreateAnimation = function(f) return Frame(f) end,
@@ -58,7 +59,7 @@ local db, account = { questRewards = { [10] = 111, [20] = 222, [30] = 333, bad =
 local class = "DRUID"
 local settings = {}
 local S = { Get = function(key) return settings[key] end, Set = function() end, DB = function() return db end }
-local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
+local ns = { FitPixels = function(_, fit) fit(1) end, L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
     QoLSettings = S, Print = NOTHING, Apply = NOTHING, AccountSettings = function() return account end,
     GamepadStandDown = function() return false end, GamepadFree = function() return true end, GamepadWhy = NOTHING,
     THEME = setmetatable({}, { __index = function() return WHITE end }),
@@ -140,6 +141,7 @@ local env = setmetatable({
     UIParent = Frame(),
 }, { __index = _G })
 env._G = env
+env.Enum = { UITextureSliceMode = { Stretched = 1 } }
 
 local files = TocFiles("^Shared/.*%.lua$")
 for i = #files, 1, -1 do

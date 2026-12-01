@@ -54,6 +54,7 @@ local METHODS = {
         return texture
     end,
     CreateFontString = function(f) return Frame(f) end,
+    CreateMaskTexture = function(f) return Frame(f) end,
     SetTexture = function(f, texture) f.texture = texture end,
     SetAtlas = function(f, atlas)
         f.atlas = atlas
@@ -171,7 +172,7 @@ local function Button(parent, text, _, _, onClick)
 end
 local searchBox
 
-local ns = { GamepadStandDown = function() return false end, RegisterMinimapFeature = function() end, L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
+local ns = { FitPixels = function(_, fit) fit(1) end, GamepadStandDown = function() return false end, RegisterMinimapFeature = function() end, L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
     QoLConstants = dofile("Tools/regression/qol_constants.lua"),
     THEME = setmetatable({}, { __index = function() return WHITE end }),
     Color = function(_, text) return text and tostring(text) or "" end,
@@ -291,7 +292,7 @@ local env = setmetatable({
         state.postCalls = state.postCalls + 1
         state.tooltip = fn
     end },
-    Enum = { TooltipDataType = { Item = 0 } },
+    Enum = { TooltipDataType = { Item = 0 }, UITextureSliceMode = { Stretched = 1 } },
     Menu = { GetManager = function() return { IsAnyMenuOpen = function() return false end } end },
     MerchantFrame = merchant,
     InCombatLockdown = function() return state.combat end,

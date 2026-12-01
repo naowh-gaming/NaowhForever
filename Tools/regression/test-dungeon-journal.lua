@@ -201,7 +201,7 @@ local function fixture(settings, noBis, language)
 
     local ns = { LOCALE = language and language.code or "enUS",
         L = language and language.L or dofile("Tools/regression/locale_stub.lua").L,
-        Upper = string.upper, Lower = string.lower,
+        Upper = string.upper, Lower = string.lower, FitPixels = function(_, fit) fit(1) end,
         MEDIA = dofile("Tools/regression/core_media.lua"),
         THEME = setmetatable({}, { __index = function() return WHITE end }),
         UI = { ModuleSettings = function(_, defaults) state.defaults = defaults; return S end,
@@ -409,7 +409,7 @@ local function fixture(settings, noBis, language)
         end,
         QuestLogPushQuest = function(index) state.pushed[#state.pushed + 1] = index end,
         Enum = { SendAddonMessageResult = { Success = 0 }, PvPRanks = { Rank_1 = 5 }, UIMapType = { Zone = 3 },
-            TooltipDataType = { Item = 0 },
+            TooltipDataType = { Item = 0 }, UITextureSliceMode = { Stretched = 1 },
             InventoryType = { IndexHeadType = 1, IndexNeckType = 2, IndexShoulderType = 3, IndexChestType = 5,
                 IndexWaistType = 6, IndexLegsType = 7, IndexFeetType = 8, IndexWristType = 9, IndexHandType = 10,
                 IndexFingerType = 11, IndexTrinketType = 12, IndexWeaponType = 13, IndexShieldType = 14,
