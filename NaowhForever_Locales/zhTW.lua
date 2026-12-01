@@ -1623,6 +1623,7 @@ L["Cosmetic items too: looks for transmog that any class can wear, with no stats
 L["Leaves the dungeons whose quests you have all handed in off the list."] = "將任務都已交付的地城從清單中隱藏。"
 L["Costs %s  %s(%s each)|r"] = "花費 %s  %s（每個 %s）|r"
 L["Could not craft: "] = "無法製作： "
+L["The game enchants an item that already has an enchant only once per Create. Choose an item with no enchant to run the whole batch."] = "已有附魔的物品每次製作只會被附魔一次。選擇一件沒有附魔的物品才能完成整批。"
 L["Count Auction Prices"] = "計入拍賣價格"
 L["Count Bank Items"] = "計入銀行物品"
 L["Count Color"] = "數量顏色"

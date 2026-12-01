@@ -1623,6 +1623,7 @@ L["Cosmetic items too: looks for transmog that any class can wear, with no stats
 L["Leaves the dungeons whose quests you have all handed in off the list."] = "Убирает из списка подземелья, все задания которых вы сдали."
 L["Costs %s  %s(%s each)|r"] = "Стоит %s  %s(%s за шт.)|r"
 L["Could not craft: "] = "Не удалось создать: "
+L["The game enchants an item that already has an enchant only once per Create. Choose an item with no enchant to run the whole batch."] = "Предмет, на котором уже есть чары, игра зачаровывает только один раз за нажатие «Создать». Выберите предмет без чар, чтобы выполнить всю серию."
 L["Count Auction Prices"] = "Учитывать цены аукциона"
 L["Count Bank Items"] = "Учитывать предметы в банке"
 L["Count Color"] = "Цвет числа"

@@ -1623,6 +1623,7 @@ L["Cosmetic items too: looks for transmog that any class can wear, with no stats
 L["Leaves the dungeons whose quests you have all handed in off the list."] = "Quita de la lista las mazmorras cuyas misiones ya has entregado todas."
 L["Costs %s  %s(%s each)|r"] = "Cuesta %s  %s(%s cada uno)|r"
 L["Could not craft: "] = "No se ha podido fabricar: "
+L["The game enchants an item that already has an enchant only once per Create. Choose an item with no enchant to run the whole batch."] = "El juego solo encanta una vez por Crear un objeto que ya tiene un encantamiento. Elige un objeto sin encantamiento para hacer la tanda completa."
 L["Count Auction Prices"] = "Contar precios de subasta"
 L["Count Bank Items"] = "Contar objetos del banco"
 L["Count Color"] = "Color del recuento"

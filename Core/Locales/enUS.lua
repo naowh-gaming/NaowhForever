@@ -2373,6 +2373,7 @@ L["Dungeon Quests also lists the ones you have handed in, with where they start.
 L["Dungeon Quests also lists the ones that have gone grey for your level."] = true
 L["Costs %s  %s(%s each)|r"] = true
 L["Could not craft: "] = true
+L["The game enchants an item that already has an enchant only once per Create. Choose an item with no enchant to run the whole batch."] = true
 L["Count Auction Prices"] = true
 L["Count Bank Items"] = true
 L["Count Color"] = true

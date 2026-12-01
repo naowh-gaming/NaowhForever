@@ -1623,6 +1623,7 @@ L["Cosmetic items too: looks for transmog that any class can wear, with no stats
 L["Leaves the dungeons whose quests you have all handed in off the list."] = "퀘스트를 모두 완료한 던전을 목록에서 뺍니다."
 L["Costs %s  %s(%s each)|r"] = "비용 %s  %s(개당 %s)|r"
 L["Could not craft: "] = "제작 실패: "
+L["The game enchants an item that already has an enchant only once per Create. Choose an item with no enchant to run the whole batch."] = "이미 마법부여된 아이템은 만들기 한 번에 한 번만 마법부여됩니다. 전체를 진행하려면 마법부여가 없는 아이템을 선택하세요."
 L["Count Auction Prices"] = "경매 가격 포함"
 L["Count Bank Items"] = "은행 아이템 포함"
 L["Count Color"] = "개수 색상"
