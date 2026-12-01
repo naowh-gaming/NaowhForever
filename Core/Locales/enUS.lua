@@ -9027,7 +9027,6 @@ L["No loot this run."] = true
 L["outside %s"] = true
 L["Open in Journal"] = true
 L["Need won"] = true
-L["Need lost to %s"] = true
 L["Click to open it in the Journal."] = true
 L["Nothing left on your lists."] = true
 L["/nf run: shows or hides the Run Panel in a dungeon"] = true

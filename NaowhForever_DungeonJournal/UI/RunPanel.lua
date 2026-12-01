@@ -46,7 +46,6 @@ local BIS_PICK = 1
 local RATE_AFTER = 120
 local REDRAW_DELAY = 0.2
 local THOUSAND = 1000
-local REALM = "%-.*"
 
 local TEXT_TITLE_TIP = ns.L("Run Panel")
 local TEXT_TITLE_HINT = ns.L("Click to open the Journal's runs.")
@@ -82,7 +81,6 @@ local TEXT_OUTSIDE = ns.L("outside %s")
 local TEXT_OPEN = ns.L("Open in Journal")
 local TEXT_HIDE = ns.L("Hide")
 local TEXT_NEED_WON = ns.L("Need won")
-local TEXT_NEED_LOST = ns.L("Need lost to %s")
 local TEXT_AND = ns.L("%s, %s")
 local TEXT_CLICK_BOSS = ns.L("Click to open it in the Journal.")
 local TEXT_NOTHING = ns.L("Nothing left on your lists.")
@@ -227,19 +225,12 @@ local function GotFrom(run, boss)
     end
 end
 
-local function Me()
-    local name = UnitName("player")
-    return name and not issecretvalue(name) and (name:gsub(REALM, ""))
-end
-
 local function RollNote(item)
-    local me = Me()
     Team.ReadRolls(item.rolls, rolls)
     for i = 1, #rolls do
         local roll = rolls[i]
         if roll.winner then
-            if roll.name == me then return roll.state <= Enum.EncounterLootDropRollState.NeedOffSpec and TEXT_NEED_WON or nil end
-            return TEXT_NEED_LOST:format(roll.name)
+            return roll.state <= Enum.EncounterLootDropRollState.NeedOffSpec and TEXT_NEED_WON or nil
         end
     end
 end
