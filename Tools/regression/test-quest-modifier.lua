@@ -181,6 +181,8 @@ Gossip("picked once the window is clear", true)
 Gossip("still once", false)
 Reset()
 Gossip("picked again in the next window", true)
+Fire("PLAYER_INTERACTION_MANAGER_FRAME_HIDE")
+Gossip("picked again once the window it opened closes, without GOSSIP_CLOSED", true)
 
 Reset()
 options = { ONLY, { orderIndex = 4, status = 0, icon = VENDOR } }
@@ -241,7 +243,8 @@ local apply = nil
 for _, f in ipairs(frames) do if f ~= events then apply = f end end
 check("a boot frame exists", apply)
 apply.onEvent()
-check("auto gossip listens without the quest steps", events.events.GOSSIP_SHOW and events.events.GOSSIP_CLOSED)
+check("auto gossip listens without the quest steps", events.events.GOSSIP_SHOW and events.events.GOSSIP_CLOSED
+    and events.events.PLAYER_INTERACTION_MANAGER_FRAME_HIDE)
 settings.gossipAuto = false
 apply.onEvent()
 check("auto gossip off stops listening", not events.events.GOSSIP_SHOW)

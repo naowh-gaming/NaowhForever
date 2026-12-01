@@ -270,7 +270,7 @@ function HANDLERS.QUEST_GREETING()
 end
 
 local function OnEvent(_, event, questID)
-    if event == "GOSSIP_CLOSED" then
+    if event == "GOSSIP_CLOSED" or event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" then
         gossipPicked = false
         return
     end
@@ -285,6 +285,7 @@ local function Apply()
     if On("gossipAuto") then
         events:RegisterEvent("GOSSIP_SHOW")
         events:RegisterEvent("GOSSIP_CLOSED")
+        events:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_HIDE")
     end
     if On("questShare") then
         events:RegisterEvent("QUEST_ACCEPTED")
