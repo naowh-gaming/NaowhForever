@@ -279,9 +279,11 @@ end
 function Pet.XP()
     local _, hunterPet = HasPetUI()
     if not hunterPet then return nil end
+    local level = UnitLevel("pet")
+    if level >= GetMaxLevelForPlayerExpansion() then return nil end
     local xp, need = GetPetExperience()
     if not need or need <= 0 then return nil end
-    return UnitLevel("pet"), xp / need
+    return level, xp / need
 end
 
 function Pet.Hex()

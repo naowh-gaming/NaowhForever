@@ -323,8 +323,8 @@ do
     check("they are not in the always-on list", not source:match("local EVENTS = {[^}]-PLAYER_REGEN"))
 end
 
--- Hunter Pet XP: off by default; the Pet XP text shows only for a hunter pet that is still
--- levelling, at max level too; the line under the bar follows the pet's share; and the pet
+-- Hunter Pet XP: off by default; the Pet XP text shows only for a hunter pet below max level,
+-- while the player is at max level too; the line under the bar follows the pet's share; and the pet
 -- events are registered only while the line or the text is in use.
 do
     local source = Read("NaowhForever_QoL/XP/XPBar.lua")
@@ -337,11 +337,11 @@ do
         .. "\n" .. assert(source:match("(local function Duration%(seconds%).-\nend)\n"))
         .. "\n" .. assert(source:match("(local function SlotText%(which, maxed, max%).-\nend)\n"))
         .. "\nlocal Look = {}\n" .. assert(source:match("(function Look%.Pet%(b, total, share%).-\nend)\n"))
-    local hunterPet, petXP, petNeed = false, 0, 0
+    local hunterPet, petXP, petNeed, petLevel = false, 0, 0, 21
     local env = { S = Settings({}), sessionStart = 0, sessionXP = 0, time = function() return 0 end,
         HasPetUI = function() return hunterPet, hunterPet end,
         GetPetExperience = function() return petXP, petNeed end,
-        UnitLevel = function() return 21 end,
+        UnitLevel = function() return petLevel end, GetMaxLevelForPlayerExpansion = function() return 60 end,
         ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
             Color = function() return "" end } }
     local SlotText = Load(chunk .. "\nLookPet = Look.Pet\nreturn SlotText", env)
@@ -350,8 +350,10 @@ do
     check("a hunter pet: its level and how far through it", SlotText("pet", false, 1000)
         == "Pet:|r Lvl 21 |cff5fc24a62.0%|r")
     check("and at max level too", SlotText("pet", true, 1000) == SlotText("pet", false, 1000))
-    petXP, petNeed = 0, 0
-    check("a pet at its own max level: blank", SlotText("pet", false, 1000) == "")
+    petLevel = 60
+    check("a pet at max level: blank, even with XP still reported", SlotText("pet", false, 1000) == "")
+    petLevel, petXP, petNeed = 21, 0, 0
+    check("no XP to go reported: blank", SlotText("pet", false, 1000) == "")
 
     local function Tex() return { Show = function(t) t.shown = true end, Hide = function(t) t.shown = false end,
         SetShown = function(t, on) t.shown = on end, SetWidth = function(t, w) t.w = w end } end
