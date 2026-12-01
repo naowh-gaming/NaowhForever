@@ -10497,6 +10497,7 @@ L["%d of %d instances this hour"] = "%d из %d подземелий за это
 L["next in %dm"] = "следующее через %d мин"
 L["TIME"] = "ВРЕМЯ"
 L["GOLD"] = "ЗОЛОТО"
+L["LOOT VALUE"] = "ЦЕННОСТЬ ДОБЫЧИ"
 L["DEATHS"] = "СМЕРТИ"
 L["%s vs best"] = "%s к рекорду"
 L["best %s"] = "рекорд %s"

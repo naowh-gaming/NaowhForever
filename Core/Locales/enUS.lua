@@ -9009,6 +9009,7 @@ L["%d of %d instances this hour"] = true
 L["next in %dm"] = true
 L["TIME"] = true
 L["GOLD"] = true
+L["LOOT VALUE"] = true
 L["DEATHS"] = true
 L["%s vs best"] = true
 L["best %s"] = true
