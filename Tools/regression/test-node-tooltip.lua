@@ -276,6 +276,13 @@ for kind, need, name in glimmerNodes:gmatch('{ "(%a+)", (%d+), "([^"]+)" }') do
     end
 end
 check("Glimmer's herbs and veins were read", listed > 50)
+local shared = 0
+for name in Read("NaowhForever_Professions/UI/NodeTooltip.lua"):gmatch('%["([^"]+)"%] = true') do
+    shared = shared + 1
+    local pattern = '{ "ore", %d+, "' .. name:gsub("%p", "%%%0") .. '" }'
+    check(name .. " in SHARED is an ore in Glimmer", glimmerNodes:find(pattern) ~= nil)
+end
+check("the shared ores were read", shared > 10)
 check("Glimmer's spots are scaled as the tooltip reads them",
     Read("NaowhForever_QoL/Glimmer/Constants.lua"):find("SPOT_SCALE = 1000,", 1, true) ~= nil)
 
