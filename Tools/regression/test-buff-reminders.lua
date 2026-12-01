@@ -2700,6 +2700,13 @@ do
     local cell
     for _, f in ipairs(t.frames) do if rawget(f, "tip") and f.shown then cell = f end end
     Check("and a click casts it", cell and cell.attributes.spell1, STUDY)
+    t.state.known[STUDY] = nil
+    t.Fire("SPELLS_CHANGED"); t.Advance(0.5)
+    Check("unlearned: gone", t.Shown(), "")
+    Check("and its record", t.ns.AccountSettings().professionCooldowns["Tester-Realm"].ready.dedicatedStudy, nil)
+    t.state.known[STUDY] = true
+    t.Fire("SPELLS_CHANGED"); t.Advance(0.5)
+    Check("relearned: back", t.Shown(), "spell:" .. STUDY)
     t.state.instance = "party"
     t.Fire("PLAYER_ENTERING_WORLD"); t.Advance(0.5)
     Check("not in a dungeon", t.Shown(), "")

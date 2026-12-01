@@ -568,7 +568,8 @@ local function OwnCooldown(cooldown, saved)
         if open then return open end
         if left == 0 and saved[cooldown.key] then left = math.max(saved[cooldown.key] - time(), 0) end
     end
-    if C_SpellBook.IsSpellKnown(cooldown.spell) or left > 0 or saved[cooldown.key] then return left end
+    if C_SpellBook.IsSpellKnown(cooldown.spell) then return left end
+    if cooldown.skill and (left > 0 or saved[cooldown.key]) then return left end
     return false
 end
 

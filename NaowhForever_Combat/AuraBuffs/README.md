@@ -328,7 +328,8 @@ NaowhForever_Combat/AuraBuffs/
   Shaker needs Leatherworking and to be in your bags or bank.
 - Whether `C_SpellBook.IsSpellKnown` is true for a recipe on Forever is unconfirmed, so a recipe also counts as
   known once its cooldown has been seen running or it was saved for this character before; dropping the
-  profession forgets it. While `GetProfessions` returns nothing, or a cooldown reads secret, the saved time is
+  profession forgets it. Dedicated Study has no profession, so it counts only while known, and unlearning it
+  forgets it. While `GetProfessions` returns nothing, or a cooldown reads secret, the saved time is
   kept as it was: clearing it there would lose a recipe that only the saved time says you know.
 - A recipe's cooldown is the profession's, not a spell cooldown: Blizzard's profession window reads it with
   `C_TradeSkillUI.GetRecipeCooldown`, and a player reported Mooncloth showing ready while on cooldown, so the spell
