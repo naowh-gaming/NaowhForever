@@ -437,8 +437,14 @@ check("painted with your score, in its grade's color, as the panel opens", badge
 check("only the score and the best it is graded against, centred under it: no bar on your own card",
     badge.best.text == "Best 58.8" and badge.bar.shown == false and badge.best.points.TOP == badge.value
     and badge.value.points.TOPLEFT == nil and badge.kicker.points.TOPLEFT == nil)
-check("your average item level, of what you wear, under the best", badge.average.text == "Average item level 22.0"
-    and badge.average.points.TOP == badge.best and badge.h == 81)
+check("Best Score off (the default): your average item level, of what you wear, straight under the score",
+    badge.average.text == "Average item level 22.0" and badge.best.shown == false
+    and badge.average.points.TOP == badge.value and badge.h == 65)
+S.Set("characterPanelLevelBest", true)
+check("Best Score on: the best under the score, your average item level under it, the card taller",
+    badge.best.shown == true and badge.average.points.TOP == badge.best and badge.h == 81)
+S.Set("characterPanelLevelBest", false)
+check("and off again", badge.best.shown == false and badge.average.points.TOP == badge.value and badge.h == 65)
 
 -- Grade Against Both (the default): on a card with a bar (the inspect windows'), the level's goal
 -- as a gold tick on it, with no label (the tooltip names it), while it is short of the best in the
@@ -744,8 +750,12 @@ check("All Stats again: the game's list back", spec.shown == false and statsList
 S.Set("characterPanelScore", true)
 statsList.hooks.OnShow(statsList)
 -- With the score: the list down by what it needs beyond the room the game leaves
--- (the card 13 + 34 + 4 + 12 + 2 with no bar, 4 + 12 for the average item level, less 20).
-check("score on: the game's list down under your score", statsList.drop == 61)
+-- (the card 13 + 34 + 4 + 12 + 2 with no bar and the average item level in the best's place, less 20).
+check("score on: the game's list down under your score", statsList.drop == 45)
+S.Set("characterPanelLevelBest", true)
+statsList.hooks.OnShow(statsList)
+check("with Best Score: down 4 + 12 more", statsList.drop == 61)
+S.Set("characterPanelLevelBest", false)
 local card = CP.badge
 card.bottom, stoneArt.bottom = 300, 340
 statsList.hooks.OnShow(statsList)
@@ -975,15 +985,15 @@ local offCard, offCP, offListeners, offHooked, offStore = PanelCard(0)
 check("flag 0: the team's badge still listens and hooks", offHooked == 1 and offListeners == 1
     and offCP.supportBadge == nil)
 check("flag 0: the BiS link keeps its place", offCP.BADGE_MID == CP.BADGE_MID)
-check("flag 0: no badge row at all, the Gear Score row first", #offCard.rows == 2
-    and offCard.rows[1].key == "characterPanelScore")
+check("flag 0: no badge row at all, the Gear Score row first, then Best Score", #offCard.rows == 3
+    and offCard.rows[1].key == "characterPanelScore" and offCard.rows[2].key == "characterPanelLevelBest")
 check("then Stats Shown, the same Your Spec / All Stats as the panel's switch",
-    offCard.rows[2].key == "characterPanelStats" and offCard.rows[2].choice[2][1] == "spec"
-    and offCard.rows[2].choice[2][2] == "all")
+    offCard.rows[3].key == "characterPanelStats" and offCard.rows[3].choice[2][1] == "spec"
+    and offCard.rows[3].choice[2][2] == "all")
 check("flag 0: the summary leaves the badge out", offCard.summary(offStore) == "With your Gear Score")
 local onCard, _, onListeners, onHooked, onStore = PanelCard(1)
 check("flag 1: the badge listens and hooks as before", onListeners == 1 and onHooked == 1)
-check("flag 1: the Supporter Badge row first, then Gear Score", #onCard.rows == 3
+check("flag 1: the Supporter Badge row first, then Gear Score", #onCard.rows == 4
     and onCard.rows[1].label == "Supporter Badge" and onCard.rows[2].key == "characterPanelScore")
 check("flag 1: the summary names the badge", onCard.summary(onStore) == "With your badge and Gear Score")
 

@@ -51,6 +51,15 @@ local function Enter(frame)
     GameTooltip:Show()
 end
 
+local function Fit()
+    local levelBest = S.Get("characterPanelLevelBest") == true
+    badge.best:SetShown(levelBest)
+    badge.average:ClearAllPoints()
+    badge.average:SetPoint("TOP", levelBest and badge.best or badge.value, "BOTTOM", 0, -CP.LEGEND_GAP)
+    local height = CP.BARE_H + CP.ScoreLift()
+    badge:SetHeight(levelBest and height + CP.LEGEND_GAP + C.TEXT_SIZE or height)
+end
+
 local function OnEvent()
     if badge:IsVisible() then Paint() end
 end
@@ -72,9 +81,7 @@ local function Build()
     local stats = CharacterStatsPaneScrollBox
     badge = CP.ScoreCard(stats, nil, true)
     badge:SetIgnoreParentAlpha(true)
-    badge:SetHeight(CP.BARE_H + CP.ScoreLift() + CP.LEGEND_GAP + C.TEXT_SIZE)
     badge.average = ns.Font(badge, C.TEXT_SIZE, nil, T.muted)
-    badge.average:SetPoint("TOP", badge.best, "BOTTOM", 0, -CP.LEGEND_GAP)
     if PaperDollFrame and PaperDollFrame.TopBackgroundStripHost then
         badge:SetPoint("TOP", PaperDollSidebarTabs, "TOP", 0, -PANE_DROP)
     else
@@ -97,6 +104,7 @@ local function Apply()
         Build()
     end
     if not installed then return end
+    Fit()
     badge:SetShown(on)
     if on and badge:IsVisible() then Paint() end
 end

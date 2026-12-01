@@ -123,7 +123,7 @@ local S = UI.ModuleSettings("qol", {
     characterPanel = F.characterPanel,
     characterPanelSlotMarks = F.characterPanelSlotMarks, characterPanelLevels = true, characterPanelMarks = true,
     characterPanelEnchants = true, characterPanelScore = true, characterPanelBadge = true, characterPanelStats = "spec",
-    characterPanelTookOver = false, characterPanelAsked = false,
+    characterPanelLevelBest = false, characterPanelTookOver = false, characterPanelAsked = false,
     inspectPanel = F.inspectPanel, inspectPanelScore = true, inspectPanelBadge = true, inspectPanelShareBis = true,
     inspectPanelTookOver = false, inspectPanelAsked = false,
     groupInspect = F.groupInspect, groupInspectShare = F.groupInspectShare, groupInspectSort = "score", groupInspectView = "gear",

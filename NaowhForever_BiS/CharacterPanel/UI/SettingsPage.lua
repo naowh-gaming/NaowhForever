@@ -49,6 +49,8 @@ local panelRows = {
     { key = "characterPanelScore", label = "Gear Score", toggle = true,
       help = "Your Gear Score, big under your level: hover it for your score with your BiS and the best "
           .. "in the game, click it for the BiS List." },
+    { key = "characterPanelLevelBest", label = "Best Score", toggle = true,
+      help = "The best Gear Score yours is graded against, under it. Off leaves more room for your stats." },
     { key = "characterPanelStats", label = "Stats Shown", choice = STATS_SHOWN,
       help = "Your spec's stats with what each is worth, or all of the game's stats." },
 }

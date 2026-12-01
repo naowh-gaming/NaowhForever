@@ -9311,3 +9311,5 @@ L["Your Stats"] = true
 L["Their Gear"] = true
 L["Groups"] = true
 L["Chat"] = true
+L["Best Score"] = true
+L["The best Gear Score yours is graded against, under it. Off leaves more room for your stats."] = true

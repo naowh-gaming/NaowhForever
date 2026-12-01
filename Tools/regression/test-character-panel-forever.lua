@@ -163,8 +163,10 @@ check("nor our panel behind the model", CP.ModelPanel(t.Frame(), t.Frame()) == n
 local badge = CP.badge
 check("your Gear Score under the game's plate, in place of the small heading", badge.plate
     and atlases[badge.plate] == C.PLATE_ART and badge.plate.title.text == "Gear Score")
-check("the card is taller by the plate's room", badge.h == CP.BARE_H + CP.ScoreLift() + CP.LEGEND_GAP + C.TEXT_SIZE
-    and CP.ScoreLift() > 0)
+check("the card is taller by the plate's room", badge.h == CP.BARE_H + CP.ScoreLift() and CP.ScoreLift() > 0)
+S.Set("characterPanelLevelBest", true)
+check("and with Best Score, by its line too", badge.h == CP.BARE_H + CP.ScoreLift() + CP.LEGEND_GAP + C.TEXT_SIZE)
+S.Set("characterPanelLevelBest", false)
 
 local view
 for _, child in ipairs(t.statsList.children or {}) do
