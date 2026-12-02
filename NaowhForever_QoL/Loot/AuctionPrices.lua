@@ -35,7 +35,7 @@ local FRIENDLY = "friendly"
 local TSM_SOURCE = "dbminbuyout"
 local TSM_FALLBACK = "dbmarket"
 local TSM_ITEM = "i:"
-local AUCTIONATOR_FRESH = SECONDS_PER_HOUR
+local FRESH = SECONDS_PER_HOUR
 local SOURCES = { { auto = "Auto", tsm = "TSM First", auctionator = "Auctionator First" },
     { "auto", "tsm", "auctionator" } }
 local AUCTIONATOR = "Auctionator"
@@ -306,7 +306,7 @@ local function AuctionatorFirst()
     local source = S.Get("ahSource")
     if source ~= "auto" then return source == "auctionator" end
     local at = AuctionatorScans()[Key()]
-    return at ~= nil and GetServerTime() - at < AUCTIONATOR_FRESH
+    return at ~= nil and GetServerTime() - at < FRESH
 end
 
 local function AddonPrice(itemID)
@@ -327,9 +327,11 @@ function ns.AuctionPrice(itemID, link)
     if not itemID then return end
     local suffixPrice, suffixAt = ns.AuctionSuffixPrice(itemID, link)
     if suffixPrice then return suffixPrice, suffixAt end
-    local addon = AddonPrice(itemID)
-    if addon then return addon end
     local price, at = Lookup(itemID)
+    if not (at and GetServerTime() - at < FRESH) then
+        local addon = AddonPrice(itemID)
+        if addon then return addon end
+    end
     return price, at
 end
 

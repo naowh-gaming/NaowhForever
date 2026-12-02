@@ -864,9 +864,10 @@ check("one page: the window's card, then its cards in order", page.items[1].wind
     == "marks,dropAlert,lists,statWeights,keys")
 check("no Window card: the windows are always solid", page.cards.window == nil and rows["Window Opacity"] == nil)
 check("the tooltip and bag marks card is named for them", page.cards.marks.name == "Marks on Items")
-check("Marks on Items holds Show on Tooltips and Bag Marks only: Bag Marks draws the level",
-    #page.cards.marks.rows == 2 and page.cards.marks.rows[1].key == "bisTooltip"
-    and page.cards.marks.rows[2].key == "bisBagMarks" and rows["Item Level in Bags"] == nil)
+check("Marks on Items holds Show on Tooltips, Bag Marks and Other Specs on Tooltips: Bag Marks draws the level",
+    #page.cards.marks.rows == 3 and page.cards.marks.rows[1].key == "bisTooltip"
+    and page.cards.marks.rows[2].key == "bisBagMarks" and page.cards.marks.rows[3].key == "bisTooltipSpecs"
+    and rows["Item Level in Bags"] == nil)
 check("Drop Alert: its switch and its preview", page.cards.dropAlert.switch == "bisLootAlert"
     and page.cards.dropAlert.studio == studio)
 check("no list management on it: that is the window's", rows["Manage Lists"] == nil and rows["Your List"]

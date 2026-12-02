@@ -867,7 +867,7 @@ Check("before your faction is known there is no other house", t.ns.AuctionOtherH
     and t.ns.AuctionOtherPrice(10) == nil)
 
 t = Setup(true, false, true, nil, true)
-t.Priced({ [10] = 49, [20] = 70 }, 300)
+t.Priced({ [10] = 49, [20] = 70 }, 7200)
 local tsmAsked = {}
 local tsm = { GetCustomPriceValue = function(source, item)
     tsmAsked[#tsmAsked + 1] = source .. " " .. item
@@ -891,7 +891,7 @@ Check("and asks for TSM's market value when it has no lowest buyout", tsmAsked[#
 lines = t.Tooltip(10)
 Check("its tooltip line says TSM in place of an age", #lines == 1 and lines[1].right == "555c |cff808080each, TSM|r")
 lines = t.Tooltip(20)
-Check("and a scanned one keeps its age", #lines == 1 and lines[1].right == "70c |cff808080each, 5m ago|r")
+Check("and a scanned one keeps its age", #lines == 1 and lines[1].right == "70c |cff808080each, 2h ago|r")
 tsm.GetCustomPriceValue = function() error("TSM failed") end
 Check("an error inside TSM falls back to the scan", t.ns.AuctionPrice(10) == 49)
 t.env.TSM_API = nil
@@ -903,7 +903,7 @@ lines = t.Tooltip(10)
 Check("with no scan at all a TSM price still shows", #lines == 1 and lines[1].right == "555c |cff808080each, TSM|r")
 
 t = Setup(true, false, true, nil, true)
-t.Priced({ [10] = 49, [20] = 70 }, 300)
+t.Priced({ [10] = 49, [20] = 70 }, 7200)
 local atrAsked, atrLoaded, atrUpdates = {}, false, {}
 t.env.C_AddOns.IsAddOnLoaded = function(name) return name == "Auctionator" and atrLoaded end
 t.env.Auctionator = { API = { v1 = {
@@ -961,7 +961,7 @@ t.env.Auctionator.API.v1.GetAuctionPriceByItemID = function() error("Auctionator
 Check("an error inside Auctionator falls back to the scan", t.ns.AuctionPrice(10) == 49)
 
 t = Setup(true, false, true, nil, true)
-t.Priced({ [10] = 49, [20] = 70, [30] = 90 }, 300)
+t.Priced({ [10] = 49, [20] = 70, [30] = 90 }, 7200)
 local atrUpdate
 t.env.C_AddOns.IsAddOnLoaded = function(name) return name == "Auctionator" end
 t.env.Auctionator = { API = { v1 = {
@@ -1010,6 +1010,31 @@ t.settings.Set("ahAuctionator", false)
 atrUpdate()
 t.settings.Set("ahAuctionator", true)
 Check("an update while Auctionator Prices is off is not counted as a scan", t.ns.AuctionPrice(10) == 555)
+
+t = Setup(true, false, true, nil, true)
+t.Priced({ [10] = 49, [20] = 70 }, 300)
+t.env.TSM_API = { GetCustomPriceValue = function() return 555 end }
+t.settings.Set("ahTsm", true)
+Check("a scan of your own under an hour old comes before TSM's price", t.ns.AuctionPrice(10) == 49)
+lines = t.Tooltip(10)
+Check("and the tooltip gives the scan's age", lines[1].right == "49c |cff808080each, 5m ago|r")
+t.Advance(3300)
+Check("TSM's comes first again once the scan is an hour old", t.ns.AuctionPrice(10) == 555)
+t.ns.AuctionSeen(10, 40, 3, true)
+t.ns.AuctionSeenDone()
+Check("and a price from listings you just looked at comes before it", t.ns.AuctionPrice(10) == 40
+    and t.ns.AuctionPrice(20) == 555)
+t.env.C_AddOns.IsAddOnLoaded = function(name) return name == "Auctionator" end
+t.env.Auctionator = { API = { v1 = {
+    GetAuctionPriceByItemID = function() return 444 end,
+    RegisterForDBUpdate = function(_, callback) atrUpdate = callback end,
+} } }
+t.settings.Set("ahAuctionator", true)
+t.settings.Set("ahSource", "auctionator")
+t.Fire("AUCTION_HOUSE_SHOW")
+atrUpdate()
+Check("nor does Auctionator's, even just after its scan", t.ns.AuctionPrice(10) == 40
+    and t.ns.AuctionPrice(20) == 444)
 
 local THREAD, THREAD_AT_VENDOR, LINEN = 4291, "500c", 2589
 t = Setup(true, false, true)

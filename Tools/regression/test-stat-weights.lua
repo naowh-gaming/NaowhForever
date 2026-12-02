@@ -983,6 +983,219 @@ do
     Flush()
     check("Reset asks, then puts them all back", SW.For("assassination-rogue").agi ~= 2
         and window.note.text.text:find("^Default"))
+    -- The profile link over the weights: which profile, and its menu.
+    check("the profile link names the default", window.weights.profile.text == "Profile: Default")
+    local items, enabled = {}, {}
+    function ns.ContextMenu(_, fill)
+        for i = #items, 1, -1 do items[i] = nil end
+        local function Element()
+            local e = {}
+            function e.CreateTitle() end
+            function e.CreateDivider() end
+            function e.CreateRadio(_, text, isSelected, setSelected, data)
+                items[#items + 1] = { text = text, selected = isSelected(data), pick = function() setSelected(data) end }
+            end
+            function e.CreateButton(_, text, fn, data)
+                local item = Element()
+                items[#items + 1] = { text = text, fn = fn and function() fn(data) end, sub = item }
+                function item.SetEnabled(_, on) enabled[text] = on end
+                return item
+            end
+            return e
+        end
+        fill(nil, Element())
+    end
+    local function Item(text)
+        for _, item in ipairs(items) do if item.text == text then return item end end
+    end
+    env.C_AddOns = { IsAddOnLoaded = function() return false end }
+    env.strtrim = function(text) return (text:gsub("^%s+", ""):gsub("%s+$", "")) end
+    ns.PlainText = function(text) return text end
+    window.weights.profile.onClick(window.weights.profile)
+    check("its menu: Default picked, New Profile, Delete off, Export as a Pawn Scale, no Pawn without Pawn",
+        Item("Default").selected and Item("New Profile") and enabled["Delete This Profile"] == false
+        and Item("Export as a Pawn Scale") and not Item("Use a Pawn Scale"))
+    Item("New Profile").fn()
+    prompt.accept("  Raid  ")
+    Flush()
+    check("New Profile asks a name, and the link shows it", SW.Profile("assassination-rogue") == "Raid"
+        and window.weights.profile.text == "Profile: Raid")
+    window.weights.profile.onClick(window.weights.profile)
+    check("the new profile picked in the menu, Delete on", Item("Raid").selected and not Item("Default").selected
+        and enabled["Delete This Profile"] == true)
+    Item("Export as a Pawn Scale").fn()
+    check("Export as a Pawn Scale copies a Pawn scale named for the profile",
+        copied:find('^%( Pawn: v1: "Raid": Class=Rogue, '))
+    Item("Default").pick()
+    Flush()
+    check("picking Default goes back to it", SW.Profile("assassination-rogue") == nil
+        and window.weights.profile.text == "Profile: Default")
+    SW.UseProfile("assassination-rogue", "Raid")
+    window.weights.profile.onClick(window.weights.profile)
+    Item("Delete This Profile").fn()
+    confirmed()
+    Flush()
+    check("Delete This Profile asks, then drops it and goes back to Default", SW.Profile("assassination-rogue") == nil
+        and #SW.Profiles("assassination-rogue") == 0 and window.weights.profile.text == "Profile: Default")
+    env.C_AddOns = { IsAddOnLoaded = function(name) return name == "Pawn" end }
+    env._G.PawnIsReady = function() return true end
+    env._G.PawnGetAllScalesEx = function()
+        return { { Name = "a", LocalizedName = "Mine", IsVisible = true }, { Name = "b", LocalizedName = "Hidden" } }
+    end
+    env._G.PawnGetAllStatValues = function() return { Agility = 3 } end
+    window.weights.profile.onClick(window.weights.profile)
+    local from = Item("Use a Pawn Scale")
+    check("with Pawn loaded, its shown scales under Use a Pawn Scale", from and #items > 0)
+    local pick
+    for _, item in ipairs(items) do if item.text == "Mine" then pick = item end end
+    check("one entry a scale, the hidden left out", pick ~= nil and not Item("Hidden"))
+    pick.fn()
+    Flush()
+    check("picking one makes it a profile and uses it", SW.Profile("assassination-rogue") == "Pawn: Mine"
+        and SW.For("assassination-rogue").agi == 3 and window.weights.profile.text == "Profile: Pawn: Mine")
+    env.C_AddOns, env._G.PawnIsReady, env._G.PawnGetAllScalesEx, env._G.PawnGetAllStatValues = nil, nil, nil, nil
+end
+
+-------------------------------------------------------------------------------
+--  Weight profiles: several per spec, one in use; the rest kept aside, the default among them
+-------------------------------------------------------------------------------
+do
+    local ns, state = Fixture("ROGUE")
+    local SW = ns.StatWeights
+    local key = "combat-rogue"
+    local heard = 0
+    SW.OnChange(function() heard = heard + 1 end)
+    check("no profile to start: the default", SW.Profile(key) == nil and #SW.Profiles(key) == 0)
+    SW.Set(key, "agi", 1.5)
+    heard = 0
+    check("a new profile starts from the weights shown and is the one in use", SW.NewProfile(key, "Raid")
+        and SW.Profile(key) == "Raid" and SW.For(key).agi == 1.5 and heard == 1)
+    SW.Set(key, "agi", 2)
+    SW.Set(key, "str", 3)
+    check("its changes are its own", SW.For(key).agi == 2 and SW.For(key).str == 3)
+    SW.UseProfile(key, nil)
+    check("the default keeps its own", SW.Profile(key) == nil and SW.For(key).agi == 1.5
+        and SW.For(key).str == SW.Default(key, "str"))
+    SW.UseProfile(key, "Raid")
+    check("and back", SW.For(key).agi == 2 and SW.For(key).str == 3)
+    check("a name taken, or no name, is refused", not SW.NewProfile(key, "Raid") and not SW.NewProfile(key, "")
+        and not SW.NewProfile(key, nil))
+    check("an unknown profile is not used", (SW.UseProfile(key, "Nope") or true) and SW.Profile(key) == "Raid")
+    SW.NewProfile(key, "Arena")
+    local names = SW.Profiles(key)
+    check("the profiles, sorted", #names == 2 and names[1] == "Arena" and names[2] == "Raid")
+    SW.Reset(key)
+    check("Reset puts this profile back to the defaults", SW.For(key).agi == SW.Default(key, "agi")
+        and SW.Profile(key) == "Arena")
+    SW.UseProfile(key, "Raid")
+    check("the others keep theirs", SW.For(key).agi == 2)
+    SW.DeleteProfile(key, "Raid")
+    check("deleting the one in use goes back to the default", SW.Profile(key) == nil and SW.For(key).agi == 1.5
+        and #SW.Profiles(key) == 1)
+    SW.DeleteProfile(key, "Arena")
+    check("deleting another drops only it", #SW.Profiles(key) == 0 and SW.For(key).agi == 1.5)
+    check("another spec untouched", SW.Profile("assassination-rogue") == nil
+        and SW.For("assassination-rogue").agi == SW.Default("assassination-rogue", "agi"))
+    SW.NewProfile(key, "Empty")
+    SW.Reset(key)
+    SW.UseProfile(key, nil)
+    SW.UseProfile(key, "Empty")
+    check("a profile with no changes keeps nothing in the live changes", state.account.statWeights[key] == nil
+        and SW.Profile(key) == "Empty")
+    check("profiles are kept for the account, per spec", type(state.account.statWeightProfiles[key].saved) == "table")
+    state.account.statWeightProfiles[key] = "broken"
+    check("a broken saved entry reads as no profiles", SW.Profile(key) == nil and #SW.Profiles(key) == 0)
+end
+
+-------------------------------------------------------------------------------
+--  Pawn: your weights as a Pawn scale, and Pawn's scales read through its API as a profile
+-------------------------------------------------------------------------------
+do
+    local ns, _, env = Fixture("ROGUE")
+    local SW = ns.StatWeights
+    local key = "combat-rogue"
+    SW.Set(key, "agi", 1.25)
+    local tag = SW.ExportPawn(key)
+    check("a Pawn scale tag named for the spec, for the class", tag:find('^%( Pawn: v1: "Combat": Class=Rogue, ')
+        and tag:find(" %)$"))
+    check("its stats in Pawn's names, a melee weapon's dps as MeleeDps", tag:find("Agility=1.25", 1, true)
+        and tag:find("MeleeDps=", 1, true) and not tag:find("RangedDps", 1, true))
+    check("no stat at 0, no number Pawn cannot read", not tag:find("=0[,%s]") and not tag:find("e%-"))
+    local before = {}
+    for stat, worth in pairs(SW.For(key)) do before[stat] = worth end
+    SW.Reset(key)
+    check("our own Import reads it back", SW.Import(tag, key))
+    local same = true
+    for stat, worth in pairs(before) do
+        if math.abs((SW.For(key)[stat] or 0) - worth) > 0.001 then same = false end
+    end
+    check("to the same weights", same)
+    check("a hunter's weapon is its ranged one", SW.ExportPawn("marksmanship-hunter"):find("RangedDps=", 1, true)
+        and not SW.ExportPawn("marksmanship-hunter"):find("MeleeDps", 1, true))
+    check("nothing for a spec that is not there", SW.ExportPawn("nobody") == "")
+    local enh = SW.ExportPawn("enhancement-shaman")
+    check("spell hit and crit go out summed into Pawn's one hit and one crit", enh:find("HitRating=22.5,", 1, true)
+        and enh:find("CritRating=16.9,", 1, true) and not enh:find("SpellHitRating", 1, true)
+        and not enh:find("SpellCritRating", 1, true))
+    SW.NewProfile(key, 'My "best"')
+    check("a profile's name, without quotes", SW.ExportPawn(key):find('^%( Pawn: v1: "My best": '))
+    SW.UseProfile(key, nil)
+
+    env.C_AddOns = { IsAddOnLoaded = function() return false end }
+    check("without Pawn, no scales", SW.PawnScales() == nil)
+    env.C_AddOns = { IsAddOnLoaded = function(name) return name == "Pawn" end }
+    local ready = false
+    env._G.PawnIsReady = function() return ready end
+    check("Pawn loading, not ready yet: no scales", SW.PawnScales() == nil)
+    ready = true
+    local VALUES = {
+        a = { Agility = 2, HitRating = 9, MeleeDps = 3, Dps = 1, Mana = 0.5, IsSword = -1000000, FeralAp = 1 },
+        b = { Mana = 1, IsMace = -1000000 },
+        h = { Agility = 1, RangedDps = 6, MeleeDps = 2, Dps = 1 },
+        m = { Intellect = 1, HitRating = 10, CritRating = 8 },
+    }
+    env._G.PawnGetAllScalesEx = function()
+        return { { Name = "a", LocalizedName = "Mine", IsVisible = true },
+            { Name = "b", LocalizedName = "Junk", IsVisible = true }, { Name = "c", LocalizedName = "Off" } }
+    end
+    env._G.PawnGetAllStatValues = function(name) return VALUES[name] end
+    local scales = SW.PawnScales()
+    check("Pawn's shown scales", #scales == 2 and scales[1].Name == "a" and scales[2].Name == "b")
+    local ok, message = SW.UsePawnScale(scales[1], key)
+    local w = SW.For(key)
+    check("a scale becomes a profile, in use, named for it", ok and SW.Profile(key) == "Pawn: Mine"
+        and message:find("Pawn: Mine", 1, true))
+    check("its stats ours: dps summed, what we have no stat for and Pawn's unusable marks left out", w.agi == 2
+        and w.hit == 9 and w.dps == 4 and (w.str or 0) == 0 and (w.sta or 0) == 0)
+    VALUES.a.Agility = 5
+    SW.UsePawnScale(scales[1], key)
+    local names = SW.Profiles(key)
+    check("read again, the same profile takes the new weights", SW.For(key).agi == 5 and #names == 2)
+    ok = SW.UsePawnScale(scales[2], key)
+    check("a scale with no stat we read is refused and makes no profile", not ok and #SW.Profiles(key) == 2)
+    SW.UsePawnScale({ Name = "h", LocalizedName = "Hunt" }, "marksmanship-hunter")
+    check("a hunter's scale leaves its melee weapon dps out", SW.For("marksmanship-hunter").dps == 7)
+    SW.UsePawnScale({ Name = "m", LocalizedName = "Fire" }, "fire-mage")
+    local mage = SW.For("fire-mage")
+    check("a caster's scale reads hit and crit as spell hit and spell crit", mage.shit == 10 and mage.scrit == 8
+        and (mage.hit or 0) == 0 and (mage.crit or 0) == 0)
+    ok = SW.UsePawnScale({ Name = "a", LocalizedName = "|cffff0000Red|r|Hurl:x|h" }, key)
+    check("a scale's name with escape codes is kept as plain text", ok and not SW.Profile(key):find("|", 1, true))
+end
+
+do
+    local ns = Fixture("MAGE")
+    local SW = ns.StatWeights
+    local key = "frost-mage"
+    local before = {}
+    for stat, worth in pairs(SW.For(key)) do before[stat] = worth end
+    local tag = SW.ExportPawn(key)
+    SW.Set(key, "shit", 1)
+    local same = SW.Import(tag, key)
+    for stat, worth in pairs(before) do
+        if math.abs((SW.For(key)[stat] or 0) - worth) > 0.001 then same = false end
+    end
+    check("a caster's Pawn scale reads back to the same spell hit and crit", same)
 end
 
 -------------------------------------------------------------------------------

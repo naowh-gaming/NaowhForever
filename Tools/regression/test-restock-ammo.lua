@@ -51,13 +51,15 @@ end)
 
 -- Synthetic item IDs exercise subclass detection without assuming a Forever item catalog.
 local THROWN, BOW = 900001, 900002
-local function WantedFor(class, settings, inventory, stackSize)
+local function WantedFor(class, settings, inventory, stackSize, kept)
     local requests, pending = {}, {}
     local loadedStack = stackSize == nil and 200 or stackSize
     local env = setmetatable({
         PLAYER_CLASS = class, AMMO_SLOT = 0, RANGED_SLOT = 18,
         WEAPON_CLASS = 2, THROWN_SUBCLASS = 16, THROWN_CLASSES = { ROGUE = true, WARRIOR = true },
-        FAMILIES = {}, pendingItems = pending,
+        FAMILIES = {}, pendingItems = pending, ITEMS_STORE = "restockItems",
+        ns = { AccountSettings = function() return { restockItems = { ["Me-Realm"] = kept } } end,
+            CharKey = function() return "Me-Realm" end },
         events = { RegisterEvent = function(_, event) assert(event == "GET_ITEM_INFO_RECEIVED") end },
         S = { Get = function(key) return settings[key] end },
         GetInventoryItemID = function(_, slot) return inventory[slot] end,
@@ -103,5 +105,13 @@ Case("uncached thrown data is deferred and requested only once until it arrives"
     assert(next(retry(false)) == nil and #requests == 1)
     assert(retry(200)[THROWN] == 700)
     assert(next(retry(1)) == nil)
+end)
+Case("your own items are wanted at their amount, and never lower a reagent or ammo target", function()
+    local want = WantedFor("HUNTER", saved, { [0] = ARROWS }, nil, { [4599] = 10, [ARROWS] = 300 })
+    assert(want[4599] == 10 and want[ARROWS] == 700)
+    want = WantedFor("HUNTER", saved, { [0] = ARROWS }, nil, { [ARROWS] = 2000 })
+    assert(want[ARROWS] == 2000)
+    want = WantedFor("HUNTER", { restockAmmo = false }, {}, nil, { [4599] = 5 })
+    assert(want[4599] == 5)
 end)
 print(count .. " total restock ammo regressions passed")

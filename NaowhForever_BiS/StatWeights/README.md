@@ -47,6 +47,11 @@ Current EP, Export), or a Healer Stat Weights Pawn string (its Export or Pawn bu
 the spec's weights. An enchant's weapon damage is worth a
 point of dps over the weapon's speed, so it has no weight of its own.
 
+Each spec can keep several named weight profiles. The Profile link over the weights picks the one
+in use (Default is the weights you had before profiles), makes a new one from the weights shown,
+deletes the one in use, copies them as a Pawn scale (Export as a Pawn Scale), and, while the Pawn
+addon is loaded, turns any of Pawn's shown scales into a profile (Use a Pawn Scale).
+
 Forever's gear carries hit, crit, haste, expertise, dodge and block as ratings, read as their
 percent (10 hit rating is 1%; `PER_PERCENT` in `StatWeights.lua`). Hit and crit are one rating each
 for weapons and spells alike, so a hit item counts for Hit % and Spell Hit %, and a crit item
@@ -71,10 +76,11 @@ StatWeights/
   Data/Defaults.lua    each spec's default weights, from MythicSim (ns.StatWeightDefaults)
   Data/IntPerCrit.lua  a healer class's Intellect per 1% spell crit, by level (ns.StatWeightIntPerCrit)
   StatWeights.lua      its settings, the stats and the game's keys for them, specs, your talents' spec,
-                       your changes (ns.StatWeights)
+                       your changes and weight profiles (ns.StatWeights)
   Worth.lua            an item's stats and worth, your power, the gain and best gain (SW.Gain, SW.BestGain)
   Healer.lua           Healer Mana: a healer's Intellect and Spirit from its own mana (SW.Healer)
-  Sharing.lua          a spec's weights as a line, and back, or a simulator's export (SW.Export, SW.Import)
+  Sharing.lua          a spec's weights as a line, and back, a simulator's export, and Pawn's scales
+                       (SW.Export, SW.Import, SW.ExportPawn, SW.PawnScales, SW.UsePawnScale)
   Tooltip.lua          the tooltip line, installed the first time the module is turned on
   UI/Marks.lua         Upgrade Marks on quest rewards, merchants, loot, rolls and the auction house
   UI/Window.lua        its window: your spec's stats as bars and numbers, your best upgrades, reset, share
@@ -155,6 +161,24 @@ StatWeights/
   when your gear or picks change.
 - The comparison tooltips beside an item's (what you wear) have no `GetItem` on this client: those go
   by the ID. An item's own link is read where there is one, for its random stats.
+- A profile is a set of changes, as the weights always were: the one in use stays in `statWeights`, so
+  everything that reads the weights is unchanged, and the others wait in `statWeightProfiles[spec].saved`
+  (the Default's under `""`). Switching parks the one in use there and moves the picked one in. A profile
+  with no changes keeps `{}` so it is not lost. Profiles are kept for the account, as the changes are.
+- Export as a Pawn Scale writes the weights the tooltips use (Healer Mana's worked-out ones included)
+  as a Pawn scale tag, `( Pawn: v1: "<profile or spec>": Class=<class>, Stat=value, ... )`, in Pawn's stat
+  names, to three decimals (Pawn reads no exponent) and without a stat at 0. A hunter's weapon dps is
+  `RangedDps`, anyone else's `MeleeDps`. Hit and Spell Hit go out summed as `HitRating`, Crit and Spell
+  Crit as `CritRating`: Pawn on Forever folds `SpellHitRating` and `SpellCritRating` into those, keeping
+  only the larger, where a hit or crit item counts for both of ours. Our own Import reads it back.
+- On Forever, Pawn reads hit, crit and haste as their percent ("1%" is 1), as its own Forever scales are
+  written, so its rating weights are per 1%, as ours are, and are taken as they are.
+- Pawn is read only through its public API, never its code or saved data: `PawnIsReady`,
+  `PawnGetAllScalesEx` (its shown scales only) and `PawnGetAllStatValues`, called when the menu opens
+  or a scale is picked, while `C_AddOns.IsAddOnLoaded("Pawn")`. Its license allows no derivative
+  works, so nothing of it is copied. A scale becomes the profile "Pawn: <scale>" (the name is the same
+  in every language, so reading it again updates that profile), each stat through the import's names
+  (a spell and a melee version summed), Pawn's unusable marks (negative) and stats we have none of left out.
 - A simulator's export is WoWSims' EP export: `( <tool>: v1: "Name": Class=Rogue, Agility=2.1, ... )`.
   A spell and a melee version of a stat count for the one we have, summed; keys we have no stat for
   are left out, and a hunter's weapon is its ranged one.
@@ -182,8 +206,9 @@ StatWeights/
 - A Healer Stat Weights export before 13 Nov 2026 names its crit rating per point (`SpellCritRating`)
   where every other import is per 1%; its `SpellHaste` key, which no simulator uses, tells it apart,
   and its crit is read times 14. Its newer export uses Pawn's `CritRating` and `HasteRating`, per 1%.
-- A healer's import reads crit and hit as Spell Crit and Spell Hit, the ones a healer is weighed by
-  and Healer Mana prices Intellect's crit with: a Pawn string names them `CritRating` and `HitRating`.
+- A caster's import (a spec weighing Spell Crit over Crit, so every healer) reads crit and hit as Spell
+  Crit and Spell Hit, the ones it is weighed by and Healer Mana prices Intellect's crit with: a Pawn
+  string names them `CritRating` and `HitRating`. A hunter's melee weapon dps is left out.
 - Upgrade Marks hook the game's own painters once, on first enable: `QuestInfo_ShowRewards`,
   `SetItemButtonQuality` (the quest and loot buttons, again when an item's data arrives late),
   `MerchantFrameItem_UpdateQuality` and `GroupLootFrame_SetupItemDisplay`. The auction house's
@@ -198,6 +223,6 @@ StatWeights/
 ## Checking
 
 - `lua Tools/regression/test-stat-weights.lua`: the defaults (every spec, its anchor, ranges,
-  ratings), your changes and new defaults, sharing, the gain math, the hit cap, a pair against a two-hander
+  ratings), your changes and new defaults, weight profiles, Pawn scales out and in, sharing, the gain math, the hit cap, a pair against a two-hander
   and its one read of your bags, the tooltip line and its
   hook only once on, the window, Healer Mana, a healer's measured export and Mana Upgrades.
