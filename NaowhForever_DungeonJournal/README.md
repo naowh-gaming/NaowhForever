@@ -8,7 +8,8 @@ tab has each faction's rewards by standing, with their prices; its PvP tab your 
 season, what each rank gives, what the Marks of Honor buy, and the battleground factions:
 Warsong Gulch's, Arathi Basin's, Alterac Valley's (with its insignia and Hero quests) and the
 Darkspear Islands'. Its Crafting page lists every
-profession's recipes (gear, consumables, enchants), each with its skill and source. Its Run Panel shows the run you are
+profession's recipes (gear, consumables, enchants), each with its skill and source; its Item Sets page every
+item set in Forever, with its pieces, where each comes from and its bonuses. Its Run Panel shows the run you are
 in (time, gold, XP, trash and each boss against your best run), and its Runs tab every run you
 have done. Off by default: players turn it
 on in the Dungeon Journal settings page. It works without the BiS List: your BiS is marked only
@@ -31,6 +32,7 @@ NaowhForever_DungeonJournal/
   Loot.lua             the loot rules: what is listed, BiS ranks, upgrades, looks (J.Loot)
   Finder.lua           the Loot Finder's rules: its picks, which loot fits them, in what order (J.Finder)
   Crafting.lua         the Crafting page's rules: each profession's recipes from the Professions module, its picks, what fits them (J.Crafting)
+  Sets.lua             the Item Sets page's rules: its picks, the sets that fit them, your pieces, where each comes from (J.Sets)
   Quests.lua           the quest rules: where each quest stands, its chain, its waypoint (J.Quests)
   Reputation.lua       your standing, rewards reached, prices, your PvP rank (J.Reputation)
   Team.lua             who was in your group and how they rolled, as short lines of text (J.Team)
@@ -65,6 +67,7 @@ NaowhForever_DungeonJournal/
     QuestHelp.lua      which quests close another for good, the items each quest asks for, and the breadcrumbs to each dungeon's quests, generated
     QuestTips.lua      what to know before a dungeon quest or a step of its chain, by quest ID, by hand
     QuestRewards.lua   the items each quest rewards, to choose from and to get, generated
+    ItemSets.lua       every item set in Forever, its pieces, where each comes from and its bonuses, generated
   View/                drawing a page on the shared row engine; used by the window, the map panel and the popups
     Style.lua          what only the Journal draws: colors, icons, sizes (J.Style, over Shared/Style.lua)
     View.lua           the view: per-draw answers, its events and redraws (J.View)
@@ -75,6 +78,7 @@ NaowhForever_DungeonJournal/
     SearchPage.lua     a search over every boss, item and faction reward
     FinderPage.lua     the Loot Finder: its picks, then the loot that fits, each with its boss and dungeon
     CraftingPage.lua   the Crafting page: its picks, then the recipes that fit, each with its slot, skill and source
+    SetsPage.lua       the Item Sets page: its picks, then the sets that fit, each opening to its pieces and bonuses
     DungeonHeader.lua  the dungeon's name, entrance link, Find Group, the previous and next dungeon, zone and stats (quests to do, BiS, looks), with Dungeon Art on its loading screen behind them
     QuestMenu.lua      a quest's right-click menu and its chain menu
     QuestRows.lua      your quests: marks, hover card, the row
@@ -82,11 +86,11 @@ NaowhForever_DungeonJournal/
     KillCount.lua      the skull and a boss's kill count, its tooltip and the history it opens
     BossCards.lua      a boss card's header, with its level, this run's kill or next boss inside, a rare's silver tag and ring, and, with Boss Portraits on, its face
     BossChips.lua      the bosses with nothing for you, as chips
-    FinderPicks.lua    one group of the Loot Finder's or the Crafting page's picks, as chips
+    FinderPicks.lua    one group of the Loot Finder's, the Crafting page's or the Item Sets page's picks, as chips
     ItemRows.lua       one item of a boss's loot, or a faction's reward with its price
     BossHeader.lua     a boss page's top: portrait, name, kill count, level and kind
     BossQuestRows.lua  the quests that need a boss, as rows or chips
-    AbilityRows.lua    one of a boss's abilities, or an enchant on the Crafting page
+    AbilityRows.lua    one of a boss's abilities, an enchant on the Crafting page, or a set's bonus
     FactionHeader.lua  a faction's or the rank's header: where, quartermaster pin, stats
     StandingTrack.lua  your standing as a track, a segment per standing
     RankTrack.lua      your PvP rank as a track, a segment per rank
@@ -169,6 +173,7 @@ calls are on `ns`.
 | An icon's drawing | its function in `Tools/media/make_media.py`, then run it (writes `Core/Media/*.tga`) |
 | What counts as usable, BiS, an upgrade, a new look | `Loot.lua` |
 | Favourites: where each is found, the line in a dungeon | `Favourites.lua`; its mark is `FAVOURITE` in `View/Style.lua`, drawn by `star_outline` in `Tools/media/make_media.py`; its list is `UI/FavouritesPanel.lua` |
+| Which item sets are listed, a set's kind, a piece's source | `python Tools/build/item_sets.py` (its docstring has the rules); the page's picks and what they match are `Sets.lua` |
 | The Loot Finder's picks, what each matches, its order | `Finder.lua`; an item's slot and stats are the game's ItemSparse, written by `python Tools/build/journal.py` |
 | A quest's state, the list's order, where its waypoint goes | `Quests.lua` |
 | Which Group Finder search Find Group opens | `ActivityOf` in `View/DungeonHeader.lua`; activities are matched to dungeons in `NaowhForever_Utilities/GroupFinder/Listings.lua` |
@@ -183,7 +188,7 @@ calls are on `ns`.
 
 `Data/Dungeons/*.lua`, `Data/Factions/*.lua`, `Data/Names/*.lua`, `Data/Items.lua`, `Data/ItemStats.lua`, Shared's `Data/ItemFacts.lua` and
 `Data/FactionItems.lua`, `Data/Build.lua`, `Data/QuestChains.lua`, `Data/BiSQuests.lua`, `Data/RankRequirements.lua`,
-`Data/Abilities.lua`, `Data/BossInfo.lua`, `Data/BossQuests.lua` and `Data/QuestRewards.lua` are generated: change their
+`Data/Abilities.lua`, `Data/BossInfo.lua`, `Data/BossQuests.lua`, `Data/QuestRewards.lua` and `Data/ItemSets.lua` are generated: change their
 source and rebuild rather than editing them, or the next build undoes the edit. Their builders
 write the one-line header and nothing else as comments.
 
@@ -1108,6 +1113,17 @@ in the pull request it opens.
   any one picked does. A recipe with an item is gear when the item goes in a slot, a consumable by
   its class, else Other; one with no item is an enchant for Enchanting and Other elsewhere. It lists
   every recipe whoever can use the item, as a crafter makes for others, and draws `MAX_SHOWN` (100).
+- Item Sets (`itemSets`, off by default) is a hanger on the title bar, or a tab in New Layout, drawn
+  in the page area like Crafting, and `/nf sets`. Its sets are the game's own ItemSet and ItemSetSpell
+  tables, kept to the ones Forever has (`Tools/build/item_sets.py` says how), so the client's Season of
+  Discovery sets stay out. Each set is folded to one line with the pieces you have (bags, bank and
+  worn, through `Shared.Items.Owned`, so the bank counts once the game knows it); opened, it lists its
+  pieces and its bonuses, a bonus's piece count lit once you have that many. A piece the Journal's own
+  loot lists names its boss and dungeon and opens it on a click; any other names the source Wowhead
+  Forever gives, its zone in the client's language (`C_Map.GetAreaInfo`). Your Class is picked at
+  first: a set made for classes is theirs, any other is for the classes whose armor at 60 it is. A
+  kind no listed set has gets no pick (no raid's set is listed yet).
+  A set's name is the client's (`C_Item.GetItemSetInfo`), the data's English one only if that is empty.
 - Beside the world map, inside a dungeon, the game's quest log folds away through its own
   setting (`questLogOpen`, which the map reads each time it opens): set on entering and put back
   on leaving, kept for the account meanwhile so a logout inside keeps it, never in combat. The
