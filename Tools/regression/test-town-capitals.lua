@@ -30,7 +30,7 @@ local OpenMap, _, Stitch = dofile("Tools/regression/shared_openmap.lua")
 local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
     QoLConstants = dofile("Tools/regression/qol_constants.lua"),
     QoLSettings = S, Apply = function() end, ThemeTint = function() end,
-    TownCapitals = { [2] = true }, TownNPCs = { [1] = Town(), [2] = Town() },
+    TownCapitals = { [2] = true }, TownName = function(npc) return npc[4] end, TownTitle = function(npc) return npc[5] end, TownNPCs = { [1] = Town(), [2] = Town() },
     TownMailboxes = {}, TownSpiritHealers = {}, ZoneExits = {}, TownTravel = {},
     Shared = { Style = dofile("Tools/regression/shared_style.lua"), Places = dofile("Tools/regression/shared_places.lua"),
         OpenMap = OpenMap,

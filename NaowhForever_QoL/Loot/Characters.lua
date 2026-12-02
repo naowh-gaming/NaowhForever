@@ -88,7 +88,7 @@ local function ReadProfessions(c)
 end
 
 local function OwnList()
-    return not (C_TradeSkillUI.IsTradeSkillLinked() or C_TradeSkillUI.IsTradeSkillGuild()
+    return C_TradeSkillUI.IsTradeSkillReady() and not (C_TradeSkillUI.IsTradeSkillLinked() or C_TradeSkillUI.IsTradeSkillGuild()
         or C_TradeSkillUI.IsNPCCrafting())
 end
 
@@ -227,6 +227,7 @@ function Characters.Forget(realmKey, name)
             all[guid] = nil
         end
     end
+    if Characters.onChange then Characters.onChange() end
 end
 
 function Characters.ForgetGUID(guid)

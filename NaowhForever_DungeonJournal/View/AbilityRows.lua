@@ -122,10 +122,10 @@ Kinds.ability = {
         row.loaded = Loaded(view)
         return row
     end,
-    Set = function(row, spell, note)
+    Set = function(row, spell, note, prefix)
         row.spell = spell
         row.icon:SetTexture(GetSpellTexture(spell) or QUESTION_ICON)
-        row.name:SetText(GetSpellName(spell) or (TEXT_SPELL .. spell))
+        row.name:SetText((prefix or "") .. (GetSpellName(spell) or (TEXT_SPELL .. spell)))
         local desc = note or Description(row, spell)
         local view = row:GetParent()
         local dense = view.dense

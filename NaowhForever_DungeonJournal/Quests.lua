@@ -376,6 +376,10 @@ function Q.MinRep(quest)
     return J.QuestMinRep[quest[ID]]
 end
 
+function Q.Skill(quest)
+    return J.QuestSkill[quest[ID]]
+end
+
 function Q.Inside(id)
     local area = J.QuestInside[id]
     return area and C_Map.GetAreaInfo(area)
@@ -387,7 +391,7 @@ function Q.Kind(quest)
     local all, any = ChainDone(quest)
     if all then return "done" end
     if any then return "next" end
-    if LostTo(quest) then return "lost" end
+    if J.QuestUnavailable[quest[ID]] or LostTo(quest) then return "lost" end
     local step = NextPrereq(quest)
     if step then return StepAny(step, IsOnQuest) and "prereqLog" or "prereq" end
     local need = Q.MinLevel(quest)
@@ -737,7 +741,7 @@ local function PinKind(id, role, level)
         return "active"
     end
     local quest = QuestByID(id)
-    if role ~= "start" or IsDone(id) or quest and LostTo(quest) then return "none" end
+    if role ~= "start" or IsDone(id) or J.QuestUnavailable[id] or quest and LostTo(quest) then return "none" end
     if Waiting(id) then return "prereq" end
     local need = J.QuestMinLevel[id]
     if need and level < need then return "low" end

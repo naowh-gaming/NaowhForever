@@ -18,3 +18,13 @@ ptBR.lua
 ruRU.lua
 zhCN.lua
 zhTW.lua
+Towns\deDE.lua
+Towns\esES.lua
+Towns\esMX.lua
+Towns\frFR.lua
+Towns\itIT.lua
+Towns\koKR.lua
+Towns\ptBR.lua
+Towns\ruRU.lua
+Towns\zhCN.lua
+Towns\zhTW.lua
