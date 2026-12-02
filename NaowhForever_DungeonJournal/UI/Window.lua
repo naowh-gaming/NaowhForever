@@ -38,6 +38,9 @@ local FINDER_TAB = { key = FINDER, label = "Loot Finder" }
 local CRAFTING = "crafting"
 local CRAFTING_TAB = { key = CRAFTING, label = "Crafting" }
 local CRAFTING_TAB_W = 70
+local SETS = "sets"
+local SETS_TAB = { key = SETS, label = "Item Sets" }
+local SETS_TAB_W = 76
 local PANE_COLUMNS = 1
 local PANE_RIGHT = 10
 local SCREEN_MARGIN = 32
@@ -67,9 +70,12 @@ local TEXT_FINDER = ns.L("Loot Finder")
 local TEXT_FINDER_HINT = ns.L("Find loot from every dungeon by its slot, armor type and stats.")
 local TEXT_CRAFTING = ns.L("Crafting")
 local TEXT_CRAFTING_HINT = ns.L("Browse every profession's recipes: gear, consumables and enchants.")
+local TEXT_SETS = ns.L("Item Sets")
+local TEXT_SETS_HINT = ns.L("Browse every item set: its pieces, where they drop and its bonuses.")
+local TEXT_SETS_OFF = ns.L("Item Sets is off. Turn it on in /nf > Dungeons & Groups > Dungeon Journal > Dungeon Pages.")
 
 local window, view, scroll, search, listFrame, factionFrame
-local listCard, contentCard, finderButton, craftingButton
+local listCard, contentCard, finderButton, craftingButton, setsButton
 local selected
 local awayForMap = false
 local onClose
@@ -165,6 +171,7 @@ end
 local function PaintFinder()
     if finderButton then Parts.LightBarIcon(finderButton, finding == FINDER) end
     if craftingButton then Parts.LightBarIcon(craftingButton, finding == CRAFTING) end
+    if setsButton then Parts.LightBarIcon(setsButton, finding == SETS) end
 end
 
 local function StopFinding()
@@ -212,7 +219,7 @@ end
 
 local function TabPicked(tab)
     if tab == RUNS then return ShowRuns() end
-    if tab == FINDER or tab == CRAFTING then
+    if tab == FINDER or tab == CRAFTING or tab == SETS then
         if finding ~= tab then Find(tab) end
         return
     end
@@ -268,7 +275,13 @@ function Find(mode)
     if finding then
         ClearSearch()
         ApplyMode()
-        if finding == CRAFTING then view:DrawCrafting() else view:DrawFinder(OpenFound) end
+        if finding == CRAFTING then
+            view:DrawCrafting()
+        elseif finding == SETS then
+            view:DrawSets()
+        else
+            view:DrawFinder(OpenFound)
+        end
         if S.Get("newLayout") then Parts.PaintTabs(window.tabBar, finding) end
     else
         DrawSelected()
@@ -286,9 +299,34 @@ local function CraftingClicked()
     Find(CRAFTING)
 end
 
+local function SetsClicked()
+    Find(SETS)
+end
+
 local function FinderLeave(button)
     PaintFinder()
     GameTooltip:Hide()
+end
+
+local function PlaceSets()
+    local on = S.Get("itemSets")
+    if on and not setsButton then
+        setsButton = Parts.BarButton(window, St.HANGER, TEXT_SETS, TEXT_SETS_HINT, SetsClicked)
+        setsButton:SetScript("OnLeave", FinderLeave)
+    end
+    if setsButton then
+        local left = craftingButton and craftingButton:IsShown() and craftingButton
+            or finderButton and finderButton:IsShown() and finderButton
+            or window.favourites and window.favourites:IsShown() and window.favourites or window.recent
+        setsButton:ClearAllPoints()
+        setsButton:SetPoint("RIGHT", left, "LEFT", -BAR_GAP, 0)
+        setsButton:SetShown(on and not S.Get("newLayout"))
+    end
+    if finding == SETS and not on then
+        StopFinding()
+        DrawSelected()
+        ShowHome()
+    end
 end
 
 local function PlaceCrafting()
@@ -310,6 +348,7 @@ local function PlaceCrafting()
         DrawSelected()
         ShowHome()
     end
+    PlaceSets()
 end
 
 local function PlaceFinder()
@@ -479,12 +518,14 @@ local function PlaceBar(new)
     if new and S.Get("lootFinder") then barTabs[#barTabs + 1] = FINDER_TAB end
     local crafting = new and S.Get("crafting")
     if crafting then barTabs[#barTabs + 1] = CRAFTING_TAB end
+    local sets = new and S.Get("itemSets")
+    if sets then barTabs[#barTabs + 1] = SETS_TAB end
     tabs:ClearAllPoints()
     search:ClearAllPoints()
     listFrame:ClearAllPoints()
     if new then
         local back = window.back:IsShown() and window.back or window.backLink:IsShown() and window.backLink
-        tabs:SetWidth(BAR_TABS_W + (crafting and CRAFTING_TAB_W or 0))
+        tabs:SetWidth(BAR_TABS_W + (crafting and CRAFTING_TAB_W or 0) + (sets and SETS_TAB_W or 0))
         tabs:SetPoint("LEFT", back or title, "RIGHT", BAR_TAB_GAP, back and BACK_DROP or 0)
         listFrame:SetPoint("TOPLEFT", PAD, -(HEADER + PAD + LIST_TOP))
     else
@@ -702,7 +743,7 @@ local function SettingChanged(key)
     elseif key == "runPanel" then
         if shownTab == RUNS and not S.Get("runPanel") then TabPicked(DUNGEONS) end
         Arrange()
-    elseif key == "lootFinder" or key == "crafting" then
+    elseif key == "lootFinder" or key == "crafting" or key == "itemSets" then
         PlaceFinder()
         if S.Get("newLayout") then Arrange() end
     elseif key == "mapSize" then
@@ -762,6 +803,12 @@ function ns.OpenJournalWindow(dungeon, back, backText, itemID)
         Select(page or selected or FirstPage(SavedTab()))
     end
     GoToItem(itemID)
+end
+
+function ns.OpenItemSets()
+    if not S.Get("itemSets") then return ns.Print(TEXT_SETS_OFF) end
+    ns.OpenJournalWindow()
+    if finding ~= SETS then Find(SETS) end
 end
 
 function J.OpenRun(run)

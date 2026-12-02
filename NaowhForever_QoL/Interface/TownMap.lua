@@ -300,8 +300,9 @@ end
 function NaowhForeverTownPinMixin:OnMouseEnter()
     local npc = self.npc
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:SetText(npc[4], 1, 1, 1)
-    local title = npc[5] ~= "" and npc[5] or CATEGORIES[npc[3]][3]
+    GameTooltip:SetText(ns.TownName(npc), 1, 1, 1)
+    local title = ns.TownTitle(npc)
+    if title == "" then title = CATEGORIES[npc[3]][3] end
     GameTooltip:AddLine(title, SoftBlue(HINT.r, HINT.g, HINT.b))
     if npc[3] == "flight" and ns.FlightPointReminderForPin then
         local reminder = ns.FlightPointReminderForPin(self.mapID, npc)
@@ -636,7 +637,7 @@ local function OnAuditEvent()
     x, y = Tenths(x), Tenths(y)
     Record(map, name, x, y)
     for _, npc in ipairs(ns.TownNPCs[SameMap(map)] or EMPTY) do
-        if npc[4] == name then
+        if ns.TownName(npc) == name then
             ns.Print(TEXT_AUDIT_NEAR:format(name, x, y, npc[1], npc[2], math.sqrt((x - npc[1]) ^ 2 + (y - npc[2]) ^ 2)))
             return
         end

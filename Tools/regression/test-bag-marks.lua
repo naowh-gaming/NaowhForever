@@ -1,10 +1,11 @@
 -- Run with Lua 5.1 from the repository root: Bag Marks, the BiS List's slot marks on the items
 -- in your bags, loaded from the Shared files and NaowhForever_BiS/BiS/View/Bags.lua against stubs of the game's
--- bags, EllesmereUI's, and Baganator's. Checks that it is off and hooks nothing by default; on, gear shows its
+-- bags, EllesmereUI's, Baganator's and Bagnon's. Checks that it is off and hooks nothing by default; on, gear shows its
 -- item level, your BiS its star, what is new in Forever its mark and an upgrade its arrow, in the game's bags and in
 -- EllesmereUI's (where ours stand in for its item level and make room for its BoE word and
 -- Pawn's arrow) and in Baganator's (our marks sit on the corner frame it places, shown while the
--- slot has an item, so they hide and come back with it and with its bag window, with no repaint);
+-- slot has an item, so they hide and come back with it and with its bag window, with no repaint)
+-- and in Bagnon's (painted after its item button updates, through the hook its plugins use);
 -- a new list paints the stars again; off again, ours hide and EllesmereUI's item
 -- level comes back; and painting a bag makes no garbage.
 local Load = dofile("Tools/regression/load_files.lua")
@@ -140,6 +141,9 @@ BAGANATOR.API = {
     RequestItemButtonsRefresh = function() BAGANATOR.refreshes = BAGANATOR.refreshes + 1 end,
 }
 
+-- Bagnon: the item class its buttons update through; UpdateSecondary is the hook its plugins take.
+local BAGNON = { Item = { UpdateSecondary = NOTHING } }
+
 local env = setmetatable({
     NaowhForever = ns,
     CreateFrame = function(_, _, parent)
@@ -172,10 +176,12 @@ local env = setmetatable({
     C_AddOns = { IsAddOnLoaded = function(name)
         if name == "EllesmereUIBags" then return state.eui == true end
         if name == "Baganator" then return state.baganator == true end
+        if name == "Bagnon" then return state.bagnon == true end
         return false
     end },
     EUI_Bags = EUI,
     Baganator = BAGANATOR,
+    Bagnon = BAGNON,
     ContainerFrameContainer = { ContainerFrames = { bagFrame } },
     ITEM_QUALITY_COLORS = { [4] = { hex = "|cffa335ee", r = 0.64, g = 0.21, b = 0.93 } },
     GameTooltip = Frame(),
@@ -198,12 +204,14 @@ ns.Shared.ForeverNew.items[101] = true
 -------------------------------------------------------------------------------
 state.eui = true
 state.baganator = true
+state.bagnon = true
 state.bags = { [1] = 101, [2] = 102, [3] = 500 }
 local before = made
 ns.Apply()
-check("off by default: the game's bags not hooked, EllesmereUI's hook not taken, Baganator's widget not taken, nothing made",
-    bagFrame.UpdateItems == NOTHING and next(state.overlays) == nil and next(BAGANATOR.widgets) == nil
-    and BAGANATOR.refreshes == 0 and made == before)
+check("off by default: the game's bags not hooked, EllesmereUI's hook not taken, Baganator's widget not taken, "
+    .. "Bagnon not hooked, nothing made", bagFrame.UpdateItems == NOTHING and next(state.overlays) == nil
+    and next(BAGANATOR.widgets) == nil and BAGANATOR.refreshes == 0 and BAGNON.Item.UpdateSecondary == NOTHING
+    and made == before)
 state.baganator = false
 
 -------------------------------------------------------------------------------
@@ -349,6 +357,47 @@ local bDetails = { itemID = 101, itemLink = "link1" }
 Measure(check)("a Baganator slot painted", 1, function() widget.onUpdate(bHelmHold, bDetails) end)
 
 -------------------------------------------------------------------------------
+--  Bagnon's bags
+-------------------------------------------------------------------------------
+local hook = BAGNON.Item.UpdateSecondary
+check("Bagnon hooked once, when Bag Marks first came on", hook ~= NOTHING)
+ns.Apply()
+check("a second apply does not hook it again", BAGNON.Item.UpdateSecondary == hook)
+local nWindow = Frame()
+local function BagnonButton(id, link)
+    local button = Frame(nWindow)
+    button.info = { itemID = id, hyperlink = link }
+    return button
+end
+local nHelm, nChest, nEmpty = BagnonButton(101, "link1"), BagnonButton(102, "link2"), BagnonButton()
+state.now = 3
+hook(nHelm)
+hook(nChest)
+hook(nEmpty)
+local nHelmSet, nChestSet = SetOn(nHelm), SetOn(nChest)
+check("over Bagnon's slot, on the button itself; none made for an empty slot", nHelmSet
+    and nHelmSet.parent == nHelm and SetOn(nEmpty) == nil)
+check("its gear shows the level, the star and Forever's mark", nHelmSet.level.text == 30
+    and nHelmSet.rank.text ~= "" and nHelmSet.forever.shown == true and nHelmSet.up.shown == false)
+check("the upgrade arrow on gear better than what you wear", nChestSet.up.shown == true
+    and nChestSet.level.text == 25)
+nChest.info = { }
+hook(nChest)
+check("a slot emptied: its marks hide", nChestSet.shown == false)
+nChest.info = { itemID = 102, hyperlink = "link2" }
+hook(nChest)
+RANK[102] = 2
+for _, fn in ipairs(state.lists) do fn() end
+check("a new list paints Bagnon's stars again, without asking Bagnon to update", nChestSet.rank.text ~= "")
+RANK[102] = nil
+nWindow:Hide()
+for _, fn in ipairs(state.lists) do fn() end
+check("closed bags are not repainted", nChestSet.rank.text ~= "")
+nWindow:Show()
+for _, fn in ipairs(state.lists) do fn() end
+Measure(check)("a Bagnon slot painted", 1, function() hook(nHelm) end)
+
+-------------------------------------------------------------------------------
 --  Off again
 -------------------------------------------------------------------------------
 local refreshed = state.refreshed
@@ -362,6 +411,9 @@ bagFrame:UpdateItems()
 check("and the game's bag updates paint nothing of ours", helm.shown == false)
 widget.onUpdate(bHelmHold, { itemID = 101, itemLink = "link1" })
 check("and a Baganator update paints nothing of ours", bHelmSet.shown == false and bHelmHold.shown == false)
+hook(nHelm)
+check("Bagnon's marks hide, and its updates paint nothing of ours", nHelmSet.shown == false
+    and BAGNON.Item.UpdateSecondary == hook)
 local again = BAGANATOR.refreshes
 S.Set("bisBagMarks", true)
 check("on again: EllesmereUI's hook taken again, its bags repainted, Baganator refreshed, still one widget",
@@ -369,5 +421,6 @@ check("on again: EllesmereUI's hook taken again, its bags repainted, Baganator r
     and BAGANATOR.widgets.NaowhForeverBagMarks == widget and BAGANATOR.refreshes > again)
 widget.onUpdate(bHelmHold, { itemID = 101, itemLink = "link1" })
 check("on again: Baganator's slot paints", bHelmSet.shown == true and bHelmSet.level.text == 30)
+check("on again: Bagnon's open bags repainted", nHelmSet.shown == true and nHelmSet.level.text == 30)
 
 print(("test-bag-marks: %d checks passed"):format(checks))

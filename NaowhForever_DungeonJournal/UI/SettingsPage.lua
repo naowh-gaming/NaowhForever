@@ -254,6 +254,8 @@ local function DeclareJournal()
                 "search find item slot armor stat resistance"),
             Toggle("crafting", "Crafting", "A hammer on the title bar lists every profession's recipes, with their skill and source.",
                 "profession recipe craft enchant consumable gear"),
+            Toggle("itemSets", "Item Sets", "A hanger on the title bar lists every item set, its pieces, where they drop and its bonuses.",
+                "set tier bonus pieces armor pvp"),
             Toggle("questHelp", "Quest Help", "Warns before a quest is lost, and shows what quests and summons need."),
             Toggle("showBreadcrumbs", "Breadcrumb Quests", "Lists the optional quests that lead you to a dungeon's quests."),
         },

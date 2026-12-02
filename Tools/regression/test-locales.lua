@@ -35,8 +35,8 @@ local function Load(client, picked)
     env._G = env
     env.C_AddOns = { LoadAddOn = function(name)
         loaded[#loaded + 1] = name
-        for path in Read(name .. "/" .. name .. ".toc"):gmatch("([%w]+%.lua)") do
-            local full = name .. "/" .. path
+        for path in Read(name .. "/" .. name .. ".toc"):gmatch("([%w\\]+%.lua)") do
+            local full = name .. "/" .. path:gsub("\\", "/")
             filesRead[#filesRead + 1] = full
             local chunk = assert(loadstring(Read(full), full))
             setfenv(chunk, env)
@@ -54,6 +54,7 @@ end
 local ns, loaded, read = Load("enUS")
 check("an English client loads no translation addon", ns.LOCALE == "enUS" and #loaded == 0 and #read == 0)
 check("and shows the English text", ns.L("Language") == "Language" and ns.L("Back (slot)") == "Back")
+check("with no town name translations", ns.TownNames == nil)
 check("its fonts are its own", ns.LocaleFont("Naowh", "Interface\\naowh.ttf") == "Interface\\naowh.ttf")
 
 ns, loaded = Load("enGB")
@@ -62,8 +63,9 @@ check("a British client is English", ns.LOCALE == "enUS" and #loaded == 0)
 ns, loaded, read = Load("deDE")
 check("a German client loads exactly one addon, once", ns.LOCALE == "deDE" and #loaded == 1
     and loaded[1] == "NaowhForever_Locales")
-check("the addon lists all ten language files", #read == 10)
+check("the addon lists all ten language files and their town names", #read == 20)
 check("and shows German", ns.L("Language") == "Sprache")
+check("with the town NPCs' German names", ns.TownNames and ns.TownNames.names[6746] == "Gastwirtin Pala")
 check("a key with context shows its translation", ns.L("Back (slot)") ~= "Back (slot)")
 check("an untranslated key falls back to English", ns.L("No such string %d", 3) == "No such string 3")
 

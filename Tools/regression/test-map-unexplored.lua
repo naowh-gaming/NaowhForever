@@ -1,8 +1,8 @@
 -- Run with Lua 5.1 from the repository root: the world map's unexplored areas. The overlay data
 -- has a tile for every 256px of each area on every zone, and the pin draws the areas the game
 -- does not report as explored, tile by tile in the art's pixels (the last row and column cut
--- from a power-of-two file), in full and darkened by the Darkness setting, and nothing while the
--- setting is off.
+-- from a power-of-two file), in full and darkened by the Darkness setting, tinted by its Color and
+-- Opacity, and nothing while the setting is off.
 local function Read(path)
     local f = assert(io.open(path, "rb"))
     local s = f:read("*a"):gsub("\r\n", "\n"); f:close()
@@ -31,7 +31,8 @@ Check(#ns.MapOverlays[1413] == 25, "the Barrens has its 25 areas")
 Check(ns.MapOverlays[1454] == nil, "a capital has none")
 
 -- The pin, against stubs.
-local settings = { enabled = true, mapUnexplored = false, mapUnexploredDark = 0.6 }
+local settings = { enabled = true, mapUnexplored = false, mapUnexploredDark = 0.6,
+    mapUnexploredColor = { r = 1, g = 1, b = 1 }, mapUnexploredAlpha = 1 }
 local S = { Get = function(key) return settings[key] end, Set = function() end }
 ns.QoLSettings = S
 ns.QoLConstants = dofile("Tools/regression/qol_constants.lua")
@@ -49,7 +50,7 @@ local function NewTexture()
     function t:SetPoint(_, x, y) self.x, self.y = x, y end
     function t:SetTexture(file) self.file = file end
     function t:SetDesaturated(d) self.desaturated = d end
-    function t:SetVertexColor(r) self.grey = r end
+    function t:SetVertexColor(r, g, b, a) self.grey, self.green, self.blue, self.alpha = r, g, b, a end
     function t:Show() self.shown = true end
     return t
 end
@@ -107,10 +108,18 @@ Check(first.coords[2] == 1 and first.coords[4] == 100 / 128, "a full-width tile,
 Check(second.file == 12 and second.w == 44 and second.x == 266 and second.coords[2] == 44 / 64,
     "the last column holds what is left, from a 64px file")
 Check(first.desaturated and math.abs(first.grey - 0.4) < 1e-9 and first.shown, "darkened by the Darkness setting")
+Check(first.green == first.grey and first.blue == first.grey and first.alpha == 1, "grey and solid on the default color")
 settings.mapUnexploredDark = 0.3
 pin:Refresh()
 Check(math.abs(textures[1].grey - 0.7) < 1e-9, "less dark when it is lowered")
 settings.mapUnexploredDark = 0.6
+settings.mapUnexploredColor = { r = 0, g = 0.5, b = 1 }
+settings.mapUnexploredAlpha = 0.25
+pin:Refresh()
+Check(textures[1].grey == 0 and math.abs(textures[1].green - 0.2) < 1e-9 and math.abs(textures[1].blue - 0.4) < 1e-9
+    and textures[1].alpha == 0.25, "tinted by the Color, darkened, at the Opacity")
+settings.mapUnexploredColor = { r = 1, g = 1, b = 1 }
+settings.mapUnexploredAlpha = 1
 
 explored = { { textureWidth = 300, textureHeight = 100, offsetX = 10, offsetY = 20 } }
 pin:Refresh()
@@ -119,6 +128,11 @@ Check(#textures == 1 and textures[1].file == 13, "an explored area is left to th
 local section = ns.Shared.MapPins[1]
 Check(section and section.switch == "mapUnexplored" and section.store == S, "its section on Map & Pins switches the setting")
 Check(section.rows[1].key == "mapUnexplored" and section.rows[1].toggle, "with its own switch row")
+Check(Read("Core/Settings.lua"):find("mapUnexploredColor = { r = 1, g = 1, b = 1 }, mapUnexploredAlpha = 1,", 1, true),
+    "the default color and opacity keep the plain grey look")
+Check(section.rows[3].key == "mapUnexploredColor" and section.rows[3].colour and section.rows[3].needs == "mapUnexplored"
+    and section.rows[4].key == "mapUnexploredAlpha" and section.rows[4].slider[1] == 10 and section.rows[4].slider[2] == 100,
+    "a color swatch and an opacity slider, never fully clear, that wait for the switch")
 Check(Read("Core/Settings.lua"):find("mapUnexplored = F.mapUnexplored, mapUnexploredDark = 0.5", 1, true)
     and Read("Core/Features.lua"):find("mapUnexplored = true,", 1, true),
     "Unexplored Areas starts on, half dark")
