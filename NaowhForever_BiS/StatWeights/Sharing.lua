@@ -19,12 +19,12 @@ local PAWN_TAG = '( Pawn: v1: "%s": Class=%s%s )'
 local PAWN_PART = ", %s=%s"
 local PAWN_PLACES = "%.3f"
 local PAWN_PROFILE = "Pawn: %s"
-local PAWN_RANGED_DPS, PAWN_SPELL_HASTE = "RangedDps", "SpellHasteRating"
+local PAWN_RANGED_DPS = "RangedDps"
 local PAWN_STATS = {
     str = "Strength", agi = "Agility", sta = "Stamina", int = "Intellect", spi = "Spirit", ap = "Ap", rap = "Rap",
     dps = "MeleeDps", hit = "HitRating", crit = "CritRating", haste = "HasteRating", exp = "ExpertiseRating",
-    arp = "ArmorPenetration", spell = "SpellDamage", heal = "Healing", shit = "SpellHitRating",
-    scrit = "SpellCritRating", mp5 = "Mp5", fire = "FireSpellDamage", frost = "FrostSpellDamage",
+    arp = "ArmorPenetration", spell = "SpellDamage", heal = "Healing", mp5 = "Mp5", fire = "FireSpellDamage",
+    frost = "FrostSpellDamage",
     shadow = "ShadowSpellDamage", nature = "NatureSpellDamage", arcane = "ArcaneSpellDamage",
     holy = "HolySpellDamage", def = "DefenseRating", dodge = "DodgeRating", block = "BlockRating",
     bv = "BlockValue", armor = "Armor",
@@ -54,12 +54,18 @@ local PER_POINT_RATINGS = {
     critrating = "ITEM_MOD_CRIT_RATING_SHORT", spellcritrating = "ITEM_MOD_CRIT_SPELL_RATING_SHORT",
     hitrating = "ITEM_MOD_HIT_RATING_SHORT", spellhitrating = "ITEM_MOD_HIT_SPELL_RATING_SHORT",
 }
-local HEALER_STATS = { crit = "scrit", hit = "shit" }
+local MELEE_DPS = { meleedps = true, mainhanddps = true, onehanddps = true, twohanddps = true }
+local SPELL_STATS = { crit = "scrit", hit = "shit" }
 
-local function SimStat(stat, class, healer)
+local function Caster(spec)
+    return (spec.weights.scrit or 0) > (spec.weights.crit or 0)
+end
+
+local function SimStat(stat, class, caster)
     if stat == RANGED_DPS then return class == HUNTER and "dps" end
+    if class == HUNTER and MELEE_DPS[stat] then return nil end
     local mine = SIM_KEYS[stat]
-    return healer and HEALER_STATS[mine] or mine
+    return caster and SPELL_STATS[mine] or mine
 end
 
 local function PerPoint(body)
@@ -70,7 +76,7 @@ local function PerPoint(body)
     return false
 end
 
-local function ReadSim(body, class, healer, read)
+local function ReadSim(body, class, caster, read)
     local count = 0
     local perPoint = PerPoint(body)
     for part in body:gmatch("[^,]+") do
@@ -81,7 +87,7 @@ local function ReadSim(body, class, healer, read)
                 return nil, TEXT_OTHER_CLASS:format(ns.Shared.Decode.Text(value, MAX_NAME))
             end
         else
-            local mine = SimStat(stat, class, healer)
+            local mine = SimStat(stat, class, caster)
             local worth = tonumber(value)
             local rating = perPoint and PER_POINT_RATINGS[stat]
             if worth and rating then worth = worth * SW.PER_PERCENT[rating] end
@@ -103,7 +109,7 @@ local function ImportSim(name, body, key)
     if not spec then return false, TEXT_PICK_SPEC end
     local _, class = UnitClass("player")
     local read = {}
-    local count, err = ReadSim(body, class, spec.healer, read)
+    local count, err = ReadSim(body, class, Caster(spec), read)
     if not count then return false, err end
     if count == 0 then return false, TEXT_NO_STAT end
     SetAll(key, read)
@@ -115,9 +121,8 @@ local function PawnNumber(worth)
     return (PAWN_PLACES:format(worth):gsub("%.?0+$", ""))
 end
 
-local function PawnStat(stat, class, caster)
+local function PawnStat(stat, class)
     if stat == "dps" and class == HUNTER then return PAWN_RANGED_DPS end
-    if stat == "haste" and caster then return PAWN_SPELL_HASTE end
     return PAWN_STATS[stat]
 end
 
@@ -159,11 +164,10 @@ function SW.ExportPawn(key)
     local spec = SW.Spec(key)
     if not spec then return "" end
     local weights = SW.For(key)
-    local caster = (weights.scrit or 0) > (weights.crit or 0)
     local parts = {}
     for _, stat in ipairs(SW.STATS) do
-        local pawn = PawnStat(stat[1], spec.class, caster)
-        local worth = pawn and PawnNumber(weights[stat[1]] or 0)
+        local pawn = PawnStat(stat[1], spec.class)
+        local worth = pawn and PawnNumber((weights[stat[1]] or 0) + (weights[SPELL_STATS[stat[1]]] or 0))
         if worth and worth ~= "0" then parts[#parts + 1] = PAWN_PART:format(pawn, worth) end
     end
     local name = (SW.Profile(key) or spec.name):gsub('"', "")
@@ -185,7 +189,7 @@ function SW.UsePawnScale(scale, key)
     if not spec then return false, TEXT_PICK_SPEC end
     local read, count = {}, 0
     for stat, worth in pairs(_G.PawnGetAllStatValues(scale.Name) or EMPTY) do
-        local mine = type(stat) == "string" and type(worth) == "number" and SimStat(stat:lower(), spec.class, spec.healer)
+        local mine = type(stat) == "string" and type(worth) == "number" and SimStat(stat:lower(), spec.class, Caster(spec))
         if mine and worth > 0 and worth < MAX_WORTH then
             read[mine] = (read[mine] or 0) + worth
             count = count + 1

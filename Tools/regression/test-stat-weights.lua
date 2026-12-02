@@ -1133,8 +1133,10 @@ do
     check("a hunter's weapon is its ranged one", SW.ExportPawn("marksmanship-hunter"):find("RangedDps=", 1, true)
         and not SW.ExportPawn("marksmanship-hunter"):find("MeleeDps", 1, true))
     check("nothing for a spec that is not there", SW.ExportPawn("nobody") == "")
-    SW.Set("fire-mage", "haste", 0.5)
-    check("a caster's haste is Pawn's spell haste", SW.ExportPawn("fire-mage"):find("SpellHasteRating=0.5", 1, true))
+    local enh = SW.ExportPawn("enhancement-shaman")
+    check("spell hit and crit go out summed into Pawn's one hit and one crit", enh:find("HitRating=22.5,", 1, true)
+        and enh:find("CritRating=16.9,", 1, true) and not enh:find("SpellHitRating", 1, true)
+        and not enh:find("SpellCritRating", 1, true))
     SW.NewProfile(key, 'My "best"')
     check("a profile's name, without quotes", SW.ExportPawn(key):find('^%( Pawn: v1: "My best": '))
     SW.UseProfile(key, nil)
@@ -1149,6 +1151,8 @@ do
     local VALUES = {
         a = { Agility = 2, HitRating = 9, MeleeDps = 3, Dps = 1, Mana = 0.5, IsSword = -1000000, FeralAp = 1 },
         b = { Mana = 1, IsMace = -1000000 },
+        h = { Agility = 1, RangedDps = 6, MeleeDps = 2, Dps = 1 },
+        m = { Intellect = 1, HitRating = 10, CritRating = 8 },
     }
     env._G.PawnGetAllScalesEx = function()
         return { { Name = "a", LocalizedName = "Mine", IsVisible = true },
@@ -1169,8 +1173,29 @@ do
     check("read again, the same profile takes the new weights", SW.For(key).agi == 5 and #names == 2)
     ok = SW.UsePawnScale(scales[2], key)
     check("a scale with no stat we read is refused and makes no profile", not ok and #SW.Profiles(key) == 2)
+    SW.UsePawnScale({ Name = "h", LocalizedName = "Hunt" }, "marksmanship-hunter")
+    check("a hunter's scale leaves its melee weapon dps out", SW.For("marksmanship-hunter").dps == 7)
+    SW.UsePawnScale({ Name = "m", LocalizedName = "Fire" }, "fire-mage")
+    local mage = SW.For("fire-mage")
+    check("a caster's scale reads hit and crit as spell hit and spell crit", mage.shit == 10 and mage.scrit == 8
+        and (mage.hit or 0) == 0 and (mage.crit or 0) == 0)
     ok = SW.UsePawnScale({ Name = "a", LocalizedName = "|cffff0000Red|r|Hurl:x|h" }, key)
     check("a scale's name with escape codes is kept as plain text", ok and not SW.Profile(key):find("|", 1, true))
+end
+
+do
+    local ns = Fixture("MAGE")
+    local SW = ns.StatWeights
+    local key = "frost-mage"
+    local before = {}
+    for stat, worth in pairs(SW.For(key)) do before[stat] = worth end
+    local tag = SW.ExportPawn(key)
+    SW.Set(key, "shit", 1)
+    local same = SW.Import(tag, key)
+    for stat, worth in pairs(before) do
+        if math.abs((SW.For(key)[stat] or 0) - worth) > 0.001 then same = false end
+    end
+    check("a caster's Pawn scale reads back to the same spell hit and crit", same)
 end
 
 -------------------------------------------------------------------------------

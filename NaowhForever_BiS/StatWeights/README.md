@@ -168,8 +168,9 @@ StatWeights/
 - Export as a Pawn Scale writes the weights the tooltips use (Healer Mana's worked-out ones included)
   as a Pawn scale tag, `( Pawn: v1: "<profile or spec>": Class=<class>, Stat=value, ... )`, in Pawn's stat
   names, to three decimals (Pawn reads no exponent) and without a stat at 0. A hunter's weapon dps is
-  `RangedDps`, anyone else's `MeleeDps`; haste is `SpellHasteRating` where the spec weighs spell crit over
-  crit. Our own Import reads it back.
+  `RangedDps`, anyone else's `MeleeDps`. Hit and Spell Hit go out summed as `HitRating`, Crit and Spell
+  Crit as `CritRating`: Pawn on Forever folds `SpellHitRating` and `SpellCritRating` into those, keeping
+  only the larger, where a hit or crit item counts for both of ours. Our own Import reads it back.
 - On Forever, Pawn reads hit, crit and haste as their percent ("1%" is 1), as its own Forever scales are
   written, so its rating weights are per 1%, as ours are, and are taken as they are.
 - Pawn is read only through its public API, never its code or saved data: `PawnIsReady`,
@@ -205,8 +206,9 @@ StatWeights/
 - A Healer Stat Weights export before 13 Nov 2026 names its crit rating per point (`SpellCritRating`)
   where every other import is per 1%; its `SpellHaste` key, which no simulator uses, tells it apart,
   and its crit is read times 14. Its newer export uses Pawn's `CritRating` and `HasteRating`, per 1%.
-- A healer's import reads crit and hit as Spell Crit and Spell Hit, the ones a healer is weighed by
-  and Healer Mana prices Intellect's crit with: a Pawn string names them `CritRating` and `HitRating`.
+- A caster's import (a spec weighing Spell Crit over Crit, so every healer) reads crit and hit as Spell
+  Crit and Spell Hit, the ones it is weighed by and Healer Mana prices Intellect's crit with: a Pawn
+  string names them `CritRating` and `HitRating`. A hunter's melee weapon dps is left out.
 - Upgrade Marks hook the game's own painters once, on first enable: `QuestInfo_ShowRewards`,
   `SetItemButtonQuality` (the quest and loot buttons, again when an item's data arrives late),
   `MerchantFrameItem_UpdateQuality` and `GroupLootFrame_SetupItemDisplay`. The auction house's
