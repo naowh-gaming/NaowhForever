@@ -2,6 +2,7 @@
 local ns = _G.NaowhForever
 
 local GetSortedInfoForDrop = C_LootHistory.GetSortedInfoForDrop
+local GetLootMethod = C_PartyInfo.GetLootMethod
 
 local T = ns.THEME
 local S = ns.QoLSettings
@@ -9,6 +10,7 @@ local UI = ns.UI
 local Parts = ns.Shared.Parts
 local St = ns.Shared.Style
 local STATE = Enum.EncounterLootDropRollState
+local MASTER_LOOT = Enum.LootMethod.Masterlooter
 
 local MAX_DROPS = 8
 local KEEP_SETTLED = 60
@@ -52,6 +54,14 @@ end
 
 local function Settled(info)
     return info.winner ~= nil or info.allPassed == true
+end
+
+local function Rolled(info)
+    local rolls = info.rollInfos
+    for i = 1, #rolls do
+        if rolls[i].state ~= STATE.NoRoll then return true end
+    end
+    return false
 end
 
 local function Name(roll)
@@ -264,6 +274,7 @@ local function OnDrop(encounterID, key)
     if type(link) ~= "string" or issecretvalue(link) then return end
     local drop = Find(encounterID, key)
     if not drop then
+        if GetLootMethod() == MASTER_LOOT and not Rolled(info) then return end
         drop = { encounterID = encounterID, key = key, seen = GetTime() }
         drops[#drops + 1] = drop
         C_Timer.After(KEEP_OPEN, Expire)

@@ -1973,6 +1973,7 @@ NaowhForever_QoL/
 ### Loot Rolls
 - Everything comes from the game's loot history (`LOOT_HISTORY_UPDATE_DROP`, `C_LootHistory.GetSortedInfoForDrop`): it already sorts the rolls (Need, then Greed, then Pass, then those still choosing) and names the leader and the winner. The combat log is closed on Forever and chat roll lines are worded per language, so neither is read.
 - It is its own window, not a part of the game's roll frames: those close the moment you click Need, Greed or Pass, before anyone else has rolled.
+- Under Master Loot the master looter hands items out and no one rolls on them, so their drops in the history never settle and kept the window up. A drop is left out under Master Loot until someone in it picks Need, Greed or Pass (`Rolled`); Blizzard's own loot history likewise skips its roll tip under Master Loot.
 - A drop stays `KEEP_SETTLED` (60 s) after it is won or everyone passed, and at most `KEEP_OPEN` (5 min) while it never settles (you left the group). Past `MAX_DROPS` (8) the oldest settled drops go first; one still being rolled on stays until it settles or times out, so it never drops out and comes back.
 - The drop's IDs, its link and every player's name and class are checked with `issecretvalue` first, as the Dungeon Journal reads the same history; a drop or a player the game keeps secret is left out.
 - Close hides the drops on screen for good, even while they are still rolled on; the next new drop brings the window back.
