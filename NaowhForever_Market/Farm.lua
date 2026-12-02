@@ -15,10 +15,12 @@ local EMPTY = {}
 local SECONDS_PER_MINUTE, MINUTES_PER_HOUR, SECONDS_PER_HOUR = 60, 60, 3600
 local PERCENT = 100
 local TEXT_POOL = ns.L("Fishing pool")
+local HIDDEN = "marketFarmHidden"
 
 local itemOf, skinWorth, skinItem, catchWorth, catchItems = {}, {}, {}, {}, {}
 local zones, spots, loop = {}, {}, {}
 local zonePool, spotPool = {}, {}
+local hidden = EMPTY
 local cachedZones, cachedMap, looping
 
 local Farm = { zones = zones, spots = spots, loop = loop }
@@ -237,9 +239,11 @@ local function ReadZone(G, mapID, all, camps, skill)
         local kind = node and node[KIND]
         if kind and Wanted(kind) and skill[kind] >= node[NEED] then
             local item = Item(all[i], node)
-            local value = Value(all[i], kind, item)
-            Found(item, value, value * C.OCCUPANCY, C.OCCUPANCY * C.GATHER_SECONDS, all[i + 1] / scale,
-                all[i + 2] / scale)
+            if not hidden[item] then
+                local value = Value(all[i], kind, item)
+                Found(item, value, value * C.OCCUPANCY, C.OCCUPANCY * C.GATHER_SECONDS, all[i + 1] / scale,
+                    all[i + 2] / scale)
+            end
         end
     end
     if Wanted("skin") then
@@ -247,8 +251,11 @@ local function ReadZone(G, mapID, all, camps, skill)
             local creature = Market.SKIN_CREATURES[camps[i]]
             if creature and skill.skin >= SkinNeed(creature[MAX_LEVEL]) then
                 local each, item = Skin(camps[i])
-                local value = each * camps[i + 3]
-                Found(item, value, value, camps[i + 3] * C.SKIN_SECONDS, camps[i + 1] / scale, camps[i + 2] / scale)
+                if not hidden[item] then
+                    local value = each * camps[i + 3]
+                    Found(item, value, value, camps[i + 3] * C.SKIN_SECONDS, camps[i + 1] / scale,
+                        camps[i + 2] / scale)
+                end
             end
         end
     end
@@ -304,6 +311,7 @@ function Farm.Zones()
     local key = Key()
     if key == cachedZones then return zones end
     cachedZones = key
+    hidden = ns.AccountSettings()[HIDDEN] or EMPTY
     for i = #zones, 1, -1 do zonePool[#zonePool + 1] = table.remove(zones, i) end
     local skill = { herb = Planned("herb"), ore = Planned("ore"), skin = Planned("skin"),
         fish = Planned("fish") }
@@ -383,7 +391,7 @@ local function GatherZone(mapID)
             spot.item = Item(id, node)
             spot.value = Value(id, kind, spot.item)
             spot.gain, spot.work, spot.count = spot.value * C.OCCUPANCY, C.OCCUPANCY * C.GATHER_SECONDS, nil
-            spot.can, spot.wanted = skill[kind] >= node[NEED], Wanted(kind)
+            spot.can, spot.wanted = skill[kind] >= node[NEED], Wanted(kind) and not hidden[spot.item]
             spot.reach = plan or spot.can
             local last = picked[id .. ":" .. all[i + 1] .. ":" .. all[i + 2]]
             spot.picked = last and now - last < C.PICKED_FADE and last or nil
@@ -401,7 +409,7 @@ local function GatherZone(mapID)
             spot.x, spot.y = camps[i + 1] / scale, camps[i + 2] / scale
             spot.item, spot.value, spot.count = item, each * count, count
             spot.gain, spot.work = spot.value, count * C.SKIN_SECONDS
-            spot.can, spot.wanted, spot.picked = skill.skin >= spot.need, Wanted("skin"), nil
+            spot.can, spot.wanted, spot.picked = skill.skin >= spot.need, Wanted("skin") and not hidden[item], nil
             spot.reach = plan or spot.can
             most = math.max(most, spot.value)
             spots[#spots + 1] = spot
@@ -436,6 +444,7 @@ function Farm.Zone(mapID, kind, item)
     for i = #spots, 1, -1 do spotPool[#spotPool + 1] = table.remove(spots, i) end
     wipe(loop)
     cachedMap, Farm.kind = mapID, kind
+    hidden = ns.AccountSettings()[HIDDEN] or EMPTY
     if kind == "fish" then
         FishZone(mapID)
     elseif not GatherZone(mapID) then
@@ -485,6 +494,23 @@ end
 
 function Farm.Gathered()
     if looping and ns.WaypointRoute() == looping then ns.WaypointRouteNear(C.LOOP_GATHER_NEAR) end
+end
+
+function Farm.Hidden()
+    local list = {}
+    for item in pairs(ns.AccountSettings()[HIDDEN] or EMPTY) do list[#list + 1] = item end
+    table.sort(list)
+    return list
+end
+
+function Farm.SetHidden(item, on)
+    local account = ns.AccountSettings()
+    if not account[HIDDEN] then
+        if not on then return end
+        account[HIDDEN] = {}
+    end
+    account[HIDDEN][item] = on or nil
+    cachedZones = nil
 end
 
 function Farm.Changed()

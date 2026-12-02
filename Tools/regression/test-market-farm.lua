@@ -78,6 +78,25 @@ F.Zone(1, nil, 765)
 Check("a picked item loops only the spots that give it, every spot still on the map", #F.spots == 3
     and #F.loop == 1 and F.loop[1].id == SILVERLEAF and F.loopValue == 9 * 2)
 
+F.SetHidden(765, true)
+F.Zone(1)
+local shown = 0
+for _, spot in ipairs(F.spots) do
+    if spot.wanted then shown = shown + 1 end
+end
+Check("a hidden item's spots leave the map and the loop", shown == 2 and #F.loop == 2
+    and F.loop[1].id ~= SILVERLEAF and F.loop[2].id ~= SILVERLEAF)
+local rows = {}
+for _, zone in ipairs(F.Zones()) do rows[zone.map] = zone end
+Check("and the zone list, a zone with nothing else left going too", rows[1].stops == 2 and rows[2] == nil)
+Check("the hidden list has it, kept for every character", #F.Hidden() == 1 and F.Hidden()[1] == 765
+    and t.account.marketFarmHidden[765] == true)
+F.SetHidden(765, false)
+F.Zone(1)
+rows = {}
+for _, zone in ipairs(F.Zones()) do rows[zone.map] = zone end
+Check("showing it again puts it back", #F.loop == 3 and rows[1].stops == 3 and rows[2] ~= nil and #F.Hidden() == 0)
+
 skill.ore = 0
 F.Zone(1)
 Check("a vein you cannot mine is shown but kept off the loop", #F.spots == 3 and #F.loop == 2)

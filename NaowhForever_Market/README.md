@@ -465,6 +465,10 @@ NaowhForever_Market/
   and left off the loop. Plan at max skill (`farmPlan`) ranks and loops every node as if each skill
   were maxed, so a player can compare professions before learning one; its nodes stay faded and marked
   Requires, since you still cannot gather them.
+- Right-clicking a herb, vein or camp pin hides its item (`marketFarmHidden`, account-wide like Sell's
+  hidden list): its spots leave the map, the loop and the zone list's ranking. Hidden (n) under the
+  filters lists them to show again. Fishing pools cannot be hidden, since a pool's item is only the
+  zone's best catch.
 - The loop is a nearest-neighbour tour of the zone's spots you can gather, starting at the one nearest
   you when you are in the zone, on its own map ID or one `Shared.Places.SameMap` reads as it. Its time is its length at `TRAVEL_SPEED` (10 yards a second, riding)
   plus `GATHER_SECONDS` a node, and its worth assumes `OCCUPANCY` (a third) of spots hold a node at a
@@ -1435,3 +1439,6 @@ Craft Costs on tooltips:
      your character crafts: Made by names you, as before, with no second line.
 172. A pattern whose materials were not all scanned reads Materials not all scanned. An enchanting formula shows
      only its materials. Switch to Compact: the lines follow the prices. No Lua error, in or out of combat.
+173. On Farm, right-click a herb pin: every pin of that herb leaves the map and the loop, the zone's line
+     and gold an hour change to match, and Hidden (1) under the filters turns white. Clicking it lists the
+     herb; clicking that puts it back. After a /reload and on an alt it is still hidden.
