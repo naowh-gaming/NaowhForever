@@ -255,6 +255,7 @@ L["Needs Skill-up Plan"] = true
 L["From skill %d to your cap of %d"] = true
 L["You are at your cap of %d. Train the next rank to go on."] = true
 L["No recipe you know or can train now raises your skill past %d."] = true
+L["Without the recipes under Left Out, nothing you know or can train now raises your skill past %d."] = true
 L["Train: %s"] = true
 L["Train at %d: %s"] = true
 L["%d skill-ups: about %d crafts, %s"] = true

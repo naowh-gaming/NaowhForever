@@ -5610,6 +5610,7 @@ L["Plans the cheapest crafts from your skill to your cap, ready to queue in one 
 L["From skill %d to your cap of %d"] = "Da perícia %d até o seu limite de %d"
 L["You are at your cap of %d. Train the next rank to go on."] = "Você está no seu limite de %d. Treine o próximo nível para continuar."
 L["No recipe you know or can train now raises your skill past %d."] = "Nenhuma receita que você conhece ou pode treinar agora passa de %d."
+L["Without the recipes under Left Out, nothing you know or can train now raises your skill past %d."] = "Sem as receitas em Excluídas, nada que você conhece ou pode treinar agora passa de %d."
 L["Train: %s"] = "Treinar: %s"
 L["%d skill-ups: about %d crafts, %s"] = "%d pontos: cerca de %d criações, %s"
 L["%d skill-ups: about %d crafts"] = "%d pontos: cerca de %d criações"

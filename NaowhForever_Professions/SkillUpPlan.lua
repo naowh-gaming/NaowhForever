@@ -15,6 +15,7 @@ local LEFT_OUT = "profSkillUpLeftOut"
 
 local candidates = {}
 local none = {}
+local listed = {}
 local last = {}
 local cached
 
@@ -131,8 +132,9 @@ local function Add(enchanting, id, yellow, grey, info, r, train, trainAt)
         info = info, r = r, train = train, trainAt = trainAt }
 end
 
-local function Collect(skill, later, enchanting, skipped)
+local function Collect(profID, skill, later, enchanting, skipped)
     wipe(candidates)
+    wipe(listed)
     local out = P.CharacterData(LEFT_OUT) or none
     for _, cat in ipairs(Entries.Learned()) do
         for _, info in ipairs(cat.recipes) do
@@ -140,6 +142,7 @@ local function Collect(skill, later, enchanting, skipped)
             local _, yellow, grey = SkillUps.Range(id, info.maxTrivialLevel)
             if out[id] then
                 skipped[#skipped + 1] = id
+                listed[id] = true
             elseif yellow and grey > skill and not Cooldowns[id] then
                 Add(enchanting, id, yellow, grey, info)
             end
@@ -147,9 +150,7 @@ local function Collect(skill, later, enchanting, skipped)
     end
     local finder = ns.RecipeFinder
     for _, r in ipairs(Entries.Unlearned()) do
-        if r.source == TRAINER and out[r.spell] then
-            skipped[#skipped + 1] = r.spell
-        elseif r.source == TRAINER and r.yellow and r.yellow <= r.grey and r.grey > skill
+        if r.source == TRAINER and not out[r.spell] and r.yellow and r.yellow <= r.grey and r.grey > skill
             and not Cooldowns[r.spell] then
             local status = finder.Status(r)
             if status == READY then
@@ -157,6 +158,13 @@ local function Collect(skill, later, enchanting, skipped)
             elseif status == LATER and later then
                 Add(enchanting, r.spell, r.yellow, r.grey, nil, r, finder.Cost(r) or 0, finder.Skill(r))
             end
+        end
+    end
+    local data = ns.RecipeData[profID]
+    for _, r in ipairs(data and data.recipes or none) do
+        if out[r.spell] and not listed[r.spell] then
+            skipped[#skipped + 1] = r.spell
+            listed[r.spell] = true
         end
     end
 end
@@ -187,7 +195,7 @@ function Plan.Get()
             priced = true, trained = {}, atCap = true, leftOut = {} }
     else
         local skipped = {}
-        Collect(prof.skill + prof.modifier, later, enchanting, skipped)
+        Collect(prof.id, prof.skill + prof.modifier, later, enchanting, skipped)
         plan = Optimise(prof.skill, prof.max, prof.modifier)
         plan.from, plan.to, plan.leftOut = prof.skill, prof.max, skipped
         wipe(candidates)

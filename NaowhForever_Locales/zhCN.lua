@@ -6574,6 +6574,7 @@ L["Plans the cheapest crafts from your skill to your cap, ready to queue in one 
 L["From skill %d to your cap of %d"] = "从技能%d到你的上限%d"
 L["You are at your cap of %d. Train the next rank to go on."] = "你已达到上限%d。训练下一级以继续。"
 L["No recipe you know or can train now raises your skill past %d."] = "你已知或现在可训练的配方都无法让技能超过%d。"
+L["Without the recipes under Left Out, nothing you know or can train now raises your skill past %d."] = "除去已排除中的配方，你已知或现在可训练的配方都无法让技能超过%d。"
 L["Train: %s"] = "训练：%s"
 L["%d skill-ups: about %d crafts, %s"] = "提升%d点：约%d次制造，%s"
 L["%d skill-ups: about %d crafts"] = "提升%d点：约%d次制造"

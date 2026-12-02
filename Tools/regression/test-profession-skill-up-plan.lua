@@ -248,6 +248,21 @@ Check("left out, the plan keeps to the recipes you know", Ids(plan) == "72" and 
 Check("and needs no trainer", not Plan.NeedsTraining(plan))
 Plan.PutBack(73)
 wipe(unlearned)
+Plan.LeaveOut(73)
+plan = Fresh()
+Check("with the Recipe Finder off, a trainer recipe left out is still listed", #plan.leftOut == 1
+    and plan.leftOut[1] == 73)
+Plan.PutBack(73)
+plan = Plan.Get()
+Check("and it can be put back from there", #plan.leftOut == 0)
+Plan.LeaveOut(72)
+plan = Plan.Get()
+Check("a known recipe left out is listed once", #plan.leftOut == 1 and plan.leftOut[1] == 72)
+Plan.PutBack(72)
+Plan.LeaveOut(5000)
+plan = Plan.Get()
+Check("a recipe of another profession left out is not listed", #plan.leftOut == 0)
+Plan.PutBack(5000)
 
 prof.skill = 50
 plan = Fresh()

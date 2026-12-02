@@ -5610,6 +5610,7 @@ L["Plans the cheapest crafts from your skill to your cap, ready to queue in one 
 L["From skill %d to your cap of %d"] = "숙련도 %d부터 최대치 %d까지"
 L["You are at your cap of %d. Train the next rank to go on."] = "최대 숙련도 %d에 도달했습니다. 계속하려면 다음 단계를 배우세요."
 L["No recipe you know or can train now raises your skill past %d."] = "알고 있거나 지금 배울 수 있는 제조법으로는 %d 이상 올릴 수 없습니다."
+L["Without the recipes under Left Out, nothing you know or can train now raises your skill past %d."] = "제외됨에 있는 제조법 없이는 알고 있거나 지금 배울 수 있는 것으로 %d 이상 올릴 수 없습니다."
 L["Train: %s"] = "배우기: %s"
 L["%d skill-ups: about %d crafts, %s"] = "숙련도 %d 상승: 약 %d회 제작, %s"
 L["%d skill-ups: about %d crafts"] = "숙련도 %d 상승: 약 %d회 제작"
