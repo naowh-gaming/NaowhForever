@@ -220,6 +220,9 @@ NaowhForever_QoL/
   `ToggleClickBindingFrame` from our code would show a UI panel from tainted code and taint the
   panel layout. The button is protected, so it is hidden and unanchored from the spellbook at
   PLAYER_REGEN_DISABLED, and comes back after combat if the spellbook is still open.
+  The command is registered per game mode (`SlashCmdList.CLICKCASTING`) and its text is a game string
+  (`SLASH_CLICKCASTING1`); without either the macro would do nothing, so the button is never built and
+  the card says Click Casting is not available.
 - Minimap Buttons only gathers LibDBIcon buttons: every one is an addon's own plain button, listed by the
   library (`GetButtonList`), never a secure or Blizzard frame, and `IsProtected` is checked anyway. It never
   reparents or moves them: it hides each with the library's own `Hide` (which writes nothing to the owning

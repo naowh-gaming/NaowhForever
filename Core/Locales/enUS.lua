@@ -9339,6 +9339,7 @@ L["Unexplored Color"] = true
 L["Unexplored Opacity"] = true
 L["Click Casting"] = true
 L["Opens the game's Click Casting window."] = true
+L["Click Casting is not available in this client"] = true
 L["Click Casting Button"] = true
 L["A button under the spellbook that opens the game's Click Casting window."] = true
 L["Minimap Buttons"] = true
