@@ -22,6 +22,7 @@ local REQUIRED_LEVEL = 5
 local TEXT_NO_FOOD = ns.L("No food in your bags")
 local TEXT_NO_DRINK = ns.L("No drink in your bags")
 
+ns.SUNFRUIT_KIND = { [13810] = "food", [13813] = "drink" }
 ns.NO_FOOD = { icon = 133971, text = TEXT_NO_FOOD }
 ns.NO_DRINK = { icon = 132794, text = TEXT_NO_DRINK }
 ns.FOOD_BUTTONS = { food = "NaowhForeverFoodBarFood", drink = "NaowhForeverFoodBarDrink" }
@@ -36,6 +37,7 @@ function ns.UsesMana()
 end
 
 function ns.IsDrink(itemID)
+    if ns.SUNFRUIT_KIND[itemID] == "drink" then return true end
     local spell = C_Item.GetItemSpell(itemID)
     return spell ~= nil
         and (spell == C_Spell.GetSpellName(DRINK_SPELL) or spell == C_Spell.GetSpellName(NUTRITIOUS_DRINK))
@@ -94,13 +96,15 @@ local function BestFoodAndDrink(wellFedFirst)
             local id = C_Container.GetContainerItemID(bag, slot)
             local spell = id and C_Item.GetItemSpell(id)
             local both = id and FOOD_AND_DRINK[id]
-            local nutritious = spell and (spell == nutritiousFood or spell == nutritiousDrink)
-            local isFood = both or (spell and (spell == foodName or spell == nutritiousFood))
-            local isDrink = usesMana and (both or (spell and (spell == drinkName or spell == nutritiousDrink)))
-            local bonus = (both and bothBonus or 0) - (nutritious and NUTRITIOUS_PENALTY or 0)
+            local sunfruit = ns.SUNFRUIT_KIND[id]
+            local fedFood = sunfruit == "food" or (spell and spell == nutritiousFood)
+            local fedDrink = sunfruit == "drink" or (spell and spell == nutritiousDrink)
+            local isFood = both or fedFood or (spell and spell == foodName)
+            local isDrink = usesMana and (both or fedDrink or (spell and spell == drinkName))
+            local bonus = (both and bothBonus or 0) - ((fedFood or fedDrink) and NUTRITIOUS_PENALTY or 0)
             local s = (isFood or isDrink) and not C_Item.IsEquippableItem(id) and Score(id, bonus, conjured)
             local fed = wellFedFirst and isFood
-                and (spell == nutritiousFood or ns.FOOD_SPELLS[select(2, C_Item.GetItemSpell(id))])
+                and (fedFood or ns.FOOD_SPELLS[select(2, C_Item.GetItemSpell(id))])
             local f = s and fed and s + WELL_FED_BONUS or s
             if f and isFood and (not foodScore or f > foodScore) then food, foodScore = id, f end
             if s and isDrink and (not drinkScore or s > drinkScore) then drink, drinkScore = id, s end

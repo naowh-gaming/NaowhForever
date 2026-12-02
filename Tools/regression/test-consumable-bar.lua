@@ -48,10 +48,13 @@ local KNOWN = {
 
 -- Food and drink by the spell they cast, as Shared/Game/Consumables.lua reads them.
 local SPELL_NAMES = { [8932] = 'Food', [21023] = 'Food', [8766] = 'Drink', [1179] = 'Drink',
-    [13724] = 'Enriched Manna Biscuit', [249866] = 'Nutritious Drink' }
+    [13724] = 'Enriched Manna Biscuit', [249866] = 'Nutritious Drink',
+    [13810] = 'Blessed Sunfruit', [13813] = 'Blessed Sunfruit Juice' }
 local SPELL_IDS = { [430] = 'Drink', [433] = 'Food', [1249500] = 'Nutritious Food', [1249920] = 'Nutritious Drink' }
 KNOWN[8766] = { 132794, 0, 1135, 5 }   -- Morning Glory Dew
 KNOWN[13724] = { 133989, 0, 1226814, 5 } -- Enriched Manna Biscuit, food and drink in one
+KNOWN[13810] = { 134062, 0, 18124, 5 } -- Blessed Sunfruit
+KNOWN[13813] = { 132799, 0, 18140, 8 } -- Blessed Sunfruit Juice, filed under Other
 KNOWN[1179] = { 132794, 0, 430, 5 }    -- Ice Cold Milk
 KNOWN[249866] = { 132794, 0, 1249920, 5 } -- Royal Tea, a Drink and Well Fed
 KNOWN[286152] = { 133890, 0, 1319311, 5 } -- Plated Armorfish: Nutritious Food, then its own Well Fed
@@ -2270,6 +2273,28 @@ do
     row.set(false)
     check('switched off, both go', table.concat(s.settings.consumableBarItems, ',') == '13446'
         and not food.shown and not drink.shown and s.ns.ConsumableBarUsesFood() == false)
+end
+
+-- The Argent Dawn fruit and juice each have a use spell of their own.
+do
+    local s = fixture({ consumableBar = true, consumableBarItems = { 'smart:food', 'smart:drink' } })
+    s.levels[13810], s.levels[13813], s.levels[8932], s.levels[8766] = 45, 45, 45, 45
+    s.bags[0] = { 13810, 13813, 8932, 8766 }
+    s.fire('BAG_UPDATE_DELAYED')
+    check('plain food and drink of the same level are used first',
+        s.CB.Resolve('smart:food') == 8932 and s.CB.Resolve('smart:drink') == 8766)
+    check('Well Fed First prefers the fruit', s.ns.BestFoodAndDrink(true) == 13810)
+    s.bags[0] = { 13810, 13813 }
+    s.fire('BAG_UPDATE_DELAYED')
+    check('the buttons switch to the fruit and juice when the plain stacks run out',
+        s.CB.Resolve('smart:food') == 13810 and s.CB.Resolve('smart:drink') == 13813)
+    check('the bar knows which smart button already covers each item',
+        s.CB.CoveredBy(13810) == 'smart:food' and s.CB.CoveredBy(13813) == 'smart:drink')
+    local warrior = fixture({ consumableBar = true, consumableBarItems = { 'smart:food' } }, false, 'WARRIOR')
+    warrior.bags[0] = { 13813 }
+    warrior.fire('BAG_UPDATE_DELAYED')
+    check('a warrior gets no juice on the food button or from a bag scan',
+        warrior.CB.Resolve('smart:food') == nil and not warrior.CB.Wanted(13813))
 end
 
 -- The Food & Drink buttons share the Food & Drink Bar's keys: one key, shown in both places

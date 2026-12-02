@@ -66,6 +66,7 @@ local COVERS = {
 }
 
 function CB.Category(itemID)
+    if ns.SUNFRUIT_KIND[itemID] then return "food" end
     if D.WEAPON[itemID] then return "weapon" end
     if CB.Has(ns.HEALTHSTONES, itemID) then return "healthstone" end
     if D.OTHER[itemID] then return "other" end
