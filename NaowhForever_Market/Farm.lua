@@ -486,7 +486,7 @@ end
 
 function Farm.StartLoop(title)
     looping = title
-    return ns.PlaceWaypointRoute(title, Farm.Stops(title), C.LOOP_ARRIVE)
+    return ns.PlaceWaypointRoute(title, Farm.Stops(title), C.LOOP_ARRIVE, true)
 end
 
 function Farm.Gathered()

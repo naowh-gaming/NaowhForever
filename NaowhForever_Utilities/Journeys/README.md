@@ -40,7 +40,9 @@ NaowhForever_Utilities/Journeys/
   shows "step N of M" and the next step. `Guide.Skip` (`ns.JourneySkip`, from the navigator's skip)
   moves a journey of several stops on to the next: the stop itself goes on the waypoint at once, so
   a plan that cannot be made yet (on a boat, off the continents) never leaves the skipped stop up,
-  and the plan from where you stand replaces it.
+  and the plan from where you stand replaces it. A journey started with `again` (Farm's loop) goes
+  round: reaching or skipping its last stop goes back to its first, and reaching stops in one plan
+  passes each at most once, so a loop you stand in the middle of does not spin.
 - The game clears a user waypoint itself when you reach it, from its arrival event, so a waypoint
   cleared in the same frame as `NAVIGATION_DESTINATION_REACHED` means arrived (or off the continents,
   where the journey holds). Any other clear is you removing the pin, and ends the journey; so does a
