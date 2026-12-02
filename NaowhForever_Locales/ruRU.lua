@@ -10785,7 +10785,3 @@ L["Make Room for Quest"] = "Освободить место для предме�
 L["Item name, ID, or link"] = "Название, ID или ссылка на предмет"
 L["Could not preview this item. Try dropping it again."] = "Не удалось показать предмет. Перетащите его ещё раз."
 L["That item is already ignored."] = "Этот предмет уже игнорируется."
-L["Remove all custom entries from the Ignore List?"] = "Удалить все пользовательские записи из списка игнорирования?"
-L["Remove default protection for %s? It may be offered for destruction."] = "Снять стандартную защиту с предмета %s? Он может быть предложен для уничтожения."
-L["Clear Custom"] = "Убрать добавленные"
-L["Restore the default Ignore List and remove your custom entries?"] = "Восстановить стандартный список игнорирования и удалить ваши записи?"

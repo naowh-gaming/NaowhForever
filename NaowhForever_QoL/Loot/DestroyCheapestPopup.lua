@@ -795,7 +795,6 @@ boot:RegisterEvent("PLAYER_LOGIN")
 boot:SetScript("OnEvent", Apply)
 
 local function Newer(a, b)
-    if a.builtIn ~= b.builtIn then return not a.builtIn end
     if a.when ~= b.when then return a.when > b.when end
     return a.id < b.id
 end
@@ -804,16 +803,11 @@ local function SortedIgnored()
     local db = S.DB()
     local list = db and db.destroyCheapestIgnore
     local out = {}
-    if type(list) ~= "table" then list = nil end
-    if list then
-        for id, when in pairs(list) do
-            if type(id) == "number" and when ~= false and not D.PROTECTED_TOOLS[id] then
-                out[#out + 1] = { id = id, when = type(when) == "number" and when or 0 }
-            end
+    if type(list) ~= "table" then return out end
+    for id, when in pairs(list) do
+        if type(id) == "number" then
+            out[#out + 1] = { id = id, when = type(when) == "number" and when or 0 }
         end
-    end
-    for id in pairs(D.PROTECTED_TOOLS) do
-        if not list or list[id] ~= false then out[#out + 1] = { id = id, when = 0, builtIn = true } end
     end
     table.sort(out, Newer)
     return out
@@ -824,40 +818,21 @@ local function IgnoreChanged()
     if D.Opened() and not D.pending then D.Refresh() end
 end
 
-local function RemoveIgnored(itemID, name)
-    if not D.PROTECTED_TOOLS[itemID] then
-        D.IgnoreRemove(itemID)
-        return IgnoreChanged()
-    end
+local function RemoveIgnored(itemID)
     local db = S.DB()
-    ns.Confirm(TEXT.UNPROTECT:format(name), function()
-        if S.DB() ~= db or not ignoreDimmer:IsShown() then return end
-        D.IgnoreRemove(itemID)
-        IgnoreChanged()
-    end)
+    local list = db and db.destroyCheapestIgnore
+    if list then list[itemID] = nil end
+    IgnoreChanged()
 end
 
 local function ClearIgnored()
-    local list = S.DB().destroyCheapestIgnore
-    if type(list) == "table" then
-        for itemID in pairs(list) do
-            if not D.PROTECTED_TOOLS[itemID] then list[itemID] = nil end
-        end
-    end
+    local db = S.DB()
+    if type(db.destroyCheapestIgnore) == "table" then wipe(db.destroyCheapestIgnore) end
     IgnoreChanged()
 end
 
 local function AskClearIgnored()
     ns.Confirm(TEXT.CLEAR_ASK, ClearIgnored)
-end
-
-local function AskRestoreIgnored()
-    local db = S.DB()
-    ns.Confirm(TEXT.RESTORE_ASK, function()
-        if S.DB() ~= db or not ignoreDimmer:IsShown() then return end
-        db.destroyCheapestIgnore = nil
-        IgnoreChanged()
-    end)
 end
 
 local function NewIgnoreRow(parent)
@@ -868,9 +843,7 @@ local function NewIgnoreRow(parent)
     row.icon:SetSize(LIST.icon, LIST.icon)
     row.icon:SetPoint("LEFT", row, "LEFT", LIST.inset, 0)
     row.icon:SetTexCoord(St.ICON_CROP, St.ICON_CROP_HIGH, St.ICON_CROP, St.ICON_CROP_HIGH)
-    row.remove = ns.Button(row, "Remove", LIST.remove, LIST.buttonH, function()
-        RemoveIgnored(row.id, row.text:GetText())
-    end)
+    row.remove = ns.Button(row, "Remove", LIST.remove, LIST.buttonH, function() RemoveIgnored(row.id) end)
     row.remove:SetPoint("RIGHT", row, "RIGHT", -LIST.inset, 0)
     row.text = ns.Font(row, LIST.text, nil, T.fg)
     row.text:SetPoint("LEFT", row.icon, "RIGHT", LIST.gap, 0)
@@ -1057,8 +1030,7 @@ local function PlaceIgnore(panel)
     panel.entry:SetPoint("RIGHT", panel.add, "LEFT", -LIST.gap, 0)
     panel.entry:SetHeight(LIST.searchH)
     panel.drop:SetPoint("BOTTOM", panel, "BOTTOM", 0, LIST.dropY)
-    panel.clear:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", LIST.side, LIST.buttonY)
-    panel.restore:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -LIST.side, LIST.buttonY)
+    panel.clear:SetPoint("BOTTOM", panel, "BOTTOM", 0, LIST.buttonY)
 end
 
 local function ShowIgnoreList()
@@ -1071,8 +1043,7 @@ local function ShowIgnoreList()
     panel.add = UI.KeepButton(panel, "add", "Add", LIST.addW, LIST.buttonH, AddIgnored)
     panel.drop = UI.KeepButton(panel, "drop", "Drop an item here to ignore it", LIST.dropW, LIST.buttonH, DropIgnored)
     panel.drop:SetScript("OnReceiveDrag", DropIgnored)
-    panel.clear = UI.KeepButton(panel, "clear", "Clear Custom", LIST.buttonW, LIST.buttonH, AskClearIgnored)
-    panel.restore = UI.KeepButton(panel, "restore", "Restore Defaults", LIST.buttonW, LIST.buttonH, AskRestoreIgnored)
+    panel.clear = UI.KeepButton(panel, "clear", "Clear All", LIST.buttonW, LIST.buttonH, AskClearIgnored)
     panel.close = UI.KeepButton(panel, "close", "x", St.CLOSE_SIZE, St.CLOSE_SIZE, function() dimmer:Hide() end)
     PlaceIgnore(panel)
     panel.search:SetText("")

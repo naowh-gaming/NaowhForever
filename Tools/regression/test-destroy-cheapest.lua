@@ -952,7 +952,7 @@ do
     check(t.deleted == 1 and t.bags[1][1] == nil, "two clicks can clear a truly usable specialty slot")
 end
 
--- The Ignore List shows protected tools without writing them to saved settings.
+-- The Ignore List holds only the player's own entries: tools are never listed.
 do
     local t = Fixture()
     local rows = t.card.rows
@@ -963,8 +963,7 @@ do
             if row.id == id then return row end
         end
     end
-    check(Row(HEARTHSTONE) and Row(MINING_PICK) and Row(HEARTHSTONE).remove:IsShown(),
-        "Hearthstone and Mining Pick have individual Remove buttons")
+    check(not Row(HEARTHSTONE) and not Row(MINING_PICK), "Hearthstone and Mining Pick are not listed")
     check(t.db.destroyCheapestIgnore == nil, "opening the list does not seed saved settings")
     panel.entry:SetText("|cffffffff|Hitem:10:0:0|h[Linen Cloth]|h|r")
     panel.entry:GetScript("OnEnterPressed")(panel.entry)
@@ -981,71 +980,51 @@ do
     panel.entry:SetText("Silk")
     panel.add.click()
     check(t.printed[#t.printed]:find("No item found", 1, true), "an unresolved name is not guessed")
-    panel.entry:SetText(tostring(HEARTHSTONE))
+    panel.entry:SetText("11")
     panel.add.click()
-    check(t.db.destroyCheapestIgnore[HEARTHSTONE] == nil, "adding a tool does not duplicate it")
+    check(t.printed[#t.printed] == t.D.TEXT.ALREADY_IGNORED, "adding an ignored item again says so")
     Row(10).remove.click()
     check(not t.D.Ignored(10) and Row(10) == nil and t.D.Ignored(11) and t.D.Ignored(12),
-        "Remove affects only the selected custom entry")
+        "Remove affects only the selected entry")
     panel.clear.click()
     t.confirm.accept()
-    check(next(t.db.destroyCheapestIgnore) == nil and Row(HEARTHSTONE) and Row(MINING_PICK),
-        "Clear Custom removes only the player-added items")
+    check(next(t.db.destroyCheapestIgnore) == nil and not Row(11) and not Row(12), "Clear All empties the list")
 end
 
+-- Hearthstone and the profession tools are never offered, whatever the Ignore List holds.
 do
     local t = Fixture()
     local rows = t.card.rows
-    local function Show() rows[#rows].button() end
-    local function Row(id)
-        for _, row in ipairs(t.ignorePanel.scroll.content._rows) do
-            if row.id == id then return row end
+    rows[#rows].button()
+    local panel = t.ignorePanel
+    local tools = { [HEARTHSTONE] = "the hearthstone", [MINING_PICK] = "a mining pick", [FISHING_POLE] = "the fishing pole" }
+    t.settings.destroyCheapestAll, t.settings.destroyCheapestZeroVendor = true, true
+    t.Fill({ { HEARTHSTONE }, { MINING_PICK }, { FISHING_POLE }, { 10 } })
+    local function Never(when)
+        t.D.Scan()
+        for id, what in pairs(tools) do check(t.Offered(id) == nil, what .. " is not offered " .. when) end
+        check(t.Offered(10) ~= nil, "linen cloth is still offered " .. when)
+    end
+    Never("with an empty Ignore List")
+    for id in pairs(tools) do
+        panel.entry:SetText(tostring(id))
+        panel.add.click()
+    end
+    for id in pairs(tools) do
+        for _, row in ipairs(panel.scroll.content._rows) do
+            if row.id == id then row.remove.click() end
         end
     end
-    t.settings.destroyCheapestAll = true
-    t.Fill({ { MINING_PICK }, { FISHING_POLE }, { HEARTHSTONE } })
-    Show()
-    Row(MINING_PICK).remove.click()
-    check(t.confirm.text:find("Mining Pick", 1, true) and t.D.Ignored(MINING_PICK),
-        "the supplied default stays protected until its named confirmation is accepted")
-    t.confirm = nil
-    t.D.Scan()
-    check(t.Offered(MINING_PICK) == nil and Row(MINING_PICK), "canceling leaves the protection intact")
-    Row(MINING_PICK).remove.click()
-    t.confirm.accept()
-    Show()
-    check(t.db.destroyCheapestIgnore[MINING_PICK] == false and not Row(MINING_PICK)
-        and Row(HEARTHSTONE), "one removed default stays absent after reopening the list")
-    t.D.Scan()
-    check(t.Offered(MINING_PICK) ~= nil and t.Offered(HEARTHSTONE) == nil and t.picked == 0,
-        "the removed default can become a candidate but nothing is picked up or deleted")
-    Row(FISHING_POLE).remove.click()
-    t.confirm.accept()
-    t.D.Scan()
-    check(not t.D.Ignored(FISHING_POLE) and t.Offered(FISHING_POLE) == nil,
-        "removing a default does not bypass the independent fishing-pole protection")
-    local panel = t.ignorePanel
-    panel.entry:SetText("10")
+    check(not t.D.Ignored(HEARTHSTONE) and not t.D.Ignored(MINING_PICK), "the tools were added and removed")
+    Never("after they are removed from the Ignore List")
+    panel.entry:SetText(tostring(MINING_PICK))
     panel.add.click()
     panel.clear.click()
     t.confirm.accept()
-    check(not t.D.Ignored(MINING_PICK) and not t.D.Ignored(10) and t.D.Ignored(HEARTHSTONE),
-        "Clear Custom keeps both enabled and removed defaults as they were")
-    panel.entry:SetText(tostring(MINING_PICK))
-    panel.add.click()
-    check(t.D.Ignored(MINING_PICK) and Row(MINING_PICK) and t.db.destroyCheapestIgnore[MINING_PICK] == nil,
-        "adding a removed default restores its built-in state without writing a duplicate")
-    panel.entry:SetText("10")
-    panel.add.click()
-    t.db.destroyCheapestPos = { point = "CENTER" }
-    panel.restore.click()
-    check(t.confirm.text == t.D.TEXT.RESTORE_ASK and t.D.Ignored(10) and not t.D.Ignored(FISHING_POLE),
-        "Restore Defaults waits for confirmation before changing the list")
-    t.confirm.accept()
-    check(t.db.destroyCheapestIgnore == nil and not Row(10) and Row(FISHING_POLE) and Row(HEARTHSTONE),
-        "Restore Defaults restores default entries without writing duplicates and removes custom entries")
-    check(t.db.destroyCheapestPos.point == "CENTER" and t.picked == 0,
-        "restoring the ignore list leaves unrelated settings and bag items alone")
+    Never("after the Ignore List is cleared")
+    t.db.destroyCheapestIgnore = { [HEARTHSTONE] = false, [MINING_PICK] = false }
+    Never("with entries saved as removed defaults")
+    check(t.picked == 0 and t.deleted == 0, "nothing was picked up or deleted")
 end
 
 do

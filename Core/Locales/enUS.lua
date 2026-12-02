@@ -9350,7 +9350,3 @@ L["Make Room for Quest"] = true
 L["Item name, ID, or link"] = true
 L["Could not preview this item. Try dropping it again."] = true
 L["That item is already ignored."] = true
-L["Remove all custom entries from the Ignore List?"] = true
-L["Remove default protection for %s? It may be offered for destruction."] = true
-L["Clear Custom"] = true
-L["Restore the default Ignore List and remove your custom entries?"] = true

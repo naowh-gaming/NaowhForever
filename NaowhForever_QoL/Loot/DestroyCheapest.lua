@@ -19,11 +19,6 @@ D.TRANSFER_FRAMES = TRANSFER_FRAMES
 
 D.STALE_DAYS = 7
 D.STALE_RANGE = { 1, 30, 1 }
-D.PROTECTED_TOOLS = {
-    [6948] = true, [5060] = true, [2901] = true, [7005] = true, [6256] = true, [5956] = true, [6219] = true,
-    [10498] = true, [9149] = true, [6217] = true, [6218] = true, [6338] = true, [6339] = true,
-    [11128] = true, [11130] = true, [11144] = true, [11145] = true, [16206] = true, [16207] = true,
-}
 D.TEXT = {
     BLANK_DESTROY = ns.L("Nothing safe to destroy"),
     DESTROY = ns.L("Destroy"),
@@ -53,9 +48,7 @@ D.TEXT = {
     LIST_NONE = ns.L("No ignored item matches your search."),
     ALREADY_IGNORED = ns.L("That item is already ignored."),
     ITEM = ns.L("Item "),
-    CLEAR_ASK = ns.L("Remove all custom entries from the Ignore List?"),
-    RESTORE_ASK = ns.L("Restore the default Ignore List and remove your custom entries?"),
-    UNPROTECT = ns.L("Remove default protection for %s? It may be offered for destruction."),
+    CLEAR_ASK = "Offer every item you ignored again?",
     CONFIRM = "Click again to destroy",
     ANYWAY = "Destroy Anyway",
     DESTROY_LOOT = "Destroy & Loot",
@@ -147,41 +140,19 @@ end
 function D.Ignored(itemID)
     local db = S.DB()
     local own = db and db.destroyCheapestIgnore
-    if type(own) ~= "table" then return D.PROTECTED_TOOLS[itemID] == true end
-    local entry = own[itemID]
-    if D.PROTECTED_TOOLS[itemID] then return entry ~= false end
-    return entry ~= nil and entry ~= false
+    return own and own[itemID] ~= nil or false
 end
 
-local function OwnIgnore()
+function D.IgnoreAdd(itemID)
+    if D.Ignored(itemID) then return false end
     local db = S.DB()
     local list = db.destroyCheapestIgnore
     if type(list) ~= "table" then
         list = {}
         db.destroyCheapestIgnore = list
     end
-    return list
-end
-
-function D.IgnoreAdd(itemID)
-    if D.Ignored(itemID) then return false end
-    local list = OwnIgnore()
-    if D.PROTECTED_TOOLS[itemID] then
-        list[itemID] = nil
-    else
-        list[itemID] = time()
-    end
+    list[itemID] = time()
     return true
-end
-
-function D.IgnoreRemove(itemID)
-    if D.PROTECTED_TOOLS[itemID] then
-        local list = OwnIgnore()
-        list[itemID] = false
-    else
-        local list = S.DB().destroyCheapestIgnore
-        if type(list) == "table" then list[itemID] = nil end
-    end
 end
 
 function D.Opened()

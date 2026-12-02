@@ -1188,9 +1188,11 @@ NaowhForever_QoL/
   Each quality has its own switch: Poor through Rare start on, and Epic, Legendary, Artifact and
   Heirloom start off. Several can be on at once. Left out, whatever the quality: quest items and
   keys, recipes, quivers and ammo, soulbound armor and weapons, item-set pieces,
-  equipment-set items, BiS items, library books (item IDs supplied by Discovery), anything with
-  no vendor price other than a consumable while Consumables is on, and everything on this
-  feature's ignore list. The initial Ignore List includes profession tools and the Hearthstone.
+  equipment-set items, BiS items, library books (item IDs supplied by Discovery), profession
+  tools and the Hearthstone, anything with no vendor price other than a consumable while
+  Consumables is on, and everything on this feature's ignore list. Profession tools and the
+  Hearthstone are left out by the scan itself, not the Ignore List, so they stay out whatever
+  the list holds, even with All Items or Include Zero-Vendor-Value Items on.
   Bags, consumables, reagents, trade goods,
   miscellaneous items and unbound gear are offered when their quality is on and they have a
   vendor price. Consumables
@@ -1246,11 +1248,8 @@ NaowhForever_QoL/
   on this feature's own list and refreshes the candidates. Under Ignore List, enter an item
   name the client can resolve, an item ID, or a link and select Add (or press Enter). You can
   also drop an item onto the list's drop button: check its name and icon, then choose Accept
-  to add it or Decline to leave the list unchanged. Remove applies to one entry. Removing a
-  default entry such as Hearthstone or Mining Pick needs confirmation and lets it be offered
-  if it passes the other safety checks. Add it again to restore that default protection.
-  Clear Custom removes only your custom entries and keeps your choices for the defaults.
-  Restore Defaults restores all default protections and removes custom entries after confirmation.
+  to add it or Decline to leave the list unchanged. Remove applies to one entry, and Clear All
+  empties the list after confirmation. The list holds only your own entries.
   The popup anchors to the
   chosen side of the loot window (Top, Right, Bottom or Left) with a gap, and moves when that
   window moves. Dragging is off until Movable is on. A dragged place is kept with the profile

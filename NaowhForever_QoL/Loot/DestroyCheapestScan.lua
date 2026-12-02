@@ -23,6 +23,12 @@ local QUALITY_KEY = {
     [4] = "destroyCheapestEpic", [5] = "destroyCheapestLegendary",
     [6] = "destroyCheapestArtifact", [7] = "destroyCheapestHeirloom",
 }
+local TOOLS = {
+    [6948] = true, [5060] = true, [2901] = true, [7005] = true, [6256] = true, [5956] = true, [6219] = true,
+    [10498] = true, [9149] = true, [6217] = true, [6218] = true, [6338] = true, [6339] = true,
+    [11128] = true, [11130] = true, [11144] = true, [11145] = true, [16206] = true, [16207] = true,
+}
+
 local maxValue = 0
 
 local function QualityOn(quality)
@@ -88,7 +94,7 @@ local function Kept(bag, slot, info, quality, vendor, classID, subclassID, bindT
     if KEEP_CLASS[classID] then return true end
     if setID and setID > 0 then return true end
     if classID == CLASS.WEAPON and subclassID == FISHING then return true end
-    if ns.IsLibraryBook(info.itemID) then return true end
+    if TOOLS[info.itemID] or ns.IsLibraryBook(info.itemID) then return true end
     if InSet(bag, slot, info.itemID) then return true end
     if ns.IsBisItem and ns.IsBisItem(info.itemID) then return true end
     if QuestSlot(bag, slot) then return true end
