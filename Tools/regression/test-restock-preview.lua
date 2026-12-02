@@ -108,6 +108,7 @@ local function Fixture(class, saved)
         Button = function(parent) return Frame(parent) end,
         UIFontPath = function() return "font" end,
         AccountSettings = function() return {} end,
+        CharKey = function() return "Me-Realm" end,
         Print = NOTHING,
         TTSVoiceChoices = function() return {}, {} end,
         Apply = NOTHING, ShowUnlockMode = NOTHING, HideUnlockMode = NOTHING,
