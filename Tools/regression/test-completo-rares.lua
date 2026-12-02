@@ -377,8 +377,9 @@ local function Fixture(settings, units)
     env.NaowhForever = ns
     env._G = env
     env.issecretvalue = function() return false end
+    env.GetLocale = function() return "enUS" end
     Load({ "Shared/Game/Layers.lua", "NaowhForever_Discovery/QuestList/Constants.lua", "Shared/Game/Sounds.lua",
-        "NaowhForever_Discovery/QuestList/Rares.lua", "NaowhForever_Discovery/QuestList/Kills.lua", "NaowhForever_Discovery/QuestList/Sounds.lua",
+        "NaowhForever_Discovery/QuestList/Names.lua", "NaowhForever_Discovery/QuestList/Rares.lua", "NaowhForever_Discovery/QuestList/Kills.lua", "NaowhForever_Discovery/QuestList/Sounds.lua",
         "NaowhForever_Discovery/QuestList/View/Style.lua", "NaowhForever_Discovery/QuestList/View/AlertCard.lua",
         "NaowhForever_Discovery/QuestList/UI/RareAlert.lua", "NaowhForever_Discovery/QuestList/UI/RarePins.lua",
         "NaowhForever_Discovery/QuestList/UI/RaresSettings.lua" }, env)
