@@ -245,6 +245,7 @@ local S = UI.ModuleSettings("qol", {
     legacyPoints = F.legacyPoints, legacyPointsFont = "",
     legacyPointsFontSize = 22, legacyPointsOutline = "OUTLINE", legacyPointsBackground = "none",
     legacyPointsTheme = false,
+    clickCastButton = F.clickCastButton,
     buffThanks = F.buffThanks, buffThanksCooldown = 10, buffThanksGroup = false, buffThanksEmote = false,
     buffThanksWhisper = true,
     buffThanksText = "Thanks for the {buff}, fellow traveler!\nMuch appreciated, {name}, thanks for the {buff}!",

@@ -119,6 +119,7 @@ ns.FEATURES = {
         durability = false,
         talentPoints = false,
         legacyPoints = false,
+        clickCastButton = false,
         buffThanks = false,
         combatAlert = true,
         hideErrors = false,

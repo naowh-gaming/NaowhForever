@@ -105,6 +105,7 @@ NaowhForever_QoL/
     FinderRoles.lua     Group Finder Roles, the role buttons on the Group Finder
     TalentPoints.lua    the unspent talent points reminder
     LegacyPoints.lua    the optional unspent Legacy points reminder
+    ClickCasting.lua    Click Casting Button, under the spellbook
     QuestAutomation.lua accept, hand in and share quests, saved reward picks (ns.QuestRewards)
     RewardList.lua      the Saved Quest Rewards window (ns.OpenQuestRewards)
     PlayerHistory.lua   Player History (ns.PlayerHistory), read by the Naowh Inspect panel
@@ -206,10 +207,16 @@ NaowhForever_QoL/
   add to the game's own windows stay off and their settings say why: Zone Info and the Town Pins
   button on the world map, the Map Window, Type DELETE For You, Auto-Accept Layer Swap, Saved Quest
   Rewards, Hide Blizzard Loot Window, the Alts and Quick Attach buttons on the mailbox, the Scan Prices
-  button, Group Finder Roles, Zones in Group Finder, Land Early Button and Glow New Abilities. That
+  button, Group Finder Roles, Zones in Group Finder, Land Early Button, Glow New Abilities and the
+  Click Casting Button. That
   style opens and navigates those windows, popups and action bars from secure code, and our work on
   them would taint it, blocking its gamepad bindings in combat. EllesmereUI's matching features
   stand down the same way.
+- The Click Casting Button is a secure macro button that runs the game's own Click Casting slash
+  command (`SLASH_CLICKCASTING1`), so the game opens its window from secure code. Calling
+  `ToggleClickBindingFrame` from our code would show a UI panel from tainted code and taint the
+  panel layout. The button is protected, so it is hidden and unanchored from the spellbook at
+  PLAYER_REGEN_DISABLED, and comes back after combat if the spellbook is still open.
 - The Damage Meter Skin never hides or re-lays out the game's meter: it recolors its textures and
   fonts after the game sets them (hooksecurefunc on each entry, a scroll box callback for new
   ones), and remembers the art, the font with its flags and shadow, and the bar's atlas to give

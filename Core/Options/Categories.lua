@@ -42,7 +42,7 @@ local CATEGORIES = {
           { name = "Experience", cards = { "QoL/XP:xpBar", "QoL/XP:repBar", "QoL/XP:xpTicker", "QoL/XP:groupXP",
               "QoL/XP:watchList" } },
           { name = "Spells & Talents", cards = { "@Training Planner", "Training Planner/Settings", "QoL/XP:trainer",
-              "QoL/XP:talentPoints", "QoL/XP:legacyPoints" } },
+              "QoL/XP:talentPoints", "QoL/XP:legacyPoints", "QoL/XP:clickCastButton" } },
           { name = "Skills", cards = { "Training Planner/Settings:skills" } },
       } },
     { name = "Action Bars & Macros", band = "CHARACTER", navIcon = "grid",
