@@ -223,6 +223,12 @@ NaowhForever_Market/
   it and picks that item on the panel's Sell page; Blizzard's own Sell tab takes it too. Blizzard's tab
   locks the item with `C_Item.LockItem`, and Sell passes over locked slots, so the hook unlocks it.
   Blizzard's auction house code never reads that lock.
+- A left-click on an Up Next row, with the panel showing, goes to `SetPostItem` the same way, so Blizzard's Sell tab
+  shows the item and its listings beside the panel (Robin asked for this), and a click on the same row again searches
+  both again. Blizzard's tab sends its own search inside `SetPostItem`, before the hook; The Market's follows on
+  `AUCTION_HOUSE_THROTTLED_SYSTEM_READY` as usual, and is kept: it asks for your own listings apart
+  (`separateOwnerItems`), which Blizzard's sell search does not. Being for the same item, its answer fills Blizzard's
+  list too. With Full Window on Blizzard's window is faded and covered, so a click only picks the item on Sell.
 - Blizzard's Sell tab doesn't watch the bags. Once The Market posts from the stack it holds, its quantity
   can be more than is left, `CalculateCommodityDeposit` returns nil, and its `CanPostItem` errors comparing
   it. So a post clears Blizzard's tab with `ClearPostItem` when it holds the same item, as Blizzard does
