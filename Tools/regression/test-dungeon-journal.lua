@@ -3297,7 +3297,7 @@ do
                 if rawget(made, "also") then faded = faded + 1 end
             end
         end
-        check("Lorgus Jett: his pin and the two other spots he can spawn at", lorgus == 3 and faded == 2)
+        check("Lorgus Jett: his pin and the three other spots he can spawn at", lorgus == 4 and faded == 3)
         J.OpenDungeonMap(J.Get("Stockade"))
         local stockView = ShownView("Targorr the Dread")
         local spots = {}

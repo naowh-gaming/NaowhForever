@@ -519,8 +519,9 @@ in the pull request it opens.
   `/nf mappins`; one with no spot is not drawn. An NPC that is a Journal boss too (Baelog, Princess
   Moira, Stomper Kreeg, Captain Kromcrush) is left out: the key is its boss pin's.
   `also = { [NPC ID] = { { floor, x, y }, ... } }` are the other spots a boss can spawn at, drawn
-  faded under its own pin and not placed with `/nf mappins` (Lorgus Jett's two up Blackfathom
-  Deeps' northern channel). The Stockade's Targorr the Dread and Bruegal Ironknuckle each have
+  faded under its own pin and not placed with `/nf mappins` (Lorgus Jett's three up Blackfathom
+  Deeps' northern channel: his four spawn points in CMaNGOS classic-db, turned into spots by the game's
+  UiMapAssignment as below, put the fourth within 0.03 of his pin). The Stockade's Targorr the Dread and Bruegal Ironknuckle each have
   four spawn points in CMaNGOS classic-db, turned into spots by the game's UiMapAssignment as
   below (the Stockade's picture is the game's map layout, and Kam Deepfury, Hamhock and Bazil
   Thredd land within 0.01 of their pins); a player's marked map puts Targorr in the same four
