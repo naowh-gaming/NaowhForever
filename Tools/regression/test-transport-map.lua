@@ -110,6 +110,7 @@ local listeners = {}
 local settings = { enabled = true, transportTimers = false, transportShare = false, townMap = true, townTravel = true, townPinSize = 20 }
 ns.QoLSettings = {
     Get = function(key) return settings[key] end,
+    Raw = function(key) return settings[key] end,
     OnChange = function(fn) listeners[#listeners + 1] = fn end,
     Set = function(key, value)
         settings[key] = value
