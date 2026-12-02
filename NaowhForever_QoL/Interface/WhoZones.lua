@@ -74,7 +74,7 @@ local function OnInitButton(button, elementData)
     local text = WithZone(area)
     if not text then return end
     button.Variable:SetText(text)
-    if button.Variable:IsTruncated() then
+    if button.tooltip3 or button.Variable:IsTruncated() then
         button.tooltip1 = info.fullName
         button.tooltip2 = WHO_LIST_LEVEL_TOOLTIP:format(info.level)
         button.tooltip3 = text

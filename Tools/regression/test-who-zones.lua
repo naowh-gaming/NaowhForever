@@ -59,15 +59,15 @@ local function Load(names, whoFormat, guildFormat)
         local _, out = filters.CHAT_MSG_SYSTEM(nil, "CHAT_MSG_SYSTEM", msg)
         return out
     end
-    local function Row(area, shown)
+    local function Row(area, shown, tooltip)
         local text = shown or area
-        local button = { Variable = {
+        local button = { tooltip3 = tooltip, Variable = {
             GetText = function() return text end,
             SetText = function(_, t) text = t end,
             IsTruncated = function() return false end,
         } }
         hooks.InitButton(button, { info = { area = area, fullName = "Anna", level = 42 } })
-        return text
+        return text, button.tooltip3
     end
     return Chat, Row, function() return lookups end, ns
 end
@@ -108,6 +108,8 @@ check("a system line without a player link is left alone", Chat("You are now Awa
 
 check("the Who list row gets the zone after a subzone", Row("Lakeshire") == "Lakeshire (Redridge Mountains)")
 check("a row already in a zone is left alone", Row("Elwynn Forest") == "Elwynn Forest")
+check("a row whose tooltip Blizzard set for a truncated name gets the zone in it",
+    select(2, Row("Lakeshire", nil, "Lakeshire")) == "Lakeshire (Redridge Mountains)")
 check("a row showing the guild column is left alone", Row("Lakeshire", "Lakeshire Guard") == "Lakeshire Guard")
 ns.QoLSettings.Set("whoZones", false)
 check("off, the Who list row is left alone", Row("Lakeshire") == "Lakeshire")
