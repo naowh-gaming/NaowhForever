@@ -3,6 +3,7 @@ local ns = _G.NaowhForever
 
 local Completo = ns.Completo
 local Holidays = Completo.Holidays
+local Names = Completo.Names
 local D = ns.CompletoQuestData
 local SameMap = ns.Shared.Places.SameMap
 
@@ -250,9 +251,15 @@ local function FoundOrder(a, b)
     return D.Quests[a][NAME] < D.Quests[b][NAME]
 end
 
-local function Matches(quest, text)
+local function Matches(id, quest, text)
     if quest[NAME]:lower():find(text, 1, true) then return true end
-    return quest[GIVER] ~= nil and quest[GIVER]:lower():find(text, 1, true) ~= nil
+    local title = Names.QuestLower(id)
+    if title and title:find(text, 1, true) then return true end
+    local giver = quest[GIVER]
+    if giver == nil then return false end
+    if giver:lower():find(text, 1, true) then return true end
+    local name = Names.NameLower(giver)
+    return name ~= nil and name:find(text, 1, true) ~= nil
 end
 
 local function AddToMap(map, id)
@@ -391,7 +398,10 @@ end
 function Q.Zone(id) return zoneOf[id] end
 function Q.Chain(id) return chainOf[id] end
 function Q.Zones() return D.Zones end
-function Q.Giver(id) return D.Quests[id][GIVER] end
+function Q.Giver(id)
+    local giver = D.Quests[id][GIVER]
+    return Names.Name(giver) or giver
+end
 function Q.Item(id) return D.Quests[id][ITEM] end
 function Q.Requires(id) return D.Requires[id] or NONE end
 function Q.Breadcrumbs(id)
@@ -530,7 +540,7 @@ end
 
 function Q.Title(id)
     local quest = D.Quests[id]
-    return quest and quest[NAME] or C_QuestLog.GetTitleForQuestID(id)
+    return Names.Quest(id) or quest and quest[NAME] or C_QuestLog.GetTitleForQuestID(id)
 end
 
 function Q.Expected(id)
@@ -601,7 +611,7 @@ function Q.Search(text, limit)
         foundIn[zone] = entry
         local ids = wipe(entry.ids)
         for _, id in ipairs(zone.quests) do
-            if mine[id] and Matches(D.Quests[id], text) then
+            if mine[id] and Matches(id, D.Quests[id], text) then
                 n = n + 1
                 if n <= limit then ids[#ids + 1] = id end
             end
@@ -650,7 +660,8 @@ function Q.GiverQuests(name, mapID)
     Index()
     wipe(named)
     for _, id in ipairs(byMap[mapID] or NONE) do
-        if D.Quests[id][GIVER] == name then named[#named + 1] = id end
+        local giver = D.Quests[id][GIVER]
+        if giver == name or Names.Name(giver) == name then named[#named + 1] = id end
     end
     return named
 end

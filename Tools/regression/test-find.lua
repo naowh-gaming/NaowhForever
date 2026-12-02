@@ -48,6 +48,7 @@ local kinds
 local ns = {
     L = dofile("Tools/regression/locale_stub.lua").L,
     QoLSettings = {},
+    Lower = string.lower,
     UIScale = function() return 1 end,
     UI = { SlimScroll = Stub },
     THEME = { fg = {}, muted = {} },
@@ -245,7 +246,11 @@ local discovery = { L = dofile("Tools/regression/locale_stub.lua").L, Completo =
         Objectives = { [2] = { { 1, 0, { 1, "Hogger", 10, 40, 50, 41, 51 } } },
             [9] = { { 1, 1, { 2, "Hog Pen", 10, 60, 60 }, { 1, "Hogger", 10, 40, 50 } } } },
     } }
-local denv = setmetatable({ _G = { NaowhForever = discovery } }, { __index = _G })
+local denv = setmetatable({ _G = { NaowhForever = discovery }, GetLocale = function() return "enUS" end },
+    { __index = _G })
+local names = assert(loadstring(Read("NaowhForever_Discovery/QuestList/Names.lua"), "DiscoveryNames"))
+setfenv(names, denv)
+names()
 local dchunk = assert(loadstring(Read("NaowhForever_Discovery/QuestList/Find.lua"), "DiscoveryFind"))
 setfenv(dchunk, denv)
 dchunk()

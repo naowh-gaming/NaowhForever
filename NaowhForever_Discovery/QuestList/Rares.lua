@@ -7,6 +7,7 @@ local C = Completo.C
 local St = ns.Shared.Style
 local SameMap = ns.Shared.Places.SameMap
 local D = ns.CompletoRareData
+local Names = Completo.Names
 
 local NAME, LOW, HIGH, ELITE, REACT_A, REACT_H, MAP, SPOTS, TRAIL = 1, 2, 3, 4, 5, 6, 7, 8, 9
 local FRIENDLY = 1
@@ -120,7 +121,10 @@ function R.NpcOf(guid)
 end
 
 function R.Known(npc) return D.Rares[npc] ~= nil end
-function R.Name(npc) return D.Rares[npc][NAME] end
+function R.Name(npc)
+    local name = D.Rares[npc][NAME]
+    return Names.Name(name) or name
+end
 function R.Elite(npc) return D.Rares[npc][ELITE] == 1 end
 function R.Map(npc) return D.Rares[npc][MAP] end
 
@@ -250,7 +254,8 @@ function R.Search(text, limit)
         foundIn[zone] = entry
         local ids = wipe(entry.ids)
         for _, npc in ipairs(zone.rares) do
-            if mine[npc] and LowerName(npc):find(text, 1, true) then
+            local localized = mine[npc] and Names.NameLower(D.Rares[npc][NAME])
+            if mine[npc] and (LowerName(npc):find(text, 1, true) or localized and localized:find(text, 1, true)) then
                 n = n + 1
                 if n <= limit then ids[#ids + 1] = npc end
             end

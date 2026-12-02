@@ -123,7 +123,7 @@ end
 local function Lowered(npc)
     local text = lowered[npc]
     if not text then
-        text = (ns.TownName(npc) .. "\n" .. ns.TownTitle(npc) .. "\n" .. Label(npc[3])):lower()
+        text = ns.Lower(ns.TownName(npc) .. "\n" .. ns.TownTitle(npc) .. "\n" .. Label(npc[3]))
         lowered[npc] = text
     end
     return text
@@ -273,7 +273,7 @@ function Draw:Redraw()
 end
 
 local function OnSearch(text)
-    filter = strtrim(text or ""):lower()
+    filter = ns.Lower(strtrim(text or ""))
     if view then view:Redraw() end
 end
 

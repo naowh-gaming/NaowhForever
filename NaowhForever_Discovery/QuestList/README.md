@@ -19,6 +19,7 @@ NaowhForever_Discovery/QuestList/
   Completo.lua                its settings (ns.CompletoSettings), the module table (ns.Completo), its
                               switch following Discovery's, and turning off an old Completo folder
   Constants.lua               the numbers several files share: a rare drop's fields, the sample rare
+  Names.lua                   quest titles and creature and object names in the client's language (Completo.Names)
   Holidays.lua                which of the game's holidays are on now, from its calendar (Completo.Holidays)
   Quests.lua                  the quest rules: yours, done, chains, givers, search (Completo.Quests)
   Givers.lua                  learns which quests a quest giver really offers you
@@ -194,6 +195,11 @@ quest and creature pages. Do not edit them by hand: change the tool and run it a
 
 ## Why
 
+- The data is English. On another client `Names.lua` gives a quest the title in the client's language
+  from Discovery Data's translation (`D.Localized`) when one ships, else from the game's quest cache,
+  which only has quests the game has seen; a title not cached yet is asked for again next search.
+  Creatures and objects are translated only by `D.Localized`. Search matches both languages, so an
+  English name still works on any client; the rows and tooltips show the client's.
 - The zone you stand in and the quest givers and rares on a map are read through `Places.SameMap`,
   so Zephras Isle's second map (2665) finds 2521's quests and rares (Shared/README.md, Why).
 - Nothing runs until one of its tabs is open: it reads what you have done when it draws, and listens

@@ -54,7 +54,7 @@ local function OfferByTitle()
     local zone = Q.CurrentZone()
     if not zone then return end
     for _, id in ipairs(Q.GiverQuests(UnitName("npc"), zone.map)) do
-        if titles[Q.Name(id)] then offered[id] = true end
+        if titles[Q.Name(id)] or titles[Q.Title(id)] then offered[id] = true end
     end
 end
 

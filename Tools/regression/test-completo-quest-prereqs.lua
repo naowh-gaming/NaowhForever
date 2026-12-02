@@ -46,6 +46,10 @@ ns.CompletoQuestData = {
     Requires = { [4] = { 1, { 2, 3 }, 900 }, [6] = { { 5 } } },
     Chains = {}, Events = {}, Holidays = {}, FaireSpots = {},
 }
+env.GetLocale = function() return "enUS" end
+local names = assert(loadstring(Read("NaowhForever_Discovery/QuestList/Names.lua")))
+setfenv(names, env)
+names()
 local chunk = assert(loadstring(Read("NaowhForever_Discovery/QuestList/Quests.lua")))
 setfenv(chunk, env)
 chunk()

@@ -1,11 +1,12 @@
 -- Find.lua: the Quest List's quests, rares, and the creatures and objects its quests send you to, for QoL's Find window (ns.FindQuestsAndRares).
 local ns = _G.NaowhForever
 local Q, R = ns.Completo.Quests, ns.Completo.Rares
+local Names = ns.Completo.Names
 local S = ns.CompletoSettings
 local D = ns.CompletoQuestData
 
 local ALL = math.huge
-local LOWER, NAME, MAP, X, Y, OBJECT, QUESTS = 1, 2, 3, 4, 5, 6, 7
+local LOWER, MAP, X, Y, OBJECT, QUESTS, SHOWN, SHOWN_LOWER = 1, 3, 4, 5, 6, 7, 8, 9
 local HAND_IN_NAME, HAND_IN_MAP, HAND_IN_X, HAND_IN_Y = 1, 2, 3, 4
 local SOURCE_KIND, SOURCE_NAME, SOURCE_MAP, SOURCE_X, SOURCE_Y = 1, 2, 3, 4, 5
 local FIRST_SOURCE = 3
@@ -23,7 +24,8 @@ local function Keep(name, map, x, y, quest, role, object)
     local key = name .. KEY_SEP .. map
     local place = at[key]
     if not place then
-        place = { name:lower(), name, map, x, y, object, {} }
+        local shown = Names.Name(name)
+        place = { name:lower(), name, map, x, y, object, {}, shown or name, shown and Names.Lower(shown) or false }
         at[key] = place
         index[#index + 1] = place
     end
@@ -57,12 +59,13 @@ end
 
 local function FindPlaces(text, add)
     for _, place in ipairs(Index()) do
-        if place[LOWER]:find(text, 1, true) then
+        local shown = place[SHOWN_LOWER]
+        if place[LOWER]:find(text, 1, true) or shown and shown:find(text, 1, true) then
             local quests = place[QUESTS]
             for i = 1, #quests, 2 do
                 local quest = quests[i]
                 if Wanted(quest) then
-                    add("npc", place[NAME], quests[i + 1]:format(Q.Title(quest) or quest), place[MAP], place[X],
+                    add("npc", place[SHOWN], quests[i + 1]:format(Q.Title(quest) or quest), place[MAP], place[X],
                         place[Y], place[OBJECT] and OBJECT_ICON or NPC_ICON)
                     break
                 end
