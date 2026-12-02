@@ -8,6 +8,7 @@ local Items = ns.Shared.Items
 local SLOT_NAME = Items.SLOT_NAME
 local Picks, Store = B.Picks, B.Store
 local REPLACED = ns.Shared.Replaced
+local SW = ns.StatWeights
 
 local NAME_MAX = C.NAME_MAX
 local TEXT_DEFAULT_NAME = "My BiS"
@@ -28,7 +29,7 @@ local forever = setmetatable({}, { __mode = "k" })
 
 local function ClassLists()
     local account = ns.AccountSettings()
-    local _, class = UnitClass("player")
+    local class = SW.Class()
     account.bisLists = account.bisLists or {}
     local store = account.bisLists[class] or { lists = {}, nextID = 1 }
     account.bisLists[class] = store
@@ -85,6 +86,8 @@ end
 
 local function CharKey()
     local account = ns.AccountSettings()
+    local planned = SW.Planned()
+    if planned then return planned.plan.charKey end
     ns.CharKey(account.bis)
     ns.CharKey(account.bisActive)
     ns.CharKey(account.bisClassActive)
@@ -355,6 +358,11 @@ function L.SlotOf(itemID)
     end
     return best
 end
+
+SW.OnPlan(function()
+    lookup = nil
+    B.ListChanged()
+end)
 
 function ns.IsBisItem(itemID)
     if not (B.On() and itemID) then return nil end

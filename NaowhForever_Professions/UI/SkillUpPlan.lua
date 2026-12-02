@@ -35,6 +35,8 @@ local TEXT_TITLE = ns.L("Skill-up Plan")
 local TEXT_FROM = ns.L("From skill %d to your cap of %d")
 local TEXT_AT_CAP = ns.L("You are at your cap of %d. Train the next rank to go on.")
 local TEXT_STUCK = ns.L("No recipe you know or can train now raises your skill past %d.")
+local TEXT_STUCK_LEFT_OUT = ns.L("Without the recipes under Left Out, nothing you know or can train now raises your skill "
+    .. "past %d.")
 local TEXT_RANGE = "%d-%d"
 local TEXT_CRAFTS = "x%d"
 local TEXT_TRAIN = ns.L("Train: %s")
@@ -242,7 +244,7 @@ end
 local function Subtitle(plan)
     if plan.atCap then return TEXT_AT_CAP:format(plan.to) end
     if plan.reach < plan.to then
-        local stuck = TEXT_STUCK:format(plan.reach)
+        local stuck = (#plan.leftOut > 0 and TEXT_STUCK_LEFT_OUT or TEXT_STUCK):format(plan.reach)
         if #plan.steps == 0 then return stuck end
         return TEXT_FROM:format(plan.from, plan.to) .. "\n" .. stuck
     end

@@ -111,4 +111,20 @@ standings[TIMBERMAW] = nil
 Kind.Set(row, need)
 check("a faction you have not met has no bar", row.standing.text == "Not met yet" and not row.track.shown)
 
+Load({ "NaowhForever_DungeonJournal/Data/BossQuests.lua" }, env)
+local DRAKKISATH, BLACKHAND, LOST_TO_A_CHOICE = 10363, 7761, 5089
+local function Listed(boss, id)
+    for _, listed in ipairs(J.BossQuests[boss]) do if listed == id then return true end end
+end
+check("Blackhand's Command is on General Drakkisath's card", Listed(DRAKKISATH, BLACKHAND))
+J.Quests = { Name = function(quest) return "Quest " .. quest[1] end, Kind = function() return "lost" end, MinLevel = NOTHING }
+J.View.Parts = { CardBand = Frame }
+Load({ "NaowhForever_DungeonJournal/View/BossQuestRows.lua" }, env)
+local BossQuest = J.View.Kinds.bossQuest
+local bossRow = BossQuest.New(Frame())
+BossQuest.Set(bossRow, { BLACKHAND })
+check("a boss quest Forever does not offer says so", bossRow.state.text == "Not offered on Forever yet")
+BossQuest.Set(bossRow, { LOST_TO_A_CHOICE })
+check("a boss quest closed by one you took is no longer offered", bossRow.state.text == "No longer offered")
+
 print("journal quest needs: " .. checks .. " checks passed")

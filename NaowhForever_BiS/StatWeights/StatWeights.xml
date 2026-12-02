@@ -5,9 +5,11 @@
     <Script file="StatWeights.lua"/>
     <Script file="Worth.lua"/>
     <Script file="Healer.lua"/>
+    <Script file="Plan.lua"/>
     <Script file="Sharing.lua"/>
     <Script file="Tooltip.lua"/>
     <Script file="UI\Marks.lua"/>
+    <Script file="UI\PlanButton.lua"/>
     <Script file="UI\Window.lua"/>
     <Script file="UI\SettingsPage.lua"/>
 </Ui>

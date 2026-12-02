@@ -662,7 +662,9 @@ NaowhForever_Market/
   house: it sends no searches, so the query throttle never comes into it, and it works before a scan from the price
   feed. Each piece is weighed by Stat Weights' `SW.BestGain`, the same gain as the upgrade line on tooltips, against
   what you wear, and only for your class and your level. Without the BiS List loaded there are no weights, so the
-  view says to turn it on.
+  view says to turn it on. With Stat Weights' Plan for Other Characters on, the button beside Up to This Price
+  picks another character, and the list is weighed against its gear, class and level instead
+  (`SW.PlanButton`, `SW.Level`).
 - Cheap Upgrades lists the biggest upgrade first, not the most per gold: your price already caps what it costs, and
   per gold a one-copper trinket of a tenth of a percent would top the list.
 - Its Level and Gain labels sort the list by required level (`Upgrades.ByLevel`, highest first, then the biggest

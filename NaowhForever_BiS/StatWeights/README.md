@@ -31,6 +31,12 @@ scales on the BiS List's title bar), and only their changes are kept, for the ac
   you more mana over a fight: "+6% mana", how much more than your mana gives now. It counts mana
   only, in Mana every 5 sec: Spirit's regen while casting, Intellect's 15 mana over the Fight Length.
 
+- **On (Plan for Other Characters):** each character keeps what it wears, its level, class, spec and
+  stats when you play it, and a button on the BiS List's, the Stat Weights window's and the Market's
+  Upgrades title picks one of your other characters to plan for. The BiS List then shows that
+  character's lists, gear and upgrades, the Stat Weights window its class's specs, and the Market's
+  Upgrades what beats its gear at its level. The pick lasts while one of those is open.
+
 Your spec is Automatic: the talent tree you spent the most points in (Forever keeps one spec
 per class, its three trees as the talent tree's groups, read as its own talent frame reads
 them), or the one you pick. Each character keeps its own pick.
@@ -79,10 +85,13 @@ StatWeights/
                        your changes and weight profiles (ns.StatWeights)
   Worth.lua            an item's stats and worth, your power, the gain and best gain (SW.Gain, SW.BestGain)
   Healer.lua           Healer Mana: a healer's Intellect and Spirit from its own mana (SW.Healer)
+  Plan.lua             Plan for Other Characters: each character's gear, level, spec and stats, its owned
+                       items, and who is planned for (SW.PlanFor, SW.PlanMenu, ns.PlanGearFor)
   Sharing.lua          a spec's weights as a line, and back, a simulator's export, and Pawn's scales
                        (SW.Export, SW.Import, SW.ExportPawn, SW.PawnScales, SW.UsePawnScale)
   Tooltip.lua          the tooltip line, installed the first time the module is turned on
   UI/Marks.lua         Upgrade Marks on quest rewards, merchants, loot, rolls and the auction house
+  UI/PlanButton.lua    the title bar button that picks who gear is planned for (SW.PlanButton)
   UI/Window.lua        its window: your spec's stats as bars and numbers, your best upgrades, reset, share
   UI/SettingsPage.lua  its card on the BiS List's settings page: the switches, your spec, the fight length
 ```
@@ -219,6 +228,22 @@ StatWeights/
 - An auction row's icon is 14px, too small for the percent: it sits left of the icon in 10pt
   (`ROW_TEXT_SIZE`), where the price column leaves room, with an 8px arrow (`ROW_UP`) and no shade.
   The name starts 4px right of the icon, so nothing fits on that side.
+
+- Plan for Other Characters writes into the same record per character as QoL's Characters
+  (`characters`, by GUID), with its own part under `plan`: class and race IDs, the character's key for
+  its spec pick and BiS lists, its talents' spec, whether it can dual wield, its five stats, hit and
+  weapon speeds. Stats are read only while they are not secret; the logout reads them once more. The
+  weights are the account's already, so they are not copied.
+- While another character is picked (`SW.Planned`), every read of the player goes through it: class,
+  level, faction, race, dual wield (`SW.Class` and the rest), what is worn (`Items.WornLink`,
+  `Items.WornID`) and what is owned (`Items.Owned`, `Items.Kept`: its gear, and its bags, bank and mail
+  from Mail & Alts' Alt Item Counts when that kept them). The pick is one for the whole addon, so while
+  it is set, tooltips, Upgrade Marks, the BiS marks and the character sheet's spec follow it too (the
+  upgrade line names the character); closing the last window with the button picks you again
+  (`UI/PlanButton.lua`), except while the BiS List steps aside for the map or the Journal. Healer Mana and Mana Upgrades read
+  your own mana, so they are off for another character, and no partner for a two-hander is looked for
+  in its bags, which are known only as counts.
+- The BiS List's model is yours, so it is left empty for another character.
 
 ## Checking
 

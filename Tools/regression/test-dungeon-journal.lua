@@ -4978,6 +4978,7 @@ do
             out[1] = l.slots[slot]
             return out
         end }
+    ns.StatWeights = dofile("Tools/regression/plan_stub.lua")(env)
     for _, path in ipairs({ "NaowhForever_BiS/BiS/Quests.lua", "NaowhForever_BiS/BiS/View/QuestsPage.lua" }) do
         local chunk = assert(loadfile(path))
         setfenv(chunk, env)
@@ -5832,8 +5833,22 @@ do
     check("and its bonuses", Shown("spell", defias.bonuses[2]) ~= nil)
     piece.scripts.OnClick(piece, "LeftButton")
     check("a piece's click opens its boss's dungeon", view.dungeon == J.Get("Deadmines") and not view.sets)
+    local draws, begin = 0, view.Begin
+    view.Begin = function(...)
+        draws = draws + 1
+        return begin(...)
+    end
     ns.OpenItemSets()
+    view.Begin = begin
     check("/nf sets opens the page again", view.sets)
+    check("drawing it once", draws == 1)
+    piece = Shown("itemID", VANCLEEF_DROP)
+    check("its pieces know their dungeon", piece ~= nil and piece.dungeon == J.Get("Deadmines"))
+    view.kinds.item.Set(piece, VANCLEEF_DROP, nil, nil, nil, nil, "Crafted")
+    check("an item row drawn again without a dungeon forgets its old one", piece.boss == nil and piece.dungeon == nil)
+    piece.scripts.OnClick(piece, "LeftButton")
+    check("so its click opens no dungeon", view.sets)
+    ns.OpenItemSets()
     Sets.Toggler(defias, view)()
     Sets.Toggle(yours)
     check("Your Class is picked again", not Sets.Picked(started) and Sets.Picked(yours))

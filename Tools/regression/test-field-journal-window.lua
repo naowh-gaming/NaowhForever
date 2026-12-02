@@ -188,6 +188,7 @@ ns.Completo = { Tabs = { Build = function(host) return Frame(host) end, Show = N
         Opened = function() return true end,
         Expected = function() return "open" end,
         Repeatable = function() return false end,
+        Unavailable = function() return false end,
         Event = NOTHING,
         Level = function() return 40 end,
         Mine = function() return true end,
