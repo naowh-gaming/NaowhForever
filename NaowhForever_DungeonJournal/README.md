@@ -266,7 +266,9 @@ The rules, in plain words:
   whose drops Wowhead Forever has (King Op's two drop from Snowtalon and Vitrix too, so they are
   placed by hand, as is Vitrix's Albinofur Grips), Blackmaw Hold's two trash drops it only expected
   before, Shaper's Terrace's Pattern: Blue Dragonscale Helm on its trash, and the Avatar of
-  Hakkar's Pattern: Mender's Leather Gauntlets.
+  Hakkar's Pattern: Mender's Leather Gauntlets. Its update read 1 Dec 2026 adds the Scarlet
+  Monastery Armory trash's Manual: Surgical Tourniquet, and the tips for Gnomer-gooooone!, A Taste
+  of Flame, Aurius' Reckoning and A Reliquary of Purity.
 - **ForeverChanges** (with their permission) marks the drops its players have seen in game on
   its dungeon pages. `Tools/build/foreverchanges_loot.py` reads them into
   `Tools/data/foreverchanges_loot.json`, and the build places them as an `"add"` list does: on
