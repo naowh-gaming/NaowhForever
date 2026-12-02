@@ -9315,3 +9315,6 @@ L["Groups"] = true
 L["Chat"] = true
 L["Best Score"] = true
 L["The best Gear Score yours is graded against, under it. Off leaves more room for your stats."] = true
+L["No professions learned"] = true
+L["Cooldowns"] = true
+L["Click to open your main profession."] = true

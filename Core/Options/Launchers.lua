@@ -82,6 +82,7 @@ local function FeatureLauncher(feature)
         OnTooltipShow = function(tooltip)
             TipTitle(tooltip, ns.L(feature.name))
             if feature.detail then TipLine(tooltip, feature.detail()) end
+            if feature.lines then feature.lines(tooltip) end
             TipLine(tooltip, ns.L(feature.tooltip))
         end,
     })
