@@ -1,6 +1,7 @@
 -- Regression test for Discovery's Attunements (NaowhForever_Discovery/Data/Attunements.lua and the
 -- rules in NaowhForever_Discovery/Attunements.lua): each key's quests in order, read from the Quest
--- List's own data for each faction, the step you are on from the quest log, and where a quest starts.
+-- List's own data for each faction, the step you are on from the quest log, where a quest starts, and a
+-- key whose quest Forever does not offer yet left out.
 -- Then its tracker on the shared tracker window (a row for each key you can work on) and its map
 -- pins (each key's next quest, on its giver's map, only while on).
 --   lua5.1 Tools/regression/test-attunements.lua
@@ -42,6 +43,7 @@ function Q.Requires(id) return D.Requires[id] or {} end
 function Q.Name(id) return D.Quests[id][NAME] end
 function Q.Giver(id) return D.Quests[id][GIVER] end
 function Q.RequiredLevel(id) return D.Quests[id][REQ_LEVEL] end
+function Q.Unavailable(id) return D.Unavailable[id] == true end
 function Q.Spot(id)
     local quest = D.Quests[id]
     if quest[MAP] then return quest[MAP], quest[X], quest[Y] end
@@ -179,6 +181,13 @@ carried[16309] = true
 Check(Attune.Have(ony) and Attune.Next(ony) == nil, "the amulet carried: nothing next either")
 carried[16309] = nil
 Check(not Attune.Have(byDungeon["Molten Core"]), "an attunement with no key is never carried")
+local core = byDungeon["Molten Core"]
+Check(Attune.Unavailable(core) and not Attune.Unavailable(ony), "Molten Core's is not offered on Forever yet, Onyxia's is")
+Check(Attune.Next(core) == nil and Attune.State(7848, 1, 1) == "unavailable",
+    "so it is not one to work on, and its quest says so")
+inLog[7848] = true
+Check(Attune.State(7848, 1, 1) == "log", "one in your log all the same shows in your log")
+inLog[7848] = nil
 
 Check(Attune.Title(ony) == "Item 16309" and Attune.Title(byDungeon["Molten Core"]) == "Attunement to the Core",
     "a key is named for its item, an attunement for its quest")
@@ -345,14 +354,14 @@ opts.onTitle()
 Check(opened == "attune", "its title opens the Attunements tab")
 
 local rows = panel.entries
-Check(#rows == 7, "a row for each key you can work on")
+Check(#rows == 6, "a row for each key you can work on, Molten Core's left out")
 Check(rows[1].text == "Maraudon  0 / 2" and rows[1].sub == "Legends of Maraudon\nCavindra, map 1443 (32.1, 64.0)",
     "a row: the dungeon, how far you are, and the next quest with who gives it")
-Check(rows[6].text == "Onyxia's Lair  12 / 16" and rows[6].sub:find("Stormwind Rendezvous", 1, true),
+Check(rows[5].text == "Onyxia's Lair  12 / 16" and rows[5].sub:find("Stormwind Rendezvous", 1, true),
     "a key under way counts its steps done")
-Check(rows[7].text == "Tier 0.5  0 / 29" and rows[7].sub == "An Earnest Proposition\nDeliana, map 1455 (43.4, 51.4)",
+Check(rows[6].text == "Tier 0.5  0 / 29" and rows[6].sub == "An Earnest Proposition\nDeliana, map 1455 (43.4, 51.4)",
     "Tier 0.5 has a row too, its first quest at Forever's Deliana")
-Check(bar.text.shown == "12 / 60  steps", "the bar counts every step of the keys shown")
+Check(bar.text.shown == "12 / 59  steps", "the bar counts every step of the keys shown")
 rows[1].waypoint(rows[1])
 Check(waypoints[#waypoints] == "Legends of Maraudon (Cavindra)1443", "a row's pin is a waypoint to who gives the quest")
 completed[7044] = true
@@ -414,7 +423,7 @@ Check(added == 1 and #pins == 1 and pins[1].quest == 7044 and pins[1].key == byD
     "on: Desolace has Maraudon's next quest, at Cavindra")
 mapID, pins = 1428, {}
 S.Set("attuneMapPinSize", 24)
-Check(#pins == 3, "Burning Steppes has three: the Shadowforge Key's, Molten Core's and the amulet's first")
+Check(#pins == 2, "Burning Steppes has two: the Shadowforge Key's and the amulet's first, not Molten Core's")
 local events = frames[#frames]
 completed[3801] = true
 events.onEvent(events, "QUEST_TURNED_IN")
@@ -422,7 +431,7 @@ local was = redraws
 Check(events.events.QUEST_LOG_UPDATE, "a quest handed in waits for the quest log")
 pins = {}
 events.onEvent(events, "QUEST_LOG_UPDATE")
-Check(redraws == was + 1 and not events.events.QUEST_LOG_UPDATE and #pins == 3 and pins[1].quest == 3802,
+Check(redraws == was + 1 and not events.events.QUEST_LOG_UPDATE and #pins == 2 and pins[1].quest == 3802,
     "then redraws once, the key's pin now its next quest")
 pins = {}
 S.Set("attuneMapPins", false)

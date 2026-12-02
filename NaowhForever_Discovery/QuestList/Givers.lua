@@ -11,7 +11,7 @@ local EVENTS = { "GOSSIP_SHOW", "QUEST_GREETING", "QUEST_DETAIL", "QUEST_TURNED_
 local STALE = { QUEST_TURNED_IN = true, QUEST_ACCEPTED = true, QUEST_REMOVED = true, PLAYER_LEVEL_UP = true,
     SKILL_LINES_CHANGED = true, LEARNED_SPELL_IN_SKILL_LINE = true, UPDATE_FACTION = true,
     CALENDAR_UPDATE_EVENT_LIST = true }
-local CLOSED = { closed = true, skill = true, rep = true }
+local CLOSED = { closed = true, skill = true, rep = true, unavailable = true }
 local NONE = {}
 
 local offered = {}

@@ -151,10 +151,15 @@ function Attune.Level(entry)
     return ns.Completo.Quests.Level(First(Attune.Steps(entry)[1]))
 end
 
+function Attune.Unavailable(entry)
+    local list = Attune.Steps(entry)
+    return ns.Completo.Quests.Unavailable(First(list[#list]))
+end
+
 function Attune.Next(entry)
     local list = Attune.Steps(entry)
     local at = Attune.At(entry)
-    if at > #list or Attune.Have(entry) then return nil end
+    if at > #list or Attune.Have(entry) or Attune.Unavailable(entry) then return nil end
     if Attune.Ahead(list[1], at) then return nil end
     return Current(list[at]), at
 end
@@ -169,6 +174,7 @@ end
 function Attune.State(id, i, at)
     if i < at then return "done" end
     if InLog(id) then return "log" end
+    if ns.Completo.Quests.Unavailable(id) then return "unavailable" end
     if i > at then return "later" end
     if UnitLevel("player") < ns.Completo.Quests.RequiredLevel(id) then return "low" end
     return "now"

@@ -2,8 +2,8 @@
 -- count and off its giver's !: one of its exclusive group or its breadcrumb's target done or in your log,
 -- a quest that needs it done or in your log, a profession you lack or are short of its rank in, a camp
 -- recipe you know, a level or a reputation past what it is given to, a quest that closes it done or in
--- your log, or the one it is given until done. One needing more reputation is "Needs reputation". A closed
--- quest its giver offers is open for good. Then the shipped data's gates, with Season of Discovery's
+-- your log, or the one it is given until done, or one Forever does not offer yet. One needing more reputation
+-- is "Needs reputation". A closed quest its giver offers is open for good. Then the shipped data's gates, with Season of Discovery's
 -- versions of classic quests left out, and the zone counts' cost.
 local function Read(path)
     local f = assert(io.open(path, "rb"))
@@ -56,13 +56,13 @@ local ns = { AccountSettings = function() return account end, Completo = { Holid
     Shared = { Places = dofile("Tools/regression/shared_places.lua") } }
 ns.CompletoQuestData = {
     Zones = { { map = 1429, name = "Elwynn Forest", quests = { 1, 2, 3, 4, 5, 6, 7, 8, 9 } },
-        { map = 1411, name = "Durotar", quests = { 10, 11, 12, 13, 14, 15, 16 } } },
+        { map = 1411, name = "Durotar", quests = { 10, 11, 12, 13, 14, 15, 16, 17 } } },
     Quests = { [1] = Quest("The Great Outdoors"), [2] = Quest("The Great Outdoors"), [3] = Quest("The Adventurer"),
         [4] = Quest("The Great Outdoors"), [5] = Quest("Nibbled-On Book"), [6] = Quest("Book Inventory"),
         [7] = Quest("Rough Wolf Pelts"), [8] = Quest("Camping 101: Alchemy"), [9] = Quest("Kobold Camp Cleanup"),
         [10] = Quest("Elixirs for the Bladeleafs"), [11] = Quest("Broken Tears"), [12] = Quest("Mending Old Wounds"),
         [13] = Quest("Fight for Warsong Gulch"), [14] = Quest("Journey to the Crossroads"),
-        [15] = Quest("Plainstrider Menace"), [16] = Quest("Earth Sapta") },
+        [15] = Quest("Plainstrider Menace"), [16] = Quest("Earth Sapta"), [17] = Quest("Attunement to the Core") },
     Repeatable = {}, Dungeon = {},
     Requires = { [6] = { 5 } },
     Chains = {}, Events = {}, Holidays = {}, FaireSpots = {},
@@ -76,6 +76,7 @@ ns.CompletoQuestData = {
     MaxLevel = { [13] = 9 },
     ClosedBy = { [14] = { 15 } },
     Until = { [16] = 15 },
+    Unavailable = { [17] = true },
 }
 local chunk = assert(loadstring(Read("NaowhForever_Discovery/QuestList/Quests.lua")))
 setfenv(chunk, Env(ns))
@@ -178,6 +179,14 @@ Check(Q.State(14) == "closed" and Q.State(16) == "open",
 Fresh({ 15 })
 Check(Q.State(14) == "closed" and Q.State(16) == "closed", "and once it is done, both are closed")
 
+Fresh()
+Check(Q.State(17) == "unavailable" and not Pinned(17), "a quest Forever does not offer yet says so and gets no !")
+Fresh({ 17 })
+Check(Q.State(17) == "done", "one handed in all the same is done")
+Fresh()
+Q.SetReopened(17)
+Check(Q.State(17) == "open" and Pinned(17), "one its giver offers is open")
+
 local real = setmetatable({ _G = { NaowhForever = { CompletoQuestData = {} } } }, { __index = _G })
 local data = assert(loadstring(Read("NaowhForever_DiscoveryData/Quests.lua")))
 setfenv(data, real)
@@ -204,6 +213,11 @@ Check(D.Profession[95217] == BLACKSMITHING and D.Profession[96874] == BLACKSMITH
     "the catalog's skills: The Quarry's Smith needs Blacksmithing, Goblin Engineering Engineering at 200")
 Check(D.MinReputation[1369][1] == 93 and D.MinReputation[1369][2] == 3000 and D.MaxReputation[1036][2] == -6000,
     "Broken Tears needs Friendly with the Magram; Avast Ye, Scallywag is given below Hostile with Booty Bay")
+for id, rep in pairs(D.MinReputation) do
+    Check(rep[1] > 0, "the reputation quest " .. id .. " needs names its faction")
+end
+Check(D.MinReputation[98911][1] == 2798 and D.MinReputation[98913][1] == 2799 and D.MaxLevel[98913] == 39,
+    "Darkspear's Care Packages need the Darkspear, Theramore's Theramore, the Basic ones up to level 39")
 Check(D.MaxLevel[8368] == 19 and D.Breadcrumb[163] == 5 and D.Until[1462] == 1521,
     "Warsong Gulch's first bracket, Raven Hill to Jitters' Growling Gut, Earth Sapta until Call of Earth")
 Check(D.ClosedBy[282][1] == 287 and D.ClosedBy[805][1] == 808,

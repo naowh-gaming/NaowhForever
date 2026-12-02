@@ -10,7 +10,7 @@ local Attune = Discovery.Attune
 local V = Discovery.View
 
 local WORDS = { done = ns.L("Done"), log = ns.L("In your log"), now = ns.L("Next"), later = ns.L("Later"),
-    low = ns.L("Needs level %d") }
+    low = ns.L("Needs level %d"), unavailable = ns.L("Not offered on Forever yet") }
 local STATE_RGB = { log = Style.HAVE_RGB, now = Style.HAVE_RGB, low = Style.MISSING_RGB }
 local TEXT_SHARE = ns.L("Share where it is")
 local TEXT_HINT = ns.L("Pin: waypoint    Right-click it: Share")

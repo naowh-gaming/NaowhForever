@@ -79,7 +79,8 @@ quest and creature pages. Do not edit them by hand: change the tool and run it a
   Wowhead's classic ones onto Forever's. Each source misses the class of some class quests (Call of
   Earth on Zephras Isle, the rogues' dead drops), so the class mask is narrowed by every class named
   for the quest: the catalog's, and the class whose quest sort ForeverChanges files it under. The race
-  mask is narrowed the same way by the catalog's (Alterac Valley's Frostwolf and Stormpike quests).
+  mask is narrowed the same way by the catalog's (Alterac Valley's Frostwolf and Stormpike quests), and a
+  quest Wowhead gives no side takes the catalog's (A Taste of Darkness, the Alliance's).
   `completo_fixes.json`'s `races` sets the side or races every source gets wrong. ForeverChanges' giver
   is not taken for a quest whose side Wowhead and the catalog agree on against it: its record is the
   other side's version (A Lesson to Learn, 26 and 27).
@@ -182,6 +183,9 @@ quest and creature pages. Do not edit them by hand: change the tool and run it a
   catalog's exclusiveTo, and for a breadcrumb each quest whose disabledByQuest names it (each names a
   breadcrumb to its own giver, as Report to Sen'jin Village leads to Master Gadrin's quests).
   `D.Until[questID]`: the quest it is given until that is done (the Saptas, until Call of Earth).
+- `D.Unavailable[questID] = true`: the quests Forever does not offer yet (Attunement to the Core,
+  Blackhand's Command: their raids are not open), from `Tools/data/quest_info.json`'s hand-kept
+  `unavailable`, the same list the Dungeon Journal greys its quests by.
 - `D.Rares[npcID]`: name, lowest and highest level (0 when not known, -1 for a boss level, "??"),
   elite (1 for a rare elite), how it meets the Alliance and the Horde (-1 hostile, 0 neutral,
   1 friendly), uiMapID, `{ x, y, ... }` where it spawns (percent, on Forever's map), and for one
@@ -235,7 +239,8 @@ quest and creature pages. Do not edit them by hand: change the tool and run it a
   standing it is given below. One needing a profession you lack, or more of it, is "Needs a profession";
   a quest that introduces a profession (My First Alchemy Set and My First Real Potion) needs none, as it
   is for players who lack it, while The Quarry's Smith and This Is Spinal Axe need Blacksmithing, as the
-  catalog has them. One needing more standing with a faction than you have is "Needs reputation". None of
+  catalog has them. One needing more standing with a faction than you have is "Needs reputation", and one
+  in `D.Unavailable` "Not offered on Forever yet". None of
   them gets a ! or counts toward its zone unless it is done or in your log, so a zone can reach all of
   its quests and its count matches its rows. Such
   a quest its giver does offer is open for good (`completoReopened`, per character). That is apart from
@@ -449,8 +454,8 @@ quest and creature pages. Do not edit them by hand: change the tool and run it a
   once a giver offers it, and a closed quest it offers opens, while one opened past a requirement still
   closes.
 - `lua Tools/regression/test-completo-quest-gating.lua`: exclusive groups, breadcrumbs, a quest that needs
-  it taken, professions and camp recipes close a quest, a quest in your log counts toward its zone, and
-  every zone's count stays cheap.
+  it taken, professions and camp recipes close a quest, a quest Forever does not offer yet, a quest in your
+  log counts toward its zone, and every zone's count stays cheap.
 - `lua Tools/regression/test-completo-quest-pins.lua`: the quest pins are Pin Size and keep one
   size on screen as the map zooms.
 - `lua Tools/regression/test-completo-objective-pins.lua`: objective pins match the game's objectives by their

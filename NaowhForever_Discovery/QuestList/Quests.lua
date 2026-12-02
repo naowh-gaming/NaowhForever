@@ -194,7 +194,9 @@ end
 local function Closed(id)
     local state
     local skill = needs[id]
-    if skill and (skills[skill] or 0) < (ranks[id] or 1) then
+    if Q.Unavailable(id) then
+        state = "unavailable"
+    elseif skill and (skills[skill] or 0) < (ranks[id] or 1) then
         state = "skill"
     elseif known[teaches[id]] or done[untils[id]] or Outgrown(id) then
         state = "closed"
@@ -402,6 +404,7 @@ function Q.Repeatable(id) return D.Repeatable ~= nil and D.Repeatable[id] == tru
 function Q.Dungeon(id) return D.Dungeon ~= nil and D.Dungeon[id] == true end
 function Q.Battleground(id) return D.Battleground ~= nil and D.Battleground[id] == true end
 function Q.Elsewhere(id) return D.Elsewhere ~= nil and D.Elsewhere[id] == true end
+function Q.Unavailable(id) return D.Unavailable ~= nil and D.Unavailable[id] == true and not reopened[id] end
 
 function Q.Event(id) return D.Events[id] end
 
