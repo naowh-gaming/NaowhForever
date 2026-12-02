@@ -5,6 +5,7 @@ local GetItemNameByID = C_Item.GetItemNameByID
 local GetItemQualityByID = C_Item.GetItemQualityByID
 local GetItemCount = C_Item.GetItemCount
 local IsItemDataCachedByID = C_Item.IsItemDataCachedByID
+local GetItemInfoInstant = C_Item.GetItemInfoInstant
 
 local Items = ns.Shared.Items
 local St = ns.Shared.Style
@@ -16,6 +17,7 @@ local LINK_ID = "item[:=](%d+)"
 local BARE_ID = "^%s*(%d+)%s*$"
 local LOOT_LINK = "(|c[^|]*|Hitem:(%d+).-|h|r)"
 local LINE_START = "^(.-)%%s"
+local KEPT_BAG, KEPT_BANK = "bag", "bank"
 local TEXT_UNLOADED = ns.L("item ")
 local TEXT_IN_BAG = ns.L("In Bag")
 local TEXT_IN_BANK = ns.L("In Bank")
@@ -26,6 +28,7 @@ local IN_BAG, IN_BANK = KEPT_CODE .. TEXT_IN_BAG .. "|r", KEPT_CODE .. TEXT_IN_B
 
 local refused = {}
 local classic = {}
+local plannedGear, plannedOwned
 for old, new in pairs(ns.Shared.Replaced) do classic[new] = old end
 
 local function LineStart(format)
@@ -42,6 +45,7 @@ end
 Items.KEPT_CODE = KEPT_CODE
 Items.READS_LOOT = LOOTED ~= nil
 Items.SLEEPING_BAG = SLEEPING_BAG
+Items.KEPT_BAG, Items.KEPT_BANK = KEPT_BAG, KEPT_BANK
 
 function Items.IDFrom(value)
     if type(value) == "number" then return value end
@@ -73,6 +77,10 @@ function Items.QualityColor(itemID)
 end
 
 function Items.Kept(itemID)
+    if plannedOwned then
+        local where = plannedOwned[itemID]
+        return where == KEPT_BAG and IN_BAG or where == KEPT_BANK and IN_BANK or ""
+    end
     if GetItemCount(itemID) > 0 then return IN_BAG end
     if GetItemCount(itemID, true) > 0 then return IN_BANK end
     return ""
@@ -82,7 +90,23 @@ function Items.Classic(itemID)
     return classic[itemID]
 end
 
+function Items.PlanFor(gear, owned)
+    plannedGear, plannedOwned = gear, owned
+end
+
+function Items.WornLink(slot)
+    if plannedGear then return plannedGear[slot] end
+    return GetInventoryItemLink("player", slot)
+end
+
+function Items.WornID(slot)
+    if not plannedGear then return GetInventoryItemID("player", slot) end
+    local link = plannedGear[slot]
+    return link and GetItemInfoInstant(link)
+end
+
 local function Have(itemID)
+    if plannedOwned then return plannedOwned[itemID] ~= nil end
     return GetItemCount(itemID, true) > 0 or C_Item.IsEquippedItem(itemID)
 end
 

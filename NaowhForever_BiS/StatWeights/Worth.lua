@@ -44,7 +44,7 @@ local lastPower = setmetatable({}, { __mode = "k" })
 local partners = setmetatable({}, { __mode = "k" })
 local forgetter, bagsWatched
 local facts = {}
-local myClass
+local noPartners = { [MAIN_HAND] = {}, [OFF_HAND] = {} }
 
 local function Forget(self, event)
     wipe(partners)
@@ -94,12 +94,12 @@ local function Worth(stats, weights, dpsShare, skipPrimary)
 end
 
 local function DpsShare(slot)
-    local shares = select(2, UnitClass("player")) == HUNTER and HUNTER_DPS_SHARE or DPS_SHARE
+    local shares = SW.Class() == HUNTER and HUNTER_DPS_SHARE or DPS_SHARE
     return shares[slot] or 0
 end
 
 local function WornWorth(slot, weights)
-    local link = GetInventoryItemLink("player", slot)
+    local link = Items.WornLink(slot)
     if not link then return 0 end
     local worn = Stats(link)
     return worn and Worth(worn, weights, DpsShare(slot))
@@ -111,10 +111,9 @@ local function Usable(id, link)
     local _, _, _, equipLoc, _, itemClass, subclass = GetItemInfoInstant(id)
     local _, _, _, _, required = GetItemInfo(link or id)
     if not (itemClass and required) then return nil end
-    myClass = myClass or select(2, UnitClass("player"))
     if equipLoc == CLOAK then subclass = ANY_SUBCLASS end
     facts[FACT_CLASS], facts[FACT_SUBCLASS], facts[FACT_REQUIRED] = itemClass, subclass, required
-    return canUse(myClass, facts, UnitLevel("player"))
+    return canUse(SW.Class(), facts, SW.Level())
 end
 
 local function Wearing(id, slots)
@@ -137,14 +136,13 @@ local function HitOf(stats, kind)
 end
 
 local function WornHit(slot, kind)
-    local link = slot and GetInventoryItemLink("player", slot)
+    local link = slot and Items.WornLink(slot)
     local worn = link and Stats(link)
     return worn and HitOf(worn, kind) or 0
 end
 
 local function HitCap(kind, off)
-    myClass = myClass or select(2, UnitClass("player"))
-    if kind == HIT and myClass ~= HUNTER and off and NeedsDualWield(off, OFF_HAND) then return DUAL_WIELD_HIT_CAP end
+    if kind == HIT and SW.Class() ~= HUNTER and off and NeedsDualWield(off, OFF_HAND) then return DUAL_WIELD_HIT_CAP end
     return HIT_CAP[kind]
 end
 
@@ -153,26 +151,25 @@ local function CountedHit(from, delta, cap, capAfter)
 end
 
 local function ReadHit()
-    if C_Secrets.ShouldUnitStatsBeSecret() then return end
+    local planned = SW.Planned()
+    if not planned and C_Secrets.ShouldUnitStatsBeSecret() then return end
     hitGear[HIT], hitGear[SPELL_HIT] = 0, 0
     for _, slot in ipairs(GEAR_SLOTS) do
-        local link = GetInventoryItemLink("player", slot)
+        local link = Items.WornLink(slot)
         local stats = link and Stats(link)
         if stats then
             for _, kind in ipairs(HIT_KINDS) do hitGear[kind] = hitGear[kind] + HitOf(stats, kind) end
         end
     end
-    myClass = myClass or select(2, UnitClass("player"))
-    if myClass == HUNTER then
-        hitNow[HIT] = GetCombatRatingBonus(CR_HIT_RANGED) + GetRangedHitModifier()
+    if planned then
+        hitNow[HIT], hitNow[SPELL_HIT] = planned.plan.hit or 0, planned.plan.spellHit or 0
     else
-        hitNow[HIT] = GetCombatRatingBonus(CR_HIT_MELEE) + GetHitModifier()
+        hitNow[HIT], hitNow[SPELL_HIT] = SW.OwnHit()
     end
-    hitNow[SPELL_HIT] = GetCombatRatingBonus(CR_HIT_SPELL) + GetSpellHitModifier()
 end
 
 local function HitBeyondCap(weights, stats, item, slot, also, partner, partnerStats)
-    local off = GetInventoryItemID("player", OFF_HAND)
+    local off = Items.WornID(OFF_HAND)
     local offAfter = off
     if slot == OFF_HAND then
         offAfter = item
@@ -227,6 +224,7 @@ local function OfferBank(found, bankItems, weights, dualWield)
 end
 
 local function Partners(weights)
+    if SW.Planned() then return noPartners end
     local found = partners[weights]
     local dualWield = CanDualWield()
     local bank = ns.Market and ns.Market.Bank
@@ -269,6 +267,16 @@ local function WithPartner(gain, item, id, slot, weights, power, also)
     return gain
 end
 
+function SW.OwnHit()
+    local hit
+    if select(2, UnitClass("player")) == HUNTER then
+        hit = GetCombatRatingBonus(CR_HIT_RANGED) + GetRangedHitModifier()
+    else
+        hit = GetCombatRatingBonus(CR_HIT_MELEE) + GetHitModifier()
+    end
+    return hit, GetCombatRatingBonus(CR_HIT_SPELL) + GetSpellHitModifier()
+end
+
 SW.MIN_GAIN = MIN_GAIN
 SW.Stats = Stats
 SW.Worth = Worth
@@ -277,7 +285,10 @@ SW.Usable = Usable
 
 function SW.SwingDamage(weights, slot)
     local main, off = lastMain, lastOff
-    if not C_Secrets.ShouldUnitStatsBeSecret() then
+    local planned = SW.Planned()
+    if planned then
+        main, off = planned.plan.mainSpeed, planned.plan.offSpeed
+    elseif not C_Secrets.ShouldUnitStatsBeSecret() then
         main, off = UnitAttackSpeed("player")
         lastMain, lastOff = main, off
         Remembering()
@@ -286,21 +297,29 @@ function SW.SwingDamage(weights, slot)
     return (weights.dps or 0) * DpsShare(slot) / (speed > 0 and speed or SPEED)
 end
 
+local function PrimaryStat(i)
+    local planned = SW.Planned()
+    if planned then return planned.plan.stats and planned.plan.stats[i] or 0 end
+    return (select(2, UnitStat("player", i)))
+end
+
 function SW.Power(weights)
-    if C_Secrets.ShouldUnitStatsBeSecret() then return lastPower[weights] end
+    local planned = SW.Planned()
+    if not planned and C_Secrets.ShouldUnitStatsBeSecret() then return lastPower[weights] end
     local power = 0
-    for i, key in ipairs(PRIMARY) do power = power + (weights[key] or 0) * select(2, UnitStat("player", i)) end
+    for i, key in ipairs(PRIMARY) do power = power + (weights[key] or 0) * PrimaryStat(i) end
     for _, slot in ipairs(GEAR_SLOTS) do
-        local link = GetInventoryItemLink("player", slot)
+        local link = Items.WornLink(slot)
         local stats = link and Stats(link)
         if stats then power = power + Worth(stats, weights, DpsShare(slot), true) end
     end
     ReadHit()
-    local off = GetInventoryItemID("player", OFF_HAND)
+    local off = Items.WornID(OFF_HAND)
     for _, kind in ipairs(HIT_KINDS) do
         local gear = hitGear[kind]
         power = power + (weights[kind] or 0) * (CountedHit(hitNow[kind] - gear, gear, HitCap(kind, off)) - gear)
     end
+    if planned then return power end
     lastPower[weights] = power
     Remembering()
     return power
@@ -308,7 +327,7 @@ end
 
 function SW.Gain(item, slot, weights, power, also, partner)
     if not (weights and power and power > 0) then return nil end
-    if NeedsDualWield(item, slot) and not CanDualWield() then return nil end
+    if NeedsDualWield(item, slot) and not SW.CanDualWield() then return nil end
     local stats = Stats(item)
     local worn = WornWorth(slot, weights)
     local other = 0
@@ -325,7 +344,7 @@ end
 
 function SW.CountHit(stats, weights)
     ReadHit()
-    local off = GetInventoryItemID("player", OFF_HAND)
+    local off = Items.WornID(OFF_HAND)
     local kind = (weights[HIT] or 0) >= (weights[SPELL_HIT] or 0) and HIT or SPELL_HIT
     local spellBefore = 0
     local rating = stats[HIT_RATING]
@@ -347,7 +366,7 @@ function SW.BestGain(id, link, weights, power)
     if not (slots and weights) then return nil end
     if Wearing(id, slots) or not Usable(id, link) then return nil end
     local twoHand = Items.IsTwoHand(id)
-    local main = GetInventoryItemID("player", MAIN_HAND)
+    local main = Items.WornID(MAIN_HAND)
     local wornTwoHand = main ~= nil and Items.IsTwoHand(main)
     local best, bestBase, partner, partnerInBank
     for i = 1, #slots do

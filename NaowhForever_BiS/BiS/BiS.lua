@@ -36,7 +36,8 @@ function B.OffHandIdle(list)
     local main = list.slots[B.C.MAIN_HAND]
     if main ~= nil and Items.IsTwoHand(main) then return true end
     local off = list.slots[B.C.OFF_HAND]
-    return off ~= nil and DUAL_WIELD[select(4, GetItemInfoInstant(off))] == true and not CanDualWield()
+    return off ~= nil and DUAL_WIELD[select(4, GetItemInfoInstant(off))] == true
+        and not ns.StatWeights.CanDualWield()
 end
 
 function B.OnListChange(fn)

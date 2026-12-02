@@ -101,7 +101,7 @@ read_globals = {
     "GetMacroBody", "GetMacroInfo", "GetMacroIndexByName", "GetMacroSpell", "GetMaxLevelForPlayerExpansion",
     "GetMerchantItemCostInfo", "GetMerchantItemCostItem", "GetMerchantItemID", "GetMerchantItemInfo",
     "GetMerchantItemLink",
-    "GetMerchantItemMaxStack", "GetMerchantNumItems", "GetMoney", "GetMoneyString",
+    "GetMaxPlayerLevel", "GetMerchantItemMaxStack", "GetMerchantNumItems", "GetMoney", "GetMoneyString",
     "GetMouseFoci", "GetNetStats", "GetNormalizedRealmName", "GetNumActiveQuests",
     "GetNumAvailableQuests", "GetAvailableQuestInfo", "GetAvailableTitle", "GetNumClasses", "GetNumGroupMembers", "GetNumGuildMembers", "GetNumSavedInstances",
     "GetNumLootItems", "GetNumBindings", "GetNumMacros", "GetNumQuestChoices", "GetNumRoutes",

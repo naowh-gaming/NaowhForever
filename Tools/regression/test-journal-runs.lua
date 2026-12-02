@@ -3,7 +3,7 @@
 -- deaths, trash and Need rolls; it is finished once every numbered boss of a wing is dead; bests and
 -- averages leave out the run asked about and reset runs; leaving and coming back adds the time outside;
 -- a new copy of the instance starts a new run; a boss of another dungeon on the same instance map (a
--- Scarlet Monastery wing) starts that dungeon's run; a run with nothing in it is not kept; and nothing is
+-- Scarlet Monastery wing) starts that dungeon's run, and the wing told apart before any boss dies moves it; a run with nothing in it is not kept; and nothing is
 -- listened to while the Run Panel is off.
 local count = 0
 local function Case(name, fn) fn(); count = count + 1; print("PASS " .. name) end
@@ -420,6 +420,19 @@ Case("another dungeon's boss without leaving the instance starts a run that sets
     w.Kill(30, 60)
     local second = w.Runs.Open()
     assert(second.dungeon == "Library" and second.partial, "the time from the door holds the other dungeon")
+end)
+
+Case("the wing told apart later moves the run while no boss is dead, and not after", function()
+    local w = Fixture()
+    w.Enter()
+    local run = w.Runs.Open()
+    w.here = 2
+    w.J.Kills.NoteRun(w.J.Current(), false)
+    assert(w.Runs.Open() == run and run.dungeon == "Library", "the same run, now the Library's")
+    w.Kill(30, 60)
+    w.here = 1
+    w.J.Kills.NoteRun(w.J.Current(), false)
+    assert(run.dungeon == "Library", "a boss dead: the run keeps its wing")
 end)
 
 Case("a run with nothing in it is not kept", function()

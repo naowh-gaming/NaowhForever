@@ -72,6 +72,7 @@ local function AskForget(all, realm, chars, name)
         chars[name] = nil
         if not next(chars) then all[realm] = nil end
         if ns.ForgetAltProfessions then ns.ForgetAltProfessions(realm, name) end
+        ns.Characters.Forget(realm, name)
     end)
 end
 

@@ -107,7 +107,7 @@ end
 local function ImportSim(name, body, key)
     local spec = SW.Spec(key)
     if not spec then return false, TEXT_PICK_SPEC end
-    local _, class = UnitClass("player")
+    local class = SW.Class()
     local read = {}
     local count, err = ReadSim(body, class, Caster(spec), read)
     if not count then return false, err end
