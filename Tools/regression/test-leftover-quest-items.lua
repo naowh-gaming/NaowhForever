@@ -103,7 +103,7 @@ Case("Delete takes a second click on the same stack within the window", function
     local chunk = assert(loadstring(armCode .. "\nreturn OnDeleteClick"))
     setfenv(chunk, env)
     local OnDeleteClick = chunk()
-    local function Row(slot, count) return { entry = { bag = 0, slot = slot, id = 500, count = count, link = "x", quests = "q" } } end
+    local function Row(slot, n) return { entry = { bag = 0, slot = slot, id = 500, count = n, link = "x", quests = "q" } } end
     OnDeleteClick(Row(1, 1))
     assert(#deleted == 0 and printed == 1)
     OnDeleteClick(Row(2, 1))
