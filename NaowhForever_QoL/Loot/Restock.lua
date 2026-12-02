@@ -570,7 +570,7 @@ local HUNTER = {
       help = "Reminds at or below this many equipped arrows or shot across all bag stacks." },
 }
 local function ShowItems()
-    if ns.ShowRestockItems then ns.ShowRestockItems() end
+    ns.ShowRestockItems()
 end
 
 local ITEMS = {
