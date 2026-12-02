@@ -136,6 +136,7 @@ local function BuildUpgrades()
     local label = ns.Font(box, St.SMALL_SIZE, nil, T.muted)
     label:SetPoint("TOPLEFT")
     label:SetText(TEXT_UP_TO)
+    if ns.StatWeights then ns.StatWeights.PlanButton(box):SetPoint("LEFT", label, "RIGHT", GAP, 0) end
     upgrades = Finder.New(column, WIDTH, nil, Page.Draw)
     upgrades.box, upgrades.side, upgrades.onPick = box, GainNote, PickedUpgrade
     upgrades.money = Parts.MoneyBox(box, MaxChanged)

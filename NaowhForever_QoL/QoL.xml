@@ -94,6 +94,8 @@
     <Script file="Loot\ScrapList.lua"/>
     <Script file="Loot\Alts.lua"/>
     <Script file="Loot\Mail.lua"/>
+    <Script file="Loot\Characters.lua"/>
+    <Script file="Loot\CharactersWindow.lua"/>
     <Script file="Interface\TownMailboxes.lua"/>
     <Script file="Interface\TownSpiritHealers.lua"/>
     <Script file="Interface\TownTravel.lua"/>

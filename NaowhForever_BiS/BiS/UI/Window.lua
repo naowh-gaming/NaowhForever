@@ -210,6 +210,7 @@ local function TitleBar()
     import:SetPoint("RIGHT", export, "LEFT", -BAR_GAP, 0)
     local sim = Parts.BarButton(window, St.PLAY, TEXT_SIM, TEXT_SIM_TIP, A.Sim)
     sim:SetPoint("RIGHT", import, "LEFT", -BAR_GAP, 0)
+    ns.StatWeights.PlanButton(window):SetPoint("RIGHT", sim, "LEFT", -BAR_GAP, 0)
 end
 
 local function Side()
@@ -284,6 +285,13 @@ local function Reapply()
     end
 end
 
+local function Planned()
+    if not window then return end
+    specTabs = SpecTabs()
+    window.specs:SetShown(#R.ClassSpecs() > 0)
+    Reapply()
+end
+
 local function Back(reason)
     if awayFor ~= reason then return end
     awayFor = nil
@@ -338,4 +346,5 @@ end
 
 S.OnChange(OnSetting)
 B.OnListChange(ListChanged)
+ns.StatWeights.OnPlan(Planned)
 ns.OnApply(Reapply)

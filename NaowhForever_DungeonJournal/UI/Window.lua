@@ -784,7 +784,7 @@ function ns.RedrawJournalWindow()
     J.View.BossPanel.Refresh()
 end
 
-function ns.OpenJournalWindow(dungeon, back, backText, itemID)
+local function ShowWindow(back, backText)
     awayForMap = false
     J.TurnOn()
     if not window then Build() end
@@ -794,6 +794,10 @@ function ns.OpenJournalWindow(dungeon, back, backText, itemID)
     window:SetScale(ns.UIScale())
     window:Show()
     ApplyProfile()
+end
+
+function ns.OpenJournalWindow(dungeon, back, backText, itemID)
+    ShowWindow(back, backText)
     local here = J.Current()
     local page = dungeon or here and here[1]
     if not page and S.Get("newLayout") then
@@ -807,8 +811,12 @@ end
 
 function ns.OpenItemSets()
     if not S.Get("itemSets") then return ns.Print(TEXT_SETS_OFF) end
-    ns.OpenJournalWindow()
-    if finding ~= SETS then Find(SETS) end
+    ShowWindow()
+    local tab = shownTab or SavedTab()
+    selected = selected or FirstPage(tab)
+    if shownTab ~= tab then ShowTab(tab) end
+    finding = false
+    Find(SETS)
 end
 
 function J.OpenRun(run)

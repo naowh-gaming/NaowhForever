@@ -196,7 +196,7 @@ local function PlaceKey(entry)
     local list = nowList
     if Attune.Finished(entry) then
         list = doneList
-    elseif Attune.Ahead(Attune.Steps(entry)[1], Attune.At(entry)) then
+    elseif Attune.Unavailable(entry) or Attune.Ahead(Attune.Steps(entry)[1], Attune.At(entry)) then
         list = laterList
     end
     list[#list + 1] = entry

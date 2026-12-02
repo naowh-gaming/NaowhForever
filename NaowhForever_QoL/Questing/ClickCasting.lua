@@ -10,13 +10,18 @@ local CARD_ORDER = 42
 local PAGE = "QoL/XP"
 local TEXT_BUTTON = "Click Casting"
 local TEXT_TIP = ns.L("Opens the game's Click Casting window.")
+local TEXT_MISSING = ns.L("Click Casting is not available in this client")
 
 local button
 local hookAsked
 local events = CreateFrame("Frame")
 
+local function Command()
+    return SlashCmdList.CLICKCASTING and SLASH_CLICKCASTING1
+end
+
 local function On()
-    return S.Get("enabled") and S.Get("clickCastButton") and not ns.GamepadStandDown()
+    return S.Get("enabled") and S.Get("clickCastButton") and not ns.GamepadStandDown() and Command()
 end
 
 local function Hide()
@@ -31,7 +36,7 @@ local function Build()
     button:RegisterForClicks("LeftButtonUp", "LeftButtonDown")
     button:SetAttribute("useOnKeyDown", false)
     button:SetAttribute("type", "macro")
-    button:SetAttribute("macrotext", SLASH_CLICKCASTING1)
+    button:SetAttribute("macrotext", Command())
     ns.Tooltip(button, ns.L(TEXT_BUTTON), TEXT_TIP)
 end
 
@@ -76,12 +81,17 @@ hooksecurefunc(S, "Set", function(key)
 end)
 ns.OnApply(Apply)
 
+local function SwitchWhy()
+    if not Command() then return TEXT_MISSING end
+    return ns.GamepadWhy()
+end
+
 local boot = CreateFrame("Frame")
 boot:RegisterEvent("PLAYER_LOGIN")
 boot:SetScript("OnEvent", Apply)
 
 ns.Shared.Settings.Page(PAGE, S):Card({
     id = "clickCastButton", name = "Click Casting Button", order = CARD_ORDER, switch = "clickCastButton",
-    switchWhy = ns.GamepadWhy,
+    switchWhy = SwitchWhy,
     help = "A button under the spellbook that opens the game's Click Casting window.",
 })

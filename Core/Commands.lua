@@ -44,6 +44,7 @@ local HELP_LINES = {
     ns.L("/nf find <name>: find a town service, quest or rare, for a waypoint"),
     "/nf profrank: your professions' next ranks",
     ns.L("/nf junk: the Junk List"),
+    ns.L("/nf characters: every character on your account"),
     ns.L("/nf efficiency: Mana Efficiency, every rank of your mana spells"),
     ns.L("/nf shopping: the Professions Shopping List"),
     ns.L("/nf sets: the Dungeon Journal's Item Sets"),
@@ -186,6 +187,8 @@ SlashCmdList["NAOWHFOREVER"] = function(msg)
         ns.BadgesCommand(arg)
     elseif cmd == "disenchant" and ns.ToggleDisenchant then
         ns.ToggleDisenchant()
+    elseif cmd == "characters" and ns.ToggleCharacters then
+        ns.ToggleCharacters()
     elseif (cmd == "junk" or cmd == "scrap") and ns.ToggleScrapList then
         ns.ToggleScrapList()
     elseif cmd == "efficiency" and ns.ToggleSpellEfficiencyReport then

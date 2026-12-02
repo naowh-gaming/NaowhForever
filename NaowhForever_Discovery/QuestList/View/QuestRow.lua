@@ -21,6 +21,7 @@ local STATE = {
     held = { ns.L("Not offered yet"), "muted" }, closed = { ns.L("Not offered any more"), "muted" },
     skill = { ns.L("Needs a profession"), "muted" }, rep = { ns.L("Needs reputation"), "muted" },
     event = { ns.L("Only during its holiday"), "muted" },
+    unavailable = { ns.L("Not offered on Forever yet"), "muted" },
 }
 local TEXT_REPEATABLE = ns.L("Repeatable")
 local TEXT_PIN_HINT = ns.L("To who gives the quest.")
