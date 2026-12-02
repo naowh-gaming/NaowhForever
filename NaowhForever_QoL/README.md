@@ -514,7 +514,8 @@ NaowhForever_QoL/
   professions and their cooldowns, the watched reputation and the Watch List's, bag and bank slots. The
   window reads the rest from the stores that already hold it: the Ledger's gold history (`marketLedger`)
   for the week's change, Mail & Alts' roster (`alts`) for mail, Your Alts' Professions (`profLinks`) to
-  open another character's profession, and the Gear Score from the BiS List when it is loaded.
+  open another character's profession, and the Gear Score from the BiS List when it is loaded. A
+  character's menu also plans its gear in the BiS List (`ns.PlanGearFor`) when the BiS List is loaded.
 - A record is read a second after a burst of events settles, and only the parts the events touched; the
   logout writes the time you left at once, since nothing runs after it. A profession's cooldowns are read
   only while your own profession window lists them, from Professions' list of cooldown recipes, so they

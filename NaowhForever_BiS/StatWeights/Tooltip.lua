@@ -7,11 +7,12 @@ local Items = ns.Shared.Items
 local UpgradeLine = ns.Shared.Parts.UpgradeLine
 
 local TEXT_MANA = ns.L("% mana|r")
+local TEXT_FOR = ns.L("%s for %s")
 
 local installed = false
 
 local function ManaLine(tooltip, id, link, spec)
-    if not (spec.healer and S.Get("manaUpgrades")) then return end
+    if not (spec.healer and S.Get("manaUpgrades")) or SW.Planned() then return end
     local mana = SW.ManaWeights()
     if not mana then return end
     local gain, partner, inBank = SW.BestGain(id, link, mana, SW.Power(mana))
@@ -25,10 +26,15 @@ local function TooltipLink(tooltip)
     return link
 end
 
+local function SpecName(spec)
+    local planned = SW.Planned()
+    return planned and TEXT_FOR:format(spec.name, planned.name) or spec.name
+end
+
 local function SpecLine(tooltip, id, link, spec)
     local weights = SW.For(spec.key)
     local best, partner, inBank = SW.BestGain(id, link, weights, SW.Power(weights))
-    if best then tooltip:AddLine(UpgradeLine(best, spec.name, nil, partner, inBank)) end
+    if best then tooltip:AddLine(UpgradeLine(best, SpecName(spec), nil, partner, inBank)) end
 end
 
 local function OnItem(tooltip, data)

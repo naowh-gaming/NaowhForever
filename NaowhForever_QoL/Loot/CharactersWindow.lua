@@ -59,6 +59,8 @@ local TEXT_PLAYING = ns.L("The character you are playing.")
 local TEXT_FORGET = ns.L("Forget This Character")
 local TEXT_FORGET_ASK = ns.L("Forget %s on %s? It comes back the next time you log in on it with Characters on.")
 local TEXT_SAVED = ns.L("%d saved")
+local TEXT_PLAN = ns.L("Plan Gear in the BiS List")
+local TEXT_CANNOT_PLAN = ns.L("Turn on Plan for Other Characters in the BiS List's Stat Weights, then log in on %s once.")
 local PLUS, MINUS = "+", "-"
 
 local window, view, total
@@ -179,6 +181,10 @@ local function AskForget(c)
     ns.Confirm(TEXT_FORGET_ASK:format(c.name, c.realm), function() Characters.ForgetGUID(c.guid) end)
 end
 
+local function PlanGear(plan, c)
+    if not plan(c.guid) then ns.Print(TEXT_CANNOT_PLAN:format(c.name)) end
+end
+
 local function FillMenu(row, root)
     local c = row.char
     root:CreateTitle(ns.ClassColoredName(c.name, c.class))
@@ -190,6 +196,8 @@ local function FillMenu(row, root)
     for _, saved in pairs(alts and alts.On() and Links(c) or {}) do
         root:CreateButton(TEXT_OPEN_PROFESSION:format(saved.name), function() OpenProfession(alts, c, saved) end)
     end
+    local plan = ns.PlanGearFor
+    if plan then root:CreateButton(TEXT_PLAN, function() PlanGear(plan, c) end) end
     root:CreateButton(TEXT_FORGET, function() AskForget(c) end)
 end
 

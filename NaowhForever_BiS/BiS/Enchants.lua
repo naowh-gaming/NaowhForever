@@ -5,6 +5,7 @@ local GetItemInfo, GetItemInfoInstant = C_Item.GetItemInfo, C_Item.GetItemInfoIn
 
 local B = ns.BiS
 local L = B.Lists
+local Items = ns.Shared.Items
 
 local SLOTS = { [2] = true, [5] = true, [8] = true, [9] = true, [10] = true, [15] = true, [16] = true, [17] = true }
 local INV_TYPE = { INVTYPE_NECK = 2, INVTYPE_CHEST = 5, INVTYPE_ROBE = 20, INVTYPE_FEET = 8,
@@ -147,7 +148,7 @@ function E.Advise(slot)
         a = { specials = {}, current = 0, todo = false }
         advice[slot] = a
     end
-    local link = SLOTS[slot] and GetInventoryItemLink("player", slot)
+    local link = SLOTS[slot] and Items.WornLink(slot)
     local spec = L.CurrentSpec()
     local key = spec and spec.key
     if a.link == link and a.spec == key then return a end

@@ -204,7 +204,7 @@ local function PaintScore(card)
     local gains = card.gains
     local now, bis = gains.now or 0, gains.bis or 0
     if bis == 0 then return PaintEmpty(card) end
-    local level = UnitLevel("player")
+    local level = ns.StatWeights.Level()
     PaintHeader(card, now, bis, level)
     PaintBar(card, now, bis, level)
 end
@@ -217,7 +217,7 @@ local function BarEnter(bar)
     GameTooltip:AddDoubleLine(TIP_NOW, Text(values[1]), m.r, m.g, m.b, w.r, w.g, w.b)
     GameTooltip:AddDoubleLine(TIP_WITH_BIS, Text(values[2]), m.r, m.g, m.b, w.r, w.g, w.b)
     if values[3] > 0 then
-        GameTooltip:AddDoubleLine(TIP_GOAL:format(UnitLevel("player")), Text(values[3]),
+        GameTooltip:AddDoubleLine(TIP_GOAL:format(ns.StatWeights.Level()), Text(values[3]),
             GOAL_RGB.r, GOAL_RGB.g, GOAL_RGB.b, w.r, w.g, w.b)
     end
     GameTooltip:AddDoubleLine(bar.ofLevel and TIP_BEST_LEVEL or TIP_BEST_GAME, Text(values[4]),

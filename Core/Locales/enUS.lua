@@ -9342,3 +9342,12 @@ L["Keeps each character's level, gold, gear and more for the Characters window."
 L["Open Characters"] = true
 L["Every character on your account: level, rested, gold, professions, gear, reputations and bags."] = true
 L["/nf characters: every character on your account"] = true
+L["Plan Gear For"] = true
+L["%s (you)"] = true
+L["Plan for Another Character"] = true
+L["Weigh gear for one of your other characters, as you last left it."] = true
+L["Plan for Other Characters"] = true
+L["Lets the BiS List, Stat Weights and the Market's Upgrades plan gear for your other characters."] = true
+L["%s for %s"] = true
+L["Plan Gear in the BiS List"] = true
+L["Turn on Plan for Other Characters in the BiS List's Stat Weights, then log in on %s once."] = true

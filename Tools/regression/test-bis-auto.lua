@@ -27,6 +27,8 @@ local function Fixture(o)
         SlotsFor = function(id) return SLOTS[EQUIP[id]] end,
         IsTwoHand = function(id) return EQUIP[id] == "two" end,
         PAIR = { [11] = 12, [12] = 11, [13] = 14, [14] = 13 },
+        WornID = function(slot) return (o.worn or {})[slot] end,
+        WornLink = function(slot) return (o.worn or {})[slot] and "worn:" .. o.worn[slot] end,
     } }
     ns.UI = {}
     local env = setmetatable({
@@ -75,6 +77,7 @@ local function Fixture(o)
         DpsShare = function() return 1 end,
         OnChange = function(fn) o.onWeights = fn end,
     }
+    dofile("Tools/regression/plan_stub.lua")(env, ns.StatWeights)
     Load({ FILES[3] }, env)
     return { Auto = B.Auto, list = list, spec = spec, requested = requested, B = B, timers = timers, frame = frame }
 end

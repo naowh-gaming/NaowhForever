@@ -184,6 +184,7 @@ ns.FEATURES = {
         healerMana = false,
         manaUpgrades = false,
         upgradeMarks = false,
+        planAlts = false,
     },
     journeys = {
         enabled = false,
