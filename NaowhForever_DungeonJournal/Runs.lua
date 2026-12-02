@@ -279,6 +279,7 @@ local function OnRun(here, login)
     end
     local start = Kills.RunStart()
     if open and open.start == start then
+        if not next(open.kills) then open.dungeon = here[1].key end
         if open.leftAt then
             open.out = open.out + now - open.leftAt
             open.leftAt = nil

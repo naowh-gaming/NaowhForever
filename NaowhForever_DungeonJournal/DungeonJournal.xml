@@ -97,6 +97,7 @@
     <Script file="Data\BossInfo.lua"/>
     <Script file="Data\BossQuests.lua"/>
     <Script file="Data\Keys.lua"/>
+    <Script file="Data\WingNpcs.lua"/>
     <Script file="Data\Art.lua"/>
     <Script file="Data\Paintings.lua"/>
     <Script file="Data\QuestHelp.lua"/>
@@ -119,6 +120,7 @@
     <Script file="AcceptShared.lua"/>
     <Script file="Quartermasters.lua"/>
     <Script file="ItemProbe.lua"/>
+    <Script file="Wings.lua"/>
     <Script file="View\Style.lua"/>
     <Script file="View\View.lua"/>
     <Script file="View\Parts.lua"/>
