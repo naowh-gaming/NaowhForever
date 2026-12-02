@@ -26,6 +26,8 @@ D.TEXT = {
     DIALOG = ns.L("Confirm the delete in the game window. Cancel puts it back."),
     STUCK = ns.L("That item is still on your cursor. Click its bag slot to put it back."),
     NOT_WORTH = ns.L("Not worth it: this loot is worth less than the item that would be destroyed."),
+    NO_LOOT_VALUE = ns.L("This loot has no known positive value."),
+    QUEST_ROOM = ns.L("Make Room for Quest"),
     NONE = ns.L("Nothing here is safe to destroy. Quest items, books, recipes, tools, set pieces and turned-off qualities stay."),
     HOLDING = ns.L("put down what you are holding first."),
     MOVED = ns.L("that item changed in your bags. The list has been refreshed."),
@@ -44,6 +46,7 @@ D.TEXT = {
     LIST_HEAD = ns.L("Ignored Items (%d)"),
     LIST_EMPTY = ns.L("Nothing ignored yet. Ignore Item on the popup adds the one you are looking at."),
     LIST_NONE = ns.L("No ignored item matches your search."),
+    ALREADY_IGNORED = ns.L("That item is already ignored."),
     ITEM = ns.L("Item "),
     CLEAR_ASK = "Offer every item you ignored again?",
     CONFIRM = "Click again to destroy",
@@ -81,6 +84,15 @@ function D.IsPlain(bag)
     if bag == REAGENT_BAG_INDEX then return false end
     local _, family = GetContainerNumFreeSlots(bag)
     return family == nil or family == PLAIN
+end
+
+function D.SpecialtyFits(bag, loot)
+    if bag == REAGENT_BAG_INDEX or not (loot and loot.itemID and not loot.locked and C_Item.GetItemFamily) then
+        return false
+    end
+    local _, bagFamily = GetContainerNumFreeSlots(bag)
+    local itemFamily = C_Item.GetItemFamily(loot.itemID)
+    return bagFamily ~= nil and itemFamily ~= nil and bit.band(bagFamily, itemFamily) ~= 0
 end
 
 function D.ReagentBagIndex()
@@ -132,6 +144,7 @@ function D.Ignored(itemID)
 end
 
 function D.IgnoreAdd(itemID)
+    if D.Ignored(itemID) then return false end
     local db = S.DB()
     local list = db.destroyCheapestIgnore
     if type(list) ~= "table" then
@@ -139,6 +152,7 @@ function D.IgnoreAdd(itemID)
         db.destroyCheapestIgnore = list
     end
     list[itemID] = time()
+    return true
 end
 
 function D.Opened()
@@ -180,9 +194,16 @@ function D.PriceCells(e)
     return cells
 end
 
+local function CompareAge(pick, loot)
+    local left = pick.marketFresh and pick.marketAge and ns.AuctionAge(pick.marketAge)
+    local right = loot.marketFresh and loot.marketAge and ns.AuctionAge(loot.marketAge)
+    if left and right and left ~= right then return left .. " / " .. right end
+    return left or right
+end
+
 function D.CompareGaps(pick, loot)
-    local offer, gain = D.WorthValues(pick, loot)
-    if not offer then return end
+    local offerUnit, gainUnit = D.WorthUnits(pick, loot)
+    if not offerUnit then return end
     local rank = S.Get("destroyCheapestMarketRank") == true
     local market = D.UseMarket()
     if rank and not market then return end
@@ -193,8 +214,8 @@ function D.CompareGaps(pick, loot)
         out.vendorStack = loot.vendor * lootCount - pick.vendor * pickCount
     end
     if rank then
-        out.ahEach = gain / lootCount - offer / pickCount
-        out.ahStack = gain - offer
+        out.ahEach = gainUnit - offerUnit
+        out.ahStack = gainUnit * lootCount - offerUnit * pickCount
     elseif market then
         D.EnsureMarket(pick)
         D.EnsureMarket(loot)
@@ -203,6 +224,7 @@ function D.CompareGaps(pick, loot)
             out.ahStack = loot.market - pick.market
         end
     end
+    if out.ahEach then out.ahAge = CompareAge(pick, loot) end
     out.stacks = pickCount > 1 or lootCount > 1
     if out.stacks then out.stackLabel = lootCount == 1 and D.TEXT.COL_TOTAL or D.TEXT.COL_STACK end
     return out

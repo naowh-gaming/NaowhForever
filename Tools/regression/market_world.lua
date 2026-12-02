@@ -17,6 +17,10 @@ local FILES = { "NaowhForever_Market/Market.lua", "NaowhForever_Market/Constants
 
 local function Noop() end
 
+local function FavouriteKey(key)
+    return key.itemID .. ":" .. key.itemLevel .. ":" .. key.itemSuffix
+end
+
 local function Setup(opts)
     opts = opts or {}
     local t = { bags = opts.bags or {}, status = opts.status or {}, scan = opts.scan or {}, vendor = opts.vendor or {},
@@ -24,7 +28,7 @@ local function Setup(opts)
         owned = opts.owned or {}, keyInfo = opts.keyInfo or {}, queries = 0, cancels = {}, locked = {},
         browses = {}, browse = {}, more = 0, full = true, purchases = {}, bids = {}, money = opts.money or 1000000,
         account = {}, char = {}, scanAt = opts.scanAt, counts = opts.counts or {}, info = opts.info or {},
-        quality = opts.quality or {} }
+        quality = opts.quality or {}, favourites = {} }
     local registry = {}
     local copper = opts.copper ~= false
     t.ready = true
@@ -191,6 +195,10 @@ local function Setup(opts)
             end,
             CancelCommoditiesPurchase = function() t.purchases[#t.purchases + 1] = { step = "cancel" } end,
             PlaceBid = function(id, amount) t.bids[#t.bids + 1] = { auctionID = id, amount = amount } end,
+            FavoritesAreAvailable = function() return t.noFavourites ~= true end,
+            HasMaxFavorites = function() return t.favouritesFull == true end,
+            IsFavoriteItem = function(key) return t.favourites[FavouriteKey(key)] == true end,
+            SetFavoriteItem = function(key, on) t.favourites[FavouriteKey(key)] = on or nil end,
         },
         C_Timer = { After = function(_, fn) t.timers[#t.timers + 1] = fn end },
         GetMoney = function() return t.money end,
