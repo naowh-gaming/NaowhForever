@@ -31,6 +31,8 @@ local UNRELATED = {
     ["DungeonJournal/Data/Tips.lua"] = "killing patrons turns the bar hostile",
     ["Core/Options/Categories.lua"] = "QoL/Interface:supporterBadges",
 }
+-- The game's own quest and creature names in other languages, generated: German "Patronen" are cartridges.
+local GAME_NAMES = "^NaowhForever_DiscoveryData/Locales/"
 
 -------------------------------------------------------------------------------
 --  Every string literal in a Lua file, comments skipped.
@@ -96,6 +98,7 @@ local function Gated(path)
     end
 end
 local function Unrelated(path, literal)
+    if path:find(GAME_NAMES) then return true end
     for suffix, text in pairs(UNRELATED) do
         if EndsWith(path, suffix) and literal:find(text, 1, true) then return true end
     end

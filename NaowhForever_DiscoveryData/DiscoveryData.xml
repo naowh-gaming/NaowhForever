@@ -4,4 +4,5 @@
     <Script file="Objectives.lua"/>
     <Script file="Gains.lua"/>
     <Script file="Rares.lua"/>
+    <Script file="Locales\deDE.lua"/>
 </Ui>

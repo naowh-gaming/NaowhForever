@@ -148,4 +148,15 @@ Check(Hits(ns, "wasserseher"):find("npc:Islen Wasserseher|", 1, true) ~= nil, "F
 ns = Load("frFR", { locale = "deDE", Quests = { [THE_HUNT] = "Die Jagd beginnt" }, Names = {} })
 Check(ns.Completo.Quests.Title(THE_HUNT) == "The Hunt Begins", "another language's translation is ignored")
 
+-- The shipped German file: only a German client takes it.
+local GERMAN = "NaowhForever_DiscoveryData/Locales/deDE.lua"
+ns = { CompletoQuestData = {} }
+Run(GERMAN, ns, "enUS")
+Check(ns.CompletoQuestData.Localized == nil, "the German file leaves an English client alone")
+Run(GERMAN, ns, "deDE")
+local shipped = ns.CompletoQuestData.Localized
+Check(shipped and shipped.locale == "deDE", "the German file fills D.Localized on a German client")
+Check(shipped.Quests[2] == "Klaue von Scharfkralle", "a shipped quest title")
+Check(shipped.Names["Wanted Poster"] == "Steckbrief", "a shipped giver name")
+
 print(("test-completo-localized-names: %d checks passed"):format(checks))
