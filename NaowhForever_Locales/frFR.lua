@@ -10786,3 +10786,7 @@ L["Browse every item set: its pieces, where they drop and its bonuses."] = "Parc
 L["Item Sets is off. Turn it on in /nf > Dungeons & Groups > Dungeon Journal > Dungeon Pages."] = "Ensembles d'objets est désactivé. Activez-le dans /nf > Donjons et groupes > Journal des donjons > Pages de donjon."
 L["/nf sets: the Dungeon Journal's Item Sets"] = "/nf sets : les ensembles d'objets du Journal des donjons"
 L["A hanger on the title bar lists every item set, its pieces, where they drop and its bonuses."] = "Un cintre dans la barre de titre liste chaque ensemble d'objets, ses pièces, où elles tombent et ses bonus."
+L["Leave Out of Plan"] = "Exclure du plan"
+L["Left Out (%d)"] = "Exclues (%d)"
+L["Left Out of the Plan"] = "Exclues du plan"
+L["Click a recipe you left out to put it back in the plan."] = "Cliquez sur une recette exclue pour la remettre dans le plan."

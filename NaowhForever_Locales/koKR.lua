@@ -10776,3 +10776,7 @@ L["Browse every item set: its pieces, where they drop and its bonuses."] = "모�
 L["Item Sets is off. Turn it on in /nf > Dungeons & Groups > Dungeon Journal > Dungeon Pages."] = "아이템 세트가 꺼져 있습니다. /nf > 던전 및 파티 > 던전 도감 > 던전 페이지에서 켜세요."
 L["/nf sets: the Dungeon Journal's Item Sets"] = "/nf sets: 던전 도감의 아이템 세트"
 L["A hanger on the title bar lists every item set, its pieces, where they drop and its bonuses."] = "제목 표시줄의 옷걸이 아이콘이 모든 아이템 세트와 부위, 획득처, 세트 효과를 보여줍니다."
+L["Leave Out of Plan"] = "계획에서 제외"
+L["Left Out (%d)"] = "제외됨 (%d)"
+L["Left Out of the Plan"] = "계획에서 제외됨"
+L["Click a recipe you left out to put it back in the plan."] = "제외한 제조법을 클릭하면 계획에 다시 넣습니다."

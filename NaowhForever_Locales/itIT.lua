@@ -10776,3 +10776,7 @@ L["Browse every item set: its pieces, where they drop and its bonuses."] = "Sfog
 L["Item Sets is off. Turn it on in /nf > Dungeons & Groups > Dungeon Journal > Dungeon Pages."] = "Set di oggetti è disattivato. Attivalo in /nf > Spedizioni e gruppi > Diario delle spedizioni > Pagine dei dungeon."
 L["/nf sets: the Dungeon Journal's Item Sets"] = "/nf sets: i set di oggetti del Diario delle spedizioni"
 L["A hanger on the title bar lists every item set, its pieces, where they drop and its bonuses."] = "Una gruccia nella barra del titolo elenca ogni set di oggetti, i suoi pezzi, dove si trovano e i suoi bonus."
+L["Leave Out of Plan"] = "Escludi dal piano"
+L["Left Out (%d)"] = "Escluse (%d)"
+L["Left Out of the Plan"] = "Escluse dal piano"
+L["Click a recipe you left out to put it back in the plan."] = "Clicca una ricetta esclusa per rimetterla nel piano."

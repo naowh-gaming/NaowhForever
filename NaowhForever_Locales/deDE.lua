@@ -10776,3 +10776,7 @@ L["Browse every item set: its pieces, where they drop and its bonuses."] = "Durc
 L["Item Sets is off. Turn it on in /nf > Dungeons & Groups > Dungeonjournal > Dungeon Pages."] = "Ausrüstungssets ist aus. Schalte es unter /nf > Dungeons & Gruppen > Dungeonjournal > Dungeonseiten ein."
 L["/nf sets: the Dungeon Journal's Item Sets"] = "/nf sets: die Ausrüstungssets des Dungeonjournals"
 L["A hanger on the title bar lists every item set, its pieces, where they drop and its bonuses."] = "Ein Kleiderbügel in der Titelleiste zeigt jedes Ausrüstungsset, seine Teile, wo sie droppen, und seine Boni."
+L["Leave Out of Plan"] = "Aus dem Plan lassen"
+L["Left Out (%d)"] = "Ausgelassen (%d)"
+L["Left Out of the Plan"] = "Aus dem Plan gelassen"
+L["Click a recipe you left out to put it back in the plan."] = "Klicke auf ein ausgelassenes Rezept, um es wieder in den Plan aufzunehmen."

@@ -10778,3 +10778,7 @@ L["Browse every item set: its pieces, where they drop and its bonuses."] = "瀏�
 L["Item Sets is off. Turn it on in /nf > Dungeons & Groups > Dungeon Journal > Dungeon Pages."] = "套裝已關閉。請在 /nf > 地城與隊伍 > 地城導覽手冊 > 地城頁面 中開啟。"
 L["/nf sets: the Dungeon Journal's Item Sets"] = "/nf sets：地城導覽手冊的套裝"
 L["A hanger on the title bar lists every item set, its pieces, where they drop and its bonuses."] = "標題列上的衣架列出每個套裝、其部件、掉落位置和套裝獎勵。"
+L["Leave Out of Plan"] = "從計畫中排除"
+L["Left Out (%d)"] = "已排除 (%d)"
+L["Left Out of the Plan"] = "已從計畫中排除"
+L["Click a recipe you left out to put it back in the plan."] = "點擊已排除的配方，將其放回計畫。"

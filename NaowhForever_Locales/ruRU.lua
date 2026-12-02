@@ -10776,3 +10776,7 @@ L["Browse every item set: its pieces, where they drop and its bonuses."] = "Вс
 L["Item Sets is off. Turn it on in /nf > Dungeons & Groups > Dungeon Journal > Dungeon Pages."] = "Комплекты предметов выключены. Включите их в /nf > Подземелья и группы > Путеводитель по подземельям > Страницы подземелий."
 L["/nf sets: the Dungeon Journal's Item Sets"] = "/nf sets: комплекты предметов в Путеводителе по подземельям"
 L["A hanger on the title bar lists every item set, its pieces, where they drop and its bonuses."] = "Вешалка в заголовке показывает все комплекты предметов, их части, где они выпадают, и бонусы."
+L["Leave Out of Plan"] = "Исключить из плана"
+L["Left Out (%d)"] = "Исключено (%d)"
+L["Left Out of the Plan"] = "Исключено из плана"
+L["Click a recipe you left out to put it back in the plan."] = "Нажмите на исключённый рецепт, чтобы вернуть его в план."

@@ -9341,3 +9341,7 @@ L["Browse every item set: its pieces, where they drop and its bonuses."] = true
 L["Item Sets is off. Turn it on in /nf > Dungeons & Groups > Dungeon Journal > Dungeon Pages."] = true
 L["/nf sets: the Dungeon Journal's Item Sets"] = true
 L["A hanger on the title bar lists every item set, its pieces, where they drop and its bonuses."] = true
+L["Leave Out of Plan"] = true
+L["Left Out (%d)"] = true
+L["Left Out of the Plan"] = true
+L["Click a recipe you left out to put it back in the plan."] = true
