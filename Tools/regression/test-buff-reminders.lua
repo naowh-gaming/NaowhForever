@@ -2744,6 +2744,9 @@ do
     t.ns.AccountSettings().professionCooldowns["Tester-Realm"].ready.mooncloth = t.env.time() + HOUR
     t.Fire("TRADE_SKILL_LIST_UPDATE"); t.Advance(0.5)
     Check("another profession's window leaves the saved time alone", t.Shown(), "")
+    local listed = {}
+    t.ns.AuraBuffs.Buffs.EachProfessionCooldown(function(_, left) listed[#listed + 1] = left end)
+    Check("the Top Bar's list reads the saved time", #listed == 1 and listed[1] > 0 and listed[1] <= HOUR, true)
 end
 
 if failures > 0 then
