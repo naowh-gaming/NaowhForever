@@ -102,6 +102,7 @@ NaowhForever_QoL/
     QuestProgress.lua   Announce Quest Progress, your quest objective updates said in party chat
     QuestLinks.lua      Quest Levels in Chat, the level on quest links said in chat
     QuestItems.lua      Quest Item Info, the quests an item is for on its tooltip, learned from your quest log
+    LeftoverQuests.lua  Leftover Quest Items: quest items whose every known quest is handed in, deleted one stack a click
     FinderRoles.lua     Group Finder Roles, the role buttons on the Group Finder
     TalentPoints.lua    the unspent talent points reminder
     LegacyPoints.lua    the optional unspent Legacy points reminder
@@ -1765,6 +1766,24 @@ NaowhForever_QoL/
   the one after an accept; bag changes and accepts cover the rest. A pass reads bags and the log by ID
   (`GetContainerItemID`, `GetQuestIDForLogIndex`, `GetQuestObjectiveInfo`), never a table per slot or entry, and
   asks whether an item starts a quest once per item a session.
+
+### Leftover Quest Items
+- It reads the links Quest Item Info learned (`ns.QuestItems.Store`), so it needs that switch on, and works only
+  when the Find button opens it: nothing is registered until then, and its bag listener goes with the window.
+- An item is listed only when all of these hold: it is a Quest-class item (`Enum.ItemClass.Questitem`) that binds as
+  a quest item (`Enum.ItemBind.Quest`, read from `C_Item.GetItemInfo`); it has at least one learned quest; every
+  learned quest, and the quest it starts, is flagged completed and not in your log; the bag slot does not start a
+  quest that is not done; and, when the Quest List's quest data is there (`ns.CompletoQuestData.Items`), no quest
+  that data says needs the item is undone. Anything else stays off the list: deleting an item a quest gave you
+  can abandon that quest, so an unsure item is never offered.
+- A quest that is only gone from your log (abandoned, not handed in) does not count as done: you may take it again.
+- The quest-bound check keeps out items that bind when picked up and still matter after their quest, such as
+  attunement keys and amulets, and trade goods a quest asked for. An item whose data is not loaded is left out.
+- Reading the quest data loads the Discovery Data addon the first time, as the Quest List does.
+- Each Delete asks first (`ns.Confirm`), and the delete runs from the click on its Yes, one stack a click:
+  `DeleteCursorItem` needs a hardware click on Forever. The slot is read again first; if the item moved, nothing
+  is picked up and the list is rebuilt. If the delete does not take, the item stays on the cursor with a message
+  to drop it outside the bags, where the game asks as usual.
 
 ### Quest Reward Sell Price
 - Forever's quest reward tooltips (`C_TooltipInfo.GetQuestLogItem` in the quest log, `GetQuestItem` at the quest

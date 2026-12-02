@@ -26,6 +26,7 @@
     <Script file="Questing\QuestProgress.lua"/>
     <Script file="Questing\QuestLinks.lua"/>
     <Script file="Questing\QuestItems.lua"/>
+    <Script file="Questing\LeftoverQuests.lua"/>
     <Script file="Questing\FinderRoles.lua"/>
     <Script file="Loot\LootConfirm.lua"/>
     <Script file="Cursor\CursorClip.lua"/>
