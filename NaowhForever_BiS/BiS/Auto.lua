@@ -251,5 +251,6 @@ end
 
 B.OnListChange(Watch)
 SW.OnChange(OnWeights)
+SW.OnPlan(function() scoredKey = nil end)
 S.OnChange(OnSetting)
 ns.OnApply(Watch)
