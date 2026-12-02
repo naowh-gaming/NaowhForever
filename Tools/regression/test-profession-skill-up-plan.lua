@@ -7,6 +7,7 @@ local net, bestNet, learned, unlearned, status, train, need = {}, {}, {}, {}, {}
 local settings = {}
 local scan = 1
 local enchanting
+local leftOut
 local ns = {
     AuctionScanTime = function() return scan end,
     Professions = {
@@ -17,6 +18,10 @@ local ns = {
             return net[id]
         end },
         CooldownRecipes = { [99] = true },
+        CharacterData = function(_, create)
+            if create then leftOut = leftOut or {} end
+            return leftOut
+        end,
         DisenchantDeals = { Skill = function() return enchanting end },
         Entries = {
             Learned = function() return { { recipes = learned } } end,
@@ -218,6 +223,31 @@ local rebuilt = Fresh()
 Check("a new calculation can return to a learned recipe", Ids(rebuilt) == "61"
     and rebuilt.steps[1].r == nil and not Plan.NeedsTraining(rebuilt))
 Check("rebuilding leaves the previously returned plan intact", Ids(plan) == "64" and plan.total == 450)
+
+Reset()
+Recipe(71, 1, 40, 60, 100)
+Recipe(72, 1, 40, 60, 90)
+Learn(71)
+Learn(72)
+plan = Fresh()
+Check("with nothing left out the cheaper recipe is planned", Ids(plan) == "72" and #plan.leftOut == 0)
+Plan.LeaveOut(72)
+plan = Plan.Get()
+Check("a recipe left out plans again without it", Ids(plan) == "71")
+Check("and the plan lists it as left out", #plan.leftOut == 1 and plan.leftOut[1] == 72)
+Plan.PutBack(72)
+plan = Plan.Get()
+Check("put back, it is planned again", Ids(plan) == "72" and #plan.leftOut == 0)
+unlearned[1] = Recipe(73, 20, 40, 60, 10)
+train[73] = 1
+plan = Fresh()
+Check("a cheap trainer recipe is planned", Ids(plan) == "73")
+Plan.LeaveOut(73)
+plan = Plan.Get()
+Check("left out, the plan keeps to the recipes you know", Ids(plan) == "72" and plan.leftOut[1] == 73)
+Check("and needs no trainer", not Plan.NeedsTraining(plan))
+Plan.PutBack(73)
+wipe(unlearned)
 
 prof.skill = 50
 plan = Fresh()
