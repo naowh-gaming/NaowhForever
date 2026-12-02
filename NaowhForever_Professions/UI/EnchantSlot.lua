@@ -163,10 +163,10 @@ end
 
 function EnchantSlot.Build(frame, d)
     win = frame
-    d.enchantTitle = ns.Font(d, Style.FONT, nil, Style.GOLD_RGB)
+    d.enchantTitle = ns.Font(d.body, Style.FONT, nil, Style.GOLD_RGB)
     d.enchantTitle:SetText(TEXT_LABEL)
     d.enchantTitle:Hide()
-    slot = CreateFrame("Button", nil, d)
+    slot = CreateFrame("Button", nil, d.body)
     slot:SetSize(SLOT, SLOT)
     slot:SetPoint("TOPLEFT", d.enchantTitle, "BOTTOMLEFT", 0, -LABEL_GAP)
     slot:RegisterForClicks("LeftButtonUp", "RightButtonUp")

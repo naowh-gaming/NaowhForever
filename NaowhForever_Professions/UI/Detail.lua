@@ -30,6 +30,7 @@ local REAGENTS_GAP = 14
 local SOLD_GAP = 8
 local TRACK_TEXT_GAP = 6
 local PROFIT_BOTTOM = 44
+local SCROLL_GAP = -8
 local EDGE = Style.PANEL_EDGE
 local CREATE_W, CREATE_ALL_W = 90, 120
 local USABLE_DELAY = 0.5
@@ -52,6 +53,7 @@ local EMPTY = {}
 local lines, parts = {}, {}
 local requestedText = {}
 local drawnRecipe, drawnUnmet, drawnCooldown
+local fitRecipe
 local usablePending = false
 local usable = CreateFrame("Frame")
 local win
@@ -177,9 +179,9 @@ local function FillHeader(info, output, made, most)
     d.fav:SetShown(not W.linked)
     Widgets.Star(d.fav.tex, Favorites.Is(info))
     SetColor(d.name, Style.DIFFICULTY_RGB[info.relativeDifficulty] or T.fg)
-    Widgets.ShowSearch(d.search, not W.linked and output and (R.ItemName(output) or info.name) or nil, d.name, d)
+    Widgets.ShowSearch(d.search, not W.linked and output and (R.ItemName(output) or info.name) or nil, d.name, d.body)
     if S.Get("skillThresholds") or d.skillThresholdAnchor then
-        local range = P.SkillThresholds.Render(d, info)
+        local range = P.SkillThresholds.Render(d.body, info)
         if range ~= d.skillThresholdAnchor then
             d.desc:ClearAllPoints()
             d.desc:SetPoint("TOPLEFT", range or d.icon, "BOTTOMLEFT", 0, -DESC_GAP)
@@ -212,7 +214,7 @@ local function FillSold(info)
         return 0
     end
     if not d.sold then
-        d.sold = CreateFrame("Frame", nil, d)
+        d.sold = CreateFrame("Frame", nil, d.body)
         d.sold:SetPoint("TOPLEFT", d.desc, "BOTTOMLEFT", -Style.PANE_EDGE, 0)
         d.sold:SetWidth(Style.MID_W)
         P.Learn.BuildLines(d.sold)
@@ -221,6 +223,28 @@ local function FillSold(info)
     d.sold:SetHeight(height)
     d.sold:Show()
     return height
+end
+
+local function Lowest(d)
+    local low = d.reagentsLabel:GetBottom()
+    for _, r in ipairs(d.reagents) do
+        if r:IsShown() then low = math.min(low, r:GetBottom()) end
+    end
+    if d.buyRow:IsShown() then low = math.min(low, d.buyRow:GetBottom()) end
+    if d.addRow and d.addRow:IsShown() then low = math.min(low, d.addRow:GetBottom()) end
+    return low
+end
+
+local function Fit(recipeID)
+    local d = win.detail
+    local fixed = d.profit:IsShown() and d.profit or d.orderValue:IsShown() and d.orderValue
+    d.scroll:SetPoint("BOTTOMRIGHT", 0, PROFIT_BOTTOM + (fixed and fixed:GetHeight() or 0))
+    if not d:IsVisible() then return end
+    d.body:SetHeight(d.body:GetTop() - Lowest(d) + Style.PANE_EDGE)
+    if recipeID ~= fitRecipe then
+        fitRecipe = recipeID
+        d.scroll:SetVerticalScroll(0)
+    end
 end
 
 local function ShowLearn()
@@ -252,7 +276,10 @@ function Detail.Render()
     if P.SyncBlizzardCreate then P.SyncBlizzardCreate() end
     d.reagentsLabel:ClearAllPoints()
     d.reagentsLabel:SetPoint("TOPLEFT", d.desc, "BOTTOMLEFT", 0, -REAGENTS_GAP - sold - slot)
-    if W.orders then return P.OrderPanel.RenderDetail(info) end
+    if W.orders then
+        P.OrderPanel.RenderDetail(info)
+        return Fit(info.recipeID)
+    end
     local last = FillReagents(info)
     P.BuyRow.Render(info, last)
     if ns.ShoppingListRender then ns.ShoppingListRender(info, last) end
@@ -260,6 +287,7 @@ function Detail.Render()
     ns.SetButtonText(win.createAll, TEXT_CREATE_ALL_COUNT:format(win.createAll.count))
     EnableButton(win.create, not unmet)
     EnableButton(win.createAll, not unmet)
+    Fit(info.recipeID)
 end
 
 function Detail.Listen(on)
@@ -324,29 +352,31 @@ local function OnCreateAll()
 end
 
 local function BuildHeader(d)
-    local iconBtn = CreateFrame("Button", nil, d)
+    local body = d.body
+    local iconBtn = CreateFrame("Button", nil, body)
     iconBtn:SetSize(ICON, ICON)
     iconBtn:SetPoint("TOPLEFT", Style.PANE_EDGE, -Style.PANE_EDGE)
     d.icon = Widgets.Crop(iconBtn:CreateTexture(nil, "ARTWORK"))
     d.icon:SetAllPoints()
+    body.icon = d.icon
     d.made = ns.Font(iconBtn, Style.FONT_HEAD, "OUTLINE")
     d.made:SetPoint("BOTTOMRIGHT", -MADE_INSET, MADE_INSET)
     iconBtn:SetScript("OnClick", OnIconClick)
     iconBtn:SetScript("OnEnter", OnIconEnter)
     iconBtn:SetScript("OnLeave", GameTooltip_Hide)
-    d.fav = Widgets.StarButton(d)
+    d.fav = Widgets.StarButton(body)
     d.fav:SetPoint("LEFT", iconBtn, "RIGHT", STAR_GAP, 0)
     d.fav:SetScript("OnClick", OnFavorite)
     ns.Tooltip(d.fav, TIP_FAVORITE, TIP_FAVORITE_HELP)
-    d.name = ns.Font(d, Style.FONT_NAME, nil)
+    d.name = ns.Font(body, Style.FONT_NAME, nil)
     d.name:SetPoint("LEFT", d.fav, "RIGHT", NAME_GAP, 0)
     d.name:SetPoint("RIGHT", -RIGHT_EDGE, 0)
     d.name:SetJustifyH("LEFT")
-    d.search = ns.Button(d, TEXT_SEARCH, SEARCH_W, SEARCH_H, function() P.AH.Search(d.search.itemName) end)
-    d.search:SetPoint("RIGHT", d, "TOPRIGHT", -RIGHT_EDGE, -SEARCH_DROP)
+    d.search = ns.Button(body, TEXT_SEARCH, SEARCH_W, SEARCH_H, function() P.AH.Search(d.search.itemName) end)
+    d.search:SetPoint("RIGHT", body, "TOPRIGHT", -RIGHT_EDGE, -SEARCH_DROP)
     ns.Tooltip(d.search, TEXT_SEARCH, TIP_SEARCH_HELP)
     d.search:Hide()
-    d.desc = ns.Font(d, Style.FONT, nil)
+    d.desc = ns.Font(body, Style.FONT, nil)
     d.desc:SetPoint("TOPLEFT", iconBtn, "BOTTOMLEFT", 0, -DESC_GAP)
     d.desc:SetWidth(Style.PANE_INNER_W)
     d.desc:SetJustifyH("LEFT")
@@ -354,7 +384,7 @@ local function BuildHeader(d)
 end
 
 local function BuildTrack(d)
-    d.track = Widgets.CheckBox(d)
+    d.track = Widgets.CheckBox(d.body)
     d.track:SetPoint("RIGHT", d.reagentsLabel, "LEFT", Style.PANE_INNER_W, 0)
     d.track.text = ns.Font(d.track, Style.FONT, nil)
     d.track.text:SetPoint("RIGHT", d.track, "LEFT", -TRACK_TEXT_GAP, 0)
@@ -396,9 +426,14 @@ function Detail.Build(frame, mid)
     local d = CreateFrame("Frame", nil, mid)
     d:SetAllPoints()
     win.detail = d
+    d.scroll = ns.UI.SlimScroll(d, nil, SCROLL_GAP)
+    d.scroll:SetPoint("TOPLEFT")
+    d.body = CreateFrame("Frame", nil, d.scroll)
+    d.body:SetSize(Style.MID_W, 1)
+    d.scroll:SetScrollChild(d.body)
     BuildHeader(d)
     P.EnchantSlot.Build(win, d)
-    d.reagentsLabel, d.reagents = P.Reagents.Build(d)
+    d.reagentsLabel, d.reagents = P.Reagents.Build(d.body)
     BuildTrack(d)
     d.profit = P.Lines.BuildProfit(d)
     d.profit:SetPoint("BOTTOMLEFT", Style.PANE_EDGE, PROFIT_BOTTOM)

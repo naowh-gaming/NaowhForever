@@ -144,6 +144,7 @@ function methods.GetNumPoints() return 0 end
 function methods.GetAlpha() return 1 end
 function methods.GetLeft() return 300 end
 function methods.GetTop() return 700 end
+function methods.GetBottom(self) return self.bottom or 100 end
 function methods.GetEffectiveScale() return 1 end
 function methods.HasFocus() return false end
 function methods.GetChecked(self) return self.checked end
@@ -1197,6 +1198,43 @@ Redraw()
 check("off again, the sellers hide", not soldBy:IsShown())
 state.selectedID, state.selectedUnlearned = savedID, savedUnlearned
 Redraw()
+
+-- The recipe pane scrolls everything above the profit lines and the craft buttons, so a long recipe
+-- (an Enchanting item slot, sellers, many reagents) never runs into them.
+do
+    local body, scroll = detail.body, detail.scroll
+    local function In(part) return part.parent == body end
+    check("the recipe's text, item slot, reagents, Track Recipe, Buy and Add to List rows scroll",
+        In(detail.desc) and In(detail.enchantTitle) and In(detail.reagentsLabel) and In(detail.reagents[1])
+        and In(detail.track) and In(detail.buyRow) and In(detail.addRow) and In(soldBy) and In(detail.bringHead))
+    check("the craft buttons and the profit lines stay put under it", win.create.parent == detail
+        and win.createAll.parent == detail and win.qty.parent == detail and detail.profit.parent == detail
+        and detail.orderRow.parent == detail and detail.orderValue.parent == detail)
+    local bottom, scrolled
+    scroll.SetPoint = function(_, point, _, y) if point == "BOTTOMRIGHT" then bottom = y end end
+    scroll.SetVerticalScroll = function(_, y) scrolled = y end
+    state.selectedID = otherRecipe.spell
+    Redraw()
+    local profit = detail.profit
+    check("the scrolling part ends above the profit lines, or above the buttons without them",
+        bottom == 44 + (profit:IsShown() and profit:GetHeight() or 0))
+    check("a recipe picked starts at the top", scrolled == 0)
+    local edge = ns.Professions.Style.PANE_EDGE
+    check("the scrolling part is as tall as its reagents", body.h == 700 - 100 + edge)
+    detail.addRow.bottom = -150
+    scrolled = nil
+    Redraw()
+    check("and grows with the lowest row shown, Add to List under the reagents",
+        body.h == 700 + 150 + edge and scrolled == nil)
+    local unused = detail.reagents[#detail.reagents]
+    detail.addRow.bottom, detail.reagents[1].bottom, unused.bottom = nil, -40, -500
+    Redraw()
+    check("a reagent row counts, a hidden one does not", not unused:IsShown() and body.h == 700 + 40 + edge)
+    detail.reagents[1].bottom, unused.bottom = nil, nil
+    scroll.SetPoint, scroll.SetVerticalScroll = nil, nil
+    state.selectedID, state.selectedUnlearned = savedID, savedUnlearned
+    Redraw()
+end
 
 -------------------------------------------------------------------------------
 --  3b. Each trigger reads only what it can have changed. In game every recipe info, schematic

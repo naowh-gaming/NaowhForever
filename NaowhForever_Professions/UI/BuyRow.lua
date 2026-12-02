@@ -120,7 +120,7 @@ end
 
 function BuyRow.Build(frame, d)
     win = frame
-    local row = CreateFrame("Frame", nil, d)
+    local row = CreateFrame("Frame", nil, d.body)
     row:SetSize(Style.BUY_ROW_W, Style.BUTTON_H)
     d.buyRow = row
     d.buyMats = ns.Button(row, TEXT_BUY, Style.ACTION_W, Style.BUTTON_H, OnBuy)

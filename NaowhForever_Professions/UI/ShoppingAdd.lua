@@ -31,7 +31,7 @@ local TIP_ADD_HELP = ns.L("Puts the materials for that many crafts on your "
 local TIP_CRAFTS, TIP_CRAFTS_HELP = ns.L("Crafts"), ns.L("How many crafts Add to List adds the materials for.")
 local TIP_ADD_QUEUE_HELP = ns.L("Queues this recipe and its prerequisites, then lists their missing materials.")
 
-local addRow, addRecipe, opener, queueOpener
+local detail, addRow, addRecipe, opener, queueOpener
 
 local function On()
     return S.Get("enabled") and S.Get("shoppingList")
@@ -62,10 +62,12 @@ local function OnAdd()
 end
 
 function ns.ShoppingListAttach(win)
-    local row = CreateFrame("Frame", nil, win.detail)
+    detail = win.detail
+    local row = CreateFrame("Frame", nil, detail.body)
     row:SetSize(Style.BUY_ROW_W, Style.BUTTON_H)
     row:Hide()
     addRow = row
+    detail.addRow = row
     row.add = ns.Button(row, TEXT_ADD, ADD_W, Style.BUTTON_H, OnAdd)
     row.add:SetPoint("RIGHT")
     ns.Tooltip(row.add, TIP_ADD, TIP_ADD_HELP)
@@ -112,7 +114,7 @@ function ns.ShoppingListRender(info, last)
         addRecipe = info.recipeID
         addRow.qty:SetText("1")
     end
-    local buyRow = addRow:GetParent().buyRow
+    local buyRow = detail.buyRow
     addRow:ClearAllPoints()
     if buyRow and buyRow:IsShown() then
         addRow:SetPoint("TOPRIGHT", buyRow, "BOTTOMRIGHT", 0, -ADD_DROP)

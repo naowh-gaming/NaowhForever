@@ -77,7 +77,7 @@ NaowhForever_Professions/
     BuyRow.lua         the Buy and Buy All row under the reagents (P.BuyRow)
     OrderPanel.lua     the order controls and the order column (P.OrderPanel)
     CancelForm.lua     a druid's Create, Create All and Start leave the form first (P.CancelForm)
-    Detail.lua         the middle column for one of your recipes (P.Detail)
+    Detail.lua         the middle column for one of your recipes, scrolled above its profit and craft buttons (P.Detail)
     EnchantSlot.lua    an Enchanting recipe's item slot: pick the item and Create or Create All enchants it, no targeting cursor (P.EnchantSlot)
     Learn.lua          the middle column for an unlearned recipe, and the where-lines Detail also uses (P.Learn)
     Book.lua           the overview's profession cards, on the game's card art (P.Book)
@@ -522,6 +522,13 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
 - The rank banner pushes both columns down 46 while it shows. Filter is 76 wide for "Filter (3)".
   The Buy, Add to List and Create rows share one width, so they line up; the reagent rows end 4
   short of Create, hence the Buy row's 4 overhang.
+- A recipe's pane scrolls from its name down to its Buy and Add to List rows, above the profit lines and
+  the craft buttons, which stay put. Laid out from the top with those two pinned to the bottom, a long
+  recipe ran into them: Enchant Necklace - Spell Power, with its item slot, sellers and five reagents, put
+  its Add to List row over Create and its reagents under Buy for. The scroll is as wide as the pane, so
+  the rows' overhang is not clipped, and its bar sits `SCROLL_GAP` (8) back inside the pane's right edge,
+  past the rows. Its height is measured from the lowest row shown (`GetBottom`, as Blizzard's quest text
+  sizes itself) each draw; a recipe picked starts at the top.
 - Bind on Equip also counts items that never bind (bindType 0): on the beta much crafted gear does not
   bind and still sells on the auction house.
 - Favourites are kept per character GUID by spell ID, which is also a known recipe's recipeID. A known one
