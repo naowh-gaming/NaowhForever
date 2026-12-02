@@ -1,8 +1,8 @@
 -- Run with Lua 5.1 from the repository root: the Dungeon Journal's Rare Alert
 -- (NaowhForever_DungeonJournal/UI/RareAlert.lua). A rare of the dungeon you are in is seen on its
 -- nameplate, as your target or under the mouse; a secret GUID or a dead rare is skipped; it alerts
--- once a run; the chime backs off and stops; it plays the Sound picked, the map ping by default and
--- for a sound no longer there; the Target button is a secure macro set up only out of combat; and
+-- once a run; the chime backs off and stops; it plays the Sound picked, the Gruntling Horn by default
+-- and for a sound no longer there; the Target button is a secure macro set up only out of combat; and
 -- nothing is made or listened to while the alert is off.
 local count = 0
 local function Case(name, fn) fn(); count = count + 1; print("PASS " .. name) end
