@@ -16,7 +16,7 @@ local PERCENT = J.C.PERCENT
 local ROUND_HALF = J.C.ROUND_HALF
 local ORDER_FIRST, ORDER_SECOND, ORDER_THIRD, ORDER_FOURTH, ORDER_LAST = 10, 15, 20, 30, 90
 local MAP_SIZE_RANGE = { 100, 200, 10 }
-local PING = "game:mapping"
+local HORN = "file:gruntlinghorn"
 
 local TEXT_JOURNAL_OFF = ns.L("Turn on the Dungeon Journal")
 local TEXT_AUTO_OFF = ns.L("Needs %s", ns.L("Open Tracker in Dungeons"))
@@ -120,7 +120,7 @@ end
 
 local function SetSound(key)
     S.Set("rareAlertSoundKey", key)
-    Sounds.Play(key, PING)
+    Sounds.Play(key, HORN)
 end
 
 local function EntrancesOn()

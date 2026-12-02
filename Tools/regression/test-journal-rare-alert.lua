@@ -71,7 +71,7 @@ local function Fixture(opts)
     seen.units, seen.secret, seen.dead, seen.combat = {}, {}, {}, false
     seen.run = opts.run or 1000
     local values = { enabled = opts.journal ~= false, rareAlert = opts.on ~= false,
-        rareAlertSound = opts.sound ~= false, rareAlertSoundKey = opts.soundKey or "game:mapping" }
+        rareAlertSound = opts.sound ~= false, rareAlertSoundKey = opts.soundKey or "file:gruntlinghorn" }
     local listeners, applied = {}, {}
     local S = {
         Get = function(key) return values[key] end,
@@ -297,10 +297,10 @@ Case("no chime with its sound off", function()
     assert(seen.shows == 1 and seen.sounds == 0 and #seen.timers == 0)
 end)
 
-Case("the chime is the map ping by default", function()
+Case("the chime is the Gruntling Horn by default", function()
     local seen, Fire = Fixture()
     See(seen, Fire, "nameplate1", RARE)
-    assert(seen.played[1] == 3175, tostring(seen.played[1]))
+    assert(seen.played[1] == 598196, tostring(seen.played[1]))
 end)
 
 Case("the chime plays the Sound picked, every time", function()
@@ -308,18 +308,18 @@ Case("the chime plays the Sound picked, every time", function()
     See(seen, Fire, "nameplate1", RARE)
     seen.timers[1].fn()
     assert(seen.played[1] == 8959 and seen.played[2] == 8959)
-    local seen2, Fire2 = Fixture({ soundKey = "file:gruntlinghorn" })
+    local seen2, Fire2 = Fixture({ soundKey = "game:mapping" })
     See(seen2, Fire2, "nameplate1", RARE)
-    assert(seen2.played[1] == 598196)
+    assert(seen2.played[1] == 3175)
     local seen3, Fire3 = Fixture({ soundKey = "lsm:Bell" })
     See(seen3, Fire3, "nameplate1", RARE)
     assert(seen3.played[1] == "lsm:Bell")
 end)
 
-Case("a Sound no longer there plays the map ping", function()
+Case("a Sound no longer there plays the Gruntling Horn", function()
     local seen, Fire = Fixture({ soundKey = "lsm:Gone" })
     See(seen, Fire, "nameplate1", RARE)
-    assert(seen.played[1] == 3175 and #seen.played == 1)
+    assert(seen.played[1] == 598196 and #seen.played == 1)
 end)
 
 Case("targeting the rare ends the alert", function()
