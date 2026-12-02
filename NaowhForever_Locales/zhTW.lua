@@ -10787,7 +10787,7 @@ L["Lists quest items whose every known quest is handed in, to delete one at a ti
 L["Leftover Quest Items (%d)"] = "殘留任務物品 (%d)"
 L["Handed in: %s"] = "已交付：%s"
 L["No leftover quest items. Only items whose every known quest is handed in are listed."] = "沒有殘留任務物品。只列出已知任務全部交付的物品。"
-L["Delete %s? Every quest it is known for is handed in: %s."] = "刪除%s？它已知的每個任務都已交付：%s。"
+L["Click Delete again within %d seconds to delete %s. Every quest it is known for is handed in: %s."] = "在%d秒內再次點擊刪除以刪除%s。它已知的每個任務都已交付：%s。"
 L["Deleted %s."] = "已刪除%s。"
 L["%s is on your cursor: drop it outside your bags to delete it."] = "%s在你的游標上：把它放到背包外即可刪除。"
 L["That item moved or changed. The list is up to date again."] = "該物品已移動或改變。列表已重新更新。"

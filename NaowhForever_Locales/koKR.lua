@@ -10785,7 +10785,7 @@ L["Lists quest items whose every known quest is handed in, to delete one at a ti
 L["Leftover Quest Items (%d)"] = "남은 퀘스트 아이템 (%d)"
 L["Handed in: %s"] = "완료함: %s"
 L["No leftover quest items. Only items whose every known quest is handed in are listed."] = "남은 퀘스트 아이템이 없습니다. 알려진 퀘스트를 모두 완료한 아이템만 표시됩니다."
-L["Delete %s? Every quest it is known for is handed in: %s."] = "%s 삭제할까요? 이 아이템의 알려진 퀘스트는 모두 완료했습니다: %s."
+L["Click Delete again within %d seconds to delete %s. Every quest it is known for is handed in: %s."] = "%d초 안에 삭제를 다시 클릭하면 %s|1을;를; 삭제합니다. 이 아이템의 알려진 퀘스트는 모두 완료했습니다: %s."
 L["Deleted %s."] = "%s 삭제함."
 L["%s is on your cursor: drop it outside your bags to delete it."] = "커서에 %s 있습니다: 가방 밖에 놓으면 삭제됩니다."
 L["That item moved or changed. The list is up to date again."] = "아이템이 옮겨졌거나 바뀌었습니다. 목록을 새로 고쳤습니다."

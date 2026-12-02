@@ -1798,10 +1798,12 @@ NaowhForever_QoL/
 - The quest-bound check keeps out items that bind when picked up and still matter after their quest, such as
   attunement keys and amulets, and trade goods a quest asked for. An item whose data is not loaded is left out.
 - Reading the quest data loads the Discovery Data addon the first time, as the Quest List does.
-- Each Delete asks first (`ns.Confirm`), and the delete runs from the click on its Yes, one stack a click:
-  `DeleteCursorItem` needs a hardware click on Forever. The slot is read again first; if the item moved, nothing
-  is picked up and the list is rebuilt. If the delete does not take, the item stays on the cursor with a message
-  to drop it outside the bags, where the game asks as usual.
+- Delete takes a second click on the same row within `CONFIRM_WINDOW` seconds, one stack a click; the first prints
+  what it will delete. A warning, not a popup: `DeleteCursorItem` runs only straight from a click on Forever and is
+  blocked from a confirmation button (see Bag Space). At the second click the slot and its quests are read again;
+  if the item moved or a quest it is for is no longer handed in, nothing is picked up and the list is rebuilt. If
+  the delete does not take, the item stays on the cursor with a message to drop it outside the bags, where the
+  game asks as usual.
 
 ### Quest Reward Sell Price
 - Forever's quest reward tooltips (`C_TooltipInfo.GetQuestLogItem` in the quest log, `GetQuestItem` at the quest

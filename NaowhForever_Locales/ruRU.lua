@@ -10785,7 +10785,7 @@ L["Lists quest items whose every known quest is handed in, to delete one at a ti
 L["Leftover Quest Items (%d)"] = "Оставшиеся предметы заданий (%d)"
 L["Handed in: %s"] = "Сдано: %s"
 L["No leftover quest items. Only items whose every known quest is handed in are listed."] = "Оставшихся предметов заданий нет. Показываются только предметы, все известные задания которых сданы."
-L["Delete %s? Every quest it is known for is handed in: %s."] = "Удалить %s? Все известные задания этого предмета сданы: %s."
+L["Click Delete again within %d seconds to delete %s. Every quest it is known for is handed in: %s."] = "Нажмите «Удалить» ещё раз в течение %d сек., чтобы удалить %s. Все известные задания этого предмета сданы: %s."
 L["Deleted %s."] = "%s удален."
 L["%s is on your cursor: drop it outside your bags to delete it."] = "%s на курсоре: положите его вне сумок, чтобы удалить."
 L["That item moved or changed. The list is up to date again."] = "Предмет переместился или изменился. Список снова актуален."

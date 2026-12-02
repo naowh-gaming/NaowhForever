@@ -9350,7 +9350,7 @@ L["Lists quest items whose every known quest is handed in, to delete one at a ti
 L["Leftover Quest Items (%d)"] = true
 L["Handed in: %s"] = true
 L["No leftover quest items. Only items whose every known quest is handed in are listed."] = true
-L["Delete %s? Every quest it is known for is handed in: %s."] = true
+L["Click Delete again within %d seconds to delete %s. Every quest it is known for is handed in: %s."] = true
 L["Deleted %s."] = true
 L["%s is on your cursor: drop it outside your bags to delete it."] = true
 L["That item moved or changed. The list is up to date again."] = true

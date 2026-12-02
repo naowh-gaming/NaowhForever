@@ -90,4 +90,32 @@ Case("a bag item that starts a quest not yet done counts as open", function()
     w.done[40] = true
     assert(not StartsOpenQuest(0, 1))
 end)
+Case("Delete takes a second click on the same stack within the window", function()
+    local deleted, printed, now = {}, 0, 100
+    local env = setmetatable({
+        armedUntil = 0, CONFIRM_WINDOW = 5, TEXT = { ASK = "%d %s %s" },
+        GetTime = function() return now end,
+        ns = { Print = function() printed = printed + 1 end },
+        Delete = function(e) deleted[#deleted + 1] = e end,
+    }, { __index = _G })
+    local armStart = assert(source:find("local function Armed(", 1, true))
+    local armCode = source:sub(armStart, assert(source:find("\nlocal function RowEnter(", armStart, true)) - 1)
+    local chunk = assert(loadstring(armCode .. "\nreturn OnDeleteClick"))
+    setfenv(chunk, env)
+    local OnDeleteClick = chunk()
+    local function Row(slot, count) return { entry = { bag = 0, slot = slot, id = 500, count = count, link = "x", quests = "q" } } end
+    OnDeleteClick(Row(1, 1))
+    assert(#deleted == 0 and printed == 1)
+    OnDeleteClick(Row(2, 1))
+    assert(#deleted == 0 and printed == 2)
+    OnDeleteClick(Row(2, 3))
+    assert(#deleted == 0 and printed == 3)
+    now = now + 6
+    OnDeleteClick(Row(2, 3))
+    assert(#deleted == 0 and printed == 4)
+    OnDeleteClick(Row(2, 3))
+    assert(#deleted == 1 and deleted[1].slot == 2)
+    OnDeleteClick(Row(2, 3))
+    assert(#deleted == 1 and printed == 5)
+end)
 print(count .. " total leftover quest item regressions passed")

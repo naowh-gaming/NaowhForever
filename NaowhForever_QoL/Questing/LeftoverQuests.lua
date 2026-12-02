@@ -18,11 +18,12 @@ local LAST_BAG = NUM_BAG_SLOTS or 4
 local BIND_TYPE = 14
 local DATA_STEP = 3
 local NONE = {}
+local CONFIRM_WINDOW = 5
 local TEXT = {
     HEAD = ns.L("Leftover Quest Items (%d)"),
     FOR = ns.L("Handed in: %s"),
     EMPTY = ns.L("No leftover quest items. Only items whose every known quest is handed in are listed."),
-    ASK = ns.L("Delete %s? Every quest it is known for is handed in: %s."),
+    ASK = ns.L("Click Delete again within %d seconds to delete %s. Every quest it is known for is handed in: %s."),
     DELETED = ns.L("Deleted %s."),
     ON_CURSOR = ns.L("%s is on your cursor: drop it outside your bags to delete it."),
     MOVED = ns.L("That item moved or changed. The list is up to date again."),
@@ -31,12 +32,12 @@ local TEXT = {
     COUNT = " x%d",
     LIST_JOIN = ", ",
     DELETE = "Delete",
-    KEEP = "Keep",
     DONE = "Done",
 }
 
 local dimmer, panel, events
 local entries = {}
+local armed, armedUntil = nil, 0
 local FillList
 
 local function Done(questID)
@@ -110,6 +111,7 @@ end
 local function StillThere(e)
     local info = C_Container.GetContainerItemInfo(e.bag, e.slot)
     return info and info.itemID == e.id and info.stackCount == e.count and not info.isLocked
+        and not StartsOpenQuest(e.bag, e.slot) and SpentQuests(QuestItems.Store(), e.id) ~= nil
 end
 
 local function Delete(e)
@@ -134,9 +136,19 @@ local function Delete(e)
     end
 end
 
-local function AskDelete(row)
+local function Armed(e)
+    return armed and armed.bag == e.bag and armed.slot == e.slot and armed.id == e.id and armed.count == e.count
+        and GetTime() < armedUntil
+end
+
+local function OnDeleteClick(row)
     local e = row.entry
-    ns.Confirm(TEXT.ASK:format(e.link, e.quests), function() Delete(e) end, nil, TEXT.DELETE, TEXT.KEEP, true)
+    if not Armed(e) then
+        armed, armedUntil = e, GetTime() + CONFIRM_WINDOW
+        return ns.Print(TEXT.ASK:format(CONFIRM_WINDOW, e.link, e.quests))
+    end
+    armed = nil
+    Delete(e)
 end
 
 local function RowEnter(row)
@@ -153,7 +165,7 @@ local function NewRow(parent)
     row.icon:SetSize(LIST.ICON, LIST.ICON)
     row.icon:SetPoint("LEFT", row, "LEFT", LIST.INSET, 0)
     row.icon:SetTexCoord(LIST.ICON_CROP, 1 - LIST.ICON_CROP, LIST.ICON_CROP, 1 - LIST.ICON_CROP)
-    row.delete = ns.Button(row, TEXT.DELETE, LIST.DELETE_W, LIST.DELETE_H, function() AskDelete(row) end)
+    row.delete = ns.Button(row, TEXT.DELETE, LIST.DELETE_W, LIST.DELETE_H, function() OnDeleteClick(row) end)
     row.delete:SetPoint("RIGHT", row, "RIGHT", -LIST.INSET, 0)
     row.text = ns.Font(row, LIST.TEXT, nil)
     row.text:SetPoint("BOTTOMLEFT", row.icon, "RIGHT", LIST.GAP, 0)

@@ -201,7 +201,7 @@ end
 ns.QuestItems = { Store = Store }
 
 local function ShowLeftovers()
-    if ns.ShowLeftoverQuestItems then ns.ShowLeftoverQuestItems() end
+    ns.ShowLeftoverQuestItems()
 end
 
 local function OnSettingChanged(key)
