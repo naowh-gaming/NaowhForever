@@ -158,7 +158,7 @@ end
 
 local function RepaintBagnon()
     for button in pairs(bagnon) do
-        if button:IsVisible() then BagnonSlot(button) end
+        if button:GetParent().frame == button.frame and button:IsVisible() then BagnonSlot(button) end
     end
 end
 

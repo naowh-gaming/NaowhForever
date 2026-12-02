@@ -262,7 +262,8 @@ Other modules call in through `ns`: `ns.IsBisItem` (the Journal, Bag Space, the 
   at the end of every button's update; the hook is taken once, the first time Bag Marks is on, and does
   nothing while it is off. Our marks sit on its button, in our own table, as on the game's. A new list
   repaints the Bagnon buttons we have marked that are on screen, never asking Bagnon to update, as its
-  buttons are secure. Your weights and what your
+  buttons are secure. A button counts as on screen only while its parent belongs to its own bag window:
+  Bagnon's frame pool puts a button it lets go under UIParent, off screen but still shown. Your weights and what your
   gear is worth are read once a frame: a
   bag paints every slot in one go, EllesmereUI and Baganator one slot per call. On EllesmereUI's
   buttons its BoE word puts our star after it, Pawn's arrow our item level before it, and its own

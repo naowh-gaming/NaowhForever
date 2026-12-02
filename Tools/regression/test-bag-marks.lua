@@ -364,8 +364,11 @@ check("Bagnon hooked once, when Bag Marks first came on", hook ~= NOTHING)
 ns.Apply()
 check("a second apply does not hook it again", BAGNON.Item.UpdateSecondary == hook)
 local nWindow = Frame()
+local nBag = Frame(nWindow)
+nBag.frame = nWindow
 local function BagnonButton(id, link)
-    local button = Frame(nWindow)
+    local button = Frame(nBag)
+    button.frame = nWindow
     button.info = { itemID = id, hyperlink = link }
     return button
 end
@@ -395,6 +398,13 @@ for _, fn in ipairs(state.lists) do fn() end
 check("closed bags are not repainted", nChestSet.rank.text ~= "")
 nWindow:Show()
 for _, fn in ipairs(state.lists) do fn() end
+local nPooled = BagnonButton(102, "link2")
+RANK[102] = 2
+hook(nPooled)
+RANK[102] = nil
+nPooled.parent = Frame()
+for _, fn in ipairs(state.lists) do fn() end
+check("a button Bagnon put back in its pool, off screen but shown, is not repainted", SetOn(nPooled).rank.text ~= "")
 Measure(check)("a Bagnon slot painted", 1, function() hook(nHelm) end)
 
 -------------------------------------------------------------------------------
