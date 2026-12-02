@@ -141,7 +141,7 @@ local ns = { FitPixels = function(_, fit) fit(1) end, L = dofile("Tools/regressi
     AccountSettings = function() return account end,
     CharKey = function() return "Me-Realm" end,
     Print = function(m) printed[#printed + 1] = m end,
-    TownNPCs = { [1453] = { { 38.4, 79.4, "class", "Elsharin", "Mage Trainer", "MAGE", "A" } } },
+    TownName = function(npc) return npc[4] end, TownTitle = function(npc) return npc[5] end, TownNPCs = { [1453] = { { 38.4, 79.4, "class", "Elsharin", "Mage Trainer", "MAGE", "A" } } },
     TownCapitals = { [1453] = true },
     PlaceWaypointRoute = function(_, stops)
         local s = stops[1]

@@ -201,6 +201,7 @@ local S = UI.ModuleSettings("qol", {
     townVendors = false, townMail = true, townPinSize = 20, townMinimap = true, townMinimapSpirit = true,
     townMinimapNPCs = false, townTravel = false,
     mapUnexplored = F.mapUnexplored, mapUnexploredDark = 0.5,
+    mapUnexploredColor = { r = 1, g = 1, b = 1 }, mapUnexploredAlpha = 1,
     zoneLevels = F.zoneLevels, mapFishing = F.mapFishing,
     zoneInfo = F.zoneInfo, zoneInfoOnMap = F.zoneInfoOnMap, zoneInfoCurrent = F.zoneInfoCurrent, zoneInfoDungeons = F.zoneInfoDungeons,
     zoneInfoFishing = F.zoneInfoFishing, zoneInfoTravel = F.zoneInfoTravel, zoneInfoGathering = F.zoneInfoGathering,
@@ -245,6 +246,7 @@ local S = UI.ModuleSettings("qol", {
     legacyPoints = F.legacyPoints, legacyPointsFont = "",
     legacyPointsFontSize = 22, legacyPointsOutline = "OUTLINE", legacyPointsBackground = "none",
     legacyPointsTheme = false,
+    clickCastButton = F.clickCastButton,
     buffThanks = F.buffThanks, buffThanksCooldown = 10, buffThanksGroup = false, buffThanksEmote = false,
     buffThanksWhisper = true,
     buffThanksText = "Thanks for the {buff}, fellow traveler!\nMuch appreciated, {name}, thanks for the {buff}!",
@@ -269,6 +271,7 @@ local S = UI.ModuleSettings("qol", {
     combatLeaveVoice = "", combatLeaveVolume = 50, combatLeaveRate = 0,
 
     hideErrors = F.hideErrors, hideTutorials = F.hideTutorials, hideScreenshot = F.hideScreenshot,
+    minimapButtons = F.minimapButtons, minimapButtonsClose = 5,
     skipCinematics = F.skipCinematics,
     hideAlerts = F.hideAlerts, hideEventToasts = F.hideEventToasts, hideZoneText = F.hideZoneText,
     hideBagBar = F.hideBagBar,

@@ -46,7 +46,7 @@ local function Data()
             [501] = "Alliance Start", [502] = "Horde Start", [503] = "Middle" },
         QuestChainStarts = { [141] = { 1436, 56.3, 47.5, "Gryan Stoutmantle" } },
         QuestTurnIns = {},
-        QuestClosedBy = {}, QuestClosedByNames = {},
+        QuestClosedBy = {}, QuestClosedByNames = {}, QuestUnavailable = {},
         QuestBreadcrumbs = {},
         QuestTips = {},
     }
@@ -399,6 +399,19 @@ Case("a lost quest is listed last, greyed, with no waypoint, and counted nowhere
     local Q2, _, _, J2 = LockFixture({ help = false, on = { 911 } })
     local _, before = Q2.Progress(J2.QuestData[1])
     assert(done == 0 and total == before - 1, total .. " " .. before)
+end)
+
+Case("a quest Forever does not offer is lost, without Quest Help and with nothing taken", function()
+    local Q, q, _, J = LockFixture({})
+    J.QuestUnavailable = { [911] = true }
+    assert(Q.Kind(q[911]) == "lost")
+    local list = Q.List(J.QuestData[1], {}, {})
+    local last = list[#list]
+    assert(last.quest[1] == 911 and last.lostTo == nil and not last.canWaypoint)
+    local _, total = Q.Progress(J.QuestData[1])
+    J.QuestUnavailable = {}
+    local _, before = Q.Progress(J.QuestData[1])
+    assert(total == before - 1, total .. " " .. before)
 end)
 
 -- 950 leads to Plain, 951 to a step of Red Silk Bandanas' chain, 952 is that chain's first step and
