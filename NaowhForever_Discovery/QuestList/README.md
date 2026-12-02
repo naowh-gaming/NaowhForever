@@ -19,8 +19,6 @@ NaowhForever_Discovery/QuestList/
   Completo.lua                its settings (ns.CompletoSettings), the module table (ns.Completo), its
                               switch following Discovery's, and turning off an old Completo folder
   Constants.lua               the numbers several files share: a rare drop's fields, the sample rare
-  Data/
-    AlertSounds.lua           the game's sounds Rare Alerts offers
   Holidays.lua                which of the game's holidays are on now, from its calendar (Completo.Holidays)
   Quests.lua                  the quest rules: yours, done, chains, givers, search (Completo.Quests)
   Givers.lua                  learns which quests a quest giver really offers you
@@ -31,7 +29,7 @@ NaowhForever_Discovery/QuestList/
   Kills.lua                   counts the rares you kill and what they drop for you
   Find.lua                    the quests, rares, and quest creatures and objects QoL's Find window searches
                               (ns.FindQuestsAndRares)
-  Sounds.lua                  plays the alert's sound and lists the choices (Completo.Sounds)
+  Sounds.lua                  plays the alert's sound, from the choices in Shared.Sounds (Completo.Sounds)
   KeyBinding.lua              binds Shift-L once per character, if it is free
   View/
     Style.lua                 Completo's own look, on top of Shared/Style.lua
@@ -408,10 +406,12 @@ quest and creature pages. Do not edit them by hand: change the tool and run it a
 - Its macro is set and it is shown only out of combat; it hides when combat starts, before the
   lockdown, so in combat a left-click on the card does nothing. A right-click on it closes the
   card, as on the card itself. It is made the first time the card is hovered.
-- The sounds offered are the game's: SOUNDKIT names (left out where the client lacks one), kit IDs
-  for the flag sounds SOUNDKIT has no name for, and the sound file IDs rare scanners use, the
-  Gruntling Horn first. The addon's spoken lines and the error collector's sound are left out. A
-  key no longer offered plays the Gruntling Horn.
+- The sounds offered are Shared.Sounds' (Shared/README.md, Why). A key no longer offered plays the
+  Gruntling Horn.
+- The sound stays quiet inside dungeons and raids unless Sound in Dungeons and Raids is on
+  (`rareSoundInstances`, off): the Dungeon Journal's Rare Alert has its own sound for a dungeon's
+  rares, and players found a sound there unwanted. The card still shows. Battlegrounds and arenas
+  count as outside.
 - The card's place is kept in the screen's units (the HUD Editor reports the holder's scaled
   units), so Size grows it about the same spot; it starts 260 above the middle of the screen. It
   was `rareAlertPos` before the HUD Editor placed it: the same CENTER offset, moved over once.

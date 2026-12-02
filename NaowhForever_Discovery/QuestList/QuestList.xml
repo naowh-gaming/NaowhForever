@@ -2,7 +2,6 @@
     <!-- QuestList.xml: the Quest List's files (Completo in the code), in load order. -->
     <Script file="Completo.lua"/>
     <Script file="Constants.lua"/>
-    <Script file="Data\AlertSounds.lua"/>
     <Script file="Holidays.lua"/>
     <Script file="Quests.lua"/>
     <Script file="History.lua"/>

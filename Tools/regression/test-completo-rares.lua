@@ -1,7 +1,8 @@
 -- Run with Lua 5.1 from the repository root: Completo's Rares. A rare friendly to your faction
 -- is not yours; a zone counts the ones you killed; a targeted rare dying counts once when it was
 -- yours and not when someone else tapped it; a looted corpse counts; Shift-click ticks one off.
--- Rare Alerts: a rare's nameplate brings the alert, once per rare in a while; not for a dead or
+-- Rare Alerts: a rare's nameplate brings the alert, once per rare in a while, its sound quiet inside
+-- dungeons and raids unless Sound in Dungeons and Raids; not for a dead or
 -- friendly one, nor one you killed unless Alert for Killed Rares; it fades after Stays For and moves
 -- in the HUD Editor; Unlock Mode previews it; the settings preview draws each moment; nothing is
 -- registered while it is off. Raid marks are Blizzard-only on Forever: SetRaidTarget and the other
@@ -165,7 +166,7 @@ local function Fixture(settings, units)
     env.vignettes = {}
     env.C_VignetteInfo = { GetVignetteInfo = function(id) return env.vignettes[id] end }
     local account = {}
-    env.IsInInstance = function() return units.instance == true end
+    env.IsInInstance = function() return units.instance == true, units.instanceType or "none" end
     env.InCombatLockdown = function() return units.combat == true end
     local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower, THEME = { accent = {}, muted = { r = 0.66 }, fg = {}, panel = {}, accentSoft = {}, bg = {} },
         Apply = function() end,
@@ -376,7 +377,7 @@ local function Fixture(settings, units)
     env.NaowhForever = ns
     env._G = env
     env.issecretvalue = function() return false end
-    Load({ "Shared/Game/Layers.lua", "NaowhForever_Discovery/QuestList/Constants.lua", "NaowhForever_Discovery/QuestList/Data/AlertSounds.lua",
+    Load({ "Shared/Game/Layers.lua", "NaowhForever_Discovery/QuestList/Constants.lua", "Shared/Game/Sounds.lua",
         "NaowhForever_Discovery/QuestList/Rares.lua", "NaowhForever_Discovery/QuestList/Kills.lua", "NaowhForever_Discovery/QuestList/Sounds.lua",
         "NaowhForever_Discovery/QuestList/View/Style.lua", "NaowhForever_Discovery/QuestList/View/AlertCard.lua",
         "NaowhForever_Discovery/QuestList/UI/RareAlert.lua", "NaowhForever_Discovery/QuestList/UI/RarePins.lua",
@@ -746,6 +747,29 @@ do
     units.nameplate8 = { guid = Guid(10647, "0004"), name = "Prince Raze", kind = "rare", level = 32, denied = true }
     env.Fire("UNIT_FLAGS", "nameplate8")
     Check(not ns.alert.detail.text:find("Tapped", 1, true), "from then on it follows that creature only")
+end
+
+-- Rare Alerts' sound inside dungeons and raids
+do
+    local units = { instance = true, instanceType = "party" }
+    local settings = { enabled = true, rareAlert = true, rareSound = true }
+    local ns, env = Fixture(settings, units)
+    units.nameplate1 = { guid = Guid(10644), name = "Mist Howler", kind = "rare", level = 22 }
+    env.Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    Check(ns.alert:IsShown() and env.sounds == 0, "in a dungeon: the card, no sound by default")
+    units.instanceType = "raid"
+    units.nameplate2 = { guid = Guid(10647), name = "Prince Raze", kind = "rare", level = 32 }
+    env.Fire("NAME_PLATE_UNIT_ADDED", "nameplate2")
+    Check(ns.alert.name.text == "Prince Raze" and env.sounds == 0, "nor in a raid")
+    ns.CompletoSettings.Set("rareSoundInstances", true)
+    units.nameplate3 = { guid = Guid(9998), name = "Other Rare", kind = "rare" }
+    env.Fire("NAME_PLATE_UNIT_ADDED", "nameplate3")
+    Check(env.sounds == 1, "with Sound in Dungeons and Raids on, it plays there")
+    ns.CompletoSettings.Set("rareSoundInstances", false)
+    units.instance, units.instanceType = true, "pvp"
+    units.nameplate4 = { guid = Guid(9997), name = "Field Rare", kind = "rare" }
+    env.Fire("NAME_PLATE_UNIT_ADDED", "nameplate4")
+    Check(env.sounds == 2, "a battleground is not a dungeon: it plays")
 end
 
 -- A kill is counted once per creature, a reload in between too
