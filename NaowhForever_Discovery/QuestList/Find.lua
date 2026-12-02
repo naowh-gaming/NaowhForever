@@ -1,8 +1,7 @@
 -- Find.lua: the Quest List's quests, rares, and the creatures and objects its quests send you to, for QoL's Find window (ns.FindQuestsAndRares).
 local ns = _G.NaowhForever
 local Q, R = ns.Completo.Quests, ns.Completo.Rares
-local Nothing = function() end
-local Names = ns.Completo.Names or { Name = Nothing, Lower = string.lower }
+local Names = ns.Completo.Names
 local S = ns.CompletoSettings
 local D = ns.CompletoQuestData
 

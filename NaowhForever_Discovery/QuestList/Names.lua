@@ -6,14 +6,12 @@ local ENGLISH = { enUS = true, enGB = true }
 local N = {}
 ns.Completo.Names = N
 
-local client = GetLocale and GetLocale() or "enUS"
+local client = GetLocale()
 N.localized = not ENGLISH[client]
 
 local lowerTitle, lowerName = {}, {}
 
-local function Lower(text)
-    return ns.Lower and ns.Lower(text) or text:lower()
-end
+local Lower = ns.Lower
 N.Lower = Lower
 
 local function Translation()

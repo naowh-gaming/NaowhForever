@@ -7,8 +7,7 @@ local C = Completo.C
 local St = ns.Shared.Style
 local SameMap = ns.Shared.Places.SameMap
 local D = ns.CompletoRareData
-local Nothing = function() end
-local Names = Completo.Names or { Name = Nothing, NameLower = Nothing }
+local Names = Completo.Names
 
 local NAME, LOW, HIGH, ELITE, REACT_A, REACT_H, MAP, SPOTS, TRAIL = 1, 2, 3, 4, 5, 6, 7, 8, 9
 local FRIENDLY = 1

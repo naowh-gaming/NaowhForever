@@ -3,8 +3,7 @@ local ns = _G.NaowhForever
 
 local Completo = ns.Completo
 local Holidays = Completo.Holidays
-local Nothing = function() end
-local Names = Completo.Names or { Quest = Nothing, Name = Nothing, QuestLower = Nothing, NameLower = Nothing }
+local Names = Completo.Names
 local D = ns.CompletoQuestData
 local SameMap = ns.Shared.Places.SameMap
 
