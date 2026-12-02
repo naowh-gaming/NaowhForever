@@ -359,8 +359,8 @@ end
 
 local function NextStopAfterHold(this)
     if this ~= arrivals or not route then return end
-    if route.at == #route.stops then EndRoute() return end
-    route.at = route.at + 1
+    if route.at == #route.stops and not route.again then EndRoute() return end
+    route.at = route.at % #route.stops + 1
     PlaceStop()
 end
 
@@ -390,17 +390,25 @@ local function OnRouteTick()
     ns.WaypointRouteNear(route.arrive)
 end
 
+local function RouteCanSkip()
+    return route ~= nil and (route.again or route.at < #route.stops)
+end
+
 function ns.WaypointRouteCanSkip()
     if ns.JourneyCanSkip and ns.JourneyCanSkip() then return true end
-    return route ~= nil and route.at < #route.stops
+    return RouteCanSkip()
 end
 
 function ns.WaypointRouteSkip()
     if ns.JourneySkip and ns.JourneySkip() then return true end
-    if not (route and route.at < #route.stops) then return false end
+    if not RouteCanSkip() then return false end
     arrivals = arrivals + 1
-    route.at = route.at + 1
+    route.at = route.at % #route.stops + 1
     return PlaceStop()
+end
+
+function NaowhForever_SkipRouteStop()
+    ns.WaypointRouteSkip()
 end
 
 local function ClearedAfterFrame()
@@ -426,8 +434,8 @@ end
 
 watch:SetScript("OnEvent", OnRouteEvent)
 
-function ns.PlaceWaypointRoute(title, stops, arrive)
-    if ns.JourneyTo and ns.JourneyTo(title, stops) then
+function ns.PlaceWaypointRoute(title, stops, arrive, again)
+    if ns.JourneyTo and ns.JourneyTo(title, stops, nil, nil, again) then
         EndRoute()
         return true
     end
@@ -436,7 +444,7 @@ function ns.PlaceWaypointRoute(title, stops, arrive)
         return stop ~= nil and ns.PlaceWaypoint(stop[1], stop[2], stop[3], stop[4], stop[5], stop[6])
     end
     EndRoute()
-    route = { title = title, stops = stops, at = 1, arrive = arrive }
+    route = { title = title, stops = stops, at = 1, arrive = arrive, again = again }
     watch:RegisterEvent("USER_WAYPOINT_UPDATED")
     watch:RegisterEvent("NAVIGATION_DESTINATION_REACHED")
     if arrive then ticker = C_Timer.NewTicker(ROUTE_TICK, OnRouteTick) end
@@ -449,6 +457,6 @@ function ns.WaypointRoute()
         if title then return title, at, n, nextTitle end
     end
     if not route then return end
-    local nextStop = route.stops[route.at + 1]
+    local nextStop = route.stops[route.at + 1] or route.again and route.stops[1]
     return route.title, route.at, #route.stops, nextStop and nextStop[1]
 end
