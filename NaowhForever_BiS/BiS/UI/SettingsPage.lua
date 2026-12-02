@@ -136,6 +136,8 @@ page:Card({
           search = "alt shift click alt+shift-click add remove item link" },
         { key = "bisBagMarks", label = "Bag Marks", toggle = true, needs = "bis", why = BIS_OFF,
           help = "Item level, your BiS, Forever's mark, and an upgrade arrow on bag items." },
+        { key = "bisTooltipSpecs", label = "Other Specs on Tooltips", toggle = true, needs = "bis", why = BIS_OFF,
+          help = "Where an item ranks on every other spec's pre-raid BiS." },
     },
 })
 

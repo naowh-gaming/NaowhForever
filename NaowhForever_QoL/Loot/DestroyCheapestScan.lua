@@ -156,26 +156,25 @@ local function ApplyMarket(e)
     if RankMarket() then D.EnsureMarket(e) end
 end
 
-local function RankValue(e)
-    local count = D.RankQty() == "unit" and 1 or (e.count or 1)
+local function UnitValue(e)
     if RankMarket() and e.marketFresh and type(e.marketUnit) == "number" then
-        return e.marketUnit * count
+        return e.marketUnit
     end
-    if type(e.vendor) == "number" then return e.vendor * count end
-    return e.value
+    return e.vendor
+end
+
+local function RankValue(e)
+    local unit = UnitValue(e)
+    if D.RankQty() == "unit" then return unit end
+    return unit * e.count
 end
 
 local function CapValue(e)
-    local count = e.count or 1
-    if RankMarket() and e.marketFresh and type(e.marketUnit) == "number" then
-        return e.marketUnit * count
-    end
-    if type(e.vendor) == "number" then return e.vendor * count end
-    return e.value
+    return UnitValue(e) * e.count
 end
 
 local function Cheaper(a, b)
-    local ar, br = a.rank or a.value, b.rank or b.value
+    local ar, br = a.rank, b.rank
     if ar ~= br then return ar < br end
     if a.itemID ~= b.itemID then return a.itemID < b.itemID end
     if a.bag ~= b.bag then return a.bag < b.bag end
@@ -319,13 +318,13 @@ function D.Scan()
     ReadSets()
     local last = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS
     local reagentBag = D.ReagentBagIndex()
-    local everyBag = ShowAll()
+    local loot = ShowAll() and D.loots[D.lootIndex]
     local offerReagent = OfferReagentBag()
     if offerReagent and reagentBag > last then last = reagentBag end
     maxValue = MaxValue()
     for bag = BACKPACK_CONTAINER, last do
         local reagent = bag == reagentBag
-        if (reagent and offerReagent) or (not reagent and (everyBag or D.IsPlain(bag))) then
+        if (reagent and offerReagent) or D.IsPlain(bag) or D.SpecialtyFits(bag, loot) then
             for slot = 1, GetContainerNumSlots(bag) or 0 do ScanSlot(bag, slot, reagent) end
         end
     end
@@ -392,7 +391,6 @@ function D.ReadLoot()
                 e.quest = (isQuest or questID) and true or false
                 e.isCraftingReagent, e.locked = isCraftingReagent, locked == true or qty == nil
                 e.vendor = vendor
-                e.value = vendor and vendor > 0 and vendor * e.count or nil
                 ApplyMarket(e)
                 D.loots[#D.loots + 1] = e
                 if e.slot == keepSlot then D.lootIndex = #D.loots end
@@ -411,7 +409,7 @@ function D.Matches(pick)
         if not OfferReagentBag() then return false end
         local _, reagent = LootPrice(D.loots[D.lootIndex].link)
         if not reagent then return false end
-    elseif not ShowAll() and not D.IsPlain(pick.bag) then
+    elseif not D.IsPlain(pick.bag) and not (ShowAll() and D.SpecialtyFits(pick.bag, D.loots[D.lootIndex])) then
         return false
     end
     local offer, _, _, vendor, _, _, isCraftingReagent = Offerable(pick.bag, pick.slot, info)
@@ -425,25 +423,20 @@ function D.Matches(pick)
     return not OverCap(worth, MaxValue())
 end
 
-function D.WorthValues(pick, loot)
+function D.WorthUnits(pick, loot)
     if loot.quest then return end
-    if not RankMarket() then
-        if not loot.vendor or loot.vendor <= 0 then return end
-        return pick.value, loot.vendor * loot.count
-    end
-    local offer = RankValue(pick) or 0
-    if offer <= 0 then return end
-    local gain = RankValue(loot)
+    local gain = UnitValue(loot)
     if not gain or gain <= 0 then return end
-    return offer, gain
+    return UnitValue(pick), gain
 end
 
 function D.WorthIt(pick, loot)
-    if not loot then return true end
+    if not loot or loot.quest then return true end
+    local offerUnit, gainUnit = D.WorthUnits(pick, loot)
+    if not gainUnit then return false, true end
     if not RankMarket() and pick.vendor == 0 and D.UseMarket() then
         D.EnsureMarket(pick)
         if pick.marketUnit and pick.marketUnit > 0 then return false end
     end
-    local offer, gain = D.WorthValues(pick, loot)
-    return not offer or gain >= offer
+    return gainUnit * loot.count >= offerUnit * pick.count
 end

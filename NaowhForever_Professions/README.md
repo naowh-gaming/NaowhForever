@@ -244,7 +244,7 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   or reaches less far. The plan is tried again without each one it uses until none can go; a recipe's
   training is counted once. Recipes on a cooldown are never planned. The plan stops early, and says so,
   where nothing you know or can train gives a skill-up.
-- Right-clicking a plan step offers Leave Out of Plan, kept per character by spell ID (`skillUpLeftOut`).
+- Right-clicking a plan step offers Leave Out of Plan, kept per character by spell ID (`profSkillUpLeftOut`).
   The plan is worked out again without it, and the Left Out button over the plan lists this profession's
   left-out recipes to put back. It needs no switch: it only acts when the player picks it.
 - The trainer comparisons reuse one scratch plan and its steps within each calculation. The winning
@@ -709,6 +709,9 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   shared cooldown can read 0 on the spell). What was bought counts at every level, and a craft taken
   off takes its purchases along. Every craft fires TRADE_SKILL_LIST_UPDATE, so the recipes known are
   recorded again only when they changed, 0.5s after the list settles.
+- A price worked out where the 4-level limit cut the walk short (Light Leather under Rugged Leather) is
+  not kept for the rest of the plan (`plan.capped`), so a later Thick Leather in it is still costed
+  down to the scraps.
 - Make Your Own Reagents (`makeReagents`) is off by default and needs the Shopping List, whose recorded
   recipes (`profMakes`) it reads. On, a material you know the recipe for is made whenever its parts are
   priced, even when buying it costs less, with the extra cost on its Make First row; Buy there still buys

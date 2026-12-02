@@ -50,7 +50,7 @@ BiS/
   Enchants.lua        the best enchant for what you wear, for your spec and the item's level (B.Enchants)
   Sharing.lua         export and import strings (ns.ExportBisList, ns.ImportBisList)
   MythicSim.lua       your character as MythicSim's Forever sim reads it (B.MythicSim)
-  Marks.lua           your list's rank on item tooltips, and Alt+Shift-click to add or take off an item
+  Marks.lua           your list's rank on item tooltips, the other specs' pre-raid ranks, and Alt+Shift-click to add or take off an item
   Alerts.lua          Drop Alert: which picks, chat line, sounds, and the loot events while it is on (B.Alerts)
   Quests.lua          the quests that reward your picks, by zone, as the Journal's quests (B.Quests)
   Sources.lua         where a click on an item's source goes: Journal, quest, waypoint, recipe, map, Wowhead (B.Sources)
@@ -268,6 +268,13 @@ Other modules call in through `ns`: `ns.IsBisItem` (the Journal, Bag Space, the 
   buttons its BoE word puts our star after it, Pawn's arrow our item level before it, and its own
   item level hides while ours stands in for it. A level shows
   on gear only, in its quality's colour (gold for common and poor) so it never reads as a stack count.
+- Other Specs on Tooltips (`bisTooltipSpecs`, off by default) adds a line of every other spec's rank
+  for the item on its Pre-raid BiS (`preRaid` in `Data/BiS.lua`, the level-60 lists' votes): the
+  class's icon and the rank's star, and the spec's name only where two specs of a class list it. A
+  spec's rank is its best over its slots (a ring is on both ring slots). The spec of the list you use
+  is left out, as your own line says its rank. `PER_LINE` (4) specs go on a line so a trinket many
+  specs list stays narrow. The index is built the first time a tooltip asks, and a listed item's lines once
+  per spec you use, since a tooltip refreshes while hovered; so the cache holds at most the listed items.
 - An item's card comes up over its icon and name only, so it never covers the list while the mouse
   crosses a row; the zone takes the mouse over it, not its clicks (`SetMouseClickEnabled(false)`
   after `SetScript`, as setting mouse scripts turns clicks back on).
@@ -313,6 +320,8 @@ Other modules call in through `ns`: `ns.IsBisItem` (the Journal, Bag Space, the 
   rows), Run Next's waypoints, and enchants by spec and item level.
 - `lua Tools/regression/test-bis-mythicsim.lua`: the MythicSim export: its JSON, gear, bags, talents
   in the sim's order (off-grid and replaced nodes left out), professions, and waiting out combat.
+- `lua Tools/regression/test-bis-spec-marks.lua`: Other Specs on Tooltips: off by default, the specs
+  and their ranks, your own spec left out, wrapping, no garbage on a second hover.
 - `lua Tools/regression/test-bag-marks.lua`: Bag Marks in the game's bags, EllesmereUI's, Baganator's and Bagnon's.
 - `lua Tools/regression/test-dungeon-journal.lua`: also the Quests page, the quests that
   reward your picks, by zone, for your side, class and race.
