@@ -39,6 +39,7 @@ D.TEXT = {
     COMBAT = ns.L("leave combat, then destroy it."),
     DESTROYED = ns.L("destroyed %s (%s)."),
     LOOT_AGAIN = ns.L("made room. Loot it again."),
+    LOOT_UNAVAILABLE = ns.L("The incoming item is unavailable."),
     LOOT_COMBAT = ns.L("made room. Loot it again once combat ends."),
     ROOM = ns.L("made room."),
     AGAIN = ns.L("Loot it again after making room."),
@@ -99,6 +100,14 @@ function D.SpecialtyFits(bag, loot)
     local _, bagFamily = GetContainerNumFreeSlots(bag)
     local itemFamily = C_Item.GetItemFamily(loot.itemID)
     return bagFamily ~= nil and itemFamily ~= nil and bit.band(bagFamily, itemFamily) ~= 0
+end
+
+function D.ReagentBagIndex()
+    return REAGENT_BAG_INDEX
+end
+
+function D.ReagentFree()
+    return GetContainerNumFreeSlots(REAGENT_BAG_INDEX)
 end
 
 function D.PlainFree()

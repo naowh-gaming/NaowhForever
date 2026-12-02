@@ -57,11 +57,12 @@ local LIST_JOIN = ", "
 local TIP_LAND_TITLE, TIP_LAND = ns.L("Land Early"), ns.L("Come down at the next stop on the way.")
 local AIM_OFF = ns.L("Turn on the Aim Trainer in Map & Travel > Flight Games")
 local WORD_OFF = ns.L("Turn on the Daily Word in Map & Travel > Flight Games")
+local BLOCKS_OFF = ns.L("Turn on Block Drop in Map & Travel > Flight Games")
 local GAME_BUTTONS = {
     { id = "quiz", title = ns.L("Quiz"), tip = ns.L("WoW questions until you land.") },
     { id = "gridshot", aim = true, title = ns.L("Aim Trainer: Gridshot"), tip = ns.L("Three targets at once.") },
-    { id = "hexakill", aim = true, title = ns.L("Aim Trainer: Hexakill"), tip = ns.L("Six targets at once.") },
     { id = "reflex", aim = true, title = ns.L("Aim Trainer: Reflex"), tip = ns.L("One target at a time that shrinks away.") },
+    { id = "blocks", blocks = true, title = ns.L("Block Drop"), tip = ns.L("Stack falling blocks to clear lines.") },
     { id = "word", word = true, title = ns.L("Daily Word"), tip = ns.L("Guess the day's five-letter word.") },
 }
 local NEXT_CAP = WIDTH - (#GAME_BUTTONS + 1) * BTN_H - (#GAME_BUTTONS - 1) * ICON_GAP - BTN_GAP - NEXT_ROOM
@@ -575,10 +576,13 @@ local function Play(game)
     if game.id ~= "quiz" and ns.QuizDismiss then ns.QuizDismiss() end
     if not game.aim and ns.AimDismiss then ns.AimDismiss() end
     if not game.word and ns.DailyWordDismiss then ns.DailyWordDismiss() end
+    if not game.blocks and ns.BlockDropDismiss then ns.BlockDropDismiss() end
     if game.aim then
         if ns.AimPlay then ns.AimPlay(game.id, "flight") end
     elseif game.word then
         if ns.DailyWordPlay then ns.DailyWordPlay("flight") end
+    elseif game.blocks then
+        if ns.BlockDropPlay then ns.BlockDropPlay("flight") end
     elseif ns.QuizPlay then
         ns.QuizPlay("flight")
     end
@@ -587,6 +591,7 @@ end
 local function GameOn(game)
     if game.aim then return ns.AimTrainerOn and ns.AimTrainerOn() end
     if game.word then return ns.DailyWordOn and ns.DailyWordOn() end
+    if game.blocks then return ns.BlockDropOn and ns.BlockDropOn() end
     return true
 end
 
@@ -595,7 +600,7 @@ local function PaintGames(f)
         local b, on = f.games[i], GameOn(game) and true or false
         b:SetEnabled(on)
         b.icon:SetAlpha(on and 1 or GAME_OFF_ALPHA)
-        ns.Tooltip(b, game.title, on and game.tip or game.aim and AIM_OFF or WORD_OFF)
+        ns.Tooltip(b, game.title, on and game.tip or game.aim and AIM_OFF or game.blocks and BLOCKS_OFF or WORD_OFF)
     end
 end
 
@@ -639,6 +644,7 @@ local function Land()
     if ns.QuizDismiss then ns.QuizDismiss("flight") end
     if ns.AimDismiss then ns.AimDismiss("flight") end
     if ns.DailyWordDismiss then ns.DailyWordDismiss("flight") end
+    if ns.BlockDropDismiss then ns.BlockDropDismiss("flight") end
 end
 
 local FLIGHT_GAMES = { off = true, none = true, quiz = true, aim = true, word = true }
@@ -687,6 +693,7 @@ local function StopOffering()
     if ns.QuizDismiss then ns.QuizDismiss("flight") end
     if ns.AimDismiss then ns.AimDismiss("flight") end
     if ns.DailyWordDismiss then ns.DailyWordDismiss("flight") end
+    if ns.BlockDropDismiss then ns.BlockDropDismiss("flight") end
     ns.Print(TEXT_STOPPED)
 end
 
@@ -874,7 +881,8 @@ end
 
 local function OnSettingChanged(key)
     if key == "enabled" or key == "flightEarlyLanding" or key == "flightGame"
-        or (key:find("^flightTimer") and key ~= "flightTimerPos") or key == "aimTrainer" or key == "dailyWord" then
+        or (key:find("^flightTimer") and key ~= "flightTimerPos") or key == "aimTrainer" or key == "dailyWord"
+        or key == "blockDrop" then
         Apply()
     end
 end

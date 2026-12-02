@@ -72,5 +72,9 @@ ns.Shared.Settings.Page("QoL/Loot & Items", S):Card({
               .. "link you can hover for its tooltip." },
         { key = "fastLoot", label = "Faster Auto Loot", toggle = true,
           help = "Loots automatically without hiding the loot window. Hold Shift to loot manually." },
+        { key = "fastLootSkipBop", label = "Leave Bind on Pickup Items", toggle = true,
+          needs = function() return S.Get("fastLoot") or S.Get("hideLootWindow") end,
+          why = "Needs Faster Auto Loot or Hide Blizzard Loot Window",
+          help = "Leaves Bind on Pickup items in the loot window. The game's own Auto Loot still takes them." },
     },
 })

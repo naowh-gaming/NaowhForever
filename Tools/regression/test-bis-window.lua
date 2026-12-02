@@ -52,6 +52,7 @@ local METHODS = {
     SetFont = function(f, path, size, flags) f.font, f.size, f.flags = path, size, flags end,
     EnableMouse = function(f, on) f.mouse = on end,
     CreateTexture = function(f) return Frame(f) end,
+    CreateMaskTexture = function(f) return Frame(f) end,
     TryOn = function() tried = tried + 1 end,
     CreateFontString = function(f) return Frame(f) end,
     -- Animations: groups and their steps, which play nothing here.
@@ -104,6 +105,7 @@ local function Fixture()
         return t[id]
     end })
     local ns = {
+        FitPixels = function(_, fit) fit(1) end,
         THEME = setmetatable({}, { __index = function() return WHITE end }),
         QoLSettings = S,
         UI = { SlimScroll = function(parent) return Frame(parent) end, CloseOnEscape = NOTHING,
@@ -282,7 +284,7 @@ local function Fixture()
         ITEM_QUALITY_COLORS = { [3] = { hex = "|cff0070dd" } },
         TooltipDataProcessor = { AddTooltipPostCall = NOTHING },
         CreateAtlasMarkup = function() return "" end,
-        Enum = { TooltipDataType = { Item = 0 }, UIMapType = { Zone = 3 } },
+        Enum = { TooltipDataType = { Item = 0 }, UIMapType = { Zone = 3 }, UITextureSliceMode = { Stretched = 1 } },
         GameTooltip = Frame(),
         WorldMapFrame = Frame(),
         GameTooltip_Hide = NOTHING,

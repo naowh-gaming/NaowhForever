@@ -478,6 +478,7 @@ local function EnableRuntime()
     end
     if not hooked then
         hooksecurefunc(C_TradeSkillUI, "CraftRecipe", OnCraftRequested)
+        hooksecurefunc(C_TradeSkillUI, "CraftEnchant", OnCraftRequested)
         ns.OnApply(Apply)
         hooked = true
     end

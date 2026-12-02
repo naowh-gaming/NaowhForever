@@ -16,6 +16,7 @@ local WINDOW_KEYS = { scrap = { "ToggleScrapList", "Junk List", "Quality of Life
     disenchant = { "ToggleDisenchant", "Disenchant", "Professions" }, quiz = { "ToggleQuiz", "Quiz", "Quality of Life" },
     aim = { "ToggleAimTrainer", "Aim Trainer", "Quality of Life" },
     word = { "ToggleDailyWord", "Daily Word", "Quality of Life" },
+    blocks = { "ToggleBlockDrop", "Block Drop", "Quality of Life" },
     efficiency = { "ToggleSpellEfficiencyReport", "Mana Efficiency", "Quality of Life" } }
 local TOTEM_PAGES, TOTEMS_PER_PAGE = 3, 4
 local TIP_TITLE = { r = 1, g = 0.82, b = 0 }
@@ -45,8 +46,10 @@ local HELP_LINES = {
     ns.L("/nf junk: the Junk List"),
     ns.L("/nf efficiency: Mana Efficiency, every rank of your mana spells"),
     ns.L("/nf shopping: the Professions Shopping List"),
+    ns.L("/nf sets: the Dungeon Journal's Item Sets"),
     ns.L("/nf quiz: the WoW quiz"),
     ns.L("/nf word: the Daily Word"),
+    ns.L("/nf blocks: Block Drop"),
     "/nf setup: the onboarding",
     ns.L("/nfquests (or /nfcompleto): the Quest List, in Discovery"),
 }
@@ -100,6 +103,7 @@ _G["BINDING_NAME_CLICK NaowhForeverFoodBarDrink:LeftButton"] = ns.L("Use Best Dr
 _G["BINDING_NAME_CLICK NaowhForeverTrinket1:LeftButton"] = ns.L("Trinket 1")
 _G["BINDING_NAME_CLICK NaowhForeverTrinket2:LeftButton"] = ns.L("Trinket 2")
 _G["BINDING_NAME_CLICK NaowhForeverDisenchantAll:LeftButton"] = ns.L("Disenchant Next Item")
+_G["BINDING_NAME_CLICK NaowhForeverCreate:LeftButton"] = ns.L("Create Selected Recipe")
 _G["BINDING_NAME_CLICK NaowhForeverFish:LeftButton"] = ns.L("One-Key Fishing")
 BINDING_NAME_NAOWHFOREVER_FISHING_GEAR = ns.L("Put Fishing Gear Back")
 BINDING_NAME_NAOWHFOREVER_MARKET_CANCEL = ns.L("Cancel Next Undercut Auction")
@@ -141,6 +145,8 @@ SlashCmdList["NAOWHFOREVER"] = function(msg)
         ns.ToggleQuiz()
     elseif cmd == "word" and ns.ToggleDailyWord then
         ns.ToggleDailyWord()
+    elseif cmd == "blocks" and ns.ToggleBlockDrop then
+        ns.ToggleBlockDrop()
     elseif cmd == "xp" and ns.XPTickerCommand then
         ns.XPTickerCommand(arg)
     elseif cmd == "dungeon" and ns.ToggleJournalWindow then
@@ -185,6 +191,8 @@ SlashCmdList["NAOWHFOREVER"] = function(msg)
         ns.ToggleSpellEfficiencyReport()
     elseif cmd == "shopping" and ns.ToggleShoppingList then
         ns.ToggleShoppingList()
+    elseif cmd == "sets" and ns.OpenItemSets then
+        ns.OpenItemSets()
     elseif (cmd == "setup" or cmd == "welcome") and ns.ShowSetup then
         ns.ShowSetup()
     else

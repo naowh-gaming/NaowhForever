@@ -41,7 +41,7 @@ local function Vector(x, y) return { GetXY = function() return x, y end } end
 -- as fractions), or nowhere with a position when `at` is nil.
 local function Nearest(class, faction, at)
     local env = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
-        ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower, TownNPCs = NPCS, TownCapitals = { [1453] = true, [1454] = true, [2521] = true } },
+        ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower, TownName = function(npc) return npc[4] end, TownTitle = function(npc) return npc[5] end, TownNPCs = NPCS, TownCapitals = { [1453] = true, [1454] = true, [2521] = true } },
         Training = {},
         UnitClass = function() return "", class end,
         UnitFactionGroup = function() return faction end,
@@ -113,7 +113,7 @@ local function Route(class, faction, professions, at)
     for i, p in ipairs(professions) do lines[i] = p end
     local env = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
         ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
-            TownNPCs = NPCS, TownCapitals = { [1453] = true, [1454] = true, [2521] = true },
+            TownName = function(npc) return npc[4] end, TownTitle = function(npc) return npc[5] end, TownNPCs = NPCS, TownCapitals = { [1453] = true, [1454] = true, [2521] = true },
             Print = function() end,
             PlaceWaypointRoute = function(title, stops) placed = { title = title, stops = stops } end,
         },
@@ -172,7 +172,7 @@ NPCS[1453][#NPCS[1453] + 1] = { 60.0, 60.0, "profession", "Woo Ping", "Weapon Ma
 
 local function Master(entry, faction, at, towns)
     local placed
-    local env = { ns = { L = dofile("Tools/regression/locale_stub.lua").L, TownNPCs = towns or NPCS,
+    local env = { ns = { L = dofile("Tools/regression/locale_stub.lua").L, TownName = function(npc) return npc[4] end, TownTitle = function(npc) return npc[5] end, TownNPCs = towns or NPCS,
             TownCapitals = { [1453] = true, [1454] = true, [2521] = true }, Print = function() end,
             PlaceWaypointRoute = function(_, stops) placed = stops end },
         Training = {},

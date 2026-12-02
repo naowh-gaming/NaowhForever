@@ -34,8 +34,8 @@ Shared/
                    (ns.LibraryBookItems, ns.IsLibraryBook) Discovery fills when it loads
   Game/Gear.lua    gear helpers on Shared.Items: gear slots, what fits where, what you wear, weapons in
                    short ("1h Sword"), what a class can use (ns.ClassCanUse)
-  Game/Bags.lua    the item buttons in your bags, the game's, EllesmereUI's and Baganator's, for
-                   the marks painted on them (Bag Marks, Junk Marker)
+  Game/Bags.lua    the item buttons in your bags, the game's, EllesmereUI's, Baganator's and Bagnon's,
+                   for the marks painted on them (Bag Marks, Junk Marker)
   Game/Consumables.lua your best food and drink in your bags (ns.BestFoodAndDrink), the healthstones,
                    healing and mana potions, best first (ns.HEALTHSTONES, ns.HEALING_POTIONS,
                    ns.MANA_POTIONS), the food spells and Well Fed buffs (ns.FOOD_SPELLS, ns.WELL_FED),
@@ -50,7 +50,8 @@ Shared/
   Game/Layers.lua  the layer or instance copy an NPC is on, from its GUID (Shared.LayerOf): the Dungeon
                    Journal's run reset
   Game/Towns.lua   town service NPCs by world map (ns.TownNPCs) and the capitals (ns.TownCapitals), by hand:
-                   QoL's town pins, the Training Planner's trainers and Professions' rank alerts read it
+                   QoL's town pins, the Training Planner's trainers and Professions' rank alerts read it;
+                   an NPC's name and title in the player's language (ns.TownName, ns.TownTitle)
   Game/Played.lua  the character's /played time, asked for once with the chat print muted (XP Bar, XP per Hour)
   Game/AuctionHouse.lua whether Blizzard's auction house window is open and on screen (ns.AuctionHouseShown),
                    and a call when it is moved away or back (ns.OnAuctionHouseMoved): The Market's dock,
@@ -103,8 +104,9 @@ Shared/
                    frame with its title bar, portrait and red close (Parts.ForeverFrame), insets, buttons,
                    fields, the search box, tabs, check boxes, dropdowns, sliders, swatches, the
                    help tip, list bars, headings, scroll chevrons, a card on the game's card art
-                   (Parts.ForeverCard), a window's Journeys art (Parts.ForeverWindowArt), and the
-                   options window's header band and metal rails (Parts.ForeverPanes)
+                   (Parts.ForeverCard), a window's Journeys art (Parts.ForeverWindowArt) and its
+                   soft light (Parts.ForeverLight), and the options window's header band and metal
+                   rails (Parts.ForeverPanes)
   UI/Tabs.lua      a switch of parts side by side (Parts.Tabs; `bar.equal` gives each the same width), and a search box (Parts.SearchBox)
   UI/SettingsCard.lua a module's card at the top of its settings page: the logo, a line or two, and the
                    button that opens its window
@@ -201,7 +203,10 @@ Each file uses only the ones above it in `Shared.xml`. Every part sits on `ns.Sh
 - **A window:** `Parts.Window`, `Parts.TitleBar`, `Parts.BarButton`,
   `Parts.Logo` (the title bar's logo alone, opening a settings page), `Parts.FooterBrand`, `Parts.Resizable(window, sizeKey, minW, minH, onSized, onReleased)` (a corner
   grip; the size is kept; `onSized` and `onReleased`, run as the grip is let go, are optional). See
-  `NaowhForever_BiS/BiS/UI/Window.lua` for a short one.
+  `NaowhForever_BiS/BiS/UI/Window.lua` for a short one. On the Naowh skin a window's edge is
+  `Parts.WindowEdge(window, fill)` (`window.edge`): a grey line, a dark shadow outside it, and corners
+  rounded at EllesmereUI's window Corner Radius (square without its Blizzard Skin), read again each
+  time the window shows or the UI scale changes. A texture other than the fill that reaches a corner needs `window.edge:Round(texture)`.
 - **A tracker:** `Parts.TrackerPanel(title, opts)` builds a tracker's window once, on first
   use: the window look, the title (click and drag), a scrolling body, a cog, its place kept.
   Every option is optional:
@@ -347,6 +352,15 @@ Colors and sizes come from `ns.THEME` and `Style.lua`, never written as numbers 
 
 ## Why
 
+- A Naowh-skin window's edge (`Parts.WindowEdge`) matches EllesmereUI's window skins: a #333333 line, a dark
+  line outside it, and EllesmereUI's `blizzWinCornerRadius` while EllesmereUIBlizzardSkin is loaded (it keeps
+  the setting saved while disabled, and its windows are square then). The corners are nine-sliced masks,
+  `Core/Media/Corners/round_N.tga` and `round_hole_N.tga`, (2N + 1) texels sliced at N. The line is a fill cut
+  by the window's mask and a hole one pixel in, so a see-through backdrop never shows grey behind it.
+  Radius 0 is a 3x3 mask sliced at 1 (`SLICE_MIN`): a 1x1 mask fades its clamp color across the whole window.
+  The masks request blocking loads: a mask still loading its art leaves a texture drawn before it blank or
+  square until something redraws it. The edge refits with `ns.FitPixels`, as the window shows and as the UI
+  scale changes.
 - An addon that shows its own auction window can keep Blizzard's open behind it: TradeSkillMaster's TSM tab sets
   `AuctionHouseFrame` to scale 0.001 and moves it off screen, leaving it shown, and its Switch to Default UI sets
   scale 1 back. `ns.AuctionHouseShown` is false below `AWAY_SCALE` (0.01), far under any scale the game fits a
@@ -468,6 +482,8 @@ What a comment in the code used to say, in short. The house rules behind it are 
   once for however many updates came in that frame. EllesmereUI's bags are painted through the
   `RegisterItemOverlayIcon` hook it offers other addons. `Bags.Baganator` hands back Baganator's
   public `Baganator.API` when it is loaded; a module registers its own corner widget there.
+  `Bags.Bagnon` hands back the `Bagnon` addon table when it is loaded; a module hooks its
+  `Item.UpdateSecondary`, the method Bagnon keeps for plugins, with `hooksecurefunc`.
 - The guild list's tooltip is GameTooltip, so our lines go on it. The Friends list's tooltip has
   fixed lines, so ours is a tooltip of our own `TIP_GAP` under it, which hides itself as soon as
   the Friends tooltip stops showing that row. List rows are hooked with `HookScript`, after the
@@ -475,7 +491,7 @@ What a comment in the code used to say, in short. The house rules behind it are 
 - Under Forever's Gamepad interface style (`ns.GamepadStandDown()`) the game's bags and the Friends
   and Guild lists are left alone: `Bags.OnGameUpdate` hooks no bag frame and `Roster.AddTooltip`
   hooks no list, so Bag Marks, Junk Marker, the badges and Gear Score add nothing there.
-  EllesmereUI's and Baganator's bags still get their marks. That style navigates these windows
+  EllesmereUI's, Baganator's and Bagnon's bags still get their marks. That style navigates these windows
   from secure code, which our hooks and tooltip lines would taint.
 - `Places.ShowMap` opens the world map only out of combat, where addon code may open it. While
   `ns.GamepadOwnsPanels()` it says so in chat instead: `C_Map.OpenWorldMap` runs the game's

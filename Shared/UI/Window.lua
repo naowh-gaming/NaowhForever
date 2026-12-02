@@ -26,6 +26,10 @@ local FOOTER_LEFT = 6
 local FOOTER_RIGHT = 4
 local FOOTER_RISE = 3
 local BRAND_GAP = 5
+local EDGE_RGB, SHADOW_ALPHA = St.WINDOW_EDGE_RGB, St.WINDOW_SHADOW_ALPHA
+local CORNER, CORNER_HOLE, RADIUS_MAX = St.WINDOW_CORNER, St.WINDOW_CORNER_HOLE, St.WINDOW_RADIUS_MAX
+local ELLESMERE_SKIN = "EllesmereUIBlizzardSkin"
+local SLICE_MIN = 1
 local TEXT_BACK = ns.L("Back")
 local TEXT_ADDON = "Naowh Forever"
 local TEXT_OPEN_OPTIONS = ns.L("Click to open its options.")
@@ -66,6 +70,81 @@ local function Place(window, positionKey)
     else
         window:SetPoint("CENTER")
     end
+end
+
+local function EllesmereRadius()
+    if not (EllesmereUIDB and C_AddOns.IsAddOnLoaded(ELLESMERE_SKIN)) then return 0 end
+    local radius = tonumber(EllesmereUIDB.blizzWinCornerRadius) or 0
+    return math.max(0, math.min(RADIUS_MAX, math.floor(radius)))
+end
+
+local function Mask(frame)
+    local mask = frame:CreateMaskTexture()
+    mask:SetBlockingLoadsRequested(true)
+    return mask
+end
+
+local function Shape(mask, file, radius, wrap)
+    local margin = math.max(radius, SLICE_MIN)
+    mask:SetTexture(file .. radius .. ".tga", wrap, wrap)
+    mask:SetTextureSliceMargins(margin, margin, margin, margin)
+    mask:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched)
+end
+
+local function Ring(host, color, alpha)
+    local ring = host:CreateTexture(nil, "OVERLAY")
+    ring:SetColorTexture(color.r, color.g, color.b, alpha)
+    ring.outer, ring.hole = Mask(host), Mask(host)
+    ring:AddMaskTexture(ring.outer)
+    ring:AddMaskTexture(ring.hole)
+    return ring
+end
+
+local function Outset(region, window, d)
+    region:ClearAllPoints()
+    region:SetPoint("TOPLEFT", window, "TOPLEFT", -d, d)
+    region:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", d, -d)
+end
+
+local function FitEdge(edge, px)
+    local window = edge.window
+    local radius = EllesmereRadius()
+    if edge.radius == radius and edge.px == px then return end
+    edge.radius, edge.px = radius, px
+    local inner = math.max(0, math.floor(radius - px + 0.5))
+    local outer = math.min(RADIUS_MAX + 1, math.floor(radius + px + 0.5))
+    Shape(edge.body, CORNER, radius, "CLAMPTOBLACKADDITIVE")
+    Shape(edge.line.outer, CORNER, radius, "CLAMPTOBLACKADDITIVE")
+    Shape(edge.line.hole, CORNER_HOLE, inner, "CLAMPTOWHITE")
+    Outset(edge.line.hole, window, -px)
+    Shape(edge.shadow.outer, CORNER, outer, "CLAMPTOBLACKADDITIVE")
+    Outset(edge.shadow, window, px)
+    Outset(edge.shadow.outer, window, px)
+    Shape(edge.shadow.hole, CORNER_HOLE, radius, "CLAMPTOWHITE")
+end
+
+local WindowEdge = {}
+WindowEdge.__index = WindowEdge
+
+function WindowEdge:Round(texture)
+    texture:AddMaskTexture(self.body)
+end
+
+function Parts.WindowEdge(window, body)
+    local host = CreateFrame("Frame", nil, window)
+    host:SetAllPoints()
+    host:SetFrameLevel(window:GetFrameLevel() + 1)
+    local edge = setmetatable({ window = window, _frame = host }, WindowEdge)
+    edge.body = Mask(window)
+    edge.body:SetAllPoints()
+    edge.line = Ring(host, EDGE_RGB, 1)
+    edge.line:SetAllPoints(window)
+    edge.line.outer:SetAllPoints(window)
+    edge.shadow = Ring(host, BORDER_RGB, SHADOW_ALPHA)
+    edge.shadow.hole:SetAllPoints(window)
+    edge:Round(body)
+    ns.FitPixels(edge.line, function(px) FitEdge(edge, px) end)
+    return edge
 end
 
 local function HeaderRule(window)
@@ -173,8 +252,12 @@ function Parts.Window(width, height, positionKey)
     window:SetScript("OnDragStop", DragStop)
     Place(window, positionKey)
     window.backdrop = Parts.Backdrop(window)
-    ns.Border(window, BORDER_RGB)
-    if ns.foreverSkin then Parts.ForeverFrame(window) end
+    if ns.foreverSkin then
+        ns.Border(window, BORDER_RGB)
+        Parts.ForeverFrame(window)
+    else
+        window.edge = Parts.WindowEdge(window, window.backdrop.gradient)
+    end
     window:SetScript("OnKeyDown", ns.UI.CloseOnEscape)
     window:SetScript("OnShow", OnShow)
     window:SetScript("OnHide", OnHide)
@@ -207,6 +290,11 @@ function Parts.Resizable(window, sizeKey, minW, minH, onSized, onReleased)
     grip:SetNormalTexture(GRIP_TEXTURE .. "Up")
     grip:SetHighlightTexture(GRIP_TEXTURE .. "Highlight")
     grip:SetPushedTexture(GRIP_TEXTURE .. "Down")
+    if window.edge then
+        window.edge:Round(grip:GetNormalTexture())
+        window.edge:Round(grip:GetHighlightTexture())
+        window.edge:Round(grip:GetPushedTexture())
+    end
     grip:SetScript("OnMouseDown", function() window:StartSizing("BOTTOMRIGHT") end)
     grip:SetScript("OnMouseUp", function()
         window:StopMovingOrSizing()

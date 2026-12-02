@@ -131,6 +131,48 @@ local function ButtonEnter(b)
     tip:Show()
 end
 
+local function ItemLink(f)
+    if ours[f] then return GetLootRollItemLink(f.rollID) end
+    return skins[f].copy.link
+end
+
+local function ItemEnter(hit)
+    local f = hit.row
+    if ours[f] then
+        GroupLootFrameIconFrame_OnEnter(f.IconFrame)
+        return
+    end
+    local link = ItemLink(f)
+    if not link then return end
+    GameTooltip:SetOwner(f.IconFrame, "ANCHOR_RIGHT")
+    GameTooltip:SetHyperlink(link)
+    CursorUpdate(hit)
+end
+
+local function ItemUpdate(hit)
+    if GameTooltip:IsOwned(hit.row.IconFrame) then CursorUpdate(hit) end
+end
+
+local function ItemLeave()
+    GameTooltip:Hide()
+    ResetCursor()
+end
+
+local function ItemClick(hit)
+    local link = ItemLink(hit.row)
+    if link then HandleModifiedItemClick(link) end
+end
+
+local function ItemHit(f, parent)
+    local hit = CreateFrame("Button", nil, parent)
+    hit.row, hit.hasItem = f, true
+    hit:SetScript("OnEnter", ItemEnter)
+    hit:SetScript("OnLeave", ItemLeave)
+    hit:SetScript("OnClick", ItemClick)
+    if f.result then hit:SetScript("OnUpdate", ItemUpdate) end
+    return hit
+end
+
 local function Skin(f)
     local s = skins[f]
     if s then return s end
@@ -190,18 +232,8 @@ local function Skin(f)
         b:HookScript("OnEnter", ButtonEnter)
     end
     f.Timer:HookScript("OnValueChanged", TimeText)
-    if ours[f] then
-        s.nameHit = CreateFrame("Button", nil, f)
-        s.nameHit:SetScript("OnEnter", function() GroupLootFrameIconFrame_OnEnter(f.IconFrame) end)
-        s.nameHit:SetScript("OnLeave", function()
-            GameTooltip:Hide()
-            ResetCursor()
-        end)
-        s.nameHit:SetScript("OnClick", function()
-            local link = GetLootRollItemLink(f.rollID)
-            if link then HandleModifiedItemClick(link) end
-        end)
-    end
+    if ours[f] or f.result then s.nameHit = ItemHit(f, f) end
+    if f.result then ItemHit(f, f.IconFrame):SetAllPoints() end
     skins[f] = s
     return s
 end
@@ -596,7 +628,11 @@ local function Closed(f)
     local d = s and s.styled and s.data
     if not (d and Active() and S.Get("lootRollBarsWinner")) then return end
     s.data = nil
-    local r = table.remove(resultPool) or RollBars.NewSample(anchor)
+    local r = table.remove(resultPool)
+    if not r then
+        r = RollBars.NewSample(anchor)
+        r.result = true
+    end
     RollBars.Style(r)
     local copy = { sample = true, closed = true, fill = 0 }
     for k, v in pairs(d) do copy[k] = v end

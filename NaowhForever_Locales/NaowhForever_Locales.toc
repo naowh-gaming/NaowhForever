@@ -2,7 +2,7 @@
 ## Title: |cff0091edNaowh|r Forever: Locales
 ## Notes: Naowh Forever in German, Spanish, French, Italian, Korean, Portuguese, Russian and Chinese. Loads only when you are using one.
 ## Author: Naowh
-## Version: 1.6.1
+## Version: 1.6.2
 ## Dependencies: NaowhForever
 ## LoadOnDemand: 1
 ## Group: NaowhForever
@@ -18,3 +18,13 @@ ptBR.lua
 ruRU.lua
 zhCN.lua
 zhTW.lua
+Towns\deDE.lua
+Towns\esES.lua
+Towns\esMX.lua
+Towns\frFR.lua
+Towns\itIT.lua
+Towns\koKR.lua
+Towns\ptBR.lua
+Towns\ruRU.lua
+Towns\zhCN.lua
+Towns\zhTW.lua

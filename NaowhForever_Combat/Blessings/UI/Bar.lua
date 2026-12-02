@@ -658,6 +658,7 @@ end
 
 local function OnSet(key)
     if key:find("^bless") and key ~= "blessPos" and key ~= "blessWindowScale" then Apply() end
+    if key == "blessPallyPower" and On() then B.SyncSoon() end
 end
 
 local function OnUnlock()

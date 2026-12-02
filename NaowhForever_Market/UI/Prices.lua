@@ -6,7 +6,7 @@ local Market = ns.Market
 local St = Market.Style
 local Parts = ns.Shared.Parts
 local Items = ns.Shared.Items
-local Chart, Worth, Finder, Houses = Market.Chart, Market.Worth, Market.Finder, Market.Houses
+local Chart, Worth, Finder, Houses, Bank = Market.Chart, Market.Worth, Market.Finder, Market.Houses, Market.Bank
 local History = Market.History
 
 local LIST_W, PANE_GAP = 280, 12
@@ -24,6 +24,7 @@ local VIEWS = {
 }
 local NOTE_GAP = "  "
 local TEXT_BAGS = ns.L("In your bags")
+local TEXT_BAGS_BANK = ns.L("In your bags or bank")
 local TEXT_ALL_ITEMS = ns.L("All Items")
 local TEXT_ALL_WRITS = ns.L("All Writs")
 local TEXT_BY_PROFESSION = ns.L("Writs by Profession")
@@ -43,17 +44,37 @@ local page, views, head, chart, empty, watch, finder, filter
 local view = ITEMS
 local shown = ALL_ITEMS
 local writSets = {}
+local held = {}
+
+local function ByHeld(a, b)
+    if held[a] ~= held[b] then return held[a] > held[b] end
+    return a < b
+end
 
 local Page = {}
 Market.Pages.prices = Page
 
 local function FromBags(found)
     wipe(found)
+    wipe(held)
     for _, entry in ipairs(Worth.Read()) do
-        if #found >= MAX_RESULTS then break end
-        if Finder.Scan(entry.itemID) then found[#found + 1] = entry.itemID end
+        if Finder.Scan(entry.itemID) then
+            found[#found + 1] = entry.itemID
+            held[entry.itemID] = entry.worth
+        end
     end
-    return TEXT_BAGS
+    local bank = Bank.Items()
+    if bank then
+        for id, count in pairs(bank) do
+            if Finder.Scan(id) then
+                if not held[id] then found[#found + 1] = id end
+                held[id] = (held[id] or 0) + Worth.Each(id) * count
+            end
+        end
+    end
+    table.sort(found, ByHeld)
+    for i = #found, MAX_RESULTS + 1, -1 do found[i] = nil end
+    return bank and TEXT_BAGS_BANK or TEXT_BAGS
 end
 
 local function FromMovers(found)

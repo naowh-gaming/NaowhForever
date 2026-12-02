@@ -64,13 +64,14 @@ local function Channel()
     if IsInGroup() then return "PARTY" end
 end
 
-local function Send(msg, key)
+local function Send(msg, key, prefix)
+    prefix = prefix or PREFIX
     if InCombatLockdown() then
-        pending[key or msg] = msg
+        pending[prefix .. " " .. (key or msg)] = { prefix = prefix, msg = msg }
         return
     end
     local channel = Channel()
-    if channel then C_ChatInfo.SendAddonMessage(PREFIX, msg, channel) end
+    if channel then C_ChatInfo.SendAddonMessage(prefix, msg, channel) end
 end
 
 local function SendPlayers()
@@ -106,6 +107,7 @@ local function Broadcast()
     Send("F|" .. EncodePlan(store.classes, store.aura) .. "|" .. KnownCodes())
     SendPlayers()
     Send(B.StatusMessage(), "I")
+    B.SharePallyPower()
 end
 
 local function BroadcastNow()
@@ -244,9 +246,9 @@ function B.AfterCombat()
         broadcastAfterCombat = false
         BroadcastSoon()
     end
-    for key, msg in pairs(pending) do
+    for key, queued in pairs(pending) do
         pending[key] = nil
-        Send(msg)
+        Send(queued.msg, nil, queued.prefix)
     end
     if IsPaladin() or CanAssign("player") then B.AskPallyPower() end
 end

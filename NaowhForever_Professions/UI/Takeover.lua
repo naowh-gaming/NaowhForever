@@ -19,7 +19,7 @@ local UNLEARN_ATLAS = "Profession-button-red-crossmark"
 local UNLEARN_FALLBACK = "Interface/RAIDFRAME/ReadyCheck-NotReady"
 local UNLEARN_SIZE = 20
 local TAB_OUTLINE_ATLAS, TAB_OUTLINE_SUBLEVEL = "common-sidetab-hover", 7
-local CARD_LEVEL, UNLEARN_LEVEL = 3, 10
+local CARD_LEVEL, UNLEARN_LEVEL, TAB_LEVEL = 3, 10, 20
 local RANK_INSET = 2
 local BURST = 0.1
 local CARD_ART = { "Background", "ProfessionName", "specialization", "missingHeader", "missingText", "StatusBar" }
@@ -60,6 +60,7 @@ local placing = false
 local docked = {}
 local bookCards = {}
 local outlines = setmetatable({}, { __mode = "k" })
+local tabLayers = {}
 local bookDocked, bookPending = false, nil
 local events = CreateFrame("Frame")
 
@@ -86,6 +87,19 @@ local function OutlineTab(tab, on)
         outlines[tab] = outline
     end
     if outline then outline:SetShown(on) end
+end
+
+local function LiftTab(tab, on)
+    local saved = tabLayers[tab]
+    if on then
+        if not saved then tabLayers[tab] = { tab:GetFrameStrata(), tab:GetFrameLevel() } end
+        tab:SetFrameStrata(win:GetFrameStrata())
+        tab:SetFrameLevel(win:GetFrameLevel() + TAB_LEVEL)
+    elseif saved then
+        tab:SetFrameStrata(saved[1])
+        tab:SetFrameLevel(saved[2])
+        tabLayers[tab] = nil
+    end
 end
 
 local function ShowUnlearn(button)
@@ -192,9 +206,11 @@ local function DockTabs(on)
     local outline = on and not tabsLeft
     if head.SetIgnoreParentAlpha then head:SetIgnoreParentAlpha(on) end
     OutlineTab(head, outline)
+    LiftTab(head, on)
     for _, tab in ipairs(tabs) do
         if tab.SetIgnoreParentAlpha then tab:SetIgnoreParentAlpha(on) end
         OutlineTab(tab, outline)
+        LiftTab(tab, on)
     end
 end
 

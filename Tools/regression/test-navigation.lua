@@ -67,9 +67,11 @@ function methods:SetParent(p) self.parent = p end
 function methods:GetParent() return self.parent end
 function methods:GetChildren() return unpack(self.children) end
 function methods:CreateTexture() return New("Texture", nil, self) end
+function methods:CreateMaskTexture() return New("MaskTexture", nil, self) end
 function methods:GetObjectType() return self.kind end
 -- One unit is one screen pixel here, so ns.Hairline and ns.PixelInset keep the layout's numbers.
 function methods:GetEffectiveScale() return 1 end
+env.Enum = { UITextureSliceMode = { Stretched = 1 } }
 env.PixelUtil = { GetPixelToUIUnitFactor = function() return 1 end,
     GetNearestPixelSize = function(v) return math.floor(v + 0.5) end }
 function methods:IsVisible() return self:IsShown() end

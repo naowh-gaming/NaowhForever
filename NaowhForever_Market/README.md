@@ -59,7 +59,7 @@ NaowhForever_Market/
   Upgrades.lua       the gear in your scans that would make you stronger than what you wear, at or under your price (Market.Upgrades)
   Worth.lua          what your bags would fetch, their most valuable items, and the best way to sell an item (Market.Worth)
   Bank.lua           what your bank held when you last had it open, kept for each character, and what it would fetch (Market.Bank)
-  Crafts.lua         your characters' known recipes priced at their best outlet, and what your bags make (Market.Crafts)
+  Crafts.lua         your characters' known recipes priced at their best outlet, what your bags make, and any recipe's cost (Market.Crafts)
   Runs.lua           your gathering runs, what each node yields on average, and the pools you fish from (Market.Runs)
   Farm.lua           zones ranked for your skills, a zone's spots priced, and its loop (Market.Farm)
   Data/
@@ -398,7 +398,9 @@ NaowhForever_Market/
   `MIN_LETTERS` (2) letters typed, and only among the items the client already holds data for
   (`C_Item.IsItemDataCachedByID`): asking for thousands of names at once would flood the game with
   item loads. It lists at most `MAX_RESULTS` (50). With nothing typed it lists the items in your bags
-  that have a scan price, most valuable first.
+  that have a scan price, most valuable first. With Include Bank on it adds the bank as Bank last kept it
+  (`Bank.Items()`, unbound items only, each counted with what the bags hold of it) under "In your bags or
+  bank"; with it off no bank is kept, so there is none to list.
 - Price Graph's filter beside the search lists only Craftsman's Writs: every one in your scans, or the ones a
   profession fills, named by the client (`GetTradeSkillDisplayName`). A writ's profession is the one that
   crafts what it asks for: `Tools/build/market_writs.py` reads each writ quest's asked-for item from the
@@ -463,6 +465,11 @@ NaowhForever_Market/
   and left off the loop. Plan at max skill (`farmPlan`) ranks and loops every node as if each skill
   were maxed, so a player can compare professions before learning one; its nodes stay faded and marked
   Requires, since you still cannot gather them.
+- Right-clicking a herb or vein pin hides its item (`marketFarmHidden`, account-wide like Sell's
+  hidden list): its spots leave the map, the loop and the zone's estimate. A zone with a recorded run
+  keeps ranking by what you made there. Hidden (n) under the filters lists them to show again. Camps
+  and pools cannot be hidden: a camp's item is its most valuable drop at the last scan, which moves
+  with prices, and a pool's is only the zone's best catch.
 - The loop is a nearest-neighbour tour of the zone's spots you can gather, starting at the one nearest
   you when you are in the zone, on its own map ID or one `Shared.Places.SameMap` reads as it. Its time is its length at `TRAVEL_SPEED` (10 yards a second, riding)
   plus `GATHER_SECONDS` a node, and its worth assumes `OCCUPANCY` (a third) of spots hold a node at a
@@ -928,6 +935,16 @@ NaowhForever_Market/
   under the Auction line in Compact.
 - A bag tooltip is built again five times a second and a past day is one `match` over that day's string,
   so `History.Average` keeps its last answer, for that item and window, until the history changes.
+- Craft Costs (`tooltipCrafts`, off, under Tooltip Lines) prices any recipe in the game, not only the ones your
+  characters know: Professions' `RecipeData` names the item a recipe makes and the recipe item that teaches it,
+  and `RecipeReagents` its materials. A recipe item shows what it makes and sells for, by its best outlet, then
+  its materials and the profit for one craft. A crafted item nobody on the account makes shows Made by with its
+  profession and the same line; one a character knows keeps its own Made by line, in Detailed. Both styles show it.
+- Its materials are priced as Crafts' are, by Professions' `Shopping.BuyPrice`; one with no price leaves the
+  cost out and says so, rather than reading a profit from part of a craft. With neither the materials nor the
+  item priced there is no line. It needs Professions loaded, which holds the recipe data.
+- The index of recipe items and crafted items is built once, on the first hover with Craft Costs on, and each
+  hover prices one recipe into one reused table, since a bag tooltip is built again five times a second.
 
 ## Checking
 
@@ -1412,3 +1429,17 @@ Collect Mail, at a mailbox:
      Bought Auctions and Expired and Cancelled take only theirs; All Mail takes the rest.
 168. A C.O.D. mail stays. With full bags, Sold still takes gold, and Expired says items stayed in the mail.
 169. Click Stop, the Send tab, or close the mailbox, part way: it stops. No Lua error and no blocked action, in or out of combat.
+
+Craft Costs on tooltips:
+
+170. With Craft Costs off (the default), tooltips are as before. Turn it on and scan prices. Hover a pattern
+     nobody on the account knows (a Leatherworking pattern from a vendor): it shows the item it makes and what
+     it sells for, then Materials and the profit, green, or the loss, red. A recipe that makes more than one
+     names the count.
+171. Hover the item that pattern makes: Made by names Leatherworking, then the same Materials line. Hover an item
+     your character crafts: Made by names you, as before, with no second line.
+172. A pattern whose materials were not all scanned reads Materials not all scanned. An enchanting formula shows
+     only its materials. Switch to Compact: the lines follow the prices. No Lua error, in or out of combat.
+173. On Farm, right-click a herb pin: every pin of that herb leaves the map and the loop, the zone's line
+     and estimate change to match, and Hidden (1) under the filters turns white. Clicking it lists the
+     herb; clicking that puts it back. After a /reload and on an alt it is still hidden.

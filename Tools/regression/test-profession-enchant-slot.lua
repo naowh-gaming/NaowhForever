@@ -1,6 +1,7 @@
 -- Run with Lua 5.1 from the repository root: the Enchanting item slot (UI/EnchantSlot.lua, Recipes.lua Craft).
 -- An Enchanting recipe gets a slot under its description. Picking an item in it makes Create cast
 -- CraftEnchant on that item as many times as asked; without one Create starts the recipe and leaves the targeting cursor.
+-- An item that already has an enchant gets one cast: Yes on the game's Replace Enchant prompt drops the rest of a batch.
 local Load = dofile("Tools/regression/load_files.lua")
 
 local checks = 0
@@ -39,7 +40,8 @@ function methods.CreateFontString(self) return Widget(self) end
 local color = { r = 1, g = 1, b = 1 }
 local items = { guidA = "Zweihander", guidB = "Axe", guidC = "Mace" }
 local valid = { guidA = true, guidB = true, guidC = true }
-local casts, renders, buttons, frames = {}, 0, {}, {}
+local links = { guidA = "|Hitem:1:::|h", guidB = "|Hitem:2:0::|h", guidC = "|Hitem:3:41:0|h" }
+local casts, renders, buttons, frames, printed = {}, 0, {}, {}, {}
 
 local ns = {
     L = function(text) return text end,
@@ -50,6 +52,7 @@ local ns = {
     Solid = function(parent) return Widget(parent) end,
     Border = function(parent) return Widget(parent) end,
     Tooltip = Noop,
+    Print = function(text) printed[#printed + 1] = text end,
     Button = function(parent, text, _, _, onClick)
         local b = Widget(parent)
         b.label = text
@@ -93,7 +96,10 @@ local env = setmetatable({
             }
         end,
     },
-    C_Item = { GetItemLocation = function(guid) return { guid = guid } end },
+    C_Item = {
+        GetItemLocation = function(guid) return { guid = guid } end,
+        GetItemLink = function(location) return links[location.guid] end,
+    },
     C_TradeSkillUI = {
         IsTradeSkillLinked = function() return false end,
         IsTradeSkillGuild = function() return false end,
@@ -188,5 +194,14 @@ check("Create enchants the chosen item as many times as asked, no cursor",
 Click("RightButton")
 R.Craft(5)
 check("without an item Create starts the recipe", casts[2][1] == "recipe" and casts[2][2] == 7418 and casts[2][3] == 5)
+check("an unenchanted item says nothing", #printed == 0)
+
+Click()
+Picker().rows[2].button.scripts.OnClick()
+R.Craft(31)
+check("an item that already has an enchant is enchanted once, and the chat says why",
+    casts[3][1] == "enchant" and casts[3][3] == 1 and casts[3][5] == "guidC" and #printed == 1)
+R.Craft(1)
+check("a single Create on it says nothing", casts[4][3] == 1 and #printed == 1)
 
 print(("test-profession-enchant-slot: %d checks passed"):format(checks))

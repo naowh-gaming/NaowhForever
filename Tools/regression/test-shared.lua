@@ -42,6 +42,8 @@ local METHODS = {
     IsVisible = function(f) return rawget(f, "shown") ~= false end,
     GetEffectiveScale = function() return 1 end,
     CreateTexture = function(f) return Frame(f) end,
+    CreateMaskTexture = function(f) return Frame(f) end,
+    GetFrameLevel = function() return 1 end,
     CreateFontString = function(f) return Frame(f) end,
     CreateAnimationGroup = function(f) return Frame(f) end,
     CreateAnimation = function(f) return Frame(f) end,
@@ -61,7 +63,7 @@ local coinCalls = 0
 local tooltip = Frame()
 tooltip.GetOwner = function() return nil end
 
-local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
+local ns = { FitPixels = function(_, fit) fit(1) end, L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
     GamepadStandDown = function() return false end,
     THEME = setmetatable({}, { __index = function() return WHITE end }),
     Color = function(_, text) return tostring(text) end,
@@ -122,6 +124,7 @@ local env = setmetatable({
     end },
 }, { __index = _G })
 env._G = env
+env.Enum = { UITextureSliceMode = { Stretched = 1 } }
 
 -------------------------------------------------------------------------------
 --  Loading: everything Shared.xml lists, in its order, and nothing made or listened to.
@@ -300,7 +303,6 @@ local function Control(parent)
     control._refreshValue, control._refreshLabel = NOTHING, NOTHING
     return control
 end
-METHODS.GetFrameLevel = function() return 1 end
 ns.UI.BuildToggleControl = Control
 ns.UI.BuildSliderCore = function(parent) return Control(parent), Frame(parent) end
 ns.UI.SetSliderRange = NOTHING

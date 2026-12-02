@@ -141,7 +141,7 @@ function ns.Lower(text)
     return (text:lower():gsub(LATIN_CAPITAL, LatinLower))
 end
 
-ns.CODE_BUILD = "1.6.1"
+ns.CODE_BUILD = "1.6.2"
 
 ns.THEME = {
     bg     = { r = 0x19 / 255, g = 0x1b / 255, b = 0x1d / 255 },
@@ -669,6 +669,7 @@ local function Register(region, fit)
     fitters[owner][region] = fit
     fit(OnePixel(region))
 end
+ns.FitPixels = Register
 
 function ns.Hairline(tex, axis)
     Register(tex, function(px)

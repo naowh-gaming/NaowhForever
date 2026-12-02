@@ -2,6 +2,70 @@
 
 ## Unreleased
 
+## 1.6.2
+
+### Added
+- Leave Bind on Pickup Items: Faster Auto Loot and Hide Blizzard Loot Window leave Bind on Pickup
+  items in the loot window for you to take (/nf > Bags, Loot & Mail > Loot > Looting, Vendors & Mail
+  > Leave Bind on Pickup Items).
+- Glimmer: Every Spawn Point shows every spot herbs and ore grow on the world map, with a waypoint
+  on click (/nf > Map & Travel > Object Highlights > Gathered on the Map > Every Spawn Point).
+- Block Drop, a falling-blocks flight game with Hold and a three-piece queue; its button replaces
+  Hexakill's on the Flight Timer, and Hexakill stays in the Aim Trainer's Mode switch (/nf > Map &
+  Travel > Flight Games > Block Drop).
+- Destroy Cheapest: an optional reagent-bag fallback for incoming crafting reagents when ordinary
+  bags are full (/nf > Bags, Loot & Mail > Bags & Junk > Destroy Cheapest Item > Reagent Bag When
+  Full).
+- Loot Feed: a Gold per Hour Box keeps your gold per hour on screen in its own line;
+  Ctrl+Right-click it to start again, and move it in Unlock Mode (/nf > Bags, Loot & Mail > Loot >
+  Loot Feed > Gold per Hour Box).
+- XP Bar: Hunter Pet XP shows your hunter pet's experience as a line under the bar, with a Pet XP
+  text and color (/nf > Leveling & Training > Experience > XP Bar > Hunter Pet XP).
+- Shopping List: the Consumables picker lists every enchant by slot, so you can buy an enchant's
+  materials at the auction house without knowing it, to bring to an enchanter. Open it from the
+  Shopping List's Consumables button (turn the list on in /nf > Crafting & Market > Materials &
+  Profit > Buying and Selling > Shopping List).
+- Reputation Bar: your watched faction on a bar that looks like the XP Bar (/nf > Leveling &
+  Training > Experience > Reputation Bar).
+- The Market: Craft Costs puts each recipe's material cost, the crafted item's price and the profit
+  on recipe and crafted item tooltips, for any recipe, even one nobody on your account knows (/nf >
+  Crafting & Market > Prices & Tooltips > Bags & Tooltips > Craft Costs).
+- Professions: a Create Selected Recipe key presses Create in the profession window, and answers Yes
+  when the game asks to replace an enchant, so one key enchants the same item again and again. Set
+  it in Key Bindings under Naowh Forever, or in /nf > Crafting & Market > Crafting > Recipe Window >
+  Create Selected Recipe.
+
+### Changed
+- The Market: Price Graph's Items list also shows your bank's items when Bag Worth's Include Bank is
+  on.
+- Run Panel: compact mode shows Time and Loot value over a grid of bigger boss faces; Loot value
+  counts the gold and items you loot at the better of vendor or auction price. Switch it with the
+  arrow next to the panel's close button, or in /nf > Dungeons & Groups > Dungeon Journal > Run
+  Panel > Compact.
+- XP Bar: the Hunter Pet XP line and Pet XP text hide once your pet reaches max level.
+- Dungeon Journal: boss loot updated from the latest Forever loot lists.
+- Dungeon Journal: drop chances updated from Wowhead's latest kill counts.
+- Character Panel: with the Forever skin, the game's frame and model stay, on Naowh's window art,
+  with Naowh's Gear Score, spec stats and BiS List under the game's headings; your badge sits by
+  your level. Pick the skin in /nf > Settings > Skin, and turn the panel on in /nf > Character &
+  Gear > Character & Inspect > Character Panel.
+- Inspect Panel: with the Forever skin, the game's window and model stay, on Naowh's window art,
+  with Naowh's pane and its sections under the game's headings (/nf > Character & Gear > Character &
+  Inspect > Inspect Panel).
+
+### Fixed
+- RestedXP: an Active Items macro you dragged to an action bar no longer changes when you drag
+  another one.
+- Destroy Cheapest checks that incoming loot is still available before discarding a stack.
+- Gear Sets: the More button on a set opens its helm, cloak and bank menu again instead of erroring.
+- Professions: Minimap Node Tooltips no longer show the wrong Mining skill on ores that share spawn
+  spots (Tin through Rich Thorium); those ores now show no line. Settings: Crafting & Market >
+  Gathering & Fishing > Minimap Node Tooltips.
+- Run Panel: the run summary no longer says you lost your own loot on Need; items won on Greed have
+  no roll note.
+- Gear & Trinkets: a set swap refused because a fight had just started (dismounted by a mob's aggro,
+  for example) now goes on when the fight ends instead of leaving the mounted set on.
+
 ## 1.6.1
 
 ### Added

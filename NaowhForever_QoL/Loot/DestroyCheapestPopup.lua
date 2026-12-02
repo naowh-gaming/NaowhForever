@@ -45,13 +45,6 @@ local IGNORE_PREVIEW_MISSING = ns.L("Could not preview this item. Try dropping i
 
 local popup, destroyCard, lootCard, note, compare, action, anywayBtn, ignorePanel, ignoreDimmer, placing
 
-local function RefreshOffers()
-    wipe(D.waitingInfo)
-    D.ReadLoot()
-    D.Scan()
-    D.FlushLoads()
-end
-
 local function SavedPos()
     local pos = S.Get("destroyCheapestPos")
     if type(pos) ~= "table" or type(pos.point) ~= "string" then return end
@@ -99,17 +92,7 @@ local function Settle(lootEnded)
     local lootOpen = not lootEnded and D.LootShown()
     if D.pending or lootOpen or D.TransferShown() then
         if not lootOpen and not SavedPos() and not D.dragging then Place(true) end
-        if not D.pending then
-            if lootOpen then
-                if S.Get("destroyCheapestAll") then RefreshOffers()
-                else
-                    D.ReadLoot()
-                    D.FlushLoads()
-                end
-            elseif S.Get("destroyCheapestAll") then
-                D.Scan()
-            end
-        end
+        if not D.pending and (lootOpen or S.Get("destroyCheapestAll")) then return D.Refresh() end
         D.Paint()
         return
     end
@@ -156,7 +139,7 @@ local function StepLoot(delta)
     if D.lootIndex < 1 then D.lootIndex = #D.loots end
     if D.lootIndex > #D.loots then D.lootIndex = 1 end
     D.armed = false
-    if S.Get("destroyCheapestAll") then return D.Refresh() end
+    if S.Get("destroyCheapestReagentBag") or S.Get("destroyCheapestAll") then return D.Refresh() end
     D.Paint()
 end
 
@@ -526,6 +509,8 @@ function D.Paint()
         elseif D.pending.mode == "cursor" then noteText = TEXT.STUCK
         else noteText = TEXT.WAITING
         end
+    elseif loot and (loot.locked or not loot.link) then
+        noteText = TEXT.LOOT_UNAVAILABLE
     elseif not pick then
         noteText = TEXT.NONE
     else
@@ -669,24 +654,31 @@ function D.Build()
     end)
 end
 
+local function RefreshOffers()
+    wipe(D.waitingInfo)
+    D.ReadLoot()
+    D.Scan()
+    D.FlushLoads()
+    D.Paint()
+end
+
 function D.Refresh()
     if D.pending or D.scanning then
         if D.scanning then D.scanAgain = true end
         return
     end
     if not D.Opened() then return end
-    if D.PlainFree() > 0 or not (D.LootShown() or D.TransferShown()) then
+    if D.PlainFree() ~= 0 or not (D.LootShown() or D.TransferShown()) then
         popup:Hide()
         return
     end
     D.Listen(true)
     RefreshOffers()
-    D.Paint()
 end
 
 local function Show()
     if not D.On() or ns.GamepadStandDown() then return end
-    if D.PlainFree() > 0 then
+    if D.PlainFree() ~= 0 then
         if D.Opened() then popup:Hide() end
         return
     end
@@ -698,7 +690,6 @@ local function Show()
     if not was then Place() end
     popup:Show()
     RefreshOffers()
-    D.Paint()
 end
 
 function D.Listen(open)
@@ -713,8 +704,8 @@ function D.Listen(open)
         D.watch:RegisterEvent("GET_ITEM_INFO_RECEIVED")
         D.watch:RegisterEvent("LOOT_OPENED")
         D.watch:RegisterEvent("LOOT_CLOSED")
-        D.watch:RegisterEvent("LOOT_SLOT_CHANGED")
         D.watch:RegisterEvent("LOOT_SLOT_CLEARED")
+        D.watch:RegisterEvent("LOOT_SLOT_CHANGED")
     end
     if D.held then D.watch:RegisterEvent("PLAYER_REGEN_ENABLED") end
 end
@@ -745,7 +736,9 @@ local function OnEvent(_, event, a, b)
     end
     if event == "LOOT_CLOSED" then return Settle(not D.LootShown()) end
     if D.pending or not D.Opened() then return end
-    if S.Get("destroyCheapestAll") then return D.Refresh() end
+    if S.Get("destroyCheapestReagentBag") or S.Get("destroyCheapestAll") or D.PlainFree() ~= 0 then
+        return D.Refresh()
+    end
     D.ReadLoot()
     D.FlushLoads()
     D.Paint()
@@ -1157,6 +1150,8 @@ Settings.Page("QoL/Loot & Items", S):Card({
           needs = "destroyCheapestMarketStale",
           help = "How many days an auction price can be before it is left out." },
         Settings.Group("Full Bags"),
+        { key = "destroyCheapestReagentBag", label = "Reagent Bag When Full", toggle = true,
+          help = "Offers a crafting reagent from a full reagent bag for incoming reagent loot." },
         { key = "destroyCheapestTransfers", label = "Bank and Other Transfers", toggle = true,
           help = "Also opens when the bank, mail, a trade, a vendor or a quest reward will not fit." },
         Settings.Group("Ignore List"),

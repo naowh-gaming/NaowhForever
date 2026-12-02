@@ -7,6 +7,7 @@ local NAME = "WindowItems"
 local DRAG_BUTTON = "LeftButton"
 local MACRO_NAME, MACRO_BODY_MAX, MACRO_ACCOUNT_MAX, MACRO_CHARACTER_MAX = "RXP Active Item", 255, 120, 18
 local MACRO_ICON = 134400
+local ACTION_SLOTS = 180
 local TEXT_LONG = ns.L("This macro is too long to be dragged onto a bar.")
 local TEXT_FULL = ns.L("Your character's macros are full, so this macro cannot be dragged onto a bar. Delete one first.")
 
@@ -24,14 +25,27 @@ local function Pickup(table, name, ...)
     if fn then Run(NAME, fn, ...) end
 end
 
-local function CharacterMacro()
+local function OnBar(index)
+    for slot = 1, ACTION_SLOTS do
+        local kind, id = _G.GetActionInfo(slot)
+        if kind == "macro" and id == index then return true end
+    end
+    return false
+end
+
+local function CharacterMacro(body)
     local account = _G.MAX_ACCOUNT_MACROS or MACRO_ACCOUNT_MAX
     local _, made = _G.GetNumMacros()
     made = made or 0
+    local spare
     for index = account + 1, account + made do
-        if _G.GetMacroInfo(index) == MACRO_NAME then return index, made end
+        local name, _, text = _G.GetMacroInfo(index)
+        if name == MACRO_NAME then
+            if text == body then return index, made end
+            if not spare and not OnBar(index) then spare = index end
+        end
     end
-    return nil, made
+    return nil, made, spare
 end
 
 local function PickMacro(button)
@@ -39,10 +53,10 @@ local function PickMacro(button)
     if type(body) ~= "string" or body == "" then return end
     if #body > MACRO_BODY_MAX then return ns.Print(TEXT_LONG) end
     local icon = Has(button.icon, "GetTexture") and button.icon:GetTexture() or MACRO_ICON
-    local index, made = CharacterMacro()
-    if index then
-        Run(NAME, _G.EditMacro, index, MACRO_NAME, icon, body)
-    else
+    local index, made, spare = CharacterMacro(body)
+    if not index and spare then
+        index = Run(NAME, _G.EditMacro, spare, MACRO_NAME, icon, body)
+    elseif not index then
         if made >= (_G.MAX_CHARACTER_MACROS or MACRO_CHARACTER_MAX) then return ns.Print(TEXT_FULL) end
         index = Run(NAME, _G.CreateMacro, MACRO_NAME, icon, body, true)
     end

@@ -234,6 +234,31 @@ env.C_Item.GetItemMaxStackSizeByID = function(id) assert(id, "no item ID"); retu
 check("loot whose link names no item brings the window back, without an error", not Hidden("|Hcurrency:1|h[Token]|h", 1))
 check("a slot the game has no info for yet brings the window back, without an error", not Hidden(LINEN, nil))
 check("the window gets its size back once the loot closes", env.LootFrame.scale == 1)
+local bind
+env.Enum.ItemBind = { OnEquip = 2, OnAcquire = 1 }
+env.C_Item.GetItemInfo = function() return nil, nil, 1, nil, nil, nil, nil, nil, nil, "icon", 100, nil, nil, bind end
+S.Set("fastLootSkipBop", true)
+bind = 1
+check("with Leave Bind on Pickup Items, a Bind on Pickup item brings the window back", not Hidden(LINEN, 3))
+bind = 2
+check("but a Bind on Equip item is still taken out of sight", Hidden(LINEN, 3))
+bind = nil
+check("and an item with no info yet is left for the player", not Hidden(LINEN, 3))
+local looted = {}
+env.LootSlot = function(i) looted[#looted + 1] = i end
+env.C_Timer.After = function(_, fn) fn() end
+bind = 1
+loot = { { link = LINEN, count = 1 } }
+watch.scripts.OnEvent(watch, "LOOT_READY")
+check("the Bind on Pickup slot is never looted", #looted == 0)
+watch.scripts.OnEvent(watch, "LOOT_CLOSED")
+S.Set("fastLootSkipBop", false)
+watch.scripts.OnEvent(watch, "LOOT_READY")
+check("off, it is looted as before", looted[1] == 1)
+watch.scripts.OnEvent(watch, "LOOT_CLOSED")
+env.C_Timer.After = function() end
+env.LootSlot = function() end
+env.C_Item.GetItemInfo = itemInfo
 S.Set("hideLootWindow", false)
 ns.GamepadStandDown = nil
 

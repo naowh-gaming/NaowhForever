@@ -10,6 +10,8 @@ local Alts = P.Alts
 local NO_ITEM = 0
 local DEFAULT_BAGS = 4
 local TEXT_CRAFT_FAILED = ns.L("Could not craft: ")
+local TEXT_ENCHANT_ONCE = ns.L("The game enchants an item that already has an enchant only once per Create. Choose an "
+    .. "item with no enchant to run the whole batch.")
 local TEXT_ITEM = ns.L("Item ")
 
 local EMPTY = {}
@@ -185,6 +187,11 @@ local function Craft(count)
     local target = P.EnchantSlot.Location(info.recipeID)
     local ok, err
     if target then
+        -- Yes on the Replace Enchant prompt casts once and drops the rest of the batch.
+        if count > 1 and C_Item.GetItemLink(target):find("item:%d+:[1-9]") then
+            count = 1
+            ns.Print(TEXT_ENCHANT_ONCE)
+        end
         ok, err = pcall(C_TradeSkillUI.CraftEnchant, info.recipeID, count, nil, target)
     else
         ok, err = pcall(C_TradeSkillUI.CraftRecipe, info.recipeID, count)
