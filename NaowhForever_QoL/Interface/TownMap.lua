@@ -45,7 +45,8 @@ local MOVE_EVENTS = { "PLAYER_STARTED_MOVING", "PLAYER_STOPPED_MOVING", "MINIMAP
 local AUDIT_EVENTS = { "GOSSIP_SHOW", "MERCHANT_SHOW", "TRAINER_SHOW", "TAXIMAP_OPENED",
     "BANKFRAME_OPENED", "AUCTION_HOUSE_SHOW", "PET_STABLE_SHOW" }
 local TOWN_SHOW = { "townSpiritHealers", "townZoneLinks", "townTravel", "townClass", "townProfession", "townFlight",
-    "townInn", "townBank", "townRepair", "townSupplies", "townStable", "townVendors", "townMail" }
+    "townInn", "townBank", "townRepair", "townReagents", "townAmmo", "townFood", "townStable", "townVendors", "townMail" }
+local SUPPLY_KEYS = { "townReagents", "townAmmo", "townFood" }
 
 local CATEGORIES = {
     spirit     = { "townSpiritHealers", "Interface\\Icons\\Spell_Holy_GuardianSpirit", ns.L("Spirit Healer") },
@@ -57,9 +58,9 @@ local CATEGORIES = {
     auction    = { "townBank", "Interface\\Icons\\INV_Misc_Coin_01", ns.L("Auctioneer") },
     stable     = { "townStable", "Interface\\Icons\\Ability_Hunter_BeastTaming", ns.L("Stable Master") },
     repair     = { "townRepair", "Interface\\Icons\\Trade_BlackSmithing", ns.L("Repairs") },
-    reagents   = { "townSupplies", "Interface\\Icons\\INV_Misc_Dust_01", ns.L("Reagents") },
-    ammo       = { "townSupplies", "Interface\\Icons\\INV_Ammo_Arrow_01", ns.L("Ammunition") },
-    food       = { "townSupplies", "Interface\\Icons\\INV_Misc_Food_14", ns.L("Food & Drink") },
+    reagents   = { "townReagents", "Interface\\Icons\\INV_Misc_Dust_01", ns.L("Reagents") },
+    ammo       = { "townAmmo", "Interface\\Icons\\INV_Ammo_Arrow_01", ns.L("Ammunition") },
+    food       = { "townFood", "Interface\\Icons\\INV_Misc_Food_14", ns.L("Food & Drink") },
     trade      = { "townVendors", "Interface\\Icons\\INV_Fabric_Linen_01", ns.L("Trade Goods") },
     vendor     = { "townVendors", "Interface\\Icons\\INV_Misc_Bag_07", ns.L("Vendor") },
     mail       = { "townMail", "Interface\\Icons\\INV_Letter_15", ns.L("Send and collect mail") },
@@ -89,7 +90,9 @@ local PIN_ROWS = {
     { key = "townProfession", text = ns.L("Profession Trainers") },
     { key = "townBank", text = ns.L("Bank & Auction House") },
     { key = "townRepair", text = ns.L("Repairs") },
-    { key = "townSupplies", text = ns.L("Reagents, Ammo & Food") },
+    { key = "townReagents", text = ns.L("Reagents") },
+    { key = "townAmmo", text = ns.L("Ammunition") },
+    { key = "townFood", text = ns.L("Food & Drink") },
     { key = "townStable", text = ns.L("Stable Masters"), tip = ns.L("Hunters only."), class = STABLE_CLASS },
     { key = "townVendors", text = ns.L("Other Vendors"), tip = ns.L("Trade goods and every other merchant.") },
 }
@@ -707,6 +710,14 @@ audit:SetScript("OnEvent", OnAuditEvent)
 hooksecurefunc(S, "Set", function(key)
     if key == "enabled" or key == "transportTimers" or key:find("^town") then Apply() end
 end)
+local function SplitSupplies()
+    local was = S.Raw("townSupplies")
+    if was == nil then return end
+    for _, key in ipairs(SUPPLY_KEYS) do
+        if S.Raw(key) == nil then S.Set(key, was) end
+    end
+end
+ns.OnApply(SplitSupplies)
 ns.OnApply(Apply)
 
 local boot = CreateFrame("Frame")

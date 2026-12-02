@@ -15,7 +15,7 @@ local function Check(ok, label) assert(ok, label); checks = checks + 1 end
 local panelSrc = Read("NaowhForever_QoL/Interface/MapPinsPanel.lua")
 local townSrc = Read("NaowhForever_QoL/Interface/TownMap.lua")
 for _, key in ipairs({ "townCapitalsOnly", "townMinimap", "townMinimapSpirit", "townMinimapNPCs", "townSpiritHealers", "townZoneLinks", "townTravel",
-    "townClass", "townProfession", "townFlight", "townInn", "townBank", "townRepair", "townSupplies",
+    "townClass", "townProfession", "townFlight", "townInn", "townBank", "townRepair", "townReagents", "townAmmo", "townFood",
     "townStable", "townVendors", "townMail" }) do
     Check(townSrc:find('key = "' .. key .. '"', 1, true), "in the pin list: " .. key)
     Check(not panelSrc:find('key = "' .. key .. '"', 1, true), "not copied into the panel: " .. key)

@@ -20,7 +20,7 @@ Check(Places.SameMap(ZEPHRAS) == ZEPHRAS and Places.SameMap(DUROTAR) == DUROTAR 
 
 local settings = { enabled = true, townMap = true, townCapitalsOnly = false, townFlight = true, townInn = true,
     townStable = true, townVendors = true, townRepair = true, townClass = true, townProfession = true,
-    townBank = true, townSupplies = true, townMail = true, townSpiritHealers = true, townTravel = true,
+    townBank = true, townReagents = true, townAmmo = true, townFood = true, townMail = true, townSpiritHealers = true, townTravel = true,
     townZoneLinks = false, townPinSize = 20 }
 local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
     QoLConstants = dofile("Tools/regression/qol_constants.lua"),

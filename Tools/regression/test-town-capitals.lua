@@ -13,7 +13,7 @@ local function Check(ok, label) assert(ok, label); checks = checks + 1 end
 
 local settings = { enabled = true, townMap = true, townCapitalsOnly = true, townFlight = true, townInn = true,
     townStable = true, townVendors = true, townRepair = true, townClass = true, townProfession = true,
-    townBank = true, townSupplies = true, townPinSize = 20 }
+    townBank = true, townReagents = true, townAmmo = true, townFood = true, townPinSize = 20 }
 local S = { Get = function(key) return settings[key] end, Set = function() end }
 local function Town()
     return {
@@ -142,5 +142,12 @@ Check(beside and math.abs(beside.x - 1.1) < 1e-9 and math.abs(beside.y - 0.1) < 
     "its flight master where OpenMap draws it, past the map underneath's edge, with its own map")
 Check(Shown(2) == "bank flight flight inn inn profession repair stable stable vendor",
     "zoomed into the capital: everything of its own, and the zone round it its own")
+
+local saved = { townSupplies = false, townFood = true }
+S.Raw = function(key) return saved[key] end
+S.Set = function(key, value) saved[key] = value end
+ns.Apply()
+Check(saved.townReagents == false and saved.townAmmo == false and saved.townFood == true,
+    "a saved Reagents, Ammo & Food switch carries to the three it split into, unless one is already saved")
 
 print(("test-town-capitals: %d checks passed"):format(checks))
