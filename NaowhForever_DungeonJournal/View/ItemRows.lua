@@ -213,7 +213,7 @@ local function ItemEnter(row)
     NeedsLine(row)
     ColumnLine(row)
     MarkLines(row)
-    local hint = row.where and TEXT_FOUND_HINT or notYet and TEXT_MENU_HINT or TEXT_CLICK_HINT
+    local hint = row.where and row.dungeon and TEXT_FOUND_HINT or notYet and TEXT_MENU_HINT or TEXT_CLICK_HINT
     GameTooltip:AddLine(hint, muted.r, muted.g, muted.b)
     GameTooltip:Show()
 end
@@ -228,7 +228,7 @@ local function ItemClick(row, button)
         View.ItemMenu(row, row.itemID, row:GetParent().redrawFn)
         return
     end
-    if row.where and not IsModifiedClick() then return row:GetParent().onFound(row.boss, row.dungeon, row.itemID) end
+    if row.where and row.dungeon and not IsModifiedClick() then return row:GetParent().onFound(row.boss, row.dungeon, row.itemID) end
     if J.IsNotYet(row.itemID) then return end
     local _, link = GetItemInfo(row.itemID)
     if link then HandleModifiedItemClick(link) end

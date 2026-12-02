@@ -181,7 +181,7 @@ function ViewMixin:Begin(dungeon, boss, query, page)
     end
     if dungeon and dungeon ~= self.dungeon then J.FollowDungeonMap(self, dungeon) end
     self.dungeon, self.boss, self.query, self.page = dungeon, boss, query, page
-    self.finding, self.crafting = false, false
+    self.finding, self.crafting, self.sets = false, false, false
     self:Clear()
     self.questsDrawn = false
     self.compact = self.width < COMPACT_W
@@ -255,6 +255,8 @@ function ViewMixin:Redraw()
         if self.dungeon then self[self.part](self, self.dungeon) end
     elseif self.crafting then
         self:DrawCrafting()
+    elseif self.sets then
+        self:DrawSets()
     elseif self.finding then
         self:DrawFinder(self.onFound)
     elseif self.query then

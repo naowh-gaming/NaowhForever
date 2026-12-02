@@ -10,7 +10,7 @@ local Farm, Spark = Market.Farm, Market.Spark
 
 local TEXT_SIZE, SMALL_SIZE, BUTTON_H = St.TEXT_SIZE, St.SMALL_SIZE, St.BUTTON_H
 local ZONES_W, PANE_GAP, HEAD_H, ZONE_ROW_H, ZONE_ICON, ZONE_ICONS = 250, 12, 62, 52, 16, 5
-local FILTER_H, FILTERS_H, TICK = 20, 132, 12
+local FILTER_H, FILTERS_H, TICK, HIDDEN_ROW = 20, 152, 12, 7
 local MAP_HEAD_H, STRIP_H, STRIP_ICON, SPARK_W, SPARK_H = 44, 74, 40, 200, 40
 local ROW_IN, GAP, SUB_GAP, BAR_H, SCROLL_IN = 8, 6, 4, 3, 4
 local PIN_MIN, PIN_GROW, PIN_RING = 10, 12, 2
@@ -43,6 +43,8 @@ local TEXT_CAMP = ns.L("%d here, level %d to %d")
 local TEXT_NODE = ns.L("About %s a node")
 local TEXT_PICKED = ns.L("Gathered %s")
 local TEXT_LOOP_ONLY, TEXT_LOOP_ALL = ns.L("Click to loop only this"), ns.L("Click to loop everything")
+local TEXT_HIDE_HINT = ns.L("Right-click to hide this")
+local TEXT_HIDDEN, TEXT_SHOW_AGAIN, TEXT_SHOW_ALL = ns.L("Hidden (%d)"), ns.L("Click to show again"), ns.L("Show All")
 local TEXT_SCAN_PRICE = ns.L("at your last scan")
 local TEXT_NO_PRICE = ns.L("no scan price")
 local TEXT_HAVE, TEXT_WORTH, TEXT_A_NODE = ns.L("You have"), ns.L("Worth"), ns.L("A node")
@@ -51,7 +53,7 @@ local FISH_ICON = "Interface\\Icons\\Trade_Fishing"
 local TEXT_SELL = ns.L("Sell %d")
 
 local page, zonePane, zoneScroll, zoneList, zoneNote, skillsText, main, mapHead, nameText, subText
-local canvas, strip, openButton, loopButton
+local canvas, strip, openButton, loopButton, hiddenRow
 local filters = {}
 local zoneRows, pins, tiles, lines = {}, {}, {}, {}
 local picked = { map = nil, kind = nil, item = nil, only = nil }
@@ -164,6 +166,10 @@ local function DrawZones()
     zoneNote:SetShown(#zones == 0)
     zoneNote:SetText(Farm.Ready() and TEXT_NO_ZONES or TEXT_NOT_READY)
     skillsText:SetText(TEXT_SKILLS:format(Farm.Skill("herb"), Farm.Skill("ore"), Farm.Skill("skin"), Farm.Skill("fish")))
+    local hidden = #Farm.Hidden()
+    hiddenRow.label:SetText(TEXT_HIDDEN:format(hidden))
+    local c = hidden > 0 and T.fg or T.muted
+    hiddenRow.label:SetTextColor(c.r, c.g, c.b)
     return zones
 end
 
@@ -220,11 +226,23 @@ local function PinEnter(pin)
         local m = T.muted
         GameTooltip:AddLine(spot.item == picked.only and TEXT_LOOP_ALL or TEXT_LOOP_ONLY, m.r, m.g, m.b)
     end
+    if spot.item and (spot.kind == "herb" or spot.kind == "ore") then
+        local m = T.muted
+        GameTooltip:AddLine(TEXT_HIDE_HINT, m.r, m.g, m.b)
+    end
     GameTooltip:Show()
 end
 
-local function PinClicked(pin)
+local function PinClicked(pin, button)
     local spot = pin.spot
+    if button == "RightButton" then
+        if not spot.item or not (spot.kind == "herb" or spot.kind == "ore") then return end
+        Farm.SetHidden(spot.item, true)
+        if picked.item == spot.item then picked.item = nil end
+        if picked.only == spot.item then picked.only = nil end
+        GameTooltip:Hide()
+        return Page.Draw()
+    end
     if not (spot.item and spot.reach) or spot.kind == "fish" then
         picked.item = spot.item
         Page.DrawStrip()
@@ -249,6 +267,7 @@ local function NewPin()
     pin:SetScript("OnEnter", PinEnter)
     pin:SetScript("OnLeave", GameTooltip_Hide)
     pin:SetScript("OnClick", PinClicked)
+    pin:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     return pin
 end
 
@@ -446,6 +465,34 @@ local function NewFilter(parent, key, text, i)
     PaintFilter(filter)
 end
 
+local function ShowItem(item)
+    Farm.SetHidden(item, false)
+    Page.Draw()
+end
+
+local function ShowAll()
+    for _, item in ipairs(Farm.Hidden()) do Farm.SetHidden(item, false) end
+    Page.Draw()
+end
+
+local function FillHidden(root)
+    root:CreateTitle(TEXT_SHOW_AGAIN)
+    for _, item in ipairs(Farm.Hidden()) do
+        root:CreateButton(C_Item.GetItemNameByID(item) or tostring(item), ShowItem, item)
+    end
+    root:CreateDivider()
+    root:CreateButton(TEXT_SHOW_ALL, ShowAll)
+end
+
+local function HiddenClicked(row)
+    if row.menu and row.menu.IsShown() then
+        row.menu.Close()
+        row.menu = nil
+        return
+    end
+    if #Farm.Hidden() > 0 then row.menu = ns.DropdownMenu(row, FillHidden) end
+end
+
 local function BuildZones()
     zonePane = CreateFrame("Frame", nil, page)
     zonePane:SetPoint("TOPLEFT")
@@ -469,6 +516,13 @@ local function BuildZones()
     NewFilter(box, "farmFish", TEXT_FISH, 4)
     NewFilter(box, "farmLocked", TEXT_LOCKED, 5)
     NewFilter(box, "farmPlan", TEXT_PLAN, 6)
+    hiddenRow = CreateFrame("Button", nil, box)
+    hiddenRow:SetHeight(FILTER_H)
+    hiddenRow:SetPoint("TOPLEFT", ROW_IN, -(ROW_IN + (HIDDEN_ROW - 1) * FILTER_H))
+    hiddenRow:SetPoint("RIGHT", -ROW_IN, 0)
+    hiddenRow.label = ns.Font(hiddenRow, TEXT_SIZE, nil, T.fg)
+    hiddenRow.label:SetPoint("LEFT", TICK + GAP, 0)
+    hiddenRow:SetScript("OnClick", HiddenClicked)
     zoneScroll = ns.UI.SlimScroll(zonePane)
     zoneScroll:SetPoint("TOPLEFT", 0, -HEAD_H)
     zoneScroll:SetPoint("BOTTOMRIGHT", box, "TOPRIGHT", -(St.SCROLLBAR + SCROLL_IN), 0)
