@@ -84,7 +84,7 @@ local function QuestEnter(row)
     row.hover:Show()
     if not Parts.Tip(row, "ANCHOR_RIGHT") then return end
     local id, m = row.quest, T.muted
-    GameTooltip:SetText(Q.Name(id), 1, 1, 1)
+    GameTooltip:SetText(Q.Title(id), 1, 1, 1)
     GameTooltip:AddDoubleLine(TEXT_LEVEL, Q.Level(id), m.r, m.g, m.b, 1, 1, 1)
     if Q.RequiredLevel(id) > 0 then
         GameTooltip:AddDoubleLine(TEXT_REQUIRES, Q.RequiredLevel(id), m.r, m.g, m.b, 1, 1, 1)
@@ -223,7 +223,7 @@ local function SetQuest(row, id, part, first, last, stripe)
     local textW = row:GetWidth() - left - Style.LEVEL_W - TITLE_GAP - Style.PIN_RIGHT - Style.STATUS_W
         - Style.STATUS_GAP
     row.title:SetWidth(textW)
-    row.title:SetText(Q.Name(id))
+    row.title:SetText(Q.Title(id))
     V.Paint(row.title, finished and T.muted or T.fg)
     row.where:SetWidth(textW)
     local titleH = math.ceil(row.title:GetStringHeight())
