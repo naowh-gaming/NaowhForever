@@ -159,6 +159,7 @@ local names = { [1] = "First", [2] = "Second", [3] = "Third A", [4] = "Third B",
 local chain = { steps = { { 1 }, { 2 }, { 3, 4 }, { 5, 6, any = true } } }
 local stepOf = { [1] = 1, [2] = 2 }
 Q.Name = function(id) return names[id] end
+Q.Title = Q.Name
 Q.Level = function() return 10 end
 Q.Trivial = function() return false end
 Q.Repeatable = function() return false end

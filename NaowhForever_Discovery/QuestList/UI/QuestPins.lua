@@ -80,7 +80,7 @@ local function AddQuestLine(id, indent)
     local level = TEXT_LEVEL:format(Q.Level(id))
     if Q.Repeatable(id) then level = TEXT_REPEATABLE .. level end
     if Q.Dungeon(id) and not Q.Battleground(id) then level = TEXT_DUNGEON .. level end
-    GameTooltip:AddDoubleLine((indent or "") .. Q.Name(id), level, c.r, c.g, c.b, c.r, c.g, c.b)
+    GameTooltip:AddDoubleLine((indent or "") .. Q.Title(id), level, c.r, c.g, c.b, c.r, c.g, c.b)
 end
 
 local function NextSteps(id)

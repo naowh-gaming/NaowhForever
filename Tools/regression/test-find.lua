@@ -48,6 +48,7 @@ local kinds
 local ns = {
     L = dofile("Tools/regression/locale_stub.lua").L,
     QoLSettings = {},
+    Lower = string.lower,
     UIScale = function() return 1 end,
     UI = { SlimScroll = Stub },
     THEME = { fg = {}, muted = {} },
