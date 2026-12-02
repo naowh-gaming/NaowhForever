@@ -102,9 +102,11 @@
     <Script file="Data\QuestHelp.lua"/>
     <Script file="Data\QuestTips.lua"/>
     <Script file="Data\QuestRewards.lua"/>
+    <Script file="Data\ItemSets.lua"/>
     <Script file="Loot.lua"/>
     <Script file="Finder.lua"/>
     <Script file="Crafting.lua"/>
+    <Script file="Sets.lua"/>
     <Script file="Quests.lua"/>
     <Script file="Reputation.lua"/>
     <Script file="Team.lua"/>
@@ -126,6 +128,7 @@
     <Script file="View\SearchPage.lua"/>
     <Script file="View\FinderPage.lua"/>
     <Script file="View\CraftingPage.lua"/>
+    <Script file="View\SetsPage.lua"/>
     <Script file="View\DungeonHeader.lua"/>
     <Script file="View\QuestMenu.lua"/>
     <Script file="View\QuestRows.lua"/>

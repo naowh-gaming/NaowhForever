@@ -81,6 +81,7 @@ local S = ns.UI.ModuleSettings("journal", {
     mapQuestPins = F.mapQuestPins,
     lootFinder = F.lootFinder,
     crafting = F.crafting,
+    itemSets = F.itemSets,
     newLayout = F.newLayout,
     runPanel = F.runPanel,
     runCompact = false,

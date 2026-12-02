@@ -138,7 +138,7 @@ local function Travel(out, mapID)
     Add(out, "section", GROUP_TRAVEL)
     for _, npc in ipairs(ns.TownNPCs and ns.TownNPCs[source] or EMPTY) do
         if npc[3] == "flight" and Allowed(npc[7]) then
-            Add(out, "entry", ns.L(npc[4]), TEXT_FLIGHT, mapID, npc[1], npc[2])
+            Add(out, "entry", ns.TownName(npc), TEXT_FLIGHT, mapID, npc[1], npc[2])
         end
     end
     for _, stop in ipairs(ns.TownTravel and ns.TownTravel[source] or EMPTY) do

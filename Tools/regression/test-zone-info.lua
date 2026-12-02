@@ -65,6 +65,7 @@ local function Fixture(runtime)
         FishingLevels = { [1] = { 1, 75 } }, Shared = { Style = { HAVE_RGB = {}, TIME_OUT_RGB = {} },
             Places = { SameMap = function(id) return id end }, OpenMap = openMap } }
     ns.L = function(text) return text end
+    ns.TownName = function(npc) return npc[4] end
     ns.Apply, ns.ShowUnlockMode, ns.HideUnlockMode = function() end, function() end, function() end
     ns.UIScale = function() return state.uiScale or 1 end
     ns.Tooltip = function() end

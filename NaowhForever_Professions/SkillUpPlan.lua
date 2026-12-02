@@ -11,8 +11,10 @@ local Cooldowns = P.CooldownRecipes
 
 local STICKY = 0.1
 local READY, LATER, TRAINER = "ready", "later", "trainer"
+local LEFT_OUT = "skillUpLeftOut"
 
 local candidates = {}
+local none = {}
 local last = {}
 local cached
 
@@ -129,18 +131,26 @@ local function Add(enchanting, id, yellow, grey, info, r, train, trainAt)
         info = info, r = r, train = train, trainAt = trainAt }
 end
 
-local function Collect(skill, later, enchanting)
+local function Collect(skill, later, enchanting, skipped)
     wipe(candidates)
+    local out = P.CharacterData(LEFT_OUT) or none
     for _, cat in ipairs(Entries.Learned()) do
         for _, info in ipairs(cat.recipes) do
             local id = info.recipeID
             local _, yellow, grey = SkillUps.Range(id, info.maxTrivialLevel)
-            if yellow and grey > skill and not Cooldowns[id] then Add(enchanting, id, yellow, grey, info) end
+            if out[id] then
+                skipped[#skipped + 1] = id
+            elseif yellow and grey > skill and not Cooldowns[id] then
+                Add(enchanting, id, yellow, grey, info)
+            end
         end
     end
     local finder = ns.RecipeFinder
     for _, r in ipairs(Entries.Unlearned()) do
-        if r.source == TRAINER and r.yellow and r.yellow <= r.grey and r.grey > skill and not Cooldowns[r.spell] then
+        if r.source == TRAINER and out[r.spell] then
+            skipped[#skipped + 1] = r.spell
+        elseif r.source == TRAINER and r.yellow and r.yellow <= r.grey and r.grey > skill
+            and not Cooldowns[r.spell] then
             local status = finder.Status(r)
             if status == READY then
                 Add(enchanting, r.spell, r.yellow, r.grey, nil, r, finder.Cost(r) or 0)
@@ -174,11 +184,12 @@ function Plan.Get()
     local plan
     if prof.skill >= prof.max then
         plan = { from = prof.skill, to = prof.max, steps = {}, reach = prof.skill, crafts = 0, total = 0,
-            priced = true, trained = {}, atCap = true }
+            priced = true, trained = {}, atCap = true, leftOut = {} }
     else
-        Collect(prof.skill + prof.modifier, later, enchanting)
+        local skipped = {}
+        Collect(prof.skill + prof.modifier, later, enchanting, skipped)
         plan = Optimise(prof.skill, prof.max, prof.modifier)
-        plan.from, plan.to = prof.skill, prof.max
+        plan.from, plan.to, plan.leftOut = prof.skill, prof.max, skipped
         wipe(candidates)
     end
     cached = plan
@@ -186,6 +197,17 @@ function Plan.Get()
 end
 
 function Plan.Invalidate()
+    cached = nil
+end
+
+function Plan.LeaveOut(id)
+    P.CharacterData(LEFT_OUT, true)[id] = true
+    cached = nil
+end
+
+function Plan.PutBack(id)
+    local out = P.CharacterData(LEFT_OUT)
+    if out then out[id] = nil end
     cached = nil
 end
 
