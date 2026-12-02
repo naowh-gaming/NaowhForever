@@ -309,11 +309,11 @@ local function fixture(settings, noBis, language)
         strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end,
         wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
         issecretvalue = function() return false end,
-        -- You are a mage; a group member is what the test made them.
+        -- You are a mage (class 8); a group member is what the test made them.
         UnitClass = function(unit)
             local member = state.party and state.party[tonumber(unit:match("^party(%d)$") or 0)]
             if member and member.class then return member.class, member.class end
-            return "Mage", "MAGE"
+            return "Mage", "MAGE", 8
         end,
         UnitGroupRolesAssigned = function(unit)
             if unit == "player" then return state.role or "NONE" end
@@ -519,6 +519,7 @@ local function fixture(settings, noBis, language)
                 return id, nil, nil, "INVTYPE_CHEST"
             end,
             GetItemIconByID = function() return 134400 end,
+            GetItemSetInfo = function(id) return state.setNames and state.setNames[id] end,
             GetItemQualityColor = function() return 1, 1, 1, "ffffffff" end,
             GetItemQualityByID = function() return nil end,
             RequestLoadItemDataByID = function(id) state.requested[#state.requested + 1] = id end,
@@ -5732,6 +5733,99 @@ do
     hammer.scripts.OnClick(hammer)
     S.Set("crafting", false)
     check("turned off, the hammer goes and the page comes back", not hammer:IsShown() and not view.crafting)
+end
+
+-------------------------------------------------------------------------------
+--  Item Sets: off by default; the sets for your class at first; the kind and Started picks; on the
+--  window, each set folded with your pieces, opening to its pieces, where they come from and its
+--  bonuses; /nf sets
+-------------------------------------------------------------------------------
+do
+    local ns, state, S = fixture({ enabled = true })
+    local J = ns.Journal
+    local Sets = J.Sets
+    local DEFIAS, VANCLEEF_DROP, GREENSKIN_DROP = 161, 10399, 10403
+    local MAGE_BIT, ALL = 128, 0
+    check("Item Sets starts off", state.defaults.itemSets == false)
+    local out = {}
+    local n = Sets.Collect(out)
+    local mine = true
+    for i = 1, n do
+        local classes = out[i].classes
+        if classes ~= ALL and math.floor(classes / MAGE_BIT) % 2 == 0 then mine = false end
+    end
+    check("Your Class is picked first: only sets a mage's class or armor fits", n > 0 and mine)
+    local groups = Sets.Groups()
+    local yours, kind, started = groups[2].picks[1], groups[1].picks, groups[2].picks[2]
+    Sets.Toggle(yours)
+    local all = Sets.Collect(out)
+    check("without it, every set", all > n and all == #J.ItemSets)
+    local defias
+    for _, set in ipairs(J.ItemSets) do
+        if set.id == DEFIAS then defias = set end
+    end
+    check("Defias Leather is a dungeon set", defias ~= nil and defias.kind == "dungeon")
+    Sets.Toggle(kind[1])
+    n = Sets.Collect(out)
+    local dungeons, listed = n > 0, false
+    for i = 1, n do
+        if out[i].kind ~= "dungeon" then dungeons = false end
+        if out[i] == defias then listed = true end
+    end
+    check("a kind lists only its sets", dungeons and listed and n < all)
+    Sets.Toggle(kind[1])
+    Sets.Toggle(started)
+    check("Started lists none while you have no piece", Sets.Collect(out) == 0)
+    state.owned[GREENSKIN_DROP] = 1
+    n = Sets.Collect(out)
+    check("and a set once you have one of it", n == 1 and out[1] == defias)
+    check("its count is the pieces you have", Sets.Count(defias) == "1/" .. #defias.items)
+    Sets.Toggle(started)
+    check("a piece the Journal lists names its boss and dungeon", select(2, Sets.Where(VANCLEEF_DROP)).name == "Edwin VanCleef"
+        and Sets.Where(VANCLEEF_DROP) == "Edwin VanCleef" .. J.Style.PLACE_DOT .. "The Deadmines")
+    check("the client's set name wins, the data's when it has none", Sets.Name(defias) == "Defias Leather")
+    state.setNames = { [DEFIAS] = "Defias-Leder" }
+    check("the client's name in its language", Sets.Name(defias) == "Defias-Leder")
+    state.setNames = nil
+
+    ns.Apply()
+    ns.OpenJournalWindow(J.Get("Deadmines"))
+    local function Hanger()
+        for _, frame in ipairs(state.made) do
+            if rawget(frame, "tip") == "Item Sets" then return frame end
+        end
+    end
+    check("off, the window has no hanger", Hanger() == nil)
+    check("nor does /nf sets open it", ns.OpenItemSets() == nil and Hanger() == nil)
+    S.Set("itemSets", true)
+    local hanger = Hanger()
+    check("on, its hanger is on the title bar", hanger ~= nil and hanger:IsShown())
+    hanger.scripts.OnClick(hanger)
+    local view
+    for _, frame in ipairs(state.made) do
+        if rawget(frame, "sets") and frame:IsVisible() then view = frame end
+    end
+    check("the hanger opens Item Sets on the window's page", view ~= nil)
+    local function Shown(key, value)
+        for _, frame in ipairs(state.made) do
+            if rawget(frame, key) == value and frame:IsShown() then return frame end
+        end
+    end
+    check("a set is folded: no pieces listed", Shown("itemID", VANCLEEF_DROP) == nil)
+    Sets.Toggler(defias, view)()
+    local piece = Shown("itemID", VANCLEEF_DROP)
+    check("opened, its pieces are listed with where they drop", piece ~= nil
+        and piece.where == "Edwin VanCleef" .. J.Style.PLACE_DOT .. "The Deadmines")
+    check("and its bonuses", Shown("spell", defias.bonuses[2]) ~= nil)
+    piece.scripts.OnClick(piece, "LeftButton")
+    check("a piece's click opens its boss's dungeon", view.dungeon == J.Get("Deadmines") and not view.sets)
+    ns.OpenItemSets()
+    check("/nf sets opens the page again", view.sets)
+    Sets.Toggler(defias, view)()
+    Sets.Toggle(yours)
+    check("Your Class is picked again", not Sets.Picked(started) and Sets.Picked(yours))
+    S.Set("itemSets", false)
+    check("turned off, the hanger goes and the page comes back", not hanger:IsShown() and not view.sets)
 end
 
 -------------------------------------------------------------------------------

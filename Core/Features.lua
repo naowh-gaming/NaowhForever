@@ -174,6 +174,7 @@ ns.FEATURES = {
         mapQuestPins = true,
         lootFinder = true,
         crafting = false,
+        itemSets = false,
         runPanel = true,
         newLayout = true,
         showBreadcrumbs = false,
