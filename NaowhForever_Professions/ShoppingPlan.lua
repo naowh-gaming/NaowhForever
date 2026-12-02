@@ -179,8 +179,9 @@ function Cheapest(item, plan, depth, ignoreKeep)
     end
     local capped = plan.capped
     plan.capped = outer or capped
-    if ignoreKeep or capped then return cost, make end
+    if ignoreKeep then return cost, make end
     if make then plan.craft[item] = total end
+    if capped then return cost, make end
     plan.cost[item], plan.make[item] = cost or false, make
     return cost, make
 end

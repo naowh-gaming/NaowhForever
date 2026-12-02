@@ -329,6 +329,10 @@ for _, makeOwn in ipairs({ false, true }) do
     check("capped walk: and Light Leather is made from scraps", lightMade and light == 3)
 end
 profSettings.makeReagents = true
+Craft(10, { [RUGGED] = 1 })
+local _, _, ruggedPlan = SL.Materials()
+check("capped walk: a listed Rugged Leather still has its saving",
+    ruggedPlan.planned[RUGGED] and ruggedPlan.saves[RUGGED] == 10000000 - 6 * 6 * 5 * 4 * 100)
 
 -- Two items made from each other: one is made, its part bought, never round in a loop.
 local LESSER, GREATER = 8, 9
