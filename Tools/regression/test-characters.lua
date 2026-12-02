@@ -40,6 +40,7 @@ ns.Professions = { CooldownRecipes = { [11479] = true, [17187] = true } }
 
 local clock = 1000000
 local bankSlots = { [6] = { 28, 8 } }
+local tradeSkillOpen = true
 local env = setmetatable({
     _G = { NaowhForever = ns },
     CreateFrame = Frame,
@@ -67,6 +68,7 @@ local env = setmetatable({
         return "Fishing", 2, 75, 150
     end,
     C_TradeSkillUI = {
+        IsTradeSkillReady = function() return tradeSkillOpen end,
         IsTradeSkillLinked = function() return false end, IsTradeSkillGuild = function() return false end,
         IsNPCCrafting = function() return false end,
         GetRecipeInfo = function(id) return id == 11479 and { name = "Transmute: Iron to Gold", learned = true } or nil end,
@@ -130,6 +132,10 @@ check("only what changed is read", me.money == 5 and me.seen == clock - 100)
 clock = clock + 50
 events.scripts.OnEvent(events, "PLAYER_LOGOUT")
 check("logging out notes when you left, at once", me.seen == clock and #timers == 3)
+tradeSkillOpen = false
+events.scripts.OnEvent(events, "PLAYER_ENTERING_WORLD")
+timers[#timers]()
+check("cooldowns are left alone while no profession window is open", me.cooldowns[11479].ready == 1000000 + 3600)
 
 check("rested now is what was left", math.abs(C.Rested(me, clock) - 0.2) < 1e-9)
 check("8 hours in an inn adds 5% of a level", math.abs(C.Rested(me, clock + 28800) - 0.25) < 1e-9)
