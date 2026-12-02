@@ -40,6 +40,7 @@ NaowhForever_QoL/
     SpellEfficiencyReport.lua  the Mana Efficiency window (ns.OpenSpellEfficiencyReport, /nf efficiency): every rank of your mana spells
     GlobalCopy.lua      /copy, and tooltip IDs with their copy shortcut (the card is Shared/UI/CopyCard.lua)
     HideClutter.lua     UI Clutter
+    MinimapButtons.lua  Minimap Buttons: other addons' LibDBIcon minimap buttons in one flyout beside the minimap
     UnitNames.lua       Names Over Heads: guild names, guild titles, player titles, and pet, guardian and totem names
     HDR.lua             HDR: the game's HDR and Peak Brightness
     ConsoleVariables.lua  Console Variables: every console variable with its value and default in a window
@@ -105,6 +106,7 @@ NaowhForever_QoL/
     FinderRoles.lua     Group Finder Roles, the role buttons on the Group Finder
     TalentPoints.lua    the unspent talent points reminder
     LegacyPoints.lua    the optional unspent Legacy points reminder
+    ClickCasting.lua    Click Casting Button, under the spellbook
     QuestAutomation.lua accept, hand in and share quests, saved reward picks (ns.QuestRewards)
     RewardList.lua      the Saved Quest Rewards window (ns.OpenQuestRewards)
     PlayerHistory.lua   Player History (ns.PlayerHistory), read by the Naowh Inspect panel
@@ -207,10 +209,25 @@ NaowhForever_QoL/
   add to the game's own windows stay off and their settings say why: Zone Info and the Town Pins
   button on the world map, the Map Window, Type DELETE For You, Auto-Accept Layer Swap, Saved Quest
   Rewards, Hide Blizzard Loot Window, the Alts and Quick Attach buttons on the mailbox, the Scan Prices
-  button, Group Finder Roles, Zones in Group Finder, Land Early Button and Glow New Abilities. That
+  button, Group Finder Roles, Zones in Group Finder, Land Early Button, Glow New Abilities and the
+  Click Casting Button. That
   style opens and navigates those windows, popups and action bars from secure code, and our work on
   them would taint it, blocking its gamepad bindings in combat. EllesmereUI's matching features
   stand down the same way.
+- The Click Casting Button is a secure macro button that runs the game's own Click Casting slash
+  command (`SLASH_CLICKCASTING1`), so the game opens its window from secure code. Calling
+  `ToggleClickBindingFrame` from our code would show a UI panel from tainted code and taint the
+  panel layout. The button is protected, so it is hidden and unanchored from the spellbook at
+  PLAYER_REGEN_DISABLED, and comes back after combat if the spellbook is still open.
+- Minimap Buttons only gathers LibDBIcon buttons: every one is an addon's own plain button, listed by the
+  library (`GetButtonList`), never a secure or Blizzard frame, and `IsProtected` is checked anyway. It never
+  reparents or moves them: it hides each with the library's own `Hide` (which writes nothing to the owning
+  addon's settings) and an `OnShow` hook keeps it hidden when the library or its addon shows it again; the
+  flyout draws its own buttons from each data object (icon, `OnClick`, `OnTooltipShow`, `OnEnter`), which is
+  how any LibDataBroker display shows a launcher. Off again, the library's `Show` puts each one back where
+  it was. Buttons whose addon hides them (`db.hide`) are left alone. Gathering and putting back wait for
+  the end of combat. Other minimap buttons (Blizzard's, and addons that draw their own without LibDBIcon)
+  are left where they are: there is no registry that says which of them are safe to touch.
 - The Damage Meter Skin never hides or re-lays out the game's meter: it recolors its textures and
   fonts after the game sets them (hooksecurefunc on each entry, a scroll box callback for new
   ones), and remembers the art, the font with its flags and shadow, and the bar's atlas to give
@@ -1666,7 +1683,8 @@ NaowhForever_QoL/
 - The world map may load after this file, so switching on waits for Blizzard_WorldMap. The pin mixin is a global so the XML template can name it, made the first time it is switched on.
 
 ### Town Map
-- The service NPCs (`Shared/Game/Towns.lua`, which the Training Planner and Professions read too) come from Classic Era data: `[uiMapID] = { { x, y, category, name, title, class token (class trainers), factions ("A", "H" or "AH"), optional NPC ID } }`, x and y in map percent. NPCs Forever added sit last in each map's list. Forever redrew Stormwind, Mulgore, Redridge and the Eastern Plaguelands, so Classic positions there went through world coordinates.
+- The service NPCs (`Shared/Game/Towns.lua`, which the Training Planner and Professions read too) come from Classic Era data: `[uiMapID] = { { x, y, category, name, title, class token (class trainers), factions ("A", "H" or "AH"), NPC ID } }`, x and y in map percent. NPCs Forever added sit last in each map's list. Forever redrew Stormwind, Mulgore, Redridge and the Eastern Plaguelands, so Classic positions there went through world coordinates.
+- Every service NPC has its NPC ID, but for the two flight points named after their place: the game names an NPC in your language only once you have met it, so `NaowhForever_Locales/Towns/<code>.lua` (from `Tools/build/town_names.py`) carries each one's name and title by ID, and Find, the town pins, Zone Info and the Training Planner show them through `ns.TownName` and `ns.TownTitle`. The rest of the addon still finds an NPC by its English name. A row with no ID (a mailbox, a spirit healer) goes through `ns.L`.
 - `ns.TownCapitals` lists the capitals' maps: the game reports them as zones, so this is the only way to tell.
 - The town pins, the Boat and Zeppelin Timers, the Flight Point Reminder, Glimmer's spots and the Waypoint Pin read a map's data through `Places.SameMap`, so Zephras Isle's second map (2665) shows 2521's (Shared/README.md, Why).
 - `/naowh townaudit` checks that data against Forever by standing at each NPC: opening their window records where you are next to where the data puts them, in the account store (`townAudit[mapID][name]`).

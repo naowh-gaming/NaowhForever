@@ -53,6 +53,8 @@ local SIDE = { A = ns.L("Alliance"), H = ns.L("Horde"), B = ns.L("Alliance and H
 local SAID_BELOW = { prereq = true, prereqLog = true }
 
 local TEXT_CODE_END = "|r"
+local TEXT_UNAVAILABLE = ns.L("Not offered on Forever yet")
+local TEXT_NEEDS_SKILL = ns.L("Needs %s %d")
 local TEXT_WAYPOINT = ns.L("Waypoint")
 local TEXT_LEVEL = ns.L("Level")
 local TEXT_PICKED_UP = ns.L("   picked up from %d")
@@ -140,7 +142,7 @@ local function StatusWords(entry)
     local text = STATUS[shown]
     if shown == "low" then text = text:format(Quests.MinLevel(entry.quest)) end
     if shown == "tooHigh" then text = text:format(entry.level) end
-    if shown == "lost" then text = text:format(Quests.StepName(entry.lostTo)) end
+    if shown == "lost" then text = entry.lostTo and text:format(Quests.StepName(entry.lostTo)) or TEXT_UNAVAILABLE end
     return text
 end
 
@@ -298,6 +300,26 @@ local function RepLine(entry)
     GameTooltip:AddLine(Rep.NeedText(need), color.r, color.g, color.b, true)
 end
 
+local function RankIn(line, ...)
+    for i = 1, select("#", ...) do
+        local index = select(i, ...)
+        if index then
+            local _, _, rank, _, _, _, skillLine = GetProfessionInfo(index)
+            if skillLine == line then return rank end
+        end
+    end
+    return 0
+end
+
+local function SkillLine(entry)
+    local need = Quests.Skill(entry.quest)
+    if not need then return end
+    local line, rank = need[1], need[2]
+    local color = RankIn(line, GetProfessions()) >= rank and HAVE_RGB or RED
+    GameTooltip:AddLine(TEXT_NEEDS_SKILL:format(C_TradeSkillUI.GetTradeSkillDisplayName(line), rank), color.r, color.g,
+        color.b, true)
+end
+
 local function TurnInCard(entry)
     TurnInLines(entry)
     PartyLines(entry)
@@ -312,6 +334,7 @@ local function QuestCard(row, entry)
     if not SAID_BELOW[entry.kind] then GameTooltip:AddLine(StatusText(entry)) end
     TooHighLine(entry)
     RepLine(entry)
+    SkillLine(entry)
     WarningLines(entry)
     ProgressLines(entry)
     GameTooltip:AddLine(TEXT_BLANK)
