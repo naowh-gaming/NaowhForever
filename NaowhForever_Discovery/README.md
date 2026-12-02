@@ -183,7 +183,9 @@ keep their names for the rest of the addon.
 - An attunement row's tooltip lists the quest's item rewards from the Dungeon Journal's
   `QuestRewards` when that addon is loaded. It has only dungeon quests, so most class quests show none.
 - A key is one to work on (`Attune.Next`) until its last quest is handed in or you carry it, once you
-  have started it or are of its first quest's level. The Attunements tracker has a row for each, with
+  have started it or are of its first quest's level. One whose last quest Forever does not offer yet
+  (the Quest List's `D.Unavailable`: Molten Core) is not, and waits under Later, its quest "Not offered
+  on Forever yet". The Attunements tracker has a row for each, with
   its next quest; it hides when there is none, and its X closes it until you enter another zone, as
   the other trackers' does. The map has one pin for each, at who gives its next quest.
 - The tracker does nothing before login: which quests are yours is kept by the character's name, which
@@ -252,7 +254,8 @@ keep their names for the rest of the addon.
 - `lua Tools/regression/test-sleeping-bag.lua`: the chain's data and rules, its tracker, its pins
   and its settings' help.
 - `lua Tools/regression/test-attunements.lua`: each key's quests for each faction, Tier 0.5 for every
-  class and faction, the step you are on, where a quest starts, its tracker and its map pins.
+  class and faction, the step you are on, where a quest starts, a key Forever does not offer yet, its
+  tracker and its map pins.
 - `lua Tools/regression/test-quest-faction-class.lua`: the Class page's chains and other quests, for a
   warlock and a hunter.
 - `lua Tools/regression/test-theme-hud.lua`: the hint lines' blue.

@@ -22,7 +22,7 @@ end
 local function ReadBis(slot)
     local id = readList.slots[slot]
     if not id or (slot == OFF_HAND and B.OffHandIdle(readList)) then
-        return NaowhScore.Link(GetInventoryItemLink("player", slot))
+        return NaowhScore.Link(Items.WornLink(slot))
     end
     local _, _, quality, level = GetItemInfo(id)
     level = level or B.Rankings.ItemLevel(id)
@@ -33,7 +33,7 @@ end
 local function AddSlot(stats, slot, id)
     local gain = Stats(id)
     Add(stats, gain, 1)
-    local link = GetInventoryItemLink("player", slot)
+    local link = Items.WornLink(slot)
     if link then Add(stats, Stats(link), -1) end
     return gain == nil
 end
@@ -52,7 +52,13 @@ function G.Read(list, out)
             waiting = AddSlot(stats, slot, id) or waiting
         end
     end
-    local now, nowDone = NaowhScore.Unit("player")
+    local planned = ns.StatWeights.Planned()
+    local now, nowDone
+    if planned then
+        now, nowDone = NaowhScore.Links(planned.gear)
+    else
+        now, nowDone = NaowhScore.Unit("player")
+    end
     readList = list
     local bis, bisDone = NaowhScore.Of(ReadBis)
     readList = nil

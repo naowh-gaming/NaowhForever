@@ -105,6 +105,7 @@ local S = UI.ModuleSettings("qol", {
     ahVendor = F.ahVendor, ahShare = F.ahShare, ahTsm = F.ahTsm, ahAuctionator = F.ahAuctionator,
     ahSource = "tsm", ahAutoScan = F.ahAutoScan, ahAutoScanMinutes = 15,
     altCounts = F.altCounts, mailAlts = F.mailAlts, mailQuickAttach = F.mailQuickAttach, mailExpiry = F.mailExpiry,
+    characters = F.characters,
     xpTicker = F.xpTicker, xpTickerLevel = true, xpTickerElapsed = true,
     xpTickerHideResting = true, xpTickerFont = "", xpTickerFontSize = 24, xpTickerOutline = "",
     xpTickerSplits = true, xpTickerHistoryCount = 10, xpTickerBackground = "card",

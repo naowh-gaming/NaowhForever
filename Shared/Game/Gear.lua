@@ -111,7 +111,7 @@ function Items.IsTwoHand(itemID)
 end
 
 local function Worn(slot, itemID)
-    local worn = GetInventoryItemID("player", slot)
+    local worn = Items.WornID(slot)
     return worn ~= nil and (worn == itemID or worn == Items.Classic(itemID))
 end
 

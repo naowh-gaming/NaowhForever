@@ -5,7 +5,7 @@ local T = ns.THEME
 local J = ns.Journal
 local Quests = J.Quests
 local Kinds, Parts = J.View.Kinds, J.View.Parts
-local WHERE = J.C.QUEST.WHERE
+local ID, WHERE = J.C.QUEST.ID, J.C.QUEST.WHERE
 local St = J.Style
 local QUEST_CODE, HAVE_RGB, CHECK, BORDER_RGB = St.QUEST_CODE, St.HAVE_RGB, St.CHECK, St.BORDER_RGB
 local CHIP_H, CHIP_PAD, CHIP_GAP = St.CHIP_H, St.CHIP_PAD, St.CHIP_GAP
@@ -24,6 +24,7 @@ local STATE = {
 }
 
 local TEXT_QUESTS = ns.L("QUESTS")
+local TEXT_UNAVAILABLE = ns.L("Not offered on Forever yet")
 local TEXT_CODE_END = "|r"
 
 local function NameText(quest, kind)
@@ -33,6 +34,7 @@ end
 local function StateText(quest, kind)
     local state = STATE[kind]
     if kind == "low" then state = state:format(Quests.MinLevel(quest) or 0) end
+    if kind == "lost" and J.QuestUnavailable[quest[ID]] then state = TEXT_UNAVAILABLE end
     return state
 end
 

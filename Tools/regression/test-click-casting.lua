@@ -1,6 +1,7 @@
 -- Run with Lua 5.1 from the repository root: the Click Casting Button.
 -- Off it builds nothing and listens to nothing; on, a secure button that runs the game's Click Casting slash
 -- command shows under the spellbook while it is open, out of combat only, and is hidden and unanchored as combat starts.
+-- Without the game's Click Casting command it builds nothing and its card says why.
 local NOTHING = function() end
 local frames = {}
 local combat = false
@@ -21,6 +22,7 @@ local card, button, made
 local gamepad = false
 local ns = {
     GamepadStandDown = function() return gamepad end,
+    GamepadWhy = function() if gamepad then return "gamepad" end end,
     QoLSettings = S,
     Apply = NOTHING,
     L = function(s) return s end,
@@ -53,6 +55,7 @@ local env = setmetatable({
     CreateFrame = Frame,
     InCombatLockdown = function() return combat end,
     SLASH_CLICKCASTING1 = "/clickcast",
+    SlashCmdList = { CLICKCASTING = NOTHING },
     EventUtil = { ContinueOnAddOnLoaded = function(addon, fn) assert(addon == "Blizzard_PlayerSpells") waiting = fn end },
     hooksecurefunc = function(t, _, fn) if t == S then setHooks[#setHooks + 1] = fn end end,
 }, { __index = _G })
@@ -87,6 +90,21 @@ Case("the Gamepad interface style: switching on does nothing", function()
     assert(next(events.events) == nil and not waiting and not button)
     Set("clickCastButton", false)
     gamepad = false
+end)
+
+Case("the client has no Click Casting command: switching on does nothing, and the card says why", function()
+    assert(card.switchWhy() == nil)
+    env.SLASH_CLICKCASTING1 = nil
+    Set("clickCastButton", true)
+    assert(next(events.events) == nil and not waiting and not button)
+    assert(card.switchWhy() == "Click Casting is not available in this client")
+    Set("clickCastButton", false)
+    env.SLASH_CLICKCASTING1 = "/clickcast"
+    env.SlashCmdList.CLICKCASTING = nil
+    Set("clickCastButton", true)
+    assert(next(events.events) == nil and not waiting and not button and card.switchWhy())
+    Set("clickCastButton", false)
+    env.SlashCmdList.CLICKCASTING = NOTHING
 end)
 
 Case("on: waits for the spellbook, builds nothing while it is closed", function()

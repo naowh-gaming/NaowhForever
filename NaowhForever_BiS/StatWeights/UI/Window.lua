@@ -573,6 +573,16 @@ local function TitleBar(Parts, St)
     export:SetPoint("RIGHT", window.reset, "LEFT", -St.BAR_GAP, 0)
     local import = Parts.BarButton(window, St.IMPORT, TEXT_IMPORT, TEXT_IMPORT_TIP, Import)
     import:SetPoint("RIGHT", export, "LEFT", -St.BAR_GAP, 0)
+    SW.PlanButton(window):SetPoint("RIGHT", import, "LEFT", -St.BAR_GAP, 0)
+end
+
+local function Planned()
+    local Parts = ns.Shared.Parts
+    local specs = SpecTabs()
+    Parts.SetTabs(window.specs, specs)
+    Parts.FitTabs(window.specs, specs, CARD_INSET)
+    editing = SW.ActiveSpec()
+    QueueDraw()
 end
 
 local function UseEditing()
@@ -613,6 +623,7 @@ local function Build()
     Parts.SetLink(window.weights.add, TEXT_ADD_LINK)
     window.upgrades = Card(CARD + half + CARD_GAP, CARD, window.cardsTop, window.footerH, TEXT_UPGRADES_CARD)
     SW.OnChange(QueueDraw)
+    SW.OnPlan(Planned)
     if ns.BiS and ns.BiS.OnListChange then ns.BiS.OnListChange(QueueDraw) end
 end
 

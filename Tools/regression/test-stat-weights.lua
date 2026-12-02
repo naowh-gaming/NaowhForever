@@ -842,6 +842,7 @@ do
         return button
     end
     Parts.FooterBrand = NOTHING
+    Parts.LabelBar = NOTHING
     Parts.FooterNote = function(window) local note = Frame(window); note.text = Frame(note); return note end
     Parts.Tabs = function(parent, _, items, onPick)
         local tabs = Frame(parent)
@@ -1302,6 +1303,78 @@ do
         and not Wear("PALADIN", Armor(8), 60) and Wear("PALADIN", Armor(6), 60))
     check("a cloak or necklace is anyone's", Wear("WARRIOR", Armor(0), 10))
     check("weapons as before", Wear("DRUID", { 2, 10, nil, 1 }, 10) and not Wear("DRUID", { 2, 7, nil, 1 }, 60))
+end
+
+-------------------------------------------------------------------------------
+--  Plan for Other Characters: a character kept when played, then weighed in place of you
+-------------------------------------------------------------------------------
+do
+    local ns, state, env = Fixture("ROGUE")
+    local SW, Items = ns.StatWeights, ns.Shared.Items
+    local timers = {}
+    env.C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
+    env.IsLoggedIn = function() return true end
+    env.UnitGUID = function() return state.guid or "Player-Rogue" end
+    env.GetUnitName = function() return "Neo" end
+    env.UnitFactionGroup = function() return "Alliance" end
+    env.UnitRace = function() return "Human", "Human", 1 end
+    env.UnitClass = function() return "Rogue", "ROGUE", 4 end
+    ns.RealmName = function() return "Realm" end
+    state.worn = { [10] = 1 }
+    state.spent = { 0, 31, 0 }
+
+    ns.Apply()
+    check("off: nothing is kept", state.account.characters == nil and #timers == 0)
+    check("and there is no one to plan for", not SW.CanPlan())
+    SW.Settings.Set("planAlts", true)
+    check("on: a reading waits for the login burst", #timers == 1)
+    timers[1]()
+    local me = state.account.characters["Player-Rogue"]
+    check("you are kept with your gear, class and level", me.gear[10] == "item:1" and me.class == "ROGUE"
+        and me.level == 60 and me.faction == "Alliance")
+    check("and what weighing needs", me.plan.classID == 4 and me.plan.raceID == 1 and me.plan.charKey == "Neo-Realm"
+        and me.plan.talentSpec == "combat-rogue" and me.plan.stats[2] == 50 and me.plan.hit == 0)
+    check("you are not a choice for yourself", not SW.CanPlan())
+
+    state.account.characters["Player-Mage"] = { guid = "Player-Mage", name = "Alt", realm = "Realm",
+        faction = "Horde", class = "MAGE", level = 40, gear = { [10] = "item:9" },
+        plan = { classID = 8, raceID = 5, charKey = "Alt-Realm", talentSpec = "fire-mage", dualWield = false,
+            stats = { 20, 20, 20, 100, 20 }, hit = 0, spellHit = 0, mainSpeed = 2 } }
+    state.account.alts = { ["Realm-Horde"] = { Alt = { bags = { [2] = 1 }, bank = { [3] = 1 } } } }
+    check("another kept character is a choice", SW.CanPlan() and SW.PlanChoices()[1].name == "Alt")
+
+    local fired = 0
+    SW.OnPlan(function() fired = fired + 1 end)
+    SW.PlanFor(state.account.characters["Player-Mage"])
+    check("picking it tells the listeners", fired == 1)
+    check("the class, level, faction and race are its", SW.Class() == "MAGE" and SW.Level() == 40
+        and SW.Faction() == "Horde" and SW.ClassID() == 8 and SW.RaceID() == 5 and not SW.CanDualWield())
+    check("its specs are its class's", SW.ClassSpecs()[1].class == "MAGE" and SW.ActiveSpec() == "fire-mage")
+    SW.PickSpec("frost-mage")
+    check("a spec picked for it is kept under its own key", state.account.statWeightSpec["Alt-Realm"] == "frost-mage"
+        and SW.PickedSpec() == "frost-mage" and state.account.statWeightSpec["Neo-Realm"] == nil)
+    check("what is worn is its", Items.WornID(10) == 9 and Items.WornLink(10) == "item:9" and Items.Wearing(10, 9))
+    check("what it owns is its gear, bags and bank", Items.Owned(9) and Items.Owned(2) and Items.Owned(3)
+        and not Items.Owned(1))
+    local weights = SW.For("frost-mage")
+    local expected = 0
+    for i, key in ipairs({ "str", "agi", "sta", "int", "spi" }) do
+        expected = expected + (weights[key] or 0) * ({ 20, 20, 20, 100, 20 })[i]
+    end
+    expected = expected + SW.Worth(ITEMS[9][2], weights, 0, true)
+    check("its power is its kept stats and gear", math.abs(SW.Power(weights) - expected) < 1e-6)
+    state.secret = true
+    check("and needs none of your stats, even while they are secret", math.abs(SW.Power(weights) - expected) < 1e-6)
+    state.secret = false
+    check("an item is weighed against its gear, not yours", SW.Gain(10, 10, weights, SW.Power(weights)) ~= nil)
+    check("Healer Mana reads your mana, so not for it", not SW.HealerOn("holy-priest"))
+
+    SW.PlanFor(nil)
+    check("picking yourself puts everything back", SW.Class() == "ROGUE" and Items.WornID(10) == 1
+        and Items.WornLink(10) == "item:1" and fired == 2)
+    SW.PlanFor(state.account.characters["Player-Mage"])
+    SW.Settings.Set("planAlts", false)
+    check("turning it off plans for you again", SW.Planned() == nil and not SW.CanPlan())
 end
 
 print(("test-stat-weights: %d checks passed"):format(checks))
