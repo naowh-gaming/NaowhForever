@@ -286,11 +286,16 @@ here = { x = last.x, y = last.y, c = last.c }
 Fire("PLAYER_ENTERING_WORLD")
 RunTimers()
 Check(Jy.Guide.Current() and Jy.Guide.Current().at == 1, "and reaching its last stop starts it over")
+Check(Jy.Guide.Current().done == 0, "counting its steps from the start again")
 here = { x = 0, y = 0, c = 0 }
 ns.WaypointRouteSkip()
 Check(Jy.Guide.Current().at == 2, "skipping goes on round")
 ns.WaypointRouteSkip()
-Check(Jy.Guide.Current().at == 1, "from the last back to the first")
+Check(Jy.Guide.Current().at == 1 and Jy.Guide.Current().done == 0, "from the last back to the first, counting from the start")
+Jy.Guide.Cancel()
+ns.PlaceWaypointRoute("Durotar loop", { { "A", IRONFORGE, 50, 50 } }, 15, true)
+Check(Jy.Guide.Current() and not Jy.Guide.Current().again and not ns.WaypointRouteCanSkip(),
+    "a loop of one stop does not go round, so reaching it ends it")
 
 Jy.Guide.Cancel()
 here = { x = -4821.8, y = -1155.4, c = 0 }

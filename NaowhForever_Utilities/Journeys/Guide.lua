@@ -270,7 +270,7 @@ local function Replan()
     while Close(here, Stop().spot) and passed < #journey.stops do
         passed = passed + 1
         if journey.at == #journey.stops and journey.again then
-            journey.at = 0
+            journey.at, journey.done, journey.plan = 0, 0, nil
         elseif journey.at == #journey.stops then
             if journey.details then return PlainWaypoint(Stop()) end
             local quest = journey.quest
@@ -370,8 +370,8 @@ function Guide.Start(title, stops, quest, details, again)
         if not spot then return false end
         own[i] = { stop[1], stop[2], stop[3], stop[4], stop[5], stop[6], spot = spot }
     end
-    journey, step = { title = title, stops = own, at = 1, done = 0, quest = quest, details = details, again = again,
-        paths = {}, reaches = {}, scratch = Walk.Scratch() }, nil
+    journey, step = { title = title, stops = own, at = 1, done = 0, quest = quest, details = details,
+        again = again and #own > 1, paths = {}, reaches = {}, scratch = Walk.Scratch() }, nil
     if not hinted and not details and next((World.Known())) == nil then
         hinted = true
         ns.Print(TEXT_NO_FLIGHTS)
@@ -403,6 +403,7 @@ end
 function Guide.Skip()
     if not Guide.CanSkip() then return false end
     journey.at = journey.at % #journey.stops + 1
+    if journey.at == 1 then journey.done = 0 end
     journey.plan = nil
     StopStep()
     Replan()

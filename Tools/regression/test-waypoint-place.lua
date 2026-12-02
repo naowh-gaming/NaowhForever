@@ -278,6 +278,7 @@ Check(ns.WaypointRouteCanSkip() and ns.WaypointRouteSkip() and ns.placedWaypoint
     and select(2, ns.WaypointRoute()) == 1, "from its last stop a skip goes back to its first")
 ns.WaypointRouteSkip()
 ns.WaypointRouteSkip()
+Check(select(4, ns.WaypointRoute()) == "Peacebloom", "on its last stop the next is its first")
 player[1], player[2], player[3] = 600, 600, 1
 Check(ns.WaypointRouteNear(30), "reaching its last stop")
 timers[#timers]()

@@ -457,6 +457,6 @@ function ns.WaypointRoute()
         if title then return title, at, n, nextTitle end
     end
     if not route then return end
-    local nextStop = route.stops[route.at + 1]
+    local nextStop = route.stops[route.at + 1] or route.again and route.stops[1]
     return route.title, route.at, #route.stops, nextStop and nextStop[1]
 end
