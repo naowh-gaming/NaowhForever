@@ -1384,6 +1384,8 @@ Sell's Up Next column:
      TSM's window shows alone. Switch back: the panel returns at its full width.
 151. Turn on TSM Prices: an item TSM has priced shows its TSM lowest buyout on its tooltip as "each, TSM", and
      The Market's Sell and Bag Worth use it. An item TSM has not priced shows our scan's price and age.
+     Run Scan Prices: for the next hour every item shows the scan's price and age instead of TSM's, Watch List
+     included.
 
 The price chart in the full window:
 
@@ -1425,7 +1427,8 @@ The Ledger:
 163. Turn Record Gold off: the Ledger keeps what it has, says it is off, and nothing more is recorded.
 164. With Auctionator loaded, run its scan and turn on Auctionator Prices: an item Auctionator has priced shows
      Auctionator's price on its tooltip as "each, Auctionator", and The Market's Sell, Bag Worth and Professions'
-     costs use it. An item Auctionator has not priced shows our price and age. Disable Auctionator and reload:
+     costs use it. An item Auctionator has not priced shows our price and age. Run Scan Prices: for the next hour
+     every item shows the scan's price and age instead of Auctionator's. Disable Auctionator and reload:
      the row is unavailable and prices are our own again.
 165. On a commodity with several listings, hover the third row and click Buy: under the box it reads the total and
      the price each for 1, with the cheapest row lit. Type 0, a word, a number inside the second row and one past

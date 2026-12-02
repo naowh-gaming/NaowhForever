@@ -542,6 +542,10 @@ NaowhForever_QoL/
   with its variant's price before anything else, TSM and Auctionator included, since theirs is the
   item's; a variant never seen falls back to the item's price, the cheapest variant. Only weapons and
   armour are checked in a fast scan, and only their rows ask for a link (`GetReplicateItemLink`).
+- A price of your own under an hour old (a scan, or listings you looked at) comes before TSM's and
+  Auctionator's. Neither addon says how old an item's price is (Auctionator's update callback is per
+  house, not per item), and TSM's can be days stale, so a player who just scanned saw a watched item
+  at TSM's old price.
 - The variant is keyed by its full name, as the link's brackets and `GetItemKeyInfo`'s `itemName` both
   give it, because the link's suffix ID and the item key's `itemSuffix` are not documented to be the same
   number. Unverified in game: that `itemName` carries the suffix on Forever; if it does not, browse and
