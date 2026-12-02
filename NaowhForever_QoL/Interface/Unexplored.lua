@@ -154,7 +154,7 @@ table.insert(ns.Shared.MapPins, {
     title = TEXT_SECTION, order = SECTION_ORDER, store = S, switch = "mapUnexplored",
     rows = {
         { key = "mapUnexplored", label = "Unexplored Areas", toggle = true, store = S,
-          help = "Shows the parts of the world map you have not explored yet, darkened." },
+          help = "Shows the parts of the world map you have not explored yet, in your color dimmed by the darkness." },
         { key = "mapUnexploredDark", label = "Unexplored Darkness", slider = DARK_RANGE, unit = "%",
           scale = PERCENT_SCALE, store = S, needs = "mapUnexplored", why = TEXT_OFF },
         { key = "mapUnexploredColor", label = "Unexplored Color", colour = true, store = S,
