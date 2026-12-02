@@ -8008,6 +8008,7 @@ L["Items Ahead Allowed"] = "Допустимо предметов впереди
 L["An auction is undercut only when more than this many items are listed for less. Other sellers' stackable goods at your price count too, as the newest sells first."] = "Лот считается перебитым, только когда дешевле выставлено больше предметов, чем это число. Складываемые товары других продавцов по вашей цене тоже считаются, так как новые продаются первыми."
 L["The Market's keys."] = "Клавиши The Market."
 L["Cancel Next Undercut Auction"] = "Отменить следующий перебитый лот"
+L["Skip to Next Stop"] = "Перейти к следующей точке"
 L["On My Auctions, each press cancels your next undercut auction."] = "В My Auctions каждое нажатие отменяет ваш следующий перебитый лот."
 L["Totem Bar"] = "Панель тотемов"
 L["Call Totems"] = "Призыв тотемов"

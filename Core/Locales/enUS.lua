@@ -8388,6 +8388,7 @@ L["Items Ahead Allowed"] = true
 L["An auction is undercut only when more than this many items are listed for less. Other sellers' stackable goods at your price count too, as the newest sells first."] = true
 L["The Market's keys."] = true
 L["Cancel Next Undercut Auction"] = true
+L["Skip to Next Stop"] = true
 L["On My Auctions, each press cancels your next undercut auction."] = true
 L["Totem Bar"] = true
 L["Call Totems"] = true

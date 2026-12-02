@@ -492,8 +492,9 @@ NaowhForever_Market/
 - A loop shorter than `LOOP_MIN_SECONDS` (two minutes), a zone with a stop or two, would only wait on
   respawns, so its hour is rated as if it took that long.
 - Start Loop hands the loop to the shared waypoint route (`ns.PlaceWaypointRoute`), which places the
-  next stop as you reach each, so the loop is followed by the game's own waypoint arrow. Open Map opens
-  the world map on the zone (`Shared.Places.ShowMap`).
+  next stop as you reach each, so the loop is followed by the game's own waypoint arrow. The loop goes
+  round (the route's `again`): after its last stop it starts over at its first, until you clear it.
+  Open Map opens the world map on the zone (`Shared.Places.ShowMap`).
 - A stop counts as reached within `LOOP_ARRIVE` (15) yards, as a Journeys stop does: a node's spot is
   where it spawns, and you gather it from beside it or mounted. A gather or a pool catch within
   `LOOP_GATHER_NEAR` (30) yards of the stop counts too (`Farm.Gathered`, only on the loop Start Loop
@@ -1039,7 +1040,8 @@ Away from the auction house:
     the loop, faded pins for nodes you gathered in the last ten minutes.
 33. Herbs, Veins and Nodes I Can't Gather Yet change the map, the loop and the list.
 34. Start Loop places a waypoint at the nearest stop and the next as you reach each: within 15 yards
-    of it, or when you gather a node near it. The Waypoint Pin's navigator skips to the next stop.
+    of it, or when you gather a node near it. The Waypoint Pin's navigator skips to the next stop, as
+    does the Skip to Next Stop key binding. After the last stop the first is placed again.
 35. Clicking a pin shows its item in the strip: price, the last 14 days, what you hold. With Farm docked
     at an auctioneer, Sell picks it on the panel's Sell page.
 36. Gather a few herbs or veins: Farm's picked item shows what you hold of it.

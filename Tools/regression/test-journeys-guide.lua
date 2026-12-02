@@ -276,6 +276,21 @@ Check(ns.WaypointRouteCanSkip() and ns.WaypointRouteSkip() and Jy.Guide.Current(
 ns.WaypointRouteSkip()
 Check(not ns.WaypointRouteCanSkip() and not ns.WaypointRouteSkip() and Jy.Guide.Current().at == 3,
     "and on its last stop there is nothing to skip to")
+Jy.Guide.Cancel()
+here = { x = 0, y = 0, c = 0 }
+ns.PlaceWaypointRoute("Durotar loop", { { "A", IRONFORGE, 50, 50 }, { "B", DARNASSUS, 50, 50 } }, 15, true)
+ns.WaypointRouteSkip()
+Check(ns.WaypointRouteCanSkip() and Jy.Guide.Current().at == 2, "a journey that goes round can skip on its last stop")
+local last = Jy.Guide.Current().stops[2].spot
+here = { x = last.x, y = last.y, c = last.c }
+Fire("PLAYER_ENTERING_WORLD")
+RunTimers()
+Check(Jy.Guide.Current() and Jy.Guide.Current().at == 1, "and reaching its last stop starts it over")
+here = { x = 0, y = 0, c = 0 }
+ns.WaypointRouteSkip()
+Check(Jy.Guide.Current().at == 2, "skipping goes on round")
+ns.WaypointRouteSkip()
+Check(Jy.Guide.Current().at == 1, "from the last back to the first")
 
 Jy.Guide.Cancel()
 here = { x = -4821.8, y = -1155.4, c = 0 }
