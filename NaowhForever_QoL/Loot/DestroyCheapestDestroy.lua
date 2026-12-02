@@ -5,6 +5,7 @@ local GetContainerItemInfo = C_Container.GetContainerItemInfo
 local GetItemCount = C_Item.GetItemCount
 
 local D = ns.DestroyCheapest
+local S = ns.QoLSettings
 local Coins = ns.Shared.Parts.Coins
 local TEXT = D.TEXT
 
@@ -194,6 +195,15 @@ function D.OnDestroy()
 end
 
 function D.OnAnyway()
+    if not S.Get("destroyCheapestAnyway") then
+        local pick, loot = D.picks[D.index], D.loots[D.lootIndex]
+        if not pick then return end
+        local _, noLootValue = D.WorthIt(pick, loot)
+        if not noLootValue then
+            D.Disarm()
+            return D.Paint()
+        end
+    end
     D.forced = true
     D.OnDestroy()
 end

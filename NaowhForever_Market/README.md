@@ -71,7 +71,7 @@ NaowhForever_Market/
     Spark.lua        an item's last two weeks of prices as a small line, for Farm (Market.Spark)
     Chart.lua        an item's median price each day as a chart you can hover for the day's price and how many were listed, for Price Graph, and in the full window Sell, Buy and Shopping List (Market.Chart)
     Finder.lua       an item list searched by name across your scans, and the Watch price box, for Buy, Shopping List and Price Graph (Market.Finder)
-    Listed.lua       the listings of the item on Sell or the full window's Buy, where your price lands, and Buy and Cancel on a row (Market.Listed)
+    Listed.lua       the listings of the item on Sell or the full window's Buy, where your price lands, Buy and Cancel on a row, and the Favorites star (Market.Listed)
     Quantity.lua     the chips over Sell's quantity box: 1, a number and All, kept as the default for that type of item (Market.Quantity)
     Browse.lua       the full window's auction house search beside Buy and Shopping List: name, category, results, and the picked item's listings (Market.Browse)
   UI/
@@ -769,6 +769,15 @@ NaowhForever_Market/
   query is added. They are a pane of their own between the form and Up Next (`View/Listed.lua`), under a head
   that folds them, "Listings (N)" with N the price rows. Open is the default, since the listings are what
   the price is set against; the fold is the account's (`marketListingsFolded`).
+- A star after "Listings (N)" adds the item to, or takes it off, Blizzard's own auction house Favorites
+  (`C_AuctionHouse.SetFavoriteItem`), so it shows in Blizzard's Favorites search; it keeps no list of its own
+  and is apart from Up Next's Favourite (`marketSellFavourites`). It is on every listings pane: Sell, Shopping List and the full window's Buy. The key is the one the
+  listings were asked for (`Listings.FavouriteKey`): a picked search result's or a commodity's, and for a bag
+  item its whole key from `GetItemKeyFromItem`, not the level-free key Sell's gear search sends. As in
+  Blizzard's window, with the Favorites full a star that is off is dimmed and does nothing, and with
+  `FavoritesAreAvailable` false it is hidden. `AUCTION_HOUSE_FAVORITES_UPDATED` repaints it, so a change made
+  in Blizzard's window shows; it calls `Listings.onFavourites`, not `onChange`, which My Auctions' checks read
+  as a search answered.
 - Blizzard's window is 538 tall, which leaves the Sell page about 458: the form takes 212 of it, so the list
   shows `ROWS` (4) rows of `ROW_H` (18) and the marker, and scrolls for the rest. A fifth row would leave Up
   Next one row once an item has a past post. Folded, the pane is its head, `HEAD_H` (22).
@@ -961,7 +970,8 @@ those tabs' look, `test-market-window.lua` the window free and docked, `test-mar
 and the spot kept, `test-market-shopping.lua` the
 Shopping List page, `test-market-tabs.lua` the tab bars, `test-market-searches.lua` the saved searches, running them
 and their share string, and `test-market-search-view.lua` Buy's Watch List and Searches views.
-`test-market-sell-listings.lua` covers the listings under Sell's form, buying and cancelling from them, and
+`test-market-sell-listings.lua` covers the listings under Sell's form, buying and cancelling from them,
+`test-market-favourite.lua` the Favorites star on their head, and
 `test-market-sell-quantity.lua` the quantity chips and each type's default.
 `test-market-houses.lua` covers the other auction house's price and what is kept per house,
 `test-market-movers.lua` the movers, and `test-market-buy-watch.lua` Price Graph's list, its views and its header.
@@ -1374,6 +1384,8 @@ Sell's Up Next column:
      TSM's window shows alone. Switch back: the panel returns at its full width.
 151. Turn on TSM Prices: an item TSM has priced shows its TSM lowest buyout on its tooltip as "each, TSM", and
      The Market's Sell and Bag Worth use it. An item TSM has not priced shows our scan's price and age.
+     Run Scan Prices: for the next hour every item shows the scan's price and age instead of TSM's, Watch List
+     included.
 
 The price chart in the full window:
 
@@ -1415,7 +1427,8 @@ The Ledger:
 163. Turn Record Gold off: the Ledger keeps what it has, says it is off, and nothing more is recorded.
 164. With Auctionator loaded, run its scan and turn on Auctionator Prices: an item Auctionator has priced shows
      Auctionator's price on its tooltip as "each, Auctionator", and The Market's Sell, Bag Worth and Professions'
-     costs use it. An item Auctionator has not priced shows our price and age. Disable Auctionator and reload:
+     costs use it. An item Auctionator has not priced shows our price and age. Run Scan Prices: for the next hour
+     every item shows the scan's price and age instead of Auctionator's. Disable Auctionator and reload:
      the row is unavailable and prices are our own again.
 165. On a commodity with several listings, hover the third row and click Buy: under the box it reads the total and
      the price each for 1, with the cheapest row lit. Type 0, a word, a number inside the second row and one past
@@ -1445,3 +1458,7 @@ Craft Costs on tooltips:
 173. On Farm, right-click a herb pin: every pin of that herb leaves the map and the loop, the zone's line
      and estimate change to match, and Hidden (1) under the filters turns white. Clicking it lists the
      herb; clicking that puts it back. After a /reload and on an alt it is still hidden.
+174. On Sell, click the star after Listings for a commodity: it lights, and Blizzard's Favorites search on its Buy
+     tab lists the item. Unfavourite it there: the star goes off. Do the same for a piece of gear, for a
+     Shopping List row, and in the full window's Buy for a search result: Blizzard's Favorites search lists
+     each one. No Lua error and no blocked action, and Blizzard's own Buy Now still works after it.

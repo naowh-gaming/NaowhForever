@@ -864,6 +864,17 @@ function Reminders.ForgetBags()
     carried = nil
 end
 
+function Reminders.EachProfessionCooldown(fn)
+    ReadSkills()
+    local records = ns.AccountSettings().professionCooldowns
+    local saved = type(records) == "table" and records[ns.CharKey(records)]
+    local ready = saved and saved.ready or {}
+    for _, cooldown in ipairs(D.PROFESSION_COOLDOWNS) do
+        local left = OwnCooldown(cooldown, ready)
+        if left then fn(CooldownName(cooldown), left) end
+    end
+end
+
 function Reminders.WatchesTarget()
     if not S.Get("personalBuffs") then return false end
     local _, class = UnitClass("player")

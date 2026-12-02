@@ -244,7 +244,7 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   or reaches less far. The plan is tried again without each one it uses until none can go; a recipe's
   training is counted once. Recipes on a cooldown are never planned. The plan stops early, and says so,
   where nothing you know or can train gives a skill-up.
-- Right-clicking a plan step offers Leave Out of Plan, kept per character by spell ID (`skillUpLeftOut`).
+- Right-clicking a plan step offers Leave Out of Plan, kept per character by spell ID (`profSkillUpLeftOut`).
   The plan is worked out again without it, and the Left Out button over the plan lists this profession's
   left-out recipes to put back. It needs no switch: it only acts when the player picks it.
 - The trainer comparisons reuse one scratch plan and its steps within each calculation. The winning

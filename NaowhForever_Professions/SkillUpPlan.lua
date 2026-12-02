@@ -11,7 +11,7 @@ local Cooldowns = P.CooldownRecipes
 
 local STICKY = 0.1
 local READY, LATER, TRAINER = "ready", "later", "trainer"
-local LEFT_OUT = "skillUpLeftOut"
+local LEFT_OUT = "profSkillUpLeftOut"
 
 local candidates = {}
 local none = {}

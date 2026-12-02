@@ -198,6 +198,12 @@ local function Apply()
     LearnSoon()
 end
 
+ns.QuestItems = { Store = Store }
+
+local function ShowLeftovers()
+    ns.ShowLeftoverQuestItems()
+end
+
 local function OnSettingChanged(key)
     if KEYS[key] then Apply() end
 end
@@ -214,5 +220,7 @@ ns.Shared.Settings.Page(PAGE, S):Card({
     rows = {
         { key = "questItemInfo", label = "Quest Item Info", toggle = true,
           help = "Quest item tooltips name the quests they are for and whether each is handed in." },
+        { label = "Leftover Quest Items", button = ShowLeftovers, buttonText = "Find", needs = "questItemInfo",
+          help = "Lists quest items whose every known quest is handed in, to delete one at a time." },
     },
 })
