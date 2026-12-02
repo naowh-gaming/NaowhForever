@@ -171,8 +171,8 @@ local function Links(c)
     return saved and saved.links
 end
 
-local function OpenProfession(c, saved)
-    ns.Professions.Alts.Open({ guid = c.guid, who = c.name, class = c.class, prof = saved.name, link = saved.link })
+local function OpenProfession(alts, c, saved)
+    alts.Open({ guid = c.guid, who = c.name, class = c.class, prof = saved.name, link = saved.link })
 end
 
 local function AskForget(c)
@@ -188,7 +188,7 @@ local function FillMenu(row, root)
     end
     local alts = ns.Professions and ns.Professions.Alts
     for _, saved in pairs(alts and alts.On() and Links(c) or {}) do
-        root:CreateButton(TEXT_OPEN_PROFESSION:format(saved.name), function() OpenProfession(c, saved) end)
+        root:CreateButton(TEXT_OPEN_PROFESSION:format(saved.name), function() OpenProfession(alts, c, saved) end)
     end
     root:CreateButton(TEXT_FORGET, function() AskForget(c) end)
 end
