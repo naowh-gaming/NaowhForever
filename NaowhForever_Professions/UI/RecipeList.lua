@@ -170,7 +170,9 @@ local function OnRowClick(self, button)
         P.Detail.Render()
     elseif IsModifiedClick("CHATLINK") then
         local id = e.recipe.recipeID
-        P.AH.ShiftClick((R.OutputItem(id)), C_TradeSkillUI.GetRecipeLink(id))
+        P.AH.ModifiedClick((R.OutputItem(id)), C_TradeSkillUI.GetRecipeLink(id))
+    elseif IsModifiedClick("DRESSUP") and R.OutputItem(e.recipe.recipeID) then
+        DressUpLink((select(2, C_Item.GetItemInfo(R.OutputItem(e.recipe.recipeID)))))
     else
         SelectRecipe(e.recipe)
     end
