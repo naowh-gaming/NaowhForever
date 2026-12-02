@@ -9326,3 +9326,4 @@ L["Your addons' minimap buttons."] = true
 L["Gathers your addons' minimap buttons into one button beside the minimap."] = true
 L["Close After"] = true
 L["How long the buttons stay open after your mouse leaves them."] = true
+L["Mailbox"] = true

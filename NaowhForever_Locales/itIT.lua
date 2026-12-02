@@ -10761,3 +10761,4 @@ L["Your addons' minimap buttons."] = "I pulsanti della minimappa dei tuoi addon.
 L["Gathers your addons' minimap buttons into one button beside the minimap."] = "Raccoglie i pulsanti della minimappa dei tuoi addon in un unico pulsante accanto alla minimappa."
 L["Close After"] = "Chiudi dopo"
 L["How long the buttons stay open after your mouse leaves them."] = "Quanto restano aperti i pulsanti dopo che il mouse li lascia."
+L["Mailbox"] = "Cassetta postale"

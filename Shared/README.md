@@ -50,7 +50,8 @@ Shared/
   Game/Layers.lua  the layer or instance copy an NPC is on, from its GUID (Shared.LayerOf): the Dungeon
                    Journal's run reset
   Game/Towns.lua   town service NPCs by world map (ns.TownNPCs) and the capitals (ns.TownCapitals), by hand:
-                   QoL's town pins, the Training Planner's trainers and Professions' rank alerts read it
+                   QoL's town pins, the Training Planner's trainers and Professions' rank alerts read it;
+                   an NPC's name and title in the player's language (ns.TownName, ns.TownTitle)
   Game/Played.lua  the character's /played time, asked for once with the chat print muted (XP Bar, XP per Hour)
   Game/AuctionHouse.lua whether Blizzard's auction house window is open and on screen (ns.AuctionHouseShown),
                    and a call when it is moved away or back (ns.OnAuctionHouseMoved): The Market's dock,

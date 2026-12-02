@@ -10761,3 +10761,4 @@ L["Your addons' minimap buttons."] = "Кнопки миникарты ваших
 L["Gathers your addons' minimap buttons into one button beside the minimap."] = "Собирает кнопки миникарты ваших аддонов в одну кнопку рядом с миникартой."
 L["Close After"] = "Закрывать через"
 L["How long the buttons stay open after your mouse leaves them."] = "Сколько кнопки остаются открытыми после ухода курсора."
+L["Mailbox"] = "Почтовый ящик"

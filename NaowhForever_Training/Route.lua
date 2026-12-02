@@ -113,7 +113,7 @@ local function ProfessionStops(map, from, side)
     while #wanted > 0 do
         local best, which = Closest(map, wanted, side, x, y)
         if not best then break end
-        stops[#stops + 1] = { best[NPC_NAME], map, best[NPC_X], best[NPC_Y], " (" .. best[NPC_TITLE] .. ")",
+        stops[#stops + 1] = { ns.TownName(best), map, best[NPC_X], best[NPC_Y], " (" .. ns.TownTitle(best) .. ")",
             wanted[which][2] }
         x, y = best[NPC_X], best[NPC_Y]
         table.remove(wanted, which)
@@ -122,7 +122,7 @@ local function ProfessionStops(map, from, side)
 end
 
 local function Place(npc, map)
-    return npc and (npc[NPC_NAME] .. ", " .. C_Map.GetMapInfo(map).name) or ""
+    return npc and (ns.TownName(npc) .. ", " .. C_Map.GetMapInfo(map).name) or ""
 end
 
 function Training.MasterPlace(entry)
@@ -139,7 +139,7 @@ function Training.WaypointToMaster(entry)
         ns.Print(entry.masters and TEXT_NO_MASTER or TEXT_NO_TRAINER)
         return
     end
-    ns.PlaceWaypointRoute(ROUTE_TITLE, { { npc[NPC_NAME], map, npc[NPC_X], npc[NPC_Y], " (" .. npc[NPC_TITLE] .. ")",
+    ns.PlaceWaypointRoute(ROUTE_TITLE, { { ns.TownName(npc), map, npc[NPC_X], npc[NPC_Y], " (" .. ns.TownTitle(npc) .. ")",
         C_Spell.GetSpellTexture(entry[SPELL]) } })
 end
 
@@ -150,7 +150,7 @@ function Training.WaypointToTrainer()
         return
     end
     local icon = CLASS_ICON .. npc[NPC_CLASS]:lower():gsub("^%l", string.upper)
-    local stops = { { npc[NPC_NAME], map, npc[NPC_X], npc[NPC_Y], " (" .. npc[NPC_TITLE] .. ")", icon } }
+    local stops = { { ns.TownName(npc), map, npc[NPC_X], npc[NPC_Y], " (" .. ns.TownTitle(npc) .. ")", icon } }
     for _, stop in ipairs(ProfessionStops(map, npc, Side())) do stops[#stops + 1] = stop end
     ns.PlaceWaypointRoute(ROUTE_TITLE, stops)
 end
