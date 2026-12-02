@@ -150,6 +150,7 @@ NaowhForever_QoL/
     RollBars.lua        Roll Bars: Blizzard's Need / Greed / Pass popups restyled, with roll counts, who rolled and a BiS glow (ns.RollBars)
     RollBarsSettings.lua the Roll Bars settings card and the preview it edits
     Restock.lua         the Restock Reminder, Auto Repair and Auto Sell Junk
+    RestockItems.lua    the Restock Reminder's own item list window (ns.ShowRestockItems)
     GearReminders.lua   Gear Reminders: an icon while you wear Cloak of Hermitic Bliss in Wailing Caverns or a fishing pole, and the Argent Dawn Commission swap
     FishingData.lua     the Fishing spells by rank and the lures by the skill they add (ns.FishingData)
     FishingGear.lua     the fishing gear One-Key Fishing puts on first, and putting back what it replaced (ns.FishingGear)
@@ -1170,27 +1171,37 @@ NaowhForever_QoL/
   The Destroy and Incoming cards show the vendor price for one item and the whole stack. With
   Market Prices on, they show the auction estimate the same way, with the age of its scan. The
   row below them shows the vendor and auction profit or deficit for one item and for the two
-  stacks being compared. The row is left off when the not-worth check takes the loot without
-  comparing prices: quest loot, loot with no vendor price, or with Rank by Market Value on, a
-  side with neither a fresh auction price nor a vendor price. With Rank by Market Value on, its auction line compares what the ranking
-  compares, the fresh auction price or else the vendor price, and the row is left off while
+  stacks being compared, regardless of Rank Quantity. The worth check always compares those
+  actual stacks; Rank Quantity changes ordering only. The auction comparison shows the age
+  of the scans it uses, Destroy first and Incoming second when the ages differ. Quest loot the client identifies uses
+  Make Room for Quest without a price comparison. Other loot with no usable positive price
+  shows the two-click Destroy Anyway action even when its setting is off, and does not show a
+  comparison. With Rank by
+  Market Value on, the auction line uses the fresh auction price or the vendor fallback, and the row is left off while
   Market Prices is off. An item name is held to two lines,
   which fit beside its icon, so the prices start at the same height on every card. The popup is
   kept on screen.
-  Destroy Anyway, off until turned on, adds a smaller button
-  next to the not-worth warning. It still takes a click, and the same second click and delete
+  Destroy Anyway, off until turned on, adds a smaller button when incoming loot with a known
+  price is worth less. Loot with no known positive value shows the same button regardless, so
+  default settings can still make room for it. It still takes a click,
+  and the same second click and delete
   window as Destroy. A bag that reports
   no family is treated as plain, which is how the backpack is counted when that return is missing.
   Each quality has its own switch: Poor through Rare start on, and Epic, Legendary, Artifact and
   Heirloom start off. Several can be on at once. Left out, whatever the quality: quest items and
   keys, recipes, quivers and ammo, soulbound armor and weapons, item-set pieces,
-  equipment-set items, BiS items, library books (item ids Discovery copies onto ns.LibraryBookItems), profession tools and
-  the hearthstone, anything with no vendor price other than a consumable while Consumables is
-  on, and anything on this feature's ignore list. Bags, consumables, reagents, trade goods,
+  equipment-set items, BiS items, library books (item IDs supplied by Discovery), profession
+  tools and the Hearthstone, anything with no vendor price other than a consumable while
+  Consumables is on, and everything on this feature's ignore list. Profession tools and the
+  Hearthstone are left out by the scan itself, not the Ignore List, so they stay out whatever
+  the list holds, even with All Items or Include Zero-Vendor-Value Items on.
+  Bags, consumables, reagents, trade goods,
   miscellaneous items and unbound gear are offered when their quality is on and they have a
   vendor price. Consumables
   starts on and also offers ones a vendor will not buy. All Items starts off. While it is on, the
-  quality switches and the vendor-price rule are skipped and profession bags are scanned too. Every
+  quality switches and the vendor-price rule are skipped. A profession bag is scanned only if
+  the selected incoming item can use the slot; transfers without a selected loot item use plain
+  bags. Every
   other item left out above stays left out, and so does anything on this ignore list. Keep Items
   Worth More Than, on the Bag Clean-up card, also keeps a stack whose value, the one the list is
   sorted by, is above it. All Items skips that limit too. An item whose price is not
@@ -1220,8 +1231,8 @@ NaowhForever_QoL/
   accepted or typed for here. If the delete does not take and no window is open, the item is put
   back in its slot, so it is not left on the cursor. The addon says it was destroyed only after a
   bag update shows that stack gone and the count dropped by that stack. At the second click the
-  slot is read again with live settings: the item, its link and stack, a plain bag unless All
-  Items is on, every item left out above, the quality and vendor-price rules, the vendor price
+  slot is read again with live settings: the item, its link and stack, the bag type and whether
+  the incoming loot still fits it, every item left out above, the quality and vendor-price rules, the vendor price
   shown, and Keep Items Worth More Than. If any of it changed, nothing is deleted and the list is
   rebuilt.
 - After the stack is gone, the loot is taken only when its window is still open, the slot still
@@ -1235,9 +1246,13 @@ NaowhForever_QoL/
   when an item is waiting in that window, so it is never an empty section. Closing the bank,
   mail, trade, vendor or quest window closes the popup when loot is not open and no delete is
   waiting. Those closes are the frames' own hide events, not a timer.
-- Ignore Item is the red pass icon in the corner of the Destroy card. It stores that item id
-  on this feature's own list and refreshes the candidates. The list is viewed, searched and
-  cleared on the same card. The popup anchors to the
+- Ignore Item is the red pass icon in the corner of the Destroy card. It stores that item ID
+  on this feature's own list and refreshes the candidates. Under Ignore List, enter an item
+  name the client can resolve, an item ID, or a link and select Add (or press Enter). You can
+  also drop an item onto the list's drop button: check its name and icon, then choose Accept
+  to add it or Decline to leave the list unchanged. Remove applies to one entry, and Clear All
+  empties the list after confirmation. The list holds only your own entries.
+  The popup anchors to the
   chosen side of the loot window (Top, Right, Bottom or Left) with a gap, and moves when that
   window moves. Dragging is off until Movable is on. A dragged place is kept with the profile
   until Reset Position, and it wins over the side until then. While a transfer or a delete keeps
@@ -1746,6 +1761,12 @@ NaowhForever_QoL/
 - The reminder pulses `FLASH_LOOPS` times when it appears, then stays solid until it is dealt with; refreshed as bags change, only a new appearance pulses.
 - It shows on reaching a rested area, and again `SETTLE_DELAY` after a vendor closes if anything is still short: bags settle a moment after the last purchase or sale. Restocked from the bank, mail or a trade, the list follows while it is up.
 - A purchase returns what it spent because GetMoney() does not drop until the server answers. A vendor that sells in bundles (arrows by 200) only takes whole bundles, so the amount rounds up to one.
+- Your Items is kept per character, in the account store (`restockItems`, keyed by `ns.CharKey`), since what one
+  character keeps (a hunter's pet food, a rogue's poison vials) means nothing to the next. Each item is wanted like a
+  reagent: it joins the reminder's list and Buy at Vendors tops it up, under the same gold check. An item that is
+  also a reagent or the ammo you carry is wanted at the larger of the two amounts. A new item starts at one stack.
+- Shift-clicks add an item only while the list window is open: the `HandleModifiedItemClick` hook is installed the
+  first time it opens and returns at once while it is closed, so the bags and chat links work as always.
 - Auto Repair and Auto Sell Junk work at the vendor whether or not the reminder is on. Reagents are cached at switch-on so the reminder can name ones the client has not seen this session.
 
 ### Lockpicking Skill
@@ -1850,7 +1871,7 @@ NaowhForever_QoL/
 - Follow Polestar is initially off and uses the same feed, from Polestar's public `Polestar.Nav.API` (Core/Integrations/Polestar/README.md). Polestar's Next Stop, on with it, pins the end of the leg Polestar's arrow is on (the flight master, then the landing) rather than the end of the trip.
 - One guide feeds the pin at a time: Follow Polestar and Follow RestedXP each grey out while the other is on and its guide is loaded, and while their own guide is missing or too old, with the reason on the row. A switch that is on is never greyed, so it can always be turned off. Turning one on turns the other off, even one whose guide is not loaded now: left on, it would come back on beside this one once its guide is turned on again. A switch left on whose guide is missing feeds nothing, holds the other back from nothing, and notes why on its row.
 - The Navigator Bar's clear button lets go of a guide's destination through `ns.DismissGuideWaypoint`, so the feed that placed it can tell its guide (Polestar hides that goal until it moves on); any other waypoint clears as before.
-- On a route's stop with another after it (`ns.WaypointRouteCanSkip`), the Navigator Bar shows a skip button beside the clear, which places the next stop (`ns.WaypointRouteSkip`). It is read when the target changes, so it goes on the last stop.
+- On a route's stop with another after it (`ns.WaypointRouteCanSkip`), the Navigator Bar shows a skip button beside the clear, which places the next stop (`ns.WaypointRouteSkip`). It is read when the target changes, so it goes on the last stop, except on a route that goes round (Farm's loop), where the next is its first.
 - The card's rows are in two groups, Guides and Display, so the two-column layout pairs Polestar's Next Stop with Follow Polestar, not with Follow RestedXP.
 - It follows the game's navigation frame (`C_Navigation`), so quests, your corpse and map pins get it as well as `ns.PlaceWaypoint`'s spots, which it names. A user waypoint counts as ours when it lies within `SAME_SPOT` (map percent) of `ns.placedWaypoint`.
 - A map pin's or corpse's navigation point is the spot on the ground: the ring at the line's foot goes there and the pin stands above it. A quest giver's is over their head, where the pin goes as it is, with no line down.

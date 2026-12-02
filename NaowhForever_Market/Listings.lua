@@ -8,7 +8,7 @@ local COMMODITY_SORTS = { { sortOrder = Enum.AuctionHouseSortOrder.Price, revers
 local ITEM_SORTS = { { sortOrder = Enum.AuctionHouseSortOrder.Buyout, reverseSort = false },
     { sortOrder = Enum.AuctionHouseSortOrder.Bid, reverseSort = false } }
 local EVENTS = { "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED",
-    "AUCTION_HOUSE_THROTTLED_SYSTEM_READY" }
+    "AUCTION_HOUSE_THROTTLED_SYSTEM_READY", "AUCTION_HOUSE_FAVORITES_UPDATED" }
 
 local rows = {}
 local wanted = {}
@@ -126,6 +126,10 @@ function Send()
 end
 
 local function OnEvent(_, event, arg)
+    if event == "AUCTION_HOUSE_FAVORITES_UPDATED" then
+        if Listings.onFavourites then Listings.onFavourites() end
+        return
+    end
     if event == "AUCTION_HOUSE_THROTTLED_SYSTEM_READY" then
         if Listings.state ~= "waiting" then return end
         Send()
@@ -145,8 +149,23 @@ function Listings.Want(entry)
     wanted.itemID = entry and entry.itemID
     if not entry then return end
     wanted.commodity, wanted.link, wanted.bag, wanted.slot = entry.commodity, entry.link, entry.bag, entry.slot
-    wanted.itemKey = entry.itemKey
+    wanted.itemKey, wanted.favouriteKey = entry.itemKey, nil
     Send()
+end
+
+function Listings.FavouriteKey()
+    if not wanted.itemID then return end
+    if not wanted.favouriteKey then
+        if wanted.itemKey then
+            wanted.favouriteKey = wanted.itemKey
+        elseif wanted.commodity then
+            wanted.favouriteKey = C_AuctionHouse.MakeItemKey(wanted.itemID)
+        else
+            local location = Market.Bags.Location(wanted)
+            wanted.favouriteKey = location and C_AuctionHouse.GetItemKeyFromItem(location)
+        end
+    end
+    return wanted.favouriteKey
 end
 
 function Listings.Cheapest()

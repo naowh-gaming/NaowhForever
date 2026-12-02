@@ -268,6 +268,24 @@ Check(ns.placedWaypoint.title == "Earthroot" and select(2, ns.WaypointRoute()) =
 Check(not ns.WaypointRouteCanSkip() and not ns.WaypointRouteSkip(), "after the last stop there is nothing to skip to")
 ns.PlaceWaypoint("Rwag", 1411, 41.3, 68.0)
 Check(tick.cancelled and ns.WaypointRoute() == nil, "ending the route stops the checks")
+
+-- A route that goes round, as Farm's loop does, starts over after its last stop.
+ns.PlaceWaypointRoute("Durotar loop", LOOP, 15, true)
+env.NaowhForever_SkipRouteStop()
+Check(ns.placedWaypoint.title == "Silverleaf", "the key binding skips a stop")
+ns.WaypointRouteSkip()
+Check(ns.WaypointRouteCanSkip() and ns.WaypointRouteSkip() and ns.placedWaypoint.title == "Peacebloom"
+    and select(2, ns.WaypointRoute()) == 1, "from its last stop a skip goes back to its first")
+ns.WaypointRouteSkip()
+ns.WaypointRouteSkip()
+Check(select(4, ns.WaypointRoute()) == "Peacebloom", "on its last stop the next is its first")
+player[1], player[2], player[3] = 600, 600, 1
+Check(ns.WaypointRouteNear(30), "reaching its last stop")
+timers[#timers]()
+Check(ns.placedWaypoint.title == "Peacebloom" and ns.WaypointRoute() == "Durotar loop",
+    "places its first stop again instead of ending")
+ns.PlaceWaypoint("Rwag", 1411, 41.3, 68.0)
+Check(ns.WaypointRoute() == nil, "until another waypoint ends it")
 local tickers = #ticks
 ns.PlaceWaypointRoute("Training run", STOPS)
 Check(#ticks == tickers and not ns.WaypointRouteNear(30), "a route without an arrival distance checks nothing")

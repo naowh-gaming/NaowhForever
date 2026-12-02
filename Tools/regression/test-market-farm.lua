@@ -105,16 +105,16 @@ Check("the loop's waypoints are named for their node, in percent", #stops == 2 a
     and math.abs(stops[1][3] - 20) < 1e-9 and stops[1][1] == "Peacebloom")
 
 local placed, route, near
-t.ns.PlaceWaypointRoute = function(title, list, arrive)
-    placed = { title = title, stops = list, arrive = arrive }
+t.ns.PlaceWaypointRoute = function(title, list, arrive, again)
+    placed = { title = title, stops = list, arrive = arrive, again = again }
     return true
 end
 t.ns.WaypointRoute = function() return route end
 t.ns.WaypointRouteNear = function(yards) near = yards return true end
 F.Gathered()
 Check("before Start Loop a gather tells no route", near == nil)
-Check("Start Loop places the loop's stops with the loop's arrival distance", F.StartLoop("Map 1 loop")
-    and placed.title == "Map 1 loop" and #placed.stops == 2 and placed.arrive == t.M.C.LOOP_ARRIVE)
+Check("Start Loop places the loop's stops with the loop's arrival distance, going round", F.StartLoop("Map 1 loop")
+    and placed.title == "Map 1 loop" and #placed.stops == 2 and placed.arrive == t.M.C.LOOP_ARRIVE and placed.again)
 route = "Map 1 loop"
 F.Gathered()
 Check("while it runs, a gather counts if it is near the stop", near == t.M.C.LOOP_GATHER_NEAR)
