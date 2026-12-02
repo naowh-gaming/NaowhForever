@@ -69,6 +69,8 @@ Settings.Page("BiS List/Settings"):Card({
           help = "For a healer, works out Intellect and Spirit from your own mana regen and pool." },
         { key = "manaUpgrades", label = "Mana Upgrades", toggle = true,
           help = "For a healer, a second tooltip line when gear gives you more mana over a fight." },
+        { key = "planAlts", label = "Plan for Other Characters", toggle = true,
+          help = "Lets the BiS List, Stat Weights and the Market's Upgrades plan gear for your other characters." },
         { label = "Fight Length", choice = LengthChoices, get = LengthGet, set = LengthSet,
           help = "How long a healer's mana must last: longer fights favour regen over Intellect." },
         { label = "Your Spec", choice = SpecChoices, get = SpecGet, set = SpecSet,

@@ -1,7 +1,6 @@
 -- Auto.lua: the Auto list: your best gear for your level, from what you wear and the gear you can get (B.Auto).
 local ns = _G.NaowhForever
 
-local GetInventoryItemID, GetInventoryItemLink = GetInventoryItemID, GetInventoryItemLink
 local RequestLoadItemDataByID = C_Item.RequestLoadItemDataByID
 
 local B = ns.BiS
@@ -92,9 +91,9 @@ local function ScorePool(weights, top)
 end
 
 local function AddWorn(byID, from, slot, weights)
-    local id = GetInventoryItemID("player", from)
+    local id = Items.WornID(from)
     if not id then return end
-    local stats = SW.Stats(GetInventoryItemLink("player", from))
+    local stats = SW.Stats(Items.WornLink(from))
     if not stats then return Wait(id) end
     local worth = SW.Worth(stats, weights, SW.DpsShare(slot))
     if not byID[id] or worth > byID[id] then byID[id] = worth end
@@ -167,8 +166,8 @@ function Auto.Build(spec)
         waiting = false
         return Listen()
     end
-    local top = UnitLevel("player") + S.Get("bisAutoAhead")
-    local dualWield = CanDualWield()
+    local top = SW.Level() + S.Get("bisAutoAhead")
+    local dualWield = SW.CanDualWield()
     if spec.key ~= scoredKey or weights ~= scoredWeights or top ~= scoredTop or dualWield ~= scoredDualWield then
         waiting = false
         wipe(pending)
@@ -252,5 +251,6 @@ end
 
 B.OnListChange(Watch)
 SW.OnChange(OnWeights)
+SW.OnPlan(function() scoredKey = nil end)
 S.OnChange(OnSetting)
 ns.OnApply(Watch)

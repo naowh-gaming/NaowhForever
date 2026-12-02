@@ -5,13 +5,13 @@ local B = ns.BiS
 local C = B.C
 local Items = ns.Shared.Items
 local Fits, Wearing = Items.Fits, Items.Wearing
+local SW = ns.StatWeights
 
 local OFF_HAND = C.OFF_HAND
 local FACT_CLASS, FACT_ITEM_LEVEL, FACT_REQUIRED, FACT_QUALITY = 1, 3, 4, 5
 local FACT_SOURCE, QUEST_CLASSES, QUEST_ID = 6, 7, 8
 local INFO_MIN_LEVEL = 5
 local INFO_CLASS = 6
-local CLASS_ID = 3
 local WEAPON, ARMOR = 2, 4
 local MIN_QUALITY = 2
 local NEAR_LEVELS = 10
@@ -29,8 +29,6 @@ local PVP_VENDOR = "PvP vendor"
 local PVP_TAB = "pvp"
 local VIA_DETAIL = { quest = true, recipe = true }
 local EMPTY = {}
-
-local _, playerClass = UnitClass("player")
 
 local classSpecs
 local rankPos = {}
@@ -107,7 +105,7 @@ local function IsGear(item)
 end
 
 local function Wieldable(itemClass, slot)
-    return not (slot == OFF_HAND and itemClass == WEAPON and not CanDualWield())
+    return not (slot == OFF_HAND and itemClass == WEAPON and not SW.CanDualWield())
 end
 
 local function Near(id, item, level, near)
@@ -183,12 +181,17 @@ R.Usable = Items.ClassCanUse
 function R.ClassSpecs()
     if not classSpecs then
         classSpecs = {}
+        local class = SW.Class()
         for _, spec in ipairs(ns.BiSData.specs) do
-            if spec.class == playerClass then classSpecs[#classSpecs + 1] = spec end
+            if spec.class == class then classSpecs[#classSpecs + 1] = spec end
         end
     end
     return classSpecs
 end
+
+SW.OnPlan(function()
+    classSpecs, questIDs = nil, nil
+end)
 
 function R.Ranking(key, slot)
     for _, spec in ipairs(ns.BiSData.specs) do
@@ -201,7 +204,7 @@ end
 function R.LevelPicks(key, level)
     local levels = ns.BiSLeveling.specs[key]
     local sides = levels and levels[level]
-    return sides and sides[UnitFactionGroup("player")]
+    return sides and sides[SW.Faction()]
 end
 
 function R.Ranked(set, order)
@@ -215,13 +218,13 @@ function R.Ranked(set, order)
 end
 
 function R.OtherSideQuest(itemID)
-    return Place(ns.BiSSource(itemID) or WORLD_DROP) == OTHER_SIDE_QUEST[UnitFactionGroup("player")]
+    return Place(ns.BiSSource(itemID) or WORLD_DROP) == OTHER_SIDE_QUEST[SW.Faction()]
 end
 
 function R.OtherClassQuest(itemID)
     local quest = ns.BiSClassQuests[itemID]
     if not quest then return false end
-    local classBit = 2 ^ (select(CLASS_ID, UnitClass("player")) - 1)
+    local classBit = 2 ^ (SW.ClassID() - 1)
     return math.floor(quest[QUEST_CLASSES] / classBit) % 2 == 0
 end
 
@@ -285,13 +288,13 @@ function R.PreRaid(key)
 end
 
 local function Offered(pool, slot, ranked, near)
-    local level = UnitLevel("player")
+    local level, class = SW.Level(), SW.Class()
     local skip = {}
     for _, id in ipairs(ranked) do skip[id] = true end
     local ids = {}
     for _, id in ipairs(pool) do
         local item = Facts(id)
-        if item and not skip[id] and IsGear(item) and R.Usable(playerClass, item) and Fits(id, slot)
+        if item and not skip[id] and IsGear(item) and R.Usable(class, item) and Fits(id, slot)
             and Wieldable(item[FACT_CLASS], slot) and Near(id, item, level, near) and not R.Hidden(id) then
             ids[#ids + 1] = id
         end
@@ -320,8 +323,8 @@ function R.ClassQuests(slot, ranked, near)
     if not questIDs then
         questIDs = {}
         local dropped = Drops()
-        local classBit = 2 ^ (select(CLASS_ID, UnitClass("player")) - 1)
-        local otherQuest = OTHER_SIDE_QUEST[UnitFactionGroup("player")]
+        local classBit = 2 ^ (SW.ClassID() - 1)
+        local otherQuest = OTHER_SIDE_QUEST[SW.Faction()]
         for id, item in pairs(ns.BiSClassQuests) do
             if not dropped[id] and not ns.BiSCrafts[id] and math.floor(item[QUEST_CLASSES] / classBit) % 2 == 1
                 and Place(item[FACT_SOURCE]) ~= otherQuest then
@@ -349,7 +352,7 @@ function R.WorldDrops(slot, ranked, near)
 end
 
 local function OtherSide(itemID)
-    local seller = ns.BiSOtherSide[UnitFactionGroup("player")]
+    local seller = ns.BiSOtherSide[SW.Faction()]
     return seller and seller[itemID]
 end
 

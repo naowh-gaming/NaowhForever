@@ -27,6 +27,8 @@ local function Fixture(o)
         SlotsFor = function(id) return SLOTS[EQUIP[id]] end,
         IsTwoHand = function(id) return EQUIP[id] == "two" end,
         PAIR = { [11] = 12, [12] = 11, [13] = 14, [14] = 13 },
+        WornID = function(slot) return (o.worn or {})[slot] end,
+        WornLink = function(slot) return (o.worn or {})[slot] and "worn:" .. o.worn[slot] end,
     } }
     ns.UI = {}
     local env = setmetatable({
@@ -74,7 +76,9 @@ local function Fixture(o)
         Worth = function(stats, weights) return stats.str * weights.str + stats.agi * (weights.agi or 0) end,
         DpsShare = function() return 1 end,
         OnChange = function(fn) o.onWeights = fn end,
+        OnPlan = function(fn) o.onPlan = fn end,
     }
+    dofile("Tools/regression/plan_stub.lua")(env, ns.StatWeights)
     Load({ FILES[3] }, env)
     return { Auto = B.Auto, list = list, spec = spec, requested = requested, B = B, timers = timers, frame = frame }
 end
@@ -127,6 +131,15 @@ end)
 Case("the pool is the ranking, the dungeon drops and the leveling lists", function()
     local m = Fixture({ drops = { [1] = { 1 } }, levelPicks = { [1] = 2 }, worth = { [1] = 1, [2] = 2 } })
     assert(Join(m.Auto.Build(m.spec)[1]) == "2,1")
+end)
+
+Case("planning for another character gathers the pool again", function()
+    local o = { levelPicks = { [1] = 2 }, ranked = { [1] = { 1 } }, worth = { [1] = 1, [2] = 9 } }
+    local m = Fixture(o)
+    assert(Join(m.Auto.Build(m.spec)[1]) == "2,1")
+    o.otherClass = { [2] = true }
+    o.onPlan()
+    assert(Join(m.Auto.Build(m.spec)[1]) == "1", "its class's pool, not yours")
 end)
 
 Case("a leveling pick from a quest your class cannot take stays out of the pool", function()
