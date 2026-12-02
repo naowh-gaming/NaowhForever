@@ -481,7 +481,9 @@ in the pull request it opens.
 - `Data/QuestChains.lua`: `QuestChains` (questID -> every step of its chain in order),
   `QuestPrereqs` (the steps before it can be picked up), `QuestMinLevel`, `QuestMinRep`
   (`{ faction ID, reputation, faction name }`, the reputation as the game counts it: Neutral 0,
-  Friendly 3000), `QuestInside` (a step -> the area of the instance its objectives are in),
+  Friendly 3000), `QuestSkill` (`{ skill line, rank }`, the quest entity catalog's `requiredSkill`),
+  `QuestUnavailable` (the quests Forever does not offer yet, kept by hand with what shows it in
+  `Tools/data/quest_info.json`'s `unavailable`), `QuestInside` (a step -> the area of the instance its objectives are in),
   `QuestWhere` (the where text without the guide's prerequisite note), `QuestChainNames` and `QuestChainStarts`
   (`{ uiMapID, x, y, quest giver }`) for the steps not in `Data/Quests.lua`. A step with no
   usable start on its quest page takes the Quest List's spot (`D.Quests`), which is converted on
@@ -794,6 +796,11 @@ in the pull request it opens.
   longer offered, counted in neither the dungeon's quests nor its progress. The game never says a
   quest is closed, so this is the catalog's rule, not the server's answer. A quest in your log is
   never closed by it, so the quest panel has no warning to show.
+- A quest Forever does not offer yet (`QuestUnavailable`: Attunement to the Core and Blackhand's
+  Command, whose raids are not open) is listed grey and last as not offered, as a closed quest is, and
+  counted in neither the dungeon's quests nor its progress, with or without Quest Help.
+- A quest that needs a profession (`QuestSkill`) names it and its rank on its hover card, green once
+  your skill reaches it and red until then; the skill is read from `GetProfessionInfo` on hover.
 - Breadcrumb Quests (`showBreadcrumbs`, off by default) folds a dungeon's breadcrumbs under its
   quests, puts the ones a quest's chain does not already have before its first step in the chain
   menu, and marks the ones it does as optional. A breadcrumb is no longer offered once the quest it
