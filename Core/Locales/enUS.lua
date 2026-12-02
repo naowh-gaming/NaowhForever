@@ -4640,7 +4640,6 @@ L["What the reagents in your bags make, and whether to craft or sell them."] = t
 L["Reagents in Bags"] = true
 L["Reagents in Bank"] = true
 L["Reagents to Carry"] = true
-L["Reagents, Ammo & Food"] = true
 L["Reagents:"] = true
 L["Recent"] = true
 L["Recipe"] = true
