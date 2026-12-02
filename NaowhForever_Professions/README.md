@@ -52,7 +52,7 @@ NaowhForever_Professions/
   Entries.lua          what the recipe list holds, by category and group (P.Entries)
   SkillUpPlan.lua      the cheapest crafts from your skill to your cap, step by step (P.SkillUpPlan)
   Orders.lua           craft orders: value, tip, messages, sending (P.Orders)
-  AuctionHouse.lua     the auction house open, the edge its panels sit beside, searching it, Shift-click (P.AH)
+  AuctionHouse.lua     the auction house open, the edge its panels sit beside, searching it, Shift- and Ctrl-click (P.AH)
   BagRoom.lua          how many crafts the bags have room for (ns.CraftBagRoom)
   ShoppingPlan.lua     the shopping list's store (crafts and other items) and make-or-buy plan (P.Shopping)
   ReagentUses.lua      what each reagent goes into, who knows each recipe, what crafting gains over selling
@@ -486,9 +486,11 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   loaded and makes nothing is final.
 - An item whose name is not loaded is asked for, and ITEM_DATA_LOAD_RESULT for one asked for redraws
   the window once. Other item loads (the auction house loads hundreds) redraw nothing.
-- Shift-click links through ChatFrameUtil: the ChatEdit_ names are deprecated shims Forever does not
-  load. The active chat window alone does not say you are typing: with some chat settings there
-  always is one, so its focus is checked.
+- Shift- and Ctrl-click go through HandleModifiedItemClick, which links in chat and opens the Dressing
+  Room as Blizzard's own profession window does. A recipe row links the recipe, as Blizzard's list
+  does, so its Ctrl-click dresses up the item it makes instead. The ChatEdit_ names are deprecated
+  shims Forever does not load. The active chat window alone does not say you are typing: with some
+  chat settings there always is one, so its focus is checked.
 - Difficulty colours are Enum.TradeskillRelativeDifficulty: 0 Optimal, 1 Medium, 2 Easy, 3 Trivial
   (no more skill).
 - The skill bar's dark end is 55% of a changed accent; the shipped blue (#004f85) stays otherwise.
@@ -952,7 +954,7 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   best sale, step costs drop for crafts with 10 or more auctions up, and a craft with one auction, even
   a big stack, keeps its vendor cost.
 - The window's slices: `test-profession-combat-close.lua`, `test-profession-window-drag.lua`
-  (Takeover.lua), `test-profession-link-view.lua` (LinkView.lua), `test-profession-shift-click.lua`
+  (Takeover.lua), `test-profession-link-view.lua` (LinkView.lua), `test-profession-modified-click.lua`
   (AuctionHouse.lua), `test-professions-ah-panels.lua` (the panels' edge, AuctionHouse.lua),
   `test-profession-merchant-events.lua` (Vendors.lua),
   `test-shopping-list-plan.lua` (ShoppingPlan.lua), `test-profession-craft-queue.lua` (CraftQueue.lua),
