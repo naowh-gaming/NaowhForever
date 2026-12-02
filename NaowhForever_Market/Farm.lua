@@ -251,11 +251,8 @@ local function ReadZone(G, mapID, all, camps, skill)
             local creature = Market.SKIN_CREATURES[camps[i]]
             if creature and skill.skin >= SkinNeed(creature[MAX_LEVEL]) then
                 local each, item = Skin(camps[i])
-                if not hidden[item] then
-                    local value = each * camps[i + 3]
-                    Found(item, value, value, camps[i + 3] * C.SKIN_SECONDS, camps[i + 1] / scale,
-                        camps[i + 2] / scale)
-                end
+                local value = each * camps[i + 3]
+                Found(item, value, value, camps[i + 3] * C.SKIN_SECONDS, camps[i + 1] / scale, camps[i + 2] / scale)
             end
         end
     end
@@ -409,7 +406,7 @@ local function GatherZone(mapID)
             spot.x, spot.y = camps[i + 1] / scale, camps[i + 2] / scale
             spot.item, spot.value, spot.count = item, each * count, count
             spot.gain, spot.work = spot.value, count * C.SKIN_SECONDS
-            spot.can, spot.wanted, spot.picked = skill.skin >= spot.need, Wanted("skin") and not hidden[item], nil
+            spot.can, spot.wanted, spot.picked = skill.skin >= spot.need, Wanted("skin"), nil
             spot.reach = plan or spot.can
             most = math.max(most, spot.value)
             spots[#spots + 1] = spot

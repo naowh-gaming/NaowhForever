@@ -226,7 +226,7 @@ local function PinEnter(pin)
         local m = T.muted
         GameTooltip:AddLine(spot.item == picked.only and TEXT_LOOP_ALL or TEXT_LOOP_ONLY, m.r, m.g, m.b)
     end
-    if spot.item and spot.kind ~= "fish" then
+    if spot.item and (spot.kind == "herb" or spot.kind == "ore") then
         local m = T.muted
         GameTooltip:AddLine(TEXT_HIDE_HINT, m.r, m.g, m.b)
     end
@@ -236,9 +236,10 @@ end
 local function PinClicked(pin, button)
     local spot = pin.spot
     if button == "RightButton" then
-        if not spot.item or spot.kind == "fish" then return end
+        if not spot.item or not (spot.kind == "herb" or spot.kind == "ore") then return end
         Farm.SetHidden(spot.item, true)
-        picked.item, picked.only = nil, nil
+        if picked.item == spot.item then picked.item = nil end
+        if picked.only == spot.item then picked.only = nil end
         GameTooltip:Hide()
         return Page.Draw()
     end
@@ -484,7 +485,12 @@ local function FillHidden(root)
 end
 
 local function HiddenClicked(row)
-    if #Farm.Hidden() > 0 then ns.DropdownMenu(row, FillHidden) end
+    if row.menu and row.menu.IsShown() then
+        row.menu.Close()
+        row.menu = nil
+        return
+    end
+    if #Farm.Hidden() > 0 then row.menu = ns.DropdownMenu(row, FillHidden) end
 end
 
 local function BuildZones()
