@@ -1,4 +1,4 @@
--- Listed.lua: the listings of the item on Sell or Buy, cheapest first, where your price lands among them, and Buy and Cancel on the row under the mouse (Market.Listed).
+-- Listed.lua: the listings of the item on Sell or Buy, cheapest first, where your price lands among them, Buy and Cancel on the row under the mouse, and the auction house Favorites star on its head (Market.Listed).
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -14,6 +14,8 @@ local IN, FOLD_SIZE, SCROLL_IN = 6, 10, 4
 local QUANTITY_LEFT, PILL_SIZE, MARK_SIZE = 150, 10, 10
 local BUTTON_W, BUTTON_H, BUTTON_GAP = 56, 16, 4
 local QUANTITY_LETTERS = 6
+local STAR_SIZE, STAR_DIMMED = 14, 0.4
+local STAR_ON, STAR_OFF = "auctionhouse-icon-favorite", "auctionhouse-icon-favorite-off"
 local TEXT_HEAD = ns.L("Listings")
 local TEXT_HEAD_COUNT = ns.L("Listings (%d)")
 local TEXT_QUANTITY = "x%s"
@@ -336,6 +338,44 @@ local function PaintLines(price)
     return math.min(y, VIEW_H)
 end
 
+local function CanFavourite(key)
+    return C_AuctionHouse.FavoritesAreAvailable()
+        and (C_AuctionHouse.IsFavoriteItem(key) or not C_AuctionHouse.HasMaxFavorites())
+end
+
+local function PaintStar()
+    local key = Listings.FavouriteKey()
+    local star = pane.star
+    local shown = key ~= nil and C_AuctionHouse.FavoritesAreAvailable()
+    star:SetShown(shown)
+    if not shown then return end
+    local on = C_AuctionHouse.IsFavoriteItem(key)
+    star.texture:SetAtlas(on and STAR_ON or STAR_OFF)
+    star:SetAlpha(CanFavourite(key) and 1 or STAR_DIMMED)
+end
+
+local function StarEnter(star)
+    local key = Listings.FavouriteKey()
+    if not key then return end
+    GameTooltip:SetOwner(star, "ANCHOR_RIGHT")
+    if not CanFavourite(key) then
+        GameTooltip_AddErrorLine(GameTooltip, AUCTION_HOUSE_FAVORITES_MAXED_TOOLTIP)
+    else
+        local text = C_AuctionHouse.IsFavoriteItem(key) and AUCTION_HOUSE_DROPDOWN_REMOVE_FAVORITE
+            or AUCTION_HOUSE_DROPDOWN_SET_FAVORITE
+        GameTooltip:AddLine(text, T.fg.r, T.fg.g, T.fg.b)
+    end
+    GameTooltip:Show()
+end
+
+local function StarClicked(star)
+    local key = Listings.FavouriteKey()
+    if not (key and CanFavourite(key)) then return end
+    C_AuctionHouse.SetFavoriteItem(key, not C_AuctionHouse.IsFavoriteItem(key))
+    PaintStar()
+    StarEnter(star)
+end
+
 local function Paint(_, entry, price)
     local state, count = Listings.state, Listings.count
     local listed = state == "listed"
@@ -343,6 +383,7 @@ local function Paint(_, entry, price)
     local rows = open and listed and count > 0
     pane.entry = entry
     pane.title:SetText(listed and TEXT_HEAD_COUNT:format(count) or TEXT_HEAD)
+    PaintStar()
     pane.note:SetText(noteKey == entry.key and note or "")
     pane.fold:SetRotation(open and St.OPEN_TURN or 0)
     pane.scroll:SetShown(rows)
@@ -380,10 +421,22 @@ local function BuildHead()
     pane.head = head
     pane.title = ns.Font(head, St.SMALL_SIZE, nil, T.muted, true)
     pane.title:SetPoint("LEFT", IN, 0)
+    local star = CreateFrame("Button", nil, head)
+    star:SetSize(STAR_SIZE, STAR_SIZE)
+    star:SetPoint("LEFT", pane.title, "RIGHT", IN, 0)
+    star.texture = star:CreateTexture(nil, "ARTWORK")
+    star.texture:SetAllPoints()
+    star:SetScript("OnClick", StarClicked)
+    star:SetScript("OnEnter", StarEnter)
+    star:SetScript("OnLeave", GameTooltip_Hide)
+    pane.star = star
     pane.fold = Parts.Arrow(head, FOLD_SIZE, T.muted)
     pane.fold:SetPoint("RIGHT", -IN, 0)
     pane.note = ns.Font(head, St.SMALL_SIZE, nil, T.muted)
     pane.note:SetPoint("RIGHT", pane.fold, "LEFT", -IN, 0)
+    pane.note:SetPoint("LEFT", star, "RIGHT", IN, 0)
+    pane.note:SetJustifyH("RIGHT")
+    pane.note:SetWordWrap(false)
     head:SetScript("OnClick", HeadClicked)
 end
 
@@ -403,6 +456,7 @@ end
 function Listed.Use(listed)
     pane, redraw, lines = listed, listed.redraw, listed.lines
     Purchase.onQuote, Purchase.onDone = Quoted, Bought
+    Listings.onFavourites = PaintStar
 end
 
 function Listed.New(parent, onChange, focus, take)

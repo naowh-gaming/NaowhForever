@@ -22,6 +22,7 @@ NaowhForever_QoL/TopBar/
   UI/
     Tooltips.lua        its tooltips at Tooltip Size (TB.Tooltips)
     Buttons.lua         the secure Friends, Guild and Hearthstone buttons and one per broker (TB.Buttons)
+    Professions.lua     the Professions launcher: your professions' skill, their cooldowns, a click opens the main one
     Widgets.lua         the game's top-centre display moved below the bar, and back (TB.Widgets)
     Bar.lua             the bar on screen: built on first use, kept current, its events
     Preview.lua         the card's live preview, which edits the layout (TB.Preview)
@@ -91,6 +92,11 @@ Each layer uses only the ones above it. The bar hands its buttons the function t
   instances request it makes on every loading screen.
 - `GetSavedInstanceInfo`'s reset counts down from the last `UPDATE_INSTANCE_INFO`, not from now.
 - `ROSTER_CAP` (40) keeps a big guild's tooltip on the screen.
+- Professions is a registered launcher (`ns.RegisterMinimapFeature`), so it is on the bar only once added
+  with a side's +, like the Shopping List. Its cooldowns come from Buff Reminders' own list and saved
+  ready times (`Buffs.EachProfessionCooldown`), read only when the tooltip shows; without the Combat addon
+  it lists the professions alone. Its click calls `C_TradeSkillUI.OpenTradeSkill` with the first
+  primary profession's skill line, as Blizzard's own profession alerts do.
 - Roster names and zones can come back secret in combat, so the friends and guild lists wait for
   combat to end.
 - `GuildRoster()` answers later and is rate limited, so the guild list may be a request behind: the

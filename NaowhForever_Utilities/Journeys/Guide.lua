@@ -266,8 +266,12 @@ local function Replan()
         return
     end
     if journey.ride and not Walk.Ashore(here) then return end
-    while Close(here, Stop().spot) do
-        if journey.at == #journey.stops then
+    local passed = 0
+    while Close(here, Stop().spot) and passed < #journey.stops do
+        passed = passed + 1
+        if journey.at == #journey.stops and journey.again then
+            journey.at, journey.done, journey.plan = 0, 0, nil
+        elseif journey.at == #journey.stops then
             if journey.details then return PlainWaypoint(Stop()) end
             local quest = journey.quest
             journey = nil
@@ -358,7 +362,7 @@ local function OnEvent(_, event, isWaypoint)
     end
 end
 
-function Guide.Start(title, stops, quest, details)
+function Guide.Start(title, stops, quest, details, again)
     if not Jy.On() or not World.Player() then return false end
     local own = {}
     for i, stop in ipairs(stops) do
@@ -366,8 +370,8 @@ function Guide.Start(title, stops, quest, details)
         if not spot then return false end
         own[i] = { stop[1], stop[2], stop[3], stop[4], stop[5], stop[6], spot = spot }
     end
-    journey, step = { title = title, stops = own, at = 1, done = 0, quest = quest, details = details, paths = {},
-        reaches = {}, scratch = Walk.Scratch() }, nil
+    journey, step = { title = title, stops = own, at = 1, done = 0, quest = quest, details = details,
+        again = again and #own > 1, paths = {}, reaches = {}, scratch = Walk.Scratch() }, nil
     if not hinted and not details and next((World.Known())) == nil then
         hinted = true
         ns.Print(TEXT_NO_FLIGHTS)
@@ -393,12 +397,13 @@ function Guide.Cancel()
 end
 
 function Guide.CanSkip()
-    return journey ~= nil and journey.at < #journey.stops
+    return journey ~= nil and (journey.again or journey.at < #journey.stops)
 end
 
 function Guide.Skip()
     if not Guide.CanSkip() then return false end
-    journey.at = journey.at + 1
+    journey.at = journey.at % #journey.stops + 1
+    if journey.at == 1 then journey.done = 0 end
     journey.plan = nil
     StopStep()
     Replan()

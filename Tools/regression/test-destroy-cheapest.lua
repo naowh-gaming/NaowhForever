@@ -52,7 +52,8 @@ local function Fixture()
     local env = setmetatable({}, { __index = _G })
     env._G = env
     local t = { env = env, settings = {}, deleted = 0, picked = 0, printed = {}, auction = {},
-        linkVendor = {}, missingLinks = {}, reagent = {} }
+        linkVendor = {}, missingLinks = {}, reagent = {}, itemFamilies = {}, buttons = {}, modals = {},
+        fonts = {} }
     local defaults = {
         enabled = true, destroyCheapest = true,
         destroyCheapestPoor = true, destroyCheapestCommon = true, destroyCheapestUncommon = true,
@@ -105,7 +106,9 @@ local function Fixture()
         GetFrameLevel = function() return 1 end,
         GetHeight = function() return 1 end,
         GetWidth = function() return 1 end,
-        GetText = function() return "" end,
+        SetText = function(self, text) self._text = text end,
+        GetText = function(self) return rawget(self, "_text") or "" end,
+        SetTexture = function(self, texture) self._texture = texture end,
         IsMouseOver = function() return false end,
         GetParent = function(self) return self._parent end,
     }
@@ -131,9 +134,10 @@ local function Fixture()
     env.GetServerTime = function() return 1000 end
     env.InCombatLockdown = function() return false end
     env.StaticPopup_FindVisible = function() return nil end
-    env.ClearCursor = function() cursor = nil end
+    env.ClearCursor = function() cursor, t.drag = nil, nil end
     env.GetCursorInfo = function()
         if cursor then return "item", cursor.id end
+        if t.drag then return unpack(t.drag) end
     end
     env.DeleteCursorItem = function()
         if not cursor then return end
@@ -159,6 +163,17 @@ local function Fixture()
         ItemWeaponSubclass = { Fishingpole = 20 },
         ItemBind = { OnAcquire = BIND_ON_ACQUIRE, Quest = BIND_QUEST },
         LootSlotType = { Item = 1 },
+    }
+    env.bit = {
+        band = function(a, b)
+            local result, place = 0, 1
+            while a > 0 and b > 0 do
+                local x, y = a % 2, b % 2
+                if x == 1 and y == 1 then result = result + place end
+                a, b, place = (a - x) / 2, (b - y) / 2, place * 2
+            end
+            return result
+        end,
     }
 
     local function Slot(bag, slot)
@@ -206,9 +221,18 @@ local function Fixture()
     end
     env.C_Item = {
         GetItemInfo = Info,
+        GetItemFamily = function(id) return t.itemFamilies[id] or 0 end,
+        DoesItemExistByID = function(id) return ITEMS[id] ~= nil end,
         GetItemInfoInstant = function(query)
             local id = query
-            if type(query) == "string" then id = tonumber(query:match("item:(%d+)")) end
+            if type(query) == "string" then
+                id = tonumber(query:match("item:(%d+)"))
+                if not id then
+                    for itemID, row in pairs(ITEMS) do
+                        if row[1]:lower() == query:lower() then id = itemID break end
+                    end
+                end
+            end
             local row = ITEMS[id]
             if not row then return id end
             return id, "t", "s", "e", id, row[4], row[5]
@@ -236,7 +260,7 @@ local function Fixture()
     env.GetLootSlotInfo = function(i)
         local l = t.loot[i]
         if not l then return nil end
-        return l.id, ITEMS[l.id][1], l.count or 1, nil, ITEMS[l.id][2], l.locked, false, nil, false, false
+        return l.id, ITEMS[l.id][1], l.count or 1, nil, ITEMS[l.id][2], l.locked, l.quest, nil, false, false
     end
 
     local ns = {}
@@ -255,17 +279,53 @@ local function Fixture()
     ns.AuctionAge = function(seconds) return math.floor(seconds / 86400) .. "d" end
     ns.GamepadStandDown = function() return false end
     ns.OnApply = noop
-    ns.Font = widget
-    ns.Button = function(_, _, _, _, onClick)
+    ns.Font = function()
+        local font = widget()
+        t.fonts[#t.fonts + 1] = font
+        return font
+    end
+    ns.Button = function(_, label, _, _, onClick)
         local b = widget()
+        b:Show()
         b.click = onClick
+        t.buttons[label] = b
         return b
     end
     ns.Solid = widget
     ns.Border = noop
     ns.PrimaryButton = noop
     ns.SetButtonText = function(button, text) button.text = text end
-    ns.UI = { CenterPosition = function() return nil end }
+    ns.NewSearchBox = widget
+    ns.MakeModal = function(_, _, key)
+        local dimmer, panel = widget(), widget()
+        panel._parts = {}
+        panel:Show()
+        t.modals[key] = { dimmer = dimmer, panel = panel }
+        if key == "destroyCheapestIgnore" then t.ignorePanel = panel end
+        return dimmer, panel
+    end
+    ns.Confirm = function(text, accept) t.confirm = { text = text, accept = accept } end
+    ns.UI = {
+        CenterPosition = function() return nil end,
+        KeepFont = function(p, key)
+            local font = widget()
+            p._parts[key] = font
+            return font
+        end,
+        KeepButton = function(p, key, ...)
+            local button = ns.Button(p, ...)
+            p._parts[key] = button
+            return button
+        end,
+        SlimScroll = widget,
+        BeginReusableRows = function(p) p._rows = {} end,
+        Keep = function(p, key, make)
+            local w = make(p)
+            if key == "row" then p._rows[#p._rows + 1] = w end
+            if rawget(p, "_parts") then p._parts[key] = w end
+            return w
+        end,
+    }
     ns.Shared = {
         Parts = {
             Coins = function(c) return tostring(c) .. "c" end,
@@ -277,6 +337,10 @@ local function Fixture()
             CLOSE_IN = 4, CLOSE_SIZE = 16,
             ICON_CROP = 0.07, ICON_CROP_HIGH = 0.93 },
         Items = { OnLoaded = function(_, fn) fn() end },
+        Settings = {
+            Page = function() return { Card = function(_, card) t.card = card end } end,
+            Group = function() return {} end,
+        },
     }
 
     for _, path in ipairs(FILES) do
@@ -712,8 +776,31 @@ do
         "the vendor comparison reports the individual and total profit")
     check(gaps.ahEach == 2460 and gaps.ahStack == 2300,
         "the auction comparison reports the individual and total profit")
+    local ageLabel
+    for _, font in ipairs(t.fonts) do
+        if font:GetText() == "AH est. Profit (0d)" then ageLabel = true end
+    end
+    check(gaps.ahAge == "0d" and ageLabel, "the comparison prints one age when both displayed scan ages match")
     check(t.D.SignedCoin(-25) == "-25c" and t.D.GapTone(-25) == "bad",
         "a deficit has a signed price and the deficit tone")
+end
+
+do
+    local t = Fixture()
+    t.settings.destroyCheapestMarket = true
+    t.auction[10], t.auction[50] = { 40, 1000 - 86400 }, { 2500, 1000 - 2 * 86400 }
+    t.Fill({ { 10, 5 } })
+    t.Open({ 50 })
+    local function Gaps() return t.D.CompareGaps(t.D.picks[1], t.D.loots[1]) end
+    check(Gaps().ahAge == "1d / 2d", "different ages are listed Destroy first and Incoming second")
+    t.auction[10] = { 40, 1000 - 8 * 86400 }
+    t.S.Set("destroyCheapestMarketStale", true)
+    check(not Gaps().ahAge, "an unavailable AH comparison has no age")
+    t.S.Set("destroyCheapestMarketRank", true)
+    check(Gaps().ahAge == "2d", "a stale quote replaced by vendor price does not contribute its age")
+    t.auction[50] = { 2500 }
+    t.D.Refresh()
+    check(not Gaps().ahAge, "an unknown timestamp never implies a scan age")
 end
 
 -- An old market scan stays visible but muted when it is excluded from comparisons.
@@ -755,8 +842,8 @@ do
     t.Close()
     t.Open({ 21 })
     pick, loot = t.D.picks[1], t.D.loots[1]
-    check(t.D.WorthIt(pick, loot) and t.D.CompareGaps(pick, loot) == nil,
-        "loot with no vendor price has no comparison")
+    check(not t.D.WorthIt(pick, loot) and t.D.CompareGaps(pick, loot) == nil,
+        "loot with no vendor price has no comparison and cannot take the normal path")
 end
 
 -- Ranking by market value, the auction line compares what the warning compares.
@@ -774,6 +861,201 @@ do
     check(not t.D.WorthIt(pick, loot) and t.D.GapTone(gaps.ahStack) == "bad",
         "the comparison shows a deficit when the loot is not worth it")
     check(gaps.vendorStack == 2000 - 50, "the vendor line stays on vendor prices")
+    t.settings.destroyCheapestRankQty = "unit"
+    gaps = t.D.CompareGaps(pick, loot)
+    check(gaps.ahEach == 1500 and gaps.ahStack == -500,
+        "Individual ranking shows +15s per unit but -5s total for the actual stacks")
+    check(not t.D.WorthIt(pick, loot), "the normal decision compares the actual stacks in every ranking mode")
+end
+
+-- Unknown or zero incoming prices offer the explicit override even when its general setting is off.
+for _, id in ipairs({ 21, 50 }) do
+    local t = Fixture()
+    t.Fill({ { 10, 5 } })
+    t.missingLinks["item:50"] = id == 50
+    t.Open({ id })
+    t.D.OnDestroy()
+    t.D.OnDestroy()
+    check(not t.D.armed and t.picked == 0, "the normal action cannot destroy for loot without a positive price")
+    check(not t.buttons["Destroy & Loot"]:IsShown(), "the normal button is hidden with no usable price")
+    check(t.buttons["Destroy Anyway"]:IsShown(), "the override is shown by default with no usable price")
+    t.D.OnAnyway()
+    check(t.D.armed and t.deleted == 0, "the default override still needs confirmation")
+    t.D.OnAnyway()
+    check(t.deleted == 1, "two explicit override clicks can destroy the unpriced stack")
+end
+
+-- Known lower-value loot still needs the Destroy Anyway setting.
+do
+    local t = Fixture()
+    t.Fill({ { 50 } })
+    t.Open({ 10 })
+    check(not t.D.WorthIt(t.D.picks[1], t.D.loots[1]), "known lower-value loot is not worth the stack")
+    check(not t.buttons["Destroy Anyway"]:IsShown(), "the disabled override stays hidden for known prices")
+    t.D.OnAnyway()
+    check(not t.D.armed and t.picked == 0, "the disabled override cannot arm for known prices")
+    t.S.Set("destroyCheapestAnyway", true)
+    check(t.buttons["Destroy Anyway"]:IsShown(), "the enabled override is shown for known lower-value loot")
+    t.D.OnAnyway()
+    check(t.D.armed and t.deleted == 0, "the override still needs confirmation")
+    t.D.OnAnyway()
+    check(t.deleted == 1, "two explicit override clicks can destroy the stack")
+end
+
+do
+    local t = Fixture()
+    t.Fill({ { 10, 5 } })
+    t.Open({ 21 })
+    t.auction[21] = { 100, 1000 }
+    t.S.Set("destroyCheapestMarketRank", true)
+    check(t.D.WorthIt(t.D.picks[1], t.D.loots[1]), "a usable AH price can cover zero vendor value")
+    t.loot[1].quest = true
+    t.auction[21] = nil
+    t.Event("LOOT_SLOT_CHANGED")
+    local action = t.buttons["Destroy & Loot"]
+    check(action:IsShown() and action.text == "Make Room for Quest",
+        "only client-marked quest loot gets the quest action at zero value")
+    action.click()
+    check(t.D.armed and t.deleted == 0, "quest loot still needs a second click")
+    action.click()
+    check(t.deleted == 1, "the quest action is allowed even without a price")
+end
+
+-- All Items must not offer a specialty slot the selected loot cannot use.
+do
+    local t = Fixture()
+    t.settings.destroyCheapestAll = true
+    t.Fill({ { 12 } })
+    t.bags[1], t.family[1] = { n = 1, { id = 10, count = 5 } }, 32
+    t.bags[2], t.family[2] = { n = 1, { id = 11, count = 1 } }, 64
+    t.itemFamilies[50] = 36
+    t.Open({ 12, 50 })
+    check(t.Offered(10) == nil and t.Offered(11) == nil and t.Offered(12) ~= nil,
+        "ordinary loot can only use plain bags")
+    t.D.lootIndex = 2
+    t.D.Refresh()
+    local compatible = t.Offered(10)
+    check(compatible ~= nil and t.Offered(11) == nil, "a matching bit allows only the compatible specialty bag")
+    t.D.index = 1
+    t.D.OnDestroy()
+    check(t.D.armed and t.D.picks[1] == compatible, "the compatible offer can arm")
+    t.loot[2] = { id = 12, count = 1 }
+    t.D.OnDestroy()
+    check(not t.D.armed and t.picked == 0 and t.Offered(10) == nil,
+        "a live slot replacement cannot consume the armed specialty offer")
+    t.loot[2] = { id = 50, count = 1 }
+    t.Event("LOOT_SLOT_CHANGED")
+    check(t.Offered(10) ~= nil, "a compatible replacement is offered after the loot event")
+    t.D.index = 1
+    t.D.OnDestroy()
+    t.D.OnDestroy()
+    check(t.deleted == 1 and t.bags[1][1] == nil, "two clicks can clear a truly usable specialty slot")
+end
+
+-- The Ignore List holds only the player's own entries: tools are never listed.
+do
+    local t = Fixture()
+    local rows = t.card.rows
+    rows[#rows].button()
+    local panel = t.ignorePanel
+    local function Row(id)
+        for _, row in ipairs(panel.scroll.content._rows) do
+            if row.id == id then return row end
+        end
+    end
+    check(not Row(HEARTHSTONE) and not Row(MINING_PICK), "Hearthstone and Mining Pick are not listed")
+    check(t.db.destroyCheapestIgnore == nil, "opening the list does not seed saved settings")
+    panel.entry:SetText("|cffffffff|Hitem:10:0:0|h[Linen Cloth]|h|r")
+    panel.entry:GetScript("OnEnterPressed")(panel.entry)
+    check(t.D.Ignored(10) and Row(10).remove:IsShown(), "Enter adds an item link to the removable list")
+    panel.entry:SetText(" 11 ")
+    panel.add.click()
+    check(t.D.Ignored(11) and Row(11), "Add accepts an item ID")
+    panel.entry:SetText("0")
+    panel.add.click()
+    check(t.printed[#t.printed]:find("No item found", 1, true), "invalid IDs are rejected")
+    panel.entry:SetText("  silk cloth ")
+    panel.add.click()
+    check(t.D.Ignored(12) and Row(12), "the exact item name works regardless of letter case")
+    panel.entry:SetText("Silk")
+    panel.add.click()
+    check(t.printed[#t.printed]:find("No item found", 1, true), "an unresolved name is not guessed")
+    panel.entry:SetText("11")
+    panel.add.click()
+    check(t.printed[#t.printed] == t.D.TEXT.ALREADY_IGNORED, "adding an ignored item again says so")
+    Row(10).remove.click()
+    check(not t.D.Ignored(10) and Row(10) == nil and t.D.Ignored(11) and t.D.Ignored(12),
+        "Remove affects only the selected entry")
+    panel.clear.click()
+    t.confirm.accept()
+    check(next(t.db.destroyCheapestIgnore) == nil and not Row(11) and not Row(12), "Clear All empties the list")
+end
+
+-- Hearthstone and the profession tools are never offered, whatever the Ignore List holds.
+do
+    local t = Fixture()
+    local rows = t.card.rows
+    rows[#rows].button()
+    local panel = t.ignorePanel
+    local tools = { [HEARTHSTONE] = "the hearthstone", [MINING_PICK] = "a mining pick", [FISHING_POLE] = "the fishing pole" }
+    t.settings.destroyCheapestAll, t.settings.destroyCheapestZeroVendor = true, true
+    t.Fill({ { HEARTHSTONE }, { MINING_PICK }, { FISHING_POLE }, { 10 } })
+    local function Never(when)
+        t.D.Scan()
+        for id, what in pairs(tools) do check(t.Offered(id) == nil, what .. " is not offered " .. when) end
+        check(t.Offered(10) ~= nil, "linen cloth is still offered " .. when)
+    end
+    Never("with an empty Ignore List")
+    for id in pairs(tools) do
+        panel.entry:SetText(tostring(id))
+        panel.add.click()
+    end
+    for id in pairs(tools) do
+        for _, row in ipairs(panel.scroll.content._rows) do
+            if row.id == id then row.remove.click() end
+        end
+    end
+    check(not t.D.Ignored(HEARTHSTONE) and not t.D.Ignored(MINING_PICK), "the tools were added and removed")
+    Never("after they are removed from the Ignore List")
+    panel.entry:SetText(tostring(MINING_PICK))
+    panel.add.click()
+    panel.clear.click()
+    t.confirm.accept()
+    Never("after the Ignore List is cleared")
+    t.db.destroyCheapestIgnore = { [HEARTHSTONE] = false, [MINING_PICK] = false }
+    Never("with entries saved as removed defaults")
+    check(t.picked == 0 and t.deleted == 0, "nothing was picked up or deleted")
+end
+
+do
+    local t = Fixture()
+    local rows = t.card.rows
+    rows[#rows].button()
+    local panel = t.ignorePanel
+    local drop = panel.drop:GetScript("OnReceiveDrag")
+    local key = "destroyCheapestIgnorePreview"
+    t.drag = { "spell", 50 }
+    drop()
+    check(t.drag and not t.modals[key], "a non-item cursor is untouched")
+    t.drag = { "item", 50, "item:50" }
+    t.missingLinks["item:50"] = true
+    drop()
+    check(t.drag and not t.modals[key] and not t.D.Ignored(50),
+        "no preview or database write without verified item details")
+    t.missingLinks["item:50"] = nil
+    drop()
+    local preview = t.modals[key]
+    local parts = preview.panel._parts
+    check(not t.drag and preview.dimmer:IsShown() and parts.item:GetText() == "Runecloth"
+        and parts.icon.texture._texture == 50, "drop returns the cursor item and shows its verified name and icon")
+    check(not t.D.Ignored(50), "opening the preview does not add the item")
+    parts.no.click()
+    check(not preview.dimmer:IsShown() and not t.D.Ignored(50), "Decline leaves the ignore list unchanged")
+    t.drag = { "item", 50, "item:50" }
+    panel.drop.click()
+    preview = t.modals[key]
+    preview.panel._parts.yes.click()
+    check(not preview.dimmer:IsShown() and t.D.Ignored(50), "Accept adds the previewed ID")
 end
 
 print(("test-destroy-cheapest: %d checks passed"):format(checks))
