@@ -825,6 +825,15 @@ do
         J.Current()[1].key == "ScarletMonasteryCathedral")
     state.subzone, state.standingOn = "Athenaeum", 304
     check("the map wins over the subzone", J.Current()[1].key == "ScarletMonasteryArmory")
+    state.subzone, state.standingOn = "", 302
+    check("a mob of no wing, or of another dungeon, names none", not J.SawNpc(1) and not J.SawNpc(639))
+    check("a Library mob met here names the wing", J.SawNpc(4287))
+    check("and wins over the map", J.Current()[1].key == "ScarletMonasteryLibrary")
+    check("so does a boss", J.SawNpc(3976) and J.Current()[1].key == "ScarletMonasteryCathedral")
+    state.instance = nil
+    J.Current()
+    state.instance = { id = 189, name = "Scarlet Monastery" }
+    check("and after leaving it is forgotten", J.Current()[1].key == "ScarletMonasteryGraveyard")
     state.subzone, state.standingOn = nil, nil
     check("each wing's quests: the Library's books", #J.Get("ScarletMonasteryLibrary").quests.quests == 5
         and #J.Get("ScarletMonasteryArmory").quests.quests == 0)
@@ -1289,12 +1298,13 @@ do
     check("turning the panel on with the module off hooks nothing", #state.hooks == 0)
     S.Set("enabled", true)
     check("turning the module on hooks the map", #state.hooks == 3)
-    check("and makes four frames, the kill count's, the loot's, the share asks' and the quartermasters', "
-        .. "until the map shows in a dungeon, and the one that folds the quest log there", state.frames == 5)
+    check("and makes five frames, the kill count's, the wing finder's, the loot's, the share asks' and the "
+        .. "quartermasters', until the map shows in a dungeon, and the one that folds the quest log there", state.frames == 6)
     -- Each by what it listens to.
-    local counter, looted, asks, vendors
+    local counter, wings, looted, asks, vendors
     for _, frame in ipairs(state.made) do
         if frame.events.ENCOUNTER_END then counter = frame
+        elseif frame.events.ZONE_CHANGED_INDOORS then wings = frame
         elseif frame.events.PLAYER_ENTERING_WORLD then looted = frame
         elseif frame.events.GROUP_ROSTER_UPDATE then asks = frame
         elseif frame.events.MERCHANT_SHOW then vendors = frame end
@@ -1305,6 +1315,8 @@ do
     check("which listen for boss fights", counter.events.ENCOUNTER_START and counter.events.ENCOUNTER_END)
     check("and for loading screens, not loot, outside a dungeon", looted.events.PLAYER_ENTERING_WORLD
         and not looted.events.CHAT_MSG_LOOT)
+    check("and for rooms, not mobs, outside a shared instance", wings.events.ZONE_CHANGED
+        and not wings.events.NAME_PLATE_UNIT_ADDED)
     -- A loading screen into a dungeon the Journal has: the game's quest log beside the map
     -- folds, and comes back as it was on leaving.
     local function LoadingScreen()
@@ -1320,12 +1332,13 @@ do
     LoadingScreen()
     check("and comes back on leaving", state.cvars.questLogOpen == "1" and state.account.journalQuestLogWas == nil)
     S.Set("enabled", false)
-    check("off again, they stop listening", next(counter.events) == nil and next(looted.events) == nil
+    check("off again, they stop listening", next(counter.events) == nil and next(wings.events) == nil
+        and next(looted.events) == nil
         and next(asks.events) == nil and next(vendors.events) == nil)
     S.Set("enabled", true)
     ns.Apply()
     check("and hooks the map only once", #state.hooks == 3)
-    check("and makes its frames only once", state.frames == 5)
+    check("and makes its frames only once", state.frames == 6)
 end
 
 -------------------------------------------------------------------------------

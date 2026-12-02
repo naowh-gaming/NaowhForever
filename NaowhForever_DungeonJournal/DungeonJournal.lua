@@ -182,6 +182,7 @@ local factions = { reputation = {}, pvp = {} }
 local byZone, byBattleground
 local inFront = {}
 local lastWing = {}
+local seenWing = {}
 local EMPTY = {}
 local zoneNamed = {}
 
@@ -504,6 +505,7 @@ function J.Current()
     local inInstance, kind = IsInInstance()
     if not (inInstance and (kind == "party" or kind == "raid")) then
         wipe(lastWing)
+        wipe(seenWing)
         return
     end
     Joined()
@@ -511,12 +513,20 @@ function J.Current()
     local list = byMap[id] or byName[name]
     if not list or not list[2] then return list end
     local subzone = GetSubZoneText()
-    local key = WING_MAPS[C_Map.GetBestMapForUnit("player")]
+    local key = seenWing[id] or WING_MAPS[C_Map.GetBestMapForUnit("player")]
         or SUBZONES[J.Names and J.Names.subzones[subzone] or subzone]
         or lastWing[id]
     lastWing[id] = key
     if not key or list[1].key == key then return list end
     return InFront(key, list)
+end
+
+function J.SawNpc(npc)
+    local id = select(INSTANCE_ID, GetInstanceInfo())
+    local dungeon = byKey[J.WingNpcs[npc]]
+    if not dungeon or dungeon.instance ~= id then return false end
+    seenWing[id] = dungeon.key
+    return true
 end
 
 function J.FactionsHere(out)
