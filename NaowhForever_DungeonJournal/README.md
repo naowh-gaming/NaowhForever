@@ -909,9 +909,11 @@ in the pull request it opens.
   inside a dungeon the Journal lists. A GUID or a death the game keeps secret is skipped. It alerts
   once a run (`Kills.RunStart`), and ends when you target the rare, its nameplate goes (dead,
   gone or out of range), you click Target or Dismiss, or after `TOAST_SECONDS` (60).
-- Its chime is the map ping (`SOUNDKIT.MAP_PING`), as Discovery's: at once, then `FIRST_GAP` (4
+- Its chime is the Sound picked (`rareAlertSoundKey`, from Shared.Sounds), the Gruntling Horn
+  (Discovery's rare sound) by default and for a key no longer offered: at once, then `FIRST_GAP` (4
   seconds) later, each gap doubled (`GAP_GROWTH`), `CHIMES` (4) in all: at 0, 4, 12 and 28 seconds.
-  Seen first as your target, it chimes once.
+  Seen first as your target, it chimes once. It used the map ping, which sounds like someone
+  pinging the minimap; that is still offered in the Sound row. Play a Sound off mutes it.
 - Targeting is protected, so the toast's Target button is covered by a secure macro button
   (`/cleartarget`, `/targetexact` the name, `/tm [exists] !8`), set up only out of combat and placed
   by screen position, not anchored: a protected frame anchored to the toast would lock the toast in

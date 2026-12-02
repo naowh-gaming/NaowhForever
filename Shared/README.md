@@ -58,6 +58,8 @@ Shared/
   Game/AuctionHouse.lua whether Blizzard's auction house window is open and on screen (ns.AuctionHouseShown),
                    and a call when it is moved away or back (ns.OnAuctionHouseMoved): The Market's dock,
                    Professions' side panels and QoL's Scan on Opening
+  Game/Sounds.lua  the alert sounds a Sound row offers, the game's own first, by hand, and playing one with a
+                   fallback (Shared.Sounds): Discovery's Rare Alerts and the Dungeon Journal's Rare Alert
   UI/Parts.lua     the small parts: icons in text (Parts.Inline), smooth textures, hover cards (Parts.Tip,
                    Parts.TipLines), the chevron, links (Parts.FlipLink puts the chevron first, pointing
                    back: the Action Bars window's back link), icon buttons, the logo button (Parts.LogoButton:
@@ -589,6 +591,12 @@ What a comment in the code used to say, in short. The house rules behind it are 
 - OpenMap leaves the map to the game when the Gamepad UI is on at login, so the pins are as without it
   there. With its own test option to keep its map under the Gamepad UI, the game hides every pin past
   the map underneath's edge (`SetPinPosition`), so only that map's pins show.
+
+- The alert sounds offered (`Game/Sounds.lua`) are the game's: SOUNDKIT names (left out where the
+  client lacks one), kit IDs for the flag sounds SOUNDKIT has no name for, and the sound file IDs rare
+  scanners use, the Gruntling Horn first, then the addon's and SharedMedia's. The addon's spoken lines
+  and the error collector's sound are left out. `Sounds.Play` plays its caller's fallback for a key no
+  longer offered (a SharedMedia sound whose addon is gone).
 
 ### Parts
 

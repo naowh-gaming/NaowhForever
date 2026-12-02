@@ -22,6 +22,7 @@ local SKULL = 8
 local SKULL_MACRO = "/cleartarget\n" .. TARGET_MACRO .. "\n/tm !" .. SKULL
 local MOVER_LABEL, MOVER_PAGE, MOVER_FEATURE = "Rare Alert", "Discovery/Rares", "Discovery/Rares:rareAlert"
 local RARE = { rare = true, rareelite = true }
+local INSTANCES = { party = true, raid = true }
 local LOOK_PREFIX = "^rareAlert"
 local TEXT_RARE = ns.L("Rare")
 local TEXT_CLOSE = ns.L("Right-click to close it.")
@@ -181,7 +182,10 @@ local function BuildAlert()
 end
 
 local function PlayAlertSound()
-    if S.Get("rareSound") then Sounds.Play(S.Get("rareSoundKey")) end
+    if not S.Get("rareSound") then return end
+    local _, kind = IsInInstance()
+    if INSTANCES[kind] and not S.Get("rareSoundInstances") then return end
+    Sounds.Play(S.Get("rareSoundKey"))
 end
 
 local function FillKnown(seen)

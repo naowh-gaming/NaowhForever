@@ -110,9 +110,9 @@ local function OnBringDone()
 end
 
 local function OnRowClick(self)
-    if IsModifiedClick("CHATLINK") then
+    if IsModifiedClick("CHATLINK") or IsModifiedClick("DRESSUP") then
         local _, link = C_Item.GetItemInfo(self.itemID)
-        P.AH.ShiftClick(self.itemID, link)
+        P.AH.ModifiedClick(self.itemID, link)
     end
 end
 

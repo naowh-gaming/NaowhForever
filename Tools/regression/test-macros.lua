@@ -325,6 +325,13 @@ do
     t.Fire("PLAYER_ENTERING_WORLD")
     Check("health, Discolored over a lower potion", t.Body("NF Health"),
         "#showtooltip\n/castsequence reset=combat item:247241, item:858")
+    t = Fixture({ settings = { healthPotion = true }, bags = { 3928, 241650, 13446 } })
+    t.Fire("PLAYER_ENTERING_WORLD")
+    Check("health potion, Major Discolored after Major", t.Body("NF Health Potion"),
+        "#showtooltip\n/castsequence reset=combat item:13446, item:241650, item:3928")
+    t.Bags({ 241650 })
+    t.Fire("BAG_UPDATE_DELAYED")
+    Check("health potion, Major Discolored alone", t.Body("NF Health Potion"), "#showtooltip\n/use item:241650")
     t = Fixture({ settings = { health = true, healthOrder = "potion" }, bags = { 17348, 11951 } })
     t.Fire("PLAYER_ENTERING_WORLD")
     Check("health, no draught or tuber", t.Body("NF Health"), "#showtooltip")

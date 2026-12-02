@@ -46,6 +46,8 @@
     <Script file="Cursor\MouseRing.lua"/>
     <Script file="Combat\PetTracker.lua"/>
     <Script file="Interface\ChatZones.lua"/>
+    <Script file="Interface\WhoZonesData.lua"/>
+    <Script file="Interface\WhoZones.lua"/>
     <Script file="Interface\TradeFilter.lua"/>
     <Script file="Combat\GcdTracker.lua"/>
     <Script file="Combat\FocusCastBar.lua"/>

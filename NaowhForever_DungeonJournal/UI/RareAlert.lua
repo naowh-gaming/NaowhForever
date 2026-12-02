@@ -5,12 +5,12 @@ local J = ns.Journal
 local S = J.Settings
 local Kills = J.Kills
 local Parts = ns.Shared.Parts
+local Sounds = ns.Shared.Sounds
 
 local FIRST_GAP = 4
 local GAP_GROWTH = 2
 local CHIMES = 4
-local CHIME = SOUNDKIT.MAP_PING
-local CHANNEL = "Master"
+local HORN = "file:gruntlinghorn"
 local TOAST_SECONDS = 60
 local TOAST_W, TOAST_ICONS = 360, 1
 local TARGET_W, DISMISS_W = 100, 90
@@ -51,7 +51,7 @@ local function Silence()
 end
 
 local function Chime()
-    PlaySound(CHIME, CHANNEL)
+    Sounds.Play(S.Get("rareAlertSoundKey"), HORN)
     chimes = chimes + 1
     if chimes >= CHIMES then
         timer = nil

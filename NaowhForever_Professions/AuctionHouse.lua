@@ -1,4 +1,4 @@
--- AuctionHouse.lua: whether the auction house is open, the edge its side panels sit beside, searching it for an item, and Shift-click on an item.
+-- AuctionHouse.lua: whether the auction house is open, the edge its side panels sit beside, searching it for an item, and Shift- or Ctrl-click on an item.
 local ns = _G.NaowhForever
 
 local P = ns.Professions
@@ -45,17 +45,17 @@ local function TypingInChat()
     return box ~= nil and box:HasFocus()
 end
 
-local function ShiftClick(itemID, link)
-    if S.Get("ahShiftClick") and AuctionHouseOpen() and not TypingInChat() then
+local function ModifiedClick(itemID, link)
+    if IsModifiedClick("CHATLINK") and S.Get("ahShiftClick") and AuctionHouseOpen() and not TypingInChat() then
         local name = ItemName(itemID)
         if name then return SearchAuctionHouse(name) end
     end
-    if link then ChatFrameUtil.InsertLink(link) end
+    HandleModifiedItemClick(link)
 end
 
 P.AH = {
     Open = AuctionHouseOpen,
     Edge = Edge,
     Search = SearchAuctionHouse,
-    ShiftClick = ShiftClick,
+    ModifiedClick = ModifiedClick,
 }

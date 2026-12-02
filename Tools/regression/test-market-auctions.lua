@@ -143,19 +143,58 @@ Check("opening the page again checks afresh", A.list[1].ahead == 0 and A.Status(
 A.Stop()
 
 t = World.Setup({
-    owned = { { auctionID = 1, itemKey = Key(9999, 30, 7), itemLink = "item:9999", quantity = 1, buyoutAmount = 5000,
+    owned = { { auctionID = 20, itemKey = Key(9999, 30, 7), itemLink = "item:9999", quantity = 1, buyoutAmount = 5000,
         status = 0 } },
     keyInfo = { [9999] = { isCommodity = false } },
 })
 A = t.M.Auctions
 A.Start()
 t.Fire("OWNED_AUCTIONS_UPDATED")
-t.results.item[9999] = { { buyoutAmount = 5000, quantity = 1, containsOwnerItem = true },
-    { buyoutAmount = 5000, quantity = 1, containsOwnerItem = false } }
+t.results.item[9999] = { { auctionID = 12, buyoutAmount = 5000, quantity = 1, containsOwnerItem = false },
+    { auctionID = 20, buyoutAmount = 5000, quantity = 1, containsOwnerItem = true },
+    { auctionID = 15, buyoutAmount = 5000, quantity = 1, containsOwnerItem = false } }
 t.Fire("ITEM_SEARCH_RESULTS_UPDATED", Key(9999, 30, 7))
 status, low = A.Status(A.list[1])
-Check("an item someone else lists at your price is matched, not the lowest", status == "matched" and low == 5000
-    and A.list[1].ahead == 0 and (A.Counts()) == 0)
+Check("an item posted after everyone else's at your price is last, not the lowest", status == "last" and low == 5000
+    and A.list[1].ahead == 0 and (A.Counts()) == 0 and A.NextUndercut() == nil)
+A.Stop()
+
+t = World.Setup({
+    owned = { { auctionID = 20, itemKey = Key(9999, 30, 7), itemLink = "item:9999", quantity = 1, buyoutAmount = 5000,
+        status = 0 } },
+    keyInfo = { [9999] = { isCommodity = false } },
+})
+A = t.M.Auctions
+A.Start()
+t.Fire("OWNED_AUCTIONS_UPDATED")
+t.results.item[9999] = { { auctionID = 31, buyoutAmount = 5000, quantity = 1, containsOwnerItem = false },
+    { auctionID = 12, buyoutAmount = 5000, quantity = 1, containsOwnerItem = false },
+    { auctionID = 20, buyoutAmount = 5000, quantity = 1, containsOwnerItem = true } }
+t.Fire("ITEM_SEARCH_RESULTS_UPDATED", Key(9999, 30, 7))
+status, low = A.Status(A.list[1])
+Check("an item someone else lists at your price after you is matched", status == "matched" and low == 5000
+    and A.list[1].ahead == 0)
+Check("and Cancel Undercut counts and cancels it", (A.Counts()) == 1 and A.NextUndercut() == A.list[1])
+A.Stop()
+
+t = World.Setup({
+    owned = {
+        { auctionID = 10, itemKey = Key(9999, 30, 7), itemLink = "item:9999", quantity = 1, buyoutAmount = 5000,
+          status = 0 },
+        { auctionID = 30, itemKey = Key(9999, 30, 7), itemLink = "item:9999", quantity = 1, buyoutAmount = 5000,
+          status = 0 },
+    },
+    keyInfo = { [9999] = { isCommodity = false } },
+})
+A = t.M.Auctions
+A.Start()
+t.Fire("OWNED_AUCTIONS_UPDATED")
+t.results.item[9999] = { { auctionID = 10, buyoutAmount = 5000, quantity = 1, containsOwnerItem = true },
+    { auctionID = 20, buyoutAmount = 5000, quantity = 1, containsOwnerItem = false },
+    { auctionID = 30, buyoutAmount = 5000, quantity = 1, containsOwnerItem = true } }
+t.Fire("ITEM_SEARCH_RESULTS_UPDATED", Key(9999, 30, 7))
+Check("of two of yours at that price, the one before theirs is matched and the one after is last",
+    A.Status(A.list[1]) == "matched" and A.Status(A.list[2]) == "last" and A.NextUndercut() == A.list[1])
 A.Stop()
 
 print("market auctions: " .. checks .. " checks passed")

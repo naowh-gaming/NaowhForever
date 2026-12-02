@@ -100,6 +100,7 @@ local S = ns.UI.ModuleSettings("journal", {
     dungeonArt = true,
     showKeys = true,
     rareAlertSound = true,
+    rareAlertSoundKey = "file:gruntlinghorn",
     questHelp = true,
     showBreadcrumbs = F.showBreadcrumbs,
     questsOpen = true,

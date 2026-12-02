@@ -20,7 +20,8 @@ local LINE_GAP = 3
 local UNDERCUT_SMALL = 0.03
 local PERCENT = 100
 local SECONDS_PER_HOUR, SECONDS_PER_MINUTE = 3600, 60
-local STATUS_ORDER = { undercut = 1, matched = 2, checking = 3, noanswer = 4, ahead = 5, lowest = 6, sold = 7 }
+local STATUS_ORDER = { undercut = 1, matched = 2, checking = 3, noanswer = 4, ahead = 5, last = 6, lowest = 7,
+    sold = 8 }
 local SCROLL_IN = 4
 local NAME_LEFT = ROW_IN + ROW_ICON + ICON_GAP
 local STATUS_RIGHT = ROW_IN + CANCEL_W + PILL_GAP
@@ -49,6 +50,7 @@ local STATUS_TEXT = {
     large = ns.L("Undercut %d%%"),
     ahead = ns.L("%d ahead"),
     matched = ns.L("Matched"),
+    last = ns.L("Last"),
 }
 
 local page, header, scroll, list, empty, nextButton, sorter
@@ -82,6 +84,7 @@ local function StatusLook(auction)
     end
     if status == "matched" then return STATUS_TEXT.matched, St.WARN_RGB end
     if status == "ahead" then return STATUS_TEXT.ahead:format(auction.ahead), St.HAVE_RGB end
+    if status == "last" then return STATUS_TEXT.last, St.HAVE_RGB end
     if status == "lowest" then return STATUS_TEXT.lowest, St.HAVE_RGB end
     if status == "sold" then return STATUS_TEXT.sold, T.accent end
     return STATUS_TEXT[status], T.muted
@@ -187,7 +190,7 @@ local function DrawList()
     for _, auction in ipairs(Auctions.list) do
         if Matches(auction) then
             view[#view + 1] = auction
-            if Auctions.Status(auction) == "undercut" then undercut = undercut + 1 end
+            if Auctions.ToCancel(auction) then undercut = undercut + 1 end
         end
     end
     Columns.Sort(sorter, view)
