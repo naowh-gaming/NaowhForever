@@ -8394,6 +8394,7 @@ L["Opens The Market's own window."] = true
 L["Yours %s, lowest %s"] = true
 L["%d ahead"] = true
 L["Matched"] = true
+L["Last"] = true
 L["Filter your auctions by name"] = true
 L["None of your auctions has that in its name."] = true
 L["When one of your auctions counts as undercut."] = true

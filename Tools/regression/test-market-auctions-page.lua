@@ -241,4 +241,26 @@ Check("with My Auctions closed the key does nothing", #t.cancels == 3)
 onSetting("aheadAllowed")
 Check("and the setting redraws nothing", refreshes == 1)
 
+local SWORD = 9999
+NAMES[SWORD] = "Sword"
+t.keyInfo[SWORD] = { isCommodity = false }
+for i = #t.owned, 1, -1 do t.owned[i] = nil end
+t.owned[1] = { auctionID = 40, itemKey = Key(SWORD), quantity = 1, buyoutAmount = 500, status = 0 }
+t.owned[2] = { auctionID = 50, itemKey = Key(SWORD), quantity = 1, buyoutAmount = 500, status = 0 }
+Page.Show()
+t.Fire("OWNED_AUCTIONS_UPDATED")
+t.results.item[SWORD] = { { auctionID = 40, buyoutAmount = 500, quantity = 1, containsOwnerItem = true },
+    { auctionID = 45, buyoutAmount = 500, quantity = 1, containsOwnerItem = false },
+    { auctionID = 50, buyoutAmount = 500, quantity = 1, containsOwnerItem = true } }
+t.Fire("ITEM_SEARCH_RESULTS_UPDATED", Key(SWORD))
+rows = Rows()
+Check("an item someone listed at your price after you reads Matched in orange", rows[1].status.text == "Matched"
+    and rows[1].status.tint == ORANGE)
+Check("and one you posted after theirs reads Last in green", rows[2].status.text == "Last"
+    and rows[2].status.tint == GREEN)
+Check("Cancel Undercut counts the matched one, not the last", nextButton.label == "Cancel Undercut (1)")
+Press()
+Check("and the key cancels it", #t.cancels == 4 and t.cancels[4] == 40)
+Page.Hide()
+
 print("market auctions page: " .. checks .. " checks passed")
