@@ -226,7 +226,8 @@ NaowhForever_QoL/
   addon's settings) and an `OnShow` hook keeps it hidden when the library or its addon shows it again; the
   flyout draws its own buttons from each data object (icon, `OnClick`, `OnTooltipShow`, `OnEnter`), which is
   how any LibDataBroker display shows a launcher. Off again, the library's `Show` puts each one back where
-  it was. Buttons whose addon hides them (`db.hide`) are left alone. Gathering and putting back wait for
+  it was. Only buttons showing when gathered are taken, and only those are put back: ones their addon hides,
+  by `db.hide` or with its own setting, are left alone. Gathering and putting back wait for
   the end of combat. Other minimap buttons (Blizzard's, and addons that draw their own without LibDBIcon)
   are left where they are: there is no registry that says which of them are safe to touch.
 - The Damage Meter Skin never hides or re-lays out the game's meter: it recolors its textures and
