@@ -138,8 +138,8 @@ local CATEGORIES = {
           { name = "Dungeon Quests", cards = { "Dungeon Journal/Quest Tracker" } },
           { name = "Instance Tracker", cards = { "@Instance Tracker", "Instance Tracker/Settings" } },
           { name = "Group Finder", cards = ns.FEATURE_GROUP_FINDER
-              and { "@Group Finder", "Group Finder/Settings", "QoL/Questing & Group:finderRoles", "QoL/Interface:chatZones" }
-              or { "QoL/Questing & Group:finderRoles", "QoL/Interface:chatZones" } },
+              and { "@Group Finder", "Group Finder/Settings", "QoL/Questing & Group:finderRoles", "QoL/Interface:chatZones", "QoL/Interface:whoZones" }
+              or { "QoL/Questing & Group:finderRoles", "QoL/Interface:chatZones", "QoL/Interface:whoZones" } },
           { name = "Group Tools", cards = { "@Group Inspect", "Group Inspect/Settings", "QoL/Questing & Group:groupButtons",
               "QoL/Questing & Group:whisperInvite", "QoL/Questing & Group:freeForAll", "QoL/Questing & Group:layerSwap",
               "QoL/Questing & Group:playerHistory" } },

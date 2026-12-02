@@ -47,6 +47,8 @@ NaowhForever_QoL/
                         (ns.OpenConsoleVariables), to change, export and import (ns.ImportConsoleVariables),
                         and the pinned ones put back at login
     ChatZones.lua       Chat Zones
+    WhoZonesData.lua    each subzone's zone by area ID (ns.WhoZones), generated from the game's AreaTable
+    WhoZones.lua        Who Zones: the zone after a subzone in /who results, in chat and in the Who list
     TradeFilter.lua     Trade Spam Filter: hides spam in Trade chat, and the last hidden messages on a button
     ScoutData.lua       Scout's creature abilities, tameable beasts and what they teach (packed), armor by level
                         and pet ability ranks, generated
@@ -827,6 +829,16 @@ NaowhForever_QoL/
   in the Group Finder results, the guild roster, the friends list, your group, a /who you ran, or
   an answer from another player running the addon (asked with an addon whisper the first time
   they speak). A message from someone not yet known goes through untagged.
+- Who Zones: a /who answer names the area a player stands in, often a subzone, and no game API
+  gives a subzone's zone. `WhoZonesData.lua` lists each open-world subzone's zone by area ID, from
+  the client's AreaTable (ParentAreaID followed up to the top); names that belong to two zones, or
+  are also a zone's name, are left out. The first /who turns the IDs into this client's names with
+  `C_Map.GetAreaInfo`, so it works in every language; a name two zones share there is skipped too.
+- Who Zones finds the area in a chat /who line from the end of `WHO_LIST_FORMAT` and
+  `WHO_LIST_GUILD_FORMAT` (the text before their last `%s`), so a translated format needs no
+  pattern of its own. On Forever the Who list is the Group Finder's (`LFGWhoListFrame`), whose
+  rows copy `LFGWhoListButtonMixin` when they are made, so its `InitButton` is hooked as soon as
+  that addon loads, before any row exists.
 - Names are keyed as the game's `Ambiguate(name, "none")` gives them (same-realm players without
   the realm, others as Name-Realm), so every source keys alike. The chat event carries the
   speaker's GUID, which gives their class even for a stranger.

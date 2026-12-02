@@ -9422,3 +9422,5 @@ L["have %d"] = true
 L["No items yet. Drop one below, or Shift-click one in your bags or a link in chat."] = true
 L["Drop an item here to keep it stocked"] = true
 L["How many to keep in your bags."] = true
+L["Who Zones"] = true
+L["Adds the zone after a subzone in Who results, such as Lakeshire (Redridge Mountains)."] = true
