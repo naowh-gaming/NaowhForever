@@ -1,4 +1,4 @@
--- Bags.lua: Bag Marks, the slot marks on your bags' items, the game's, EllesmereUI's, or Baganator's.
+-- Bags.lua: Bag Marks, the slot marks on your bags' items, the game's, EllesmereUI's, Baganator's or Bagnon's.
 local ns = _G.NaowhForever
 
 local GetContainerItemID = C_Container.GetContainerItemID
@@ -26,7 +26,8 @@ local SETTINGS = { enabled = true, bis = true, bisBagMarks = true }
 local sets = {}
 local ellesmere = {}
 local held = {}
-local baganator
+local bagnon = {}
+local baganator, bagnonHooked
 local installed, registered = false, false
 local weights, power, readAt
 
@@ -142,6 +143,25 @@ local function BaganatorSlot(anchor, details)
     return false
 end
 
+local function BagnonSlot(button)
+    if not On() then return end
+    local info = button.info
+    local id = info and info.itemID
+    local set = sets[button]
+    if not set then
+        if not id then return end
+        set = Marks(button, button)
+        bagnon[button] = true
+    end
+    Paint(set, id, info.hyperlink)
+end
+
+local function RepaintBagnon()
+    for button in pairs(bagnon) do
+        if button:IsVisible() then BagnonSlot(button) end
+    end
+end
+
 local function RefreshBaganator()
     if baganator then baganator.RequestItemButtonsRefresh() end
 end
@@ -150,6 +170,7 @@ local function Repaint()
     Bags.RepaintGame(GameBag)
     if registered then Bags.RefreshEllesmere() end
     RefreshBaganator()
+    RepaintBagnon()
 end
 
 local function ListChanged()
@@ -178,6 +199,14 @@ local function RegisterBaganator(on)
     api.RegisterCornerWidget(TEXT_BAGANATOR, WIDGET, BaganatorSlot, BaganatorInit, BAGANATOR_CORNER, true)
 end
 
+local function HookBagnon(on)
+    if bagnonHooked or not on then return end
+    local addon = Bags.Bagnon()
+    if not addon then return end
+    bagnonHooked = true
+    hooksecurefunc(addon.Item, "UpdateSecondary", BagnonSlot)
+end
+
 local function Register(on)
     local bags = Bags.Ellesmere()
     if not bags or on == registered then return end
@@ -195,6 +224,7 @@ local function Apply()
     if not installed then return end
     Register(on)
     RegisterBaganator(on)
+    HookBagnon(on)
     if on then return Repaint() end
     Release()
 end

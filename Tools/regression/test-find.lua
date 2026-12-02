@@ -64,6 +64,7 @@ local ns = {
         spirit = { "townSpiritHealers", "Interface\\Icons\\Spell_Holy_GuardianSpirit", "Spirit Healer" },
         vendor = { "townVendors", "Interface\\Icons\\INV_Misc_Bag_07", "Vendor" },
     },
+    TownName = function(npc) return npc[4] end, TownTitle = function(npc) return npc[5] end,
     TownNPCs = {
         [10] = {
             { 10, 0, "bank", "Near Banker", "Banker", nil, "AH" },

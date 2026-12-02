@@ -68,7 +68,7 @@ BiS/
     Paperdoll.lua     your model in your BiS, turned and zoomed, the slots as the game lays them out
     Toast.lua         Drop Alert's alert on screen, drawn by your settings, live and in its preview (B.Toast)
     RollBadge.lua     your star and rank over the game's roll frame (B.RollBadge)
-    Bags.lua          Bag Marks: the slot marks on your bags' items, the game's, EllesmereUI's, or Baganator's
+    Bags.lua          Bag Marks: the slot marks on your bags' items, the game's, EllesmereUI's, Baganator's or Bagnon's
     QuestsPage.lua    the Quests page: the Journal's quest and item rows, on a Journal view
   UI/
     NewList.lua       the New List dialog: name, Only for, a list or Pre-raid BiS to start from (B.OpenNewList)
@@ -257,7 +257,12 @@ Other modules call in through `ns`: `ns.IsBisItem` (the Journal, Bag Space, the 
   skips the callback when the slot is empty, and our marks go with it. Closing the bags hides them
   without changing that frame's shown state, so they come back when the bags reopen, which repaints
   only the slots that changed. The callback answers false, so Baganator's own item level can sit beside ours.
-  While Bag Marks is off the callback hides them and answers nothing. Your weights and what your
+  While Bag Marks is off the callback hides them and answers nothing. Bagnon's item buttons are painted
+  from a `hooksecurefunc` on its `Item.UpdateSecondary`, the empty method it keeps for plugins and calls
+  at the end of every button's update; the hook is taken once, the first time Bag Marks is on, and does
+  nothing while it is off. Our marks sit on its button, in our own table, as on the game's. A new list
+  repaints the Bagnon buttons we have marked that are on screen, never asking Bagnon to update, as its
+  buttons are secure. Your weights and what your
   gear is worth are read once a frame: a
   bag paints every slot in one go, EllesmereUI and Baganator one slot per call. On EllesmereUI's
   buttons its BoE word puts our star after it, Pawn's arrow our item level before it, and its own
@@ -308,6 +313,6 @@ Other modules call in through `ns`: `ns.IsBisItem` (the Journal, Bag Space, the 
   rows), Run Next's waypoints, and enchants by spec and item level.
 - `lua Tools/regression/test-bis-mythicsim.lua`: the MythicSim export: its JSON, gear, bags, talents
   in the sim's order (off-grid and replaced nodes left out), professions, and waiting out combat.
-- `lua Tools/regression/test-bag-marks.lua`: Bag Marks in the game's bags, EllesmereUI's, and Baganator's.
+- `lua Tools/regression/test-bag-marks.lua`: Bag Marks in the game's bags, EllesmereUI's, Baganator's and Bagnon's.
 - `lua Tools/regression/test-dungeon-journal.lua`: also the Quests page, the quests that
   reward your picks, by zone, for your side, class and race.
