@@ -2,7 +2,8 @@
 -- nothing. On, it hands Blizzard's AuraContainer one HARMFUL slot per debuff, matched by every rank's
 -- spell ID, over a missing icon of its own; picked debuffs get a slot in order and the rest are
 -- disabled; Highlight Missing swaps which of the two looks is lit; the bar fades without an enemy
--- target or outside a raid; and nothing is built or laid out while auras are secret or in combat.
+-- target or outside a raid instance (a battleground's raid group does not count); and nothing is
+-- built or laid out while auras are secret or in combat.
 
 local Load = dofile("Tools/regression/load_files.lua")
 local TocFiles = dofile("Tools/regression/toc_files.lua")
@@ -96,8 +97,8 @@ local function Fixture(saved)
     env.combat, env.secret = false, false
     env.InCombatLockdown = function() return env.combat end
     env.C_Secrets = { ShouldAurasBeSecret = function() return env.secret end }
-    env.inRaid, env.inGroup, env.hasTarget, env.hostile = true, true, true, true
-    env.IsInRaid = function() return env.inRaid end
+    env.instance, env.inGroup, env.hasTarget, env.hostile = "raid", true, true, true
+    env.IsInInstance = function() return env.instance ~= "none", env.instance end
     env.IsInGroup = function() return env.inGroup end
     env.UnitExists = function() return env.hasTarget end
     env.UnitCanAttack = function() return env.hostile end
@@ -213,11 +214,39 @@ do
     env.hostile = true
     env.Fire("UNIT_FLAGS", "target")
     Check(holder.alpha == 1, "and turning hostile brings it back")
-    env.hostile, env.inRaid = true, false
-    env.Fire("GROUP_ROSTER_UPDATE")
-    Check(holder.alpha == 0, "outside a raid it fades")
+    env.hostile, env.instance = true, "none"
+    env.Fire("ZONE_CHANGED_NEW_AREA")
+    Check(holder.alpha == 0, "leaving the raid fades it")
     ns.RaidDebuffSettings.Set("show", "always")
     Check(holder.alpha == 1, "Show Always keeps it outside a raid")
+end
+
+-- In a Raid means a raid instance; In a Group leaves out battlegrounds and arenas.
+do
+    local env, ns = Fixture({ enabled = true })
+    local holder = env.Find("AuraContainer").parent
+    env.instance = "pvp"
+    env.Fire("PLAYER_ENTERING_WORLD")
+    Check(holder.alpha == 0, "a battleground's raid group does not show it")
+    env.instance = "party"
+    env.Fire("PLAYER_ENTERING_WORLD")
+    Check(holder.alpha == 0, "nor does a dungeon")
+    env.instance = "raid"
+    env.Fire("PLAYER_ENTERING_WORLD")
+    Check(holder.alpha == 1, "entering a raid shows it")
+    ns.RaidDebuffSettings.Set("show", "group")
+    env.instance = "party"
+    env.Fire("PLAYER_ENTERING_WORLD")
+    Check(holder.alpha == 1, "In a Group shows it in a dungeon")
+    env.instance = "arena"
+    env.Fire("PLAYER_ENTERING_WORLD")
+    Check(holder.alpha == 0, "but not in an arena")
+    env.instance = "none"
+    env.Fire("PLAYER_ENTERING_WORLD")
+    Check(holder.alpha == 1, "and still in a group out in the world")
+    env.inGroup = false
+    env.Fire("GROUP_ROSTER_UPDATE")
+    Check(holder.alpha == 0, "leaving the group fades it")
 end
 
 -- Secret auras and combat: nothing is built or laid out until they end.

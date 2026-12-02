@@ -120,8 +120,7 @@ local CATEGORIES = {
               "QoL/Combat:combatAlert", "QoL/Combat:combatTimer" } },
           { name = "Swings & Casts", cards = { "@Swing Timer", "Swing Timer/Settings", "QoL/Combat:gcdTracker",
               "QoL/Combat:focusCastBar", "QoL/Combat:spellQueue" } },
-          { name = "Tank & Healer", cards = { "QoL/Combat:coTank", "QoL/Combat:healerMana", "@Raid Debuffs",
-              "Raid Debuffs/Settings" } },
+          { name = "Tank & Healer", cards = { "QoL/Combat:coTank", "QoL/Combat:healerMana" } },
           { name = "Cursor & Crosshair", cards = { "QoL/Cursor & Crosshair" } },
           { name = "Your Class", cards = {
               { classes = { PALADIN = true }, "@Blessings", "Blessings/Settings" },
@@ -142,7 +141,7 @@ local CATEGORIES = {
               or { "QoL/Questing & Group:finderRoles", "QoL/Interface:chatZones", "QoL/Interface:whoZones" } },
           { name = "Group Tools", cards = { "@Group Inspect", "Group Inspect/Settings", "QoL/Questing & Group:groupButtons",
               "QoL/Questing & Group:whisperInvite", "QoL/Questing & Group:freeForAll", "QoL/Questing & Group:layerSwap",
-              "QoL/Questing & Group:playerHistory" } },
+              "QoL/Questing & Group:playerHistory", "@Raid Debuffs", "Raid Debuffs/Settings" } },
       } },
     { name = "PvP", band = "COMBAT & GROUPS", navIcon = "trophy",
       subtitle = "What your target is doing, battlegrounds and enemies nearby.",

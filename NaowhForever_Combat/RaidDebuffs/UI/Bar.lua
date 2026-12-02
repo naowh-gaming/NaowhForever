@@ -14,7 +14,9 @@ local UNIT = "target"
 local FRAME_NAME = "NaowhForeverRaidDebuffs"
 local MOVER_LABEL = "Raid Debuffs"
 local CARD = RD.PAGE .. ":bar"
-local FADES = { GROUP_ROSTER_UPDATE = true, UNIT_FACTION = true, UNIT_FLAGS = true }
+local FADES = { GROUP_ROSTER_UPDATE = true, UNIT_FACTION = true, UNIT_FLAGS = true,
+    PLAYER_ENTERING_WORLD = true, ZONE_CHANGED_NEW_AREA = true }
+local PVP = { pvp = true, arena = true }
 
 local Icon = ns.Shared.AuraIcon(S, St)
 RD.Icon = Icon
@@ -107,7 +109,9 @@ end
 local function Wanted()
     if unlocked then return true end
     local show = S.Get("show")
-    if show == "raid" and not IsInRaid() or show == "group" and not IsInGroup() then return false end
+    local _, kind = IsInInstance()
+    if show == "raid" and kind ~= "raid" then return false end
+    if show == "group" and (not IsInGroup() or PVP[kind]) then return false end
     if not UnitExists(UNIT) then return false end
     local hostile = UnitCanAttack("player", UNIT)
     if issecretvalue and issecretvalue(hostile) then return true end
@@ -145,6 +149,8 @@ local function Apply()
     holder.mover:SetShown(unlocked == true)
     events:RegisterEvent("PLAYER_TARGET_CHANGED")
     events:RegisterEvent("GROUP_ROSTER_UPDATE")
+    events:RegisterEvent("PLAYER_ENTERING_WORLD")
+    events:RegisterEvent("ZONE_CHANGED_NEW_AREA")
     events:RegisterUnitEvent("UNIT_FACTION", UNIT)
     events:RegisterUnitEvent("UNIT_FLAGS", UNIT)
     Fade()

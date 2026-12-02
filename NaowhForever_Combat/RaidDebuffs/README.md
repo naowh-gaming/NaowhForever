@@ -3,8 +3,12 @@
 A bar of the raid debuffs you pick (Sunder Armor, Faerie Fire, the warlock curses, Demoralizing
 Shout, ...), one icon each, on your target. A debuff that is up shows bright, with its stacks and
 time left; a missing one shows dimmed. Highlight Missing turns that round: missing debuffs light up
-with a red edge and the ones already up fade. Its settings page is Raid Debuffs/Settings. Off by
-default (`enabled` in the `raidDebuffs` store, from `ns.FEATURES.raidDebuffs`).
+with a red edge and the ones already up fade. Its settings page is Raid Debuffs/Settings, placed
+under Dungeons & Groups > Group Tools. Off by default (`enabled` in the `raidDebuffs` store, from
+`ns.FEATURES.raidDebuffs`).
+
+Show picks where the bar shows: In a Raid (the default) is inside a raid instance only, In a Group
+is any party or raid group except in a battleground or arena, and Always is everywhere.
 
 ## Layout
 
@@ -45,13 +49,15 @@ Demoralizing Shout and Thunder Clap start on.
   restyled only out of combat with auras readable; a change made meanwhile waits for
   `PLAYER_REGEN_ENABLED` or `ADDON_RESTRICTION_STATE_CHANGED`, since auras can stay secret out of
   combat (an encounter, a battleground).
-- Without an enemy target (or outside a raid or group, by Show) the bar fades out by alpha, which
-  is safe in combat. Where the game will not say whether the target is hostile (a secret value),
-  it stays. A target turning hostile or friendly (`UNIT_FACTION`, `UNIT_FLAGS`) fades it too.
+- Without an enemy target (or outside a raid instance or group, by Show) the bar fades out by
+  alpha, which is safe in combat. In a Raid reads `IsInInstance()`'s instance type rather than
+  `IsInRaid()`: a battleground puts you in a raid group, and the bar showed there. It fades again
+  on `PLAYER_ENTERING_WORLD` and `ZONE_CHANGED_NEW_AREA`, so it goes when you leave the raid.
+  Where the game will not say whether the target is hostile (a secret value), it stays. A target turning hostile or friendly (`UNIT_FACTION`, `UNIT_FLAGS`) fades it too.
 - The slot buttons take no mouse, so a faded bar never catches a click or shows a tooltip.
 
 ## Checking
 
 - `lua Tools/regression/test-raid-debuffs.lua`: nothing made or listened to while off, the slots
-  and their spell IDs, the missing look in both modes, the layout, the fades, the combat deferral
-  and the settings page.
+  and their spell IDs, the missing look in both modes, the layout, the fades (a battleground, an
+  arena and a dungeon against In a Raid and In a Group), the combat deferral and the settings page.
