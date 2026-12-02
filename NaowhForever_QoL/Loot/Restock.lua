@@ -65,6 +65,7 @@ local AMMO_RANGE, FOOD_BELOW_RANGE, FOOD_LEVEL_RANGE = { 50, 4000, 50 }, { 1, 40
 local BAGS_BELOW_RANGE, CARRY_RANGE = { 1, 20, 1 }, { 0, CARRY_MAX, 1 }
 local TEXT_RANGE = { 10, 32, 1 }
 local ITEM_PATTERN = "item:(%d+)"
+local ITEMS_STORE = "restockItems"
 local CHECKS = { { "restockReagents", "reagents" }, { "restockAmmo", "ammo" }, { "restockFood", ns.L("food & drink") },
     { "restockVendor", ns.L("junk & bags") } }
 local SAMPLE = { "Arcane Powder  3 / 20", "Rough Arrow  150 / 1000", ns.L("Junk to sell  6") }
@@ -147,6 +148,15 @@ local function CarriedAmmo()
     return GetInventoryItemID("player", AMMO_SLOT)
 end
 
+local function Kept()
+    local account = ns.AccountSettings()
+    account[ITEMS_STORE] = account[ITEMS_STORE] or {}
+    local all = account[ITEMS_STORE]
+    local key = ns.CharKey(all)
+    all[key] = all[key] or {}
+    return all[key]
+end
+
 local function Wanted()
     local want = {}
     if S.Get("restockReagents") then
@@ -157,6 +167,9 @@ local function Wanted()
     end
     local ammo = S.Get("restockAmmo") and CarriedAmmo()
     if ammo and ammo > 0 then want[ammo] = S.Get("restockAmmoTarget") end
+    for itemID, amount in pairs(Kept()) do
+        if amount > (want[itemID] or 0) then want[itemID] = amount end
+    end
     return want
 end
 
@@ -477,6 +490,9 @@ local function Apply()
     if S.Get("restockAmmo") or HunterAmmoOn() then
         events:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player")
     end
+    for itemID in pairs(Kept()) do
+        if not C_Item.IsItemDataCachedByID(itemID) then RequestItem(itemID) end
+    end
     pendingItems[DRINK_ITEM] = true
     events:RegisterEvent("GET_ITEM_INFO_RECEIVED")
     C_Item.RequestLoadItemDataByID(DRINK_ITEM)
@@ -490,6 +506,7 @@ local function ShowSample()
 end
 
 events:SetScript("OnEvent", OnEvent)
+ns.Restock = { Items = Kept, Check = Check }
 
 hooksecurefunc(S, "Set", function(key)
     if key == "enabled" or key == "sellJunk" or key == "autoRepair"
@@ -552,6 +569,15 @@ local HUNTER = {
       needs = "restockHunterAmmo",
       help = "Reminds at or below this many equipped arrows or shot across all bag stacks." },
 }
+local function ShowItems()
+    ns.ShowRestockItems()
+end
+
+local ITEMS = {
+    Group("Your Items"),
+    { label = "Items to Keep", button = ShowItems, buttonText = "Edit List",
+      help = "Any item you want kept in your bags, and how many; Buy at Vendors buys them too." },
+}
 local CARRY_GROUP = Group("Reagents to Carry")
 local LOOK = ns.Shared.Settings.Look("restock", { text = true, size = TEXT_RANGE, background = "card" })
 
@@ -596,6 +622,7 @@ local function RestockRows()
     for _, family in ipairs(FAMILIES) do
         if family.class == class then grouped = AddReagentRows(family, grouped) end
     end
+    for _, row in ipairs(ITEMS) do restockRows[#restockRows + 1] = row end
     restockRows[#restockRows + 1] = Group(ns.L("Ammo: %s and %s", ClassName("ROGUE"), ClassName("WARRIOR")))
     for _, row in ipairs(AMMO) do restockRows[#restockRows + 1] = row end
     restockRows[#restockRows + 1] = Group(ns.L("Ammo: %s", ClassName("HUNTER")))

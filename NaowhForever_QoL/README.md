@@ -149,6 +149,7 @@ NaowhForever_QoL/
     RollBars.lua        Roll Bars: Blizzard's Need / Greed / Pass popups restyled, with roll counts, who rolled and a BiS glow (ns.RollBars)
     RollBarsSettings.lua the Roll Bars settings card and the preview it edits
     Restock.lua         the Restock Reminder, Auto Repair and Auto Sell Junk
+    RestockItems.lua    the Restock Reminder's own item list window (ns.ShowRestockItems)
     GearReminders.lua   Gear Reminders: an icon while you wear Cloak of Hermitic Bliss in Wailing Caverns or a fishing pole, and the Argent Dawn Commission swap
     FishingData.lua     the Fishing spells by rank and the lures by the skill they add (ns.FishingData)
     FishingGear.lua     the fishing gear One-Key Fishing puts on first, and putting back what it replaced (ns.FishingGear)
@@ -1745,6 +1746,12 @@ NaowhForever_QoL/
 - The reminder pulses `FLASH_LOOPS` times when it appears, then stays solid until it is dealt with; refreshed as bags change, only a new appearance pulses.
 - It shows on reaching a rested area, and again `SETTLE_DELAY` after a vendor closes if anything is still short: bags settle a moment after the last purchase or sale. Restocked from the bank, mail or a trade, the list follows while it is up.
 - A purchase returns what it spent because GetMoney() does not drop until the server answers. A vendor that sells in bundles (arrows by 200) only takes whole bundles, so the amount rounds up to one.
+- Your Items is kept per character, in the account store (`restockItems`, keyed by `ns.CharKey`), since what one
+  character keeps (a hunter's pet food, a rogue's poison vials) means nothing to the next. Each item is wanted like a
+  reagent: it joins the reminder's list and Buy at Vendors tops it up, under the same gold check. An item that is
+  also a reagent or the ammo you carry is wanted at the larger of the two amounts. A new item starts at one stack.
+- Shift-clicks add an item only while the list window is open: the `HandleModifiedItemClick` hook is installed the
+  first time it opens and returns at once while it is closed, so the bags and chat links work as always.
 - Auto Repair and Auto Sell Junk work at the vendor whether or not the reminder is on. Reagents are cached at switch-on so the reminder can name ones the client has not seen this session.
 
 ### Lockpicking Skill
