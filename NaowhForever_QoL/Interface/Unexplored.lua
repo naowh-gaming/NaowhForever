@@ -10,6 +10,7 @@ local SMALLEST_FILE = 16
 local AREA_FIELDS = 4
 local MAP_CENTRE = 0.5
 local DARK_RANGE = { 10, 90, 5 }
+local OPACITY_RANGE = { 10, 100, 5 }
 local PERCENT_SCALE = ns.Shared.Style.PERCENT_SCALE
 local EMPTY = {}
 local SECTION_ORDER = 11
@@ -17,6 +18,7 @@ local TEXT_SECTION = ns.L("Map")
 local TEXT_OFF = ns.L("Unexplored Areas off")
 
 local explored = {}
+local red, green, blue, opacity = 1, 1, 1, 1
 local added
 local provider = CreateFromMixins(MapCanvasDataProviderMixin)
 local events = CreateFrame("Frame")
@@ -44,7 +46,7 @@ end
 
 function NaowhForeverUnexploredPinMixin:CheckMouseButtonPassthrough() end
 
-local function DrawTile(pin, area, row, col, wide, tall, shade)
+local function DrawTile(pin, area, row, col, wide, tall)
     local width, height, x, y = area[1], area[2], area[3], area[4]
     local rowPixels, rowFile = Span(row, tall, height)
     local colPixels, colFile = Span(col, wide, width)
@@ -54,14 +56,14 @@ local function DrawTile(pin, area, row, col, wide, tall, shade)
     tex:SetPoint("TOPLEFT", x + TILE * (col - 1), -(y + TILE * (row - 1)))
     tex:SetTexture(area[AREA_FIELDS + (row - 1) * wide + col], nil, nil, "TRILINEAR")
     tex:SetDesaturated(true)
-    tex:SetVertexColor(shade, shade, shade)
+    tex:SetVertexColor(red, green, blue, opacity)
     tex:Show()
 end
 
-local function DrawArea(pin, area, shade)
+local function DrawArea(pin, area)
     local wide, tall = math.ceil(area[1] / TILE), math.ceil(area[2] / TILE)
     for row = 1, tall do
-        for col = 1, wide do DrawTile(pin, area, row, col, wide, tall, shade) end
+        for col = 1, wide do DrawTile(pin, area, row, col, wide, tall) end
     end
 end
 
@@ -81,9 +83,12 @@ function NaowhForeverUnexploredPinMixin:Refresh()
     self:SetSize(map:DenormalizeHorizontalSize(1), map:DenormalizeVerticalSize(1))
     self:SetAlpha(map:GetGlobalAlpha())
     local shade = 1 - S.Get("mapUnexploredDark")
+    local colour = S.Get("mapUnexploredColor")
+    red, green, blue = colour.r * shade, colour.g * shade, colour.b * shade
+    opacity = S.Get("mapUnexploredAlpha")
     NoteExplored(mapID)
     for _, area in ipairs(overlays) do
-        if not explored[area[1] .. ":" .. area[2] .. ":" .. area[3] .. ":" .. area[4]] then DrawArea(self, area, shade) end
+        if not explored[area[1] .. ":" .. area[2] .. ":" .. area[3] .. ":" .. area[4]] then DrawArea(self, area) end
     end
 end
 
@@ -151,6 +156,10 @@ table.insert(ns.Shared.MapPins, {
         { key = "mapUnexplored", label = "Unexplored Areas", toggle = true, store = S,
           help = "Shows the parts of the world map you have not explored yet, darkened." },
         { key = "mapUnexploredDark", label = "Unexplored Darkness", slider = DARK_RANGE, unit = "%",
+          scale = PERCENT_SCALE, store = S, needs = "mapUnexplored", why = TEXT_OFF },
+        { key = "mapUnexploredColor", label = "Unexplored Color", colour = true, store = S,
+          needs = "mapUnexplored", why = TEXT_OFF },
+        { key = "mapUnexploredAlpha", label = "Unexplored Opacity", slider = OPACITY_RANGE, unit = "%",
           scale = PERCENT_SCALE, store = S, needs = "mapUnexplored", why = TEXT_OFF },
     },
 })

@@ -123,14 +123,15 @@ end
 local function Lowered(npc)
     local text = lowered[npc]
     if not text then
-        text = (npc[4] .. "\n" .. npc[5] .. "\n" .. Label(npc[3])):lower()
+        text = (ns.TownName(npc) .. "\n" .. ns.TownTitle(npc) .. "\n" .. Label(npc[3])):lower()
         lowered[npc] = text
     end
     return text
 end
 
 local function AddNPC(npc, map)
-    Add("place", npc[4], npc[5] ~= "" and npc[5] or Label(npc[3]), map, npc[1], npc[2], Icon(npc))
+    local title = ns.TownTitle(npc)
+    Add("place", ns.TownName(npc), title ~= "" and title or Label(npc[3]), map, npc[1], npc[2], Icon(npc))
 end
 
 local function EachTown(fn)

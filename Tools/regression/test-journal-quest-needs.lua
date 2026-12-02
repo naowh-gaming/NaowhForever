@@ -21,6 +21,10 @@ for _, id in ipairs({ 92065, 92066, 92070 }) do
         need and need[1] == TIMBERMAW and need[2] == 0 and need[3] == "Timbermaw Hold")
 end
 check("The Defias Brotherhood's last step is done inside the Deadmines", J.QuestInside[166] == 1581)
+check("The Spectral Chalice needs Mining 230", J.QuestSkill[4083][1] == 186 and J.QuestSkill[4083][2] == 230)
+check("The Demon Forge needs Blacksmithing 270", J.QuestSkill[5127][1] == 164 and J.QuestSkill[5127][2] == 270)
+check("the raid attunements are not offered", J.QuestUnavailable[7848] and J.QuestUnavailable[7761]
+    and not J.QuestUnavailable[4295])
 local steps = {}
 for _, list in pairs(J.QuestChains) do
     for _, step in ipairs(list) do

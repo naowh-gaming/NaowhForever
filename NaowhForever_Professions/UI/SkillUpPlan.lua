@@ -29,6 +29,8 @@ local RANGE_W, CRAFTS_W, COST_W = 60, 44, 92
 local EDGE = Style.PANEL_EDGE
 local ACTION_W = 128
 local NOTE_GAP = 6
+local LEFT_OUT_W = 110
+local LEFT_OUT_TOP = Style.PANE_EDGE - (Style.BUTTON_H - Style.FONT_NAME) / 2
 local TEXT_TITLE = ns.L("Skill-up Plan")
 local TEXT_FROM = ns.L("From skill %d to your cap of %d")
 local TEXT_AT_CAP = ns.L("You are at your cap of %d. Train the next rank to go on.")
@@ -55,6 +57,10 @@ local TIP_LIST_UPTO = ns.L("Puts the materials of the steps up to skill %d on yo
 local TIP_TRAIN_FIRST = ns.L("Learn the recipes marked Train first.")
 local TIP_TRAIN_COST = ns.L("Learn it at a trainer first: %s")
 local TIP_TRAIN_AT = ns.L("Learn it at a trainer once your skill is %d: %s")
+local TEXT_LEAVE_OUT = ns.L("Leave Out of Plan")
+local TEXT_LEFT_OUT = ns.L("Left Out (%d)")
+local TEXT_LEFT_OUT_TITLE = ns.L("Left Out of the Plan")
+local TIP_LEFT_OUT_HELP = ns.L("Click a recipe you left out to put it back in the plan.")
 
 local pane, opener
 local View = {}
@@ -77,9 +83,46 @@ local function Close()
     W.planOpen = nil
 end
 
-local function OnRowClick(self)
+local function Name(id)
+    return C_Spell.GetSpellName(id) or tostring(id)
+end
+
+local function Redraw()
+    P.Detail.Render()
+end
+
+local function RowMenu(row, root)
+    local id = row.step.c.id
+    root:CreateTitle(Name(id))
+    root:CreateButton(TEXT_LEAVE_OUT, function()
+        Plan.LeaveOut(id)
+        Redraw()
+    end)
+end
+
+local function LeftOutMenu(_, root)
+    root:CreateTitle(TEXT_LEFT_OUT_TITLE)
+    local plan = Plan.Get()
+    if not plan then return end
+    for _, id in ipairs(plan.leftOut) do
+        root:CreateButton(Name(id), function()
+            Plan.PutBack(id)
+            Redraw()
+        end)
+    end
+end
+
+local function OpenLeftOut()
+    ns.ContextMenu(pane.leftOut, LeftOutMenu)
+end
+
+local function OnRowClick(self, button)
     local step = self.step
     if not step then return end
+    if button == "RightButton" then
+        ns.ContextMenu(self, RowMenu)
+        return
+    end
     Close()
     if step.info then
         W.selectedID, W.selectedUnlearned = step.info.recipeID, nil
@@ -154,6 +197,7 @@ local function NewRow(i)
     row.name:SetPoint("RIGHT", row.range, "LEFT", -TEXT_GAP, 0)
     row.name:SetJustifyH("LEFT")
     row.name:SetWordWrap(false)
+    row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     row:SetScript("OnClick", OnRowClick)
     row:SetScript("OnEnter", OnRowEnter)
     row:SetScript("OnLeave", GameTooltip_Hide)
@@ -166,7 +210,7 @@ local function FillRow(row, step)
     local id = step.info and step.info.recipeID or step.r.spell
     row.icon:SetTexture(step.info and step.info.icon or C_Spell.GetSpellTexture(id))
     row.icon:Show()
-    local name = step.info and step.info.name or C_Spell.GetSpellName(id) or tostring(id)
+    local name = step.info and step.info.name or Name(id)
     if step.info then
         row.name:SetText(name)
         SetColor(row.name, Style.DIFFICULTY_RGB[step.band] or T.fg)
@@ -246,6 +290,9 @@ local function Build(mid)
     pane.sub:SetPoint("TOPLEFT", pane.title, "BOTTOMLEFT", 0, -SUB_GAP)
     pane.sub:SetWidth(Style.PANE_INNER_W)
     pane.sub:SetJustifyH("LEFT")
+    pane.leftOut = ns.Button(pane, TEXT_LEFT_OUT, LEFT_OUT_W, Style.BUTTON_H, OpenLeftOut)
+    pane.leftOut:SetPoint("TOPRIGHT", -Style.PANE_EDGE, -LEFT_OUT_TOP)
+    ns.Tooltip(pane.leftOut, TEXT_LEFT_OUT_TITLE, TIP_LEFT_OUT_HELP)
     pane.action = ns.Button(pane, TEXT_QUEUE, ACTION_W, Style.BUTTON_H, OnAction)
     pane.action:SetPoint("BOTTOMRIGHT", -EDGE, EDGE)
     pane.action:SetMotionScriptsWhileDisabled(true)
@@ -277,6 +324,8 @@ function View.Render()
         return false
     end
     pane.sub:SetText(Subtitle(plan))
+    pane.leftOut:SetShown(#plan.leftOut > 0)
+    ns.SetButtonText(pane.leftOut, TEXT_LEFT_OUT:format(#plan.leftOut))
     local shown = math.min(#plan.steps, MAX_ROWS)
     if #plan.steps > MAX_ROWS then shown = MAX_ROWS - 1 end
     for i = 1, shown do FillRow(pane.rows[i] or NewRow(i), plan.steps[i]) end

@@ -1,9 +1,10 @@
--- Bags.lua: the item buttons in your bags, the game's, EllesmereUI's and Baganator's, for the marks modules paint on them (ns.Shared.Bags).
+-- Bags.lua: the item buttons in your bags, the game's, EllesmereUI's, Baganator's and Bagnon's, for the marks modules paint on them (ns.Shared.Bags).
 local ns = _G.NaowhForever
 
 local ELLESMERE_ADDON = "EllesmereUIBags"
 local ELLESMERE_WINDOWS = { "EUI_Bags", "EUI_BagsReagent" }
 local BAGANATOR_ADDON = "Baganator"
+local BAGNON_ADDON = "Bagnon"
 local UPDATE_METHOD = "UpdateItems"
 
 local frames = {}
@@ -58,6 +59,11 @@ end
 function Bags.Baganator()
     local api = _G.Baganator and _G.Baganator.API
     return C_AddOns.IsAddOnLoaded(BAGANATOR_ADDON) and api and api.RegisterCornerWidget and api or nil
+end
+
+function Bags.Bagnon()
+    local addon = _G.Bagnon
+    return C_AddOns.IsAddOnLoaded(BAGNON_ADDON) and addon and addon.Item and addon.Item.UpdateSecondary and addon or nil
 end
 
 function Bags.RefreshEllesmere()

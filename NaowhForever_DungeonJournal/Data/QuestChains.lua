@@ -946,6 +946,16 @@ J.QuestMinRep = {
     [92070] = { 576, 0, "Timbermaw Hold" },
 }
 
+J.QuestSkill = {
+    [4083] = { 186, 230 },
+    [5127] = { 164, 270 },
+}
+
+J.QuestUnavailable = {
+    [7761] = true,
+    [7848] = true,
+}
+
 J.QuestInside = {
     [166] = 1581,
     [288] = 2557,
