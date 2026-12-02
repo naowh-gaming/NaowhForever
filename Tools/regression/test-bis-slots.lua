@@ -96,6 +96,7 @@ local function Fixture(saved, char, worn, carried)
         end,
     }, { __index = _G })
     env._G = env
+    ns.StatWeights = dofile("Tools/regression/plan_stub.lua")(env)
     Load(FILES, env)
     ns.Shared.Decode = dofile("Tools/regression/load_decode.lua")(env, true)
     e.ns, e.vault = ns, vault

@@ -47,6 +47,7 @@ end
 
 local function Dress(model)
     local doll = model:GetParent()
+    if ns.StatWeights.Planned() then return model:ClearModel() end
     model:SetUnit("player")
     if doll.look ~= "bis" or not doll.list then return end
     model:Undress()
@@ -195,7 +196,7 @@ local function Outfit(list)
     local sum = 0
     for _, gear in ipairs(Items.GEAR_SLOTS) do
         local slot = gear[1]
-        sum = sum + (list.slots[slot] or 0) * slot + (GetInventoryItemID("player", slot) or 0) * (slot + WORN_KEY)
+        sum = sum + (list.slots[slot] or 0) * slot + (Items.WornID(slot) or 0) * (slot + WORN_KEY)
     end
     return sum
 end
@@ -214,7 +215,7 @@ local function PaintButton(button, list, look)
     local slot = button.slot
     local id = list.slots[slot]
     local shown = id
-    if look == "now" then shown = GetInventoryItemID("player", slot) end
+    if look == "now" then shown = Items.WornID(slot) end
     PaintIcon(button, slot, shown)
     local edge = shown and Items.QualityColor(shown) or BORDER_RGB
     button.edge:SetColor(edge.r, edge.g, edge.b, 1)

@@ -1,8 +1,8 @@
 -- Run with Lua 5.1 from the repository root: Minimap Buttons.
 -- Off it builds nothing and touches no minimap button. On, every LibDBIcon button its addon shows is hidden
 -- through the library (never moved or reparented) and kept hidden, and the flyout draws its own buttons from
--- their data objects; protected buttons and ones their addon hides are left alone, nothing is gathered or put
--- back in combat, and switching off shows them again through the library.
+-- their data objects; protected buttons and ones their addon hides (by db.hide or by hiding it itself) are left
+-- alone, nothing is gathered or put back in combat, and switching off shows again only the buttons it took.
 local NOTHING = function() end
 local combat = false
 
@@ -34,6 +34,7 @@ local function MinimapButton(name, opts)
     local b = Widget()
     b.dataObject = { icon = "icon-" .. name, OnClick = function(frame, mouse) b.clicked = { frame, mouse } end }
     b.db = opts and opts.db or {}
+    if opts and opts.noDb then b.db = nil end
     b.protected = opts and opts.protected
     function b:IsProtected() return self.protected end
     buttons[name] = b
@@ -43,7 +44,14 @@ MinimapButton("Zeta")
 MinimapButton("Alpha")
 MinimapButton("Hidden", { db = { hide = true } })
 MinimapButton("Secure", { protected = true })
+MinimapButton("SelfHidden", { noDb = true })
 buttons.Hidden.shown = false
+buttons.SelfHidden.shown = false
+local entered, left = {}, {}
+buttons.Alpha.dataObject.OnTooltipShow = function(tip) tip.text = "Alpha" end
+buttons.Alpha.dataObject.OnEnter = function() entered.Alpha = true end
+buttons.Zeta.dataObject.OnTooltipShow = function(tip) tip.text = "Zeta" end
+buttons.Zeta.dataObject.OnLeave = function() left.Zeta = true end
 
 local libCalls = {}
 local ICON = { tooltip = Widget() }
@@ -129,6 +137,7 @@ end)
 
 Case("protected buttons and ones their addon hides are left alone", function()
     assert(buttons.Secure.shown and not buttons.Secure.hooks.OnShow and not buttons.Hidden.hooks.OnShow)
+    assert(not buttons.SelfHidden.hooks.OnShow)
 end)
 
 Case("kept hidden when the library or its addon shows it again", function()
@@ -143,10 +152,13 @@ Case("a button made later is gathered too", function()
 end)
 
 local bar
+local function proxyOf(button)
+    for i = 4, #frames do if frames[i].object == button.dataObject then return frames[i] end end
+end
 Case("the flyout lists the gathered buttons by name and draws their icons", function()
     toggle.onClick()
     bar = frames[3]
-    assert(bar.shown and #timers == 1 and timers[1].seconds == 5)
+    assert(bar.shown and #timers == 0)
     local proxies = {}
     for i = 4, #frames do if frames[i].shown and frames[i].icon then proxies[#proxies + 1] = frames[i] end end
     assert(#proxies == 3, #proxies)
@@ -156,12 +168,24 @@ Case("the flyout lists the gathered buttons by name and draws their icons", func
     assert(buttons.Alpha.clicked[1] == proxies[1] and buttons.Alpha.clicked[2] == "RightButton")
 end)
 
+Case("a button's tooltip comes before its OnEnter, and leaving always hides it", function()
+    local alpha, zeta = proxyOf(buttons.Alpha), proxyOf(buttons.Zeta)
+    alpha.scripts.OnEnter(alpha)
+    assert(ICON.tooltip.shown and ICON.tooltip.text == "Alpha" and not entered.Alpha)
+    alpha.scripts.OnLeave(alpha)
+    zeta.scripts.OnEnter(zeta)
+    assert(ICON.tooltip.shown and ICON.tooltip.text == "Zeta")
+    zeta.scripts.OnLeave(zeta)
+    assert(not ICON.tooltip.shown and left.Zeta)
+end)
+
 Case("the mouse on the flyout holds it open; leaving starts the close timer", function()
     bar.scripts.OnEnter(bar)
-    assert(timers[1].cancelled)
+    for _, t in ipairs(timers) do assert(t.cancelled) end
     bar.scripts.OnLeave(bar)
-    assert(#timers == 2 and not timers[2].cancelled)
-    timers[2].fn()
+    local last = timers[#timers]
+    assert(not last.cancelled and last.seconds == 5)
+    last.fn()
     assert(not bar.shown)
 end)
 
@@ -169,7 +193,8 @@ Case("switched off: every gathered button shown again through the library", func
     libCalls = {}
     Set("minimapButtons", false)
     assert(buttons.Alpha.shown and buttons.Zeta.shown and buttons.Late.shown and not toggle.shown)
-    assert(not buttons.Hidden.shown)
+    assert(not buttons.Hidden.shown and not buttons.SelfHidden.shown)
+    for _, call in ipairs(libCalls) do assert(call ~= "Show SelfHidden" and call ~= "Show Hidden", call) end
     buttons.Alpha:Hide()
     buttons.Alpha:Show()
     assert(buttons.Alpha.shown)

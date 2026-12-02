@@ -4978,6 +4978,7 @@ do
             out[1] = l.slots[slot]
             return out
         end }
+    ns.StatWeights = dofile("Tools/regression/plan_stub.lua")(env)
     for _, path in ipairs({ "NaowhForever_BiS/BiS/Quests.lua", "NaowhForever_BiS/BiS/View/QuestsPage.lua" }) do
         local chunk = assert(loadfile(path))
         setfenv(chunk, env)

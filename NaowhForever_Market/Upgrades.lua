@@ -79,7 +79,7 @@ function Upgrades.Find(onLoaded)
     if not listed then return "scan" end
     local SW, weights, power = Weights()
     if not weights then return "weights" end
-    local most, level = S.Get("upgradesMax"), UnitLevel("player")
+    local most, level = S.Get("upgradesMax"), SW.Level()
     local cold
     for id, price in pairs(listed) do
         if price <= most and Items.SlotsFor(id) then
