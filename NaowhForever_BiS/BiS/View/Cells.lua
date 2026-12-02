@@ -28,7 +28,6 @@ local gainWords = {}
 local metas = { [true] = {}, [false] = {} }
 local metaAbove = { [true] = {}, [false] = {} }
 local keptTails = { [""] = "" }
-local ownQuest
 
 local function GainWords(percent)
     local words = gainWords[percent]
@@ -47,8 +46,7 @@ end
 
 local function Place(itemID)
     local place, detail = R.Place(ns.BiSSource(itemID) or TEXT_UNKNOWN)
-    ownQuest = ownQuest or OWN_QUEST[UnitFactionGroup("player")] or false
-    if place == ownQuest then place = TEXT_QUEST end
+    if place == OWN_QUEST[ns.StatWeights.Faction()] then place = TEXT_QUEST end
     return R.PlaceName(place), detail and ns.L(detail)
 end
 
@@ -198,3 +196,8 @@ function Cells.FitSource(row, itemID)
     local text, room = meta:GetStringWidth(), meta:GetWidth()
     zone:SetWidth(math.max(1, room > 0 and math.min(text, room) or text))
 end
+
+ns.StatWeights.OnPlan(function()
+    wipe(metas[true])
+    wipe(metas[false])
+end)

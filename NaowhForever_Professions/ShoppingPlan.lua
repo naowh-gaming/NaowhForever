@@ -168,15 +168,21 @@ end
 function Cheapest(item, plan, depth, ignoreKeep)
     if not ignoreKeep and plan.cost[item] ~= nil then return plan.cost[item] or nil, plan.make[item] end
     local bought, make = BuyPrice(item), false
-    local cost, m = bought, Makes()[item]
+    local cost, m, total = bought, Makes()[item], nil
+    local outer = plan.capped
+    plan.capped = m and not m.cooldown and depth >= MAX_DEPTH or false
     if m and not m.cooldown and depth < MAX_DEPTH and not plan.busy[item] and (ignoreKeep or not Keep()[item]) then
         plan.busy[item] = true
-        local total = PartsCost(m, plan, depth)
+        total = PartsCost(m, plan, depth)
         plan.busy[item] = nil
         if total and Worth(total / m.made, bought) then cost, make = total / m.made, true end
-        if make and not ignoreKeep then plan.craft[item] = total end
     end
-    if not ignoreKeep then plan.cost[item], plan.make[item] = cost or false, make end
+    local capped = plan.capped
+    plan.capped = outer or capped
+    if ignoreKeep then return cost, make end
+    if make then plan.craft[item] = total end
+    if capped then return cost, make end
+    plan.cost[item], plan.make[item] = cost or false, make
     return cost, make
 end
 

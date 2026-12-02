@@ -87,6 +87,10 @@ local function OnEvent()
     Tracker.SyncGameTracker()
 end
 
+local function OnRun()
+    if panel and panel:IsShown() then OnEvent() end
+end
+
 local function OnShow(frame)
     lastHere = J.Current() and J.Current()[1]
     for _, event in ipairs(EVENTS) do frame:RegisterEvent(event) end
@@ -229,3 +233,4 @@ function ns.OpenQuestTracker(dungeon)
 end
 
 S.OnChange(OnSettingChanged)
+J.Kills.OnRun(OnRun)

@@ -427,6 +427,7 @@ Shared.Style = {
     TICK = MEDIA .. "check",
     WAND = MEDIA .. "wand",
     SCALES = MEDIA .. "scales",
+    PEOPLE = MEDIA .. "people",
     FOREVER = MEDIA .. "infinity",
     FOREVER_ICON = MEDIA .. "infinity_outlined",
     ELBOW = MEDIA .. "elbow",

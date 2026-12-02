@@ -116,7 +116,7 @@ local ViewMixin = {}
 
 function ViewMixin:Begin()
     self:Clear()
-    self.playerLevel = UnitLevel("player")
+    self.playerLevel = ns.StatWeights.Level()
     self.striped = false
 end
 

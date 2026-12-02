@@ -29,6 +29,8 @@ Shared/
                    without its short forms, deflated and printable (Encode.String): Action Bars' Export
                    to Website
   Game/Items.lua   item helpers: an ID from a link or URL, its name and quality color, In Bag and In Bank,
+                   what is worn (Items.WornLink, Items.WornID: another character's while the BiS List plans
+                   for one, Items.PlanFor),
                    your loot lines, waiting on item data, the items the server would not send, the
                    Cozy Sleeping Bag's item ID (Items.SLEEPING_BAG), and the library-book ids
                    (ns.LibraryBookItems, ns.IsLibraryBook) Discovery fills when it loads
