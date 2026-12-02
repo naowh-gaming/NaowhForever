@@ -107,6 +107,7 @@ _G["BINDING_NAME_CLICK NaowhForeverCreate:LeftButton"] = ns.L("Create Selected R
 _G["BINDING_NAME_CLICK NaowhForeverFish:LeftButton"] = ns.L("One-Key Fishing")
 BINDING_NAME_NAOWHFOREVER_FISHING_GEAR = ns.L("Put Fishing Gear Back")
 BINDING_NAME_NAOWHFOREVER_MARKET_CANCEL = ns.L("Cancel Next Undercut Auction")
+BINDING_NAME_NAOWHFOREVER_SKIP_STOP = ns.L("Skip to Next Stop")
 BINDING_HEADER_NAOWHFOREVER_TOTEMS = ns.L("Totem Bar")
 _G["BINDING_NAME_CLICK MultiCastSummonSpellButton:LeftButton"] = ns.L("Call Totems")
 _G["BINDING_NAME_CLICK MultiCastRecallSpellButton:LeftButton"] = ns.L("Totemic Recall")

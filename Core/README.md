@@ -463,6 +463,10 @@ Waypoints
   ends it at once, so the navigator's clear works during the hold too.
 - `ns.WaypointRouteSkip` places the next stop now, for a stop you cannot reach or do not want, and
   cuts short a hold under way; with Journeys on it moves the journey on to its next stop instead.
+  The Skip to Next Stop key binding (`NaowhForever_SkipRouteStop`) calls it.
+- `ns.PlaceWaypointRoute`'s `again` (Farm's loop) makes a route go round: after its last stop, by
+  arrival or skip, it places its first again, and it ends only when cleared or replaced. Journeys
+  takes it too (`Guide.Start`).
 - `ns.PlaceWaypoint`'s last argument, for a dungeon's entrance, clears the waypoint as you go from
   outside a dungeon or raid to inside one, so it is done wherever you walked in. Every game
   waypoint placed since, a Journeys step included, drops it, and a waypoint set since by hand is
