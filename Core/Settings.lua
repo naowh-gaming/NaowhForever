@@ -270,6 +270,7 @@ local S = UI.ModuleSettings("qol", {
     combatLeaveVoice = "", combatLeaveVolume = 50, combatLeaveRate = 0,
 
     hideErrors = F.hideErrors, hideTutorials = F.hideTutorials, hideScreenshot = F.hideScreenshot,
+    minimapButtons = F.minimapButtons, minimapButtonsClose = 5,
     skipCinematics = F.skipCinematics,
     hideAlerts = F.hideAlerts, hideEventToasts = F.hideEventToasts, hideZoneText = F.hideZoneText,
     hideBagBar = F.hideBagBar,

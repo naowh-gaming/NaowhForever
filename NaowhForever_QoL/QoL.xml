@@ -37,6 +37,7 @@
     <Script file="Interface\SpellEfficiencyReport.lua"/>
     <Script file="Interface\GlobalCopy.lua"/>
     <Script file="Interface\HideClutter.lua"/>
+    <Script file="Interface\MinimapButtons.lua"/>
     <Script file="Interface\UnitNames.lua"/>
     <Script file="Interface\HDR.lua"/>
     <Script file="Interface\ConsoleVariables.lua"/>

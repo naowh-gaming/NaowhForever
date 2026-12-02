@@ -124,6 +124,7 @@ ns.FEATURES = {
         combatAlert = true,
         hideErrors = false,
         hideTutorials = false,
+        minimapButtons = false,
         hideScreenshot = false,
         skipCinematics = false,
         hideAlerts = false,

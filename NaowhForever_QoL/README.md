@@ -40,6 +40,7 @@ NaowhForever_QoL/
     SpellEfficiencyReport.lua  the Mana Efficiency window (ns.OpenSpellEfficiencyReport, /nf efficiency): every rank of your mana spells
     GlobalCopy.lua      /copy, and tooltip IDs with their copy shortcut (the card is Shared/UI/CopyCard.lua)
     HideClutter.lua     UI Clutter
+    MinimapButtons.lua  Minimap Buttons: other addons' LibDBIcon minimap buttons in one flyout beside the minimap
     UnitNames.lua       Names Over Heads: guild names, guild titles, player titles, and pet, guardian and totem names
     HDR.lua             HDR: the game's HDR and Peak Brightness
     ConsoleVariables.lua  Console Variables: every console variable with its value and default in a window
@@ -217,6 +218,15 @@ NaowhForever_QoL/
   `ToggleClickBindingFrame` from our code would show a UI panel from tainted code and taint the
   panel layout. The button is protected, so it is hidden and unanchored from the spellbook at
   PLAYER_REGEN_DISABLED, and comes back after combat if the spellbook is still open.
+- Minimap Buttons only gathers LibDBIcon buttons: every one is an addon's own plain button, listed by the
+  library (`GetButtonList`), never a secure or Blizzard frame, and `IsProtected` is checked anyway. It never
+  reparents or moves them: it hides each with the library's own `Hide` (which writes nothing to the owning
+  addon's settings) and an `OnShow` hook keeps it hidden when the library or its addon shows it again; the
+  flyout draws its own buttons from each data object (icon, `OnClick`, `OnTooltipShow`, `OnEnter`), which is
+  how any LibDataBroker display shows a launcher. Off again, the library's `Show` puts each one back where
+  it was. Buttons whose addon hides them (`db.hide`) are left alone. Gathering and putting back wait for
+  the end of combat. Other minimap buttons (Blizzard's, and addons that draw their own without LibDBIcon)
+  are left where they are: there is no registry that says which of them are safe to touch.
 - The Damage Meter Skin never hides or re-lays out the game's meter: it recolors its textures and
   fonts after the game sets them (hooksecurefunc on each entry, a scroll box callback for new
   ones), and remembers the art, the font with its flags and shadow, and the bar's atlas to give
