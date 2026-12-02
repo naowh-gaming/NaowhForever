@@ -6,6 +6,7 @@ local S = J.Settings
 local Loot = J.Loot
 local Quests = J.Quests
 local Settings = ns.Shared and ns.Shared.Settings
+local Sounds = ns.Shared.Sounds
 
 local OPACITY_RANGE, SCALE_RANGE = J.Style.OPACITY_RANGE, J.Style.SCALE_RANGE
 local PIN_SIZE_RANGE = ns.Shared.Style.PIN_SIZE_RANGE
@@ -15,12 +16,14 @@ local PERCENT = J.C.PERCENT
 local ROUND_HALF = J.C.ROUND_HALF
 local ORDER_FIRST, ORDER_SECOND, ORDER_THIRD, ORDER_FOURTH, ORDER_LAST = 10, 15, 20, 30, 90
 local MAP_SIZE_RANGE = { 100, 200, 10 }
+local HORN = "file:gruntlinghorn"
 
 local TEXT_JOURNAL_OFF = ns.L("Turn on the Dungeon Journal")
 local TEXT_AUTO_OFF = ns.L("Needs %s", ns.L("Open Tracker in Dungeons"))
 local TEXT_NEW_LAYOUT_OFF = ns.L("Needs %s", ns.L("New Layout"))
 local TEXT_BIS_OFF = ns.L("Needs the BiS List")
 local TEXT_ENTRANCES_OFF = ns.L("Turn on Dungeon and Raid Entrances")
+local TEXT_SOUND_OFF = ns.L("Needs Play a Sound")
 local TEXT_EVERY_DUNGEON = ns.L("Every dungeon and raid: what drops, your quests, and more.")
 local TEXT_YOU_ARE_IN = ns.L("You are in %s.")
 local TEXT_FOR_YOUR_LEVEL = ns.L("%s is for your level (%s).")
@@ -101,6 +104,23 @@ end
 
 local function PadWhy()
     return ns.GamepadWhy() or TEXT_JOURNAL_OFF
+end
+
+local function SoundOn()
+    return JournalOn() and S.Get("rareAlertSound") == true
+end
+
+local function SoundWhy()
+    return JournalOn() and TEXT_SOUND_OFF or TEXT_JOURNAL_OFF
+end
+
+local function GetSound()
+    return S.Get("rareAlertSoundKey")
+end
+
+local function SetSound(key)
+    S.Set("rareAlertSoundKey", key)
+    Sounds.Play(key, HORN)
 end
 
 local function EntrancesOn()
@@ -283,6 +303,9 @@ local function DeclareJournal()
         rows = {
             { key = "rareAlertSound", label = "Play a Sound", toggle = true,
               help = "Chimes now and then until you target the rare or close the toast." },
+            { key = "rareAlertSoundKey", label = "Sound", choice = Sounds.Choices, needs = SoundOn, why = SoundWhy,
+              help = "The game's own alert sounds first, then the addon's. Each plays as you pick it.",
+              get = GetSound, set = SetSound },
         },
     })
     page:Card({

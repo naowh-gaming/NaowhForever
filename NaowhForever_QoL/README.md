@@ -47,6 +47,8 @@ NaowhForever_QoL/
                         (ns.OpenConsoleVariables), to change, export and import (ns.ImportConsoleVariables),
                         and the pinned ones put back at login
     ChatZones.lua       Chat Zones
+    WhoZonesData.lua    each subzone's zone by area ID (ns.WhoZones), generated from the game's AreaTable
+    WhoZones.lua        Who Zones: the zone after a subzone in /who results, in chat and in the Who list
     TradeFilter.lua     Trade Spam Filter: hides spam in Trade chat, and the last hidden messages on a button
     ScoutData.lua       Scout's creature abilities, tameable beasts and what they teach (packed), armor by level
                         and pet ability ranks, generated
@@ -827,6 +829,16 @@ NaowhForever_QoL/
   in the Group Finder results, the guild roster, the friends list, your group, a /who you ran, or
   an answer from another player running the addon (asked with an addon whisper the first time
   they speak). A message from someone not yet known goes through untagged.
+- Who Zones: a /who answer names the area a player stands in, often a subzone, and no game API
+  gives a subzone's zone. `WhoZonesData.lua` lists each open-world subzone's zone by area ID, from
+  the client's AreaTable (ParentAreaID followed up to the top); names that belong to two zones, or
+  are also a zone's name, are left out. The first /who turns the IDs into this client's names with
+  `C_Map.GetAreaInfo`, so it works in every language; a name two zones share there is skipped too.
+- Who Zones finds the area in a chat /who line from the end of `WHO_LIST_FORMAT` and
+  `WHO_LIST_GUILD_FORMAT` (the text before their last `%s`), so a translated format needs no
+  pattern of its own. On Forever the Who list is the Group Finder's (`LFGWhoListFrame`), whose
+  rows copy `LFGWhoListButtonMixin` when they are made, so its `InitButton` is hooked as soon as
+  that addon loads, before any row exists.
 - Names are keyed as the game's `Ambiguate(name, "none")` gives them (same-realm players without
   the realm, others as Name-Realm), so every source keys alike. The chat event carries the
   speaker's GUID, which gives their class even for a stranger.
@@ -1969,6 +1981,7 @@ NaowhForever_QoL/
 - It restyles Blizzard's own GroupLootFrame1-4 in place (hooks on `GroupLootFrame_SetupItemDisplay` and `GroupLootContainer_Update`) rather than drawing its own, so the roll buttons stay Blizzard's. `GroupLootContainer` is a managed bottom frame and is never moved: the frames are anchored to Roll Bars' own anchor instead, which sits on the container until the player moves it. Blizzard places the container only once it first shows a roll, so until then the anchor uses `DEFAULT_Y`.
 - Everything Roll Bars changes on a frame is put back when it is turned off: the regions it moves are snapshotted the first time it styles a frame.
 - The roll counts and who rolled come from the loot history (`LOOT_HISTORY_UPDATE_DROP`, `C_LootHistory.GetSortedInfoForDrop`), matched to a popup by its link the first time it shows, as picks made before it showed are already in the history. Every ID, link and name is checked with `issecretvalue` first.
+- The hover lists a button's picks by roll, highest first, with main-spec Need above off-spec Need as the game ranks them; the history's `isWinner` gets Blizzard's own loot history checkmark (`lootroll-icon-checkmark`). A pick the history has no roll for yet keeps its blank or "off spec".
 - Blizzard hides its popup as soon as you pick, or when the roll ends. With Show Winner on, a copy of it stays in the stack until the history names a winner, then shows "Won by" for Winner Time. A popup hidden only because the whole UI was (Alt+Z, a cinematic) is still shown, so it is left alone.
 - A copy still waiting for its winner is dropped when the player leaves the group (`GROUP_LEFT`, checked a frame later with `IsInGroup`): hearthing or leaving before the roll ends means the history never names one, and the copy stayed up until a reload. Its wait is also capped at `MAX_WAIT` seconds, so a bad timer value can never keep a copy up for good. Blizzard's own popup is left to Blizzard.
 - Forever has no global `GetDetailedItemLevelInfo`, only `C_Item.GetDetailedItemLevelInfo`.

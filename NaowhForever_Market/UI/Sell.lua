@@ -333,6 +333,8 @@ local function QueueClicked(row, button)
     if row.kind ~= "item" then return end
     if button == "RightButton" then return ns.ContextMenu(row, RowMenu) end
     failed = false
+    local location = Market.Dock.Shown() and Market.Bags.Location(row.entry, true)
+    if location then return _G.AuctionHouseFrame:SetPostItem(location) end
     Sell.Pick(row.entry.key)
     Page.Draw()
 end

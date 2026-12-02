@@ -223,6 +223,12 @@ NaowhForever_Market/
   it and picks that item on the panel's Sell page; Blizzard's own Sell tab takes it too. Blizzard's tab
   locks the item with `C_Item.LockItem`, and Sell passes over locked slots, so the hook unlocks it.
   Blizzard's auction house code never reads that lock.
+- A left-click on an Up Next row, with the panel showing, goes to `SetPostItem` the same way, so Blizzard's Sell tab
+  shows the item and its listings beside the panel (Robin asked for this), and a click on the same row again searches
+  both again. Blizzard's tab sends its own search inside `SetPostItem`, before the hook; The Market's follows on
+  `AUCTION_HOUSE_THROTTLED_SYSTEM_READY` as usual, and is kept: it asks for your own listings apart
+  (`separateOwnerItems`), which Blizzard's sell search does not. Being for the same item, its answer fills Blizzard's
+  list too. With Full Window on Blizzard's window is faded and covered, so a click only picks the item on Sell.
 - Blizzard's Sell tab doesn't watch the bags. Once The Market posts from the stack it holds, its quantity
   can be more than is left, `CalculateCommodityDeposit` returns nil, and its `CanPostItem` errors comparing
   it. So a post clears Blizzard's tab with `ClearPostItem` when it holds the same item, as Blizzard does
@@ -351,8 +357,16 @@ NaowhForever_Market/
   `buyoutAmount`, read as the price for one, as Blizzard's auctions list shows it.
 - An auction is undercut when the cheapest listing that is not yours is under its price. Under
   `UNDERCUT_SMALL` (3%) it shows the amount in warning orange, more in red as a percent. An item
-  (not a commodity) that someone else lists at exactly your price shows as Matched in orange rather
-  than Lowest, as a buyer may take theirs first; it is not counted as undercut.
+  (not a commodity) that someone else lists at exactly your price shows as Last in green when yours was
+  posted after every one of theirs at that price, and as Matched in orange when one of theirs came after
+  yours. Matched is cancelled with the undercut ones (Cancel Undercut, its count, the key and the tab's
+  orange count), so you can post again; Last is not. Which was posted later is read from the auction IDs:
+  a higher `auctionID` is taken as posted later. Neither Blizzard's API documentation nor its UI says
+  so, and nothing else tells: other sellers' item results have only a time-left band, which also depends
+  on the duration they chose, and equal buyouts come back in no stated order. Each price row of an item's
+  listings keeps the highest `auctionID` of the auctions at that price that are not yours (`newest`).
+  A commodity is never Last or Matched: its listings are one row per price, with no single auction to
+  compare, and others at your price already count as ahead of you.
 - `CancelAuction` needs a hardware event: each Cancel and each Cancel Undercut press cancels one
   auction. A row's Cancel asks first with `ns.Confirm`, whose Yes is the click that cancels. Cancel
   Undercut does not ask: its label says what it does and it cancels one per press. An auction once
@@ -1464,3 +1478,7 @@ Craft Costs on tooltips:
      tab lists the item. Unfavourite it there: the star goes off. Do the same for a piece of gear, for a
      Shopping List row, and in the full window's Buy for a search result: Blizzard's Favorites search lists
      each one. No Lua error and no blocked action, and Blizzard's own Buy Now still works after it.
+175. On My Auctions, post an item (not a commodity) at the cheapest price that is not yours: its row reads Last in
+     green, sorts just before Lowest, and Cancel Undercut's count leaves it out. When someone else then lists the
+     same item at that price, opening the page again reads Matched in orange; Cancel Undercut's count and the
+     tab's orange count include it, and a press of Cancel Undercut or the key cancels it.

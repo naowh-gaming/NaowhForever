@@ -29,7 +29,7 @@ local function Row(n, price, quantity, own, auctionID, ownID, link, ownLink)
         rows[n] = row
     end
     row.price, row.quantity, row.own, row.auctionID, row.ownID = price, quantity, own, auctionID, ownID
-    row.link, row.ownLink = link, ownLink
+    row.link, row.ownLink, row.newest = link, ownLink, auctionID
 end
 
 local function ReadCommodities(itemID)
@@ -58,6 +58,7 @@ local function ReadItems(itemKey)
             if n > 0 and last.price == price then
                 last.quantity, last.own = last.quantity + result.quantity, last.own + own
                 if other and not last.auctionID then last.auctionID, last.link = other, result.itemLink end
+                if other and (not last.newest or other > last.newest) then last.newest = other end
                 if mine and not last.ownID then last.ownID, last.ownLink = mine, result.itemLink end
             else
                 n = n + 1

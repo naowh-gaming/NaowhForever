@@ -150,6 +150,8 @@ page:Card({
         { key = "rareSoundKey", label = "Sound", choice = Sounds.Choices, needs = SoundOn, why = TEXT_SOUND_OFF,
           help = "The game's own alert sounds first, then the addon's. Each plays as you pick it.",
           get = GetSound, set = SetSound },
+        { key = "rareSoundInstances", label = "Sound in Dungeons and Raids", toggle = true, needs = SoundOn,
+          why = TEXT_SOUND_OFF, help = "Also plays it inside dungeons and raids." },
         { key = "rareAlertTime", label = "Stays For", slider = ALERT_TIME, unit = "s", needs = Enabled, why = TEXT_OFF,
           help = "Seconds before it fades." },
         { key = "rareAlertScale", label = "Size", slider = ALERT_SCALE, unit = "%", scale = PERCENT_SCALE,

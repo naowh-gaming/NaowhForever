@@ -44,6 +44,9 @@ local TEXT_MOVER = "Roll Bars"
 local TEXT_MINUTES = "%d:%02d"
 local TEXT_BOE = ns.L("BoE")
 local TEXT_OFF_SPEC = ns.L("off spec")
+local TEXT_OFF_SPEC_ROLL = ns.L("off spec %d")
+local WON_ICON = 14
+local WON_MARK = CreateAtlasMarkup("lootroll-icon-checkmark", WON_ICON, WON_ICON) .. " "
 local TEXT_NOBODY = ns.L("Nobody yet")
 local TEXT_WAITING = ns.L("%d still choosing")
 local TEXT_WON = ns.L("Won by %s")
@@ -66,8 +69,9 @@ local SAMPLES = {
       fill = 0.55,
       who = { GreedButton = { { "Ysolde", "MAGE" }, { "Kerrin", "ROGUE" } }, PassButton = { { "Thorne", "WARRIOR" } } } },
     { id = 15211, name = "Militant Shortsword", quality = 2, ilvl = 31, boe = true, canGreed = true, reasonNeed = 1,
-      fill = 0.3, waiting = 2,
-      who = { PassButton = { { "Maela", "PALADIN" }, { "Brask", "HUNTER" }, { "Kerrin", "ROGUE" } } } },
+      fill = 0.3,
+      who = { GreedButton = { { "Maela", "PALADIN", false, 87, true }, { "Brask", "HUNTER", false, 41 } },
+              PassButton = { { "Kerrin", "ROGUE" } } } },
 }
 
 local RollBars = {}
@@ -109,6 +113,12 @@ local function TimeText(timer, value)
     s.time:SetText(sec >= MINUTE and TEXT_MINUTES:format(math.floor(sec / MINUTE), sec % MINUTE) or sec)
 end
 
+local function RollText(e)
+    local text = e.offSpec and TEXT_OFF_SPEC or ""
+    if e.roll then text = e.offSpec and TEXT_OFF_SPEC_ROLL:format(e.roll) or e.roll end
+    return e.winner and WON_MARK .. text or text
+end
+
 local function ButtonEnter(b)
     local s = skins[b:GetParent():GetParent()]
     if not (s and s.styled and S.Get("lootRollBarsWho")) then return end
@@ -122,7 +132,7 @@ local function ButtonEnter(b)
     if list and #list > 0 then
         for _, e in ipairs(list) do
             local c = e.class and RAID_CLASS_COLORS[e.class] or HIGHLIGHT_FONT_COLOR
-            tip:AddDoubleLine(e.name, e.roll or e.offSpec and TEXT_OFF_SPEC or "", c.r, c.g, c.b, muted.r, muted.g, muted.b)
+            tip:AddDoubleLine(e.name, RollText(e), c.r, c.g, c.b, muted.r, muted.g, muted.b)
         end
     else
         tip:AddLine(TEXT_NOBODY, muted.r, muted.g, muted.b)
@@ -544,6 +554,13 @@ local function Plain(v)
     if not issecretvalue(v) then return v end
 end
 
+local function ByRoll(a, b)
+    if a.offSpec ~= b.offSpec then return b.offSpec end
+    local x, y = a.roll or 0, b.roll or 0
+    if x ~= y then return x > y end
+    return a.n < b.n
+end
+
 local function Who(info)
     local who, rolls = { waiting = 0 }, info.rollInfos or {}
     for i = 1, #rolls do
@@ -553,11 +570,14 @@ local function Who(info)
         if key then
             local list = who[key] or {}
             who[key] = list
-            list[#list + 1] = { name = Plain(r.playerName) or "?", class = Plain(r.playerClass),
-                offSpec = state == STATE.NeedOffSpec, roll = Plain(r.roll) }
+            list[#list + 1] = { name = Plain(r.playerName) or "?", class = Plain(r.playerClass), n = i,
+                offSpec = state == STATE.NeedOffSpec, roll = Plain(r.roll), winner = Plain(r.isWinner) == true }
         elseif state == STATE.NoRoll then
             who.waiting = who.waiting + 1
         end
+    end
+    for _, key in ipairs(BUTTONS) do
+        if who[key] then table.sort(who[key], ByRoll) end
     end
     return who
 end
@@ -863,7 +883,9 @@ function RollBars.Samples()
         local who = { waiting = sample.waiting or 0 }
         for key, rolled in pairs(sample.who) do
             who[key] = {}
-            for j, e in ipairs(rolled) do who[key][j] = { name = e[1], class = e[2], offSpec = e[3] } end
+            for j, e in ipairs(rolled) do
+                who[key][j] = { name = e[1], class = e[2], offSpec = e[3], roll = e[4], winner = e[5] }
+            end
         end
         d.who = who
         d.name = C_Item.GetItemNameByID(sample.id) or sample.name
@@ -890,9 +912,8 @@ local function PaintTest()
         f:SetShown(testing == true)
     end
     local last = samples[#samples]
-    local d = list[#list]
-    WonLabel(last):SetText(S.Get("lootRollBarsWinner")
-        and TEXT_WON_ROLL:format(ClassName(d.who.PassButton[1].name, d.who.PassButton[1].class), 87) or "")
+    local w = list[#list].who.GreedButton[1]
+    WonLabel(last):SetText(S.Get("lootRollBarsWinner") and TEXT_WON_ROLL:format(ClassName(w.name, w.class), w.roll) or "")
     Place()
 end
 

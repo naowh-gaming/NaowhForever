@@ -10,7 +10,8 @@ local OWNED_SORTS = { { sortOrder = Enum.AuctionHouseSortOrder.Name, reverseSort
     { sortOrder = Enum.AuctionHouseSortOrder.Price, reverseSort = false } }
 local EVENTS = { "OWNED_AUCTIONS_UPDATED", "AUCTION_CANCELED", "AUCTION_HOUSE_THROTTLED_SYSTEM_READY",
     "ITEM_KEY_ITEM_INFO_RECEIVED" }
-local LADDER_STEP = 2
+local LADDER_STEP = 3
+local CANCELS = { undercut = true, matched = true }
 
 local list, spare = {}, {}
 local lowest, checked, cancelled, ladders = {}, {}, {}, {}
@@ -30,13 +31,24 @@ local function KeyOf(itemKey, commodity)
     return itemKey.itemID .. ":" .. itemKey.itemLevel .. ":" .. itemKey.itemSuffix
 end
 
+local function MatchedLater(auction)
+    local ladder = ladders[auction.key]
+    for i = 1, #ladder, LADDER_STEP do
+        if ladder[i] == auction.price then return ladder[i + 2] > auction.auctionID end
+    end
+    return false
+end
+
 local function Status(auction)
     if auction.sold then return "sold" end
     local low = lowest[auction.key]
     if not checked[auction.key] then return "checking" end
     if low == false then return "noanswer" end
     if not (low and auction.price) then return "lowest" end
-    if auction.ahead == 0 then return low == auction.price and "matched" or "lowest" end
+    if auction.ahead == 0 then
+        if low ~= auction.price then return "lowest" end
+        return MatchedLater(auction) and "matched" or "last"
+    end
     return auction.ahead > S.Get("aheadAllowed") and "undercut" or "ahead"
 end
 
@@ -61,6 +73,7 @@ local function KeepLadder(key)
         if others > 0 then
             ladder[#ladder + 1] = row.price
             ladder[#ladder + 1] = others
+            ladder[#ladder + 1] = row.newest or 0
         end
     end
     ladders[key] = ladder
@@ -152,10 +165,14 @@ function Auctions.Status(auction)
     return Status(auction), lowest[auction.key]
 end
 
+function Auctions.ToCancel(auction)
+    return CANCELS[Status(auction)] == true
+end
+
 function Auctions.Counts()
     local undercut, listed = 0, 0
     for _, auction in ipairs(list) do
-        if Status(auction) == "undercut" then undercut = undercut + 1 end
+        if CANCELS[Status(auction)] then undercut = undercut + 1 end
         if not auction.sold and auction.price then listed = listed + auction.price * auction.quantity end
     end
     return undercut, listed
@@ -163,7 +180,7 @@ end
 
 function Auctions.NextUndercut(match)
     for _, auction in ipairs(list) do
-        if Status(auction) == "undercut" and Auctions.CanCancel(auction) and (not match or match(auction)) then
+        if CANCELS[Status(auction)] and Auctions.CanCancel(auction) and (not match or match(auction)) then
             return auction
         end
     end

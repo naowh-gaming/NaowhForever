@@ -618,7 +618,6 @@ local function WindowFrame()
         fill = ns.Solid(window, "BACKGROUND", T.bg, ns.ThemeAlpha(T.bg))
         fill:SetAllPoints()
     end
-    ns.Shared.Parts.Shadow(window)
     local border
     if ns.foreverSkin then
         border = ns.Border(window, ns.Shared.Style.BORDER_RGB)

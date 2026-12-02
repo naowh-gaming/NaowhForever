@@ -190,6 +190,7 @@ local function Setup(opts)
     t.M.Pages = {}
     t.charts = {}
     t.M.Window = { Covering = function() return t.covering end }
+    t.M.Dock = { Shown = function() return t.docked end }
     t.M.Chart = { New = function(parent)
         local chart = Frame("Frame", parent)
         function chart.Paint(self, itemID) self.item = itemID end

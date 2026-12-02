@@ -1,8 +1,9 @@
 -- Run with Lua 5.1 from the repository root: the Dungeon Journal's Rare Alert
 -- (NaowhForever_DungeonJournal/UI/RareAlert.lua). A rare of the dungeon you are in is seen on its
 -- nameplate, as your target or under the mouse; a secret GUID or a dead rare is skipped; it alerts
--- once a run; the chime backs off and stops; the Target button is a secure macro set up only out of
--- combat; and nothing is made or listened to while the alert is off.
+-- once a run; the chime backs off and stops; it plays the Sound picked, the Gruntling Horn by default
+-- and for a sound no longer there; the Target button is a secure macro set up only out of combat; and
+-- nothing is made or listened to while the alert is off.
 local count = 0
 local function Case(name, fn) fn(); count = count + 1; print("PASS " .. name) end
 
@@ -63,14 +64,14 @@ function Frame:GetHeight() return 26 end
 function Frame:Cancel() self.cancelled = true end
 
 -- opts: on (Rare Alert), journal (the Journal), inside (in the Deadmines), run (the run's start),
--- sound, raid, leader. Returns the seen state and a function firing an event at the alert's frame.
+-- sound, soundKey, raid, leader. Returns the seen state and a function firing an event at the alert's frame.
 local function Fixture(opts)
     opts = opts or {}
-    local seen = { frames = {}, sounds = 0, timers = {}, filled = {}, shows = 0 }
+    local seen = { frames = {}, sounds = 0, timers = {}, filled = {}, shows = 0, played = {} }
     seen.units, seen.secret, seen.dead, seen.combat = {}, {}, {}, false
     seen.run = opts.run or 1000
     local values = { enabled = opts.journal ~= false, rareAlert = opts.on ~= false,
-        rareAlertSound = opts.sound ~= false }
+        rareAlertSound = opts.sound ~= false, rareAlertSoundKey = opts.soundKey or "file:gruntlinghorn" }
     local listeners, applied = {}, {}
     local S = {
         Get = function(key) return values[key] end,
@@ -105,6 +106,8 @@ local function Fixture(opts)
         THEME = { fg = {} },
         Solid = function() return { SetAllPoints = function() end } end,
         Shared = { Parts = Parts },
+        UI = { SoundPathFor = function(key) return key == "lsm:Bell" and "Sound\bell.ogg" or nil end,
+            PlaySoundKey = function(key) seen.played[#seen.played + 1] = key end },
         Apply = function() end,
         Journal = {
             Settings = S,
@@ -134,8 +137,9 @@ local function Fixture(opts)
         UnitIsGroupLeader = function() return opts.leader == true end,
         UnitIsGroupAssistant = function() return false end,
         InCombatLockdown = function() return seen.combat end,
-        SOUNDKIT = { MAP_PING = 3175 },
-        PlaySound = function() seen.sounds = seen.sounds + 1 end,
+        SOUNDKIT = { MAP_PING = 3175, RAID_WARNING = 8959 },
+        PlaySound = function(kit) seen.sounds = seen.sounds + 1; seen.played[#seen.played + 1] = kit end,
+        PlaySoundFile = function(file) seen.sounds = seen.sounds + 1; seen.played[#seen.played + 1] = file end,
         C_Timer = { NewTimer = function(delay, fn)
             local timer = setmetatable({ delay = delay, fn = fn }, Frame)
             seen.timers[#seen.timers + 1] = timer
@@ -150,9 +154,11 @@ local function Fixture(opts)
     }, { __index = _G })
     function ns.OnApply(fn) env.hooksecurefunc(ns, "Apply", fn) end
     setfenv(J.NpcID, env)
-    local chunk = assert(loadfile("NaowhForever_DungeonJournal/UI/RareAlert.lua"))
-    setfenv(chunk, env)
-    chunk()
+    for _, path in ipairs({ "Shared/Game/Sounds.lua", "NaowhForever_DungeonJournal/UI/RareAlert.lua" }) do
+        local chunk = assert(loadfile(path))
+        setfenv(chunk, env)
+        chunk()
+    end
     for _, fn in ipairs(applied) do fn() end
     local function Events()
         for _, f in ipairs(seen.frames) do
@@ -289,6 +295,31 @@ Case("no chime with its sound off", function()
     local seen, Fire = Fixture({ sound = false })
     See(seen, Fire, "nameplate1", RARE)
     assert(seen.shows == 1 and seen.sounds == 0 and #seen.timers == 0)
+end)
+
+Case("the chime is the Gruntling Horn by default", function()
+    local seen, Fire = Fixture()
+    See(seen, Fire, "nameplate1", RARE)
+    assert(seen.played[1] == 598196, tostring(seen.played[1]))
+end)
+
+Case("the chime plays the Sound picked, every time", function()
+    local seen, Fire = Fixture({ soundKey = "game:raidwarning" })
+    See(seen, Fire, "nameplate1", RARE)
+    seen.timers[1].fn()
+    assert(seen.played[1] == 8959 and seen.played[2] == 8959)
+    local seen2, Fire2 = Fixture({ soundKey = "game:mapping" })
+    See(seen2, Fire2, "nameplate1", RARE)
+    assert(seen2.played[1] == 3175)
+    local seen3, Fire3 = Fixture({ soundKey = "lsm:Bell" })
+    See(seen3, Fire3, "nameplate1", RARE)
+    assert(seen3.played[1] == "lsm:Bell")
+end)
+
+Case("a Sound no longer there plays the Gruntling Horn", function()
+    local seen, Fire = Fixture({ soundKey = "lsm:Gone" })
+    See(seen, Fire, "nameplate1", RARE)
+    assert(seen.played[1] == 598196 and #seen.played == 1)
 end)
 
 Case("targeting the rare ends the alert", function()
