@@ -280,6 +280,14 @@ local function OnIconEnter(self)
     GameTooltip:Show()
 end
 
+local function OnIconClick()
+    local info = R.SelectedInfo()
+    if not info then return end
+    local item = R.OutputItem(info.recipeID)
+    local link = item and select(2, C_Item.GetItemInfo(item)) or C_TradeSkillUI.GetRecipeLink(info.recipeID)
+    P.AH.ModifiedClick(item, link)
+end
+
 local function OnFavorite()
     local info = R.SelectedInfo()
     if not info then return end
@@ -323,6 +331,7 @@ local function BuildHeader(d)
     d.icon:SetAllPoints()
     d.made = ns.Font(iconBtn, Style.FONT_HEAD, "OUTLINE")
     d.made:SetPoint("BOTTOMRIGHT", -MADE_INSET, MADE_INSET)
+    iconBtn:SetScript("OnClick", OnIconClick)
     iconBtn:SetScript("OnEnter", OnIconEnter)
     iconBtn:SetScript("OnLeave", GameTooltip_Hide)
     d.fav = Widgets.StarButton(d)
