@@ -29,6 +29,7 @@ ns.StatWeights = {
     ActiveSpec = function() return "arms-warrior" end,
     For = function() return weights end,
     Power = function() return 100 end,
+    Level = function() return 20 end,
     BestGain = function(id, link, w, power)
         weighed[#weighed + 1] = id
         assert(link == nil and w == weights and power == 100)

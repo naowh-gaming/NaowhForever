@@ -308,6 +308,32 @@ check("made only where cheaper: no extra cost named",
     not SL.Estimate(SL.Materials(), "unpriced"):find("more than buying", 1, true))
 profSettings.makeReagents = true
 
+-- A walk cut short by the depth cap is not kept for the rest of the plan: Rugged Leather is five crafts
+-- from Ruined Leather Scraps, so its walk buys Light Leather, and a later Thick Leather in the same plan
+-- still makes its leather from scraps.
+local THICK, RUGGED = 25, 26
+Reset()
+prices[SCRAP], prices[LIGHT], prices[MEDIUM], prices[HEAVY], prices[THICK], prices[RUGGED] = 1, 100, 1000, 10000, 100000, 10000000
+Learned({ [LIGHT] = { recipe = 300, made = 1, need = { [SCRAP] = 3 } },
+    [MEDIUM] = { recipe = 301, made = 1, need = { [LIGHT] = 4 } },
+    [HEAVY] = { recipe = 302, made = 1, need = { [MEDIUM] = 5 } },
+    [THICK] = { recipe = 303, made = 1, need = { [HEAVY] = 6 } },
+    [RUGGED] = { recipe = 304, made = 1, need = { [THICK] = 6 } } })
+for _, makeOwn in ipairs({ false, true }) do
+    profSettings.makeReagents = makeOwn
+    local walk = { cost = {}, make = {}, craft = {}, busy = {}, owned = {} }
+    check("capped walk: Rugged Leather is made from bought Light Leather", SL.Cheapest(RUGGED, walk, 0) == 6 * 6 * 5 * 4 * 100)
+    local thick, make = SL.Cheapest(THICK, walk, 0)
+    check("capped walk: Thick Leather after it is still made from scraps", make and thick == 6 * 5 * 4 * 3)
+    local light, lightMade = SL.Cheapest(LIGHT, walk, 0)
+    check("capped walk: and Light Leather is made from scraps", lightMade and light == 3)
+end
+profSettings.makeReagents = true
+Craft(10, { [RUGGED] = 1 })
+local _, _, ruggedPlan = SL.Materials()
+check("capped walk: a listed Rugged Leather still has its saving",
+    ruggedPlan.planned[RUGGED] and ruggedPlan.saves[RUGGED] == 10000000 - 6 * 6 * 5 * 4 * 100)
+
 -- Two items made from each other: one is made, its part bought, never round in a loop.
 local LESSER, GREATER = 8, 9
 local function Essences()

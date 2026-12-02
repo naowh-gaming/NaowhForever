@@ -162,6 +162,8 @@ NaowhForever_QoL/
     BagCleanup.lua      Bag Clean-up, the everyday Bags & Junk settings on one card, and the value cap Bag Space and Destroy Cheapest read
     ScrapList.lua       the Junk List window (ns.OpenScrapList, /nf junk)
     Mail.lua            Alts and Attach buttons at the mailbox, the expiring mail warning
+    Characters.lua      what each character was like when last played (ns.Characters), for the Characters window
+    CharactersWindow.lua the Characters window (ns.OpenCharacters, /nf characters) and its two cards
   Travel/
     FlightData.lua      each flight route's flown length (ns.FLIGHT_ROUTES), generated
     Flight.lua          the Flight Timer, Flight Games and flight times on the flight map
@@ -229,7 +231,8 @@ NaowhForever_QoL/
   addon's settings) and an `OnShow` hook keeps it hidden when the library or its addon shows it again; the
   flyout draws its own buttons from each data object (icon, `OnClick`, `OnTooltipShow`, `OnEnter`), which is
   how any LibDataBroker display shows a launcher. Off again, the library's `Show` puts each one back where
-  it was. Buttons whose addon hides them (`db.hide`) are left alone. Gathering and putting back wait for
+  it was. Only buttons showing when gathered are taken, and only those are put back: ones their addon hides,
+  by `db.hide` or with its own setting, are left alone. Gathering and putting back wait for
   the end of combat. Other minimap buttons (Blizzard's, and addons that draw their own without LibDBIcon)
   are left where they are: there is no registry that says which of them are safe to touch.
 - The Damage Meter Skin never hides or re-lays out the game's meter: it recolors its textures and
@@ -529,6 +532,20 @@ NaowhForever_QoL/
   another character's surname cannot be read.
 - Forget a character exists because deleted or transferred characters otherwise stay in the
   counts and the Alts list for good.
+- Characters keeps one record per character, by its GUID, in the account settings (`characters`), across
+  every realm and faction. It keeps only what no other store has: experience and rested, gear, item level,
+  professions and their cooldowns, the watched reputation and the Watch List's, bag and bank slots. The
+  window reads the rest from the stores that already hold it: the Ledger's gold history (`marketLedger`)
+  for the week's change, Mail & Alts' roster (`alts`) for mail, Your Alts' Professions (`profLinks`) to
+  open another character's profession, and the Gear Score from the BiS List when it is loaded. A
+  character's menu also plans its gear in the BiS List (`ns.PlanGearFor`) when the BiS List is loaded.
+- A record is read a second after a burst of events settles, and only the parts the events touched; the
+  logout writes the time you left at once, since nothing runs after it. A profession's cooldowns are read
+  only while your own profession window lists them, from Professions' list of cooldown recipes, so they
+  are kept only when Professions is loaded.
+- Rested is an estimate from the experience left and the time since you logged out: 5% of a level per
+  8 hours in an inn or city, a quarter of that elsewhere, at most a level and a half, as the game's
+  classic rule has it. It is not shown at the top level.
 - The Forever bank is the character bank tabs; a tab not bought has no slots.
 - The bank is scanned while Alt Item Counts or the Loot Feed's Count Bank Items is on, the bags only for
   Alt Item Counts: the Loot Feed counts the bags itself.

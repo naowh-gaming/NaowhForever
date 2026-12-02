@@ -68,7 +68,9 @@ local function Fixture(class, level, sources, journal, dualWield)
     local settings = { bisPvP = true }
     local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower, BiSData = { sources = sources or {}, specs = {} }, BiSLeveling = { specs = {}, sources = {} }, BiSCrafts = {}, BiSClassQuests = {}, BiSWorldDrops = {}, BiSQuestLevels = {}, BiSSpots = {}, BiSOtherSide = {}, QoLSettings = { Get = function(key) return settings[key] end },
         Journal = journal ~= false and { Items = FACTS, Dungeons = function() return list end } or nil }
-    Load(RULES, Env(ns, class, level, dualWield))
+    local env = Env(ns, class, level, dualWield)
+    ns.StatWeights = dofile("Tools/regression/plan_stub.lua")(env)
+    Load(RULES, env)
     ns.Shared.ItemFacts = FACTS
     local R = ns.BiS.Rankings
     return { Usable = R.Usable, DungeonDrops = R.DungeonDrops, R = R, ns = ns, settings = settings }
@@ -262,8 +264,7 @@ Case("a spec's ranking leaves out the other side's quest rewards", function()
         [3] = "Q" .. SEP .. "Quest" }, false)
     local spec = { slots = { [1] = { 1, 2, 3, 13 } } }
     assert(List(m.R.Candidates(1, spec)) == "2,3,13", List(m.R.Candidates(1, spec)))
-    setfenv(m.R.OtherSideQuest, setmetatable({ UnitFactionGroup = function() return "Horde" end },
-        { __index = getfenv(m.R.OtherSideQuest) }))
+    m.ns.StatWeights.Faction = function() return "Horde" end
     assert(List(m.R.Candidates(1, spec)) == "1,3,13", List(m.R.Candidates(1, spec)))
 end)
 
@@ -373,6 +374,7 @@ Case("every ranked item has a source, from the Journal's dungeons or wowsrc", fu
         "NaowhForever_DungeonJournal/Data/Items.lua" }
     for _, path in ipairs(TocFiles("^NaowhForever_DungeonJournal/Data/Dungeons/.*%.lua$")) do files[#files + 1] = path end
     Load(files, env)
+    ns.StatWeights = dofile("Tools/regression/plan_stub.lua")(env)
     Load(RULES, env)
     -- Each item once, in the order first met: the daily watch quotes this line.
     local missing, named = {}, {}

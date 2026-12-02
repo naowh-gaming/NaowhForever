@@ -20,7 +20,7 @@ local TEXT_TIP = ns.L("Your addons' minimap buttons.")
 
 local toggle, bar, timer
 local gathered
-local proxies, names, hooked = {}, {}, {}
+local proxies, names, hooked, taken = {}, {}, {}, {}
 local listener = {}
 local events = CreateFrame("Frame")
 
@@ -39,29 +39,30 @@ end
 
 local function Take(name)
     local button = ICON:GetMinimapButton(name)
+    if not (Collectable(name) and button:IsShown()) then return end
     if not hooked[button] then
         hooked[button] = true
         button:HookScript("OnShow", KeepHidden)
     end
+    taken[name] = true
     ICON:Hide(name)
 end
 
 local function Gather()
     gathered = true
-    for _, name in ipairs(ICON:GetButtonList()) do
-        if Collectable(name) then Take(name) end
-    end
+    for _, name in ipairs(ICON:GetButtonList()) do Take(name) end
 end
 
 local function Release()
     gathered = false
-    for _, name in ipairs(ICON:GetButtonList()) do
+    for name in pairs(taken) do
         if Collectable(name) then ICON:Show(name) end
     end
+    wipe(taken)
 end
 
 local function OnIconCreated(_, _, name)
-    if gathered and Collectable(name) then Take(name) end
+    if gathered then Take(name) end
 end
 
 local function Stop()
@@ -87,17 +88,19 @@ end
 local function ProxyEnter(self)
     Stop()
     local object = self.object
-    if object.OnEnter then return object.OnEnter(self) end
-    if not object.OnTooltipShow then return end
-    ICON.tooltip:SetOwner(self, TIP_ANCHOR)
-    object.OnTooltipShow(ICON.tooltip)
-    ICON.tooltip:Show()
+    if object.OnTooltipShow then
+        ICON.tooltip:SetOwner(self, TIP_ANCHOR)
+        object.OnTooltipShow(ICON.tooltip)
+        ICON.tooltip:Show()
+    elseif object.OnEnter then
+        object.OnEnter(self)
+    end
 end
 
 local function ProxyLeave(self)
     Start()
-    if self.object.OnLeave then return self.object.OnLeave(self) end
     ICON.tooltip:Hide()
+    if self.object.OnLeave then self.object.OnLeave(self) end
 end
 
 local function Proxy(i)
@@ -125,9 +128,10 @@ end
 
 local function Fill()
     wipe(names)
-    for _, name in ipairs(ICON:GetButtonList()) do
+    for name in pairs(taken) do
         if Collectable(name) then names[#names + 1] = name end
     end
+    if #names == 0 then return end
     table.sort(names)
     for i, name in ipairs(names) do
         local proxy = Proxy(i)
@@ -138,15 +142,14 @@ local function Fill()
         proxy:Show()
     end
     for i = #names + 1, #proxies do proxies[i]:Hide() end
-    local cols, rows = math.max(1, math.min(#names, COLUMNS)), math.max(1, math.ceil(#names / COLUMNS))
+    local cols, rows = math.min(#names, COLUMNS), math.ceil(#names / COLUMNS)
     bar:SetSize(2 * PAD + cols * SIZE + (cols - 1) * GAP, 2 * PAD + rows * SIZE + (rows - 1) * GAP)
 end
 
 local function OnToggleClick()
     if bar:IsShown() then return Close() end
     Fill()
-    bar:Show()
-    Start()
+    if names[1] then bar:Show() end
 end
 
 local function Build()
