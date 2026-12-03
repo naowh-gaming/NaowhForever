@@ -29,6 +29,10 @@ local TEXT_HELP_TITLE = ns.L("Commands:")
 local TEXT_HELP_MODULE = ns.L("%s%s: opens %s")
 local TEXT_HELP_ALIAS = ns.L("%s%s or %s%s: opens %s")
 local TEXT_HELP_BADGES = ns.L("/nf badges id: your badge claim code")
+local TEXT_WAY_USAGE = ns.L("/nf way <x> <y> [name]: a waypoint at those coordinates on your current map")
+local TEXT_WAY_NO_MAP = ns.L("You are not on a map that takes waypoints.")
+local TEXT_WAYPOINT = ns.L("Waypoint")
+local MAX_COORD = 100
 local HELP_LINES = {
     ns.L("/nf: opens the settings"),
     "/nf help: this list",
@@ -42,6 +46,7 @@ local HELP_LINES = {
     ns.L("/nf ranks: higher ranks to put on your bars"),
     ns.L("/nf trainer: a waypoint to your nearest class trainer"),
     ns.L("/nf find <name>: find a town service, quest or rare, for a waypoint"),
+    TEXT_WAY_USAGE,
     "/nf profrank: your professions' next ranks",
     ns.L("/nf junk: the Junk List"),
     ns.L("/nf characters: every character on your account"),
@@ -86,6 +91,15 @@ local function PrintHelp()
         end
     end
     if ns.FEATURE_BADGES == ns.BADGES_LIVE then print(TEXT_HELP_BADGES) end
+end
+
+local function WayCommand(text)
+    local x, y, title = text:match("^(%d+[.,]?%d*),?%s+(%d+[.,]?%d*)%s*(.-)$")
+    x, y = tonumber(((x or ""):gsub(",", "."))), tonumber(((y or ""):gsub(",", ".")))
+    if not x or x > MAX_COORD or y > MAX_COORD then return ns.Print(TEXT_WAY_USAGE) end
+    local map = C_Map.GetBestMapForUnit("player")
+    if not map then return ns.Print(TEXT_WAY_NO_MAP) end
+    ns.PlaceWaypoint(title ~= "" and title or TEXT_WAYPOINT, map, x, y)
 end
 
 BINDING_HEADER_NAOWHFOREVER = "Naowh Forever"
@@ -169,6 +183,8 @@ SlashCmdList["NAOWHFOREVER"] = function(msg)
         ns.TrainerRankCheck()
     elseif cmd == "find" and ns.OpenFind then
         ns.OpenFind(arg)
+    elseif cmd == "way" then
+        WayCommand(strtrim(msg):match("^%S+%s*(.-)$"))
     elseif cmd == "trainer" and ns.Training then
         ns.Training.WaypointToTrainer()
     elseif cmd == "profrank" and ns.ProfessionRankCheck then

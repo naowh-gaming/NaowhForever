@@ -110,6 +110,32 @@ do
 end
 
 do
+    local s = Fixture(0)
+    local placed = {}
+    s.ns.PlaceWaypoint = function(title, map, x, y) placed[#placed + 1] = { title, map, x, y } end
+    local map = 1429
+    s.env.C_Map = { GetBestMapForUnit = function() return map end }
+    local nf = s.env.SlashCmdList.NAOWHFOREVER
+    nf("help")
+    check("/nf help names /nf way", Printed(s, "/nf way"))
+    nf("way 45.2 67.8")
+    check("/nf way x y places a Waypoint on your map", placed[1][1] == "Waypoint" and placed[1][2] == 1429
+        and placed[1][3] == 45.2 and placed[1][4] == 67.8)
+    nf("WAY 45.2, 67.8 Big Tree")
+    check("a comma between them and a name, kept as typed", placed[2][1] == "Big Tree" and placed[2][3] == 45.2
+        and placed[2][4] == 67.8)
+    nf("way 45,2 67,8")
+    check("decimal commas are decimals", placed[3][3] == 45.2 and placed[3][4] == 67.8 and placed[3][1] == "Waypoint")
+    local before = #s.printed
+    for _, bad in ipairs({ "way", "way 45", "way abc", "way 101 5", "way 5 101" }) do nf(bad) end
+    check("missing or out-of-range numbers print the usage and place nothing", #placed == 3
+        and #s.printed == before + 5 and s.printed[#s.printed]:find("/nf way", 1, true))
+    map = nil
+    nf("way 10 10")
+    check("no map here says so", #placed == 3 and s.printed[#s.printed]:find("not on a map", 1, true))
+end
+
+do
     local s = Fixture(1)
     s.env.SlashCmdList.NAOWHFOREVER("help")
     check("with badges live, /nf help names /nf badges id", Printed(s, "/nf badges id"))

@@ -9427,3 +9427,5 @@ L["Drop an item here to keep it stocked"] = true
 L["How many to keep in your bags."] = true
 L["Who Zones"] = true
 L["Adds the zone after a subzone in Who results, such as Lakeshire (Redridge Mountains)."] = true
+L["/nf way <x> <y> [name]: a waypoint at those coordinates on your current map"] = true
+L["You are not on a map that takes waypoints."] = true
