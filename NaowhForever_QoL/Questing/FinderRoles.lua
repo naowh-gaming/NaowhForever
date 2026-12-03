@@ -6,6 +6,7 @@ local Parts = ns.Shared.Parts
 local St = ns.Shared.Style
 
 local BUTTON_SIZE = 22
+local ICON_SIZE = 15
 local BUTTON_GAP = 4
 local LABEL_GAP = 8
 local SET_GAP = 16
@@ -18,9 +19,9 @@ local TEXT_PLAYER_TIP = ns.L("Show players who signed up as %s.")
 local TEXT_NEED_TIP = ns.L("Show groups that still have room for a %s.")
 local TEXT_ALL_HIDDEN = ns.L("Your Group Finder Roles picks hide every listing.")
 
-local TANK = { field = "tank", remaining = "TANK_REMAINING", atlas = "groupfinder-icon-role-large-tank", name = "Tank" }
-local HEALER = { field = "healer", remaining = "HEALER_REMAINING", atlas = "groupfinder-icon-role-large-heal", name = "Healer" }
-local DAMAGE = { field = "dps", remaining = "DAMAGER_REMAINING", atlas = "groupfinder-icon-role-large-dps", name = "Damage" }
+local TANK = { field = "tank", remaining = "TANK_REMAINING", atlas = "UI-LFG-RoleIcon-Tank-Micro-GroupFinder", name = "Tank" }
+local HEALER = { field = "healer", remaining = "HEALER_REMAINING", atlas = "UI-LFG-RoleIcon-Healer-Micro-GroupFinder", name = "Healer" }
+local DAMAGE = { field = "dps", remaining = "DAMAGER_REMAINING", atlas = "UI-LFG-RoleIcon-DPS-Micro-GroupFinder", name = "Damage" }
 
 local PLAYERS = {
     label = TEXT_PLAYERS, tip = TEXT_PLAYER_TIP,
@@ -111,6 +112,8 @@ end
 
 local function Paint(button)
     local picked = S.Get(button.pick.key)
+    local edge = picked and ns.THEME.accent or ns.THEME.line
+    button.edge:SetColor(edge.r, edge.g, edge.b, 1)
     button.icon:SetDesaturated(not picked)
     button.icon:SetAlpha(picked and 1 or OFF_ALPHA)
 end
@@ -138,8 +141,10 @@ local function AddSet(set, after, gap)
         button:SetSize(BUTTON_SIZE, BUTTON_SIZE)
         button:RegisterForClicks("LeftButtonUp")
         button:SetPoint("LEFT", last, "RIGHT", i == 1 and LABEL_GAP or BUTTON_GAP, 0)
+        button.edge = ns.Border(button)
         button.icon = button:CreateTexture(nil, "ARTWORK")
-        button.icon:SetAllPoints()
+        button.icon:SetSize(ICON_SIZE, ICON_SIZE)
+        button.icon:SetPoint("CENTER")
         button.icon:SetAtlas(pick.role.atlas)
         Parts.Press(button)
         button.pick = pick

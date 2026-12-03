@@ -16,6 +16,8 @@ it is on and the game's finder has loaded.
 - Each group row gets its members as five squares on the right, in their class colors with their role
   and the leader's crown, then its open spots, lit when the spot is one of your saved roles. The squares
   sit over the game's own role display, which is faded out under them, never hidden.
+- A player listed alone gets their roles as squares in their class color, and their class icon in our
+  frame. Your own listing gets its squares too, left of the game's delist button.
 - Under the squares: the leader's Gear Score, and your application (Applied, Received, Invited,
   Declined), or the group's minimum score in red when yours is under it.
 - The same button says Ask to Join when the picked group's leader does not run Naowh Forever: it

@@ -1,4 +1,4 @@
--- Rows.lua: our part of each row in the game's Browse list: the group's members as five squares, the leader's Gear Score and your application, and the rows your filters leave out dimmed (ns.GroupFinder.UI.Rows).
+-- Rows.lua: our part of each row in the game's Browse list: the group's members as five squares, a player's roles and class as squares, the leader's Gear Score and your application, and the rows your filters leave out dimmed (ns.GroupFinder.UI.Rows).
 local ns = _G.NaowhForever
 
 local GF = ns.GroupFinder
@@ -11,6 +11,7 @@ local Parts = ns.Shared.Parts
 
 local SLOTS = 5
 local GROUP_MIN = 2
+local GAME_PARTS = { "Solo", "RoleCount", "Enumerate", "PlayerCount", "Comment" }
 local TEXT_APPLIED = ns.L("Applied")
 local TEXT_RECEIVED = ns.L("Received")
 local TEXT_DECLINED = ns.L("Declined")
@@ -48,12 +49,10 @@ local function Build(row)
     decor:SetAllPoints()
     decor:SetFrameLevel(row:GetFrameLevel() + St.ROW_RAISE)
     decor.squares = {}
-    local x = -St.ROW_RIGHT
     for i = SLOTS, 1, -1 do
         local square = NewSquare(decor)
-        square:SetPoint("TOPRIGHT", decor, "TOPRIGHT", x, -St.ROW_TOP)
+        if i < SLOTS then square:SetPoint("RIGHT", decor.squares[i + 1], "LEFT", -St.SQUARE_GAP, 0) end
         decor.squares[i] = square
-        x = x - St.SQUARE - St.SQUARE_GAP
     end
     decor.status = Parts.Pill(decor, St.PILL_SIZE, T.muted)
     decor.score = Parts.Pill(decor, St.PILL_SIZE, T.fg)
@@ -62,6 +61,9 @@ local function Build(row)
     ns.Tooltip(decor.nf, TEXT_NF_TIP)
     decor.range = ns.Font(decor, St.ROW_STATUS_SIZE)
     decor.line = { decor.status, decor.score, decor.nf, decor.range }
+    decor.class = Parts.ItemIcon(decor, St.CLASS_ICON)
+    decor.class.texture:SetTexture(St.CLASS_ICONS)
+    decor.class:SetPoint("CENTER", row.ClassIcon, "CENTER")
     decors[row] = decor
     return decor
 end
@@ -127,8 +129,52 @@ local function PaintSquares(decor, entry)
     for i = n + 1, SLOTS do decor.squares[i]:Hide() end
 end
 
+local function PaintSolo(decor, member, delisted)
+    local n = 0
+    for _, role in ipairs(UI.ROLES) do
+        if Card.Has(member.roles, role) then n = n + 1 end
+    end
+    local slot = SLOTS - n
+    for i = 1, slot do decor.squares[i]:Hide() end
+    for _, role in ipairs(UI.ROLES) do
+        if Card.Has(member.roles, role) then
+            slot = slot + 1
+            PaintMember(decor.squares[slot], member, role)
+            decor.squares[slot].crown:Hide()
+            decor.squares[slot].icon:SetDesaturated(delisted)
+        end
+    end
+    return n > 0
+end
+
 local function HideSquares(decor)
     for i = 1, SLOTS do decor.squares[i]:Hide() end
+end
+
+local function ShowGame(row, shown)
+    local display = row.DataDisplay
+    for _, key in ipairs(GAME_PARTS) do display[key]:SetAlpha(shown and 1 or 0) end
+end
+
+local function PlaceSquares(row, decor, mine)
+    local last = decor.squares[SLOTS]
+    local delist = row.DataDisplay.DelistButton
+    last:ClearAllPoints()
+    if mine and delist:IsShown() then
+        last:SetPoint("RIGHT", delist, "LEFT", -St.SQUARE_GAP, 0)
+    else
+        last:SetPoint("TOPRIGHT", decor, "TOPRIGHT", -St.ROW_RIGHT, -St.ROW_TOP)
+    end
+end
+
+local function PaintClass(row, decor, entry, member)
+    local coords = member and member.class and CLASS_ICON_TCOORDS[member.class]
+    local show = coords ~= nil and row.ClassIcon:IsShown()
+    decor.class:SetShown(show)
+    row.ClassIcon:SetAlpha(show and 0 or 1)
+    if not show then return end
+    Parts.ClassCrop(decor.class.texture, coords)
+    decor.class.texture:SetDesaturated(entry.delisted)
 end
 
 local function Status(entry, card)
@@ -185,26 +231,37 @@ end
 
 local function Restore(row, decor)
     decor:Hide()
-    row.DataDisplay:SetAlpha(1)
+    ShowGame(row, true)
+    row.ClassIcon:SetAlpha(1)
     row:SetAlpha(1)
 end
 
 local function Decorate(row)
     local decor = decors[row]
     local entry = GF.On() and row.resultID and Listings.ById(row.resultID)
-    if not entry or entry.mine then
+    if not entry then
         if decor then Restore(row, decor) end
         return
     end
     decor = decor or Build(row)
     decor:Show()
     local activity = entry.activity and Listings.Activity(entry.activity)
-    if entry.numMembers >= GROUP_MIN and activity and activity.size <= SLOTS then
+    local solo = entry.numMembers == 1 and entry.nMembers == 1 and entry.members[1] or nil
+    PlaceSquares(row, decor, entry.mine)
+    PaintClass(row, decor, entry, solo)
+    if solo and row.DataDisplay.Solo:IsShown() then
+        ShowGame(row, not PaintSolo(decor, solo, entry.delisted))
+    elseif entry.numMembers >= GROUP_MIN and activity and activity.size <= SLOTS then
         PaintSquares(decor, entry)
-        row.DataDisplay:SetAlpha(0)
+        ShowGame(row, false)
     else
         HideSquares(decor)
-        row.DataDisplay:SetAlpha(1)
+        ShowGame(row, true)
+    end
+    if entry.mine then
+        for _, part in ipairs(decor.line) do part:Hide() end
+        row:SetAlpha(1)
+        return
     end
     local card = entry.leader and Comms.CardOf(entry.leader)
     decor.nf:SetShown(card ~= nil)
