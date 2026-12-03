@@ -10,6 +10,7 @@ ns.Journal.QuestTips = {
     [721] = "Done outside the dungeon.",
     [722] = "Done outside the dungeon.",
     [723] = "Done outside the dungeon.",
+    [1100] = "Henrig Lonebrow's Journal can also lie a little south, at (31.3, 28.1).",
     [1051] = "Finished outside the dungeon, in the lake below Undercity.",
     [1221] = "Before you go in, pick up the Crate with Holes, the Snufflenose Command Stick and the Owner's Manual beside Mebok Mizzyrix in Ratchet.",
     [1360] = "Krom Stoutarm's Treasure is in his chest outside the dungeon.",
@@ -56,6 +57,7 @@ ns.Journal.QuestTips = {
     [95601] = "The Twilight Brute who gives it is further down the cave (49.3, 46.9).",
     [96337] = "Do not kill The Questioner before the last boss, or this quest cannot be taken.",
     [96773] = "Amnennar does not drop the Eye: after you kill him, click the Eye on the floor.",
+    [96776] = "The crystal with An'she's Radiance stands next to Landslide.",
     [97196] = "Amnennar does not drop the Eye: after you kill him, click the Eye on the floor.",
     [99156] = "A group quest: Riptear is a level 13 elite.",
 }

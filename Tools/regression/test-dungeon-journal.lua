@@ -3198,7 +3198,7 @@ do
         LowerBlackrockSpire = { [10584] = "Urok Doomhowl" },
         Scholomance = { [10432] = "Vectus", [10433] = "Marduk Blackpool", [10508] = "Ras Frostwhisper",
             [16118] = "Kormok" },
-        Stratholme = { [11032] = "Malor the Zealous", [11058] = "Ezra Grimm" },
+        Stratholme = { [11143] = "Postmaster Malown", [11121] = "Black Guard Swordsmith" },
         ShapersTerrace = { [261993] = "King Op" },
         UpperBlackrockSpire = { [16042] = "Lord Valthalak" },
     }

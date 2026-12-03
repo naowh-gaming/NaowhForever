@@ -260,7 +260,7 @@ The rules, in plain words:
   Hold's and Shaper's Terrace's trash it has seen drop; the items it only expects there are left
   out, and so are the recipes from plans and caches you open rather than kill. Its update read
   18 Nov 2026 adds Stratholme's Ezra Grimm, the optional boss of the smoke shop, with his
-  blueprint (his gear is on Wowhead; no map pin yet, like Malor's); the blueprints Wowhead has
+  blueprint (his gear is on Wowhead); the blueprints Wowhead has
   seen drop on Nanaya, Vectus, Doctor Theolen Krastinov, Baroness Anastari and The Beast;
   Pimgib's Collar on Lethtendris; the Dungeon Set 1 pieces it confirmed on Blackrock Spire's
   trash and Quartermaster Zigris; and the trash drops of The Drowned City, Krol'dok Stronghold
@@ -275,7 +275,10 @@ The rules, in plain words:
   before, Shaper's Terrace's Pattern: Blue Dragonscale Helm on its trash, and the Avatar of
   Hakkar's Pattern: Mender's Leather Gauntlets. Its update read 1 Dec 2026 adds the Scarlet
   Monastery Armory trash's Manual: Surgical Tourniquet, and the tips for Gnomer-gooooone!, A Taste
-  of Flame, Aurius' Reckoning and A Reliquary of Purity.
+  of Flame, Aurius' Reckoning and A Reliquary of Purity. Its update read 3 Dec 2026 adds
+  Stratholme's Crimson Hammersmith and Black Guard Swordsmith, the optional bosses the Blacksmithing
+  Plans on the floor call, with their Forever gear (Wowhead Forever's item sources name them too),
+  and the tips for Lonebrow's Journal and An'she's Radiance.
 - **ForeverChanges** (with their permission) marks the drops its players have seen in game on
   its dungeon pages. `Tools/build/foreverchanges_loot.py` reads them into
   `Tools/data/foreverchanges_loot.json`, and the build places them as an `"add"` list does: on
@@ -548,7 +551,13 @@ in the pull request it opens.
   placed bosses within 0.05 of their pins. Dire Maul West's floors overlap in height and the table
   puts its library a floor too low, so its spawn-only spots were left out. The Grim Guzzler's three
   quest NPCs and Ribbly Screwspigot are fitted to Blackrock Depths' placed bosses instead. Hurley
-  Blackbreath's and Plugger Spazzring's pins are the shared data set's later spots (2026-11-28).
+  Blackbreath's and Plugger Spazzring's pins are the shared data set's later spots (2026-11-28),
+  as are, from its update read 2026-12-03, Stratholme's Timmy the Cruel, Ezra Grimm (in the smoke
+  shop, where Postmaster Malown's pin stood; Malown has none now), Malor the Zealous, Crimson
+  Hammersmith and Scarlet Archive, Krol'dok Stronghold's Slavecrusher Grox, Twilight Commander Zarmok, Nar'gurk
+  and Overlord Mugg, and Dire Maul's Stomper Kreeg and Knot Thimblejack: each moved only where our
+  pin was its earlier spot. It also moves Gnomeregan's first Sparklematic 5200, which players'
+  reports put where it stands here, so that pin stays.
   Scholomance and Shadowfang Keep use other pictures, and Forever's own dungeons have no spawns:
   what is left there is placed in game.
 - City of Dalaran uses two explicit pictures named Sewers and Streets in the floor switch.
