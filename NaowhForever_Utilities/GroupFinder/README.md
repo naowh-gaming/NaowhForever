@@ -286,7 +286,7 @@ kills.
 | `applySound` | `false` | a sound when someone applies to your group |
 | `panelOpen` | `true` | the panel beside the game's window |
 | `applyNote` | `""` | the note you apply with, kept |
-| `applyRoles` | `0` | the roles you apply as; 0 is the game's saved roles |
+| `applyRoles` | `0` | the roles you apply as; 0 is the game's saved roles, none while the client has none to give (`C_LFGListRoles.GetRoles()` can return nil on Forever) |
 | `filters` | `false` | the filters as they were left, as plain data |
 | `presets` | `false` | My filters, by name |
 | `askMessage` | `"Hi! I am a %spec% %class%, level %level%. Inv please"` | Ask to Join's whisper |

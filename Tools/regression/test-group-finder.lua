@@ -1267,6 +1267,9 @@ do
     check("with no application, your one saved role, else none", GF.Roles.For(nil) == nil)
     state.roles = { tank = false, healer = true, dps = false }
     check("and with one saved role, that one", GF.Roles.For(nil) == Card.HEALER)
+    state.roles = nil
+    check("no saved roles from the client reads as none", Card.SavedRoles() == 0
+        and GF.Filter.MyRoles() == 0 and GF.Roles.For(nil) == nil)
     state.roles = { tank = true, healer = false, dps = true }
     state.S.Set("enabled", false)
     check("off: nothing listened to", next(state.events) == nil)

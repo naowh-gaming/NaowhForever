@@ -66,7 +66,9 @@ local function Trim(t, n)
 end
 
 local function SavedRoles()
+    -- Documented as never nil, but the Forever client does return nil.
     local roles = C_LFGListRoles.GetRoles()
+    if not roles then return 0 end
     return Card.Roles(roles.tank, roles.healer, roles.dps)
 end
 Card.SavedRoles = SavedRoles
