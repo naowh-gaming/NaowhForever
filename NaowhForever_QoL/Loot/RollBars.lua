@@ -31,7 +31,8 @@ local BOE_RGB = { r = 1, g = 0.82, b = 0 }
 local BIND_ON_EQUIP = Enum.ItemBind and Enum.ItemBind.OnEquip or 2
 local MS, MINUTE = 1000, 60
 local SETTINGS_PAGE, SETTINGS_CARD = "QoL/Loot & Items", "QoL/Loot & Items:lootRollBars"
-local EVENTS = { "LOOT_HISTORY_UPDATE_DROP", "LOOT_HISTORY_CLEAR_HISTORY", "GROUP_LEFT" }
+local EVENTS = { "LOOT_HISTORY_UPDATE_DROP", "LOOT_HISTORY_CLEAR_HISTORY", "GROUP_LEFT", "CHAT_MSG_LOOT",
+    "CANCEL_LOOT_ROLL" }
 local BUTTONS = { "NeedButton", "GreedButton", "TransmogButton", "PassButton" }
 local ATLAS = { NeedButton = "need", GreedButton = "greed", TransmogButton = "transmog", PassButton = "pass" }
 local ROLL_TYPE = { NeedButton = 1, GreedButton = 2, TransmogButton = 4, PassButton = 0 }
@@ -52,6 +53,11 @@ local TEXT_WAITING = ns.L("%d still choosing")
 local TEXT_WON = ns.L("Won by %s")
 local TEXT_WON_ROLL = ns.L("Won by %s (%d)")
 local TEXT_ALL_PASSED = ns.L("Everyone passed")
+local TEXT_GIVEN = ns.L("Given to %s")
+local RECEIVED = {
+    { text = LOOT_ITEM }, { text = LOOT_ITEM_MULTIPLE },
+    { text = LOOT_ITEM_SELF, self = true }, { text = LOOT_ITEM_SELF_MULTIPLE, self = true },
+}
 local GRACE = 5
 local MAX_WAIT = 300
 local TEXT_EUI_SKIN = ns.L("Roll Bars: EllesmereUI's Blizzard Skin also restyles the roll popups. Turn off its Loot "
@@ -619,7 +625,7 @@ local function RemoveResult(r)
     end
     if r.expire then r.expire:Cancel() end
     r.expire = nil
-    skins[r].drop, skins[r].who, skins[r].done = nil, nil, nil
+    skins[r].drop, skins[r].who, skins[r].done, skins[r].rollID, skins[r].given = nil, nil, nil, nil, nil
     skins[r].won:SetText("")
     r:Hide()
     resultPool[#resultPool + 1] = r
@@ -661,7 +667,7 @@ local function Closed(f)
     local rs = skins[r]
     rs.copy = copy
     rs.time:SetText("")
-    rs.drop, rs.who, rs.seq = s.drop, s.who, s.seq
+    rs.drop, rs.who, rs.seq, rs.rollID = s.drop, s.who, s.seq, f.rollID
     RollBars.SetRolls(r, s.who)
     WonLabel(r):SetText("")
     results[#results + 1] = r
@@ -708,6 +714,9 @@ local function OnDrop(encounterID, lootKey)
     if not (settled and S.Get("lootRollBarsWinner")) then return end
     if ours[target] then
         skins[target].won = WonText(info)
+    elseif skins[target].given then
+        skins[target].given = nil
+        WonLabel(target):SetText(WonText(info))
     else
         Finish(target, WonText(info))
     end
@@ -729,6 +738,48 @@ local function FindDrop(f, link)
     end
 end
 
+local function Pattern(text)
+    local p = text:gsub("%%%d%$", "%%"):gsub("[%(%)%.%+%-%*%?%[%]%^%$]", "%%%0")
+    return "^" .. p:gsub("%%s", "(.+)"):gsub("%%d", "%%d+") .. "$"
+end
+
+local function Waiting(match, value)
+    for _, r in ipairs(results) do
+        local rs = skins[r]
+        if not rs.done and match(rs, value) then return r end
+    end
+end
+
+local function SameItem(rs, id) return rs.copy and Items.IDFrom(rs.copy.link) == id end
+local function SameRoll(rs, rollID) return rs.rollID == rollID end
+
+local function Given(r, name)
+    local enc, key = (skins[r].drop or ""):match("^(%d+):(%d+)$")
+    local info = enc and C_LootHistory.GetSortedInfoForDrop(tonumber(enc), tonumber(key))
+    local settled = info and Settled(info)
+    Finish(r, settled and WonText(info) or TEXT_GIVEN:format(name))
+    skins[r].given = not settled
+end
+
+local function OnLoot(message)
+    if not results[1] or issecretvalue(message) then return end
+    for _, received in ipairs(RECEIVED) do
+        if type(received.text) == "string" then
+            received.pattern = received.pattern or Pattern(received.text)
+            local a, b = message:match(received.pattern)
+            if a then
+                local link, name = a, b
+                if not (link and link:find("|H", 1, true)) then link, name = b, a end
+                if received.self then name = UnitName("player") end
+                local id = link and Items.IDFrom(link)
+                local r = id and Waiting(SameItem, id)
+                if r and name then Given(r, name) end
+                return
+            end
+        end
+    end
+end
+
 local function Abandon()
     if IsInGroup() then return end
     for i = #results, 1, -1 do
@@ -740,6 +791,15 @@ end
 local function OnEvent(_, event, encounterID, lootKey)
     if event == "GROUP_LEFT" then
         C_Timer.After(0, Abandon)
+        return
+    end
+    if event == "CHAT_MSG_LOOT" then
+        OnLoot(encounterID)
+        return
+    end
+    if event == "CANCEL_LOOT_ROLL" then
+        local r = not issecretvalue(encounterID) and Waiting(SameRoll, encounterID)
+        if r then Expire(r, GRACE) end
         return
     end
     if event == "LOOT_HISTORY_CLEAR_HISTORY" then
