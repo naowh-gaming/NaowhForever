@@ -146,7 +146,8 @@ end
 local function ItemCharges(output)
     if not output then return nil end
     local ok, data = pcall(C_TooltipInfo.GetItemByID, output)
-    local tipLines = ok and data and data.lines
+    if not ok then return nil end
+    local tipLines = data and data.lines
     if not (tipLines and #tipLines > 0) then
         if not requestedItem[output] then
             requestedItem[output] = true
