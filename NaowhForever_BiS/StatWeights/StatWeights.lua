@@ -11,7 +11,7 @@ local DEFAULT_PROFILE = ""
 
 local STATS = {
     { "str", ns.L("Strength"), 0, 3, 0.05 }, { "agi", ns.L("Agility"), 0, 3, 0.05 },
-    { "sta", ns.L("Stamina"), 0, 3, 0.05 }, { "int", ns.L("Intellect"), 0, 3, 0.05 },
+    { "sta", ns.L("Stamina"), 0, 3, 0.05 }, { "int", ns.L("Intellect"), 0, 5, 0.05 },
     { "spi", ns.L("Spirit"), 0, 3, 0.05 }, { "ap", ns.L("Attack Power"), 0, 3, 0.05 },
     { "rap", ns.L("Ranged Attack Power"), 0, 3, 0.05 }, { "dps", ns.L("Weapon DPS"), 0, 20, 0.1 },
     { "hit", ns.L("Hit %"), 0, 30, 0.5 },

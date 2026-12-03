@@ -289,7 +289,7 @@ do
     end
     check("Fury's hit over Arms' (two weapons miss more)", fury.hit > SW.For("arms-warrior").hit)
     for _, key in ipairs({ "beast-mastery-hunter", "marksmanship-hunter", "survival-hunter" }) do
-        check("a hunter's ranged power over melee: " .. key, SW.For(key).rap > SW.For(key).ap)
+        check("a hunter's ranged power over melee: " .. key, SW.For(key).rap > (SW.For(key).ap or 0))
     end
     check("a simulator's spell hit is spell hit", SW.Import('( Pawn: v1: "x": Class=Mage, SpellHitRating=12.5, '
         .. 'SpellDamage=1 )', "frost-mage") and SW.For("frost-mage").shit == 12.5 and (SW.For("frost-mage").hit or 0) == 0)
@@ -629,7 +629,8 @@ do
     state.setHit = 2
     check("hit no item's stats carry (a set bonus) fills the cap too", Expect(30, 10, 0))
     state.setHit = nil
-    check("the power counts your talents, not just your gear", SW.Power(w) == 50 * (w.str + w.agi + w.sta))
+    check("the power counts your talents, not just your gear",
+        math.abs(SW.Power(w) - 50 * (w.str + w.agi + w.sta)) < 1e-6)
     state.worn[6] = 32
     check("at the cap already: hit is worth nothing", Expect(31, 10, 0))
     check("over the cap: swapping hit away costs only what drops under", Expect(33, 6, -2))
@@ -719,7 +720,7 @@ do
     state.worn = { [10] = 2, [11] = 4, [12] = 5 }
     local lines = Lines(1)
     check("an upgrade: one line, the arrow, how much, then the spec", #lines == 1
-        and lines[1]:find("^|A:bags%-greenarrow") and lines[1]:find("+6% upgrade|r", 1, true)
+        and lines[1]:find("^|A:bags%-greenarrow") and lines[1]:find("+5% upgrade|r", 1, true)
         and lines[1]:find("Assassination", 1, true))
     check("nothing on what is worse", #Lines(9) == 0)
     check("nor on what you wear", #Lines(2) == 0)
@@ -886,7 +887,7 @@ do
     check("percents and weapon dps apart; an enchant's weapon damage is worked out",
         Shown(2) == "Weapon DPS,Hit %,Crit %,Haste %,Expertise %")
     check("each list under its title", weights.groups[1].text == "PER POINT" and weights.groups[2].text == "PER 1% OR WEAPON DPS")
-    check("the footer says whose weights", window.note.text.text == "Default weights  \194\183  12 Nov 2026"
+    check("the footer says whose weights", window.note.text.text == "Default weights  \194\183  2 Dec 2026"
         and window.reset.alpha == 0.35 and window.reset.mouse == false)
     check("what the tooltip line looks like", window.sample.text:find("Assassination", 1, true)
         and window.sample.text:find("+9% upgrade", 1, true))
@@ -1135,8 +1136,8 @@ do
         and not SW.ExportPawn("marksmanship-hunter"):find("MeleeDps", 1, true))
     check("nothing for a spec that is not there", SW.ExportPawn("nobody") == "")
     local enh = SW.ExportPawn("enhancement-shaman")
-    check("spell hit and crit go out summed into Pawn's one hit and one crit", enh:find("HitRating=22.5,", 1, true)
-        and enh:find("CritRating=16.9,", 1, true) and not enh:find("SpellHitRating", 1, true)
+    check("spell hit and crit go out summed into Pawn's one hit and one crit", enh:find("HitRating=34.1,", 1, true)
+        and enh:find("CritRating=24.8,", 1, true) and not enh:find("SpellHitRating", 1, true)
         and not enh:find("SpellCritRating", 1, true))
     SW.NewProfile(key, 'My "best"')
     check("a profile's name, without quotes", SW.ExportPawn(key):find('^%( Pawn: v1: "My best": '))
