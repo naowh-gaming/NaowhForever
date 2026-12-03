@@ -8,6 +8,7 @@ local ROUND = Training.C.ROUND
 local NPC_NAME = 4
 local WEAPON_CLASS = 2
 local WANDS_SPELL = 5009
+local UNARMED_SPELL = 203
 local BAG_FIRST, BAG_LAST = 0, 4
 local MAIN_HAND, OFF_HAND, RANGED = 16, 17, 18
 local WEAPON_SLOTS = { MAIN_HAND, OFF_HAND, RANGED }
@@ -24,6 +25,7 @@ local MASTER_FACTION = {
 local SKILL_BY_SPELL = {
     [196] = 44, [197] = 172, [198] = 54, [199] = 160, [200] = 229, [201] = 43, [202] = 55, [227] = 136,
     [264] = 45, [266] = 46, [1180] = 173, [2567] = 176, [5011] = 226, [15590] = 473, [WANDS_SPELL] = 228,
+    [UNARMED_SPELL] = 162,
 }
 local SPELL_BY_SUBCLASS = {
     [0] = 196, [1] = 197, [2] = 264, [3] = 266, [4] = 198, [5] = 199, [6] = 200, [7] = 201, [8] = 202,
@@ -43,6 +45,7 @@ local function Carried()
         local spell = Weapon(GetInventoryItemID("player", slot))
         if spell then where[spell] = EQUIPPED end
     end
+    if not GetInventoryItemID("player", MAIN_HAND) then where[UNARMED_SPELL] = EQUIPPED end
     for bag = BAG_FIRST, BAG_LAST do
         for slot = 1, C_Container.GetContainerNumSlots(bag) do
             local spell = Weapon(C_Container.GetContainerItemID(bag, slot))
@@ -68,6 +71,7 @@ local function ClassWeapons()
     local list = {}
     for _, entry in ipairs(ns.TrainingWeapons[classID] or {}) do list[#list + 1] = entry end
     if C_SpellBook.IsSpellKnown(WANDS_SPELL) then list[#list + 1] = { 1, WANDS_SPELL, 0 } end
+    if C_SpellBook.IsSpellKnown(UNARMED_SPELL) then list[#list + 1] = { 1, UNARMED_SPELL, 0 } end
     return list
 end
 
