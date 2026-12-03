@@ -554,10 +554,10 @@ in the pull request it opens.
   Blackbreath's and Plugger Spazzring's pins are the shared data set's later spots (2026-11-28),
   as are, from its update read 2026-12-03, Stratholme's Timmy the Cruel, Ezra Grimm (in the smoke
   shop, where Postmaster Malown's pin stood; Malown has none now), Malor the Zealous, Crimson
-  Hammersmith and Scarlet Archive, Krol'dok Stronghold's Slavecrusher Grox, Twilight Commander Zarmok, Nar'gurk
-  and Overlord Mugg, and Dire Maul's Stomper Kreeg and Knot Thimblejack: each moved only where our
-  pin was its earlier spot. It also moves Gnomeregan's first Sparklematic 5200, which players'
-  reports put where it stands here, so that pin stays.
+  Hammersmith and Scarlet Archive, Krol'dok Stronghold's Slavecrusher Grox, Twilight Commander
+  Zarmok, Nar'gurk and Overlord Mugg, and Dire Maul's Stomper Kreeg and Knot Thimblejack: each
+  moved only where our pin was its earlier spot. It also moves Gnomeregan's first Sparklematic
+  5200, which players' reports put where it stands here, so that pin stays.
   Scholomance and Shadowfang Keep use other pictures, and Forever's own dungeons have no spawns:
   what is left there is placed in game.
 - City of Dalaran uses two explicit pictures named Sewers and Streets in the floor switch.
