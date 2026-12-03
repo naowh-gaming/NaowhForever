@@ -112,10 +112,12 @@ local function Fixture(opts)
 
     local defaults = {
         enabled = true,
-        consumablesWorld = false, consumablesDungeon = true, consumablesRaid = true, consumablesMinutes = 2,
+        consumablesWorld = false, consumablesDungeon = true, consumablesRaid = true, consumablesPvP = false,
+        consumablesMinutes = 2,
         onlyIfCarried = true, carriedPicks = {}, consumablePicks = { food = true, flask = true, scroll = true, battle = true }, hideResting = true,
-        raidBuffsWorld = true, raidBuffsDungeon = true, raidBuffsRaid = true,
-        personalBuffsWorld = true, personalBuffsDungeon = true, personalBuffsRaid = true, personalBuffsSeconds = false,
+        raidBuffsWorld = true, raidBuffsDungeon = true, raidBuffsRaid = true, raidBuffsPvP = true,
+        personalBuffsWorld = true, personalBuffsDungeon = true, personalBuffsRaid = true, personalBuffsPvP = true,
+        personalBuffsSeconds = false,
         consumablesMaxHide = false, raidBuffsMaxHide = false, personalBuffsMaxHide = false,
         raidBuffs = false, raidBuffsOwn = true, raidBuffRange = false, iconSize = 36, buffIconMode = "default",
         buffsFont = "", buffsFontSize = 14, buffsOutline = "OUTLINE",
@@ -499,7 +501,9 @@ do
     t.state.instance = "pvp"
     t.Fire("PLAYER_ENTERING_WORLD")
     t.Advance(0.5)
-    Check("a battleground counts as the world", t.Shown(), "item:13931 item:13510")
+    Check("battlegrounds off by default, in a battleground", t.Shown(), "")
+    t.Set("consumablesPvP", true)
+    Check("battlegrounds on, in a battleground", t.Shown(), "item:13931 item:13510")
     t.Set("consumablesDungeon", false)
     t.state.instance = "party"
     t.Fire("PLAYER_ENTERING_WORLD")
@@ -528,6 +532,7 @@ do
         Check(case[1] .. " moved", tostring(t.Get("consumablesWorld")) .. tostring(t.Get("consumablesDungeon"))
             .. tostring(t.Get("consumablesRaid")), tostring(case[2]) .. tostring(case[3]) .. tostring(case[4]))
         Check(case[1] .. " old key gone", t.Get("consumablesWhere"), nil)
+        Check(case[1] .. " battlegrounds follow the world, as before", t.Get("consumablesPvP"), case[2])
         t.Set("consumablesWorld", not case[2])
         t.ns.Apply()
         Check(case[1] .. " a later change kept", t.Get("consumablesWorld"), not case[2])
@@ -551,6 +556,14 @@ do
     t.Fire("PLAYER_ENTERING_WORLD")
     t.Advance(0.5)
     Check("in a dungeon, raid buffs only", t.Shown(), "spell:10157x2")
+    t.state.instance = "pvp"
+    t.Fire("PLAYER_ENTERING_WORLD")
+    t.Advance(0.5)
+    Check("in a battleground, both on by default", t.Shown(), "spell:7302 spell:10157x2")
+    t.Set("raidBuffsPvP", false)
+    Check("raid buffs off in battlegrounds", t.Shown(), "spell:7302")
+    t.Set("personalBuffsPvP", false)
+    Check("personal buffs off in battlegrounds", t.Shown(), "")
 end
 
 -- Each member's buffs are read again only after a UNIT_AURA for them: an aura change in combat
@@ -597,7 +610,7 @@ end
 
 -- Hide in the World at Level 60: each kind can leave the world once you reach 60, and shows while levelling.
 do
-    local t = Fixture({ settings = { raidBuffs = true, consumablesWorld = true }, bags = { 13510 },
+    local t = Fixture({ settings = { raidBuffs = true, consumablesWorld = true, consumablesPvP = true }, bags = { 13510 },
         group = "party", units = { player = "MAGE", party1 = "WARRIOR", party2 = "PRIEST" },
         known = { [1460] = true, [7302] = true },
         auras = { player = {}, party1 = {}, party2 = {} } })
@@ -620,7 +633,7 @@ do
     t.state.instance = "pvp"
     t.Fire("PLAYER_ENTERING_WORLD")
     t.Advance(0.5)
-    Check("at 60 in a battleground: the World switches as before", t.Shown(), "item:13510 spell:7302 spell:10157x2")
+    Check("at 60 in a battleground: Hide in the World does not apply", t.Shown(), "item:13510 spell:7302 spell:10157x2")
     t.state.instance = "raid"
     t.Fire("PLAYER_ENTERING_WORLD")
     t.Advance(0.5)

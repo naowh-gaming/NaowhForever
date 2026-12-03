@@ -19,9 +19,10 @@ local CARD = A.PAGE .. ":buffs"
 local TEXT_MOVER = "Buff Reminders"
 local KEYS = {
     enabled = true, consumablesMinutes = true,
-    consumablesWorld = true, consumablesDungeon = true, consumablesRaid = true,
-    raidBuffsWorld = true, raidBuffsDungeon = true, raidBuffsRaid = true,
-    personalBuffsWorld = true, personalBuffsDungeon = true, personalBuffsRaid = true, personalBuffsSeconds = true, battleShoutSeconds = true,
+    consumablesWorld = true, consumablesDungeon = true, consumablesRaid = true, consumablesPvP = true,
+    raidBuffsWorld = true, raidBuffsDungeon = true, raidBuffsRaid = true, raidBuffsPvP = true,
+    personalBuffsWorld = true, personalBuffsDungeon = true, personalBuffsRaid = true, personalBuffsPvP = true,
+    personalBuffsSeconds = true, battleShoutSeconds = true,
     consumablesMaxHide = true, raidBuffsMaxHide = true, personalBuffsMaxHide = true,
     onlyIfCarried = true, carriedPicks = true, consumablePicks = true, hideResting = true, raidBuffs = true, raidBuffsOwn = true, raidBuffPicks = true, iconSize = true,
     buffIconMode = true, raidBuffRange = true, raidBuffRangeHide = true, hideBlessingsOnPaladin = true,

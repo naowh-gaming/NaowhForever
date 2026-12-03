@@ -237,6 +237,7 @@ local rows = {
     { key = "consumablesWorld", label = "Show in the World", toggle = true, needs = Enabled, why = OFF },
     { key = "consumablesDungeon", label = "Show in Dungeons", toggle = true, needs = Enabled, why = OFF },
     { key = "consumablesRaid", label = "Show in Raids", toggle = true, needs = Enabled, why = OFF },
+    { key = "consumablesPvP", label = "Show in Battlegrounds", toggle = true, needs = Enabled, why = OFF },
     { key = "consumablesMaxHide", label = TEXT_AT_60, toggle = true, needs = Enabled, why = OFF,
       help = "At level 60, consumable reminders stay out of the open world." },
     { key = "consumablesMinutes", label = "Warn With Minutes Left", slider = MINUTES_RANGE, unit = " min",
@@ -275,6 +276,8 @@ rows[#rows + 1] = { key = "raidBuffsDungeon", label = "Show in Dungeons", toggle
     why = NEEDS_RAID }
 rows[#rows + 1] = { key = "raidBuffsRaid", label = "Show in Raids", toggle = true, needs = RaidBuffsOn,
     why = NEEDS_RAID }
+rows[#rows + 1] = { key = "raidBuffsPvP", label = "Show in Battlegrounds", toggle = true, needs = RaidBuffsOn,
+    why = NEEDS_RAID }
 rows[#rows + 1] = { key = "raidBuffsMaxHide", label = TEXT_AT_60, toggle = true, needs = RaidBuffsOn,
     why = NEEDS_RAID, help = "At level 60, raid buff reminders stay out of the open world." }
 rows[#rows + 1] = { key = "raidBuffsOwn", label = "Only Buffs I Can Cast", toggle = true, needs = RaidBuffsOn,
@@ -296,6 +299,8 @@ rows[#rows + 1] = { key = "personalBuffsWorld", label = "Show in the World", tog
 rows[#rows + 1] = { key = "personalBuffsDungeon", label = "Show in Dungeons", toggle = true, needs = PersonalBuffsOn,
     why = NEEDS_PERSONAL }
 rows[#rows + 1] = { key = "personalBuffsRaid", label = "Show in Raids", toggle = true, needs = PersonalBuffsOn,
+    why = NEEDS_PERSONAL }
+rows[#rows + 1] = { key = "personalBuffsPvP", label = "Show in Battlegrounds", toggle = true, needs = PersonalBuffsOn,
     why = NEEDS_PERSONAL }
 rows[#rows + 1] = { key = "personalBuffsMaxHide", label = TEXT_AT_60, toggle = true, needs = PersonalBuffsOn,
     why = NEEDS_PERSONAL, help = "At level 60, personal buff reminders stay out of the open world." }

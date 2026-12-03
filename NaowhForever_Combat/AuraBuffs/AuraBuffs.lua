@@ -6,12 +6,14 @@ local F = ns.FEATURES.auraBuffs
 local S = ns.UI.ModuleSettings("auraBuffs", {
     enabled = F.enabled,
     campBuffTextSize = 16, campBuffSide = "right", campShowMissing = true,
-    consumablesWorld = false, consumablesDungeon = true, consumablesRaid = true, consumablesMinutes = 2,
+    consumablesWorld = false, consumablesDungeon = true, consumablesRaid = true, consumablesPvP = false,
+    consumablesMinutes = 2,
     consumablesMaxHide = false, raidBuffsMaxHide = false, personalBuffsMaxHide = false,
     onlyIfCarried = true, carriedPicks = {}, hideResting = true,
     consumablePicks = { food = true, flask = true, scroll = true, battle = true },
-    raidBuffsWorld = true, raidBuffsDungeon = true, raidBuffsRaid = true,
-    personalBuffsWorld = true, personalBuffsDungeon = true, personalBuffsRaid = true, personalBuffsSeconds = false, battleShoutSeconds = false,
+    raidBuffsWorld = true, raidBuffsDungeon = true, raidBuffsRaid = true, raidBuffsPvP = true,
+    personalBuffsWorld = true, personalBuffsDungeon = true, personalBuffsRaid = true, personalBuffsPvP = true,
+    personalBuffsSeconds = false, battleShoutSeconds = false,
     raidBuffs = F.raidBuffs, raidBuffsOwn = true, raidBuffRange = F.raidBuffRange, raidBuffRangeHide = F.raidBuffRangeHide,
     hideBlessingsOnPaladin = F.hideBlessingsOnPaladin,
     raidBuffPicks = { intellect = true, stamina = true, spirit = true, wild = true, blessing = false },
@@ -89,6 +91,7 @@ function A.Migrate()
     db.consumablesWhere = nil
     if not old then return end
     db.consumablesWorld, db.consumablesDungeon, db.consumablesRaid = old.world, old.dungeon, old.raid
+    db.consumablesPvP = old.world
 end
 
 function ns.CampBuffMode()

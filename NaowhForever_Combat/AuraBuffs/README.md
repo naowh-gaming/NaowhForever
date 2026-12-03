@@ -143,15 +143,17 @@ NaowhForever_Combat/AuraBuffs/
   `R.ItemIcon`); uncached, it is the one the game has for the ID, the item is asked for once, and its
   `ITEM_DATA_LOAD_RESULT` draws the row again.
 - Consumables (with the weapon enhancement reminder), raid buffs and personal buffs each have World,
-  Dungeons and Raids switches, read from `IsInInstance()`: a party instance is a dungeon, a raid
-  instance a raid, and anything else (the world, battlegrounds, arenas) the world, as the old Show In
-  choice treated it. `PLAYER_ENTERING_WORLD` fires through every instance's loading screen, so it
+  Dungeons, Raids and Battlegrounds switches, read from `IsInInstance()`: a party instance is a dungeon,
+  a raid instance a raid, a battleground or arena the Battlegrounds switch (`consumablesPvP`,
+  `raidBuffsPvP`, `personalBuffsPvP`), and anything else the world. Robin asked for the Battlegrounds
+  switch: the reminders are not reliable there. Its defaults match the World ones, which battlegrounds
+  followed before. `PLAYER_ENTERING_WORLD` fires through every instance's loading screen, so it
   is enough to follow the place. There is no In Combat switch: the row does not refresh in combat,
   and its buttons are secure, so it cannot be hidden then.
 - Hide in the World at Level 60 (`consumablesMaxHide`, `raidBuffsMaxHide`, `personalBuffsMaxHide`, off by
   default) is Robin's: while levelling you want the reminders out in the world, at 60 maybe only in dungeons and
-  raids. From level `MAX_LEVEL` (60, Forever's cap) it hides that kind in the open world only: battlegrounds and
-  arenas, which the World switch also covers, keep following it, and Dungeons and Raids are left alone.
+  raids. From level `MAX_LEVEL` (60, Forever's cap) it hides that kind in the open world only: Dungeons, Raids and
+  Battlegrounds are left alone.
   `PLAYER_LEVEL_UP` is listened for only while one of them is on and you are under 60, and its new level is
   used, since `UnitLevel` can still read the old one around that event.
 - `A.Migrate` turns the old Show In choice (`consumablesWhere`) into the three consumables switches

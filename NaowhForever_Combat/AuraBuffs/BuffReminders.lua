@@ -49,11 +49,11 @@ local TEXT_READY = ns.L("%s is ready on %s.")
 local TEXT_READY_IN = ns.L("%s is ready on %s in %s.")
 local WHERE = {
     consumables = { none = "consumablesWorld", party = "consumablesDungeon", raid = "consumablesRaid",
-        atMax = "consumablesMaxHide" },
+        pvp = "consumablesPvP", arena = "consumablesPvP", atMax = "consumablesMaxHide" },
     raidBuffs = { none = "raidBuffsWorld", party = "raidBuffsDungeon", raid = "raidBuffsRaid",
-        atMax = "raidBuffsMaxHide" },
+        pvp = "raidBuffsPvP", arena = "raidBuffsPvP", atMax = "raidBuffsMaxHide" },
     personalBuffs = { none = "personalBuffsWorld", party = "personalBuffsDungeon", raid = "personalBuffsRaid",
-        atMax = "personalBuffsMaxHide" },
+        pvp = "personalBuffsPvP", arena = "personalBuffsPvP", atMax = "personalBuffsMaxHide" },
 }
 
 local GROUP_UNIT = { player = true }
