@@ -529,6 +529,12 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   the rows' overhang is not clipped, and its bar sits `SCROLL_GAP` (8) back inside the pane's right edge,
   past the rows. Its height is measured from the lowest row shown (`GetBottom`, as Blizzard's quest text
   sizes itself) each draw; a recipe picked starts at the top.
+- A recipe's description takes the made item's charges from the item's own tooltip (`C_TooltipInfo.GetItemByID`):
+  its charges line (`ITEM_SPELL_CHARGES`, "130 Charges"), else a number before the charge word in another
+  line. The recipe and the item's Use: spell share one text, and Instant Poison IV's says 1,800 charges (its 30
+  minutes in seconds) where the item has 130, so swapping in the Use: text alone (#230, #268) still showed 1,800.
+  The number before the charge word is replaced; a text naming no charges gets the tooltip's line. An item
+  whose tooltip has no lines yet is loaded once and the pane redrawn.
 - Bind on Equip also counts items that never bind (bindType 0): on the beta much crafted gear does not
   bind and still sells on the auction house.
 - Favourites are kept per character GUID by spell ID, which is also a known recipe's recipeID. A known one

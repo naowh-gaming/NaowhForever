@@ -52,6 +52,14 @@ local TIP_TRACK_HELP = ns.L("Shows this recipe's reagents in your objective trac
 local EMPTY = {}
 local lines, parts = {}, {}
 local requestedText = {}
+local requestedItem = {}
+local CHARGES_FORMAT = ITEM_SPELL_CHARGES or "%d |4Charge:Charges;"
+local CHARGES_LINE = "^" .. CHARGES_FORMAT:gsub("[%(%)%.%+%-%*%?%[%]%^%$]", "%%%0")
+    :gsub("|4[^;]*;", ".+"):gsub("%%d", "([%%d,%%.]+)") .. "$"
+local CHARGE_WORDS = {}
+for word in (CHARGES_FORMAT:match("|4([^;]*);") or ""):gmatch("[^:]+") do
+    CHARGE_WORDS[#CHARGE_WORDS + 1] = word:lower()
+end
 local drawnRecipe, drawnUnmet, drawnCooldown
 local fitRecipe
 local usablePending = false
@@ -127,12 +135,53 @@ local function UseText(output)
     end
 end
 
+local function ChargesIn(text)
+    local lower = text:lower()
+    for _, word in ipairs(CHARGE_WORDS) do
+        local from, to = lower:find("%d[%d,%.]*%s+" .. word:gsub("%p", "%%%0") .. "%f[%A]")
+        if from then return from, text:sub(from, to):match("^[%d,%.]+") end
+    end
+end
+
+local function ItemCharges(output)
+    if not output then return nil end
+    local ok, data = pcall(C_TooltipInfo.GetItemByID, output)
+    local tipLines = ok and data and data.lines
+    if not (tipLines and #tipLines > 0) then
+        if not requestedItem[output] then
+            requestedItem[output] = true
+            Item:CreateFromItemID(output):ContinueOnItemLoad(function()
+                if win:IsShown() then Detail.Render() end
+            end)
+        end
+        return nil
+    end
+    local inline
+    for _, line in ipairs(tipLines) do
+        local text = line.leftText
+        if type(text) == "string" and not issecretvalue(text) then
+            local n = text:match(CHARGES_LINE)
+            if n then return n, text end
+            inline = inline or select(2, ChargesIn(text))
+        end
+    end
+    return inline
+end
+
+local function Charged(desc, output)
+    local n, line = ItemCharges(output)
+    if not n or desc == "" then return desc end
+    local from, number = ChargesIn(desc)
+    if from then return desc:sub(1, from - 1) .. n .. desc:sub(from + #number) end
+    return line and desc .. "\n" .. line or desc
+end
+
 local function Describe(info, output, made)
     local d = win.detail
     local ok, desc = pcall(C_TradeSkillUI.GetRecipeDescription, info.recipeID, EMPTY)
     desc = ok and desc or ""
     wipe(lines)
-    lines[1] = desc ~= "" and UseText(output) or desc
+    lines[1] = Charged(desc ~= "" and UseText(output) or desc, output)
     local unmet = AddRequirements(info.recipeID)
     local cooldown = Cooldown(info.recipeID)
     if not W.linked and cooldown then
