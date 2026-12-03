@@ -1,7 +1,8 @@
 -- Run with Lua 5.1 from the repository root: under Master Loot the leader hands an item out and the
 -- loot history never names a winner, so the result row Roll Bars leaves after you pick waited out the
 -- roll's whole timer. "receives loot" for its item now finishes it with "Given to" (or the history's
--- winner when it has one), and the game cancelling the roll cuts the wait to GRACE. Frames here are
+-- winner when it has one), and the game cancelling the roll cuts the wait to GRACE. Only the master
+-- looter sees the rolls, so anyone else gets no result row at all. Frames here are
 -- stubs: this does not emulate the game's renderer, chat or roll timing.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
@@ -112,6 +113,8 @@ local LINK = "|Hitem:12640|h[Lionheart Helm]|h"
 local STATE = { NeedMainSpec = 0, NeedOffSpec = 1, Transmog = 2, Greed = 3, NoRoll = 4, Pass = 5 }
 local drop
 local timers = {}
+-- You are the master looter unless a check says otherwise.
+local loot = { method = 2, party = 0 }
 
 local env = setmetatable({}, { __index = _G })
 env._G = env
@@ -126,7 +129,10 @@ local function Hook(a, b, c)
 end
 for k, v in pairs({
     NaowhForever = ns,
-    Enum = { EncounterLootDropRollState = STATE, ItemBind = { OnEquip = 2 }, ItemQuality = { Common = 1 } },
+    Enum = { EncounterLootDropRollState = STATE, ItemBind = { OnEquip = 2 }, ItemQuality = { Common = 1 },
+        LootMethod = { Masterlooter = 2, Group = 3 } },
+    C_PartyInfo = { GetLootMethod = function() return loot.method, loot.party, loot.raid end },
+    UnitIsUnit = function(a, b) return a == b or (a == loot.me and b == "player") end,
     NEED = "Need", GREED = "Greed", TRANSMOGRIFICATION = "Transmog", PASS = "Pass",
     CreateAtlasMarkup = function(atlas) return "|A:" .. atlas .. "|a" end,
     CreateFrame = function(kind, _, parent) return New(kind, parent) end,
@@ -269,5 +275,14 @@ r = Result()
 check("handed out before you picked: Blizzard hides the popup after our handler", r and Last().seconds == 175)
 env.pending()
 check("the next frame's look cuts it to GRACE", Last().seconds == 5)
+
+loot.party = 1
+check("someone else's Master Loot: no result row after you pick, you never see the rolls", Pick() == nil)
+loot.party = nil
+check("in a raid, without the looter in your party, the same", Pick() == nil)
+loot.raid, loot.me = 12, "raid12"
+check("in a raid and you are the master looter: the row stays", Pick() ~= nil)
+loot.method, loot.raid, loot.me = 3, nil, nil
+check("Group Loot: the row stays", Pick() ~= nil)
 
 print(("test-roll-bars-master-loot: %d checks passed"):format(checks))

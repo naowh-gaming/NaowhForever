@@ -8,6 +8,7 @@ local Parts = ns.Shared.Parts
 local Items = ns.Shared.Items
 local St = ns.Shared.Style
 local STATE = Enum.EncounterLootDropRollState
+local MASTER_LOOT = Enum.LootMethod.Masterlooter
 
 local FRAMES = 4
 local FLAT = "Interface\\Buttons\\WHITE8X8"
@@ -648,11 +649,17 @@ local function Finish(r, text)
     Expire(r, S.Get("lootRollBarsWinnerTime"))
 end
 
+local function SomeoneElseLoots()
+    local method, partyID, raidID = C_PartyInfo.GetLootMethod()
+    if method ~= MASTER_LOOT then return false end
+    return partyID ~= 0 and not (raidID and UnitIsUnit("raid" .. raidID, "player"))
+end
+
 local function Closed(f)
     if f:IsShown() then return end
     local s = skins[f]
     local d = s and s.styled and s.data
-    if not (d and Active() and S.Get("lootRollBarsWinner")) then return end
+    if not (d and Active() and S.Get("lootRollBarsWinner")) or SomeoneElseLoots() then return end
     s.data = nil
     local r = table.remove(resultPool)
     if not r then

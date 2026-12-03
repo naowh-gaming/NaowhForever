@@ -125,7 +125,9 @@ local function Hook(a, b, c)
 end
 for k, v in pairs({
     NaowhForever = ns,
-    Enum = { EncounterLootDropRollState = STATE, ItemBind = { OnEquip = 2 }, ItemQuality = { Common = 1 } },
+    Enum = { EncounterLootDropRollState = STATE, ItemBind = { OnEquip = 2 }, ItemQuality = { Common = 1 },
+        LootMethod = { Masterlooter = 2, Group = 3 } },
+    C_PartyInfo = { GetLootMethod = function() return 3 end },
     NEED = "Need", GREED = "Greed", TRANSMOGRIFICATION = "Transmog", PASS = "Pass",
     CreateAtlasMarkup = function(atlas) return "|A:" .. atlas .. "|a" end,
     CreateFrame = function(kind, _, parent) return New(kind, parent) end,
