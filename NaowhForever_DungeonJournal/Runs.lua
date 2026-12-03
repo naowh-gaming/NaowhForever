@@ -12,6 +12,7 @@ local KEEP = 50
 local HOUR = 3600
 local GOLD, SILVER = 10000, 100
 local RUNS_KEY = "journalRuns"
+local CLEARED_KEY = "journalCleared"
 local TRASH_KEY = "journalTrash"
 local ROLL_KEY = "%d:%d"
 local MAGIC = "([%(%)%.%%%+%-%*%?%[%]%^%$])"
@@ -112,6 +113,18 @@ local function Begin(dungeon, start, partial)
     BaseXP()
 end
 
+local function MarkCleared(dungeonKey, wing)
+    local cleared = J.CharacterData(CLEARED_KEY, true)
+    if not cleared then return end
+    local wings = cleared[dungeonKey]
+    if type(wings) ~= "table" then
+        wings = {}
+        cleared[dungeonKey] = wings
+    end
+    wings[wing] = true
+    return wings
+end
+
 local function Finish(dungeon, now)
     for i, wing in ipairs(dungeon.wings) do
         local any = false
@@ -126,6 +139,7 @@ local function Finish(dungeon, now)
         end
         if any then
             open.done, open.wing = now - open.start, i
+            MarkCleared(open.dungeon, i)
             local totals = TrashTotals()
             if open.trash > (totals[open.dungeon] or 0) then totals[open.dungeon] = open.trash end
             return true
@@ -368,6 +382,31 @@ function Runs.BestTime(dungeonKey, wing, except)
         if done and (not best or done < best) then best = done end
     end
     return best
+end
+
+local function AllWings(dungeon, wings)
+    for i, wing in ipairs(dungeon.wings) do
+        if not wings[i] then
+            for _, boss in ipairs(wing.bosses) do
+                if Counts(boss) then return false end
+            end
+        end
+    end
+    return true
+end
+
+function Runs.Cleared(dungeonKey)
+    local dungeon = J.Get(dungeonKey)
+    if not dungeon then return false end
+    local cleared = J.CharacterData(CLEARED_KEY)
+    local wings = cleared and cleared[dungeonKey]
+    if type(wings) == "table" and AllWings(dungeon, wings) then return true end
+    local mine = Mine(false)
+    for i = 1, mine and #mine or 0 do
+        local run = mine[i]
+        if run.dungeon == dungeonKey and run.done and run.wing then wings = MarkCleared(dungeonKey, run.wing) end
+    end
+    return type(wings) == "table" and AllWings(dungeon, wings)
 end
 
 function Runs.IsBest(run)

@@ -5,6 +5,7 @@ local T = ns.THEME
 local J = ns.Journal
 local Loot = J.Loot
 local Quests = J.Quests
+local Runs = J.Runs
 local S = J.Settings
 local Parts = ns.Shared.Parts
 local LP = J.ListParts
@@ -59,13 +60,14 @@ local function Closed(g)
     return S.Get(CLOSED_KEYS[g]) == true
 end
 
-local function Complete(dungeon)
-    local done, total = Quests.Progress(dungeon.quests)
-    return total > 0 and done == total
+local function Complete(dungeon, done, total)
+    if total == 0 then return Runs.Cleared(dungeon.key) end
+    return done == total
 end
 
 local function Listed(dungeon)
-    return J.FactionShown(dungeon) and not (S.Get("hideCompleted") and Complete(dungeon))
+    return J.FactionShown(dungeon)
+        and not (S.Get("hideCompleted") and Complete(dungeon, Quests.Progress(dungeon.quests)))
 end
 
 local function LevelCells(row, text, icon)
@@ -218,12 +220,9 @@ local function LayoutGroup(g, header, y)
     return y
 end
 
-local function Finished(dungeon, done, total, bis, haveBis)
-    local any = false
-    if total > 0 then
-        if done < total then return false end
-        any = true
-    end
+local function Finished(dungeon, complete, total, bis, haveBis)
+    if total > 0 and not complete then return false end
+    local any = complete
     if bis > 0 then
         if haveBis < bis then return false end
         any = true
@@ -249,7 +248,7 @@ end
 local function PaintCounts(row, dungeon)
     local done, total = Quests.Progress(dungeon.quests)
     PaintQuests(row, done, total)
-    local complete = total > 0 and done == total
+    local complete = Complete(dungeon, done, total)
     local moved = complete ~= row.complete
     row.complete = complete
     local bis, haveBis = Loot.DungeonBis(dungeon, filters)
@@ -258,7 +257,7 @@ local function PaintCounts(row, dungeon)
         row.missing = missing
         row.bis:SetText(missing > 0 and STAR_TAG .. missing or "")
     end
-    local finished = Finished(dungeon, done, total, bis, haveBis)
+    local finished = Finished(dungeon, complete, total, bis, haveBis)
     if finished ~= row.finished then
         row.finished = finished
         row.name:SetText(finished and dungeon.name .. TEXT_DONE_GAP .. DONE_MARK or dungeon.name)

@@ -201,6 +201,34 @@ Case("every numbered boss of a wing dead finishes the run; a rare is not needed"
     assert(run.done == 180 and done == 1, "a rare after it changes nothing")
 end)
 
+Case("a finished run clears its dungeon for good; an unfinished one does not", function()
+    local w = Fixture()
+    w.Enter()
+    w.Kill(1, 60)
+    w.Kill(2, 60)
+    assert(not w.Runs.Cleared("Deadmines"), "not cleared with VanCleef alive")
+    w.Kill(3, 60)
+    assert(w.Runs.Cleared("Deadmines") and not w.Runs.Cleared("Library"), "cleared at VanCleef, that dungeon only")
+    w.Runs.Delete(w.Runs.Open())
+    assert(w.Runs.Cleared("Deadmines"), "still cleared once the run is gone")
+    w.account.journalCleared = nil
+    w.account.journalRuns = { { dungeon = "Library", done = 300, wing = 1, kills = {} } }
+    assert(w.Runs.Cleared("Library"), "a finished run kept from before is found")
+    w.account.journalRuns = nil
+    assert(w.Runs.Cleared("Library"), "and stays cleared once that run is gone")
+end)
+
+Case("a dungeon with wings is cleared once every wing with a numbered boss is finished", function()
+    local w = Fixture()
+    local wings = w.J.Get("Library").wings
+    wings[2] = { bosses = { { npc = 32, name = "Herod", encounters = { 32 } } } }
+    wings[3] = { bosses = { { npc = 33, name = "A rare", rare = true, encounters = { 33 } } } }
+    w.account.journalRuns = { { dungeon = "Library", done = 300, wing = 1, kills = {} } }
+    assert(not w.Runs.Cleared("Library"), "one wing of two is not enough")
+    w.account.journalRuns[2] = { dungeon = "Library", done = 400, wing = 2, kills = {} }
+    assert(w.Runs.Cleared("Library"), "both wings finished; the rares-only wing is not needed")
+end)
+
 Case("gold, XP, deaths and trash are counted; a boss and the same mob twice are not trash", function()
     local w = Fixture()
     w.Enter()

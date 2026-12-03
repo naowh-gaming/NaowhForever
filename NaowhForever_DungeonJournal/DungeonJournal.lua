@@ -152,7 +152,8 @@ J.OPTION_GROUPS = {
         { key = "lootMinLevel", to = "lootMaxLevel", label = "Level Range",
           tooltip = "Only the loot for these required levels; an empty box is no limit." },
         { key = "hideCompleted", label = "Hide Completed Dungeons", hides = true,
-          tooltip = "Leaves the dungeons whose quests you have all handed in off the list." },
+          tooltip = "Leaves off the dungeons whose quests are all handed in, or, with no quests, "
+              .. "that you have cleared." },
         { key = "showDoneQuests", label = "Show Done Quests",
           tooltip = "Dungeon Quests also lists the ones you have handed in, with where they start." },
         { key = "showLowQuests", label = "Show Low-Level Quests",

@@ -626,7 +626,8 @@ in the pull request it opens.
   needLost, rolled, loot, team, entered, copy }`. `kills` is encounter ID -> seconds from the door, `done` the
   seconds to the kill that finished it and `wing` that wing's index, `out` the seconds spent
   outside, `rolled` the drops (`"encounterID:lootListKey"`) whose Need roll was counted, and `loot`
-  the loot records above, `entered` when you last came in and `copy` the instance copy. Kept for the account, `journalTrash`: dungeon key -> the most trash a
+  the loot records above, `entered` when you last came in and `copy` the instance copy. Kept per
+  character, `journalCleared`: dungeon key -> wing index -> `true` once a run of that wing is finished. Kept for the account, `journalTrash`: dungeon key -> the most trash a
   finished run there killed; and `journalRunPanel`, the panel's position.
 - Kept per character too, `journalFavourites`: item ID -> `true` for each favourite; taking one off
   removes its key.
@@ -1101,6 +1102,10 @@ in the pull request it opens.
 - A list row's quest count is `Quests.Progress`, the header's own count, read once per repaint and also
   used for the done check on the name. A dungeon with no quests for you shows none. With Hide Completed
   Dungeons on, a repaint that finds a dungeon newly done, or no longer done, lays the list out again.
+- A dungeon with no quests for you counts as done, for the name's check and Hide Completed, once you
+  have finished a run of each wing that has a numbered boss (`Runs.Cleared`). That is kept apart in `journalCleared` because the runs
+  themselves drop out past `KEEP`; runs finished before it existed are found among the kept
+  runs and recorded there. Nothing is recorded while the Run Panel is off.
 - Find Group shows only while the Group Finder module is on. It opens that module's Browse searching the
   dungeon's activity, matched as the Group Finder matches its listings: by name, else by the instance's
   map ID, so Forever's Stormwind Stockade is the Journal's Stockade. A dungeon with no activity in the
