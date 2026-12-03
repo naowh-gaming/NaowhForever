@@ -327,6 +327,9 @@ quest and creature pages. Do not edit them by hand: change the tool and run it a
   Its pins are the world map pins' `Paint`, tooltip and click on a minimap button. The objective pin keeps its
   spot in `target`, not `spot`: the minimap layer keeps the index it painted in `pin.spot` and repaints a pin
   whenever that changes, which a table there would make every tick.
+- The game marks quest givers and hand-ins near you on the minimap itself, so those minimap pins step aside
+  within the layer's `GAME_MARK_YARDS` (`gameMarks`): a giver always, a grey one only while low level quests
+  are tracked on the minimap (the game's own rule for a grey !), and of the objectives only a hand-in.
 - A quest log update redraws only the minimap's objectives; the givers wait for a quest taken, handed in or
   dropped, a level, or a new map. `ZONE_CHANGED` comes with every subzone, so it redraws only when the map
   under you changes.

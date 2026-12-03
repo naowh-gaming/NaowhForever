@@ -55,6 +55,14 @@ local function Paint(pin, entries, i)
     pin:Paint(entries[i], S.Get("minimapQuestSize"))
 end
 
+local function GiverMarked(entries, i)
+    return not entries[i].grey or not C_Minimap.IsFilteredOut(Enum.MinimapTrackingFilter.TrivialQuests)
+end
+
+local function HandInMarked(entries, i)
+    return entries[i].handIn
+end
+
 local function XY(entries, i)
     local entry = entries[i]
     return entry.x / PERCENT, entry.y / PERCENT
@@ -94,9 +102,9 @@ local function Refresh()
         return
     end
     giverLayer = giverLayer or ns.Shared.Parts.MinimapLayer({ max = MINIMAP_MAX, new = NewGiverPin, paint = Paint,
-        xy = XY })
+        xy = XY, gameMarks = GiverMarked })
     objectiveLayer = objectiveLayer or ns.Shared.Parts.MinimapLayer({ max = MINIMAP_MAX, new = NewObjectivePin,
-        paint = Paint, xy = XY })
+        paint = Paint, xy = XY, gameMarks = HandInMarked })
     local mapID = GetBestMapForUnit(PLAYER)
     shownMap = mapID
     if mapID then CopyGivers(mapID) end

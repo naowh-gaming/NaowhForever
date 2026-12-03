@@ -5,6 +5,8 @@ local Parts = ns.Shared.Parts
 local INTERVAL = 0.05
 local NEAR_FACTOR = 2
 local REFRESH_YARDS = 40
+-- How near the game draws its own minimap mark for a quest giver or hand-in.
+local GAME_MARK_YARDS = 90
 local MOVE_EVENTS = { "PLAYER_STARTED_MOVING", "PLAYER_STOPPED_MOVING", "MINIMAP_UPDATE_ZOOM" }
 local ROTATE_CVAR = "rotateMinimap"
 local SQUARE = "SQUARE"
@@ -74,8 +76,10 @@ function Layer:Place()
         if n >= opts.max then break end
         local x, y = xy(self.spots, i)
         local dx, dy = (x - px) * self.width, (py - y) * self.height
+        local marked = opts.gameMarks and dx * dx + dy * dy <= GAME_MARK_YARDS * GAME_MARK_YARDS
+            and opts.gameMarks(self.spots, i)
         dx, dy = dx * cos + dy * sin, dy * cos - dx * sin
-        if Inside(dx, dy, radius, square) then
+        if not marked and Inside(dx, dy, radius, square) then
             n = n + 1
             local pin = self.pins[n] or opts.new(n)
             self.pins[n] = pin

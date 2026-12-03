@@ -269,6 +269,9 @@ Each file uses only the ones above it in `Shared.xml`. Every part sits on `ns.Sh
   can be any list, flat or not. `layer:Set(mapID, spots, count)` shows a map's spots (nil to clear),
   `layer:Repaint()` paints every pin again. It moves the pins only while you move or the minimap turns,
   and looks only at the spots within twice the minimap's view, gathered again every `REFRESH_YARDS`.
+  An optional `gameMarks(spots, i)` says the game draws its own minimap mark for spot `i` (a quest giver,
+  a hand-in): such a spot has no pin while it is within `GAME_MARK_YARDS` (90) of you, so it is not
+  marked twice, and gets one back further out, where the game's mark is gone.
 - **World map pins and OpenMap:** a pin provider loops `OpenMap.Maps(map)` where it read
   `map:GetMapID()` (a list kept for that map: read it, never change it), places each spot of map
   `mapID` at `OpenMap.Spot(map, mapID, x, y)` (0 to 1) and

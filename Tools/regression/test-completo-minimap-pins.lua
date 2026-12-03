@@ -46,6 +46,7 @@ local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Apply = function(
 function ns.OnApply(fn) local was = ns.Apply ns.Apply = function(...) was(...) fn(...) end end
 
 local frames = {}
+local trivialTracked = false
 local mapID = WESTFALL
 local giverMixin = { OnMouseEnter = function() end, OnClick = function() end, Paint = function(self, giver, size)
     self.painted, self.size = giver, size end }
@@ -56,6 +57,8 @@ local env = setmetatable({
     NaowhForeverQuestGiverPinMixin = giverMixin,
     NaowhForeverQuestObjectivePinMixin = objectiveMixin,
     C_Map = { GetBestMapForUnit = function() return mapID end },
+    C_Minimap = { IsFilteredOut = function() return not trivialTracked end },
+    Enum = { MinimapTrackingFilter = { TrivialQuests = 1024 } },
     Minimap = {},
     GameTooltip = { Hide = function() end },
     hooksecurefunc = function() end,
@@ -97,6 +100,14 @@ Check(pin.scripts.OnEnter == giverMixin.OnMouseEnter and pin.scripts.OnClick == 
 Check(pin.clicks[2] == "RightButtonUp", "and it takes the right-click that hides a quest")
 giverLayer.opts.paint(pin, giverLayer.spots, 1)
 Check(pin.painted == copy and pin.size == 16, "painted as the world map pin, at Minimap Quest Pin Size")
+
+local marked = giverLayer.opts.gameMarks
+Check(marked({ { grey = false } }, 1), "the game marks a near giver itself")
+Check(not marked({ { grey = true } }, 1), "but not a grey one while low level quests are not tracked")
+trivialTracked = true
+Check(marked({ { grey = true } }, 1), "and a grey one once they are")
+Check(objectiveLayer.opts.gameMarks({ { handIn = true } }, 1)
+    and not objectiveLayer.opts.gameMarks({ { handIn = false } }, 1), "of the objectives, only a hand-in")
 
 local givers, objectives = giverCalls, objectiveCalls
 events.OnEvent(events, "QUEST_LOG_UPDATE")
