@@ -305,10 +305,17 @@ local function BuildDetail()
     listPane:SetPoint("RIGHT", chart, "LEFT", -PANE_GAP, 0)
 end
 
+local function Linked(_, text)
+    if not active then return end
+    search:SetText(text)
+    Run()
+end
+
 local function Build()
     pane = CreateFrame("Frame")
     BuildDetail()
     BuildResults()
+    hooksecurefunc(_G.AuctionHouseFrame, "SetSearchText", Linked)
     events = CreateFrame("Frame")
     events:SetScript("OnEvent", OnEvent)
 end

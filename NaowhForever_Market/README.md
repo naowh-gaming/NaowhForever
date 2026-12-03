@@ -127,6 +127,8 @@ NaowhForever_Market/
   the picked item instead of Sell's; with no price of yours they have no "Your price" mark and a click takes no
   price. A commodity bought there from the Shopping List counts on the list of the row it was picked from, as one
   bought in Blizzard's buy dialog does beside the panel.
+- A shift-clicked item link goes into Blizzard's search bar (`AuctionHouseFrame:SetSearchText`, from the chat
+  link handler), which the full window hides, so Browse post-hooks it and searches for the name itself.
 - Browse builds only the rows in view and moves them as you scroll: a category can find thousands of items, and a
   row frame for each froze the game. Every item found answers with its own `ITEM_KEY_ITEM_INFO_RECEIVED`,
   hundreds in a frame, so they repaint the rows in view once on the next frame, and sort again only under the

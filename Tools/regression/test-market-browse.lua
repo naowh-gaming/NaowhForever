@@ -66,6 +66,7 @@ env.C_AuctionHouse.GetItemKeyRequiredLevel = function() return 0 end
 Load({ "NaowhForever_Market/Results.lua", "NaowhForever_Market/View/Browse.lua" }, env)
 local Browse = M.Browse
 
+env.AuctionHouseFrame.SetSearchText = function() return true end
 local bought = {}
 local page = t.Frame("Frame")
 local column = t.Frame("Frame", page)
@@ -259,7 +260,11 @@ t.browse = { { itemKey = Key(POLE), minPrice = 30, totalQuantity = 1 } }
 t.Fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
 check("and the next search of yours lists again", #Rows() == 1)
 
+env.AuctionHouseFrame:SetSearchText("Silk Cloth")
+check("a shift-clicked item searches for its name", ran[#ran].text == "Silk Cloth" and search.text == "Silk Cloth")
 Browse.Detach()
+env.AuctionHouseFrame:SetSearchText("Wool Cloth")
+check("put away, a shift-click leaves it alone", ran[#ran].text ~= "Wool Cloth")
 check("put away, it stops listening", not t.Listening("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
     and not t.Listening("ITEM_KEY_ITEM_INFO_RECEIVED") and not t.Listening("COMMODITY_SEARCH_RESULTS_UPDATED"))
 searches = #t.searches
