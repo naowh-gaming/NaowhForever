@@ -761,6 +761,11 @@ local function Given(r, name)
     skins[r].given = not settled
 end
 
+local function Cancelled(rollID)
+    local r = Waiting(SameRoll, rollID)
+    if r then Expire(r, GRACE) end
+end
+
 local function OnLoot(message)
     if not results[1] or issecretvalue(message) then return end
     for _, received in ipairs(RECEIVED) do
@@ -798,8 +803,9 @@ local function OnEvent(_, event, encounterID, lootKey)
         return
     end
     if event == "CANCEL_LOOT_ROLL" then
-        local r = not issecretvalue(encounterID) and Waiting(SameRoll, encounterID)
-        if r then Expire(r, GRACE) end
+        if issecretvalue(encounterID) then return end
+        Cancelled(encounterID)
+        C_Timer.After(0, function() Cancelled(encounterID) end)
         return
     end
     if event == "LOOT_HISTORY_CLEAR_HISTORY" then

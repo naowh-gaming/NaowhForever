@@ -256,4 +256,18 @@ check("another roll cancelled changes nothing", Last().seconds == 175)
 Send("CANCEL_LOOT_ROLL", 7)
 check("its roll cancelled: the row waits GRACE, not the timer", r and Last().seconds == 5)
 
+Flush()
+live:Show()
+env.GroupLootFrame_SetupItemDisplay(live)
+live.Timer.GetValue = function() return 170 * 1000 end
+local after = env.C_Timer.After
+env.C_Timer.After = function(_, fn) env.pending = fn end
+Send("CANCEL_LOOT_ROLL", 7)
+env.C_Timer.After = after
+live:Hide()
+r = Result()
+check("handed out before you picked: Blizzard hides the popup after our handler", r and Last().seconds == 175)
+env.pending()
+check("the next frame's look cuts it to GRACE", Last().seconds == 5)
+
 print(("test-roll-bars-master-loot: %d checks passed"):format(checks))
