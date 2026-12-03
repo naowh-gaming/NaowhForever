@@ -53,7 +53,7 @@ local EMPTY = {}
 local lines, parts = {}, {}
 local requestedText = {}
 local requestedItem = {}
-local CHARGES_FORMAT = ITEM_SPELL_CHARGES or "%d |4Charge:Charges;"
+local CHARGES_FORMAT = type(ITEM_SPELL_CHARGES) == "string" and ITEM_SPELL_CHARGES or "%d |4Charge:Charges;"
 local CHARGES_LINE = "^" .. CHARGES_FORMAT:gsub("[%(%)%.%+%-%*%?%[%]%^%$]", "%%%0")
     :gsub("|4[^;]*;", ".+"):gsub("%%d", "([%%d,%%.]+)") .. "$"
 local CHARGE_WORDS = {}
