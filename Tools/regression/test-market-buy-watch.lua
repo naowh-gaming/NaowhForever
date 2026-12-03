@@ -1,6 +1,6 @@
 -- Run with Lua 5.1 from the repository root: the panel's Buy page and The Market's Prices page share one search
 -- list and Watch box. Buy lists only the Watch List, under your price first; typing searches your scans; Watch,
--- a row's x and Stop Watching change the list. Prices lists your bags, and your bank when it is kept, and keeps the
+-- a row's x and Stop Watching change the list. Prices lists your bags, and your bank when it is kept, or the Watch List, and keeps the
 -- Watch box, and its filter lists only the Craftsman's Writs in your scans, all of them or one profession's. Cheap Upgrades adds an Upgrades view
 -- while on: its gear biggest gain first or by required level, each row's level, gain and price, its own price box,
 -- and a click to search it.
@@ -352,8 +352,8 @@ check("and without it, the list is your bags alone", IDs() == "104,102")
 local views = tabBars[#tabBars]
 local labels = {}
 for i, item in ipairs(views.items) do labels[i] = item.label end
-check("Price Graph's list has a switch over it: Items, Dropped and Rose, on Items",
-    table.concat(labels, ",") == "Items,Dropped (price),Rose (price)" and views.painted == "items")
+check("Price Graph's list has a switch over it: Items, Dropped, Rose and Watch List, on Items",
+    table.concat(labels, ",") == "Items,Dropped (price),Rose (price),Watch List" and views.painted == "items")
 local function Notes()
     local notes = {}
     for _, row in ipairs(RowsOf(window)) do notes[#notes + 1] = row.itemID .. "=" .. row.price.text end
@@ -385,6 +385,24 @@ pricesSearch:SetText("")
 views.onPick("items")
 check("Items is your bags again, with the filter back and scan prices on its rows", IDs() == "104,102"
     and filter.shown and Notes() == "104=70;102=2000")
+
+Watch.Set(103, 100)
+views.onPick("watch")
+check("Watch List lists what you watch, under your price first, away from the auction house",
+    IDs() == "103,104" and views.painted == "watch" and note.text == "Watch List: 2, 1 at or under your price")
+check("with scan prices, green when at or under yours, and no filter", Notes() == "103=90;104=70"
+    and RowsOf(window)[1].price.r == GREEN.r and not filter.shown)
+check("the first is picked for the chart", lastChart.painted == 103)
+local watchStop
+for _, c in ipairs(RowsOf(window)[1].children) do if c.kind == "Button" and c.label == "x" then watchStop = c end end
+check("a row's x is there", watchStop and watchStop.shown)
+watchStop.click()
+check("and takes it off the list", Watch.Target(103) == nil and IDs() == "104")
+Watch.Remove(104)
+Prices.Draw()
+check("an empty watch list says how to add to it", IDs() == ""
+    and note.text == "Nothing on your watch list. Search an item to watch it.")
+views.onPick("items")
 
 local function Line(start)
     local found

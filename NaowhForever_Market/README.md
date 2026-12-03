@@ -81,7 +81,7 @@ NaowhForever_Market/
     Sell.lua         the panel's Sell page: the item, its price against the listings, the post line, its listings, Up Next
     Auctions.lua     the panel's My Auctions page: your auctions, undercut first, a name filter, Cancel, Cancel Undercut and its key
     Reagents.lua     the Reagents page: Professions' Reagents list under a search
-    Prices.lua       the Price Graph page: any item in your scans by name, from your bags, a writ filter or the movers, and its price chart
+    Prices.lua       the Price Graph page: any item in your scans by name, from your bags, a writ filter, the movers or your watch list, and its price chart
     Ledger.lua       the Ledger page: gold over time and what was earned and spent, and the sales, purchases, other gold and failed auctions as lists
     Searches.lua     the Buy page's Searches view: a saved list or Recent, run with a click, kept and edited from menus (Market.SearchView)
     Buy.lua          the Buy page: your Watch List with any item in your scans to add to it, your saved searches, or Cheap Upgrades' gear, and in the full window Browse beside them

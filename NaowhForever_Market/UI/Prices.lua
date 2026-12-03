@@ -1,4 +1,4 @@
--- Prices.lua: the Price Graph page: any item in your scans, found by name, picked from your bags, by a writ's profession or among the items whose price moved most, with its lowest price each day.
+-- Prices.lua: the Price Graph page: any item in your scans, found by name, picked from your bags, by a writ's profession, among the items whose price moved most or on your watch list, with its lowest price each day.
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -6,7 +6,8 @@ local Market = ns.Market
 local St = Market.Style
 local Parts = ns.Shared.Parts
 local Items = ns.Shared.Items
-local Chart, Worth, Finder, Houses, Bank = Market.Chart, Market.Worth, Market.Finder, Market.Houses, Market.Bank
+local Chart, Worth, Finder, Houses, Bank, Watch = Market.Chart, Market.Worth, Market.Finder, Market.Houses, Market.Bank,
+    Market.Watch
 local History = Market.History
 
 local LIST_W, PANE_GAP = 280, 12
@@ -16,11 +17,12 @@ local MAX_RESULTS = 50
 local BUTTON_W, BUTTON_H = 100, 24
 local FILTER_W, FILTER_GAP = 96, 6
 local ALL_ITEMS, ALL_WRITS = -1, 0
-local ITEMS, DROPPED = "items", "dropped"
+local ITEMS, DROPPED, WATCH = "items", "dropped", "watch"
 local VIEWS = {
     { key = ITEMS, label = "Items", tip = "The items in your bags, or any item in your scans by name." },
     { key = DROPPED, label = "Dropped (price)", tip = "The items whose lowest price fell most between your last two days of prices." },
     { key = "rose", label = "Rose (price)", tip = "The items whose lowest price rose most between your last two days of prices." },
+    { key = WATCH, label = "Watch List", tip = "Your watch list: the items you want, and when they are at or under your price." },
 }
 local NOTE_GAP = "  "
 local TEXT_BAGS = ns.L("In your bags")
@@ -39,12 +41,15 @@ local TEXT_NO_MOVERS = ns.L("No item's price moved.")
 local TEXT_DROPPED = ns.L("Biggest drops, last two days")
 local TEXT_ROSE = ns.L("Biggest rises, last two days")
 local TEXT_CHANGE = "%+.0f%%"
+local TEXT_WATCH_LIST = ns.L("Watch List: %d, %d at or under your price")
+local TEXT_WATCH_EMPTY = ns.L("Nothing on your watch list. Search an item to watch it.")
 
 local page, views, head, chart, empty, watch, finder, filter
 local view = ITEMS
 local shown = ALL_ITEMS
 local writSets = {}
 local held = {}
+local watched = {}
 
 local function ByHeld(a, b)
     if held[a] ~= held[b] then return held[a] > held[b] end
@@ -86,8 +91,16 @@ local function FromMovers(found)
     return view == DROPPED and TEXT_DROPPED or TEXT_ROSE
 end
 
+local function FromWatch(found)
+    wipe(found)
+    for _, id in ipairs(Watch.Items(watched)) do found[#found + 1] = id end
+    if #found == 0 then return TEXT_WATCH_EMPTY end
+    return TEXT_WATCH_LIST:format(#found, Watch.UnderCount())
+end
+
 local function FromList(found)
     if view == ITEMS then return FromBags(found) end
+    if view == WATCH then return FromWatch(found) end
     return FromMovers(found)
 end
 
@@ -195,7 +208,7 @@ local function ShowView(key)
     filter:SetShown(items)
     finder.search:SetWidth(items and LIST_W - FILTER_W - FILTER_GAP or LIST_W)
     finder.only = items and shown ~= ALL_ITEMS and WritSet(shown) or nil
-    finder.side = not items and MoverNote or nil
+    finder.side = not items and key ~= WATCH and MoverNote or nil
     finder.picked = nil
     finder.scroll:SetVerticalScroll(0)
     Page.Draw()
@@ -236,7 +249,7 @@ function Page.Build(parent)
     views = Parts.Tabs(page, LIST_W, VIEWS, ShowView, true)
     views:SetPoint("TOPLEFT")
     Parts.PaintTabs(views, view)
-    finder = Finder.New(page, LIST_W, FromList, Page.Draw)
+    finder = Finder.New(page, LIST_W, FromList, Page.Draw, true)
     finder.frame:SetPoint("TOPLEFT", views, "BOTTOMLEFT", 0, -PANE_GAP)
     finder.frame:SetPoint("BOTTOMLEFT")
     finder.search:SetWidth(LIST_W - FILTER_W - FILTER_GAP)
