@@ -3531,7 +3531,7 @@ ns.RecipeData = {
             { 11083, "Darianna", "A", 1457, 64.2, 21.6 },
             { 11084, "Tarn", "H", 1456, 42.4, 43 },
             { 11096, "Randal Worth", "A", 1453, 71.9, 62.8 },
-            { 11097, "Drakk Stonehand", "A", 1425, 13.4, 43.4 },
+            { 11097, "Drakk Stonehand", "A", 1425, 13.4, 43.5 },
             { 11098, "Hahrana Ironhide", "H", 1444, 74.4, 43 },
             { 251993, "Indari Sunseam", "AH", 2521, 44.6, 44.4 },
             { 252376, "Emerii Tallgust", "AH", 2521, 63.8, 80.4 },
