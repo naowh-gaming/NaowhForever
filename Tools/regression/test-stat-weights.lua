@@ -289,7 +289,7 @@ do
     end
     check("Fury's hit over Arms' (two weapons miss more)", fury.hit > SW.For("arms-warrior").hit)
     for _, key in ipairs({ "beast-mastery-hunter", "marksmanship-hunter", "survival-hunter" }) do
-        check("a hunter's ranged power over melee: " .. key, SW.For(key).rap > (SW.For(key).ap or 0))
+        check("a hunter's ranged power over melee: " .. key, SW.For(key).rap > SW.For(key).ap)
     end
     check("a simulator's spell hit is spell hit", SW.Import('( Pawn: v1: "x": Class=Mage, SpellHitRating=12.5, '
         .. 'SpellDamage=1 )', "frost-mage") and SW.For("frost-mage").shit == 12.5 and (SW.For("frost-mage").hit or 0) == 0)

@@ -67,7 +67,9 @@ The defaults are simmed on MythicSim's Forever engine (dated in the window's foo
 Wowhead's raid talents, best-in-slot gear, enchants and race. Healers are priced the way Healer Stat
 Weights does, fed with the sim's healing per spell; a healer can still import the weights Healer
 Stat Weights measures from their own fights, or turn on Healer Mana. Arms, Marksmanship and Survival
-keep MythicSim's published weights until they are simmed.
+keep MythicSim's published weights until they are simmed, and Fury keeps its previous hit so it
+stays above Arms'. Beast Mastery keeps its previous Attack Power: the sim counts it for melee only,
+but an Attack Power item raises ranged attack power too.
 
 The percent is the item's weighted stats minus what you wear there, over what your stats are
 worth now (your five stats as the game sums them, the rest from your gear; a weapon's damage
@@ -195,14 +197,16 @@ StatWeights/
   are left out, and a hunter's weapon is its ranged one.
 
 - The defaults convert the sim's EP (per point) to ours: each over the spec's anchor, a rating times
-  its points per 1%. MythicSim's pages give the same ratings per 1% as `PER_PERCENT` (hit, spell hit, haste and expertise 10; crit and spell crit 14),
-  and Healer Stat Weights measured them the same at every level, so they do not scale with level.
+  its points per 1%. MythicSim's pages give the same ratings per 1% as `PER_PERCENT` (hit, spell
+  hit, haste and expertise 10; crit and spell crit 14), and Healer Stat Weights measured them the
+  same at every level, so they do not scale with level.
 - A tank's simmed weights are its threat table; the sim does not score survival, so Stamina,
   Armor, Defense, Dodge, Parry and Block keep ours, and the threat stats are scaled to meet them at
   the spec's previous Strength (Agility for the bear).
 - Where the simmed build was at the hit cap (hit, spell hit, Mana per 5 sec. or Spirit measured
-  zero), the previous weight stays, since a player short of the cap or of mana still gains from it. Spell penetration, Mana and Feral Attack Power have no stat here and are
-  left out; a negative weight is left out.
+  zero), the previous weight stays, since a player short of the cap or of mana still gains from
+  it. Spell penetration, Mana and Feral Attack Power have no stat here and are left out, and so is
+  a negative weight.
 - MythicSim's Weapon damage is a point of damage a swing: a weapon's dps weight is it times
   `SPEED` (2.6), two thirds of it for a rogue's two weapons, since the off hand counts half.
 - Healer Mana's Spirit is 0.25 mana a second a point under 50 Spirit and 0.125 from 50, as
