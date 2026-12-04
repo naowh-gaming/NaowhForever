@@ -505,6 +505,27 @@ do
     Check("Glow off stops them", Glowing(), "")
 end
 
+-- Used in combat: a consumable reminder whose item leaves the bags fades until combat ends; one gained does not.
+do
+    local t = Fixture({ instance = "raid", bags = { 13931, 13510, 13510 } })
+    t.Login()
+    Check("food and flask shown", t.Shown(), "item:13931 item:13510")
+    t.state.combat = true
+    t.Fire("PLAYER_REGEN_DISABLED")
+    t.state.bags = { 13931, 13510, 13510, 13931 }
+    t.Fire("BAG_UPDATE_DELAYED")
+    Check("one looted in combat fades nothing", t.Faded(), "")
+    t.state.bags = { 13931, 13510, 13931 }
+    t.Fire("BAG_UPDATE_DELAYED")
+    Check("a flask drunk in combat fades its reminder", t.Faded(), "item:13510")
+    t.state.auras.player = { { 17628, 3600, 3600 } }
+    t.state.combat = false
+    t.Fire("PLAYER_REGEN_ENABLED")
+    t.Advance(0.5)
+    Check("after combat the flask is up and its reminder gone", t.Shown(), "item:13931")
+    Check("and nothing stays faded", t.Faded(), "")
+end
+
 -- Where to show: consumables stay out of the world by default; each place is its own switch.
 do
     local t = Fixture({ bags = { 13931, 13510 } })

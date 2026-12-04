@@ -160,6 +160,12 @@ local function ShowTimer(cell, aura)
     end
 end
 
+local function Stock(items)
+    local n = 0
+    for _, id in ipairs(items) do n = n + C_Item.GetItemCount(id) end
+    return n
+end
+
 local function StopRange()
     if rangeTicker then rangeTicker:Cancel() end
     rangeTicker, rangeList = nil, nil
@@ -221,6 +227,7 @@ local function Show(list)
             cell.items, cell.key, cell.tip = entry.items, entry.key, entry.tip
             cell.spell, cell.single, cell.solo = entry.spell, entry.single, entry.solo
             SetAction(cell, entry)
+            cell.stock = entry.items and not entry.up and Stock(entry.items) or nil
             ShowTimer(cell, entry.aura)
             SetWatch(cell, entry.watch)
             cell:SetAlpha(1)
@@ -315,6 +322,12 @@ local function FadeWeapons()
     end
 end
 
+local function FadeUsed()
+    for _, cell in ipairs(cells) do
+        if cell:IsShown() and cell.stock and Stock(cell.items) < cell.stock then cell:SetAlpha(0) end
+    end
+end
+
 local function FadeTarget()
     for _, cell in ipairs(cells) do
         if cell:IsShown() and cell.unit == "target" then cell:SetAlpha(0) end
@@ -352,6 +365,7 @@ local function OnEvent(_, event, unit, arg2, arg3, arg4)
         return
     end
     if event == "PLAYER_REGEN_ENABLED" and held then return Apply() end
+    if event == "BAG_UPDATE_DELAYED" and InCombatLockdown() then FadeUsed() end
     if event == "BAG_UPDATE_DELAYED" or event == "PLAYER_ENTERING_WORLD" then R.ForgetBags() end
     if event == "ITEM_DATA_LOAD_RESULT" and not R.Requested(unit) then return end
     if event == "UNIT_INVENTORY_CHANGED" or event == "WEAPON_ENCHANT_CHANGED" then FadeWeapons() end

@@ -134,6 +134,10 @@ NaowhForever_Combat/AuraBuffs/
 - A weapon reminder fades once every weapon it covers is enchanted (`MissingSlot`), re-read on
   `WEAPON_ENCHANT_CHANGED` and `UNIT_INVENTORY_CHANGED`: a poison on one hand leaves the other's.
   `C_Item.GetWeaponEnchantInfo` returns no secrets.
+- A consumable used in combat (Robin's ask: a flask drunk mid-pull) fades its reminder once its items'
+  count drops below what the row last counted (`stock`), checked on `BAG_UPDATE_DELAYED` in combat.
+  `C_Item.GetItemCount` returns no secrets, where the cast's spell ID may be secret, and an item looted
+  mid-fight only raises the count. A buff someone else casts on you still waits for combat to end.
 - The reminders watch the built-in consumables only (`D.DEFAULT_GROUPS`): Naowh had the hand-made list
   and its window removed. A list an older profile still holds (`utilityReminders.consumables`, the
   profile string's old Consumables part) is left in place and not read.
