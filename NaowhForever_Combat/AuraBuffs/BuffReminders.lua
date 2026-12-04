@@ -85,6 +85,7 @@ local buffPool, members, memberCount, classes = {}, {}, 0, {}
 local fresh = {}
 local missingUnits = {}
 local requested = {}
+local watchSets = {}
 local carried
 local wellFedName
 local wakeAt
@@ -234,17 +235,28 @@ local function ConsumablePicked(category)
     return S.Get("consumablePicks")[category] ~= false
 end
 
-local function Consumable(list, buffs, group, item, icon, last, onlyCarried)
+local function WatchSet(group)
+    local auras = group.wellFed and D.WELL_FED or group.auras
+    local set = watchSets[auras]
+    if set then return set end
+    set = {}
+    for _, id in ipairs(auras) do set[id] = true end
+    watchSets[auras] = set
+    return set
+end
+
+local function Consumable(list, buffs, group, item, icon, last, onlyCarried, timed)
     local aura = Find(buffs, group.auras) or group.wellFed and WellFed(buffs)
     local left = aura and Left(aura)
     local warn = S.Get("consumablesMinutes") * SECONDS
-    if aura and not (left and left <= warn) then
-        if left then Wake(left - warn) end
-        return
-    end
-    if not item and onlyCarried then return end
+    local up = aura and not (left and left <= warn)
+    if up and left then Wake(left - warn) end
+    timed = timed and S.Get("consumableTimers")
+    if up and not timed then return end
+    if not up and not item and onlyCarried then return end
     local shown, used = Shown(group.items, last, item)
-    list[#list + 1] = { icon = shown or icon, aura = aura, item = used }
+    list[#list + 1] = { icon = shown or icon, aura = aura, item = not up and used or nil, up = up or nil,
+        watch = timed and WatchSet(group) or nil }
 end
 
 local function ScanBags()
@@ -317,11 +329,13 @@ local function Elixirs(list, buffs, last, carriedItems)
             end
             local group, item = FamilyGroup(same, buffs, D.ELIXIR_AURAS)
             local before = #list
-            if not Outranked(item, buffs) then Consumable(list, buffs, group, item, nil, last, true) end
+            if not Outranked(item, buffs) then Consumable(list, buffs, group, item, nil, last, true, true) end
             if #list > before then
                 list[#list].items, list[#list].key = group.items, "battle"
-                shown = shown + 1
-                if shown == MAX_ELIXIRS then return end
+                if not list[#list].up then
+                    shown = shown + 1
+                    if shown == MAX_ELIXIRS then return end
+                end
             end
         end
     end
@@ -352,7 +366,7 @@ local function ConsumableKind(list, buffs, category)
         if category == "food" then
             icon = ns.AccountSettings().lastFoodIcon or icon or C_Spell.GetSpellTexture(D.WELL_FED[1])
         end
-        Consumable(list, buffs, group, item, icon, LastIcon(category), onlyCarried)
+        Consumable(list, buffs, group, item, icon, LastIcon(category), onlyCarried, true)
         if #list > before then list[#list].items, list[#list].key = group.items, category end
     end
 end
@@ -368,7 +382,7 @@ local function OtherBuffs(list, buffs)
     if not items then return end
     local group, item = FamilyGroup(items, buffs, D.OTHER_AURAS)
     local before = #list
-    Consumable(list, buffs, group, item, nil, nil, true)
+    Consumable(list, buffs, group, item, nil, nil, true, true)
     if #list > before then list[#list].items, list[#list].key = group.items, "other" end
 end
 

@@ -321,6 +321,20 @@ NaowhForever_Combat/AuraBuffs/
   Carry One pick and no Last Used icon: it always needs one carried, and its families mix.
 - Dragonbreath Chili (item 12217, buff 15852, reonla's ask) is in Other Buffs, not food: its buff is not Well
   Fed, so the food reminder cannot count it.
+- Consumable Timers (`consumableTimers`, off by default) is Robin's ask: the row is frozen in combat, so a flask
+  running out mid-fight never showed. With it on, food, flask, elixir, scroll and Other Buffs icons stay in the row
+  while their buff is up, and each carries Blizzard's managed aura display (`Blizzard_AuraContainer`, as the
+  Blessings bar does) filtered to that kind's buff IDs (`WatchSet`). The client draws the buff and its time left over
+  the icon, in combat too, without addon code reading it; when the buff falls off, the reminder icon under it shows.
+  The addon itself never learns that, so no glow comes on until the next refresh, and an icon whose buff is up never
+  glows. While its buff is up an icon uses nothing on a click, so a stray click mid-fight does not drink a second
+  flask; its hover menu still offers the carried items. Scrolls and Other Buffs keep one icon per kind as before
+  (`FamilyGroup`, the first carried family whose buff is missing), so a family that is up shows its timer only
+  while no other carried family of that kind is missing. Food is watched by `D.WELL_FED`: a container matches IDs, not names, so a Well Fed missing from that list
+  shows its icon without a timer. The filters change only when the row refreshes, out of combat, and Only If I Carry
+  One still decides whether a kind is in the row. The display's button can be set up only in `initializeFrame`, so
+  its font changes only while `CanBeAccessedInContext` is true. Forever may not ship the display, so a failed setup
+  turns it off for the session. The icon's edge is raised over it (`EDGE_LIFT`).
 - Profession Cooldown Reminders (`professionCooldowns`, off by default) is Robin's ask: Transmute: Arcanite
   (17187), the Salt Shaker (item 15846, its use 19566), Mooncloth (18560) and the Dedicated Study legacy talent
   (1225469, the ability; the other spells of that name are its passive ranks), in `D.PROFESSION_COOLDOWNS`. The

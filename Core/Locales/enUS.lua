@@ -9429,3 +9429,5 @@ L["Who Zones"] = true
 L["Adds the zone after a subzone in Who results, such as Lakeshire (Redridge Mountains)."] = true
 L["/nf way <x> <y> [name]: a waypoint at those coordinates on your current map"] = true
 L["You are not on a map that takes waypoints."] = true
+L["Consumable Timers"] = true
+L["Keeps food, flask, elixir and scroll icons on screen with their time left, in combat too."] = true

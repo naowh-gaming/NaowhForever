@@ -18,7 +18,7 @@ local S = ns.UI.ModuleSettings("auraBuffs", {
     hideBlessingsOnPaladin = F.hideBlessingsOnPaladin,
     raidBuffPicks = { intellect = true, stamina = true, spirit = true, wild = true, blessing = false },
     personalBuffs = F.personalBuffs, personalBuffPicks = {}, personalBuffExtra = "", thornsTankOnly = F.thornsTankOnly,
-    weaponEnhancements = F.weaponEnhancements, otherBuffs = F.otherBuffs,
+    weaponEnhancements = F.weaponEnhancements, otherBuffs = F.otherBuffs, consumableTimers = F.consumableTimers,
     professionCooldowns = F.professionCooldowns, professionCooldownHours = 0, professionCooldownAlts = true,
     leftClickMainHand = F.leftClickMainHand, sleepingBag = F.sleepingBag, elementalAttractor = F.elementalAttractor,
     buffGlow = false, buffGlowType = "standard", buffGlowColor = { r = 1, g = 0.82, b = 0.2 }, buffGlowLines = 8,

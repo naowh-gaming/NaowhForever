@@ -310,6 +310,7 @@ ns.FEATURES = {
         sleepingBag = false,
         elementalAttractor = true,
         otherBuffs = false,
+        consumableTimers = false,
         professionCooldowns = false,
         campfire = true,
         campNearbyAlert = true,

@@ -97,6 +97,7 @@ local function Fixture(opts)
         function f:SetSize(w, h) f.width, f.height = w, h end
         function f:GetBottom() return rawget(f, "bottom") or 500 end
         function f:GetEffectiveScale() return 1 end
+        function f:GetFrameLevel() return 1 end
         function f:CreateTexture()
             local t = Recorder()
             function t:SetTexture(tex) t.texture = tex end
@@ -105,6 +106,10 @@ local function Fixture(opts)
         end
         if template == "CooldownFrameTemplate" then
             function f:SetCooldown(start, duration) f.cooldown = { start, duration } end
+        end
+        if template == "CustomAuraContainerTemplate" then
+            function f:SetAuraSlotCandidateFilters(_, filters) f.ids = filters.includeSpellIDs end
+            function f:SetEnabled(on) f.enabled = on end
         end
         frames[#frames + 1] = f
         return f
@@ -124,7 +129,7 @@ local function Fixture(opts)
         raidBuffPicks = { intellect = true, stamina = true, spirit = true, wild = true, blessing = false },
         personalBuffs = true, personalBuffPicks = {}, personalBuffExtra = "", weaponEnhancements = false, sleepingBag = false,
         elementalAttractor = true,
-        otherBuffs = false,
+        otherBuffs = false, consumableTimers = false,
         professionCooldowns = false, professionCooldownHours = 0, professionCooldownAlts = true,
         leftClickMainHand = false,
         buffGlow = false, buffGlowType = "standard", buffGlowColor = { r = 1, g = 0.82, b = 0.2 },
@@ -149,7 +154,8 @@ local function Fixture(opts)
         HideUnlockMode = function() end,
         Border = function(frame, color)
             rawset(frame, "edge", color)
-            return { SetColor = function(_, r, g, b) rawset(frame, "edge", { r = r, g = g, b = b }) end }
+            return { _frame = Recorder(),
+                SetColor = function(_, r, g, b) rawset(frame, "edge", { r = r, g = g, b = b }) end }
         end, THEME = { bg = {}, fg = {} },
         ThemeTint = function(key, literal) return key == "line" and opts.themeLine or literal end,
         Solid = function() return Recorder() end,
@@ -335,7 +341,15 @@ local function Fixture(opts)
         },
         wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
         MAX_PARTY_MEMBERS = 4, MAX_RAID_MEMBERS = 40,
-        CreateFrame = function(_, _, _, template) return NewFrame(template) end,
+        CreateFrame = function(_, _, parent, template)
+            local f = NewFrame(template)
+            f.parent = parent
+            return f
+        end,
+        C_AddOns = { DoesAddOnExist = C_AddOns.DoesAddOnExist, GetAddOnEnableState = C_AddOns.GetAddOnEnableState,
+            LoadAddOn = function()
+            if opts.noAuraContainer then error("no AuraContainer") end
+        end },
         hooksecurefunc = function(tbl, key, fn)
             local orig = tbl[key]
             tbl[key] = function(...) orig(...); fn(...) end
@@ -760,6 +774,80 @@ do
     t.state.auras.player = { { 17626, 7000, 7200 }, { 1249520, 1800, 3600 }, { 17539, 3000, 3600 } }
     t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
     Check("any flask, Well Fed and elixir counts, the scroll still missing", t.Shown(), "item:10306")
+end
+
+-- Consumable Timers: a consumable whose buff is up stays in the row, under the game's own aura display.
+do
+    local function Watching(t, texture)
+        for _, f in ipairs(t.frames) do
+            if f.template == "CustomAuraContainerTemplate" and f.enabled and f.parent.shown
+                and f.parent.icon.texture == texture then
+                local ids = {}
+                for id in pairs(f.ids) do ids[#ids + 1] = id end
+                table.sort(ids)
+                return table.concat(ids, ",")
+            end
+        end
+        return ""
+    end
+    local function Glowing(t, texture)
+        for _, f in ipairs(t.frames) do
+            if rawget(f, "icon") and f.shown and f.icon.texture == texture then return t.state.glows[f] ~= nil end
+        end
+    end
+    local t = Fixture({ settings = { personalBuffs = false, buffGlow = true }, instance = "raid",
+        bags = { 13510, 13931 } })
+    t.state.auras.player = { { 17626, 7000, 7200 }, { 1249520, 1800, 3600 } }
+    t.Login()
+    Check("off: buffs up, nothing shows", t.Shown(), "")
+    local built = 0
+    for _, f in ipairs(t.frames) do
+        if f.template == "CustomAuraContainerTemplate" then built = built + 1 end
+    end
+    Check("off: no aura display is built", built, 0)
+    t.Set("consumableTimers", true)
+    Check("on: food and flask stay, with their timers", t.Shown(), "item:13931(t) item:13510(t)")
+    Check("the flask watches the flask buffs", Watching(t, "item:13510"),
+        "17626,17627,17628,17629,1293740,1293741,1293742,1293743")
+    Check("food watches Well Fed", Watching(t, "item:13931"):find("1249520", 1, true) ~= nil, true)
+    Check("an icon whose buff is up does not glow", Glowing(t, "item:13510"), false)
+    for _, f in ipairs(t.frames) do
+        if rawget(f, "icon") and f.shown and f.icon.texture == "item:13510" then
+            Check("nor uses a second flask on a click", f.attributes.type1, nil)
+        end
+    end
+    t.state.auras.player = { { 1249520, 1800, 3600 } }
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("the flask gone: its reminder", t.Shown(), "item:13931(t) item:13510")
+    Check("which glows", Glowing(t, "item:13510"), true)
+    for _, f in ipairs(t.frames) do
+        if rawget(f, "icon") and f.shown and f.icon.texture == "item:13510" then
+            Check("and uses the flask on a click", f.attributes.type1, "item")
+        end
+    end
+    Check("and still watches, for a flask drunk mid-fight", Watching(t, "item:13510") ~= "", true)
+    t.Set("consumableTimers", false)
+    Check("off again: the reminder alone", t.Shown(), "item:13510")
+    Check("with no display left on", Watching(t, "item:13510"), "")
+end
+
+-- Consumable Timers without the game's aura display: the row still works.
+do
+    local t = Fixture({ settings = { personalBuffs = false, consumableTimers = true }, instance = "raid",
+        bags = { 13510 }, noAuraContainer = true })
+    t.state.auras.player = { { 17626, 7000, 7200 } }
+    t.Login()
+    Check("no display: the flask with its swipe", t.Shown(), "item:13510(t)")
+end
+
+-- Consumable Timers: elixirs whose buff is up do not use up the three elixir reminders.
+do
+    local t = Fixture({ settings = { personalBuffs = false, consumableTimers = true }, instance = "raid",
+        bags = { 13452, 13454, 9264, 21546 } })
+    t.state.auras.player = { { 17538, 3000, 3600 } }
+    t.Login()
+    Check("Mongoose up, the other three still remind", t.Shown(),
+        "item:13452(t) item:13454 item:9264 item:21546")
 end
 
 -- Nothing carried: no reminder.

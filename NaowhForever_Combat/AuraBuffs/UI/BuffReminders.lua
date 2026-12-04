@@ -7,6 +7,7 @@ local D = ns.BuffReminderData
 local R, Cell, Menu, Glow = A.Buffs, A.BuffCell, A.BuffMenu, A.Glow
 local ItemBar, Parts = ns.Shared.ItemBar, ns.Shared.Parts
 local Left, Secret, GROUP_UNIT = R.Left, R.Secret, R.GROUP_UNIT
+local CROP = A.Style.BUFF_CROP
 
 local QUEUE_DELAY = 0.3
 local ELIXIR_ICON = 13454
@@ -15,6 +16,9 @@ local WAKE_SAME = 0.01
 local RANGE_INTERVAL = 0.5
 local HOME_Y = 220
 local MAIN_HAND = 16
+local AURA_ADDON = "Blizzard_AuraContainer"
+local WATCH_SLOT = "buff"
+local WATCH_LIFT, EDGE_LIFT = 2, 3
 local CARD = A.PAGE .. ":buffs"
 local TEXT_MOVER = "Buff Reminders"
 local KEYS = {
@@ -28,7 +32,7 @@ local KEYS = {
     buffIconMode = true, raidBuffRange = true, raidBuffRangeHide = true, hideBlessingsOnPaladin = true,
     personalBuffs = true, personalBuffPicks = true, personalBuffExtra = true, thornsTankOnly = true, weaponEnhancements = true, leftClickMainHand = true, sleepingBag = true,
     elementalAttractor = true,
-    otherBuffs = true,
+    otherBuffs = true, consumableTimers = true,
     professionCooldowns = true, professionCooldownHours = true, professionCooldownAlts = true,
     buffsFont = true, buffsFontSize = true, buffsOutline = true, buffsBorderColor = true,
     buffGlow = true, buffGlowType = true, buffGlowColor = true, buffGlowLines = true, buffGlowThickness = true,
@@ -40,7 +44,7 @@ local PREVIEW = {
     { item = D.SCROLLS[4].items[4], count = 2, kind = "scroll" }, { raid = true, count = 3 },
 }
 
-local frame, unlocked, pending, held, bagShown
+local frame, unlocked, pending, held, bagShown, watchUnavailable
 local wakeTimer, wakeDue
 local rangeTicker, rangeList
 local sentGUID, sentSpell, sentAt, sentSelf
@@ -98,6 +102,55 @@ local function GetCell(i)
     return cell
 end
 
+local function InitWatch(cell, button)
+    button:SetAllPoints(cell)
+    button:EnableMouse(false)
+    local icon = button:CreateTexture(nil, "ARTWORK")
+    icon:SetAllPoints()
+    icon:SetTexCoord(CROP, 1 - CROP, CROP, 1 - CROP)
+    button:SetIcon(icon)
+    local text = button:CreateFontString(nil, "OVERLAY")
+    Parts.HudFont(text, S.Get("buffsFont"), S.Get("buffsFontSize"), S.Get("buffsOutline"))
+    text:SetPoint("CENTER")
+    button:SetDurationText(text, {})
+    cell.watchText = text
+end
+
+local function NewWatch(cell)
+    C_AddOns.LoadAddOn(AURA_ADDON)
+    local c = CreateFrame("AuraContainer", nil, cell, "CustomAuraContainerTemplate")
+    c:SetAllPoints(cell)
+    c:SetFrameLevel(cell:GetFrameLevel() + WATCH_LIFT)
+    c:EnableMouse(false)
+    c:SetUnit("player")
+    c:AddAuraSlot(WATCH_SLOT, "HELPFUL", {
+        candidateFilters = { includeSpellIDs = {} },
+        initializeFrame = function(button) InitWatch(cell, button) end,
+    })
+    c:SetEnabled(false)
+    cell.border._frame:SetFrameLevel(c:GetFrameLevel() + EDGE_LIFT)
+    return c
+end
+
+local function SetWatch(cell, ids)
+    if not cell.watch then
+        if not ids or watchUnavailable then return end
+        local ok, c = pcall(NewWatch, cell)
+        if not ok then
+            watchUnavailable = true
+            return
+        end
+        cell.watch = c
+    end
+    if cell.watchText and cell.watchText:CanBeAccessedInContext() then
+        Parts.HudFont(cell.watchText, S.Get("buffsFont"), S.Get("buffsFontSize"), S.Get("buffsOutline"))
+    end
+    if cell.watchIDs == ids then return end
+    cell.watchIDs = ids
+    if ids then cell.watch:SetAuraSlotCandidateFilters(WATCH_SLOT, { includeSpellIDs = ids }) end
+    cell.watch:SetEnabled(ids ~= nil)
+end
+
 local function ShowTimer(cell, aura)
     if aura and Left(aura) and not Secret(aura.duration) then
         cell.timer:SetCooldown(aura.expirationTime - aura.duration, aura.duration)
@@ -122,7 +175,7 @@ local function PaintRange(cell, entry, inRange)
         Cell.Range(cell, inRange, missing)
         cell.rangeTracked = missing ~= nil and true or nil
     end
-    Glow.Set(cell, S.Get("buffGlow") and not unlocked and (not missing or inRange > 0), "buffGlow")
+    Glow.Set(cell, S.Get("buffGlow") and not unlocked and not entry.up and (not missing or inRange > 0), "buffGlow")
 end
 
 local function OnRangeTick()
@@ -169,6 +222,7 @@ local function Show(list)
             cell.spell, cell.single, cell.solo = entry.spell, entry.single, entry.solo
             SetAction(cell, entry)
             ShowTimer(cell, entry.aura)
+            SetWatch(cell, entry.watch)
             cell:SetAlpha(1)
             cell:Show()
             PaintRange(cell, entry, inRange)
@@ -179,6 +233,7 @@ local function Show(list)
     end
     for i = shown + 1, #cells do
         Glow.Set(cells[i], false)
+        SetWatch(cells[i], nil)
         cells[i]:Hide()
     end
     bagShown = bag
