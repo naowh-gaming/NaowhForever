@@ -274,6 +274,12 @@ do
     check('other paths keep the usual speed', s.text('1:40') ~= nil)
 end
 do
+    local s = route({ 10, 13 }, { 'The Sepulcher', 'Tarren Mill' }, {})
+    s.ns.FLIGHT_ROUTES[100013] = 30.4 * 95
+    s.fly(0)
+    check('Sepulcher to Tarren Mill takes its timed 1:14, not the route data', s.text('1:14') ~= nil)
+end
+do
     local account = { flightBaseTimes = { ['Ironforge|Southshore'] = 22 } }
     local s = route({ 6, 14 }, { 'Ironforge', 'Southshore' }, account)
     s.ns.FLIGHT_ROUTES[60014] = 30.4 * 240

@@ -31,6 +31,7 @@ local ROUTE_CAP = (WIDTH - TIME_ROOM - CHEVRON_SIZE - 2 * TEXT_GAP) / 2
 local FLIGHT_SPEED, HYJAL_SPEED = 30.4, 50
 local HYJAL_ROUTES = { [5593242] = true, [32420559] = true, [523242] = true, [32420052] = true,
     [533242] = true, [32420053] = true }
+local TIMED_ROUTES = { [100013] = 74, [130010] = 74 }
 local ADVENTURE_LEGACY_TREE, FREQUENT_FLIER_NODE = 1188, 110300
 local FREQUENT_FLIER_SPEED = 1.2
 local ROUTE_KEY = 10000
@@ -141,8 +142,10 @@ local function Route(slot)
     for hop = 1, GetNumRoutes(slot) do
         local stopSlot = TaxiGetNodeSlot(slot, hop, false)
         local leg = nodeAt[TaxiGetNodeSlot(slot, hop, true)]
-        leg = leg and nodeAt[stopSlot] and ns.FLIGHT_ROUTES[leg * ROUTE_KEY + nodeAt[stopSlot]]
-        seconds = seconds and leg and seconds + leg / speed or nil
+        leg = leg and nodeAt[stopSlot] and leg * ROUTE_KEY + nodeAt[stopSlot]
+        local timed, length = leg and TIMED_ROUTES[leg], leg and ns.FLIGHT_ROUTES[leg]
+        local legSeconds = timed and timed / SpeedMultiplier() or length and length / speed
+        seconds = seconds and legSeconds and seconds + legSeconds or nil
         stops[hop + 1] = { name = TaxiNodeName(stopSlot), at = seconds }
     end
     local total = stops[#stops].at

@@ -987,7 +987,9 @@ NaowhForever_QoL/
 - Flight times come from the route data at 30.4 yards a second (`FLIGHT_SPEED`), fitted to
   measured Classic flight times. Mount Hyjal's paths (`HYJAL_ROUTES`) fly at 50 (`HYJAL_SPEED`),
   timed on Forever, and a flight whose first hop is one of them keeps that speed for every hop:
-  Summit of Eternity to Talrendis Point flew its Everlook leg at it too. Frequent Flier, node 110300 of the Adventure Legacy tree (1188),
+  Summit of Eternity to Talrendis Point flew its Everlook leg at it too. The Sepulcher to Tarren Mill
+  takes 74 seconds on Forever either way, well under its route data, so that hop uses the time
+  (`TIMED_ROUTES`), from InFlight's Forever times. Frequent Flier, node 110300 of the Adventure Legacy tree (1188),
   makes flight path mounts 20% faster; Legacy perks are bought per character, and a character
   without the tree has no config for it.
 - A route is its stops, start first, each with the seconds to reach it. The time learned on a
