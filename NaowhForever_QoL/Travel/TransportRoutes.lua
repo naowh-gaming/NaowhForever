@@ -53,7 +53,7 @@ ns.TransportRoutes = {
         { continent = 0, ax = -14838.3, ay = 844.9, bx = -14889.9, by = 841.3, at = 280.347, span = 2.000 },
         { continent = 0, ax = -14889.9, ay = 841.3, bx = -14911.8, by = 839.7, at = 282.347, span = 1.000 },
     } },
-    ["The Bravery"] = { nauticus = 5, period = 486.226000, zones = { 1424, 1437, 1439 }, docks = {
+    ["The Bravery"] = { nauticus = 5, period = 486.207000, zones = { 1424, 1437, 1439 }, docks = {
         { stop = "1437:Boat to Southshore", place = "Menethil Harbor", arrive = 0.000, leave = 60.000 },
         { stop = "1424:Boat to Auberdine", place = "Southshore", arrive = 202.265, leave = 262.276 },
         { stop = "1439:Boat to Menethil Harbor", place = "Auberdine", arrive = 345.796, leave = 404.997 },
