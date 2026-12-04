@@ -569,6 +569,12 @@ menus = 0
 ns.ContextMenu = function() menus = menus + 1 end
 Click(PetRows()[1], "RightButton")
 check("an ability has the skip menu", menus == 1)
+ns.OpenTrainingWindow(12)
+check("a level lists the pet abilities trained at it", #PetRows() == 2)
+Click(window.back)
+window.search:SetText("spell 24549")
+check("and a search finds one by name", #PetRows() == 1)
+window.search:SetText("")
 settings.petAbilities = false
 for _, fn in ipairs(listeners) do fn("petAbilities") end
 check("off again, the section goes", #PetRows() == 0)

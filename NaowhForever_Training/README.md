@@ -232,7 +232,8 @@ view files and the window share.
 - A hunter with nothing recorded is asked to open Beast Training once. Nothing opens it for them: casting it
   from addon code is a protected action.
 - Pet abilities are not in the road's totals or the next visit: they come from another trainer, as demon
-  books do. A skipped one shows with the planner's other skips' Restore button.
+  books do. A skipped one shows with the planner's other skips' Restore button. A level's view and search do list
+  them, and that level's total counts them, so the hunter sees everything bought at that level in one place.
 - The Talent Overlay is off by default, and nothing of it is made while it is off: no frame, event or hook until it
   is first turned on. Turning it off again unregisters its events and hides what it drew.
 - While it is on, the talent events are registered only while a talent window is open, and

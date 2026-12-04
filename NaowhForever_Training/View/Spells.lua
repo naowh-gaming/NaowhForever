@@ -189,10 +189,23 @@ local function States(plan)
     return states
 end
 
+local function AddPets(list, states, keep)
+    local P = Training.PetAbilities
+    if not P.On() then return end
+    local level = UnitLevel("player")
+    for _, entry in ipairs(P.List()) do
+        if keep(entry) then
+            list[#list + 1] = entry
+            states[entry[SPELL]] = P.State(entry, level)
+        end
+    end
+end
+
 function Spells.DrawLevel(plan, y)
-    local group = plan.byLevel[V.selected] or {}
+    local group, states = {}, States(plan)
+    for _, entry in ipairs(plan.byLevel[V.selected] or {}) do group[#group + 1] = entry end
+    AddPets(group, states, function(entry) return entry[LEVEL] == V.selected end)
     y = Header(y, TEXT_LEVEL_HEAD .. V.selected, #group, Training.Coins(Training.Total(group)))
-    local states = States(plan)
     return Cards(group, y, function(entry) return states[entry[SPELL]] or "learned" end)
 end
 
@@ -356,6 +369,10 @@ function Spells.DrawAll(plan, y)
     return y
 end
 
+local function Matches(entry, query)
+    return (C_Spell.GetSpellName(entry[SPELL]) or ""):lower():find(query, 1, true) ~= nil
+end
+
 function Spells.DrawSearch(plan, query, y)
     local states, found = States(plan), {}
     local levels = {}
@@ -363,10 +380,10 @@ function Spells.DrawSearch(plan, query, y)
     table.sort(levels)
     for _, level in ipairs(levels) do
         for _, entry in ipairs(plan.byLevel[level]) do
-            local name = (C_Spell.GetSpellName(entry[SPELL]) or ""):lower()
-            if name:find(query, 1, true) then found[#found + 1] = entry end
+            if Matches(entry, query) then found[#found + 1] = entry end
         end
     end
+    AddPets(found, states, function(entry) return Matches(entry, query) end)
     if #found == 0 then return Header(y, TEXT_NO_MATCH, nil, TEXT_NO_MATCH_NOTE) end
     y = Header(y, TEXT_RESULTS, #found, TEXT_RESULTS_NOTE)
     return Cards(found, y, function(entry) return states[entry[SPELL]] or "learned" end)
