@@ -690,8 +690,9 @@ NaowhForever_Market/
   only while the view is shown), a scan's refresh, or item data arriving. Typing filters the last result.
 - Pieces arriving from the server are gathered for `LOADED_DELAY` before one redraw: each redraw weighs every
   piece in your scans, and a cold list brings hundreds of item loads in a few seconds.
-- A row's price is the scan's (`Upgrades.Price`), the one the list was filtered by, not `ns.AuctionPrice`, which
-  can answer from another addon's prices.
+- The scans say which pieces are on the auction house; each piece's price is `ns.AuctionPrice`, the one its tooltip
+  shows, so TSM Prices and Auctionator Prices count here too. A player who only scans with TSM otherwise saw
+  Naowh's prices from the release, days old. A row shows the price the list was filtered by (`Upgrades.Price`).
 - A random-enchantment piece ("of the Bear") is listed, priced and weighed as its base item: the price list is one
   price per item ID, and scans keep a variant's price by its name with no link to weigh, so such pieces rarely show.
 - In the panel a click runs a name search in Blizzard's Buy tab through `Searches.Run`, the Searches view's path,

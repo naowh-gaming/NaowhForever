@@ -11,8 +11,8 @@ local REQUIRED_LEVEL = 5
 local WARM_CHUNK = 200
 local LOADED_DELAY = 0.5
 
-local gains, levels, asked = {}, {}, {}
-local listed, notify, pending
+local gains, levels, prices, asked = {}, {}, {}, {}
+local notify, pending
 
 local Upgrades = { gains = gains, levels = levels }
 Market.Upgrades = Upgrades
@@ -56,7 +56,7 @@ end
 function Upgrades.Order(a, b)
     local ga, gb = gains[a], gains[b]
     if ga ~= gb then return ga > gb end
-    local pa, pb = listed[a], listed[b]
+    local pa, pb = prices[a], prices[b]
     if pa ~= pb then return pa < pb end
     return a < b
 end
@@ -68,21 +68,23 @@ function Upgrades.ByLevel(a, b)
 end
 
 function Upgrades.Price(id)
-    return listed and listed[id]
+    return prices[id]
 end
 
 function Upgrades.Find(onLoaded)
     wipe(gains)
     wipe(levels)
+    wipe(prices)
     notify = onLoaded
-    listed = ns.AuctionPriceList and ns.AuctionPriceList()
+    local listed = ns.AuctionPriceList and ns.AuctionPriceList()
     if not listed then return "scan" end
     local SW, weights, power = Weights()
     if not weights then return "weights" end
     local most, level = S.Get("upgradesMax"), SW.Level()
     local cold
-    for id, price in pairs(listed) do
-        if price <= most and Items.SlotsFor(id) then
+    for id in pairs(listed) do
+        local price = Items.SlotsFor(id) and ns.AuctionPrice and ns.AuctionPrice(id)
+        if price and price <= most then
             if not IsItemDataCachedByID(id) then
                 if not asked[id] then
                     asked[id] = true
@@ -94,6 +96,7 @@ function Upgrades.Find(onLoaded)
                 if required <= level then
                     gains[id] = SW.BestGain(id, nil, weights, power)
                     levels[id] = required
+                    prices[id] = price
                 end
             end
         end

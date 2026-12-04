@@ -1,12 +1,13 @@
 -- Run with Lua 5.1 from the repository root: The Market's Cheap Upgrades. Only gear in your scans at or under your
 -- price is weighed, never above your level; pieces not cached yet are asked for once; no scan or no weights say so;
 -- the list orders by the biggest upgrade, then the cheapest, or by required level, highest first; and pieces
--- arriving redraw once, not once each.
+-- arriving redraw once, not once each; a piece's price is the one tooltips show, TSM's when TSM Prices is on.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
 
 local settings = { enabled = true, cheapUpgrades = true, upgradesMax = 1000 }
 local prices
+local addon = {}
 local GEAR = { [1] = true, [2] = true, [3] = true, [4] = true, [5] = true, [6] = true }
 local required = { [1] = 18, [2] = 10, [3] = 30, [4] = 10, [5] = 10, [6] = 10 }
 local cached = { [1] = true, [2] = true, [3] = true, [4] = true, [5] = true, [6] = false, [7] = true }
@@ -16,6 +17,7 @@ local weights = { str = 1 }
 
 local ns = {
     AuctionPriceList = function() return prices end,
+    AuctionPrice = function(id) return addon[id] or prices[id] end,
     Shared = { Items = {
         SlotsFor = function(id) return GEAR[id] and { 1 } or nil end,
         OnLoaded = function(ids, fn) loadedAsks[#loadedAsks + 1] = { ids = ids, fn = fn } end,
@@ -104,6 +106,12 @@ cached[6] = true
 settings.upgradesMax = 1000
 Upgrades.Find(onLoaded)
 check("once cached it is weighed", Upgrades.gains[6] == 1 and Sorted()[4] == 6)
+
+addon = { [2] = 2000, [4] = 150 }
+Upgrades.Find(onLoaded)
+check("past an hour-old scan, TSM's price over yours leaves a piece out", Upgrades.gains[2] == nil)
+check("and TSM's price is the one shown", Upgrades.Price(4) == 150 and Upgrades.Price(1) == 500)
+addon = {}
 
 weights = nil
 check("no weights says so", Upgrades.Find(onLoaded) == "weights" and next(Upgrades.gains) == nil)
