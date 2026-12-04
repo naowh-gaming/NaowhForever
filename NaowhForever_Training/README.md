@@ -91,8 +91,11 @@ view files and the window share.
   10% Honored, 15% Revered, 20% Exalted. `MASTER_FACTION` names each master's city; Bixi Wobblebonk
   is Gnomeregan's, and Hanashi and Sayoc are Orgrimmar's. The price is the nearest master's, the one a
   click puts a waypoint on.
-- Wands and Unarmed are not in TrainingWeapons (casters start with Wands, every class with Unarmed), so
-  the panel adds each only once it is known. Unarmed counts as equipped while no weapon is in the main hand.
+- Wands, Unarmed and Feral Combat are not in TrainingWeapons (casters start with Wands, every class with
+  Unarmed, druids with Feral Combat), so the panel adds each only once it is known. Feral Combat is
+  Forever's druid weapon skill, skill line 3014 (spell 1306742), and counts as equipped while a druid is
+  in any form, as the game's own character sheet has it; out of form, Unarmed counts as equipped while
+  no weapon is in the main hand.
 - The panel saves its top-left corner and is placed once, when it is built: the shared tracker panel
   saves the anchor the game gives a dragged frame, and re-placing it on every reapply moved it as its
   height changed.
