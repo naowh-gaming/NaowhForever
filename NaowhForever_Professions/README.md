@@ -557,8 +557,10 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
 - ROI is profit divided by the materials' cost. It starts off and shows only under the selected
   recipe's profit, losses in red: the list rows have no room for it beside a full profit. Grey below
   10% and green from 30% leave the middle band yellow; both thresholds are player settings.
-- Merchants teach the vendor reagents: trade goods sold for gold without a stock limit are kept
-  account-wide, with their price when Crafting Profit is on. Merchant events are registered only
+- Merchants teach the vendor reagents: trade goods and reagents sold for gold without a stock limit are
+  kept account-wide, with their price when Crafting Profit is on. Poison reagents such as Dust of Decay
+  are Miscellaneous with subclass Reagent (`MISC_REAGENT`, 1) on Forever, not Trade Goods, so with Trade
+  Goods alone they were never learned and the Shopping List sent them to the auction house. Merchant events are registered only
   while the module and one of Crafts with Vendor Buys, Crafting Profit or Buy at Vendor are on.
 - Buying only runs from a click: each auction house step is a button, and Confirm is the only one
   that spends gold. A search waits 5s for an answer, a purchase 15s (it settles slower); a purchase

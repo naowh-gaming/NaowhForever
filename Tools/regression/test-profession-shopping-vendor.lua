@@ -11,6 +11,7 @@ local purchases, messages, drops = {}, {}, {}
 local bags, freeSlots, money = {}, 10, 10000
 local have, crafts, inFlight = {}, {}, {}
 local shiftDown, itemData = false, true
+local itemClasses = {}
 local timers, now = {}, 0
 local redraws, viewEvents = 0, 0
 local vendorName, vendorMap, vendorX, vendorY = "Far Supplies", 10, 0.8, 0.8
@@ -112,8 +113,9 @@ local env = setmetatable({
         end,
     },
     C_Item = {
-        GetItemInfo = function()
-            return nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, 7
+        GetItemInfo = function(itemID)
+            local class = itemClasses[itemID] or { 7, 11 }
+            return nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, class[1], class[2]
         end,
     },
     C_Container = { CalculateTotalNumberOfFreeBagSlots = function() return freeSlots end },
@@ -132,7 +134,7 @@ local env = setmetatable({
     ERR_BAG_FULL = "That bag is full.",
     ERR_NOT_ENOUGH_MONEY = "You don't have enough money.",
     MERCHANT_HIGH_PRICE_COST = 1500000,
-    Enum = { ItemClass = { Tradegoods = 7 } },
+    Enum = { ItemClass = { Consumable = 0, Tradegoods = 7, Miscellaneous = 15 } },
     MerchantFrame = { IsShown = function() return merchantShown end },
     UnitName = function(unit) return unit == "npc" and vendorName or "Player" end,
     UnitFactionGroup = function() return playerFaction end,
@@ -577,6 +579,35 @@ P.Settings.Set("shoppingVendorAuto", false)
 Visit()
 check("turned off again, a merchant visit buys nothing", #purchases == bought)
 Leave()
+
+-- Poison reagents such as Dust of Decay are Miscellaneous, subclass Reagent, not Trade Goods. A merchant
+-- teaches them like any vendor reagent, and the first visit buys them already.
+merchantItems[3] = { item = 555, price = 20, stack = 1, available = -1 }
+merchantItems[4] = { item = 666, price = 30, stack = 1, available = -1 }
+merchantItems[5] = { item = 777, price = 40, stack = 1, available = -1 }
+itemClasses[555], itemClasses[666], itemClasses[777] = { 15, 1 }, { 0, 0 }, { 15, 0 }
+P.VendorReagents = {}
+local listed = P.Shopping.VendorMaterials
+P.Shopping.VendorMaterials = function()
+    local out = listed()
+    if ns.ProfWindowAPI.IsVendorItem(555) then out[#out + 1] = { item = 555, qty = 3 } end
+    return out
+end
+P.Settings.Set("shoppingVendorAuto", true)
+Fresh(0, 0)
+check("a poison reagent is not a vendor item before a merchant sells it", not ns.ProfWindowAPI.IsVendorItem(555))
+Visit()
+check("a merchant teaches a Miscellaneous reagent it sells", settings.account.profVendorItems[555] == true
+    and settings.account.profVendorPrices[555] == 20)
+check("but not a consumable", settings.account.profVendorItems[666] == nil)
+check("nor another Miscellaneous item", settings.account.profVendorItems[777] == nil)
+INDEX[555] = 3
+check("and the same visit buys the poison reagent", BoughtOf(555) == 3 and #purchases == bought + 3)
+Land()
+Leave()
+P.Shopping.VendorMaterials, P.VendorReagents = listed, nil
+merchantItems[3], merchantItems[4], merchantItems[5] = nil, nil, nil
+P.Settings.Set("shoppingVendorAuto", false)
 
 local file = assert(io.open("NaowhForever_Professions/UI/ShoppingWindow.lua", "rb"))
 local source = file:read("*a")

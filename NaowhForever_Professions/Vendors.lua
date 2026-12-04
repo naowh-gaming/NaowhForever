@@ -8,6 +8,7 @@ local Text = P.Text
 
 local UNLIMITED = -1
 local CLASS_INDEX = 12
+local MISC_REAGENT = 1
 local PERCENT = 100
 local PLAYER, NPC = "player", "npc"
 local SPOT_NAME, SPOT_MAP, SPOT_X, SPOT_Y, SPOT_SIDE = 1, 2, 3, 4, 5
@@ -177,6 +178,11 @@ local function AutoOn()
     return ShoppingOn() and S.Get("shoppingVendorAuto")
 end
 
+local function SoldMaterial(itemID)
+    local class, subclass = select(CLASS_INDEX, C_Item.GetItemInfo(itemID))
+    return class == Enum.ItemClass.Tradegoods or (class == Enum.ItemClass.Miscellaneous and subclass == MISC_REAGENT)
+end
+
 local function ScanMerchant()
     local shopping = ShoppingOn()
     local learn, price = S.Get("vendorMaterials") or shopping, S.Get("craftProfit") or shopping
@@ -187,8 +193,7 @@ local function ScanMerchant()
     for i = 1, GetMerchantNumItems() do
         local itemID = GetMerchantItemID(i)
         local cost, stack, available, extended = MerchantInfo(i)
-        if itemID and (cost or 0) > 0 and available == UNLIMITED and not extended
-            and select(CLASS_INDEX, C_Item.GetItemInfo(itemID)) == Enum.ItemClass.Tradegoods then
+        if itemID and (cost or 0) > 0 and available == UNLIMITED and not extended and SoldMaterial(itemID) then
             if learn then learned[itemID] = true end
             if price then prices[itemID] = cost / math.max(stack or 1, 1) end
             if shopping then RememberSpot(itemID, spotName, spotMap, spotX, spotY, spotSide) end
