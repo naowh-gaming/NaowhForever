@@ -63,6 +63,17 @@ local hop = tarren and tarren.legs[1]
 Check(hop and hop.mode == "fly" and math.abs(hop.seconds - C.TIMED_FLIGHTS[100013] - C.TAXI_OVERHEAD - C.TRANSFER) < 1,
     "The Sepulcher to Tarren Mill flies in its timed seconds, not the route length's: " .. (hop and hop.seconds or "none"))
 
+local summit, foothills = ns.JourneyNetwork.flights[559], ns.JourneyNetwork.flights[3242]
+local hyjal = Plan({ faction = "H", known = { [559] = true, [3242] = true },
+    from = { c = summit[2], x = summit[3], y = summit[4] },
+    to = { c = foothills[2], x = foothills[3], y = foothills[4], name = "Tainted Foothills" } })
+local length
+for _, h in ipairs(ns.JourneyNetwork.hops) do if h[1] == 559 and h[2] == 3242 then length = h[3] end end
+local hyjalHop = hyjal and hyjal.legs[1]
+Check(hyjalHop and hyjalHop.mode == "fly"
+    and math.abs(hyjalHop.seconds - length / C.HYJAL_SPEED - C.TAXI_OVERHEAD - C.TRANSFER) < 1,
+    "a Mount Hyjal hop flies at Hyjal's speed: " .. (hyjalHop and hyjalHop.seconds or "none"))
+
 -- The flight points, docks and links are built once per faction and flight point version: learning a
 -- flight point bumps the version, and the next plan flies with it.
 local MENETHIL = { c = 0, x = -3793.4, y = -782.4 }

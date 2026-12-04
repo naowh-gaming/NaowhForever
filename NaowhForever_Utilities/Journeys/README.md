@@ -144,7 +144,9 @@ NaowhForever_Utilities/Journeys/
 - The route on the world map is one pin the size of the canvas with dots in it, so the dots move and
   zoom with the map; it ignores the global pin scale and keeps its dots the same size on screen as the map
   zooms in. On both maps the dots are spaced from the first corner ahead, so they hold still as you walk.
-- `FLIGHT_SPEED` is the flight timer's own figure (`NaowhForever_QoL/Travel/Flight.lua`).
+- `FLIGHT_SPEED`, `HYJAL_SPEED` with `HYJAL_FLIGHTS` and `TIMED_FLIGHTS` are the flight timer's own figures
+  (`NaowhForever_QoL/Travel/Flight.lua`). The timer flies a whole flight at Hyjal's speed when its first hop is
+  one of Hyjal's; the planner times each hop on its own, so a hop past Hyjal is at the usual speed here.
 - `SHIP_SPEED` and the tram's 150 seconds are estimates until they are timed in game. A ship's
   expected wait is half its period until its departures are known.
 - Flight points come from the flight master's map (`TAXIMAP_OPENED`): `C_TaxiMap.GetAllTaxiNodes` only
