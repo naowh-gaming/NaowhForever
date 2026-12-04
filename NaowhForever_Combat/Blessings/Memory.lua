@@ -1,4 +1,4 @@
--- Memory.lua: the blessings you cast where the game hides other players' auras (battlegrounds and arenas).
+-- Memory.lua: the blessings seen before combat and those you cast since, where the game hides auras (combat, battlegrounds).
 local ns = _G.NaowhForever
 
 local B = ns.Blessings
@@ -10,6 +10,7 @@ local CAST_WINDOW = 5
 local HIDING = { pvp = true, arena = true }
 
 local seen = {}
+local before = {}
 local casts = {}
 local sent
 
@@ -24,8 +25,13 @@ end
 
 function B.Remembered(unit, key)
     local guid = UnitGUID(unit)
-    local mine = guid and not Secret(guid) and seen[guid]
+    local known = guid and not Secret(guid)
+    local mine = known and seen[guid]
     local ends = mine and mine[key]
+    if not ends and not B.HiddenAuras() then
+        ends = known and before[guid] and before[guid][key]
+        if ends == nil then return nil end
+    end
     if not ends then return false end
     local dead = UnitIsDeadOrGhost(unit)
     if not Secret(dead) and dead then
@@ -34,10 +40,16 @@ function B.Remembered(unit, key)
     end
     local left = ends - GetTime()
     if left <= 0 then
-        mine[key] = nil
+        if mine then mine[key] = nil end
         return false
     end
     return true, left ~= math.huge and left or nil
+end
+
+function B.NoteState(guid, key, has, left)
+    before[guid] = before[guid] or {}
+    before[guid][key] = has and (left and GetTime() + left or math.huge) or false
+    if seen[guid] then seen[guid][key] = nil end
 end
 
 function B.ForgetIfDead(unit)
@@ -56,7 +68,7 @@ end
 function B.NoteCast(unit, spell)
     local cast = sent
     sent = nil
-    if not (unit and spell and cast and cast.spell == spell and cast.at == GetTime() and B.HiddenAuras()) then
+    if not (unit and spell and cast and cast.spell == spell and cast.at == GetTime() and (B.HiddenAuras() or InCombatLockdown())) then
         return
     end
     local key = FAMILY[spell]
@@ -96,4 +108,5 @@ function B.ForgetCasts()
     sent = nil
     wipe(casts)
     wipe(seen)
+    wipe(before)
 end

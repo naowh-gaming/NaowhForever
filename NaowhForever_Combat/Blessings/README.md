@@ -18,7 +18,7 @@ NaowhForever_Combat/Blessings/
     Spells.lua                 the blessings, auras and Righteous Fury, every rank, and plan codes
   Lookup.lua                   the spells by key, code and spell ID, and which ranks you know
   Group.lua                    your group: each member's names, class and GUID, who can plan
-  Memory.lua                   the blessings you cast in a battleground or arena, where auras are hidden
+  Memory.lua                   the blessings seen before combat and those you cast since, where auras are hidden
   Buffs.lua                    who has which blessing for how long, who is in range, who is next
   Plans.lua                    plans shared with the group's paladins over addon messages
   PallyPower.lua               the plans of the group's paladins running PallyPower, read from its messages, and yours sent to them
@@ -82,6 +82,14 @@ NaowhForever_Combat/Blessings/
   forgets it (`UNIT_HEALTH`, registered only there), and so does leaving. Whoever you did not bless reads as
   missing, so the bar keeps working and a click blesses them; what another paladin cast cannot be seen.
   Elsewhere, hidden auras (a boss pull) stay unknown, not missing, and the bar holds as it was.
+- In combat (Robin's ask) the class buttons keep counting. Every readable refresh notes each member's
+  blessing and when it ends (`NoteState`), and a cast you land in combat is noted as in a battleground. Every
+  `TICK` and after each such cast the buttons are repainted from that memory alone (`CombatSurvey`): colour,
+  count, time left and glow, which change freely in combat, while the secure queue and target wait for the
+  fight to end. It reads no range, connection or visibility, since those can come back secret, so a missing
+  member counts wherever they stand. A blessing that runs out mid-fight turns its class red; a death loses it.
+  Another paladin's casts and a rez cannot be seen until combat ends, and a cast whose spell ID or castGUID
+  comes back secret is not noted.
 - A buff's state is present (with the time left when it runs out), missing, or nil when unreadable.
   Aura access can be withdrawn outside combat lockdown too (seen on boss pulls), and
   `GetAuraDataByIndex` then raises instead of returning nil, so the restriction is checked before the

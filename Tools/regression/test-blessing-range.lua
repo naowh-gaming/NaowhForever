@@ -17,7 +17,8 @@ local players = {}   -- guid -> a player's own blessing
 local castSpell = 19740
 local setting = {}
 local env = {
-    B = { Settings = { Get = function(key) return setting[key] end } },
+    B = { Settings = { Get = function(key) return setting[key] end }, NoteState = function() end },
+    C_Secrets = { ShouldAurasBeSecret = function() return false end },
     BY_KEY = { might = { ranks = { 19740 } } },
     HighestKnown = function(ids) return ids[#ids] end,
     EXPIRING = 300,

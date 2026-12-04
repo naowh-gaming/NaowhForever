@@ -108,6 +108,7 @@ local function Survey(members)
     local queue = s.queue
     local players = Store().players
     local spells, singles = {}, {}
+    local live = not C_Secrets.ShouldAurasBeSecret()
     for _, member in ipairs(members) do
         local key = Assigned(member)
         if key and spells[key] == nil then
@@ -119,6 +120,7 @@ local function Survey(members)
         local spell = key and spells[key]
         if spell and UnitIsConnected(member.unit) and not UnitIsDeadOrGhost(member.unit) then
             local has, remaining = BuffState(member.unit, key)
+            if live and has ~= nil then B.NoteState(member.guid, key, has, remaining) end
             if has == false then
                 s.missing = s.missing + 1
                 s.shortest = 0
@@ -164,6 +166,31 @@ local function Survey(members)
     return s
 end
 
+local function CombatSurvey(members)
+    local s = { missing = 0, classDue = 0, classMissing = 0, near = 0 }
+    local players = Store().players
+    for _, member in ipairs(members) do
+        local key = Assigned(member)
+        local has, remaining = nil, nil
+        if key and member.targetable then has, remaining = B.Remembered(member.unit, key) end
+        if has == false then
+            s.missing = s.missing + 1
+            s.shortest = 0
+        elseif remaining and (not s.shortest or remaining < s.shortest) then
+            s.shortest = remaining
+        end
+        local due = has == false or (remaining and remaining < EXPIRING)
+        if due then
+            s.near = s.near + 1
+            if not players[member.guid] then
+                s.classDue = s.classDue + 1
+                if has == false then s.classMissing = s.classMissing + 1 end
+            end
+        end
+    end
+    return s
+end
+
 local function Due(member, key, spell)
     if not (spell and UnitIsConnected(member.unit) and not UnitIsDeadOrGhost(member.unit)
         and UnitIsVisible(member.unit) and InRange(member, spell) ~= false) then return end
@@ -177,5 +204,6 @@ B.BeginAuraMemo, B.EndAuraMemo = BeginAuraMemo, EndAuraMemo
 B.BuffState = BuffState
 B.ByUrgency = ByUrgency
 B.Survey = Survey
+B.CombatSurvey = CombatSurvey
 B.WaitedFor = WaitedFor
 B.Due = Due

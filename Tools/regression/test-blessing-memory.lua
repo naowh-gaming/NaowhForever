@@ -1,11 +1,12 @@
 -- Run with Lua 5.1 from the repository root: where the game hides other players' auras
 -- (battlegrounds and arenas) the bar remembers the blessings you cast and counts them down. A cast
 -- counts once that cast lands, a Greater one for the whole class, a death forgets it, an aura has no end,
--- and elsewhere an unreadable aura stays unknown instead of missing.
+-- and elsewhere an unreadable aura stays unknown instead of missing. In combat it counts down what the last
+-- refresh read and adds the blessings you cast since.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
 
-local now, kind, secret = 1000, "pvp", true
+local now, kind, secret, combat = 1000, "pvp", true, false
 local dead = {}
 local classOf = { a = "MAGE", b = "MAGE", c = "WARRIOR", me = "PALADIN" }
 local roster = {}
@@ -26,6 +27,7 @@ local env = setmetatable({
     UnitIsUnit = function(a, b) return a == b end,
     UnitIsDeadOrGhost = function(unit) return dead[unit] or false end,
     GetTime = function() return now end,
+    InCombatLockdown = function() return combat end,
     wipe = function(t) for k in pairs(t) do t[k] = nil end end,
 }, { __index = _G })
 env._G = env
@@ -110,7 +112,7 @@ Click("a", 20217)
 kind = "party"
 id = Click("b", 20217)
 B.CastDone(id)
-check("outside a battleground clicks are not noted", B.Remembered("b", "kings") == false)
+check("outside a battleground clicks are not noted", not B.Remembered("b", "kings"))
 kind = "pvp"
 B.CastDone(Click("c", 19740))
 id = Click("a", 20217)
@@ -143,5 +145,64 @@ kind = "party"
 check("hidden elsewhere: unknown, not missing", BuffState("b", "kings") == nil)
 secret = false
 check("readable auras are read", BuffState("b", "kings") == false)
+
+-- In combat: what the last refresh read counts down, your own casts are added, and the next read replaces both.
+B.ForgetCasts()
+kind, now = "party", 1000
+B.NoteState("G-a", "kings", true, 1200)
+B.NoteState("G-b", "kings", false)
+B.NoteState("G-me", "devotion", true, nil)
+has, left = B.Remembered("a", "kings")
+check("a blessing read before the pull is remembered with its time left", has and left == 1200)
+check("one read missing stays missing", B.Remembered("b", "kings") == false)
+check("one never read stays unknown", B.Remembered("c", "kings") == nil)
+check("an aura read up has no end", B.Remembered("me", "devotion") == true)
+now = now + 1200
+check("a blessing that runs out mid-fight is missing", B.Remembered("a", "kings") == false)
+combat = true
+B.CastDone(Click("b", 25898))
+has, left = B.Remembered("b", "kings")
+check("a Greater blessing cast in combat covers the class", has and left == 3600
+    and B.Remembered("a", "kings") == true)
+dead.a = true
+check("a death in combat loses it", B.Remembered("a", "kings") == false)
+dead.a = false
+combat = false
+B.NoteState("G-b", "kings", false)
+check("the next read replaces a cast", B.Remembered("b", "kings") == false)
+
+-- The class button's combat survey counts from that memory alone.
+local first2 = assert(source:find("local function CombatSurvey(members)", 1, true))
+local last2 = assert(source:find("local function Due(member, key, spell)", first2, true))
+local assigned = { ["G-a"] = "kings", ["G-b"] = "kings", ["G-c"] = "kings" }
+local players = {}
+local survey = setmetatable({
+    B = B, EXPIRING = 300,
+    Store = function() return { players = players } end,
+    Assigned = function(member) return assigned[member.guid] end,
+}, { __index = env })
+fn = assert(loadstring(source:sub(first2, last2 - 1) .. "return CombatSurvey"))
+setfenv(fn, survey)
+local CombatSurvey = fn()
+local mages = { { unit = "a", guid = "G-a", targetable = true }, { unit = "b", guid = "G-b", targetable = true },
+    { unit = "c", guid = "G-c", targetable = true } }
+B.ForgetCasts()
+B.NoteState("G-a", "kings", true, 200)
+B.NoteState("G-b", "kings", true, 2000)
+local s = CombatSurvey(mages)
+check("one expiring soon: due, nobody missing, unknown ones left out",
+    s.missing == 0 and s.classDue == 1 and s.classMissing == 0 and s.shortest == 200)
+now = now + 200
+s = CombatSurvey(mages)
+check("once it runs out it is missing", s.missing == 1 and s.classMissing == 1 and s.shortest == 0)
+players["G-a"] = true
+s = CombatSurvey(mages)
+check("a player with their own assignment counts only as near", s.classMissing == 0 and s.near == 1 and s.missing == 1)
+players["G-a"] = nil
+combat = true
+B.CastDone(Click("a", 20217))
+combat = false
+s = CombatSurvey(mages)
+check("your cast on them clears it", s.missing == 0 and s.classDue == 0 and s.shortest == 1800)
 
 print(("test-blessing-memory: %d checks passed"):format(checks))

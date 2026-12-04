@@ -122,7 +122,7 @@ local function PaintCell(cell, s, key)
     cell.cast:SetAttribute("queueStep", 1)
     cell.cast:SetAttribute("singleStep", 1)
     B.SetNames(cell.header, queue[1] and queue[1].names or NOBODY)
-    cell.target, cell.queued = s.target, #queue
+    cell.target, cell.queued, cell.reachable = s.target, #queue, s.reachable
     local color = s.classMissing > 0 and RED or s.classDue > 0 and YELLOW
         or s.missingNear + s.expiringNear > 0 and BLUE or nil
     Look.Class(cell, color, s.reachable, s.missing, s.shortest)
@@ -131,6 +131,18 @@ end
 
 local function PrepareCell(cell)
     PaintCell(cell, Survey(cell.members), Store().classes[cell.class])
+end
+
+local function CombatPaint()
+    if not (bar and bar:IsShown()) then return end
+    for _, cell in pairs(cells) do
+        if cell:IsShown() then
+            local s = B.CombatSurvey(cell.members)
+            local color = s.classMissing > 0 and RED or s.classDue > 0 and YELLOW or s.near > 0 and BLUE or nil
+            Look.Class(cell, color, cell.reachable, s.missing, s.shortest)
+            Glow(cell, s.classMissing > 0 and Look.Tint(RED))
+        end
+    end
 end
 
 local function CellTip(cell)
@@ -586,7 +598,7 @@ local function OnEvent(_, event, ...)
         if B.IsStatusSpell(spellID) then B.BroadcastSoon() end
         if Secret(castGUID) or not FAMILY[spellID] then return end
         B.CastDone(castGUID)
-        if not InCombatLockdown() then landing = GetTime() end
+        if InCombatLockdown() then CombatPaint() else landing = GetTime() end
     elseif event == "UNIT_HEALTH" then
         B.ForgetIfDead(...)
     elseif event == "UNIT_AURA" then
@@ -595,7 +607,8 @@ local function OnEvent(_, event, ...)
 end
 
 local function OnTick()
-    if not (bar:IsShown() and not InCombatLockdown()) then return end
+    if InCombatLockdown() then return CombatPaint() end
+    if not bar:IsShown() then return end
     local symbols = C_Item.GetItemCount(B.SYMBOL_OF_KINGS)
     if symbols ~= sentSymbols then
         sentSymbols = symbols
