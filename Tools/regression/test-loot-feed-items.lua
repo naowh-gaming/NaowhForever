@@ -49,6 +49,7 @@ local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.up
     QoLSettings = S, THEME = THEME,
     Apply = function() end, ShowUnlockMode = function() end, HideUnlockMode = function() end,
     BankCount = function() return 0 end,
+    AuctionPrice = function(id) if id == 2592 then return 250 end end,
     Border = function(parent)
         local border = New("Border", parent)
         border._frame = New("Frame", parent)
@@ -71,6 +72,7 @@ local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.up
 }
 function ns.OnApply(fn) local was = ns.Apply ns.Apply = function(...) was(...) fn(...) end end
 
+local now = 0
 local env = setmetatable({
     NaowhForever = ns, UIParent = New("Frame"), GameTooltip = New("GameTooltip"),
     CreateFrame = function(kind, name, parent) return New(kind, parent, name) end,
@@ -82,7 +84,7 @@ local env = setmetatable({
     end,
     wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
     BreakUpLargeNumbers = function(n) return tostring(n) end,
-    GetTime = function() return 0 end,
+    GetTime = function() return now end,
     LOOT_ITEM_SELF_MULTIPLE = "You receive loot: %sx%d.", LOOT_ITEM_SELF = "You receive loot: %s.",
     LOOT_ITEM_PUSHED_SELF_MULTIPLE = "You receive item: %sx%d.", LOOT_ITEM_PUSHED_SELF = "You receive item: %s.",
     GOLD_AMOUNT = "%d Gold", SILVER_AMOUNT = "%d Silver", COPPER_AMOUNT = "%d Copper",
@@ -261,5 +263,60 @@ env.LootSlot = function() end
 env.C_Item.GetItemInfo = itemInfo
 S.Set("hideLootWindow", false)
 ns.GamepadStandDown = nil
+
+local tip = {}
+local tooltip = env.GameTooltip
+function tooltip.SetText(_, text) tip = { text } end
+function tooltip.AddLine(_, text) tip[#tip + 1] = text end
+function tooltip.AddDoubleLine(_, left, right) tip[#tip + 1] = left .. "=" .. right end
+env.C_CurrencyInfo = { GetCoinTextureString = tostring }
+env.SecondsToTime = function(seconds) return seconds .. "s" end
+env.HIGHLIGHT_FONT_COLOR = { GetRGB = function() return 1, 1, 1 end }
+env.GRAY_FONT_COLOR = env.HIGHLIGHT_FONT_COLOR
+env.C_Timer.NewTicker = function() return { Cancel = function() end } end
+local ctrl, shift = false, false
+env.IsControlKeyDown = function() return ctrl end
+env.IsShiftKeyDown = function() return shift end
+defaults.lootFeedGPHPos = { point = "CENTER", relPoint = "CENTER", x = 0, y = 0 }
+S.Set("lootFeedGPHBox", true)
+local box
+for _, f in ipairs(frames) do if f.scripts.OnMouseUp and f.parent == env.UIParent then box = f end end
+local function Click()
+    box.scripts.OnMouseUp(box, "RightButton")
+end
+local function Tip()
+    box.scripts.OnEnter(box)
+    return table.concat(tip, "|")
+end
+ctrl = true
+Click()
+ctrl = false
+now = 100
+Loot(WOOL, 2)
+events.scripts.OnEvent(events, "CHAT_MSG_MONEY", "You loot 3 Copper")
+now = 1900
+shift = true
+Click()
+check("Shift+Right-click pauses the session", Tip():find("(Paused)", 1, true) ~= nil)
+Loot(LINEN)
+check("loot while paused is not counted", not Tip():find("Linen", 1, true))
+now = 5000
+Click()
+shift = false
+now = 6800
+Loot(LINEN)
+local text = Tip()
+check("the paused time is left out of the session", text:find("303 in 3600s", 1, true) ~= nil)
+check("items are priced at auction, or at a vendor without an auction price",
+    text:find("Items at auction=600", 1, true) ~= nil)
+check("and at a vendor", text:find("Items at a vendor=300", 1, true) ~= nil)
+check("money counts on its own line", text:find("Money=3", 1, true) ~= nil)
+check("the session's items are listed most valuable first",
+    text:find(WOOL .. " x2=200|" .. LINEN .. " x1=100", 1, true) ~= nil)
+ctrl = true
+Click()
+ctrl = false
+check("Ctrl+Right-click starts again", not Tip():find("Items at auction", 1, true))
+S.Set("lootFeedGPHBox", false)
 
 print(("test-loot-feed-items: %d checks passed"):format(checks))

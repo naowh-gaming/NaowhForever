@@ -488,7 +488,7 @@ ns.Shared.Settings.Page("QoL/Loot & Items", S):Card({
           help = "A running gold per hour beside the newest line, counting money and item value "
               .. "since your first loot this session." },
         { key = "lootFeedGPHBox", label = "Gold per Hour Box", toggle = true,
-          help = "Keeps gold per hour on screen in its own line; Ctrl+Right-click it to start again." },
+          help = "Keeps gold per hour on screen; hover it for what you looted, at auction and vendor prices." },
         { label = "Reset Gold per Hour", button = ResetGPH, buttonText = "Reset", always = true,
           help = "Starts the gold per hour count again from your next loot." },
         Group("Loot Window"),
