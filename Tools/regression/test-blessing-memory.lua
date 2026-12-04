@@ -167,6 +167,7 @@ check("a Greater blessing cast in combat covers the class", has and left == 3600
 dead.a = true
 check("a death in combat loses it", B.Remembered("a", "kings") == false)
 dead.a = false
+check("and a rez does not bring it back", B.Remembered("a", "kings") == false)
 combat = false
 B.NoteState("G-b", "kings", false)
 check("the next read replaces a cast", B.Remembered("b", "kings") == false)
@@ -177,7 +178,7 @@ local last2 = assert(source:find("local function Due(member, key, spell)", first
 local assigned = { ["G-a"] = "kings", ["G-b"] = "kings", ["G-c"] = "kings" }
 local players = {}
 local survey = setmetatable({
-    B = B, EXPIRING = 300,
+    B = B, EXPIRING = 300, Secret = B.Secret,
     Store = function() return { players = players } end,
     Assigned = function(member) return assigned[member.guid] end,
 }, { __index = env })
@@ -204,5 +205,13 @@ B.CastDone(Click("a", 20217))
 combat = false
 s = CombatSurvey(mages)
 check("your cast on them clears it", s.missing == 0 and s.classDue == 0 and s.shortest == 1800)
+B.NoteState("G-c", "kings", true, 2000)
+dead.c = true
+B.ForgetIfDead("c")
+s = CombatSurvey(mages)
+check("a dead member is left out of the count", s.missing == 0 and s.classDue == 0)
+dead.c = false
+s = CombatSurvey(mages)
+check("rezzed, they need it again", s.missing == 1 and s.classMissing == 1)
 
 print(("test-blessing-memory: %d checks passed"):format(checks))

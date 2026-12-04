@@ -171,8 +171,8 @@ local function CombatSurvey(members)
     local players = Store().players
     for _, member in ipairs(members) do
         local key = Assigned(member)
-        local has, remaining = nil, nil
-        if key and member.targetable then has, remaining = B.Remembered(member.unit, key) end
+        local has, remaining, dead = nil, nil, UnitIsDeadOrGhost(member.unit)
+        if key and member.targetable and (Secret(dead) or not dead) then has, remaining = B.Remembered(member.unit, key) end
         if has == false then
             s.missing = s.missing + 1
             s.shortest = 0

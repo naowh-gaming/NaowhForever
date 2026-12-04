@@ -19,6 +19,12 @@ function B.HiddenAuras()
     return HIDING[kind] == true
 end
 
+local function Forget(guid)
+    seen[guid] = nil
+    local known = before[guid]
+    if known then for key in pairs(known) do known[key] = false end end
+end
+
 local function Lasts(key)
     return BY_KEY[key].blessing and BLESSING_TIME or math.huge
 end
@@ -35,7 +41,7 @@ function B.Remembered(unit, key)
     if not ends then return false end
     local dead = UnitIsDeadOrGhost(unit)
     if not Secret(dead) and dead then
-        seen[guid] = nil
+        Forget(guid)
         return false
     end
     local left = ends - GetTime()
@@ -53,11 +59,11 @@ function B.NoteState(guid, key, has, left)
 end
 
 function B.ForgetIfDead(unit)
-    if not next(seen) then return end
+    if not (next(seen) or next(before)) then return end
     local guid = UnitGUID(unit)
-    if not guid or Secret(guid) or not seen[guid] then return end
+    if not guid or Secret(guid) or not (seen[guid] or before[guid]) then return end
     local dead = UnitIsDeadOrGhost(unit)
-    if not Secret(dead) and dead then seen[guid] = nil end
+    if not Secret(dead) and dead then Forget(guid) end
 end
 
 -- UNIT_SPELLCAST_SENT is synchronous, so a cast the click started has been sent by its PostClick.
