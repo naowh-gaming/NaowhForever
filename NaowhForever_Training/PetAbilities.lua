@@ -47,20 +47,28 @@ local function ServiceSpell(i)
     return id
 end
 
+local function ListsAll(beast)
+    if not GetTrainerServiceTypeFilter("used") then return false end
+    return not beast or GetTrainerServiceTypeFilter("available") and GetTrainerServiceTypeFilter("unavailable")
+end
+
 local function ScanTrainer()
     if IsTradeskillTrainer() then return end
     local beast = C_Trainer.GetTrainerType() == Enum.TrainerType.Pet
+    local whole = ListsAll(beast)
     local saved = CharacterData(KNOWN)
     local prices
-    local changed = beast and not saved
+    local changed = beast and whole and not saved
     if changed then saved = CharacterData(KNOWN, true) end
     for i = 1, GetNumTrainerServices() do
         local spell = ServiceSpell(i)
         if spell then
             local _, kind = Training.ServiceInfo(i)
-            changed = changed or not saved
-            saved = saved or CharacterData(KNOWN, true)
-            if (beast or kind == "used") and not saved[spell] then
+            if not saved and whole then
+                saved = CharacterData(KNOWN, true)
+                changed = true
+            end
+            if saved and (beast or kind == "used") and not saved[spell] then
                 saved[spell] = true
                 changed = true
             end
@@ -81,7 +89,7 @@ local function OnChat(text)
     if issecretvalue(text) or not text:find(LEARNED_TEXT, 1, true) then return end
     local spell = tonumber(text:match(SPELL_LINK))
     if not spell or not byID[spell] then return end
-    local saved = CharacterData(KNOWN, true)
+    local saved = CharacterData(KNOWN)
     if not saved or saved[spell] then return end
     saved[spell] = true
     Changed()

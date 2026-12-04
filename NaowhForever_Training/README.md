@@ -224,6 +224,8 @@ view files and the window share.
   Training's window is Enum.TrainerType Pet, its costs are training points, and it lists only what the hunter
   knows. So every pet ability listed at Beast Training is known, and at a pet trainer the
   `used` ones are; nothing read there is ever unlearned. A pet trainer's price goes in the character's prices.
+- A trainer window's filters hide services from the API as from its list, so a window whose filters hide known
+  ones (`used`, and at Beast Training any kind) records what it shows but never counts as checked.
 - A trainer's service names its spell in its tooltip data's `id` (C_TooltipInfo.GetTrainerService).
 - On Forever "You have learned a new spell" carries the spell's link, so a pet ability learned is recorded from
   CHAT_MSG_SYSTEM too. It is registered only while a trainer window is open.

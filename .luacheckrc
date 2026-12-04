@@ -115,7 +115,7 @@ read_globals = {
     "GetPetExperience", "GetRepairAllCost", "GetShapeshiftForm", "GetShapeshiftFormID", "GetShapeshiftFormInfo",
     "GetSpecializationInfoByID", "GetSpellBaseCooldown", "GetSubZoneText", "GetTaxiMapID",
     "GetTime", "GetTitleText", "GetTradeTargetItemLink", "GetTrainerServiceCost", "GetTrainerServiceIcon", "GetTrainerServiceInfo",
-    "GetTrainerServiceSkillReq", "GetUnitName", "GetUnitSpeed", "GetWeaponEnchantInfo", "GetXPExhaustion", "GetZoneText", "GOLD_AMOUNT",
+    "GetTrainerServiceSkillReq", "GetTrainerServiceTypeFilter", "GetUnitName", "GetUnitSpeed", "GetWeaponEnchantInfo", "GetXPExhaustion", "GetZoneText", "GOLD_AMOUNT",
     "HandleModifiedItemClick", "HasPetUI", "HideUIPanel", "hooksecurefunc", "IconDataProviderExtraType",
     "IconDataProviderMixin",
     "InCinematic", "InCombatLockdown", "INSTANCE_RESET_FAILED", "INSTANCE_RESET_FAILED_OFFLINE",

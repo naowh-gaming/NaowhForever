@@ -76,6 +76,7 @@ local function Fixture(o)
         GetNumTrainerServices = function() return #state.trainer.services end,
         C_TooltipInfo = { GetTrainerService = function(i) return { id = Service(i)[1] } end },
         GetTrainerServiceCost = function(i) return Service(i)[3] end,
+        GetTrainerServiceTypeFilter = function(kind) return not (state.trainer.hidden or {})[kind] end,
     }, { __index = _G })
     env._G = env
     Load({ "Core/Features.lua", "Shared/Shared.lua" }, env)
@@ -179,6 +180,14 @@ do
 
     t.Open({ type = PET, tradeskill = true, services = { { STAMINA_1, "available", 1 } } })
     check("a profession trainer records nothing", not t.P.Seen())
+
+    t.Open({ type = PET, hidden = { used = true }, services = { { STAMINA_1, "available", 1 } } })
+    check("a Beast Training hiding the used ones is not a check", not t.P.Seen())
+    t.Open({ type = GENERAL, hidden = { used = true }, services = { { STAMINA_2, "available", 120 } } })
+    t.Fire("CHAT_MSG_SYSTEM", LEARNED:format(Link(STAMINA_2)))
+    check("nor is a pet trainer hiding them, or a learned message", not t.P.Seen() and t.Price(STAMINA_2) == 120)
+    t.Fire("TRAINER_CLOSED")
+    t.Training.Prices(true)[STAMINA_2] = nil
 
     local before = t.Changes()
     t.Open({ type = PET, services = {} })
