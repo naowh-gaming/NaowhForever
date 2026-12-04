@@ -531,6 +531,8 @@ loot:Card({
           help = "Repairs all gear when you open a vendor who can." },
         { key = "sellJunk", label = "Auto Sell Junk", toggle = true,
           help = "Sells grey items when you open a vendor." },
+        { key = "bulkBuy", label = "Bulk Buy", toggle = true,
+          help = "Shift-click a vendor item to buy more than one stack." },
     },
 })
 

@@ -5,6 +5,7 @@ local Settings = ns.Shared.Settings
 local QOL = "EllesmereUIQoL"
 local ESSENTIALS = "EllesmereUIForeverEssentials"
 local QUESTS = "EllesmereUIQuestTracker"
+local SKIN = "EllesmereUIBlizzardSkin"
 local DB = "EllesmereUIDB"
 local QUEST_DB = "_EQT_DB"
 local WINDOW_OPENERS = { "Show", "Toggle", "ShowModule" }
@@ -17,6 +18,7 @@ local TRACKER_ON = { path = { QUEST_DB, "profile", "questTracker", "enabled" }, 
 local OVERLAPS = {
     autoRepair = { addon = QOL, path = { DB, "autoRepair" }, default = true },
     sellJunk = { addon = QOL, path = { DB, "autoSellJunk" }, default = true },
+    bulkBuy = { addon = SKIN, path = { DB, "merchantBulkBuy" }, default = false },
     fastLoot = { addon = QOL, path = { DB, "quickLoot" }, default = false },
     hideLootWindow = { addon = QOL, path = { DB, "quickLoot" }, default = false },
     deleteConfirm = { addon = QOL, path = { DB, "autoFillDelete" }, default = false },

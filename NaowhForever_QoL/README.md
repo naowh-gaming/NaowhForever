@@ -153,6 +153,7 @@ NaowhForever_QoL/
     RollBarsSettings.lua the Roll Bars settings card and the preview it edits
     Restock.lua         the Restock Reminder, Auto Repair and Auto Sell Junk
     RestockItems.lua    the Restock Reminder's own item list window (ns.ShowRestockItems)
+    BulkBuy.lua         Bulk Buy: a Shift-click on a vendor item asks how many to buy, past one stack
     GearReminders.lua   Gear Reminders: an icon while you wear Cloak of Hermitic Bliss in Wailing Caverns or a fishing pole, and the Argent Dawn Commission swap
     FishingData.lua     the Fishing spells by rank and the lures by the skill they add (ns.FishingData)
     FishingGear.lua     the fishing gear One-Key Fishing puts on first, and putting back what it replaced (ns.FishingGear)
@@ -1808,6 +1809,13 @@ NaowhForever_QoL/
 - Shift-clicks add an item only while the list window is open: the `HandleModifiedItemClick` hook is installed the
   first time it opens and returns at once while it is closed, so the bags and chat links work as always.
 - Auto Repair and Auto Sell Junk work at the vendor whether or not the reminder is on. Reagents are cached at switch-on so the reminder can name ones the client has not seen this session.
+
+### Bulk Buy
+- It takes over only when the game opened its own split popup (`StackSplitFrame`) on the clicked button during that same click, so a Shift-click that put a link in chat, a buyback, and an item sold one at a time are left alone, even with a popup still up from an earlier click. It hides that popup and asks with `ns.PromptText` instead.
+- The popup is left up while a key is still held in it (`StackSplitFrame.down`): its OnHide replays those key releases through RunBinding, which must not run from addon code.
+- Items paid in tokens, items or currency (`hasExtendedCost`, `currencyID`) keep the game's popup and its own confirmation, and so does an item where one purchase already buys all you can afford, carry or the vendor has.
+- The most it offers is the least of what fits in bags that take the item (a quiver takes only ammo), what you can afford and the vendor's stock, in whole bundles. It buys in purchases of at most `GetMerchantItemMaxStack`, all sent at once, as Restock and the Professions Shopping List do.
+- Off with the Gamepad interface style: the game's popup is part of the controller navigation there.
 
 ### Lockpicking Skill
 - `LockboxData.lua` comes from Forever's own tables (`Tools/build/lockboxes.py`, wago.tools): an item's ItemSparse

@@ -9460,3 +9460,9 @@ L["Your pet abilities in the planner by level: what they cost and which you know
 L["PET ABILITIES"] = true
 L["From a pet trainer"] = true
 L["Open Beast Training once to check"] = true
+L["Buy how many %s? Up to %d."] = true
+L["Total %s"] = true
+L["You can buy up to %d."] = true
+L["Bought %dx %s for %s."] = true
+L["Bulk Buy"] = true
+L["Shift-click a vendor item to buy more than one stack."] = true

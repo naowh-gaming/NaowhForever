@@ -86,6 +86,7 @@ ns.FEATURES = {
         repBar = false,
         autoRepair = true,
         sellJunk = true,
+        bulkBuy = false,
         restock = true,
         restockHunterAmmo = false,
         wornReminders = false,

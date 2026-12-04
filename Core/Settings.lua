@@ -140,7 +140,7 @@ local S = UI.ModuleSettings("qol", {
     repBar = F.repBar, repBarLeftText = "name", repBarCenterText = "value", repBarRightText = "standing",
     repBarStandingColors = true, repBarHideCombat = false, repBarKeepBlizzard = false,
     repBarPos = { point = "CENTER", relPoint = "CENTER", x = 0, y = 390 },
-    autoRepair = F.autoRepair, sellJunk = F.sellJunk,
+    autoRepair = F.autoRepair, sellJunk = F.sellJunk, bulkBuy = F.bulkBuy,
     restock = F.restock, restockReagents = true, restockAmmo = true, restockAmmoTarget = 1000,
     restockFood = true, restockFoodBelow = 10, restockFoodMinLevel = 0, restockFoodMaxLevel = 60, restockVendor = true, restockBagsBelow = 4,
     restockBuy = false, restockHunterAmmo = F.restockHunterAmmo, restockHunterAmmoBelow = 500,
