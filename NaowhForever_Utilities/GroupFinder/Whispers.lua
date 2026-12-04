@@ -68,7 +68,7 @@ end
 function Whispers.Needs()
     wipe(needs)
     for _, role in ipairs(ROLE_ORDER) do
-        local n = Group.Needs(role)
+        local n = Group.Open(role)
         if n > 0 then needs[#needs + 1] = (n == 1 and NEED_ONE[role] or NEED_MANY[role]):format(n) end
     end
     if #needs == 0 then return TEXT_NOBODY end

@@ -6,7 +6,7 @@ if not GF then return end
 local Comms = GF.Comms
 local S = GF.Settings
 
-local gsub, sub = string.gsub, string.sub
+local gsub, sub, gmatch = string.gsub, string.sub, string.gmatch
 
 local KEY = "groupFinderPlayers"
 local LIKED, AVOID = 1, -1
@@ -90,7 +90,15 @@ end
 
 function Players.CleanNote(text)
     text = gsub(gsub(gsub(text or "", "%c", " "), "|", ""), "^%s+", "")
-    return (gsub(sub(text, 1, NOTE_MAX), "%s+$", ""))
+    local n, cut = 0, #text
+    for at in gmatch(text, "()[^\128-\191]") do
+        n = n + 1
+        if n > NOTE_MAX then
+            cut = at - 1
+            break
+        end
+    end
+    return (gsub(sub(text, 1, cut), "%s+$", ""))
 end
 
 function Players.SetNote(name, text, class)
@@ -177,10 +185,10 @@ local function OnRoster()
     for i = 1, n do
         local unit = prefix .. i
         local name = GetUnitName(unit, true)
-        if type(name) == "string" and not issecretvalue(name) and not Comms.IsMe(name) then
+        if type(name) == "string" and not issecretvalue(name) and name ~= UNKNOWNOBJECT and not Comms.IsMe(name) then
             local key = Comms.Key(name)
             seen[key] = true
-            if not present[key] then
+            if seeded and not present[key] then
                 where = where or Where()
                 Remember(unit, name, key, where)
                 joined = true

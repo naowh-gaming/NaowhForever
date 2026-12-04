@@ -19,6 +19,7 @@ local TEXT_NO_RECENT = ns.L("Players you group with while the Group Finder is on
 local TEXT_NO_MARKED = ns.L("Mark a player Liked or Avoid and they stay here, with your note.")
 local TEXT_NOTE = "Note"
 local TEXT_EDIT_NOTE = "Edit note"
+local TEXT_CLEAR_NOTE = "Clear"
 local TEXT_NOTE_PROMPT = ns.L("Your note about %s:")
 local TEXT_LIKED_TIP = ns.L("Marks them Liked: green in the group finder and here.")
 local TEXT_AVOID_TIP = ns.L("Marks them Avoid: red in the group finder, and a filter can hide them.")
@@ -86,7 +87,10 @@ local function NewLine()
     line.sub:SetPoint("TOPLEFT", St.CARD_PAD, -(St.CARD_PAD + St.SMALL_BUTTON_H + St.ROW_LINE_GAP))
     line.edit = Parts.Link(line, function() EditNote(line) end)
     line.edit:SetPoint("TOPRIGHT", -St.CARD_PAD, -(St.CARD_PAD + St.SMALL_BUTTON_H + St.ROW_LINE_GAP))
-    line.sub:SetPoint("RIGHT", line.edit, "LEFT", -St.GAP, 0)
+    line.clear = Parts.Link(line, function() Players.SetNote(line.who, "") end)
+    Parts.SetLink(line.clear, TEXT_CLEAR_NOTE)
+    line.clear:SetPoint("RIGHT", line.edit, "LEFT", -St.GAP, 0)
+    line.sub:SetPoint("RIGHT", line.clear, "LEFT", -St.GAP, 0)
     line.note = UI.Wrapped(line, St.SUB_SIZE)
     line.note:SetPoint("TOPLEFT", St.CARD_PAD, -(St.CARD_PAD + St.SMALL_BUTTON_H + St.ROW_LINE_GAP + St.LINE_H))
     line.note:SetPoint("RIGHT", -St.CARD_PAD, 0)
@@ -110,6 +114,7 @@ local function Paint(line, name, class, level, where, at)
     Parts.SetLink(line.edit, note and TEXT_EDIT_NOTE or TEXT_NOTE)
     line.note:SetText(note or "")
     line.note:SetShown(note ~= nil)
+    line.clear:SetShown(note ~= nil)
     local height = 2 * St.CARD_PAD + St.SMALL_BUTTON_H + St.ROW_LINE_GAP + St.LINE_H
     if note then height = height + math.ceil(line.note:GetStringHeight()) + St.ROW_LINE_GAP end
     return height

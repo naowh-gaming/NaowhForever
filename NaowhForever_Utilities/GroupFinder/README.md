@@ -301,8 +301,14 @@ kills.
 - Marks are kept by name key (`Comms.Key`), like every other name here, so a player on another realm
   keeps their realm in the key.
 - Marks are capped at `MARKS_MAX` and the recent list at `RECENT_MAX`: both live in the account settings.
-- The roster is read on `GROUP_ROSTER_UPDATE`; a player is "new" when they were not in the last read, and
-  the first read after turning the module on (or a reload) seeds it without a warning.
+- The roster is read on `GROUP_ROSTER_UPDATE`; a player is "new" when they were not in the last read. The
+  first read after turning the module on (or a reload) only seeds it: no warning, and the recent list keeps
+  its times. A member the game still names `UNKNOWNOBJECT` is skipped until their name loads.
+- A note is cut at `NOTE_MAX` letters, not bytes, so a note in another alphabet is never cut inside a letter.
+- `%need%` counts `Group.Open`, so a spot held for an invited player is not offered again.
+- Invited applicants are found in the whole raid, not only your subgroup, once the group is a raid.
+- The Reply and Loot Rules boxes only lose focus on Escape: the search box's clear-on-Escape would wipe a
+  saved reply and stop the replies.
 - A Browse row cannot be reordered (the list's data provider is the game's), so liked players, friends
   and guild members get a pill instead of moving to the top, and avoided ones can be dimmed by a filter.
 - The reply to whispers goes out from `CHAT_MSG_WHISPER`, whispers being the one chat type an addon may

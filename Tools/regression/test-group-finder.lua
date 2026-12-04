@@ -252,6 +252,7 @@ local function Fixture(values, region)
         GetNumGroupMembers = function() return state.raid and #state.roster or #state.roster + 1 end,
         UnitInParty = function(name) return state.inParty ~= nil and state.inParty[name] == true end,
         UnitInRaid = function() return nil end,
+        UNKNOWNOBJECT = "Unknown",
         C_Timer = { After = function(delay, fn) state.timers[#state.timers + 1] = { at = state.now + delay, fn = fn } end },
         C_ChatInfo = {
             RegisterAddonMessagePrefix = function(prefix) state.prefixes[#state.prefixes + 1] = prefix end,
@@ -1606,6 +1607,17 @@ do
     state.entry = nil
     state.Fire("LFG_LIST_ACTIVE_ENTRY_UPDATE")
     check("nor does no listing", Group.size == 40)
+    ACTIVITIES[11] = { fullName = "Questing", shortName = "", mapID = 0, maxNumPlayers = 0,
+        minLevelSuggestion = 0, maxLevelSuggestion = 0 }
+    state.entry = { activityIDs = { 11 } }
+    state.Fire("LFG_LIST_ACTIVE_ENTRY_UPDATE")
+    check("an activity with no player cap counts as a party", Group.size == 5 and Group.tanks == 1)
+
+    local listed = Fixture()
+    listed.entry = { activityIDs = { 9 } }
+    listed.S.Set("enabled", true)
+    check("turning it on while listed for a raid reads the raid's size", listed.GF.Group.size == 40
+        and listed.GF.Group.healers == 8)
 end
 
 do
@@ -1629,6 +1641,9 @@ do
     local note = Players.Get("Bob").note
     check("a note loses control characters, escapes and spare spaces, and is cut to its limit",
         #note == Players.NOTE_MAX and not note:find("[%c|]") and note:sub(1, 6) == "pulls ")
+    Players.SetNote("Bob", string.rep(string.char(208, 175), 70))
+    note = Players.Get("Bob").note
+    check("a note in another alphabet is cut by letters, never inside one", #note == 2 * Players.NOTE_MAX)
     Players.SetMark("Bob", Players.AVOID)
     check("clearing the mark keeps the note", Players.Mark("Bob") == nil and Players.Get("Bob").note ~= nil)
     Players.SetNote("Bob", "")
@@ -1661,8 +1676,8 @@ do
     check("and filters by them", not Filter.Pass(entry))
     Filter.expr = ""
 
-    state.names = { party1 = "Eve", party2 = "Bob-Other" }
-    state.roster = { 1, 2 }
+    state.names = { party1 = "Eve", party2 = "Bob-Other", party3 = "Unknown" }
+    state.roster = { 1, 2, 3 }
     state.instance = "The Deadmines"
     state.Fire("GROUP_ROSTER_UPDATE")
     local recent = Players.Recent()
@@ -1670,7 +1685,7 @@ do
         and recent[1].name == "Bob-Other" and recent[2].name == "Eve" and recent[1].where == "The Deadmines"
         and recent[1].class == "WARRIOR" and recent[1].level == 20)
     state.Fire("GROUP_ROSTER_UPDATE")
-    check("a roster update with the same players adds nobody", #Players.Recent() == 2)
+    check("a roster update with the same players adds nobody, nor a player not loaded yet", #Players.Recent() == 2)
     Players.SetMark("Mal", Players.AVOID)
     Players.SetNote("Mal", "ninja")
     state.names.party3 = "Mal"
@@ -1688,8 +1703,11 @@ do
     check("a player who comes back moves to the top once", #Players.Recent() == 3)
     state.S.Set("enabled", false)
     check("off: the roster is not listened to", state.events.GROUP_ROSTER_UPDATE == nil)
+    local top = Players.Recent()[1]
+    top.at = 1
     state.S.Set("enabled", true)
-    check("on again: the group you are in is taken as it is, without a warning", #state.printed == 1)
+    check("on again: the group you are in is taken as it is, without a warning or new times", #state.printed == 1
+        and Players.Recent()[1] == top and top.at == 1)
     state.names.party4 = SECRET
     state.roster = { 1, 2, 3, 4 }
     state.Fire("GROUP_ROSTER_UPDATE")
@@ -1744,6 +1762,11 @@ do
     Group.damage = 0
     Group.tanks = 0
     check("a full group needs no one", Whispers.Needs() == "no one")
+    Group.healers = 1
+    GF.Comms.applicants[1] = { name = "Heals", invited = true, as = GF.Card.HEALER }
+    check("a spot held for an invited player is not offered", Whispers.Needs() == "no one")
+    GF.Comms.applicants[1] = nil
+    Group.healers = 0
     state.S.Set("replyMessage", string.rep("y", 300))
     Whisper("Eli")
     Whisper("Fay")
