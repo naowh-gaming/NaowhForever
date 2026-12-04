@@ -324,7 +324,10 @@ end
 
 local function FadeUsed()
     for _, cell in ipairs(cells) do
-        if cell:IsShown() and cell.stock and Stock(cell.items) < cell.stock then cell:SetAlpha(0) end
+        if cell:IsShown() and cell.stock then
+            local n = Stock(cell.items)
+            if n < cell.stock then cell:SetAlpha(0) else cell.stock = n end
+        end
     end
 end
 

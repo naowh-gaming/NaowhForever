@@ -518,6 +518,9 @@ do
     t.state.bags = { 13931, 13510, 13931 }
     t.Fire("BAG_UPDATE_DELAYED")
     Check("a flask drunk in combat fades its reminder", t.Faded(), "item:13510")
+    t.state.bags = { 13931, 13510 }
+    t.Fire("BAG_UPDATE_DELAYED")
+    Check("one looted then used fades too", t.Faded(), "item:13931 item:13510")
     t.state.auras.player = { { 17628, 3600, 3600 } }
     t.state.combat = false
     t.Fire("PLAYER_REGEN_ENABLED")
