@@ -5,9 +5,12 @@ package-as: NaowhForever
 move-folders:
   NaowhForever/NaowhForever_Locales: NaowhForever_Locales
   NaowhForever/NaowhForever_Professions: NaowhForever_Professions
+  NaowhForever/NaowhForever_ProfessionsData: NaowhForever_ProfessionsData
   NaowhForever/NaowhForever_Market: NaowhForever_Market
+  NaowhForever/NaowhForever_MarketData: NaowhForever_MarketData
   NaowhForever/NaowhForever_Training: NaowhForever_Training
   NaowhForever/NaowhForever_BiS: NaowhForever_BiS
+  NaowhForever/NaowhForever_BiSData: NaowhForever_BiSData
   NaowhForever/NaowhForever_DungeonJournal: NaowhForever_DungeonJournal
   NaowhForever/NaowhForever_Discovery: NaowhForever_Discovery
   NaowhForever/NaowhForever_DiscoveryData: NaowhForever_DiscoveryData

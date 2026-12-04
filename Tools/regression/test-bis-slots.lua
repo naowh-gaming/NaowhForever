@@ -27,7 +27,7 @@ local SPECS = {
 -- worn: slot -> item ID you wear there; carried: item ID -> how many in your bags and bank.
 local function Fixture(saved, char, worn, carried)
     local e = { account = { bis = saved }, printed = {} }
-    local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,}
+    local ns = { LoadOnFirstUse = function() end, L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,}
     ns.Print = function(m) e.printed[#e.printed + 1] = m end
     ns.AccountSettings = function() return e.account end
     ns.CharKey = function() return (char or "Tester") .. "-Realm" end

@@ -19,7 +19,7 @@ end
 
 local defaults
 Load("NaowhForever_Market/Market.lua", {
-    _G = { NaowhForever = {
+    _G = { NaowhForever = { LoadOnFirstUse = function() end,
         FEATURES = { market = { enabled = false } },
         UI = { ModuleSettings = function(_, d) defaults = d; return {} end },
     } },
@@ -29,7 +29,7 @@ check("Full Window starts off", defaults.fullWindow == false)
 check("Post With Keys starts off", defaults.postKeys == false)
 check("Bag Worth starts off", defaults.bagWorth == false)
 
-local padNs = {
+local padNs = { LoadOnFirstUse = function() end,
     FEATURES = { market = { enabled = true } },
     UI = { ModuleSettings = function() return { Get = function(k) return k == "enabled" end } end },
     GamepadStandDown = function() return true end,

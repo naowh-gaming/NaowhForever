@@ -104,7 +104,7 @@ local function Fixture()
         t[id] = "|Hitem:" .. id .. "::|h[Item]|h"
         return t[id]
     end })
-    local ns = {
+    local ns = { LoadOnFirstUse = function() end,
         FitPixels = function(_, fit) fit(1) end,
         THEME = setmetatable({}, { __index = function() return WHITE end }),
         QoLSettings = S,
@@ -303,6 +303,7 @@ local function Fixture()
     files[#files + 1] = "NaowhForever_BiS/NaowhScore/NaowhScore.lua"
     for _, path in ipairs(TocFiles("^NaowhForever_BiS/StatWeights/.*%.lua$")) do files[#files + 1] = path end
     for _, path in ipairs(TocFiles("^NaowhForever_BiS/BiS/.*%.lua$")) do files[#files + 1] = path end
+    files[#files + 1] = "NaowhForever_BiSData/BiS.lua"
     Load(files, env)
     ns.ContextMenu = NOTHING
     ns.Shared.ItemFacts = {}
@@ -330,7 +331,7 @@ local Measure = dofile("Tools/regression/measure.lua")(check)
 -------------------------------------------------------------------------------
 local ns, state, S = Fixture()
 local B = ns.BiS
-check("BiS.xml loads its files", #TocFiles("^NaowhForever_BiS/BiS/.*%.lua$") == 44)
+check("BiS.xml loads its files", #TocFiles("^NaowhForever_BiS/BiS/.*%.lua$") == 43)
 
 -- A font the game has not loaded yet measures 0 wide, as on a first open after login.
 METHODS.GetStringWidth = function() return 0 end

@@ -37,7 +37,7 @@ Check(At('"Library.lua"') < At('"Field.lua"') and At('"Field.lua"') < At('"View\
 -- The data.
 assert(loadstring(Read("NaowhForever_Discovery/Data/FieldJournal.lua"), "FieldJournal"))()
 local data = ns.FieldJournal
-local cooking = Read("NaowhForever_Professions/Data/RecipeData.lua")
+local cooking = Read("NaowhForever_ProfessionsData/RecipeData.lua")
 cooking = cooking:sub((assert(cooking:find("    [185] = {", 1, true))))
 cooking = cooking:sub(1, (cooking:find("\n    %[%d+%] = {", 2)) or #cooking)
 local recipes = {}

@@ -311,7 +311,7 @@ local defaults = {}
 local db = {}
 local account = {}
 local ns, logoPage, launcher
-ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower, MEDIA = dofile("Tools/regression/core_media.lua"),
+ns = { LoadOnFirstUse = function() end, L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower, MEDIA = dofile("Tools/regression/core_media.lua"),
     RegisterMinimapFeature = function(feature) launcher = feature end,
     GamepadStandDown = function() return false end,
     TownCapitals = { [1458] = true },
@@ -504,10 +504,12 @@ setmetatable(env, { __index = _G })
 -------------------------------------------------------------------------------
 --  Load the module and open its window beside the auction house
 -------------------------------------------------------------------------------
--- Every file Professions.xml lists, in its order, after the feature switches they read.
+-- Every file Professions.xml lists, in its order, after the feature switches they read, then its data addon's.
 local xml = assert(io.open(DIR .. "/Professions.xml", "rb")):read("*a"):gsub("<!%-%-.-%-%->", "")
 local paths = { "Core/Features.lua", "Shared/Game/AuctionHouse.lua" }
 for file in xml:gmatch("<Script%s+file=\"([^\"]+)\"") do paths[#paths + 1] = DIR .. "/" .. file:gsub("\\", "/") end
+paths[#paths + 1] = "NaowhForever_ProfessionsData/RecipeData.lua"
+paths[#paths + 1] = "NaowhForever_ProfessionsData/RecipeReagents.lua"
 Load(paths, env)
 local recipes = api.Build(ns.RecipeData)
 

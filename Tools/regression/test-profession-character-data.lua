@@ -15,7 +15,7 @@ local function Get(key)
     if settings[key] ~= nil then return settings[key] end
     return defaults[key]
 end
-local ns = {
+local ns = { LoadOnFirstUse = function() end,
     Apply = function() end,
     L = function(text) return text end,
     FEATURES = { professions = {} },

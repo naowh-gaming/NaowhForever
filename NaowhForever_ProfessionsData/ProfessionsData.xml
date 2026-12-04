@@ -1,0 +1,5 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <!-- ProfessionsData.xml: the recipe data Professions loads the first time it reads it. -->
+    <Script file="RecipeData.lua"/>
+    <Script file="RecipeReagents.lua"/>
+</Ui>

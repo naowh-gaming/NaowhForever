@@ -66,7 +66,7 @@ end
 local function Fixture(class, level, sources, journal, dualWield)
     local list = Dungeons()
     local settings = { bisPvP = true }
-    local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower, BiSData = { sources = sources or {}, specs = {} }, BiSLeveling = { specs = {}, sources = {} }, BiSCrafts = {}, BiSClassQuests = {}, BiSWorldDrops = {}, BiSQuestLevels = {}, BiSSpots = {}, BiSOtherSide = {}, QoLSettings = { Get = function(key) return settings[key] end },
+    local ns = { LoadOnFirstUse = function() end, L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower, BiSData = { sources = sources or {}, specs = {} }, BiSLeveling = { specs = {}, sources = {} }, BiSCrafts = {}, BiSClassQuests = {}, BiSWorldDrops = {}, BiSQuestLevels = {}, BiSSpots = {}, BiSOtherSide = {}, QoLSettings = { Get = function(key) return settings[key] end },
         Journal = journal ~= false and { Items = FACTS, Dungeons = function() return list end } or nil }
     local env = Env(ns, class, level, dualWield)
     ns.StatWeights = dofile("Tools/regression/plan_stub.lua")(env)
@@ -361,7 +361,7 @@ for _, id in ipairs({ 5821, 263435, 263436, 270039, 270046, 272996, 276727, 2772
 
 Case("every ranked item has a source, from the Journal's dungeons or wowsrc", function()
     local dungeons = {}
-    local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower, QoLSettings = {}, Shared = {},
+    local ns = { LoadOnFirstUse = function() end, L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower, QoLSettings = {}, Shared = {},
         BiSLeveling = { specs = {}, sources = {} }, BiSCrafts = {}, BiSClassQuests = {}, BiSWorldDrops = {}, BiSQuestLevels = {}, Journal = {
         AddDungeon = function(_, dungeon)
             dungeon.english = dungeon.name
@@ -370,7 +370,7 @@ Case("every ranked item has a source, from the Journal's dungeons or wowsrc", fu
         Dungeons = function() return dungeons end,
     } }
     local env = Env(ns, "MAGE", 60)
-    local files = { "NaowhForever_BiS/BiS/Data/BiS.lua", "NaowhForever_BiS/BiS/Data/Spots.lua", "Shared/Data/ItemFacts.lua", "Shared/Data/FactionItems.lua",
+    local files = { "NaowhForever_BiSData/BiS.lua", "NaowhForever_BiS/BiS/Data/Spots.lua", "Shared/Data/ItemFacts.lua", "Shared/Data/FactionItems.lua",
         "NaowhForever_DungeonJournal/Data/Items.lua" }
     for _, path in ipairs(TocFiles("^NaowhForever_DungeonJournal/Data/Dungeons/.*%.lua$")) do files[#files + 1] = path end
     Load(files, env)

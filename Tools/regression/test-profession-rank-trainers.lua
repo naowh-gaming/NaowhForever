@@ -6,7 +6,7 @@ local checks = 0
 local function Check(ok, label) assert(ok, label); checks = checks + 1 end
 
 _G.NaowhForever = {}
-dofile("NaowhForever_Professions/Data/RecipeData.lua")
+dofile("NaowhForever_ProfessionsData/RecipeData.lua")
 local D = _G.NaowhForever.RecipeData
 
 local SIDES = { "A", "H" }

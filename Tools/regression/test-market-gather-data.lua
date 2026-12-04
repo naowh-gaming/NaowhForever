@@ -15,7 +15,7 @@ local LIGHT_LEATHER, RUINED_SCRAPS, BRILLIANT_SMALLFISH, OILY_BLACKMOUTH_SCHOOL 
 local ns = { Market = {} }
 local env = setmetatable({ NaowhForever = ns }, { __index = _G })
 env._G = env
-for _, path in ipairs({ "NaowhForever_Market/Data/Skinning.lua", "NaowhForever_Market/Data/Fishing.lua" }) do
+for _, path in ipairs({ "NaowhForever_MarketData/Skinning.lua", "NaowhForever_Market/Data/Fishing.lua" }) do
     local chunk = assert(loadfile(path))
     setfenv(chunk, env)
     chunk()

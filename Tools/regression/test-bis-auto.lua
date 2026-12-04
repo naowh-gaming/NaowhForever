@@ -17,7 +17,7 @@ local function Fixture(o)
     local requested, timers, frame = {}, {}, { events = {} }
     local list = o.list or { auto = true, slots = {}, extra = {} }
     local spec = { key = "arms-warrior", slots = o.ranked or {}, trinkets = o.trinkets }
-    local ns = { QoLSettings = {
+    local ns = { LoadOnFirstUse = function() end, QoLSettings = {
         Get = function(key) if key == "bisAutoAhead" then return o.ahead or 5 end return true end,
         OnChange = function(fn) o.onSetting = fn end },
         BiSLeveling = { levels = { 30 } }, Apply = function() end }

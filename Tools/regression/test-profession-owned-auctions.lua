@@ -49,7 +49,7 @@ local function RunTimers()
     for _, fn in ipairs(pending) do fn() end
 end
 
-local ns = {
+local ns = { LoadOnFirstUse = function() end,
     L = function(text) return text end,
     UI = {
         ModuleSettings = function(_, defaults)

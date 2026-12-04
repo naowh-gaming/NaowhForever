@@ -269,6 +269,9 @@ local function Scan(a, path)
                     local before = code:sub(lineStart, pos - 1)
                     local after = rest:sub(stop)
                     Record(field, before, after, pos + 1 + stop, not IsDefinition(before, after, prevWord))
+                    -- ns.LoadOnFirstUse(ns, "Field", ...) defines the field: its data addon's, or the fallback.
+                    local lazy = field == "LoadOnFirstUse" and after:match("^%s*%(%s*ns%s*,%s*[\"']([%a_][%w_]*)[\"']")
+                    if lazy then Record(lazy, "", "", pos, false) end
                 end
             elseif word == "hooksecurefunc" then
                 local field = code:sub(pos, pos + 200):match("^hooksecurefunc%s*%(%s*ns%s*,%s*[\"']([%a_][%w_]*)[\"']")

@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: |cff0091edNaowh|r Forever: BiS Data
+## Notes: The ranked best-in-slot lists and item sources, loaded when the BiS List first needs them.
+## Author: Naowh
+## Version: 1.8.0
+## Dependencies: NaowhForever, NaowhForever_BiS
+## LoadOnDemand: 1
+## Group: NaowhForever
+## IconTexture: Interface\AddOns\NaowhForever\Core\Media\LogoAddon.tga
+
+BiSData.xml

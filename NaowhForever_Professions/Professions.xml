@@ -2,8 +2,6 @@
     <!-- Professions.xml: the Professions module's files, in load order. -->
     <Script file="Professions.lua"/>
     <Script file="Constants.lua"/>
-    <Script file="Data\RecipeData.lua"/>
-    <Script file="Data\RecipeReagents.lua"/>
     <Script file="Data\VendorReagents.lua"/>
     <Script file="Data\VendorSellers.lua"/>
     <Script file="Data\VendorPrices.lua"/>

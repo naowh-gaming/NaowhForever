@@ -39,7 +39,7 @@ local function Fire(event)
 end
 
 local settings, applyHooks = {}, {}
-local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
+local ns = { LoadOnFirstUse = function() end, L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
     UI = {
         ModuleSettings = function(_, defaults)
             local S, listeners = {}, {}

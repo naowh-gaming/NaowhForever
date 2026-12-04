@@ -20,7 +20,6 @@
     <Script file="Bank.lua"/>
     <Script file="Crafts.lua"/>
     <Script file="Runs.lua"/>
-    <Script file="Data\Skinning.lua"/>
     <Script file="Data\Fishing.lua"/>
     <Script file="Data\Writs.lua"/>
     <Script file="Farm.lua"/>

@@ -63,7 +63,6 @@ NaowhForever_Market/
   Runs.lua           your gathering runs, what each node yields on average, and the pools you fish from (Market.Runs)
   Farm.lua           zones ranked for your skills, a zone's spots priced, and its loop (Market.Farm)
   Data/
-    Skinning.lua     the creatures you can skin, their loot and their camps, packed, from Tools/build/market_gather.py
     Fishing.lua      what each zone's water catches, and the fishing pools, from Tools/build/market_gather.py
     Writs.lua        the Craftsman's Writs each profession can fill, from Tools/build/market_writs.py
   View/

@@ -2,6 +2,7 @@
 local ns = _G.NaowhForever
 
 local F = ns.FEATURES.professions
+local DATA_ADDON = "NaowhForever_ProfessionsData"
 
 local S = ns.UI.ModuleSettings("professions", {
     enabled = F.enabled,
@@ -46,6 +47,8 @@ local P = {
     State = { offset = 0, query = "", linked = false, orders = false, stale = true, listChanged = false },
 }
 ns.Professions = P
+ns.LoadOnFirstUse(ns, "RecipeData", DATA_ADDON, {})
+ns.LoadOnFirstUse(P, "RecipeReagents", DATA_ADDON, {})
 
 local function SplitTooltipCharacters()
     if S.Raw("disenchantDealsTooltipAllCharacters") ~= nil then return end

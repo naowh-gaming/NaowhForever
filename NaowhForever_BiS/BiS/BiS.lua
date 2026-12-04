@@ -6,11 +6,13 @@ local GetItemInfoInstant = C_Item.GetItemInfoInstant
 local Items = ns.Shared.Items
 
 local DUAL_WIELD = { INVTYPE_WEAPON = true, INVTYPE_WEAPONOFFHAND = true }
+local DATA_ADDON = "NaowhForever_BiSData"
 
 local listeners = {}
 
 local B = { Settings = ns.QoLSettings }
 ns.BiS = B
+ns.LoadOnFirstUse(ns, "BiSData", DATA_ADDON, { specs = {}, sources = {} })
 
 function B.On()
     return B.Settings.Get("bis") == true

@@ -5,6 +5,7 @@ local F = ns.FEATURES.market
 local REALM_JOIN = "-"
 local DURATION_CVAR = "auctionHouseDurationDropdown"
 local UPGRADES_MAX = 100000
+local DATA_ADDON = "NaowhForever_MarketData"
 
 local S = ns.UI.ModuleSettings("market", { enabled = F.enabled,
     duration = tonumber(C_CVar.GetCVarDefault(DURATION_CVAR)), postKeys = false, askBadPost = true, fullWindow = false,
@@ -23,6 +24,9 @@ ns.MarketSettings = S
 
 local Market = { Settings = S }
 ns.Market = Market
+ns.LoadOnFirstUse(ns, "MarketSkinningPacked", DATA_ADDON)
+ns.LoadOnFirstUse(Market, "SKIN_CREATURES", DATA_ADDON, {})
+ns.LoadOnFirstUse(Market, "SKIN_LOOT", DATA_ADDON, {})
 
 function Market.On()
     return S.Get("enabled")

@@ -1,0 +1,4 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <!-- MarketData.xml: the skinning data The Market loads the first time it reads it. -->
+    <Script file="Skinning.lua"/>
+</Ui>

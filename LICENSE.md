@@ -693,8 +693,8 @@ SOFTWARE.
 
 **Path**: NaowhForever_DungeonJournal/Data/Quests.lua and QuestChains.lua (dungeon quests, their
 required levels, sharing and one quest giver), and NaowhForever_DiscoveryData/Quests.lua (the races
-that hand in some quests, by way of Tools/data/completo_fixes.json), and NaowhForever_Market/Data/Skinning.lua
-and Fishing.lua (what players skinned and fished, and the names, levels and kill spots of the creatures
+that hand in some quests, by way of Tools/data/completo_fixes.json), and NaowhForever_MarketData/Skinning.lua
+and NaowhForever_Market/Data/Fishing.lua (what players skinned and fished, and the names, levels and kill spots of the creatures
 Forever added), and NaowhForever_Discovery/Data/FieldJournal.lua (where each fish is caught), from
 https://github.com/JIVESCORP/eg-link-output-wowf, reduced to those facts
 
@@ -705,7 +705,7 @@ Data from [Efficient Games](https://efficient.games), licensed under
 
 ## CMaNGOS classic-db
 
-**Path**: NaowhForever_Market/Data/Skinning.lua and Fishing.lua (the creatures that can be skinned, their
+**Path**: NaowhForever_MarketData/Skinning.lua and NaowhForever_Market/Data/Fishing.lua (the creatures that can be skinned, their
 levels and skinning loot, each zone's fishing catches and the fishing pools), NaowhForever_QoL/Interface/ScoutData.lua
 (creatures' abilities, armor, resistances, immunities and tameable beasts) and NaowhForever_DiscoveryData/Quests.lua
 (the levels, races, classes and prerequisites of dungeon, class and battleground quests) and

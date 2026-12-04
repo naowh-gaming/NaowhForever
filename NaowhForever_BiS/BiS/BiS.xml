@@ -2,7 +2,6 @@
     <!-- BiS.xml: the BiS List's files, in load order. -->
     <Script file="BiS.lua"/>
     <Script file="Constants.lua"/>
-    <Script file="Data\BiS.lua"/>
     <Script file="Data\Leveling.lua"/>
     <Script file="Data\Crafts.lua"/>
     <Script file="Data\ClassQuests.lua"/>

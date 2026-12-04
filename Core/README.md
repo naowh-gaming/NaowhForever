@@ -104,6 +104,17 @@ At 1, `Badges.lua` adds Naowh's Patreon to the link icons (`ns.LINKS`), after th
 
 ## Why
 
+Data that loads on first read
+- `ns.LoadOnFirstUse(t, key, addon, fallback)` keeps a module's big data in its own load-on-demand addon
+  (`NaowhForever_ProfessionsData`, `NaowhForever_BiSData`, `NaowhForever_MarketData`) until the first read
+  of `t[key]`. That read loads the addon and every other field the same addon registered.
+- The hook is an `__index` on the owning table (`ns`, `P`, `Market`), not a stand-in table: the modules
+  walk their data with `pairs`, and Lua 5.1 has no `__pairs`, so a stand-in would walk empty.
+- When the addon is missing or disabled, each of its fields gets its fallback, so the feature shows
+  nothing instead of erroring.
+- A module whose files read its data while loading gains nothing: the Dungeon Journal's
+  `QuestChains.lua` stays in the Journal, because `Quests.lua` patches its tables at load.
+
 Apply listeners
 - A module adds its Apply with `ns.OnApply`, and `ns.Apply` calls each in the order they were added.
   They used to hook `ns.Apply` with `hooksecurefunc`, which nests one C call per hook: at 199 hooks the

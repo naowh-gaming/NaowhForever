@@ -73,7 +73,7 @@ local function Fire(event, arg)
 end
 
 local gamepad = false
-local ns = {
+local ns = { LoadOnFirstUse = function() end,
     L = function(text) return text end,
     Apply = Noop,
     GamepadStandDown = function() return gamepad end,

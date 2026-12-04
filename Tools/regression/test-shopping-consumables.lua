@@ -148,7 +148,7 @@ local function NewEnv(withModules)
     env._G = env
     Load({ "NaowhForever_Professions/Constants.lua", "NaowhForever_Professions/Text.lua",
         "NaowhForever_Professions/Data/CooldownRecipes.lua", "NaowhForever_Professions/Data/ConsumableItems.lua",
-        "NaowhForever_Professions/Data/RecipeData.lua", "NaowhForever_Professions/Data/RecipeReagents.lua",
+        "NaowhForever_ProfessionsData/RecipeData.lua", "NaowhForever_ProfessionsData/RecipeReagents.lua",
         "NaowhForever_Professions/Data/EnchantSlots.lua",
         "NaowhForever_Professions/ShoppingPlan.lua", "NaowhForever_Professions/Consumables.lua" },
         setmetatable(env, { __index = _G }))

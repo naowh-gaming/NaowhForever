@@ -194,7 +194,7 @@ do
     end
     -- Every spec the BiS List ranks has weights.
     local bis = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower, QoLSettings = {} }
-    Load({ "NaowhForever_BiS/BiS/Data/BiS.lua" }, setmetatable({ _G = { NaowhForever = bis } }, { __index = _G }))
+    Load({ "NaowhForever_BiSData/BiS.lua" }, setmetatable({ _G = { NaowhForever = bis } }, { __index = _G }))
     for _, spec in ipairs(bis.BiSData.specs) do
         check("the BiS List's spec has weights: " .. spec.key, SW.Spec(spec.key) ~= nil)
     end

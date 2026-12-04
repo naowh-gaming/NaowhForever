@@ -71,7 +71,7 @@ local function Setup(opts)
     local dialog = { OnAccept = Noop, OnHide = Noop }
     t.dialog = dialog
     local values = {}
-    local ns = {
+    local ns = { LoadOnFirstUse = function() end,
         RealmName = function() return "Realm" end,
         FEATURES = { market = { enabled = false } },
         UI = { ModuleSettings = function(_, defaults)

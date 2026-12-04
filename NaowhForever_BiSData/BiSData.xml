@@ -1,0 +1,4 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <!-- BiSData.xml: the rankings the BiS List loads the first time it reads them. -->
+    <Script file="BiS.lua"/>
+</Ui>

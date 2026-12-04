@@ -34,7 +34,6 @@ BiS/
   BiS.lua             settings, a list's shape, change listeners (ns.BiS)
   Constants.lua       the numbers several files share: the hand slots, a list name's length (B.C)
   Data/               generated, no logic
-    BiS.lua           the pre-raid lists' agreed picks and MythicSim's per spec, then wowsrc.com's ranking, ForeverChanges' and the lists' others, its trinkets in sim order, and item sources (Tools/build/bis_data.py)
     Leveling.lua      each spec's gear at levels 30, 40, 50 and 60 for each side, and its sources (Tools/build/leveling_bis.py)
     Crafts.lua        the gear professions craft, its facts and profession, for the picker (Tools/build/bis_crafts.py)
     ClassQuests.lua   the gear class quests reward, its facts, source and quest, for the picker (Tools/build/bis_class_quests.py)
@@ -124,7 +123,7 @@ Other modules call in through `ns`: `ns.IsBisItem` (the Journal, Bag Space, the 
   source has picked is copied unless untoggled, its BiS and backups in order, as tables of the new
   list's own. The new list is made on the tab on show, ticked or not.
 - New List can also start from Pre-raid BiS: for the spec picked, each slot's pick the level-60 pre-raid
-  lists agree on and its next two as backups (`preRaid` in `Data/BiS.lua`, `R.PreRaid`), leaving out
+  lists agree on and its next two as backups (`preRaid` in `NaowhForever_BiSData/BiS.lua`, `R.PreRaid`), leaving out
   what the client does not know, the other side's quest rewards and a second of the ring or trinket
   already picked. Naowh Picks sits under it, greyed, until Naowh's own lists ship.
 - Older saved lists are moved when read: a character's own list from before lists were shared joins
@@ -270,7 +269,7 @@ Other modules call in through `ns`: `ns.IsBisItem` (the Journal, Bag Space, the 
   item level hides while ours stands in for it. A level shows
   on gear only, in its quality's colour (gold for common and poor) so it never reads as a stack count.
 - Other Specs on Tooltips (`bisTooltipSpecs`, off by default) adds a line of every other spec's rank
-  for the item on its Pre-raid BiS (`preRaid` in `Data/BiS.lua`, the level-60 lists' votes): the
+  for the item on its Pre-raid BiS (`preRaid` in `NaowhForever_BiSData/BiS.lua`, the level-60 lists' votes): the
   class's icon and the rank's star, and the spec's name only where two specs of a class list it. A
   spec's rank is its best over its slots (a ring is on both ring slots). The spec of the list you use
   is left out, as your own line says its rank. `PER_LINE` (4) specs go on a line so a trinket many

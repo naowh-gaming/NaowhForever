@@ -57,7 +57,7 @@ repos:
         language: pygrep
         entry: '[^\x00-\x7F]'
         files: \.(lua|toc|xml)$
-        exclude: ^Core/Locales/|^NaowhForever_([a-zA-Z]{4}|Locales)/[a-zA-Z]{4}\.lua$|^NaowhForever_BiS/BiS/Data/BiS\.lua$
+        exclude: ^Core/Locales/|^NaowhForever_([a-zA-Z]{4}|Locales)/[a-zA-Z]{4}\.lua$|^NaowhForever_BiSData/BiS\.lua$
 
       # The release builds the search index; git keeps only its empty placeholder.
       - id: search-index-placeholder

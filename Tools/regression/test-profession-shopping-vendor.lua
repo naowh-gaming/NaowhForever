@@ -63,7 +63,7 @@ local function Advance(seconds)
     for i = #due, 1, -1 do due[i]() end
 end
 
-local ns = {
+local ns = { LoadOnFirstUse = function() end,
     L = dofile("Tools/regression/locale_stub.lua").L,
     Upper = string.upper,
     Lower = string.lower,
