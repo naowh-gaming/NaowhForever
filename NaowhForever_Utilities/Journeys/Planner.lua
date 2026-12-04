@@ -84,7 +84,7 @@ local function TaxiGraph(net, flights)
         local a, b = hop[1], hop[2]
         if flights[a] and flights[b] then
             graph[a] = graph[a] or {}
-            graph[a][#graph[a] + 1] = { b, hop[3] / C.FLIGHT_SPEED }
+            graph[a][#graph[a] + 1] = { b, C.TIMED_FLIGHTS[a * C.ROUTE_KEY + b] or hop[3] / C.FLIGHT_SPEED }
         end
     end
     return graph

@@ -57,6 +57,12 @@ local net = ns.JourneyNetwork.flights
 Check(flown.stops and #flown.stops == 4 and flown.stops[1] == net[6][3] and flown.stops[3] == net[2][3],
     "which knows the flight points it stops at, Ironforge then Stormwind")
 
+local tarren = Plan({ faction = "H", known = { [10] = true, [13] = true }, from = { c = 0, x = 473.9, y = 1534.8 },
+    to = { c = 0, x = 3.2, y = -856.5, name = "Tarren Mill" } })
+local hop = tarren and tarren.legs[1]
+Check(hop and hop.mode == "fly" and math.abs(hop.seconds - C.TIMED_FLIGHTS[100013] - C.TAXI_OVERHEAD - C.TRANSFER) < 1,
+    "The Sepulcher to Tarren Mill flies in its timed seconds, not the route length's: " .. (hop and hop.seconds or "none"))
+
 -- The flight points, docks and links are built once per faction and flight point version: learning a
 -- flight point bumps the version, and the next plan flies with it.
 local MENETHIL = { c = 0, x = -3793.4, y = -782.4 }

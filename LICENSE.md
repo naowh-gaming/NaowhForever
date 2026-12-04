@@ -628,8 +628,9 @@ SOFTWARE.
 
 ## InFlight
 
-**Path**: NaowhForever_QoL/Travel/Flight.lua (`TIMED_ROUTES`: the Forever flight times of The Sepulcher
-and Tarren Mill, from InFlight's Defaults.lua, https://github.com/LudiusMaximus/InFlight)
+**Path**: NaowhForever_QoL/Travel/Flight.lua (`TIMED_ROUTES`) and
+NaowhForever_Utilities/Journeys/Constants.lua (`TIMED_FLIGHTS`): the Forever flight times of The Sepulcher
+and Tarren Mill, from InFlight's Defaults.lua, https://github.com/LudiusMaximus/InFlight
 
 ### License
 

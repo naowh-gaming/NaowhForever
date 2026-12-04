@@ -5,6 +5,8 @@ ns.Journeys.C = {
     RUN_SPEED = 7,
     WALK_DETOUR = 1.3,
     FLIGHT_SPEED = 30.4,
+    TIMED_FLIGHTS = { [100013] = 74, [130010] = 74 },
+    ROUTE_KEY = 10000,
     TAXI_OVERHEAD = 10,
     SHIP_SPEED = { Boat = 17, Zeppelin = 20 },
     BOARD = 5,
