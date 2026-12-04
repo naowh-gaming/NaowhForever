@@ -134,7 +134,7 @@ local env = setmetatable({
     ERR_BAG_FULL = "That bag is full.",
     ERR_NOT_ENOUGH_MONEY = "You don't have enough money.",
     MERCHANT_HIGH_PRICE_COST = 1500000,
-    Enum = { ItemClass = { Consumable = 0, Tradegoods = 7, Miscellaneous = 15 } },
+    Enum = { ItemClass = { Consumable = 0, Tradegoods = 7, Miscellaneous = 15 }, ItemMiscellaneousSubclass = { Reagent = 1 } },
     MerchantFrame = { IsShown = function() return merchantShown end },
     UnitName = function(unit) return unit == "npc" and vendorName or "Player" end,
     UnitFactionGroup = function() return playerFaction end,

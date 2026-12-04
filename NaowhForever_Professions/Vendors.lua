@@ -8,7 +8,6 @@ local Text = P.Text
 
 local UNLIMITED = -1
 local CLASS_INDEX = 12
-local MISC_REAGENT = 1
 local PERCENT = 100
 local PLAYER, NPC = "player", "npc"
 local SPOT_NAME, SPOT_MAP, SPOT_X, SPOT_Y, SPOT_SIDE = 1, 2, 3, 4, 5
@@ -180,7 +179,8 @@ end
 
 local function SoldMaterial(itemID)
     local class, subclass = select(CLASS_INDEX, C_Item.GetItemInfo(itemID))
-    return class == Enum.ItemClass.Tradegoods or (class == Enum.ItemClass.Miscellaneous and subclass == MISC_REAGENT)
+    return class == Enum.ItemClass.Tradegoods
+        or (class == Enum.ItemClass.Miscellaneous and subclass == Enum.ItemMiscellaneousSubclass.Reagent)
 end
 
 local function ScanMerchant()

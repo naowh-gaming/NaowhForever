@@ -428,8 +428,8 @@ env = {
     bit = { band = function() return 0 end },
     NUM_TOTAL_EQUIPPED_BAG_SLOTS = 4,
     SetItemRef = Noop,
-    Enum = { BagIndex = { ReagentBag = 5 }, ItemClass = { Tradegoods = 7 },
-        AuctionHouseSortOrder = { Price = 0 }, AuctionStatus = { Active = 0 } },
+    Enum = { BagIndex = { ReagentBag = 5 }, ItemClass = { Tradegoods = 7, Miscellaneous = 15 },
+        ItemMiscellaneousSubclass = { Reagent = 1 }, AuctionHouseSortOrder = { Price = 0 }, AuctionStatus = { Active = 0 } },
     C_AddOns = { IsAddOnLoaded = function() return true end },
     C_SpellBook = { IsSpellKnown = function() return false end },
     C_Spell = {
