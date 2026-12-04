@@ -730,3 +730,17 @@ NaowhForever/Core/Media/Fonts/JetBrainsMono-OFL.txt.
 ```
 Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
 ```
+
+## PT Sans
+
+**Path**: NaowhForever/Core/Media/Fonts/PTSans-Regular.ttf
+
+### License
+
+SIL Open Font License, Version 1.1. The full text is in
+NaowhForever/Core/Media/Fonts/PTSans-OFL.txt.
+
+```
+Copyright (c) 2010, ParaType Ltd. (http://www.paratype.com/public),
+with Reserved Font Names "PT Sans" and "ParaType".
+```
