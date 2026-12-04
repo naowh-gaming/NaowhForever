@@ -13,9 +13,11 @@ local FERAL_SPELL = 1306742
 local BAG_FIRST, BAG_LAST = 0, 4
 local MAIN_HAND, OFF_HAND, RANGED = 16, 17, 18
 local WEAPON_SLOTS = { MAIN_HAND, OFF_HAND, RANGED }
+local POLEARMS = 200
 local BASE_COST = 1000
-local FRIENDLY, HONORED, REVERED, EXALTED = 5, 6, 7, 8
-local DISCOUNT = { [FRIENDLY] = 0.05, [HONORED] = 0.10, [REVERED] = 0.15, [EXALTED] = 0.20 }
+local COST = { [POLEARMS] = 10000 }
+local HONORED = 6
+local HONORED_DISCOUNT = 0.10
 local STORMWIND, IRONFORGE, GNOMEREGAN, DARNASSUS = 72, 47, 54, 69
 local ORGRIMMAR, THUNDER_BLUFF, UNDERCITY = 76, 81, 68
 local MASTER_FACTION = {
@@ -91,8 +93,8 @@ function Training.WeaponPrice(entry)
     if not entry.masters then return end
     local npc = Training.NearestMaster(entry)
     local faction = npc and MASTER_FACTION[npc[NPC_NAME]]
-    local discount = faction and DISCOUNT[Reaction(faction) or 0] or 0
-    return math.floor(BASE_COST * (1 - discount) + ROUND)
+    local discount = faction and (Reaction(faction) or 0) >= HONORED and HONORED_DISCOUNT or 0
+    return math.floor((COST[entry[SPELL]] or BASE_COST) * (1 - discount) + ROUND)
 end
 
 function Training.WeaponSkills(all)

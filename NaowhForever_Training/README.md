@@ -87,8 +87,11 @@ view files and the window share.
   line each weapon spell belongs to (`SKILL_BY_SPELL`), and the weapons you carry by their item
   subclass (`SPELL_BY_SUBCLASS`). Known skills show only for the weapons you wear or carry unless
   Show All Known Skills is on; the ones you lack always show unless Show Unlearned Skills is off.
-- A weapon master asks 10 silver (`BASE_COST`), less their city's reputation discount: 5% Friendly,
-  10% Honored, 15% Revered, 20% Exalted. `MASTER_FACTION` names each master's city; Bixi Wobblebonk
+- A weapon master asks 10 silver (`BASE_COST`), and 1 gold for Polearms (`COST`), less 10% at Honored
+  or better with their city and nothing below: Forever does not use TBC's 5% Friendly, 10% Honored,
+  15% Revered, 20% Exalted. The prices and the rule are What's Training's (MIT), whose note says that on
+  build 1.60.1.70205 Friendly paid full price and Honored got 10%; Revered and Exalted are unchecked
+  there, and none of it is checked here yet. `MASTER_FACTION` names each master's city; Bixi Wobblebonk
   is Gnomeregan's, and Hanashi and Sayoc are Orgrimmar's. The price is the nearest master's, the one a
   click puts a waypoint on.
 - Wands, Unarmed and Feral Combat are not in TrainingWeapons (casters start with Wands, every class with
@@ -256,6 +259,8 @@ view files and the window share.
   Trainer.lua), and what a rank adds (Upgrades.lua).
 - `lua Tools/regression/test-training-builds.lua`: builds (Builds.lua) and every shipped tree.
 - `lua Tools/regression/test-training-waypoint.lua`: the nearest trainer and the route (Route.lua).
+- `lua Tools/regression/test-training-weapon-prices.lua`: a weapon master's price and its reputation
+  discount (Weapons.lua).
 - `lua Tools/regression/test-training-spellbook.lua`: the Spellbook Tab (UI/Spellbook.lua): off and free by default,
   what it lists, and showing and hiding with the book.
 - `lua Tools/regression/test-training-window.lua`: every file Training.xml lists, the window opened
