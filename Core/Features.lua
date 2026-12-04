@@ -369,6 +369,8 @@ ns.FEATURES = {
     groupFinder = {
         enabled = false,
         autoRole = false,
+        autoReply = false,
+        warnAvoided = false,
     },
     account = {
         gameMenuButton = true,

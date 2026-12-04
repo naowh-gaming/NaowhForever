@@ -1,4 +1,4 @@
--- Filters.lua: the panel's Filters view: your saved filters, open spots, what the group has, the leader, playstyle, players on their own by class and level, declined groups and a typed filter; listings that miss one stay in the game's list, dimmed (ns.GroupFinder.UI.Filters).
+-- Filters.lua: the panel's Filters view: your saved filters, open spots, what the group has, the leader, playstyle, players on their own by class and level, declined groups, players you avoid and a typed filter; listings that miss one stay in the game's list, dimmed (ns.GroupFinder.UI.Filters).
 local ns = _G.NaowhForever
 
 local GF = ns.GroupFinder
@@ -21,6 +21,7 @@ local TEXT_HAS_HINT = ns.L("click again for lacks")
 local TEXT_LEADER = "Leader"
 local TEXT_MIN = "Minimum Gear Score"
 local TEXT_DECLINED = "Hide groups that declined me"
+local TEXT_AVOID = "Hide players I marked Avoid"
 local TEXT_ADVANCED = "Advanced filter"
 local TEXT_WORDS = "Words"
 local TEXT_EXPR_HINT = "healerOpen > 0 and age < 10"
@@ -216,6 +217,10 @@ local function Build(parent)
         S.Set("hideDeclined", v)
         Changed()
     end)
+    view.avoid = UI.Check(view, TEXT_AVOID, function() return Filter.avoid end, function(v)
+        Filter.avoid = v
+        Changed()
+    end)
     view.exprHead = CreateFrame("Frame", nil, view)
     UI.Kicker(view.exprHead, TEXT_ADVANCED):SetPoint("LEFT")
     view.words = ns.Shared.Parts.Link(view.exprHead, function() WordsMenu(view.words) end, true)
@@ -322,7 +327,9 @@ function Filters.Refresh()
     view.levelMax.Refresh()
     stack:Put(view.levelMax, St.SMALL_BUTTON_H, St.PANEL_GAP)
     view.declined.toggle._refreshValue()
-    stack:Put(view.declined, St.TOGGLE_H, St.PANEL_GAP)
+    stack:Put(view.declined, St.TOGGLE_H, St.GAP)
+    view.avoid.toggle._refreshValue()
+    stack:Put(view.avoid, St.TOGGLE_H, St.PANEL_GAP)
     stack:Put(view.exprHead, St.KICKER_SIZE + 2, St.GAP)
     if view.expr:GetText() ~= Filter.expr then
         view.filling = true

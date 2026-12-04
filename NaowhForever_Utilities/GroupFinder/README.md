@@ -20,6 +20,10 @@ it is on and the game's finder has loaded.
   frame. Your own listing gets its squares too, left of the game's delist button.
 - Under the squares: the leader's Gear Score, and your application (Applied, Received, Invited,
   Declined), or the group's minimum score in red when yours is under it.
+- One more pill names who you know there: Avoid (red) or Liked (green) when a member is one you marked,
+  else Friend or Guild for the leader. Its tooltip has the player and your note.
+- A group's open spots count for its size: 1 tank, 1 healer and 3 damage for a party, 2/2/6 for 10
+  players, 2/4/14 for 20 and 4/8/28 for 40, less who is there, unless the leader sent what they need.
 - The same button says Ask to Join when the picked group's leader does not run Naowh Forever: it
   whispers them your Ask to Join message.
 - With Whisper on Invite on, the game's Group Invite button also whispers the player your Invite
@@ -44,12 +48,16 @@ Forever tab under the game's side tabs brings it back (`panelOpen`).
   leader, dungeon and note, open spot for each role, Room for my whole party, Group has (my class, Bloodlust, Battle
   res, friend or guild, any class; a second click asks for groups without it), the leader's minimum Gear
   Score, playstyle, players on their own by class and by lowest and highest level, Dim Groups That
-  Declined Me, an advanced filter with its word list, and Reset. Group filters leave players on their
+  Declined Me, Hide Players I Marked Avoid, an advanced filter with its word list, and Reset. Group filters leave players on their
   own alone, and theirs leave groups alone. Every filter but the search text is kept between sessions.
 - **Whispers:** beside Browse and beside your group, the whispers you received while the module is on,
   newest first (the last 100), each with Invite and Remove, and Clear; the tab counts the unread ones.
+- **Players:** beside Browse and beside your group, the players you grouped with lately (the last 50,
+  newest first, with their level, where you were and when) and every player you marked, each with
+  Liked, Avoid and a note. Marks and notes are kept for your whole account.
 - **Your group:** what Naowh Forever players are told about your listing (the roles you still need,
-  your minimum Gear Score, a note), then the players who applied, best Gear Score first, each with their
+  your minimum Gear Score, a note), Reply to Whispers (the reply, your loot rules, what a player gets,
+  and Post Loot Rules to My Group), then the players who applied, best Gear Score first, each with their
   card, note, the roles they offered (click one to invite them as it), Invite and Decline, then your
   party.
 - The footer: Set My Role When I Join and your applications (joined, declined, withdrawn, no answer)
@@ -58,7 +66,8 @@ Forever tab under the game's side tabs brings it back (`panelOpen`).
 ## Advanced filter
 
 Words: `tank`, `healer`, `dps`, `members`, `tankOpen`, `healerOpen`, `dpsOpen`, `score` (the leader's
-Gear Score), `min` (the group's minimum), `age` (minutes), `level` (the leader's), `friends`, `myClass`,
+Gear Score), `min` (the group's minimum), `age` (minutes), `level` (the leader's), `friends`, `liked` and
+`avoided` (members you marked), `myClass`,
 `hasBL`, `hasBR`, and each class's name, counting its players. Numbers, `+ - * /`, brackets,
 `< > <= >= == !=` (`=` and `~=` too), `and`/`&&`, `or`/`||`, `not`/`!`, `true`, `false`. Examples:
 `healerOpen > 0 and age < 10`, `mage + priest >= 1`, `not hasBL`.
@@ -74,12 +83,15 @@ NaowhForever_Utilities/GroupFinder/
   Comms.lua            the whispers: send queue, card requests, applications, expiry, guards (GF.Comms)
   Listings.lua         Forever's search results in pooled entries, activities to Journal keys (GF.Listings)
   Search.lua           the activities that suit your level, as the Dungeon Journal reads them (GF.Search)
-  Group.lua            your listed group: what Naowh Forever players are told, inviting as a role and
-                       declining applicants (GF.Group)
+  Group.lua            your listed group: what Naowh Forever players are told, the spots a group of its
+                       size wants, inviting as a role and declining applicants (GF.Group)
+  Players.lua          players marked Liked or Avoid with a note, the players you grouped with lately,
+                       and the warning when an avoided one joins (GF.Players)
   Browse.lua           each listing's leader asked once for their card after a search, and applying (GF.Browse)
   Filter.lua           which listings show bright: the filters and the advanced filter (GF.Filter)
   Roles.lua            your role set when you join a group (GF.Roles)
-  Whispers.lua         Ask to Join, the whisper with an invite, and the whispers you receive (GF.Whispers)
+  Whispers.lua         Ask to Join, the whisper with an invite, the reply while listed, your loot rules
+                       posted to your group, and the whispers you receive (GF.Whispers)
   Tally.lua            how this character's applications went (GF.Tally)
   Probe.lua            /nf groupfinder probe and /nf groupfinder ping <name>
   View/
@@ -90,6 +102,7 @@ NaowhForever_Utilities/GroupFinder/
     Picked.lua         the panel's Picked Group view and applying (GF.UI.Picked)
     Filters.lua        the panel's Filters view, with My filters (GF.UI.Filters)
     Whispers.lua       the panel's Whispers view (GF.UI.WhispersView)
+    Players.lua        the panel's Players view (GF.UI.PlayersView)
     Listing.lua        the panel beside the game's Listing screen (GF.UI.Listing)
     Panel.lua          the panel, the Browse screen's Apply button, and when they show (GF.UI.Panel)
     SettingsPage.lua   its settings page (Group Finder/Settings)
@@ -155,10 +168,14 @@ kills.
 - **Your application** (`GF.Comms.sent`, one by leader: `GF.Comms.SentTo(name)`): `id`, `name`,
   `dungeon`, `deadline`, `acked`, `declined`, `roles` (applied as), `invitedAs`.
 - **Your group** (`GF.Group`): what Naowh Forever players are told while it is listed: `min` (tenths),
-  `tanks`, `healers`, `damage` still wanted, and `note`. Inviting takes one from the role's count.
+  `tanks`, `healers`, `damage` still wanted, and `note`, and `size`, the listed activity's size. Inviting
+  takes one from the role's count. What a group of a size wants of a role: `GF.Group.Expected(size, role)`.
+- **A marked player** (`GF.Players.Get(name)`): `name`, `class`, `mark` (`Players.LIKED` or
+  `Players.AVOID`, or nil) and `note`, in `groupFinderPlayers.marks` in the account settings by name key.
+  The players you grouped with lately (`GF.Players.Recent()`): `name`, `class`, `level`, `where`, `at`.
 - Events (`GF.Listen(what, fn)`): `listings` (true when the search failed), `listing`, `card`, `noreply`,
   `offline`, `applicant`, `newApplicant`, `received`, `declined`, `invitedAs`, `withdrawn`, `expired`,
-  `applicantExpired`, `applied`, `joined`, `group`, `filter`, `tally`.
+  `applicantExpired`, `applied`, `joined`, `group`, `filter`, `tally`, `players`.
 
 ## Why
 
@@ -192,7 +209,8 @@ kills.
 - Ask to Join and the invite whisper are sent with `C_ChatInfo.SendChatMessage` from the button's click,
   never by opening the chat box: an addon filling the chat box taints it.
 - Placeholders are `%class%` (in your client's language, lower case), `%level%`, `%spec%` (the BiS
-  List's spec, short), `%role%` (the roles you apply as), `%score%` (your Gear Score) and `%dungeon%`.
+  List's spec, short), `%role%` (the roles you apply as), `%score%` (your Gear Score), `%dungeon%`,
+  `%need%` (who your listed group still needs, from Looking For) and `%loot%` (your loot rules).
   A line over 255 letters, or one during chat lockdown, is not sent and chat says why.
 - The Whispers list has no "where is this player": a /who from addon code can open the game's Who
   list from addon code, which taints it.
@@ -275,6 +293,26 @@ kills.
 - A full queue keeps a sent application or an applicant: Withdraw returns false, and Decline says in
   chat to try again.
 
+- The open-spot counts by size (`EXPECTED` in Group.lua) are what a usual group of that size runs with,
+  so the Open Spot For filters and the open squares work for 10, 20 and 40-player listings too. A size
+  between two rows uses the smaller one.
+- Listing a different size resets Looking For to that size's counts; an update of the same listing
+  keeps what you set, so a party listing still starts at 1/1/3 as before.
+- Marks are kept by name key (`Comms.Key`), like every other name here, so a player on another realm
+  keeps their realm in the key.
+- Marks are capped at `MARKS_MAX` and the recent list at `RECENT_MAX`: both live in the account settings.
+- The roster is read on `GROUP_ROSTER_UPDATE`; a player is "new" when they were not in the last read, and
+  the first read after turning the module on (or a reload) seeds it without a warning.
+- A Browse row cannot be reordered (the list's data provider is the game's), so liked players, friends
+  and guild members get a pill instead of moving to the top, and avoided ones can be dimmed by a filter.
+- The reply to whispers goes out from `CHAT_MSG_WHISPER`, whispers being the one chat type an addon may
+  send without a click. It answers each player once while you are the listed leader, never a GM, a
+  member of your group or yourself, and nothing during chat lockdown. Who was answered is forgotten when
+  the listing ends or the reply or loot rules change, and is capped at `REPLIED_MAX`, so two leaders
+  replying to each other stop after one reply each.
+- A reply longer than 255 letters once filled in is not sent, and chat says so once per reply text.
+- Post Loot Rules sends to raid or party chat from the link's click.
+
 ## Settings
 
 | Key | Default | What it is |
@@ -295,6 +333,10 @@ kills.
 | `askMessage` | `"Hi! I am a %spec% %class%, level %level%. Inv please"` | Ask to Join's whisper |
 | `inviteWhisper` | `false` | Whisper on Invite |
 | `inviteMessage` | `"Hey! Want to join %dungeon%?"` | the whisper with an invite |
+| `autoReply` | `false` | Reply to Whispers While Listed, its switch in `Core/Features.lua` |
+| `replyMessage` | `"Hi! We need %need% for %dungeon%. %loot%"` | the reply |
+| `lootRules` | `""` | your loot rules, for `%loot%` and Post Loot Rules |
+| `warnAvoided` | `false` | Warn When an Avoided Player Joins, its switch in `Core/Features.lua` |
 
 The search text lasts until a reload; every other filter is kept. The applications tally is kept
 per character (`groupFinderTally` in the account settings, by GUID).
@@ -306,7 +348,8 @@ per character (`groupFinderTally` in the account settings, by GUID).
   names across realms, the listings, the filters and the advanced filter, asking leaders for cards, a
   listed leader's `L`, inviting as a role, applying with roles and a note, setting your role on joining,
   players on their own, saved filters and My filters, Ask to Join, the invite whisper, the whispers list,
-  the probe, and the budgets.
+  open spots by group size, marked players and the recent list, the Avoid filter and warning, the reply
+  to whispers and posting loot rules, the probe, and the budgets.
 - The panel, the strip and the row parts have no offline test: check them in game.
 - In game: `/nf groupfinder probe`, and `/nf groupfinder ping <name>` between two players with the
   Group Finder on; the one pinged needs a listing up in the game's Group Finder.

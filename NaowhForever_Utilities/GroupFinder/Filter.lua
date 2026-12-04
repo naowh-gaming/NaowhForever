@@ -1,15 +1,14 @@
--- Filter.lua: which listings Browse shows bright: a group's open spots, what it has, its leader, a player's class and level, playstyle, declined groups, a typed filter and the search text, kept between sessions and as named filters (ns.GroupFinder.Filter).
+-- Filter.lua: which listings Browse shows bright: a group's open spots, what it has, its leader, a player's class and level, playstyle, declined groups, players you avoid, a typed filter and the search text, kept between sessions and as named filters (ns.GroupFinder.Filter).
 local ns = _G.NaowhForever
 
 local GF = ns.GroupFinder
 if not GF then return end
-local Card, Comms, Listings = GF.Card, GF.Comms, GF.Listings
+local Card, Comms, Listings, Group, Players = GF.Card, GF.Comms, GF.Listings, GF.Group, GF.Players
 local S = GF.Settings
 
 local sub, find, lower, floor = string.sub, string.find, string.lower, math.floor
 
-local EXPECTED = { [Card.TANK] = 1, [Card.HEALER] = 1, [Card.DAMAGE] = 3 }
-local NEED_KEY = GF.Group.NEED_KEY
+local NEED_KEY = Group.NEED_KEY
 local ROLES = { Card.TANK, Card.HEALER, Card.DAMAGE }
 local SECONDS_PER_MINUTE = 60
 local TENTHS = 10
@@ -19,8 +18,8 @@ local HAS, LACKS = 1, 2
 local CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
 local HAS_KEYS = { "myClass", "bloodlust", "battleRes", "friend" }
 local WORDS = { "tank", "healer", "dps", "members", "tankOpen", "healerOpen", "dpsOpen", "score", "min", "age",
-    "level", "friends", "myClass", "hasBL", "hasBR", "warrior", "paladin", "hunter", "rogue", "priest", "shaman",
-    "mage", "warlock", "druid" }
+    "level", "friends", "liked", "avoided", "myClass", "hasBL", "hasBR", "warrior", "paladin", "hunter", "rogue",
+    "priest", "shaman", "mage", "warlock", "druid" }
 local OPERATORS = { "and", "or", "not", ">", "<", ">=", "<=", "==", "!=", "+", "-", "(", ")" }
 local TEXT_UNKNOWN = ns.L("unknown word: %s")
 local TEXT_MISSING = ns.L("missing )")
@@ -32,7 +31,7 @@ local PRESET_NAME_MAX = 20
 
 local Filter = {
     roles = {}, partyFit = false, has = {}, classes = {}, minScore = 0, styles = {}, expr = "", q = "",
-    soloClasses = {}, levelMin = 0, levelMax = 0,
+    soloClasses = {}, levelMin = 0, levelMax = 0, avoid = false,
     HAS = HAS, LACKS = LACKS, HAS_KEYS = HAS_KEYS, CLASSES = CLASSES, WORDS = WORDS, OPERATORS = OPERATORS,
     EXPR_MAX = EXPR_MAX, PRESETS_MAX = PRESETS_MAX, PRESET_NAME_MAX = PRESET_NAME_MAX,
 }
@@ -55,7 +54,8 @@ function Filter.Open(entry, role)
     local card = entry.leader and Comms.CardOf(entry.leader)
     local group = card and card.group
     if group then return group[NEED_KEY[role]] end
-    local open = EXPECTED[role] - entry[NEED_KEY[role]]
+    local activity = entry.activity and Listings.Activity(entry.activity)
+    local open = Group.Expected(activity and activity.size, role) - entry[NEED_KEY[role]]
     return open > 0 and open or 0
 end
 
@@ -70,10 +70,14 @@ local function ReadGuild()
     end
 end
 
-local function Known(name)
-    if C_FriendList.GetFriendInfo(Ambiguate(name, "none")) then return true end
+function Filter.Relation(name)
+    if C_FriendList.GetFriendInfo(Ambiguate(name, "none")) then return "friend" end
     ReadGuild()
-    return guild[Comms.Key(name)] == true
+    if guild[Comms.Key(name)] then return "guild" end
+end
+
+local function Known(name)
+    return Filter.Relation(name) ~= nil
 end
 
 function Filter.Friends(entry)
@@ -120,6 +124,7 @@ local function Fill(entry)
     env.min = card and card.group and card.group.min / TENTHS or 0
     env.age = floor(entry.age / SECONDS_PER_MINUTE)
     env.friends = Filter.Friends(entry)
+    env.liked, env.avoided = Players.Count(entry, Players.LIKED), Players.Count(entry, Players.AVOID)
     for m = 1, entry.nMembers do
         local member = entry.members[m]
         if member.leader then env.level = member.level end
@@ -345,6 +350,7 @@ function Filter.Solo(entry)
 end
 
 function Filter.Pass(entry)
+    if Filter.avoid and Players.Count(entry, Players.AVOID) > 0 then return false end
     if Filter.Solo(entry) then return SoloPass(entry) end
     if AnyRole() and not RoleOpen(entry) then return false end
     if Filter.partyFit and not PartyRoom(entry) then return false end
@@ -381,6 +387,7 @@ function Filter.Count()
     if Filter.q ~= "" then n = n + 1 end
     for _ in pairs(Filter.soloClasses) do n = n + 1 end
     if Filter.levelMin > 0 or Filter.levelMax > 0 then n = n + 1 end
+    if Filter.avoid then n = n + 1 end
     return n
 end
 
@@ -399,7 +406,8 @@ local function Snapshot()
     for i, class in ipairs(Filter.classes) do classes[i] = class end
     return { roles = Keys(Filter.roles), partyFit = Filter.partyFit, has = has, classes = classes,
         minScore = Filter.minScore, styles = Keys(Filter.styles), expr = Filter.expr,
-        soloClasses = Keys(Filter.soloClasses), levelMin = Filter.levelMin, levelMax = Filter.levelMax }
+        soloClasses = Keys(Filter.soloClasses), levelMin = Filter.levelMin, levelMax = Filter.levelMax,
+        avoid = Filter.avoid }
 end
 
 local function FillSet(set, list)
@@ -424,6 +432,7 @@ local function Load(saved)
     Filter.minScore = not ns.CHINA and tonumber(saved.minScore) or 0
     Filter.expr = type(saved.expr) == "string" and saved.expr or ""
     Filter.levelMin, Filter.levelMax = tonumber(saved.levelMin) or 0, tonumber(saved.levelMax) or 0
+    Filter.avoid = saved.avoid == true
 end
 
 function Filter.Changed()
@@ -498,7 +507,7 @@ function Filter.Reset()
     wipe(Filter.styles)
     wipe(Filter.soloClasses)
     Filter.partyFit, Filter.minScore, Filter.expr, Filter.q = false, 0, "", ""
-    Filter.levelMin, Filter.levelMax = 0, 0
+    Filter.levelMin, Filter.levelMax, Filter.avoid = 0, 0, false
     if S.Get("hideDeclined") then S.Set("hideDeclined", false) end
     Filter.Changed()
 end

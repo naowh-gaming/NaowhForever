@@ -12,7 +12,8 @@ local Parts = ns.Shared.Parts
 local Style = ns.Shared.Style
 
 local FINDER = "Blizzard_GroupFinder_VanillaStyle"
-local TAB_GROUP, TAB_FILTERS, TAB_WHISPERS, TAB_LISTING = "group", "filters", "whispers", "listing"
+local TAB_GROUP, TAB_FILTERS, TAB_WHISPERS, TAB_LISTING, TAB_PLAYERS = "group", "filters", "whispers", "listing",
+    "players"
 local TEXT_TITLE = ns.L("Naowh Forever")
 local TEXT_BROWSE = ns.L("Group Finder extras")
 local TEXT_LISTING = ns.L("Your group")
@@ -27,8 +28,10 @@ local TEXT_TALLY = ns.L("Your applications")
 local TEXT_TALLY_TIP = ns.L("Joined %d, declined %d, withdrawn %d, no answer %d")
 local TEXT_TALLY_NONE = ns.L("None yet")
 local WHISPERS_TAB = { key = TAB_WHISPERS, label = "Whispers" }
-local BROWSE_TABS = { { key = TAB_GROUP, label = "Picked Group" }, { key = TAB_FILTERS, label = "Filters" }, WHISPERS_TAB }
-local LISTING_TABS = { { key = TAB_LISTING, label = "Your Group" }, WHISPERS_TAB }
+local PLAYERS_TAB = { key = TAB_PLAYERS, label = "Players" }
+local BROWSE_TABS = { { key = TAB_GROUP, label = "Picked Group" }, { key = TAB_FILTERS, label = "Filters" }, WHISPERS_TAB,
+    PLAYERS_TAB }
+local LISTING_TABS = { { key = TAB_LISTING, label = "Your Group" }, WHISPERS_TAB, PLAYERS_TAB }
 
 local Panel = {}
 UI.Panel = Panel
@@ -164,10 +167,12 @@ local function BuildPanel()
     panel.filters = UI.Filters.Build(panel.child)
     panel.listing = UI.Listing.Build(panel.child)
     panel.whispers = UI.WhispersView.Build(panel.child)
+    panel.players = UI.PlayersView.Build(panel.child)
     panel.views = { [TAB_GROUP] = panel.picked, [TAB_FILTERS] = panel.filters, [TAB_LISTING] = panel.listing,
-        [TAB_WHISPERS] = panel.whispers }
+        [TAB_WHISPERS] = panel.whispers, [TAB_PLAYERS] = panel.players }
     panel.refresh = { [TAB_GROUP] = UI.Picked.Refresh, [TAB_FILTERS] = UI.Filters.Refresh,
-        [TAB_LISTING] = UI.Listing.Refresh, [TAB_WHISPERS] = UI.WhispersView.Refresh }
+        [TAB_LISTING] = UI.Listing.Refresh, [TAB_WHISPERS] = UI.WhispersView.Refresh,
+        [TAB_PLAYERS] = UI.PlayersView.Refresh }
     for _, view in pairs(panel.views) do
         view:SetPoint("TOPLEFT")
         view:SetWidth(inner - Style.SCROLLBAR)
@@ -305,7 +310,8 @@ local function Sync()
 end
 
 for _, what in ipairs({ "card", "applied", "received", "declined", "invitedAs", "listing", "listings", "filter",
-    "group", "applicant", "applicantExpired", "withdrawn", "tally", "noreply", "offline", "whispers", "asked" }) do
+    "group", "applicant", "applicantExpired", "withdrawn", "tally", "noreply", "offline", "whispers", "asked",
+    "players" }) do
     GF.Listen(what, Panel.Refresh)
 end
 GF.Listen("newApplicant", OnNewApplicant)
@@ -313,7 +319,8 @@ GF.Listen("newApplicant", OnNewApplicant)
 S.OnChange(function(key)
     if key == "enabled" then
         Sync()
-    elseif key == "panelOpen" or key == "autoRole" or key == "applySound" or key == "hideDeclined" then
+    elseif key == "panelOpen" or key == "autoRole" or key == "applySound" or key == "hideDeclined"
+        or key == "autoReply" or key == "replyMessage" or key == "lootRules" then
         Panel.Refresh()
     end
 end)

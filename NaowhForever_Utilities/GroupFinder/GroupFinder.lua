@@ -22,6 +22,10 @@ local S = ns.UI.ModuleSettings("groupFinder", {
     askMessage = "Hi! I am a %spec% %class%, level %level%. Inv please",
     inviteWhisper = false,
     inviteMessage = "Hey! Want to join %dungeon%?",
+    autoReply = F.autoReply,
+    replyMessage = "Hi! We need %need% for %dungeon%. %loot%",
+    lootRules = "",
+    warnAvoided = F.warnAvoided,
 })
 ns.GroupFinderSettings = S
 

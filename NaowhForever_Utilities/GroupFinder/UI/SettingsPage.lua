@@ -1,4 +1,4 @@
--- SettingsPage.lua: the Group Finder's settings page (Group Finder/Settings): what your card shares, what it does for you on the game's group finder, and the whispers it sends.
+-- SettingsPage.lua: the Group Finder's settings page (Group Finder/Settings): what your card shares, what it does for you on the game's group finder, the players you marked, and the whispers it sends.
 local ns = _G.NaowhForever
 
 local GF = ns.GroupFinder
@@ -67,5 +67,20 @@ page:Card({
           help = "Whispers a player you invite with the game's Group Invite button." },
         { key = "inviteMessage", label = "Invite Message", text = true, wide = true, needs = On, why = OFF,
           help = "Whispered with an invite; %dungeon% becomes the dungeons you listed." },
+        { key = "autoReply", label = "Reply to Whispers While Listed", toggle = true, needs = On, why = OFF,
+          help = "Whispers your reply once to each player who whispers you while your group is listed." },
+        { key = "replyMessage", label = "Reply", text = true, wide = true, needs = On, why = OFF,
+          help = "Your reply; %need% is who you still need and %loot% your loot rules." },
+        { key = "lootRules", label = "Loot Rules", text = true, wide = true, needs = On, why = OFF,
+          help = "Your loot rules, for the reply and the Post Loot Rules link beside your group." },
+    },
+})
+
+page:Card({
+    id = "players", name = "Players", order = 40,
+    help = "Players you marked Liked or Avoid in the side panel's Players tab.",
+    rows = {
+        { key = "warnAvoided", label = "Warn When an Avoided Player Joins", toggle = true, needs = On, why = OFF,
+          help = "Says in chat when a player you marked Avoid joins your group." },
     },
 })

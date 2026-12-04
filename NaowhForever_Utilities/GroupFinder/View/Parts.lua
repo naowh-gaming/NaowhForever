@@ -98,7 +98,7 @@ function UI.Stepper(parent, label, get, set, step, low, high, format)
     end
     local function Move(dir)
         local v = get() + dir * step
-        if v < low or v > high then return end
+        if v < low or v > (type(high) == "function" and high() or high) then return end
         set(v)
         row.Refresh()
     end

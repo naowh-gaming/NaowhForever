@@ -1,10 +1,11 @@
--- Listing.lua: the panel beside the game's Listing screen: what Naowh Forever players are told about your group, the players who applied with Invite and Decline, and your party (ns.GroupFinder.UI.Listing).
+-- Listing.lua: the panel beside the game's Listing screen: what Naowh Forever players are told about your group, the reply to whispers and your loot rules, the players who applied with Invite and Decline, and your party (ns.GroupFinder.UI.Listing).
 local ns = _G.NaowhForever
 
 local GF = ns.GroupFinder
 if not GF then return end
-local Card, Comms, Group = GF.Card, GF.Comms, GF.Group
+local Card, Comms, Group, Whispers, Players = GF.Card, GF.Comms, GF.Group, GF.Whispers, GF.Players
 local UI = GF.UI
+local S = GF.Settings
 local St = UI.Style
 local T = ns.THEME
 local Style = ns.Shared.Style
@@ -40,7 +41,14 @@ local TEXT_ANY = ns.L("Any")
 local TEXT_SCORE = "%.1f"
 local TEXT_COUNT = ns.L("%d/%d")
 local TEXT_MORE = ns.L("%d more")
-local NEED_MAX = 4
+local LINE_MAX = 255
+local TEXT_REPLY_HEAD = "Reply to whispers"
+local TEXT_REPLY = "Reply while listed"
+local TEXT_REPLY_HINT = "Hi! We need %need% for %dungeon%. %loot%"
+local TEXT_LOOT_HINT = "Loot rules, like MS > OS, 1 SR"
+local TEXT_POST = "Post loot rules to my group"
+local TEXT_REPLY_HELP = ns.L("Players who whisper you get this once while you are listed. %need% is who you still need, %loot% your loot rules.")
+local TEXT_PREVIEW = ns.L("They get: %s")
 local TEXT_NO_ROLE = ns.L("They applied without a role, so they cannot be invited from here.")
 local TEXT_LEVEL = ns.L("%s %d")
 local ROLE_OF = { TANK = Card.TANK, HEALER = Card.HEALER, DAMAGER = Card.DAMAGE }
@@ -128,6 +136,11 @@ local function PaintApplicant(box, record)
     if Group.min > 0 and (card.score or 0) < Group.min then
         sub = sub .. TEXT_DOT .. Style.RED_CODE .. TEXT_UNDER:format(Group.min / UI.TENTHS) .. "|r"
     end
+    local mark = UI.MarkText(record.name)
+    if mark then
+        local saved = Players.Get(record.name)
+        sub = mark .. (saved.note and ": " .. saved.note or "") .. TEXT_DOT .. sub
+    end
     box.sub:SetText(sub)
     local y = St.CARD_PAD + St.CLASS_ICON + St.ROW_LINE_GAP + math.ceil(box.sub:GetStringHeight()) + St.GAP
     local fits, role = Group.Fits(record)
@@ -186,7 +199,7 @@ local function NeedStepper(role)
     local stepper = UI.Stepper(view, UI.ROLE_LABEL[role], function() return Group[key] end, function(v)
         Group[key] = v
         Group.Changed()
-    end, 1, 0, NEED_MAX)
+    end, 1, 0, function() return Group.size end)
     stepper.icon = stepper:CreateTexture(nil, "ARTWORK")
     stepper.icon:SetAtlas(St.ROLE_MICRO[role])
     stepper.icon:SetSize(St.SQUARE_ICON, St.SQUARE_ICON)
@@ -220,6 +233,24 @@ local function Build(parent)
     end)
     view.only = UI.Wrapped(view, St.SUB_SIZE, T.muted)
     view.only:SetText(TEXT_ONLY_NF)
+    view.replyKicker = UI.Kicker(view, TEXT_REPLY_HEAD)
+    view.reply = UI.Check(view, TEXT_REPLY, function() return S.Get("autoReply") end,
+        function(v) S.Set("autoReply", v) end)
+    view.replyText = UI.EditLine(view, TEXT_REPLY_HINT, LINE_MAX, function(text)
+        if view.filling or text == S.Get("replyMessage") then return end
+        S.Set("replyMessage", text)
+    end)
+    view.loot = UI.EditLine(view, TEXT_LOOT_HINT, LINE_MAX, function(text)
+        if view.filling or text == S.Get("lootRules") then return end
+        S.Set("lootRules", text)
+    end)
+    view.preview = UI.Wrapped(view, St.SUB_SIZE, T.muted)
+    view.replyHelp = UI.Wrapped(view, St.SUB_SIZE, T.muted)
+    view.replyHelp:SetText(TEXT_REPLY_HELP)
+    view.postRow = CreateFrame("Frame", nil, view)
+    view.post = ns.Shared.Parts.Link(view.postRow, Whispers.PostLoot)
+    ns.Shared.Parts.SetLink(view.post, TEXT_POST)
+    view.post:SetPoint("LEFT")
     view.appHead = CreateFrame("Frame", nil, view)
     UI.Kicker(view.appHead, TEXT_APPLICANTS):SetPoint("LEFT")
     view.best = ns.Font(view.appHead, St.SUB_SIZE, nil, T.muted)
@@ -260,6 +291,27 @@ local function Party(stack)
     end
 end
 
+local function Fill(box, text)
+    if box:GetText() == text or box:HasFocus() then return end
+    view.filling = true
+    box:SetText(text)
+    view.filling = false
+end
+
+local function Reply(stack)
+    stack:Put(view.replyKicker, St.KICKER_SIZE + 2, St.GAP)
+    view.reply.toggle._refreshValue()
+    stack:Put(view.reply, St.TOGGLE_H, St.GAP)
+    Fill(view.replyText, S.Get("replyMessage"))
+    stack:Put(view.replyText, St.EDIT_H, St.GAP)
+    Fill(view.loot, S.Get("lootRules"))
+    stack:Put(view.loot, St.EDIT_H, St.GAP)
+    view.preview:SetText(TEXT_PREVIEW:format(Whispers.ReplyText()))
+    stack:Text(view.preview, St.GAP)
+    stack:Text(view.replyHelp, St.GAP)
+    stack:Put(view.postRow, St.LINE_H, St.PANEL_GAP)
+end
+
 local function HideAll()
     for _, region in ipairs({ view.empty, view.more }) do region:Hide() end
     for _, box in ipairs(view.boxes) do box:Hide() end
@@ -289,6 +341,7 @@ function Listing.Refresh()
     end
     stack:Put(view.note, St.EDIT_H, St.GAP)
     stack:Text(view.only, St.PANEL_GAP)
+    Reply(stack)
     stack:Put(view.appHead, St.KICKER_SIZE + 2, St.GAP)
     if not Group.Listed() then
         view.empty:SetText(TEXT_NOT_LISTED)

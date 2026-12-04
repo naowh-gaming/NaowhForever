@@ -75,6 +75,7 @@ local St = setmetatable({
     APPLICANT_BUTTON_W = 62,
     CLASS_ICON = 18,
     TAB_OUT = 2,
+    MARK_W = 52,
     PICKED_ALPHA = 1,
     COUNTER_ROOM = 44,
     ROLE_COLORS = { [Card.TANK] = T.accentSoft, [Card.HEALER] = Shared.HAVE_RGB, [Card.DAMAGE] = Shared.RED_RGB },
@@ -94,6 +95,15 @@ UI.ROLE_LABEL = { [Card.TANK] = ns.L("Tank"), [Card.HEALER] = ns.L("Healer"), [C
 UI.ROLE_WORD = { [Card.TANK] = ns.L("tank"), [Card.HEALER] = ns.L("healer"), [Card.DAMAGE] = ns.L("damage") }
 UI.STYLES = { GROUP_FINDER_GENERAL_PLAYSTYLE1, GROUP_FINDER_GENERAL_PLAYSTYLE2, GROUP_FINDER_GENERAL_PLAYSTYLE3,
     GROUP_FINDER_GENERAL_PLAYSTYLE4 }
+UI.MARK_LABEL = { [GF.Players.LIKED] = ns.L("Liked"), [GF.Players.AVOID] = ns.L("Avoid") }
+UI.MARK_COLOR = { [GF.Players.LIKED] = Shared.HAVE_RGB, [GF.Players.AVOID] = Shared.RED_RGB }
+UI.MARK_CODE = { [GF.Players.LIKED] = Shared.HAVE_CODE, [GF.Players.AVOID] = Shared.RED_CODE }
+
+function UI.MarkText(name)
+    local mark = GF.Players.Mark(name)
+    if not mark then return nil end
+    return UI.MARK_CODE[mark] .. UI.MARK_LABEL[mark] .. "|r"
+end
 
 function UI.Kicker(parent, text)
     local kicker = ns.Font(parent, St.KICKER_SIZE, nil, T.accentSoft)

@@ -1,9 +1,9 @@
--- Rows.lua: our part of each row in the game's Browse list: the group's members as five squares, a player's roles and class as squares, the leader's Gear Score and your application, and the rows your filters leave out dimmed (ns.GroupFinder.UI.Rows).
+-- Rows.lua: our part of each row in the game's Browse list: the group's members as five squares, a player's roles and class as squares, the leader's Gear Score, your application and the players you marked or know, and the rows your filters leave out dimmed (ns.GroupFinder.UI.Rows).
 local ns = _G.NaowhForever
 
 local GF = ns.GroupFinder
 if not GF then return end
-local Card, Comms, Listings, Filter = GF.Card, GF.Comms, GF.Listings, GF.Filter
+local Card, Comms, Listings, Filter, Players = GF.Card, GF.Comms, GF.Listings, GF.Filter, GF.Players
 local UI = GF.UI
 local St = UI.Style
 local T = ns.THEME
@@ -20,6 +20,8 @@ local TEXT_MIN = ns.L("min %.1f")
 local TEXT_ASKED = ns.L("Asked")
 local TEXT_NF = "NF"
 local TEXT_NF_TIP = ns.L("This leader runs Naowh Forever: you can apply with your card.")
+local RELATION_LABEL = { friend = ns.L("Friend"), guild = ns.L("Guild") }
+local RELATION_TIP = { friend = ns.L("The leader is on your friends list."), guild = ns.L("The leader is in your guild.") }
 
 local Rows = {}
 UI.Rows = Rows
@@ -59,8 +61,9 @@ local function Build(row)
     decor.nf = Parts.Pill(decor, St.PILL_SIZE, T.accent)
     Parts.SetPill(decor.nf, TEXT_NF)
     ns.Tooltip(decor.nf, TEXT_NF_TIP)
+    decor.who = Parts.Pill(decor, St.PILL_SIZE, T.accentSoft)
     decor.range = ns.Font(decor, St.ROW_STATUS_SIZE)
-    decor.line = { decor.status, decor.score, decor.nf, decor.range }
+    decor.line = { decor.status, decor.who, decor.score, decor.nf, decor.range }
     decor.class = Parts.ItemIcon(decor, St.CLASS_ICON)
     decor.class.texture:SetTexture(St.CLASS_ICONS)
     decor.class:SetPoint("CENTER", row.ClassIcon, "CENTER")
@@ -216,6 +219,22 @@ local function SetPill(pill, text, color)
     Parts.SetPill(pill, text)
 end
 
+local function Who(decor, entry)
+    local mark, record = Players.Worst(entry)
+    if mark then
+        SetPill(decor.who, UI.MARK_LABEL[mark], UI.MARK_COLOR[mark])
+        ns.Tooltip(decor.who, record.name, record.note)
+        return
+    end
+    local relation = entry.leader and Filter.Relation(entry.leader)
+    if relation then
+        SetPill(decor.who, RELATION_LABEL[relation], T.accentSoft)
+        ns.Tooltip(decor.who, RELATION_LABEL[relation], RELATION_TIP[relation])
+        return
+    end
+    decor.who:Hide()
+end
+
 local function Range(decor, activity)
     if not (activity and activity.min > 0) then
         decor.range:Hide()
@@ -271,6 +290,7 @@ local function Decorate(row)
         decor.score:Hide()
     end
     SetPill(decor.status, Status(entry, card))
+    Who(decor, entry)
     Range(decor, activity)
     PlaceLine(decor)
     row:SetAlpha(Filter.Pass(entry) and 1 or St.DIM_ALPHA)
@@ -286,7 +306,7 @@ function Rows.Hook()
     hooksecurefunc("LFGBrowseSearchEntry_Update", Decorate)
 end
 
-for _, what in ipairs({ "card", "filter", "received", "declined", "invitedAs", "applied", "group", "asked" }) do
+for _, what in ipairs({ "card", "filter", "received", "declined", "invitedAs", "applied", "group", "asked", "players" }) do
     GF.Listen(what, function()
         if hooked then Rows.Refresh() end
     end)

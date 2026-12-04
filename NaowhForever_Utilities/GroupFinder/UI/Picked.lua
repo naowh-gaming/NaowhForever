@@ -69,6 +69,7 @@ local TEXT_COUNT = ns.L("%d/%d")
 local TEXT_NO_ROLE = ns.L("Pick at least one role to apply as.")
 local TEXT_COULD_NOT = ns.L("Group Finder: could not apply (%s). Try again in a moment.")
 local TEXT_INFO = ns.L("%s %d")
+local TEXT_MARK_GAP = "  "
 
 local Picked = {}
 UI.Picked = Picked
@@ -294,6 +295,8 @@ local function Members(entry, stack)
         n = n + 1
         local className = member.class and LOCALIZED_CLASS_NAMES_MALE[member.class]
         local info = className and TEXT_INFO:format(className, member.level or 0) or ""
+        local mark = UI.MarkText(member.name)
+        if mark then info = mark .. TEXT_MARK_GAP .. info end
         UI.PaintMember(view.lines[n], UI.RoleOf(member.roles) or Card.DAMAGE, member.name or "?", member.class, info,
             member.leader)
         stack:Put(view.lines[n], St.MEMBER_H, 0)

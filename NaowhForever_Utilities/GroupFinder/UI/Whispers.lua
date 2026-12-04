@@ -57,7 +57,8 @@ end
 local function Paint(line, record)
     line.record = record
     local color = UI.ClassColor(record.class)
-    line.name:SetText(Ambiguate(record.name, "none"))
+    local mark = UI.MarkText(record.name)
+    line.name:SetText(mark and Ambiguate(record.name, "none") .. "  " .. mark or Ambiguate(record.name, "none"))
     line.name:SetTextColor(color.r, color.g, color.b)
     line.when:SetText(Ago(record.at))
     line.text:SetText(record.text)
