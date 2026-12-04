@@ -184,27 +184,27 @@ ns.TrainingQuests = {
         { races = { 95 }, areas = { 1519 }, quests = { 94914 } },
     },
     [768] = {
-        { races = { 4, 95 }, areas = { 1657 }, quests = { 98397 } },
-        { races = { 6, 96 }, areas = { 1638 }, quests = { 98362 } },
+        { races = { 4, 95 }, areas = { 1657 }, quests = { 98393 } },
+        { races = { 6, 96 }, areas = { 1638 }, quests = { 98340 } },
     },
     [1082] = {
-        { races = { 4, 95 }, areas = { 1657 }, quests = { 98397 } },
-        { races = { 6, 96 }, areas = { 1638 }, quests = { 98362 } },
+        { races = { 4, 95 }, areas = { 1657 }, quests = { 98393 } },
+        { races = { 6, 96 }, areas = { 1638 }, quests = { 98340 } },
     },
     [5215] = {
-        { races = { 4, 95 }, areas = { 1657 }, quests = { 98397 } },
-        { races = { 6, 96 }, areas = { 1638 }, quests = { 98362 } },
+        { races = { 4, 95 }, areas = { 1657 }, quests = { 98393 } },
+        { races = { 6, 96 }, areas = { 1638 }, quests = { 98340 } },
     },
     [1079] = {
-        { races = { 4, 95 }, areas = { 1657 }, quests = { 98397 } },
-        { races = { 6, 96 }, areas = { 1638 }, quests = { 98362 } },
+        { races = { 4, 95 }, areas = { 1657 }, quests = { 98393 } },
+        { races = { 6, 96 }, areas = { 1638 }, quests = { 98340 } },
     },
     [8946] = {
-        { races = { 4, 95 }, areas = { 1657 }, quests = { 6125 } },
-        { races = { 6, 96 }, areas = { 1638 }, quests = { 6130 } },
+        { races = { 4, 95 }, areas = { 1657 }, quests = { 6121 } },
+        { races = { 6, 96 }, areas = { 1638 }, quests = { 6126 } },
     },
     [1066] = {
-        { races = { 4, 95 }, areas = { 1657 }, quests = { 5061 } },
-        { races = { 6, 96 }, areas = { 1638 }, quests = { 31 } },
+        { races = { 4, 95 }, areas = { 1657 }, quests = { 26 } },
+        { races = { 6, 96 }, areas = { 1638 }, quests = { 27 } },
     },
 }

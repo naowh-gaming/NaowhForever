@@ -171,7 +171,7 @@ function Training.QuestZones(entry)
     if not start then return nil end
     local names = {}
     for _, area in ipairs(start.areas) do names[#names + 1] = C_Map.GetAreaInfo(area) end
-    return table.concat(names, ", ")
+    if names[1] then return table.concat(names, ", ") end
 end
 
 local function NearestGiver(Q, known, quests)
