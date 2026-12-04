@@ -4,7 +4,7 @@ Naowh's profession window in place of the game's: your recipes by category with 
 have not learned below them, the chosen recipe in the middle (reagents, profit, craft buttons, or
 where to learn it), Blizzard's own profession tabs on its edge, and an overview card for each
 profession. Around it: craft orders from another player's link, your alts' professions, buying
-reagents on the auction house or at a merchant, a shopping list, your favourite recipes at the
+reagents on the auction house or at a merchant, the recipes still to learn in all your professions, a shopping list, your favourite recipes at the
 trainer and the auction house, a next-rank alert, a batch craft timer, a tracking reminder and your
 enchants beside the trade window. Laid out like the
 [Dungeon Journal](../NaowhForever_DungeonJournal/README.md), on [`Shared/`](../Shared/README.md).
@@ -47,6 +47,7 @@ NaowhForever_Professions/
   RecipeFinder.lua     the unlearned recipes, what they need and where they come from (ns.RecipeFinder)
   RankAlert.lua        a profession ready for its next rank, in the window and once in chat (ns.ProfessionRank)
   Trainers.lua         a profession's trainers of your faction, by the highest rank each teaches (P.Trainers)
+  Learnable.lua        Recipes to Learn: the unlearned recipes of all your professions, by how near each is (P.Learnable)
   Auctions.lua         your active auction quantities, kept per character (P.Auctions)
   Filters.lua          the Filter menu's rules, kept per profession (P.Filters)
   Entries.lua          what the recipe list holds, by category and group (P.Entries)
@@ -98,6 +99,7 @@ NaowhForever_Professions/
     ShoppingList.lua   the shopping list beside the auction house: check and buy
     ReagentList.lua    the Reagents list the Reagents window and The Market share (P.ReagentList)
     ReagentsWindow.lua the Reagents window and its title bar button (ns.ToggleReagents)
+    LearnableWindow.lua the Recipes to Learn window and its To Learn title bar button (ns.ToggleLearnable)
     Alts.lua           the Alts title bar button and its menu of your other characters' professions
     Link.lua           the Link title bar button and its menu that posts your profession's trade link in chat
     Tsm.lua            the TSM title bar button, shown with TradeSkillMaster loaded, that switches to TSM's crafting window
@@ -793,6 +795,34 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   BAG_UPDATE_DELAYED counts what arrived, up to what was bought. Buy and Buy All wait until it lands or
   the game shows an error; a purchase still on its way when the merchant closes is not counted, and stays
   on the list. With no free bag slot nothing is bought.
+- Recipes to Learn (`learnList`) is off by default and needs Unlearned Recipes, whose trainer and merchant
+  visits keep the skill and prices a trainer really asks. Off, nothing is made: its To Learn button is made the
+  first time the profession window or its overview draws with it on. Its window is built on first open, and
+  listens to `SKILL_LINES_CHANGED`, `NEW_RECIPE_LEARNED` and `PLAYER_LEVEL_UP` only while it shows (the row
+  engine's `Fit`). Under the Gamepad interface style it stays off with the recipe window.
+- It is a window of its own, opened from the title bar like Reagents, rather than a page in place of the
+  overview's cards: those cards hold the game's secure ability buttons, docked into our window, and swapping
+  them out for a page would have to wait on combat.
+- It reads the same data and rules as Unlearned Recipes, for every profession at once instead of the open one:
+  each profession's skill and cap from `GetProfessionInfo` (the rank without its bonus, as trainers check it),
+  a recipe learned when `RecipeFinder.Learned` says so (`C_SpellBook.IsSpellKnown` with the window shut), a
+  specialization's recipes only with that specialization, and the skill from a trainer once visited. Its
+  tooltip and waypoint are the Learn pane's own where-lines (`RecipeFinder.Describe`), so a vendor's zones, a
+  quest giver, a trainer's cost and a Merchant's Favor price once seen all show there.
+- Groups: Learnable now; Coming soon, within `SOON` (10) skill points and under your cap; Needs more skill;
+  Needs next rank, past your cap; then Ignored. Each is by profession, in the game's order, then by skill.
+  What's Training (MIT) groups its list the same way; only the idea is taken, none of its code or data.
+- Its source filter is its own, kept in the profile: Trainer, Vendor and Quest on and Drop off, as a list of
+  what you can go and learn rather than what might drop. The sources add up as the Filter menu's do; a recipe
+  with no recorded source shows only while none is ticked. Other Faction (off) adds the vendor and quest
+  recipes whose every seller or quest is the other faction's. Right-click a recipe to ignore it, kept per
+  character by spell ID (`profLearnIgnored`).
+- Each profession's heading names its next rank when it is within `SOON` points: ready to train, at its skill,
+  or at its level when you are not yet level for it.
+- Left out: What's Training's reputation and Merchant's Favor toggles and its "missing requirements" group.
+  `RecipeData` has a reputation for one recipe and no recipe's level, and Merchant's Favor is only known once
+  a seller has been seen (`profRecipeCosts`); a toggle that knows of a few recipes would hide the rest at
+  random. Its list of them is MIT, but neither is essential to the list, so they wait for that data.
 - Trainers is a view on `RecipeData` with no switch: like Link it is only a title bar button, placed from
   the same `Window.Render` and `Book.Render` hooks, and its pane is made on first open, with no events or
   timers. It shows for your own profession, not
@@ -991,6 +1021,10 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
 - Trainers: `test-professions-memory.lua` (the ranks first, each Alliance trainer once under the highest rank
   it teaches, Apprentice-only trainers, a waypoint on click, Annora under Artisan Enchanting, Cooking's book
   and quest ranks, and no garbage per redraw).
+- Recipes to Learn: `test-profession-learnable.lua` (off by default and nothing made while off, the groups,
+  sources, faction, ignoring, search, rank notice and waypoint). In game, turn it on, open the overview and
+  click To Learn: each profession's unlearned recipes show under their group, a recipe's tooltip says where
+  it comes from, and learning one at a trainer takes it off the open list.
 - Trade Enchants: `test-profession-trade-enchants.lua`; its recipe data is current: `Tools/tests/test_enchant_slots.py`.
 - Disenchant Deals and Only When Worth Disenchanting: `test-profession-disenchant-deals.lua`. In game, with
   Detailed Deal Tooltips and Only When Worth Disenchanting on, a green whose scan price after the cut

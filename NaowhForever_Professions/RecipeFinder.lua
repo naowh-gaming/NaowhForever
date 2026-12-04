@@ -563,6 +563,7 @@ ns.RecipeFinder = {
     Cost = Cost,
     Current = ReadProfession,
     Nearest = Nearest,
+    ForMe = ForMe,
     Rows = Rows,
     Money = Money,
     ZoneName = ZoneName,

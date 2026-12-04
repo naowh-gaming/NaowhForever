@@ -23,6 +23,7 @@
     <Script file="RecipeFinder.lua"/>
     <Script file="RankAlert.lua"/>
     <Script file="Trainers.lua"/>
+    <Script file="Learnable.lua"/>
     <Script file="Auctions.lua"/>
     <Script file="Filters.lua"/>
     <Script file="Entries.lua"/>
@@ -69,6 +70,7 @@
     <Script file="UI\ShoppingList.lua"/>
     <Script file="UI\ReagentList.lua"/>
     <Script file="UI\ReagentsWindow.lua"/>
+    <Script file="UI\LearnableWindow.lua"/>
     <Script file="UI\Alts.lua"/>
     <Script file="UI\Link.lua"/>
     <Script file="UI\Tsm.lua"/>

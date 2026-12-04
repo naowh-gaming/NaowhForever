@@ -8,6 +8,8 @@ local S = ns.UI.ModuleSettings("professions", {
     skillThresholds = F.skillThresholds, skillUpChances = F.skillUpChances, sortSkillUps = false, sortProfit = false, sortROI = false,
     skillUpPlan = F.skillUpPlan, skillUpPlanLater = false, skillUpPlanBest = false,
     learnedRecipeVendors = F.learnedRecipeVendors,
+    learnList = F.learnList, learnTrainer = true, learnVendor = true, learnQuest = true, learnDrop = false,
+    learnOtherFaction = false,
     recipeFinder = F.recipeFinder, rankAlert = F.rankAlert, bagReagents = F.bagReagents,
     bankReagents = F.bankReagents, vendorMaterials = F.vendorMaterials,
     craftOrders = F.craftOrders, orderTip = 10, altProfessions = F.altProfessions,

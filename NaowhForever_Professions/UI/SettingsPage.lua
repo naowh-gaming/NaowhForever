@@ -7,7 +7,7 @@ local Settings = ns.Shared.Settings
 local Group = Settings.Group
 
 local RECIPE_KEYS = { "recipeFinder", "rankAlert", "bagReagents", "bankReagents", "trainFavorites", "skillThresholds",
-    "skillUpChances", "skillUpPlan", "skillUpPlanLater", "skillUpPlanBest", "learnedRecipeVendors" }
+    "skillUpChances", "skillUpPlan", "skillUpPlanLater", "skillUpPlanBest", "learnedRecipeVendors", "learnList" }
 local GATHER_LIFT = 8
 local GATHER_STAGE_H = 130
 local CRAFT_STAGE_H = 100
@@ -221,6 +221,9 @@ page:Card({
         { key = "learnedRecipeVendors", label = "Learned Recipe Vendors", toggle = true, needs = FinderOn,
           why = "Needs Unlearned Recipes",
           help = "Also shows where your learned recipes are sold; click a vendor to set a waypoint." },
+        { key = "learnList", label = "Recipes to Learn", toggle = true, needs = FinderOn,
+          why = "Needs Unlearned Recipes",
+          help = "A To Learn button lists the recipes you can still learn in all your professions." },
         { key = "rankAlert", label = "Next Rank Alert", toggle = true, needs = On, why = TEXT_OFF,
           help = "When a profession's skill is high enough for its next rank (Journeyman, Expert, Artisan), a "
               .. "banner under the skill bar and on its card in the overview says what it takes and who "
