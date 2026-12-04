@@ -275,7 +275,7 @@ local S = UI.ModuleSettings("qol", {
     minimapButtons = F.minimapButtons, minimapButtonsClose = 5,
     skipCinematics = F.skipCinematics,
     hideAlerts = F.hideAlerts, hideEventToasts = F.hideEventToasts, hideZoneText = F.hideZoneText,
-    hideBagBar = F.hideBagBar,
+    hideBagBar = F.hideBagBar, hideDrunk = F.hideDrunk,
     cursorClip = F.cursorClip,
     crosshair = F.crosshair, crossSize = 20, crossThickness = 2, crossGap = 6,
     crossColor = { r = 0, g = 1, b = 0 }, crossClassColor = false, crossOpacity = 0.8,

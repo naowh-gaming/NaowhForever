@@ -1,16 +1,17 @@
--- HideClutter.lua: UI Clutter, the game's alerts, toasts, zone and error text and tutorials hidden.
+-- HideClutter.lua: UI Clutter, the game's alerts, toasts, zone and error text, tutorials and drunk blur hidden.
 local ns = _G.NaowhForever
 
 local S = ns.QoLSettings
 
 local TOAST_CLOSE_DELAY = 0.05
 local TUTORIAL_CVARS = { showTutorials = "0", hideHelptips = "1" }
+local DRUNK_CVARS = { ffxGlow = "0" }
 local CINEMATIC_KEY, ZONE_JOIN = "cinematic:", "/"
 local MOVIE_KEY = "movie:"
 local CLUTTER = { "hideErrors", "hideTutorials", "hideScreenshot", "skipCinematics", "hideAlerts",
-    "hideEventToasts", "hideZoneText", "hideBagBar" }
+    "hideEventToasts", "hideZoneText", "hideBagBar", "hideDrunk" }
 local APPLY_KEYS = { enabled = true, hideErrors = true, hideTutorials = true, hideScreenshot = true,
-    skipCinematics = true, hideBagBar = true }
+    skipCinematics = true, hideBagBar = true, hideDrunk = true }
 local BAG_BUTTONS = { "MainMenuBarBackpackButton", "CharacterBag0Slot", "CharacterBag1Slot", "CharacterBag2Slot",
     "CharacterBag3Slot", "KeyRingButton", "BagBarExpandToggle" }
 local SUMMARY = ns.L("%d of %d on")
@@ -70,18 +71,18 @@ end
 local cinematics = CreateFrame("Frame")
 cinematics:SetScript("OnEvent", OnCinematicStart)
 
-local function ApplyTutorials()
+local function ApplyCVars(key, cvars, savedKey)
     local account = ns.AccountSettings()
-    if On("hideTutorials") then
-        if not account.tutorialCVars then
+    if On(key) then
+        if not account[savedKey] then
             local saved = {}
-            for name in pairs(TUTORIAL_CVARS) do saved[name] = C_CVar.GetCVar(name) end
-            account.tutorialCVars = saved
+            for name in pairs(cvars) do saved[name] = C_CVar.GetCVar(name) end
+            account[savedKey] = saved
         end
-        for name, value in pairs(TUTORIAL_CVARS) do C_CVar.SetCVar(name, value) end
-    elseif account.tutorialCVars then
-        for name, value in pairs(account.tutorialCVars) do C_CVar.SetCVar(name, value) end
-        account.tutorialCVars = nil
+        for name, value in pairs(cvars) do C_CVar.SetCVar(name, value) end
+    elseif account[savedKey] then
+        for name, value in pairs(account[savedKey]) do C_CVar.SetCVar(name, value) end
+        account[savedKey] = nil
     end
 end
 
@@ -132,7 +133,8 @@ end
 local function Apply()
     ApplyErrors()
     ApplyScreenshot()
-    ApplyTutorials()
+    ApplyCVars("hideTutorials", TUTORIAL_CVARS, "tutorialCVars")
+    ApplyCVars("hideDrunk", DRUNK_CVARS, "drunkCVars")
     ApplyCinematics()
     ApplyBagBar()
 end
@@ -191,5 +193,7 @@ Settings.Page("QoL/Interface", S):Card({
           help = "Hides the zone and subzone names that appear as you travel." },
         { key = "hideBagBar", label = "Hide Bag Bar", toggle = true,
           help = "Hides the bag buttons beside the menu; your bag key still opens them." },
+        { key = "hideDrunk", label = "Remove Drunk Blur", toggle = true,
+          help = "Removes the blurry screen while you are drunk, and the game's full-screen glow with it." },
     },
 })

@@ -10887,3 +10887,5 @@ L["Your pet abilities in the planner by level: what they cost and which you know
 L["PET ABILITIES"] = "宠物技能"
 L["From a pet trainer"] = "来自宠物训练师"
 L["Open Beast Training once to check"] = "打开一次训练野兽来查看"
+L["Remove Drunk Blur"] = "移除醉酒模糊"
+L["Removes the blurry screen while you are drunk, and the game's full-screen glow with it."] = "移除醉酒时的屏幕模糊，游戏的全屏泛光效果也会一并关闭。"

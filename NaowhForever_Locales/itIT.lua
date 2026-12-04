@@ -10885,3 +10885,5 @@ L["Your pet abilities in the planner by level: what they cost and which you know
 L["PET ABILITIES"] = "ABILITÀ DEL FAMIGLIO"
 L["From a pet trainer"] = "Da un addestratore di famigli"
 L["Open Beast Training once to check"] = "Apri Addestramento Bestie una volta per controllare"
+L["Remove Drunk Blur"] = "Rimuovi sfocatura da ubriachezza"
+L["Removes the blurry screen while you are drunk, and the game's full-screen glow with it."] = "Rimuove lo schermo sfocato quando sei ubriaco, e con esso il bagliore a schermo intero del gioco."

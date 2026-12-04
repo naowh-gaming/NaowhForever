@@ -10885,3 +10885,5 @@ L["Your pet abilities in the planner by level: what they cost and which you know
 L["PET ABILITIES"] = "소환수 기술"
 L["From a pet trainer"] = "소환수 조련사에게서"
 L["Open Beast Training once to check"] = "확인하려면 야수 조련을 한 번 여세요"
+L["Remove Drunk Blur"] = "취기 흐림 효과 제거"
+L["Removes the blurry screen while you are drunk, and the game's full-screen glow with it."] = "취했을 때 화면이 흐려지는 효과를 없애며, 게임의 전체 화면 광원 효과도 함께 꺼집니다."

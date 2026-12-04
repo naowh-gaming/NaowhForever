@@ -9466,3 +9466,5 @@ L["You can buy up to %d."] = true
 L["Bought %dx %s for %s."] = true
 L["Bulk Buy"] = true
 L["Shift-click a vendor item to buy more than one stack."] = true
+L["Remove Drunk Blur"] = true
+L["Removes the blurry screen while you are drunk, and the game's full-screen glow with it."] = true

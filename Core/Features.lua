@@ -137,6 +137,7 @@ ns.FEATURES = {
         hideEventToasts = false,
         hideZoneText = false,
         hideBagBar = false,
+        hideDrunk = false,
         cursorClip = false,
         crosshair = false,
         petTracker = false,

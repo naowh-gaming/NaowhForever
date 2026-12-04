@@ -427,6 +427,7 @@ NaowhForever_QoL/
   a background, so what is anchored to it keeps its spot; the Unlock Mode preview shows 20%.
 - UI Clutter's Hide Red Error Text is the same switch as Blizzard's `/uierrorsoff`.
 - Hide Bag Bar fades `BagsBar` with SetAlpha and turns its buttons' mouse off, never Hide: Edit Mode lays the bar out, and its Show and Hide are protected in combat.
+- Remove Drunk Blur sets `ffxGlow` to 0, the only switch the client has for the drunk blur; it takes the full-screen glow with it. It is set again at every login, since the client may not keep it.
 - The event toast frame is not in every client. Its own hide button stays usable while shown,
   and toasts are closed 0.05s after they display.
 - `showTutorials` is the Show Tutorials box in Blizzard's options. What you had before Turn Off
