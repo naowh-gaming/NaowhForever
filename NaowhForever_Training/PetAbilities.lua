@@ -12,7 +12,7 @@ local SOON = Training.SOON
 local HUNTER = "HUNTER"
 local KNOWN = "trainingPetAbilities"
 local SPELL_LINK = "|Hspell:(%d+)"
-local LEARNED_TEXT = ERR_LEARN_SPELL_S:match("^(.-)%%s")
+local LEARNED_TEXT = ERR_LEARN_SPELL_S:match("^(.-)%%")
 local TRAINER_EVENTS = { "TRAINER_SHOW", "TRAINER_UPDATE", "TRAINER_CLOSED" }
 
 local byID, after
