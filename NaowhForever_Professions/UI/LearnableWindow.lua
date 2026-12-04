@@ -50,9 +50,9 @@ local TEXT_REQUIRES = ns.L("Requires %s %d")
 local TEXT_YOURS = ns.L("You: %d/%d")
 local TEXT_WAYPOINT = ns.L("Click to set a waypoint.")
 local TEXT_OPTIONS = ns.L("Right-click for options.")
-local DEFAULT_SOURCES = { learnTrainer = true, learnVendor = true, learnQuest = true, learnDrop = false }
 
 local window, scroll, view, kinds, filter, opener
+local searching = false
 local open = { ready = true, soon = true }
 
 local function Font(row, size, color)
@@ -91,10 +91,10 @@ local function SetProf(row, prof)
 end
 
 local function RowMenu(row, root)
-    local e = row.entry
-    root:CreateTitle(Learnable.Name(e.r) or "")
-    root:CreateCheckbox(TEXT_IGNORE, function() return Learnable.IsIgnored(e.r.spell) end, function()
-        Learnable.SetIgnored(e.r.spell, not Learnable.IsIgnored(e.r.spell))
+    local r = row.entry.r
+    root:CreateTitle(Learnable.Name(r) or "")
+    root:CreateCheckbox(TEXT_IGNORE, function() return Learnable.IsIgnored(r.spell) end, function()
+        Learnable.SetIgnored(r.spell, not Learnable.IsIgnored(r.spell))
         view:Redraw()
     end)
 end
@@ -177,6 +177,15 @@ local function SetRecipe(row, e, stripe)
     return ROW_H
 end
 
+local function FiltersChanged()
+    local n = 0
+    for _, f in ipairs(Learnable.SOURCES) do
+        if S.Get(f.key) ~= S.Default(f.key) then n = n + 1 end
+    end
+    if S.Get("learnOtherFaction") ~= S.Default("learnOtherFaction") then n = n + 1 end
+    return n
+end
+
 local Draw = {}
 
 function Draw:Redraw()
@@ -200,7 +209,7 @@ function Draw:Redraw()
             end
         end
     end
-    if not any then self:Note(#profs == 0 and TEXT_EMPTY or TEXT_NO_MATCH) end
+    if not any then self:Note((#profs > 0 and (searching or FiltersChanged() > 0)) and TEXT_NO_MATCH or TEXT_EMPTY) end
     self:Fit(EVENTS)
 end
 
@@ -210,15 +219,6 @@ local function Kinds()
     kinds.prof = { New = NewProf, Set = SetProf }
     kinds.recipe = { New = NewRecipe, Set = SetRecipe }
     return kinds
-end
-
-local function FiltersChanged()
-    local n = 0
-    for _, f in ipairs(Learnable.SOURCES) do
-        if S.Get(f.key) ~= DEFAULT_SOURCES[f.key] then n = n + 1 end
-    end
-    if S.Get("learnOtherFaction") then n = n + 1 end
-    return n
 end
 
 local function Refilter()
@@ -233,8 +233,8 @@ local function Toggle(key)
 end
 
 local function Reset()
-    for key, on in pairs(DEFAULT_SOURCES) do S.Set(key, on) end
-    S.Set("learnOtherFaction", false)
+    for _, f in ipairs(Learnable.SOURCES) do S.Set(f.key, S.Default(f.key)) end
+    S.Set("learnOtherFaction", S.Default("learnOtherFaction"))
     Refilter()
 end
 
@@ -256,6 +256,7 @@ end
 
 local function OnSearch(text)
     Learnable.Search(text)
+    searching = text:find("%S") ~= nil
     scroll:SetVerticalScroll(0)
     view:Redraw()
 end

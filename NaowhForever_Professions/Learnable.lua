@@ -148,7 +148,7 @@ function Learnable.Collect()
     for _, key in ipairs(GROUPS) do wipe(groups[key]) end
     used = 0
     ReadProfessions()
-    local ignored, otherFaction = Ignored() or {}, S.Get("learnOtherFaction")
+    local ignored, otherFaction = Ignored() or EMPTY, S.Get("learnOtherFaction")
     for i = 1, profCount do
         local prof = profs[i]
         for _, r in ipairs(prof.data.recipes) do
