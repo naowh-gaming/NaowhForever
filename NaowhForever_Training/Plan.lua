@@ -10,6 +10,7 @@ local Changed = Training.Changed
 
 local SOON = Training.SOON
 local LEVEL, SPELL = Training.C.ENTRY_LEVEL, Training.C.ENTRY_SPELL
+local HUNTER = "HUNTER"
 
 local function ForMyRace(entry, race)
     if not entry.races then return true end
@@ -115,13 +116,20 @@ function Training.ToSixty(plan)
         + Training.Total(plan.later)
 end
 
-function Training.SetIgnored(spell, allRanks, on)
-    local ignored = Ignored()
-    local name = C_Spell.GetSpellName(spell)
-    for _, entry in ipairs(ClassSpells()) do
+local function SetIgnoredIn(entries, ignored, spell, name, allRanks, on)
+    for _, entry in ipairs(entries) do
         if entry[SPELL] == spell or allRanks and C_Spell.GetSpellName(entry[SPELL]) == name then
             ignored[entry[SPELL]] = on or nil
         end
+    end
+end
+
+function Training.SetIgnored(spell, allRanks, on)
+    local ignored = Ignored()
+    local name = C_Spell.GetSpellName(spell)
+    SetIgnoredIn(ClassSpells(), ignored, spell, name, allRanks, on)
+    if select(2, UnitClass("player")) == HUNTER then
+        SetIgnoredIn(ns.TrainingPetAbilities, ignored, spell, name, allRanks, on)
     end
     Changed()
 end

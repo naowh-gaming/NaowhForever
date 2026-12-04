@@ -48,6 +48,8 @@ local TEXT_BOOKS, TEXT_BOOKS_NOTE = ns.L("%s BOOKS"), ns.L("From your demon trai
 local TEXT_SUMMON_CHECK = ns.L("Summon your %s once to check")
 local TEXT_BOOK_READY, TEXT_BOOK_LEARNED = ns.L("Ready"), ns.L("Learned")
 local BOOK_STATES = { now = "bookNow", learned = "bookLearned", later = "book", unknown = "book" }
+local TEXT_PETS, TEXT_PETS_NOTE = ns.L("PET ABILITIES"), ns.L("From a pet trainer")
+local TEXT_BEAST_CHECK = ns.L("Open Beast Training once to check")
 local TEXT_NO_MATCH, TEXT_NO_MATCH_NOTE = ns.L("NO SPELLS MATCH"), ns.L("Try part of a spell's name")
 local TEXT_RESULTS, TEXT_RESULTS_NOTE = ns.L("RESULTS"), ns.L("Learned ones are dimmed")
 
@@ -294,6 +296,30 @@ function Spells.DrawBooks(y)
     return y
 end
 
+local function PetWhy(state, entry)
+    if state == "learned" then return TEXT_BOOK_LEARNED end
+    if state == "now" then return TEXT_BOOK_READY end
+    if state == "rank" then return RankWhy(entry) end
+    if state == "soon" or state == "later" then return LevelWhy(entry) end
+end
+
+function Spells.DrawPetAbilities(y)
+    local P = Training.PetAbilities
+    if not P.On() then return y end
+    local level, showLearned = UnitLevel("player"), Training.Settings.Get("showLearned")
+    local left = 0
+    for _, entry in ipairs(P.List()) do
+        if P.State(entry, level) ~= "learned" then left = left + 1 end
+    end
+    if left == 0 and not showLearned then return y end
+    y = Header(y, TEXT_PETS, left, P.Seen() and TEXT_PETS_NOTE or TEXT_BEAST_CHECK)
+    for _, entry in ipairs(P.List()) do
+        local state = P.State(entry, level)
+        if state ~= "learned" or showLearned then y = Row(entry, state, y, PetWhy(state, entry)) end
+    end
+    return y - Style.SECTION_GAP
+end
+
 function Spells.DrawAll(plan, y)
     if #plan.now > 0 then
         y = Header(y, TEXT_AVAILABLE, #plan.now, TEXT_AVAILABLE_NOTE)
@@ -322,7 +348,7 @@ function Spells.DrawAll(plan, y)
         y = Header(y, TEXT_SKIPPED, #plan.ignored, TEXT_SKIPPED_NOTE .. Training.Coins(Training.Total(plan.ignored)))
         y = DrawRows(plan, "ignored", y, NoWhy) - Style.SECTION_GAP
     end
-    y = Spells.DrawBooks(y)
+    y = Spells.DrawPetAbilities(Spells.DrawBooks(y))
     if Training.Settings.Get("showLearned") and #plan.learned > 0 then
         y = Header(y, TEXT_LEARNED, #plan.learned, TEXT_LEARNED_NOTE:format(Training.Coins(Training.Total(plan.learned))))
         y = DrawRows(plan, "learned", y, LevelWhy)

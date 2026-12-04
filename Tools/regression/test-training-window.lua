@@ -173,6 +173,7 @@ local env = setmetatable({
     UnitClass = function() return "Mage", "MAGE", 8 end,
     UnitRace = function() return "Human", "Human", 1 end,
     UnitLevel = function() return 20 end,
+    ERR_LEARN_SPELL_S = "You have learned a new spell: %s.",
     UnitFactionGroup = function() return "Alliance" end,
     GetProfessions = NOTHING,
     CreateVector2D = function() end,
@@ -542,6 +543,35 @@ spots[5676], spots[5677], spots[5678] = nil, nil, nil
 placed = nil
 ns.Training.WaypointToQuest({ 20, 13896, 0, quest = true })
 check("none of them known says so", placed == nil and printed[#printed] == "Where this quest starts is not known.")
+window:Hide()
+
+-- Pet Abilities: a hunter's own row on the settings page, and a section under the spell lists.
+local petsRow = declared.cards.onTheWay.rows[4]
+check("the Pet Abilities row is the hunter's only", petsRow.key == "petAbilities" and petsRow.hidden())
+env.UnitClass = function() return "Hunter", "HUNTER", 3 end
+check("and shows for a hunter", not petsRow.hidden())
+local pets = {}
+for _, entry in ipairs(ns.TrainingPetAbilities) do pets[entry[2]] = true end
+local function PetRows()
+    local out = {}
+    for _, f in ipairs(frames) do
+        if rawget(f, "entry") and pets[f.entry[2]] and Visible(f) then out[#out + 1] = f end
+    end
+    return out
+end
+ns.OpenTrainingWindow()
+check("off by default, the planner lists no pet abilities", #PetRows() == 0)
+settings.petAbilities = true
+for _, fn in ipairs(listeners) do fn("petAbilities") end
+check("on, the section asks to open Beast Training once", Texts()["Open Beast Training once to check"])
+check("and lists every ability while none is known", #PetRows() == #ns.TrainingPetAbilities)
+menus = 0
+ns.ContextMenu = function() menus = menus + 1 end
+Click(PetRows()[1], "RightButton")
+check("an ability has the skip menu", menus == 1)
+settings.petAbilities = false
+for _, fn in ipairs(listeners) do fn("petAbilities") end
+check("off again, the section goes", #PetRows() == 0)
 window:Hide()
 
 print(("test-training-window: %d checks passed"):format(checks))

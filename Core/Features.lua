@@ -205,6 +205,7 @@ ns.FEATURES = {
         trainerPanel = true,
         spellbook = false,
         demonBooks = false,
+        petAbilities = false,
         weaponsShown = false,
         talentOverlay = false,
     },

@@ -107,7 +107,8 @@ local function DrawSpells(plan)
     if query ~= "" then return Spells.DrawSearch(plan, query, 0) end
     if V.selected then return Spells.DrawLevel(plan, 0) end
     if Nothing(plan) then
-        return Spells.DrawBooks(Rows.Header(0, TEXT_NOTHING_LEFT, nil, TEXT_NOTHING_NOTE) - Style.SECTION_GAP)
+        local y = Rows.Header(0, TEXT_NOTHING_LEFT, nil, TEXT_NOTHING_NOTE) - Style.SECTION_GAP
+        return Spells.DrawPetAbilities(Spells.DrawBooks(y))
     end
     return Spells.DrawAll(plan, 0)
 end

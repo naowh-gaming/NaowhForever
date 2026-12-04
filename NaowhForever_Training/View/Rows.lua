@@ -305,14 +305,15 @@ end
 function Rows.FillRow(r, entry, state, why)
     r.entry, r.state = entry, state
     r.icon:SetTexture(C_Spell.GetSpellTexture(entry[SPELL]))
-    r.icon:SetDesaturated(state ~= "bookNow")
+    r.icon:SetDesaturated(state ~= "now" and state ~= "bookNow")
     r.name:SetText(C_Spell.GetSpellName(entry[SPELL]) or "")
     local learned = state == "learned" or state == "bookLearned"
     r.rank:SetText((C_Spell.GetSpellSubtext(entry[SPELL]) or "") .. (learned and "" or Rows.UpgradeTag(entry)))
     r.price:SetText(PriceText(entry))
     local fromBuild = state == "ignored" and FromBuild(entry[SPELL])
     r.why:SetText(fromBuild and TEXT_YOUR_BUILD or why or "")
-    Paint(r.why, (state == "rank" or state == "talent") and Style.WARN_RGB or state == "bookNow" and T.accent or T.muted)
+    Paint(r.why, (state == "rank" or state == "talent") and Style.WARN_RGB
+        or (state == "now" or state == "bookNow") and T.accent or T.muted)
     r.why:SetShown(state ~= "ignored" or fromBuild)
     r.restore:SetShown(state == "ignored" and not fromBuild)
     r.restore._onClick = function() Training.SetIgnored(entry[SPELL], false, false) end

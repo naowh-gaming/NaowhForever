@@ -41,6 +41,10 @@ local function NotWarlock()
     return not Training.Grimoires.Warlock()
 end
 
+local function NotHunter()
+    return not Training.PetAbilities.Hunter()
+end
+
 local function Headline(plan)
     if #plan.now > 0 then
         return TEXT_TRAIN_NOW:format(#plan.now, #plan.now == 1 and TEXT_SPELL or TEXT_SPELLS,
@@ -133,6 +137,10 @@ page:Card({
           hidden = NotWarlock,
           help = "Your demons' books in the planner, and marks at the demon trainer for the ones they know.",
           search = "warlock grimoire grimoires pet imp voidwalker succubus incubus felhunter demon trainer" },
+        { key = "petAbilities", label = "Pet Abilities", toggle = true, needs = Training.On, why = TEXT_OFF,
+          hidden = NotHunter,
+          help = "Your pet abilities in the planner by level: what they cost and which you know.",
+          search = "hunter pet trainer beast training great stamina natural armor resistance growl" },
     },
 })
 

@@ -7,6 +7,7 @@
     <Script file="Data\TrainingWeapons.lua"/>
     <Script file="Data\TrainingGrimoires.lua"/>
     <Script file="Data\TrainingQuests.lua"/>
+    <Script file="Data\TrainingPetAbilities.lua"/>
     <Script file="Plan.lua"/>
     <Script file="Upgrades.lua"/>
     <Script file="Coins.lua"/>
@@ -14,6 +15,7 @@
     <Script file="Builds.lua"/>
     <Script file="Trainer.lua"/>
     <Script file="Grimoires.lua"/>
+    <Script file="PetAbilities.lua"/>
     <Script file="Weapons.lua"/>
     <Script file="View\Style.lua"/>
     <Script file="View\Rows.lua"/>
