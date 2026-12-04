@@ -1,4 +1,4 @@
--- Route.lua: your nearest class trainer, and a waypoint route through it and your professions' trainers.
+-- Route.lua: your nearest class trainer, a waypoint route through it and your professions' trainers, and where a spell's quest starts.
 local ns = _G.NaowhForever
 
 local Training = ns.Training
@@ -17,6 +17,8 @@ local CLASS_ICON = "Interface\\Icons\\ClassIcon_"
 local ROUTE_TITLE = ns.L("Training run")
 local TEXT_NO_TRAINER = ns.L("No trainer for your class is known for your faction.")
 local TEXT_NO_MASTER = ns.L("No weapon master is known for your faction.")
+local TEXT_NO_GIVER = ns.L("Where this quest starts is not known.")
+local NONE = {}
 
 local function WorldPos(map, x, y)
     local ok, cont, pos = pcall(C_Map.GetWorldPosFromMapPos, map, CreateVector2D(x, y))
@@ -153,4 +155,55 @@ function Training.WaypointToTrainer()
     local stops = { { ns.TownName(npc), map, npc[NPC_X], npc[NPC_Y], " (" .. ns.TownTitle(npc) .. ")", icon } }
     for _, stop in ipairs(ProfessionStops(map, npc, Side())) do stops[#stops + 1] = stop end
     ns.PlaceWaypointRoute(ROUTE_TITLE, stops)
+end
+
+local function QuestStart(spell)
+    local _, _, race = UnitRace("player")
+    for _, start in ipairs(ns.TrainingQuests[spell] or NONE) do
+        for _, r in ipairs(start.races) do
+            if r == race then return start end
+        end
+    end
+end
+
+function Training.QuestZones(entry)
+    local start = QuestStart(entry[SPELL])
+    if not start then return nil end
+    local names = {}
+    for _, area in ipairs(start.areas) do names[#names + 1] = C_Map.GetAreaInfo(area) end
+    return table.concat(names, ", ")
+end
+
+local function NearestGiver(Q, known, quests)
+    local cont, pos = Where()
+    local best, bestDist
+    for _, id in ipairs(quests) do
+        local map, x, y
+        if known[id] then map, x, y = Q.Spot(id) end
+        if map then
+            local c, p = WorldPos(map, x / PERCENT, y / PERCENT)
+            local dist = math.huge
+            if cont and c == cont then
+                local x1, y1 = pos:GetXY()
+                local x2, y2 = p:GetXY()
+                dist = (x1 - x2) ^ 2 + (y1 - y2) ^ 2
+            end
+            if not best or dist < bestDist then best, bestDist = id, dist end
+        end
+    end
+    return best
+end
+
+function Training.WaypointToQuest(entry)
+    local start = QuestStart(entry[SPELL])
+    local Q = ns.Completo and ns.Completo.Quests
+    if not (start and Q) then return end
+    local known = ns.CompletoQuestData and ns.CompletoQuestData.Quests
+    local id = known and NearestGiver(Q, known, start.quests)
+    if not id then
+        ns.Print(TEXT_NO_GIVER)
+        return
+    end
+    local map, x, y = Q.Spot(id)
+    ns.PlaceWaypoint(Q.Title(id), map, x, y, " (" .. Q.Giver(id) .. ")", C_Spell.GetSpellTexture(entry[SPELL]))
 end

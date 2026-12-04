@@ -10861,3 +10861,6 @@ L["Drop an item here to keep it stocked"] = "여기에 아이템을 놓으면 �
 L["How many to keep in your bags."] = "가방에 유지할 개수입니다."
 L["Consumable Timers"] = "소모품 타이머"
 L["Keeps food, flask, elixir and scroll icons on screen with their time left, in combat too."] = "음식, 영약, 비약, 두루마리 아이콘을 남은 시간과 함께 화면에 표시합니다. 전투 중에도 표시됩니다."
+L["Quest starts in %s."] = "퀘스트 시작 지역: %s."
+L["Shift-click to link it. Click for a waypoint to its quest. Right-click to skip it."] = "Shift+클릭으로 링크, 클릭하면 퀘스트로 경유지를 설정, 오른쪽 클릭으로 건너뛰기."
+L["Where this quest starts is not known."] = "이 퀘스트가 시작되는 곳을 알 수 없습니다."

@@ -10861,3 +10861,6 @@ L["Drop an item here to keep it stocked"] = "Перетащите сюда пр�
 L["How many to keep in your bags."] = "Сколько держать в сумках."
 L["Consumable Timers"] = "Таймеры расходников"
 L["Keeps food, flask, elixir and scroll icons on screen with their time left, in combat too."] = "Показывает еду, настойки, эликсиры и свитки с оставшимся временем, в том числе в бою."
+L["Quest starts in %s."] = "Задание начинается в: %s."
+L["Shift-click to link it. Click for a waypoint to its quest. Right-click to skip it."] = "Shift-щелчок дает ссылку. Щелчок ставит путевую точку к заданию. Правый щелчок пропускает."
+L["Where this quest starts is not known."] = "Неизвестно, где начинается это задание."

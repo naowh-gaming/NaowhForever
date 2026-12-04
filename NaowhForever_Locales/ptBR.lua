@@ -10861,3 +10861,6 @@ L["Drop an item here to keep it stocked"] = "Solte um item aqui para mantê-lo a
 L["How many to keep in your bags."] = "Quantos manter nas bolsas."
 L["Consumable Timers"] = "Cronômetros de consumíveis"
 L["Keeps food, flask, elixir and scroll icons on screen with their time left, in combat too."] = "Mantém comida, frascos, elixires e pergaminhos na tela com o tempo restante, também em combate."
+L["Quest starts in %s."] = "A missão começa em: %s."
+L["Shift-click to link it. Click for a waypoint to its quest. Right-click to skip it."] = "Shift+clique para linkar. Clique para um ponto de rota até a missão. Clique direito para pular."
+L["Where this quest starts is not known."] = "Não se sabe onde esta missão começa."

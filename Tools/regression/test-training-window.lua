@@ -496,4 +496,52 @@ for _, fn in ipairs(listeners) do fn("demonBooks") end
 check("off again, the sections go", #BookRows() == 0)
 window:Hide()
 
+-- A quest-taught spell: where its quest starts for your race, by zone, and a click for a waypoint to its giver.
+env.C_Map.GetAreaInfo = function(area) return "Area " .. area end
+ns.OpenTrainingWindow()
+local function QuestRow(spell)
+    for _, f in ipairs(frames) do
+        if rawget(f, "entry") and f.entry[2] == spell and f.scripts.OnEnter and Visible(f) then return f end
+    end
+end
+local voidwalker = QuestRow(697)
+check("Summon Voidwalker is listed", voidwalker ~= nil)
+local text = Hover(voidwalker)
+check("its tooltip names the zone its quest starts in for a human", text:find("Quest starts in Area 1519.", 1, true)
+    and text:find("Shift-click to link it. Right-click to skip it.", 1, true))
+env.UnitRace = function() return "Orc", "Orc", 2 end
+check("and an orc's own zone", Hover(voidwalker):find("Quest starts in Area 1637.", 1, true))
+env.UnitRace = function() return "Tauren", "Tauren", 6 end
+check("a race no quest is for gets no zone", not Hover(voidwalker):find("Quest starts in", 1, true))
+env.UnitRace = function() return "Human", "Human", 1 end
+local placed
+ns.PlaceWaypoint = function(title, map, x, y, note) placed = { title, map, x, y, note } end
+Click(voidwalker)
+check("without the Quest List, a click places nothing", placed == nil)
+local spots = { [1689] = { 1453, 39.2, 85.2 }, [5676] = { 1453, 49.5, 44.6 }, [5677] = { 1455, 24.4, 8.2 },
+    [5678] = { 1457, 39.2, 81.0 } }
+ns.CompletoQuestData = { Quests = spots }
+ns.Completo = { Quests = {
+    Spot = function(id) return spots[id][1], spots[id][2], spots[id][3] end,
+    Title = function(id) return "Quest " .. id end,
+    Giver = function(id) return "Giver " .. id end,
+} }
+check("with it, the tooltip offers the waypoint", Hover(voidwalker):find("Click for a waypoint to its quest.", 1, true))
+Click(voidwalker)
+check("and a click puts it on the quest's giver", placed and placed[1] == "Quest 1689" and placed[2] == 1453
+    and placed[3] == 39.2 and placed[5] == " (Giver 1689)")
+env.CreateVector2D = function(x, y) return { x = x, y = y } end
+env.C_Map.GetBestMapForUnit = function() return 1455 end
+env.C_Map.GetPlayerMapPosition = function() return { GetXY = function() return 0.25, 0.1 end } end
+env.C_Map.GetWorldPosFromMapPos = function(map, v)
+    return 0, { GetXY = function() return map * 10 + v.x, v.y end }
+end
+ns.Training.WaypointToQuest({ 20, 13896, 0, quest = true })
+check("of a quest several givers start, the nearest", placed[1] == "Quest 5677" and placed[2] == 1455)
+spots[5676], spots[5677], spots[5678] = nil, nil, nil
+placed = nil
+ns.Training.WaypointToQuest({ 20, 13896, 0, quest = true })
+check("none of them known says so", placed == nil and printed[#printed] == "Where this quest starts is not known.")
+window:Hide()
+
 print(("test-training-window: %d checks passed"):format(checks))

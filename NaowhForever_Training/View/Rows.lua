@@ -37,10 +37,12 @@ local TEXT_TRAINABLE = ns.L("Trainable at level %d.")
 local TEXT_BY_BUILD = ns.L("Skipped by the build you follow.")
 local TEXT_YOUR_BUILD = ns.L("Your build")
 local TEXT_BY_QUEST = ns.L("Taught by a quest, not a trainer.")
+local TEXT_QUEST_ZONES = ns.L("Quest starts in %s.")
 local TEXT_OVER = ns.L("Over %s: %s %s to %s, +%d%%")
 local TEXT_RANK_BEFORE = ns.L("the rank before")
 local TEXT_HINT = ns.L("Shift-click to link it. Right-click to skip it.")
 local TEXT_HINT_WEAPON = ns.L("Shift-click to link it. Click for a waypoint to where it is taught.")
+local TEXT_HINT_QUEST = ns.L("Shift-click to link it. Click for a waypoint to its quest. Right-click to skip it.")
 local TEXT_BY_MASTER = ns.L("Taught by a weapon master: %s.")
 local TEXT_BY_CLASS = ns.L("Taught by your class trainer.")
 local TEXT_SPELL = ns.L("Spell ")
@@ -160,14 +162,15 @@ local function SpellEnter(self)
             up.what, up.from, up.to, up.pct), c.r, c.g, c.b, true)
     end
     local reason = Reason(self.entry, self.state)
-    if reason then
-        local c = Style.WARN_RGB
-        GameTooltip:AddLine(" ")
-        GameTooltip:AddLine(reason, c.r, c.g, c.b, true)
-    end
+    local zones = Training.QuestZones(self.entry)
+    local c = Style.WARN_RGB
+    if reason or zones then GameTooltip:AddLine(" ") end
+    if reason then GameTooltip:AddLine(reason, c.r, c.g, c.b, true) end
+    if zones then GameTooltip:AddLine(TEXT_QUEST_ZONES:format(zones), c.r, c.g, c.b, true) end
     if not BOOK[self.state] then
+        local hint = self.state == "weapon" and TEXT_HINT_WEAPON or zones and ns.Completo and TEXT_HINT_QUEST or TEXT_HINT
         GameTooltip:AddLine(" ")
-        GameTooltip:AddLine(self.state == "weapon" and TEXT_HINT_WEAPON or TEXT_HINT, T.muted.r, T.muted.g, T.muted.b, true)
+        GameTooltip:AddLine(hint, T.muted.r, T.muted.g, T.muted.b, true)
     end
     GameTooltip:Show()
 end
@@ -205,6 +208,8 @@ local function SpellClick(self, button)
             or C_Spell.GetSpellLink(spell))
     elseif self.state == "weapon" then
         Training.WaypointToMaster(self.entry)
+    elseif self.entry.quest then
+        Training.WaypointToQuest(self.entry)
     end
 end
 

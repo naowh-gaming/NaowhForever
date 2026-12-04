@@ -6,6 +6,7 @@
     <Script file="Data\TrainingBuilds.lua"/>
     <Script file="Data\TrainingWeapons.lua"/>
     <Script file="Data\TrainingGrimoires.lua"/>
+    <Script file="Data\TrainingQuests.lua"/>
     <Script file="Plan.lua"/>
     <Script file="Upgrades.lua"/>
     <Script file="Coins.lua"/>

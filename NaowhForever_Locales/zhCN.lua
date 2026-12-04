@@ -10863,3 +10863,6 @@ L["Drop an item here to keep it stocked"] = "把物品放到这里以保持库�
 L["How many to keep in your bags."] = "背包里要保留的数量。"
 L["Consumable Timers"] = "消耗品计时"
 L["Keeps food, flask, elixir and scroll icons on screen with their time left, in combat too."] = "在屏幕上显示食物、合剂、药剂和卷轴图标及其剩余时间，战斗中也显示。"
+L["Quest starts in %s."] = "任务起始地：%s。"
+L["Shift-click to link it. Click for a waypoint to its quest. Right-click to skip it."] = "Shift+点击链接。点击设置前往其任务的路径点。右键点击跳过。"
+L["Where this quest starts is not known."] = "不知道这个任务从哪里开始。"
