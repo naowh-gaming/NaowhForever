@@ -1,7 +1,8 @@
 -- Run with Lua 5.1 from the repository root: under Master Loot the leader hands an item out and the
 -- loot history never names a winner, so the result row Roll Bars leaves after you pick waited out the
 -- roll's whole timer. "receives loot" for its item now finishes it with "Given to" (or the history's
--- winner when it has one), and the game cancelling the roll cuts the wait to GRACE. Only the master
+-- winner when it has one), and the game cancelling a roll you never picked cuts the wait to GRACE.
+-- Picking closes the popup with that same cancel, so a roll you picked keeps waiting. Only the master
 -- looter sees the rolls, so anyone else gets no result row at all. Frames here are
 -- stubs: this does not emulate the game's renderer, chat or roll timing.
 local checks = 0
@@ -162,6 +163,7 @@ for k, v in pairs({
     UnitName = function() return "Glyalith" end,
     GetLootRollItemInfo = function() return "icon", "Lionheart Helm", 1, 4, true, true, true end,
     GetLootRollItemLink = function() return LINK end,
+    RollOnLoot = function() end,
     LibStub = function() return { PixelGlow_Stop = function() end, PixelGlow_Start = function() end } end,
     GroupLootFrame_SetupItemDisplay = function() end, GroupLootContainer_Update = function() end,
 }) do env[k] = v end
@@ -220,7 +222,9 @@ local function Pick()
     live.Timer.GetValue = function() return 170 * 1000 end
     Pending(false)
     Send("LOOT_HISTORY_UPDATE_DROP", 1, 2)
+    env.RollOnLoot(live.rollID, 2)
     live:Hide()
+    Send("CANCEL_LOOT_ROLL", live.rollID)
     return Result()
 end
 local function Won(r)
@@ -235,7 +239,8 @@ end
 local function Last() return timers[#timers] end
 
 local r = Pick()
-check("picking Greed leaves a result row waiting on the roll's timer", r and Last().seconds == 175)
+check("picking Greed leaves a result row waiting on the roll's timer, though the pick cancels the popup",
+    r and Last().seconds == 175)
 Send("CHAT_MSG_LOOT", "Maela receives loot: " .. COLORED .. ".")
 check("the master looter handing it out finishes the row", Won(r) == "Given to Maela" and Last().seconds == 10)
 
@@ -260,7 +265,7 @@ r = Pick()
 Send("CANCEL_LOOT_ROLL", 3)
 check("another roll cancelled changes nothing", Last().seconds == 175)
 Send("CANCEL_LOOT_ROLL", 7)
-check("its roll cancelled: the row waits GRACE, not the timer", r and Last().seconds == 5)
+check("your own roll cancelled again: the row still waits on the timer", r and Last().seconds == 175)
 
 Flush()
 live:Show()

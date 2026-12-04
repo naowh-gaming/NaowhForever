@@ -87,7 +87,7 @@ ns.RollBars = RollBars
 local skins, ours, saved, keyOf = {}, {}, {}, {}
 local anchor, events, unlocked, testing
 local samples = {}
-local results, resultPool = {}, {}
+local results, resultPool, picked = {}, {}, {}
 local order, seq, warned = {}, 0, false
 
 local function On()
@@ -657,6 +657,8 @@ end
 
 local function Closed(f)
     if f:IsShown() then return end
+    local mine = picked[f.rollID]
+    picked[f.rollID] = nil
     local s = skins[f]
     local d = s and s.styled and s.data
     if not (d and Active() and S.Get("lootRollBarsWinner")) or SomeoneElseLoots() then return end
@@ -674,7 +676,9 @@ local function Closed(f)
     local rs = skins[r]
     rs.copy = copy
     rs.time:SetText("")
-    rs.drop, rs.who, rs.seq, rs.rollID = s.drop, s.who, s.seq, f.rollID
+    rs.drop, rs.who, rs.seq = s.drop, s.who, s.seq
+    -- Picking closes the popup with CANCEL_LOOT_ROLL too, so only a roll you never picked is cut short.
+    rs.rollID = not mine and f.rollID or nil
     RollBars.SetRolls(r, s.who)
     WonLabel(r):SetText("")
     results[#results + 1] = r
@@ -1075,5 +1079,6 @@ boot:RegisterEvent("PLAYER_LOGIN")
 boot:SetScript("OnEvent", function()
     hooksecurefunc("GroupLootFrame_SetupItemDisplay", OnSetup)
     hooksecurefunc("GroupLootContainer_Update", Place)
+    hooksecurefunc("RollOnLoot", function(rollID) picked[rollID] = true end)
     Apply()
 end)
