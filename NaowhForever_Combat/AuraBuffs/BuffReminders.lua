@@ -90,6 +90,7 @@ local carried
 local wellFedName
 local wakeAt
 local lastImbue
+local lastArmor
 local leveledTo
 local hidden = {}
 local custom, customText = {}, ""
@@ -806,7 +807,15 @@ local function PersonalBuffs(list, buffs)
                 spell = lastImbue
             end
             local has, aura = Has(family, buffs, family.seconds and S.Get(family.seconds) or warn)
+            if family.lines and aura then lastArmor = aura.spellId end
             if not has then
+                if family.lines and lastArmor then
+                    for _, line in ipairs(family.lines) do
+                        for _, id in ipairs(line) do
+                            if id == lastArmor then spell = Knows(line) or spell end
+                        end
+                    end
+                end
                 local entry = { icon = C_Spell.GetSpellTexture(spell), aura = aura, key = family }
                 if family.items then
                     entry.items, entry.item = family.items, FirstCarried(family.items)

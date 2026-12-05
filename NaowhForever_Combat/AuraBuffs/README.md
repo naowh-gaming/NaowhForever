@@ -212,7 +212,9 @@ NaowhForever_Combat/AuraBuffs/
 - Personal buffs (`D.PERSONAL`) fire only for the player's class and once a spell of the family is
   known, so a talent buff (Shadowform, Trueshot Aura, Water Shield) waits for the talent. Any spell
   of a family counts as up: Frost, Ice or Mage Armor all satisfy the mage. The icon is the first
-  known spell, so families list the best first. Forever adds its own IDs: Trueshot Aura 1299346 and
+  known spell, so families list the best first. Mage Armor instead asks for the armor last seen up
+  (`lastArmor`, this session only) at the best known spell of its line (`lines`); Frost Armor is
+  the low-level Ice Armor, so they share a line. Forever adds its own IDs: Trueshot Aura 1299346 and
   1299348, Water Shield 408510 (the TBC IDs do not exist), Fel Armor 403619 (Wowhead dataEnv=16,
   2026-10-11; not yet checked in the client).
 - Spell IDs (`personalBuffExtra`, empty by default) is ian's ask: Soul Link and Burning Shadow had no

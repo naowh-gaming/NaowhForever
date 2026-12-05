@@ -1814,6 +1814,35 @@ do
     Check("casting something else leaves it alone", t.Shown(), "spell:8017")
 end
 
+-- Mage Armor asks for the armor last seen up, at its best trained rank.
+do
+    local t = Fixture({ units = { player = "MAGE" }, known = { [22783] = true, [10219] = true, [10220] = true } })
+    t.Login()
+    Check("defaults to Mage Armor", t.Shown(), "spell:22783")
+    t.state.auras.player = { { 10219, 1800, 1800 } }
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("Ice Armor counts", t.Shown(), "")
+    t.state.auras.player = {}
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("asks for Ice Armor at its best rank", t.Shown(), "spell:10220")
+    t.state.auras.player = { { 22783, 1800, 1800 } }
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    t.state.auras.player = {}
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("back to Mage Armor once it was up", t.Shown(), "spell:22783")
+end
+
+-- Frost Armor gives way to Ice Armor once it is trained, and Ice Armor stays ahead of Mage Armor.
+do
+    local t = Fixture({ units = { player = "MAGE" }, known = { [7301] = true },
+        auras = { player = { { 7301, 1800, 1800 } } } })
+    t.Login()
+    t.state.known = { [7301] = true, [7302] = true, [6117] = true }
+    t.state.auras.player = {}
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("Frost Armor last up asks for Ice Armor", t.Shown(), "spell:7302")
+end
+
 -- Warn With Minutes Left covers personal buffs, but not one shorter than the warning.
 do
     local t = Fixture({ units = { player = "MAGE" }, known = { [168] = true },
