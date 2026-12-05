@@ -352,17 +352,24 @@ check("at the window's own width the strip has all of it", full - farm.ZONES_W -
 check("the strip's full layout leaves its item's name room too", farm.STRIP_FULL_W - strip - farm.PANE_GAP * 3
     - farm.SPARK_W - farm.KV_W - farm.OPEN_W - farm.ROW_IN >= farm.STRIP_ICON * 2)
 
-local told, on = {}, false
+local told, on, watched = {}, false, {}
 local M = ns.Market
 M.On = function() return on end
 M.BagWorth = { Changed = function() told[#told + 1] = "bags" end }
 M.Crafts = { Changed = function() told[#told + 1] = "crafts" end }
 M.Farm = { Changed = function() told[#told + 1] = "farm" end }
+M.Watch = { Target = function(id) return watched[id] end }
+M.Dock = { Refresh = function() told[#told + 1] = "dock" end }
 ns.MarketPricesSeen({ 2589 }, 1)
 check("prices seen at the auction house reach nothing with The Market off", #told == 0)
 on = true
 ns.MarketPricesSeen({ 2589 }, 1)
 check("and with it on, Bag Worth, Crafts and Farm, without a redraw or the price history, which takes medians",
     table.concat(told, ", ") == "bags, crafts, farm")
+told = {}
+watched[2589] = 100
+ns.MarketPricesSeen({ 7909, 2589 }, 2)
+check("a new price for a watched item redraws the panel, so the Watch List shows it",
+    table.concat(told, ", ") == "bags, crafts, farm, dock")
 
 print(("test-market-window: %d checks passed"):format(checks))

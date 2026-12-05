@@ -668,6 +668,9 @@ NaowhForever_Market/
 - The Watch List is the account's (`marketWatch`, item ID to a price in copper), so your alts watch the same items,
   and it holds at most `MAX_ITEMS` (100). It reads the lowest price of the realm and faction you are on from your
   scans (`ns.AuctionPrice`), so it only knows a price after a scan there.
+- A new price the auction house sends for a watched item, from any search including another addon's, redraws the
+  panel (`ns.MarketPricesSeen`), so the list shows it at once; a page-by-page scan redraws at most once a page.
+  Other prices seen that way do not redraw, since such a scan sends hundreds.
 - The Watch List lives on the panel's Buy tab, beside Blizzard's Buy, because you watch an item to buy it. Price
   Graph keeps a Watch box for the item it shows; both use `Market.Finder`, the one search list and price box.
 - Each finished scan (`ns.MarketRefresh`) prints one chat line for every watched item at or under your price, while

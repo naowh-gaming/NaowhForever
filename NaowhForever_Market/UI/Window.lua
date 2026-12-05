@@ -378,9 +378,16 @@ function ns.MarketRefresh()
     if not covering then Market.Dock.Refresh() end
 end
 
-function ns.MarketPricesSeen()
+function ns.MarketPricesSeen(ids, count)
     if not Market.On() then return end
     Market.BagWorth.Changed()
     Market.Crafts.Changed()
     Market.Farm.Changed()
+    for i = 1, count do
+        if Market.Watch.Target(ids[i]) then
+            Window.Refresh()
+            if not covering then Market.Dock.Refresh() end
+            return
+        end
+    end
 end
