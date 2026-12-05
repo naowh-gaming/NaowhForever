@@ -31,6 +31,8 @@ local RETIRED = { "zzOLD", "Quest Path", "[DNT]", "DEPRECATED" }
 local NO_DISCOVERY = { [59] = true, [60] = true, [62] = true, [63] = true, [84] = true, [85] = true, [86] = true,
     [87] = true }
 local TAXI_ICON = "Interface\\GossipFrame\\TaxiGossipIcon"
+local FLIGHT_PIN = "FlightPointPinTemplate"
+local MAP_LEARNED, MAP_UNLEARNED = "Taxi_Frame_Green", "Taxi_Frame_Gray"
 
 local TEXT = ns.L("Learn the %s flight point")
 local OPEN = ns.L("Open a flight master's map to save the points you know")
@@ -45,7 +47,7 @@ local REFRESH = { ZONE_CHANGED_NEW_AREA = true, PLAYER_ENTERING_WORLD = true, TA
 local CACHED_ZONES = 3
 local NO_NODES = {}
 
-local frame, unlocked, inCombat, taxiIcon
+local frame, unlocked, inCombat, taxiIcon, mapHooked
 local cached, cachedCount = {}, 0
 local entryZone, entryNotified, entryNode, entryPlace, entryTimer
 local events = CreateFrame("Frame")
@@ -382,7 +384,39 @@ local function Restyle()
     frame:SetSize(WIDTH, size + ROOM)
 end
 
+local function MapOn()
+    return On() and S.Get("flightPointMap")
+end
+
+local function MapState(node, mine, seen)
+    if NO_DISCOVERY[node.nodeID] then return nil end
+    if mine and mine[node.nodeID] == true then return MAP_LEARNED end
+    if Kind(node, mine, seen) == LEARN then return MAP_UNLEARNED end
+end
+
+local function PaintMap(map, template, info)
+    if template ~= FLIGHT_PIN or not MapOn() then return end
+    local mine = Mine()
+    local atlas = MapState(info, mine, Seen(mine, map:GetMapID()))
+    if not atlas then return end
+    for pin in map:EnumeratePinsByTemplate(FLIGHT_PIN) do
+        if pin.poiInfo == info then
+            pin.Texture:SetAtlas(atlas)
+            pin.HighlightTexture:SetAtlas(atlas)
+            return
+        end
+    end
+end
+
+function ns.FlightPointGreyPin(map, npc)
+    return MapOn() and ns.FlightPointReminderForPin(map, npc) ~= nil
+end
+
 local function Apply()
+    if MapOn() and not mapHooked then
+        hooksecurefunc(WorldMapFrame, "AcquirePin", PaintMap)
+        mapHooked = true
+    end
     events:UnregisterAllEvents()
     ForgetNodes()
     if not On() then
@@ -465,6 +499,8 @@ Settings.Page(PAGE, S):Card({
     id = "flightPoint", name = "Flight Point Reminder", order = 12, switch = "flightPoint",
     help = "Reminds you of unlearned flight points when you enter a zone or reach a town.",
     rows = {
+        { key = "flightPointMap", label = "Color Flight Masters on the Map", toggle = true,
+          help = "Learned flight masters show green on the world map and unlearned ones grey." },
         Settings.Look("flightPoint", { text = true, size = St.HUD_TEXT_RANGE, background = "card" }),
         Settings.Group("Colors"),
         { key = "flightPointCustom", label = "Custom Color", toggle = true,

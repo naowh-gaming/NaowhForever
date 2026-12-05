@@ -296,6 +296,8 @@ function NaowhForeverTownPinMixin:OnAcquired(npc, x, y, mapID)
     local size = S.Get("townPinSize")
     self:SetSize(size, size)
     SetPinArt(self, npc)
+    self.Icon:SetDesaturated(npc[3] == "flight" and ns.FlightPointGreyPin and ns.FlightPointGreyPin(mapID, npc)
+        or false)
     self:SetPosition(x, y)
     self:ApplyCurrentScale()
 end

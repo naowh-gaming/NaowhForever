@@ -352,7 +352,7 @@ local S = UI.ModuleSettings("qol", {
     transportTimers = F.transportTimers, transportShare = true,
     transportZone = false, transportZoneFont = "", transportZoneFontSize = 12, transportZoneOutline = "",
     transportZoneBackground = "card", transportZonePos = { point = "TOP", relPoint = "TOP", x = 274, y = -77 },
-    flightPoint = F.flightPoint, flightPointFont = "",
+    flightPoint = F.flightPoint, flightPointMap = false, flightPointFont = "",
     flightPointFontSize = 12, flightPointOutline = "OUTLINE", flightPointBackground = "none",
     flightPointCustom = false, flightPointColor = { r = ns.THEME.accent.r, g = ns.THEME.accent.g, b = ns.THEME.accent.b },
     flightGame = "aim", flightWordFirst = false, quizCamp = F.quizCamp,

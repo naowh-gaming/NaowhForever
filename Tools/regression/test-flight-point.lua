@@ -5,7 +5,8 @@
 -- its own flight point with no distance check, and stays quiet once that point is known.
 -- Combat and a taxi hide it. Talking to a flight master records that
 -- town's point without opening the flight map, and a map that shows a learned point unreachable keeps it
--- learned. The switch off registers nothing. The snapshot
+-- learned. Color Flight Masters on the Map turns Blizzard's flight pins green when learned and grey
+-- when the reminder would name them, and greys those town pins. The switch off registers nothing. The snapshot
 -- is this character's GUID. Zone alerts are expired automatically for these local-reminder checks;
 -- the zone-entry checks below drive their timer explicitly.
 
@@ -704,4 +705,77 @@ Nodes({ Node("Auberdine, Darkshore", ALLIANCE, 30, true, AUBERDINE) })
 state.taxi = true
 check("not while flying", ns.AtFlightMaster() == false)
 state.taxi = false
+
+local BLIZZARD_ATLAS, FLIGHT_PIN = "TaxiNode_Neutral", "FlightPointPinTemplate"
+local function Art()
+    return { SetAtlas = function(self, atlas) self.atlas = atlas end }
+end
+local worldMap = { mapID = DARKSHORE, pins = {} }
+function worldMap:GetMapID() return self.mapID end
+function worldMap:AcquirePin(template, info)
+    local made = { template = template, poiInfo = info, Texture = Art(), HighlightTexture = Art() }
+    made.Texture:SetAtlas(BLIZZARD_ATLAS)
+    made.HighlightTexture:SetAtlas(BLIZZARD_ATLAS)
+    self.pins[#self.pins + 1] = made
+    return made
+end
+function worldMap:EnumeratePinsByTemplate(template)
+    local i = 0
+    return function()
+        repeat i = i + 1 until not self.pins[i] or self.pins[i].template == template
+        return self.pins[i]
+    end
+end
+local blizzardAcquire = worldMap.AcquirePin
+env.WorldMapFrame = worldMap
+
+local function Draw(list)
+    worldMap.pins = {}
+    for _, info in ipairs(list) do worldMap:AcquirePin(FLIGHT_PIN, info) end
+    local atlas = {}
+    for _, drawn in ipairs(worldMap.pins) do atlas[drawn.poiInfo.nodeID] = drawn.Texture.atlas end
+    return atlas
+end
+
+state.faction, state.map, state.pos, state.subzone = "Alliance", DARKSHORE, { x = 0, y = 0 }, ""
+account.flightPoints = { [GUID] = { [AUBERDINE] = true, seenMaps = { [KALIMDOR] = true } } }
+local auberdine = Node("Auberdine, Darkshore", ALLIANCE, 3000, true, AUBERDINE)
+local barrens = Node("Ratchet, The Barrens", NEUTRAL, 9000, true, RATCHET)
+local nighthaven = Node("Nighthaven, Moonglade", NEUTRAL, 5000, true, 62)
+S.Set("flightPoint", true)
+check("map colors off installs no hook", worldMap.AcquirePin == blizzardAcquire)
+local art = Draw({ auberdine, barrens })
+check("and leaves Blizzard's pins alone", art[AUBERDINE] == BLIZZARD_ATLAS and art[RATCHET] == BLIZZARD_ATLAS)
+
+S.Set("flightPointMap", true)
+check("turning map colors on hooks the world map's pins", worldMap.AcquirePin ~= blizzardAcquire)
+art = Draw({ auberdine, barrens, nighthaven })
+check("a learned flight master shows green", art[AUBERDINE] == "Taxi_Frame_Green"
+    and worldMap.pins[1].HighlightTexture.atlas == "Taxi_Frame_Green")
+check("an unlearned one on a continent whose flight map was opened shows grey", art[RATCHET] == "Taxi_Frame_Gray")
+check("a flight no character discovers keeps Blizzard's look", art[62] == BLIZZARD_ATLAS)
+worldMap.pins = {}
+worldMap:AcquirePin("AreaPOIPinTemplate", barrens)
+check("other pins are left alone", worldMap.pins[1].Texture.atlas == BLIZZARD_ATLAS)
+
+account.flightPoints[GUID].seenMaps = nil
+art = Draw({ auberdine, barrens })
+check("before any flight map there, an unlearned one keeps Blizzard's look and a learned one is still green",
+    art[RATCHET] == BLIZZARD_ATLAS and art[AUBERDINE] == "Taxi_Frame_Green")
+
+account.flightPoints[GUID] = { seenMaps = { [KALIMDOR] = true } }
+state.nodes = { auberdine }
+Fire("ZONE_CHANGED_NEW_AREA")
+check("a town flight master the reminder would name is greyed", ns.FlightPointGreyPin(DARKSHORE, { 30, 0 }) == true)
+account.flightPoints[GUID][AUBERDINE] = true
+check("not once it is learned", ns.FlightPointGreyPin(DARKSHORE, { 30, 0 }) == false)
+
+S.Set("flightPointMap", false)
+account.flightPoints[GUID][AUBERDINE] = nil
+art = Draw({ auberdine, barrens })
+check("turning map colors off brings Blizzard's look back on the next draw",
+    art[AUBERDINE] == BLIZZARD_ATLAS and art[RATCHET] == BLIZZARD_ATLAS)
+check("and town flight masters are not greyed", ns.FlightPointGreyPin(DARKSHORE, { 30, 0 }) == false)
+S.Set("flightPoint", false)
+check("the reminder off turns map colors off too", ns.FlightPointGreyPin(DARKSHORE, { 30, 0 }) ~= true)
 print(checks .. " flight point checks passed")

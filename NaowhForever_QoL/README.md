@@ -1073,9 +1073,18 @@ NaowhForever_QoL/
 - Existing `TownMap.lua` flight-master pins add the learn reminder to their tooltip when the
   closest friendly taxi node within `TOWN_RANGE` is unlearned. Known nodes get no reminder,
   even if another unlearned node is nearby. The Town Pins and Flight Masters switches still
-  control those pins; Flight Point Reminder controls the extra tooltip line. No pin system or
-  setting is added. Gossip still uses the nearby-town scan, so a distant entry alert cannot
-  record that node as learned.
+  control those pins; Flight Point Reminder controls the extra tooltip line. Gossip still uses the
+  nearby-town scan, so a distant entry alert cannot record that node as learned.
+- Color Flight Masters on the Map recolors Blizzard's own world map flight points instead of adding
+  pins of ours, so nothing doubles up. Forever's `GetTaxiNodesForMap` lists every flight point as
+  discovered, learned or not, so Blizzard's pins all look alike. The pins are recolored with the
+  flight map's own `Taxi_Frame_Green` (learned) and `Taxi_Frame_Gray` (unlearned) in a post-hook
+  on `WorldMapFrame:AcquirePin`, because the pin's `SetTexture` resets its atlas on every acquire.
+  A point is learned or unlearned exactly as the reminder decides; one the reminder would ask
+  about (no flight map opened on that continent yet) and the `NO_DISCOVERY` flights keep
+  Blizzard's look. A Town Pins flight master is desaturated when its tooltip names it to learn.
+  The hook is installed the first time the setting is on and does nothing while it is off. The
+  map is never refreshed from here: a change shows the next time the map redraws its pins.
 - It checks on a zone change, when you stop, when you talk to a flight master, when the flight map
   opens or closes, when a flight takes or returns control, and when combat starts or ends. While the
   switch is off, none of those events are registered and the frame is not built.
