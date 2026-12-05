@@ -1232,6 +1232,11 @@ do
     detail.addRow.bottom, detail.reagents[1].bottom, unused.bottom = nil, -40, -500
     Redraw()
     check("a reagent row counts, a hidden one does not", not unused:IsShown() and body.h == 700 + 40 + edge)
+    detail.reagentsLabel.GetBottom = function() return nil end
+    local fitted = body.h
+    check("a pane whose layout has not resolved redraws without an error and keeps its height",
+        pcall(Redraw) and body.h == fitted)
+    detail.reagentsLabel.GetBottom = nil
     detail.reagents[1].bottom, unused.bottom = nil, nil
     scroll.SetPoint, scroll.SetVerticalScroll = nil, nil
     state.selectedID, state.selectedUnlearned = savedID, savedUnlearned

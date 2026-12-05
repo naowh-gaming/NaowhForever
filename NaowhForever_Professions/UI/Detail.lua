@@ -277,6 +277,7 @@ end
 
 local function Lowest(d)
     local low = d.reagentsLabel:GetBottom()
+    if not low then return nil end
     for _, r in ipairs(d.reagents) do
         if r:IsShown() then low = math.min(low, r:GetBottom()) end
     end
@@ -290,7 +291,9 @@ local function Fit(recipeID)
     local fixed = d.profit:IsShown() and d.profit or d.orderValue:IsShown() and d.orderValue
     d.scroll:SetPoint("BOTTOMRIGHT", 0, PROFIT_BOTTOM + (fixed and fixed:GetHeight() or 0))
     if not d:IsVisible() then return end
-    d.body:SetHeight(d.body:GetTop() - Lowest(d) + Style.PANE_EDGE)
+    local low = Lowest(d)
+    if not low then return end
+    d.body:SetHeight(d.body:GetTop() - low + Style.PANE_EDGE)
     if recipeID ~= fitRecipe then
         fitRecipe = recipeID
         d.scroll:SetVerticalScroll(0)
