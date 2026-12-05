@@ -1,4 +1,4 @@
--- TrainingPetAbilities.lua: the abilities a hunter buys at a pet trainer, from What's Training's Forever list (MIT).
+-- TrainingPetAbilities.lua: the abilities a hunter buys at a pet trainer.
 local ns = _G.NaowhForever
 
 ns.TrainingPetAbilities = {

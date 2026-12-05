@@ -814,7 +814,6 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   quest giver, a trainer's cost and a Merchant's Favor price once seen all show there.
 - Groups: Learnable now; Coming soon, within `SOON` (10) skill points and under your cap; Needs more skill;
   Needs next rank, past your cap; then Ignored. Each is by profession, in the game's order, then by skill.
-  What's Training (MIT) groups its list the same way; only the idea is taken, none of its code or data.
 - Its source filter is its own, kept in the profile: Trainer, Vendor and Quest on and Drop off, as a list of
   what you can go and learn rather than what might drop. The sources add up as the Filter menu's do; a recipe
   with no recorded source shows only while none is ticked. Other Faction (off) adds the vendor and quest
@@ -822,10 +821,10 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   character by spell ID (`profLearnIgnored`).
 - Each profession's heading names its next rank when it is within `SOON` points: ready to train, at its skill,
   or at its level when you are not yet level for it.
-- Left out: What's Training's reputation and Merchant's Favor toggles and its "missing requirements" group.
+- Left out: reputation and Merchant's Favor toggles and a "missing requirements" group.
   `RecipeData` has a reputation for one recipe and no recipe's level, and Merchant's Favor is only known once
   a seller has been seen (`profRecipeCosts`); a toggle that knows of a few recipes would hide the rest at
-  random. Its list of them is MIT, but neither is essential to the list, so they wait for that data.
+  random. Neither is essential to the list, so they wait for that data.
 - Trainers is a view on `RecipeData` with no switch: like Link it is only a title bar button, placed from
   the same `Window.Render` and `Book.Render` hooks, and its pane is made on first open, with no events or
   timers. It shows for your own profession, not

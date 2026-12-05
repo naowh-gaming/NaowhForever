@@ -1,4 +1,4 @@
--- TrainingQuests.lua: where the quest that teaches a spell starts, for each race, from What's Training's list (MIT, Sveng).
+-- TrainingQuests.lua: where the quest that teaches a spell starts, for each race.
 local ns = _G.NaowhForever
 
 ns.TrainingQuests = {

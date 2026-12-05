@@ -49,7 +49,7 @@ and weapon dps under their own title, a changed one marked with its own reset. 0
 off; Add a stat puts one on at 0 for your number. On the right, your BiS list's best upgrades
 by these weights, so a change shows what it does. Import, Export and Reset are on its title bar. Export copies your changes as a line (`NFSW1:spec:stat=value,...`, only
 what differs from the defaults); Import takes one, a WoWSims EP export (Stat Weights, Copy to
-Current EP, Export), or a Healer Stat Weights Pawn string (its Export or Pawn button), which replaces
+Current EP, Export), or a Pawn string from a healer weights addon, which replaces
 the spec's weights. An enchant's weapon damage is worth a
 point of dps over the weapon's speed, so it has no weight of its own.
 
@@ -64,9 +64,9 @@ for weapons and spells alike, so a hit item counts for Hit % and Spell Hit %, an
 for Crit % and Spell Crit %: a spec weighs the one it uses.
 
 The defaults are simmed on MythicSim's Forever engine (dated in the window's footer), each spec with
-Wowhead's raid talents, best-in-slot gear, enchants and race. Healers are priced the way Healer Stat
-Weights does, fed with the sim's healing per spell; a healer can still import the weights Healer
-Stat Weights measures from their own fights, or turn on Healer Mana. Arms, Marksmanship and Survival
+Wowhead's raid talents, best-in-slot gear, enchants and race. Healers are priced by what each stat
+adds to their healing and mana, fed with the sim's healing per spell; a healer can still import
+weights measured from their own fights, or turn on Healer Mana. Arms, Marksmanship and Survival
 keep MythicSim's published weights until they are simmed, and Fury keeps its previous hit so it
 stays above Arms'. Beast Mastery keeps its previous Attack Power: the sim counts it for melee only,
 but an Attack Power item raises ranged attack power too.
@@ -198,8 +198,8 @@ StatWeights/
 
 - The defaults convert the sim's EP (per point) to ours: each over the spec's anchor, a rating times
   its points per 1%. MythicSim's pages give the same ratings per 1% as `PER_PERCENT` (hit, spell
-  hit, haste and expertise 10; crit and spell crit 14), and Healer Stat Weights measured them the
-  same at every level, so they do not scale with level.
+  hit, haste and expertise 10; crit and spell crit 14), and they measure the same at every level
+  on Forever, so they do not scale with level.
 - A tank's simmed weights are its threat table; the sim does not score survival, so Stamina,
   Armor, Defense, Dodge, Parry and Block keep ours, and the threat stats are scaled to meet them at
   the spec's previous Strength (Agility for the bear).
@@ -210,13 +210,13 @@ StatWeights/
 - MythicSim's Weapon damage is a point of damage a swing: a weapon's dps weight is it times
   `SPEED` (2.6), two thirds of it for a rogue's two weapons, since the off hand counts half.
 - Healer Mana's Spirit is 0.25 mana a second a point under 50 Spirit and 0.125 from 50, as
-  Healer Stat Weights measured on Forever, times the share of it you keep while casting
+  measured on Forever, times the share of it you keep while casting
   (`GetManaRegenFromSpirit`'s second value over its first), times 5 for Mana every 5 sec.
   Its Intellect is 15 mana (`MANA_PER_INTELLECT`) spread over the fight, plus 1% spell crit per
   `Data/IntPerCrit.lua`'s Intellect, between its levels in a straight line. Both read only while
   your stats are not secret; in combat the last reading stands. An Intellect or Spirit you set or
   import yourself is never worked out over.
-- A Healer Stat Weights export before 13 Nov 2026 names its crit rating per point (`SpellCritRating`)
+- A healer weights export from before 13 Nov 2026 names its crit rating per point (`SpellCritRating`)
   where every other import is per 1%; its `SpellHaste` key, which no simulator uses, tells it apart,
   and its crit is read times 14. Its newer export uses Pawn's `CritRating` and `HasteRating`, per 1%.
 - A caster's import (a spec weighing Spell Crit over Crit, so every healer) reads crit and hit as Spell

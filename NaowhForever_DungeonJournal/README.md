@@ -1218,11 +1218,11 @@ in the pull request it opens.
   still found in another.
 - The Drowned City's, Blackmaw Hold's, Alcaz Prison's and Krol'dok Stronghold's drops are the ones
   players reported to wowtbc.gg's Forever loot tables, and for Blackmaw Hold also the ones
-  conquestcapped.com's guide and QuestieDB's Forever items list (all three gave us permission),
+  conquestcapped.com's guide and a quest database's Forever items list (all three gave us permission),
   placed by hand (`"add"`). They say which boss dropped an item, not how often, so these drops show
   no chance.
 - The Forever recipes, set helms and new gear placed by hand on the older dungeons' bosses are the
-  ones QuestieDB's Forever items (from Wowhead Forever) and its players' loot traces, or EG Link's
+  ones that quest database's Forever items (from Wowhead Forever) and its players' loot traces, or EG Link's
   recorded loot and rolls, tie to that boss: only items new in Forever, seen on fewer than three
   bosses and on no other creature, so a random world drop or one Forever no longer drops is not
   put back. They show no chance either.

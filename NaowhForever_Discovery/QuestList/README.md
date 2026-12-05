@@ -130,7 +130,7 @@ quest and creature pages. Do not edit them by hand: change the tool and run it a
   and item is for, for Quest Tooltips. An item's ID comes from the catalog's item list, since Wowhead's points name
   the item but give no ID; a kill or use objective takes its place by the creature's or object's ID.
   `D.Paths[questID]`: `{ place, item, name, uiMapID, x, y, ... }`, the way a creature for that objective walks, as
-  dots in walking order: from QuestieDB (which gave us permission), since Wowhead keeps only where a creature was
+  dots in walking order: from a quest database (which gave us permission), since Wowhead keeps only where a creature was
   seen. Its Forever data is in Forever's map coordinates already, cached in `Tools/data/quest_creature_paths.json`. The same pages give Journeys its quest
   spots (`NaowhForever_JourneysData`), but those keep no objective, so this has its own cache.
 - `D.Gains[questID]`: `{ xp, money, factionID, amount, ... }`, what a quest gives (experience at its own level,

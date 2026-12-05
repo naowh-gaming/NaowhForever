@@ -130,7 +130,7 @@ Check(ns.TransportData["1437:Boat to Southshore"].routes[2] == "Boat to Auberdin
     "the three-stop boat names both places it sails on to")
 ns.Journeys, ns.JourneyNetwork = nil, nil
 
--- The ships NauticusClassic timed: every dock is a stop above, and one ride or click times the whole ship.
+-- The timed ships: every dock is a stop above, and one ride or click times the whole ship.
 dofile("NaowhForever_QoL/Travel/TransportRoutes.lua")
 local ships, ids = 0, {}
 for name, route in pairs(ns.TransportRoutes) do
