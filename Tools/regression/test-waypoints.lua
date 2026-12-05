@@ -378,7 +378,14 @@ Check(pin:IsShown() and pin.point[2] == UIParent and not cue:IsShown(), "a spot 
 nav.clamped = true
 driver.scripts.OnUpdate(driver, 0)
 Check(not pin:IsShown() and cue:IsShown(), "clamped straight down is behind you")
+-- In a battleground or a dungeon the game can report a screen position with no distance, for
+-- the corpse or a map pin: nothing shows, no error.
+nav.distance = nil
+driver.scripts.OnUpdate(driver, 0)
+Check(not pin:IsShown() and not cue:IsShown(), "no distance hides the pin and the cue")
 nav.clamped = false
+driver.scripts.OnUpdate(driver, 0)
+Check(not pin:IsShown(), "and on screen too")
 -- Close by, the spot keeps its pin wherever it is on screen, so you can walk onto it.
 nav.distance = 20
 driver.scripts.OnUpdate(driver, 0)
