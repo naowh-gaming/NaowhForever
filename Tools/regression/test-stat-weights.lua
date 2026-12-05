@@ -1304,6 +1304,8 @@ do
         and not Wear("PALADIN", Armor(8), 60) and Wear("PALADIN", Armor(6), 60))
     check("a cloak or necklace is anyone's", Wear("WARRIOR", Armor(0), 10))
     check("weapons as before", Wear("DRUID", { 2, 10, nil, 1 }, 10) and not Wear("DRUID", { 2, 7, nil, 1 }, 60))
+    check("polearms from 20, druids too", not Wear("HUNTER", { 2, 6, nil, 1 }, 19) and Wear("HUNTER", { 2, 6, nil, 1 }, 20)
+        and Wear("DRUID", { 2, 6, nil, 1 }, 20))
 end
 
 -------------------------------------------------------------------------------
