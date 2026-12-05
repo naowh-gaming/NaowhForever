@@ -211,6 +211,12 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
 - A learned recipe's profit in the list counts every item one craft makes, as the Profitable filter and the
   unlearned rows already did. It used to count one: profits are cached per recipe, so a recipe that makes
   several showed whichever of the two was asked for first.
+- Vendor Prices Only (Filter menu, with Crafting Profit on; `craftVendorPrices`, off) prices the list's
+  profit, ROI, sorts, the Profitable filter and the recipe's profit lines at merchants alone: a reagent costs
+  what a merchant charges, or has no price, and the craft sells for its vendor price with no cut, or has no
+  sale when vendors pay nothing for it. Making your own reagents is skipped, since their parts are priced
+  at the auction house. It needs no price scan. The Skill-up Plan keeps its own cost, which already sells to
+  a vendor.
 - Plan by Best Sale Price (off by default) changes only the Skill-up Plan's cost: the result counts at the
   best of its vendor sale, its auction price after the cut and its disenchant value after the cut. Best for
   Skill-ups and the per skill-up line keep the vendor sale, so a setting found under the plan does not

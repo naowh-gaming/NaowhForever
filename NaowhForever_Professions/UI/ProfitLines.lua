@@ -19,6 +19,8 @@ local TEXT_NOT_LISTED = ns.L("not listed at the last scan")
 local TEXT_FOR = ns.L("for %d")
 local TEXT_NO_PRICES = ns.L("some reagents have no price")
 local TEXT_AFTER_CUT = ns.L("after the 5% cut")
+local TEXT_NO_VENDOR = ns.L("vendors do not buy it")
+local TEXT_AT_VENDOR = ns.L("sold to a vendor")
 local TIP_TITLE = ns.L("Crafting Profit")
 local TIP_PART = "%s x%d"
 local TIP_HAVE = ns.L("you have it")
@@ -30,6 +32,8 @@ local TIP_VENDOR_SELLS = ns.L("Sells to a vendor for")
 local TIP_HELP = ns.L("Vendor prices are the ones last seen at a merchant; the rest are the "
     .. "lowest buyouts at your last auction house scan. Uncheck a reagent you already have "
     .. "to leave it out of the cost.")
+local TIP_HELP_VENDOR = ns.L("Vendor Prices Only is on: reagents cost what merchants charge, and the craft "
+    .. "sells for what a vendor pays. Uncheck a reagent you already have to leave it out of the cost.")
 local TEXT_ITEM = ns.L("Item ")
 local ROI_COLORS = {
     negative = Style.RED_RGB,
@@ -127,15 +131,16 @@ local function OnProfitEnter(self)
     end
     GameTooltip:AddDoubleLine(v.owned > 0 and TIP_TO_BUY or TIP_MATERIALS, Text.Money(v.cost),
         gold.r, gold.g, gold.b, 1, 1, 1)
-    if v.sale then
+    local vendorOnly = Prices.VendorOnly()
+    if v.sale and not vendorOnly then
         GameTooltip:AddDoubleLine(TIP_SELLS, Text.Money(v.sale), gold.r, gold.g, gold.b, 1, 1, 1)
     end
     if v.vendor and v.vendor > 0 then
         GameTooltip:AddDoubleLine(TIP_VENDOR_SELLS, Text.Money(v.vendor), gold.r, gold.g, gold.b, 1, 1, 1)
     end
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine(TIP_HELP, T.muted.r, T.muted.g, T.muted.b, true)
-    if ns.AuctionScanSummary then
+    GameTooltip:AddLine(vendorOnly and TIP_HELP_VENDOR or TIP_HELP, T.muted.r, T.muted.g, T.muted.b, true)
+    if ns.AuctionScanSummary and not vendorOnly then
         GameTooltip:AddLine(ns.AuctionScanSummary(), T.muted.r, T.muted.g, T.muted.b, true)
     end
     GameTooltip:Show()
@@ -154,17 +159,19 @@ end
 
 local function SellLines(v, output)
     if not output then return end
+    local vendorOnly = Prices.VendorOnly()
     local sell = v.each and Text.Money(v.each * v.made) or Lines.None()
-    local sellNote = not v.each and TEXT_NOT_LISTED or v.made > 1 and TEXT_FOR:format(v.made) or nil
+    local sellNote = not v.each and (vendorOnly and TEXT_NO_VENDOR or TEXT_NOT_LISTED)
+        or v.made > 1 and TEXT_FOR:format(v.made) or nil
     if not v.sale then return sell, sellNote, Lines.None() end
     if v.missing > 0 then return sell, sellNote, Lines.None(), TEXT_NO_PRICES end
     local p = v.sale - v.cost
     local profit = Text.Hex(p >= 0 and Style.PROFIT_RGB or Style.RED_RGB) .. Text.Money(p, true) .. "|r"
-    return sell, sellNote, profit, TEXT_AFTER_CUT, p
+    return sell, sellNote, profit, vendorOnly and TEXT_AT_VENDOR or TEXT_AFTER_CUT, p
 end
 
 function Lines.RenderProfit(block, recipeID, output, made)
-    if not (S.Get("craftProfit") and ns.AuctionScanTime and ns.AuctionScanTime()) then
+    if not Prices.ProfitShown() then
         block.value = nil
         return block:Hide()
     end

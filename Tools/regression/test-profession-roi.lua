@@ -137,4 +137,30 @@ Check("a cached cost is kept until the cache is cleared", Prices.NetCost(1, ench
 Prices.ClearCache()
 Check("and the vendor wins when it pays most", Prices.NetCost(1, enchanting) == -300)
 
+-- Vendor Prices Only: reagents cost what merchants charge, the craft sells for what a vendor pays.
+settings.craftVendorPrices = true
+prices[10], prices[20], vendorPrices[10], sellPrices[20] = 100, 190, 30, 80
+makeOwn, madeCost[10] = true, 5
+Prices.ClearCache()
+v = Prices.CraftValue(1, 20, 1, { parts = {} })
+Check("vendor-only prices a reagent at the merchant, never made or bought", v.cost == 60
+    and v.parts[1].from == Prices.FROM_VENDOR)
+Check("and sells the craft to a vendor with no cut", v.each == 80 and v.sale == 80)
+Check("the list's profit is the vendor sale less the merchant cost", Prices.RecipeProfit(1, 20, 1) == 20)
+Check("the skill-up cost keeps its own prices", Prices.NetCost(1) == 10 - 80)
+vendorPrices[10] = nil
+Prices.ClearCache()
+v = Prices.CraftValue(1, 20, 1, { parts = {} })
+Check("a reagent no merchant sells has no price", v.missing == 1 and v.parts[1].each == nil
+    and Prices.RecipeProfit(1, 20, 1) == nil)
+vendorPrices[10], sellPrices[20] = 30, 0
+Prices.ClearCache()
+v = Prices.CraftValue(1, 20, 1, { parts = {} })
+Check("a craft vendors will not buy has no sale", v.each == nil and v.sale == nil
+    and Prices.RecipeProfit(1, 20, 1) == nil)
+_G.NaowhForever.AuctionScanTime = function() end
+Check("vendor-only profit needs no auction scan", Prices.ProfitShown())
+settings.craftVendorPrices = false
+Check("while the auction profit still does", not Prices.ProfitShown())
+
 print(("test-profession-roi: %d checks passed"):format(checks))

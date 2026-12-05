@@ -30,13 +30,21 @@ local function BuyPrice(itemID)
     if ah then return ah, FROM_AH end
 end
 
-local function MakePlan()
-    if not P.Shopping.MakeOwn() then return end
+local function VendorOnly()
+    return S.Get("craftVendorPrices") == true
+end
+
+local function MakePlan(vendorOnly)
+    if vendorOnly or not P.Shopping.MakeOwn() then return end
     plan.owned = R.Owned()
     return plan
 end
 
-local function ReagentPrice(itemID, makes)
+local function ReagentPrice(itemID, makes, vendorOnly)
+    if vendorOnly then
+        local each = V.Price(itemID)
+        return each, each and FROM_VENDOR
+    end
     if makes then
         local each, made = P.Shopping.Cheapest(itemID, makes, 0)
         if made then return each, FROM_MADE end
@@ -45,7 +53,7 @@ local function ReagentPrice(itemID, makes)
 end
 
 local function ProfitShown()
-    return S.Get("craftProfit") and ns.AuctionScanTime and ns.AuctionScanTime() ~= nil
+    return S.Get("craftProfit") and (VendorOnly() or (ns.AuctionScanTime and ns.AuctionScanTime() ~= nil))
 end
 
 local function AfterCut(each, made)
@@ -57,6 +65,17 @@ local function SellValue(output, made)
     local each = select(SELL_PRICE, C_Item.GetItemInfo(output))
     if each then return each * made end
     R.ItemName(output)
+end
+
+local function Sale(output, made, vendorOnly)
+    if vendorOnly then
+        local each = select(SELL_PRICE, C_Item.GetItemInfo(output))
+        if each == nil then R.ItemName(output) end
+        if each and each > 0 then return each, each * made end
+        return
+    end
+    local each = AuctionPrice(output)
+    if each then return each, AfterCut(each, made) end
 end
 
 local function AuctionValue(output, made)
@@ -87,9 +106,10 @@ end
 local function CraftValue(recipeID, output, made, v)
     v.cost, v.missing, v.owned, v.output, v.made = 0, 0, 0, output, made or 1
     local ok, reagents = pcall(R.Reagents, recipeID)
-    local owned, makes, n = R.Owned(), MakePlan(), 0
+    local vendorOnly = VendorOnly()
+    local owned, makes, n = R.Owned(), MakePlan(vendorOnly), 0
     for _, r in ipairs(ok and reagents or EMPTY) do
-        local each, from = ReagentPrice(r.itemID, makes)
+        local each, from = ReagentPrice(r.itemID, makes, vendorOnly)
         local have = owned[r.itemID] == true
         n = n + 1
         local p = v.parts[n] or {}
@@ -104,18 +124,17 @@ local function CraftValue(recipeID, output, made, v)
         end
     end
     for i = n + 1, #v.parts do v.parts[i] = nil end
-    local each = output and AuctionPrice(output)
-    v.each = each
-    v.sale = each and AfterCut(each, v.made)
+    v.each, v.sale = nil, nil
+    if output then v.each, v.sale = Sale(output, v.made, vendorOnly) end
     v.vendor = SellValue(output, v.made)
     return v
 end
 
-local function ReagentCost(reagents)
-    local owned, makes, cost, missing = R.Owned(), MakePlan(), 0, 0
+local function ReagentCost(reagents, vendorOnly)
+    local owned, makes, cost, missing = R.Owned(), MakePlan(vendorOnly), 0, 0
     for _, r in ipairs(reagents) do
         if owned[r.itemID] ~= true then
-            local price = ReagentPrice(r.itemID, makes)
+            local price = ReagentPrice(r.itemID, makes, vendorOnly)
             if price then
                 cost = cost + price * r.need
             else
@@ -131,12 +150,13 @@ local function RecipeProfit(recipeID, output, made)
     local profit = profitCache[recipeID]
     if profit == nil then
         profit = false
-        local each = AuctionPrice(output)
+        local vendorOnly = VendorOnly()
+        local _, sale = Sale(output, made or 1, vendorOnly)
         local ok, reagents = pcall(R.Reagents, recipeID)
-        if each and ok and #reagents > 0 then
-            local cost, missing = ReagentCost(reagents)
+        if sale and ok and #reagents > 0 then
+            local cost, missing = ReagentCost(reagents, vendorOnly)
             if missing == 0 then
-                profit = AfterCut(each, made or 1) - cost
+                profit = sale - cost
                 costCache[recipeID] = cost
             end
         end
@@ -215,6 +235,7 @@ P.Prices = {
     LISTED_ENOUGH = LISTED_ENOUGH,
     AfterCut = AfterCut,
     BuyPrice = BuyPrice,
+    VendorOnly = VendorOnly,
     ProfitShown = ProfitShown,
     CraftValue = CraftValue,
     RecipeProfit = RecipeProfit,
