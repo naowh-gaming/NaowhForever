@@ -570,14 +570,6 @@ ns.RecipeData = {
             { spell = 1293561, item = 274275, skill = 300, yellow = 320, grey = 330, recipe = 274279, source = "unknown" },
             { spell = 1293562, item = 274276, skill = 300, yellow = 320, grey = 330, recipe = 274280, source = "unknown" },
             { spell = 24266, item = 19931, skill = 300, yellow = 315, grey = 330, source = "unknown" },
-            { spell = 1213544, skill = 315, yellow = 315, grey = 330, source = "unknown" },
-            { spell = 1213546, skill = 315, yellow = 315, grey = 330, source = "unknown" },
-            { spell = 1213548, skill = 315, yellow = 315, grey = 330, source = "unknown" },
-            { spell = 1213552, skill = 315, yellow = 315, grey = 330, source = "unknown" },
-            { spell = 1213559, skill = 315, yellow = 315, grey = 330, source = "unknown" },
-            { spell = 1213563, skill = 315, yellow = 315, grey = 330, source = "unknown" },
-            { spell = 1213565, skill = 315, yellow = 315, grey = 330, source = "unknown" },
-            { spell = 1213571, skill = 315, yellow = 315, grey = 330, source = "unknown" },
         },
     },
     [164] = {
@@ -1220,7 +1212,6 @@ ns.RecipeData = {
             { spell = 16970, item = 12774, skill = 250, yellow = 275, grey = 300, recipe = 12821, source = "quest", quests = {
                 { id = 5306, name = "Snakestone of the Shadow Huntress", side = "AH", level = 50, npc = { 11192, "Kilram", "AH", 1452, 61.2, 37 } },
             } },
-            { spell = 1224635, skill = 250, yellow = 260, grey = 305, recipe = 238325, source = "drop", world = 1 },
             { spell = 1224637, skill = 250, yellow = 260, grey = 305, recipe = 238327, source = "drop", world = 1 },
             { spell = 1252300, item = 250551, skill = 250, yellow = 255, grey = 255, recipe = 251403, source = "drop", world = 50 },
             { spell = 1252301, item = 250552, skill = 250, yellow = 255, grey = 255, recipe = 251404, source = "drop", world = 50 },
@@ -1378,11 +1369,6 @@ ns.RecipeData = {
             { spell = 16730, item = 12429, skill = 280, yellow = 300, grey = 320, recipe = 12715, source = "quest", quests = {
                 { id = 7658, name = "Imperial Plate Leggings", side = "AH", level = 50, npc = { 14567, "Derotain Mudsipper", "AH", 1446, 51.4, 28.4 } },
             } },
-            { spell = 1224631, skill = 280, yellow = 285, grey = 305, recipe = 238322, source = "drop", bosses = {
-                { "Grand Crusader Caldoran", 16236 },
-            } },
-            { spell = 1224632, skill = 280, yellow = 285, grey = 305, recipe = 238323, source = "drop", world = 1 },
-            { spell = 1224633, skill = 280, yellow = 285, grey = 305, recipe = 238324, source = "drop", world = 1 },
             { spell = 1252343, item = 250594, skill = 280, yellow = 300, grey = 320, recipe = 251446, source = "drop", bosses = {
                 { "Zarrat Wormwing", 616 },
                 { "Wormwing Windwitch", 616 },
@@ -1531,21 +1517,6 @@ ns.RecipeData = {
             { spell = 28461, skill = 300, yellow = 320, grey = 340, source = "unknown" },
             { spell = 28462, skill = 300, yellow = 320, grey = 340, source = "unknown" },
             { spell = 28463, skill = 300, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1214257, skill = 300, yellow = 320, grey = 340, recipe = 22220, source = "drop", bosses = {
-                { "Moam", 3429 },
-            } },
-            { spell = 1214270, skill = 300, yellow = 320, grey = 340, recipe = 22219, source = "vendor", sellers = {
-                { "Lieutenant General Andorov", "AH", 3429, 44444 },
-            } },
-            { spell = 1214274, skill = 300, yellow = 320, grey = 340, recipe = 22221, source = "vendor", sellers = {
-                { "Lieutenant General Andorov", "AH", 3429, 80000 },
-            } },
-            { spell = 1215507, skill = 300, yellow = 320, grey = 340, recipe = 22222, source = "drop", bosses = {
-                { "The Prophet Skeram", 3428 },
-            } },
-            { spell = 1223787, skill = 300, yellow = 320, grey = 340, recipe = 22703, source = "unknown" },
-            { spell = 1223789, skill = 300, yellow = 320, grey = 340, recipe = 22704, source = "unknown" },
-            { spell = 1223791, skill = 300, yellow = 320, grey = 340, recipe = 22705, source = "unknown" },
             { spell = 1252344, item = 250595, skill = 300, yellow = 320, grey = 340, recipe = 251447, source = "vendor", vendors = {
                 { 248197, "Gor'mak", "-", 1413, 49.8, 29.6 },
                 { 256730, "Stondry Darkhammer", "-", 1433, 10.2, 74.2 },
@@ -1648,23 +1619,6 @@ ns.RecipeData = {
             { spell = 1306537, item = 279263, skill = 300, yellow = 310, grey = 325, recipe = 279312, source = "unknown" },
             { spell = 1306538, item = 279264, skill = 300, yellow = 310, grey = 325, recipe = 279313, source = "unknown" },
             { spell = 1306539, item = 279265, skill = 300, yellow = 310, grey = 325, recipe = 279314, source = "unknown" },
-            { spell = 1213643, skill = 315, yellow = 315, grey = 330, source = "unknown" },
-            { spell = 1213481, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213484, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213490, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213492, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213498, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213500, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213502, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213504, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213506, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213709, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213711, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213715, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213746, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213748, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1214137, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1214309, skill = 320, yellow = 320, grey = 340, source = "unknown" },
         },
     },
     [185] = {
@@ -2511,10 +2465,7 @@ ns.RecipeData = {
             { spell = 20016, skill = 280, yellow = 300, grey = 340, recipe = 16222, source = "drop", bosses = {
                 { "Scarlet Warder", 139 },
             } },
-            { spell = 1231128, skill = 280, yellow = 305, grey = 310, recipe = 241191, source = "unknown" },
-            { spell = 1231139, skill = 280, yellow = 305, grey = 310, recipe = 241195, source = "unknown" },
             { spell = 1231164, skill = 280, yellow = 305, grey = 310, recipe = 241201, source = "unknown" },
-            { spell = 1232172, skill = 280, yellow = 305, grey = 310, recipe = 242361, source = "unknown" },
             { spell = 20015, skill = 285, yellow = 305, grey = 345, recipe = 16224, source = "vendor", vendors = {
                 { 12022, "Lorelae Wintersong", "AH", 1450, 48.2, 40 },
             } },
@@ -2696,25 +2647,6 @@ ns.RecipeData = {
             { spell = 1306523, item = 279249, skill = 300, yellow = 310, grey = 325, recipe = 279298, source = "unknown" },
             { spell = 1306524, item = 279250, skill = 300, yellow = 310, grey = 325, recipe = 279299, source = "unknown" },
             { spell = 1306525, item = 279251, skill = 300, yellow = 310, grey = 325, recipe = 279300, source = "unknown" },
-            { spell = 1213593, skill = 320, yellow = 320, grey = 360, source = "unknown" },
-            { spell = 1213595, skill = 320, yellow = 320, grey = 360, source = "unknown" },
-            { spell = 1213598, skill = 320, yellow = 320, grey = 360, source = "unknown" },
-            { spell = 1213600, skill = 320, yellow = 320, grey = 360, source = "unknown" },
-            { spell = 1213603, skill = 320, yellow = 320, grey = 360, source = "unknown" },
-            { spell = 1213616, skill = 320, yellow = 320, grey = 360, source = "unknown" },
-            { spell = 1213628, skill = 320, yellow = 320, grey = 360, source = "unknown" },
-            { spell = 1213633, skill = 320, yellow = 320, grey = 360, source = "unknown" },
-            { spell = 1213635, skill = 320, yellow = 320, grey = 360, source = "unknown" },
-            { spell = 1216005, skill = 320, yellow = 320, grey = 360, source = "unknown" },
-            { spell = 1216007, skill = 320, yellow = 320, grey = 360, source = "unknown" },
-            { spell = 1216010, skill = 320, yellow = 320, grey = 360, source = "unknown" },
-            { spell = 1216014, skill = 320, yellow = 320, grey = 360, source = "unknown" },
-            { spell = 1216016, skill = 320, yellow = 320, grey = 360, source = "unknown" },
-            { spell = 1216018, skill = 320, yellow = 320, grey = 360, source = "unknown" },
-            { spell = 1216020, skill = 320, yellow = 320, grey = 360, source = "unknown" },
-            { spell = 1216022, skill = 320, yellow = 320, grey = 360, source = "unknown" },
-            { spell = 1216024, skill = 320, yellow = 320, grey = 360, source = "unknown" },
-            { spell = 1217189, skill = 320, yellow = 320, grey = 360, source = "unknown" },
         },
     },
     [202] = {
@@ -2748,7 +2680,6 @@ ns.RecipeData = {
         recipes = {
             { spell = 3918, item = 4357, skill = 1, yellow = 20, grey = 40, source = "unknown" },
             { spell = 3919, item = 4358, skill = 1, yellow = 30, grey = 60, source = "unknown" },
-            { spell = 1235244, skill = 1, source = "unknown" },
             { spell = 1230656, item = 279950, skill = 20, yellow = 20, grey = 20, source = "trainer", cost = 100, t = { 2, 3, 4, 5, 6, 7, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19 } },
             { spell = 1266893, item = 260784, skill = 25, yellow = 25, grey = 30, recipe = 264201, source = "vendor", vendors = {
                 { 248200, "Fizzlefuse", "-", 1413, 49.8, 29.6 },
@@ -3110,8 +3041,6 @@ ns.RecipeData = {
                 { 14637, "Zorbin Fandazzle", "AH", 1444, 44.8, 43.4 },
             } },
             { spell = 26011, item = 21277, skill = 250, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1221012, skill = 250, yellow = 275, grey = 280, recipe = 236872, source = "unknown" },
-            { spell = 1226206, item = 238737, skill = 250, yellow = 260, grey = 280, recipe = 238782, source = "unknown" },
             { spell = 1228088, item = 237023, skill = 250, yellow = 255, grey = 260, recipe = 239222, source = "unknown" },
             { spell = 1266923, item = 260810, skill = 250, yellow = 270, grey = 290, recipe = 264220, source = "vendor", vendors = {
                 { 248200, "Fizzlefuse", "-", 1413, 49.8, 29.6 },
@@ -3144,9 +3073,6 @@ ns.RecipeData = {
             { spell = 23129, item = 18660, skill = 260, yellow = 260, grey = 270, recipe = 18661, source = "drop", bosses = {
                 { "Weapon Technician", 1584 },
             } },
-            { spell = 1226207, item = 238734, skill = 260, yellow = 270, grey = 290, recipe = 238783, source = "unknown" },
-            { spell = 1226208, item = 238735, skill = 260, yellow = 270, grey = 290, recipe = 238784, source = "unknown" },
-            { spell = 1226209, item = 238736, skill = 260, yellow = 270, grey = 290, recipe = 238785, source = "unknown" },
             { spell = 1317270, item = 284869, skill = 260, yellow = 280, grey = 300, recipe = 284870, source = "drop", bosses = {
                 { "Crushridge Warmonger", 36 },
             } },
@@ -3202,9 +3128,6 @@ ns.RecipeData = {
             { spell = 1319163, item = 21717, skill = 275, yellow = 275, grey = 285, recipe = 286085, source = "unknown" },
             { spell = 1319164, item = 21719, skill = 275, yellow = 275, grey = 285, recipe = 286086, source = "unknown" },
             { spell = 1319165, item = 21720, skill = 275, yellow = 275, grey = 285, recipe = 286087, source = "unknown" },
-            { spell = 1226210, skill = 280, yellow = 280, grey = 285, source = "unknown" },
-            { spell = 1226211, skill = 280, yellow = 280, grey = 285, source = "unknown" },
-            { spell = 1226212, skill = 280, yellow = 280, grey = 285, source = "unknown" },
             { spell = 19799, item = 16005, skill = 285, yellow = 305, grey = 325, recipe = 16049, source = "drop", bosses = {
                 { "Weapon Technician", 1584 },
             } },
@@ -3294,14 +3217,6 @@ ns.RecipeData = {
             { spell = 1293850, item = 274388, skill = 300, yellow = 310, grey = 320, recipe = 274390, source = "unknown" },
             { spell = 1306546, item = 279272, skill = 300, yellow = 310, grey = 325, recipe = 279321, source = "unknown" },
             { spell = 1306547, item = 279273, skill = 300, yellow = 310, grey = 325, recipe = 279322, source = "unknown" },
-            { spell = 1213573, skill = 315, yellow = 315, grey = 330, source = "unknown" },
-            { spell = 1213576, skill = 315, yellow = 315, grey = 330, source = "unknown" },
-            { spell = 1213578, skill = 315, yellow = 315, grey = 330, source = "unknown" },
-            { spell = 1213586, skill = 315, yellow = 315, grey = 330, source = "unknown" },
-            { spell = 1213588, skill = 315, yellow = 315, grey = 330, source = "unknown" },
-            { spell = 1213646, skill = 315, yellow = 315, grey = 330, source = "unknown" },
-            { spell = 1214145, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1217207, skill = 320, yellow = 320, grey = 340, source = "unknown" },
             { spell = 1266936, item = 260823, skill = 300, yellow = 320, grey = 340, recipe = 264233, source = "vendor", vendors = {
                 { 266901, "Pexmit", "AH", 2482, 58.8, 41.8 },
             } },
@@ -4187,10 +4102,6 @@ ns.RecipeData = {
             } },
             { spell = 19068, item = 15064, skill = 250, yellow = 270, grey = 290, recipe = 15742, source = "drop", world = 55 },
             { spell = 22331, item = 8170, skill = 225, yellow = 225, grey = 225, source = "trainer", cost = 5000, t = { 25, 26 } },
-            { spell = 1224618, skill = 250, yellow = 260, grey = 305, recipe = 238309, source = "drop", world = 1 },
-            { spell = 1224620, skill = 250, yellow = 260, grey = 305, recipe = 238311, source = "drop", world = 1 },
-            { spell = 1224626, skill = 250, yellow = 260, grey = 305, recipe = 238317, source = "drop", world = 1 },
-            { spell = 1224628, skill = 250, yellow = 260, grey = 305, recipe = 238319, source = "drop", world = 1 },
             { spell = 1254982, item = 252591, skill = 250, yellow = 270, grey = 290, recipe = 252925, source = "vendor", vendors = {
                 { 248201, "Pawani", "-", 1413, 49.6, 29.6 },
                 { 256734, "Daniel Stitchsong", "-", 1433, 10, 72.4 },
@@ -4296,10 +4207,6 @@ ns.RecipeData = {
             { spell = 19080, item = 15065, skill = 260, yellow = 280, grey = 300, recipe = 20254, source = "vendor", vendors = {
                 { 11557, "Meilosh", "AH", 1448, 65.4, 2.8 },
             } },
-            { spell = 1224619, skill = 260, yellow = 270, grey = 305, recipe = 238310, source = "drop", world = 1 },
-            { spell = 1224622, skill = 260, yellow = 270, grey = 305, recipe = 238313, source = "drop", world = 1 },
-            { spell = 1224627, skill = 260, yellow = 270, grey = 305, recipe = 238318, source = "drop", world = 1 },
-            { spell = 1224630, skill = 260, yellow = 270, grey = 305, recipe = 238321, source = "drop", world = 1 },
             { spell = 1254975, item = 252598, skill = 260, yellow = 280, grey = 300, recipe = 252932, source = "drop", bosses = {
                 { "Spitelash Siren", 16 },
             } },
@@ -4365,8 +4272,6 @@ ns.RecipeData = {
             { spell = 19094, item = 15051, skill = 270, yellow = 310, grey = 330, recipe = 15770, source = "drop", bosses = {
                 { "Anvilrage Marshal", 1584 },
             } },
-            { spell = 1224621, skill = 270, yellow = 280, grey = 305, recipe = 238312, source = "drop", world = 1 },
-            { spell = 1224629, skill = 270, yellow = 280, grey = 305, recipe = 238320, source = "drop", world = 1 },
             { spell = 1254973, item = 252600, skill = 270, yellow = 290, grey = 310, recipe = 252934, source = "drop", bosses = {
                 { "Unliving Mossflayer", 139 },
             } },
@@ -4384,8 +4289,9 @@ ns.RecipeData = {
             { spell = 19092, item = 15088, skill = 275, yellow = 295, grey = 315, recipe = 15768, source = "drop", bosses = {
                 { "Ghoul Ravener", 2017 },
             } },
-            { spell = 1226689, skill = 275, yellow = 280, grey = 290, recipe = 238927, source = "unknown" },
-            { spell = 1226690, skill = 275, yellow = 280, grey = 290, recipe = 238928, source = "unknown" },
+            { spell = 1226689, skill = 275, yellow = 280, grey = 290, recipe = 238927, source = "quest", quests = {
+                { id = 89381, name = "Pin Cushion", side = "AH", level = 60 },
+            } },
             { spell = 1255019, item = 252559, skill = 275, yellow = 295, grey = 315, recipe = 252888, source = "drop", bosses = {
                 { "Blackrock Soldier", 46 },
             } },
@@ -4403,16 +4309,6 @@ ns.RecipeData = {
                 { 7866, "Peter Galen", "A", 1447, 37.4, 65.4 },
                 { 7867, "Thorkaf Dragoneye", "H", 1418, 62.4, 57.4 },
             } },
-            { spell = 1224615, skill = 280, yellow = 285, grey = 305, recipe = 238306, source = "drop", bosses = {
-                { "Grand Crusader Caldoran", 16236 },
-            } },
-            { spell = 1224616, skill = 280, yellow = 285, grey = 305, recipe = 238307, source = "drop", world = 1 },
-            { spell = 1224617, skill = 280, yellow = 285, grey = 305, recipe = 238308, source = "drop", world = 1 },
-            { spell = 1224623, skill = 280, yellow = 285, grey = 305, recipe = 238314, source = "drop", bosses = {
-                { "Grand Crusader Caldoran", 16236 },
-            } },
-            { spell = 1224624, skill = 280, yellow = 285, grey = 305, recipe = 238315, source = "drop", world = 1 },
-            { spell = 1224625, skill = 280, yellow = 285, grey = 305, recipe = 238316, source = "drop", world = 1 },
             { spell = 1254971, item = 252602, skill = 280, yellow = 300, grey = 320, recipe = 252936, source = "drop", bosses = {
                 { "Deadwind Ogre Mage", 41 },
             } },
@@ -4700,28 +4596,6 @@ ns.RecipeData = {
             { spell = 1306530, item = 279256, skill = 300, yellow = 310, grey = 325, recipe = 279305, source = "unknown" },
             { spell = 1306531, item = 279257, skill = 300, yellow = 310, grey = 325, recipe = 279306, source = "unknown" },
             { spell = 1306532, item = 279258, skill = 300, yellow = 310, grey = 325, recipe = 279307, source = "unknown" },
-            { spell = 1213513, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213519, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213521, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213523, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213525, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213717, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213720, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213723, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213726, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213728, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213731, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213734, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213736, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213738, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213751, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1214303, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1223774, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1223776, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1223778, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1223780, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1223782, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1223784, skill = 320, yellow = 320, grey = 340, source = "unknown" },
         },
     },
     [186] = {
@@ -4756,7 +4630,6 @@ ns.RecipeData = {
             { cap = 300, skill = 200, spell = 10248, name = "Artisan Mining", cost = 50000, t = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17 } },
         },
         recipes = {
-            { spell = 1235230, skill = 1, source = "unknown" },
             { spell = 1230161, item = 279960, skill = 20, yellow = 20, grey = 20, source = "trainer", cost = 100, t = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17 } },
             { spell = 2657, item = 2840, skill = 1, yellow = 25, grey = 70, source = "unknown" },
             { spell = 2659, item = 2841, skill = 65, yellow = 65, grey = 115, source = "trainer", cost = 200, t = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17 } },
@@ -4778,7 +4651,6 @@ ns.RecipeData = {
             } },
             { spell = 1306126, item = 251291, skill = 300, yellow = 300, grey = 315, source = "trainer", cost = 50000, t = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17 } },
             { spell = 22967, item = 17771, skill = 295, yellow = 310, grey = 320, source = "unknown" },
-            { spell = 1213638, skill = 315, source = "unknown" },
         },
     },
     [197] = {
@@ -5675,8 +5547,6 @@ ns.RecipeData = {
             { spell = 18444, item = 13866, skill = 250, yellow = 265, grey = 295, recipe = 14498, source = "drop", world = 59 },
             { spell = 44950, item = 34087, skill = 250, yellow = 250, grey = 255, recipe = 34261, source = "unknown" },
             { spell = 44958, item = 34085, skill = 250, yellow = 250, grey = 255, recipe = 34319, source = "unknown" },
-            { spell = 1224610, skill = 250, yellow = 260, grey = 305, recipe = 238301, source = "drop", world = 1 },
-            { spell = 1224612, skill = 250, yellow = 260, grey = 305, recipe = 238303, source = "drop", world = 1 },
             { spell = 1227723, item = 239147, skill = 250, yellow = 260, grey = 265, recipe = 239149, source = "unknown" },
             { spell = 1257486, item = 254121, skill = 250, yellow = 265, grey = 295, recipe = 254122, source = "drop", bosses = {
                 { "Suffering Highborne", 618 },
@@ -5716,15 +5586,12 @@ ns.RecipeData = {
                 { "Dark Caster", 139 },
             } },
             { spell = 18451, item = 14106, skill = 260, yellow = 275, grey = 305, recipe = 14506, source = "drop", world = 61 },
-            { spell = 1224611, skill = 260, yellow = 270, grey = 305, recipe = 238302, source = "drop", world = 1 },
-            { spell = 1224614, skill = 260, yellow = 270, grey = 305, recipe = 238305, source = "drop", world = 1 },
             { spell = 1257493, item = 254135, skill = 260, yellow = 275, grey = 305, recipe = 254136, source = "unknown" },
             { spell = 1257494, item = 254137, skill = 260, yellow = 275, grey = 305, recipe = 254138, source = "drop", bosses = {
                 { "Searing Ghoul", 28 },
             } },
             { spell = 18453, item = 14112, skill = 265, yellow = 280, grey = 310, recipe = 14508, source = "drop", world = 62 },
             { spell = 18447, item = 14138, skill = 270, yellow = 285, grey = 315, recipe = 14501, source = "drop", world = 60 },
-            { spell = 1224613, skill = 270, yellow = 280, grey = 305, recipe = 238304, source = "drop", world = 1 },
             { spell = 18448, item = 14139, skill = 275, yellow = 290, grey = 320, recipe = 14507, source = "drop", world = 61 },
             { spell = 22902, item = 18486, skill = 275, yellow = 290, grey = 320, recipe = 18487, source = "vendor", sellers = {
                 { "Shen'dralar Provisioner", "AH", 2557 },
@@ -5734,10 +5601,6 @@ ns.RecipeData = {
             { spell = 22868, item = 18408, skill = 280, yellow = 295, grey = 325, recipe = 18416, source = "drop", world = 62 },
             { spell = 22869, item = 18409, skill = 280, yellow = 295, grey = 325, recipe = 18417, source = "drop", world = 62 },
             { spell = 22870, item = 18413, skill = 280, yellow = 295, grey = 325, recipe = 18418, source = "drop", world = 62 },
-            { spell = 1224607, skill = 280, yellow = 285, grey = 305, recipe = 238298, source = "drop", bosses = {
-                { "Grand Crusader Caldoran", 16236 },
-            } },
-            { spell = 1224608, skill = 280, yellow = 285, grey = 305, recipe = 238299, source = "drop", world = 1 },
             { spell = 1224609, skill = 280, yellow = 285, grey = 305, recipe = 238300, source = "drop", world = 1 },
             { spell = 22813, item = 18258, skill = 270, yellow = 285, grey = 295, source = "unknown" },
             { spell = 24901, item = 20538, skill = 285, yellow = 300, grey = 330, recipe = 20546, source = "drop", world = 62 },
@@ -5821,15 +5684,6 @@ ns.RecipeData = {
             { spell = 28482, item = 22758, skill = 300, yellow = 315, grey = 345, recipe = 22772, source = "vendor", vendors = {
                 { 15179, "Mishta", "AH", 1451, 49.8, 36.4 },
             } },
-            { spell = 1213740, skill = 300, yellow = 315, grey = 345, recipe = 22772, source = "vendor", vendors = {
-                { 15179, "Mishta", "AH", 1451, 49.8, 36.4 },
-            } },
-            { spell = 1213742, skill = 300, yellow = 315, grey = 345, recipe = 22773, source = "vendor", vendors = {
-                { 15179, "Mishta", "AH", 1451, 49.8, 36.4 },
-            } },
-            { spell = 1213744, skill = 300, yellow = 315, grey = 345, recipe = 22774, source = "vendor", vendors = {
-                { 15179, "Mishta", "AH", 1451, 49.8, 36.4 },
-            } },
             { spell = 1257495, item = 254139, skill = 300, yellow = 315, grey = 345, recipe = 254140, source = "drop", bosses = {
                 { "Venom Belcher", 2017 },
             } },
@@ -5890,23 +5744,6 @@ ns.RecipeData = {
             { spell = 1306543, item = 279269, skill = 300, yellow = 310, grey = 325, recipe = 279318, source = "unknown" },
             { spell = 1306544, item = 279270, skill = 300, yellow = 310, grey = 325, recipe = 279319, source = "unknown" },
             { spell = 1306545, item = 279271, skill = 300, yellow = 310, grey = 325, recipe = 279320, source = "unknown" },
-            { spell = 1213527, skill = 315, yellow = 315, grey = 345, source = "unknown" },
-            { spell = 1213530, skill = 315, yellow = 315, grey = 345, source = "unknown" },
-            { spell = 1213532, skill = 315, yellow = 315, grey = 345, source = "unknown" },
-            { spell = 1214173, skill = 315, yellow = 315, grey = 330, source = "unknown" },
-            { spell = 1223760, skill = 315, yellow = 315, grey = 345, source = "unknown" },
-            { spell = 1223762, skill = 315, yellow = 315, grey = 345, source = "unknown" },
-            { spell = 1223764, skill = 315, yellow = 315, grey = 345, source = "unknown" },
-            { spell = 1223766, skill = 315, yellow = 315, grey = 345, source = "unknown" },
-            { spell = 1223768, skill = 315, yellow = 315, grey = 345, source = "unknown" },
-            { spell = 1223770, skill = 315, yellow = 315, grey = 345, source = "unknown" },
-            { spell = 1223772, skill = 315, yellow = 315, grey = 345, source = "unknown" },
-            { spell = 1213534, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213536, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213538, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1213540, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1214306, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 1214307, skill = 320, yellow = 320, grey = 340, source = "unknown" },
         },
     },
 }
