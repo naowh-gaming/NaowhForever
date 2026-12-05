@@ -313,6 +313,10 @@ NaowhForever_Combat/AuraBuffs/
 - An Intellect or Spirit elixir also does not remind while a stronger Arcane Intellect or Divine Spirit is up
   (the scroll's `raid` family, with `amounts` on `D.RAID`, build 1.60.1.71091): Gingi was asked for an
   Intellect elixir the game would not let them drink over their Intellect buff.
+- A raid buff does not count a member as missing it while they wear a scroll of its stat stronger than the highest
+  rank you know (`outranked` on the `D.RAID` family, keyed by that rank, build 1.60.1.71309): z0mb was left with a
+  reminder for a buff the game would not let them cast. Forever's Fortitude is stronger than Classic's (rank 6 is
+  +70 Stamina), so its `amounts` come from SpellEffect, not Classic tooltips.
 - Other Buffs Reminder (`otherBuffs`, off by default) is Robin's ask: Kreeg's Stout Beatdown, the stamina drinks
   (Gordok Green Grog and the Rumsey Rums), Juju Power, Might and Guile, Zanza and the five Blasted Lands items
   (`D.OTHER`). They stack with elixirs, so they are a kind of their own: in the elixir group, Kreeg's would have

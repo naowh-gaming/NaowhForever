@@ -80,7 +80,8 @@ D.SCROLLS = {
         amounts = { 60, 120, 180, 240 } },
     { stat = "Spirit", items = { 1181, 1712, 4424, 10306 }, auras = { 8112, 8113, 8114, 12177 }, raid = "spirit",
         amounts = { 3, 7, 11, 15 } },
-    { stat = "Stamina", items = { 1180, 1711, 4422, 10307 }, auras = { 8099, 8100, 8101, 12178 }, raid = "stamina" },
+    { stat = "Stamina", items = { 1180, 1711, 4422, 10307 }, auras = { 8099, 8100, 8101, 12178 }, raid = "stamina",
+        amounts = { 4, 8, 12, 16 } },
     { stat = "Strength", items = { 954, 2289, 4426, 10310 }, auras = { 8118, 8119, 8120, 12179 },
         amounts = { 5, 9, 13, 17 } },
 }
@@ -100,7 +101,7 @@ D.RAID = {
     { key = "intellect", name = "Arcane Intellect", class = "MAGE", skip = { WARRIOR = true, ROGUE = true },
         spells = { 10157, 10156, 1461, 1460, 1459, 23028 }, amounts = { 31, 22, 15, 7, 2, 31 } },
     { key = "stamina", name = "Power Word: Fortitude", class = "PRIEST",
-        spells = { 10938, 10937, 2791, 1245, 1244, 1243, 21564, 21562 } },
+        spells = { 10938, 10937, 2791, 1245, 1244, 1243, 21564, 21562 }, amounts = { 70, 56, 42, 26, 10, 4, 70, 56 } },
     { key = "spirit", name = "Divine Spirit", class = "PRIEST", talent = true,
         skip = { WARRIOR = true, ROGUE = true },
         spells = { 27841, 14819, 14818, 14752, 27681 }, amounts = { 40, 33, 23, 17, 40 } },
@@ -127,24 +128,32 @@ for _, scroll in ipairs(D.SCROLLS) do
 end
 
 D.OUTRANKED_BY = {}
-local function AddOutranked(items, amounts, others, otherAmounts)
+local function AddOutranked(into, items, amounts, others, otherAmounts)
     for i, id in ipairs(items) do
-        local auras = D.OUTRANKED_BY[id] or {}
+        local auras = into[id] or {}
         for j, aura in ipairs(others) do
             if otherAmounts[j] > amounts[i] then auras[#auras + 1] = aura end
         end
-        if #auras > 0 then D.OUTRANKED_BY[id] = auras end
+        if #auras > 0 then into[id] = auras end
     end
 end
 
 for _, elixir in ipairs(D.ELIXIRS) do
     for _, scroll in ipairs(D.SCROLLS) do
         if elixir.amounts and scroll.amounts and scroll.stat == (elixir.scroll or elixir.stat) then
-            AddOutranked(elixir.items, elixir.amounts, scroll.auras, scroll.amounts)
-            AddOutranked(scroll.items, scroll.amounts, elixir.auras, elixir.amounts)
+            AddOutranked(D.OUTRANKED_BY, elixir.items, elixir.amounts, scroll.auras, scroll.amounts)
+            AddOutranked(D.OUTRANKED_BY, scroll.items, scroll.amounts, elixir.auras, elixir.amounts)
             local raid = raidFamily[scroll.raid]
-            if raid then AddOutranked(elixir.items, elixir.amounts, raid.spells, raid.amounts) end
+            if raid then AddOutranked(D.OUTRANKED_BY, elixir.items, elixir.amounts, raid.spells, raid.amounts) end
         end
+    end
+end
+
+for _, scroll in ipairs(D.SCROLLS) do
+    local raid = raidFamily[scroll.raid]
+    if raid then
+        raid.outranked = {}
+        AddOutranked(raid.outranked, raid.spells, raid.amounts, scroll.auras, scroll.amounts)
     end
 end
 

@@ -434,13 +434,14 @@ local function IsTank(unit)
     return GetPartyAssignment("MAINTANK", unit) and true or false
 end
 
-local function Missing(family, units)
+local function Missing(family, units, spell)
     local missing, first = 0, nil
+    local stronger = spell and family.outranked and family.outranked[spell]
     if units then wipe(units) end
     for m = 1, memberCount do
         local member = members[m]
         if not (family.skip and family.skip[member.class]) and not (family.skipTanks and IsTank(member.unit))
-            and not Find(member.buffs, family.spells) then
+            and not Find(member.buffs, family.spells) and not (stronger and Find(member.buffs, stronger)) then
             missing = missing + 1
             first = first or member.unit
             if units then units[missing] = member.unit end
@@ -462,7 +463,7 @@ local function RaidBuffs(list, playerBuffs)
                 units = missingUnits[family.key]
                 if not units then units = {}; missingUnits[family.key] = units end
             end
-            local missing, first = Missing(family, units)
+            local missing, first = Missing(family, units, spell)
             if missing > 0 then
                 list[#list + 1] = { icon = C_Spell.GetSpellTexture(family.spells[1]), key = family,
                     spell = spell or nil, unit = spell and first or nil, count = memberCount > 1 and missing,

@@ -1146,6 +1146,21 @@ do
     Check("everyone buffed", t.Shown(), "")
 end
 
+-- A scroll stronger than the rank you know blocks your raid buff in game, so its wearer is not missing it.
+do
+    local FORTITUDE_II, FORTITUDE_VI, STAMINA_IV = 1244, 10938, 12178
+    local function Shown(known)
+        local t = Fixture({ settings = { raidBuffs = true },
+            group = "party", units = { player = "PRIEST", party1 = "WARRIOR", party2 = "MAGE" },
+            known = { [known] = true },
+            auras = { player = {}, party1 = { { STAMINA_IV, 1700, 1800 } }, party2 = {} } })
+        t.Login()
+        return t.Shown()
+    end
+    Check("Fortitude rank 2 (+10): the Stamina IV scroll (+16) wearer is left out", Shown(FORTITUDE_II), "spell:10938x2")
+    Check("Fortitude rank 6 (+70) beats the scroll: everyone counts", Shown(FORTITUDE_VI), "spell:10938x3")
+end
+
 -- Middle-click hides that reminder until reload, on the click's up only, and holds in combat like the row.
 do
     local t = Fixture({ instance = "raid", bags = { 13931, 13510 }, settings = { raidBuffs = true },
