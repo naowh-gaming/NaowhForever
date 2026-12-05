@@ -109,7 +109,7 @@ Data that loads on first read
   (`NaowhForever_ProfessionsData`, `NaowhForever_BiSData`, `NaowhForever_MarketData`) until the first read
   of `t[key]`. That read loads the addon and every other field the same addon registered.
 - The hook is an `__index` on the owning table (`ns`, `P`, `Market`), not a stand-in table: the modules
-  walk their data with `pairs`, and Lua 5.1 has no `__pairs`, so a stand-in would walk empty.
+  walk their data with `pairs`, and Lua 5.1 has no `__pairs`, so a stand-in would walk empty. The hook comes off once nothing on that table is left to load.
 - When the addon is missing or disabled, each of its fields gets its fallback, so the feature shows
   nothing instead of erroring.
 - A module whose files read its data while loading gains nothing: the Dungeon Journal's

@@ -58,6 +58,7 @@ check("a nil test is a read too, and loads", ns.MarketSkinningPacked ~= nil and 
 ns.MarketSkinningPacked = nil
 check("a field the module clears after use stays cleared", ns.MarketSkinningPacked == nil and #loads == 2)
 check("a field the addon does not define gets its fallback", ns.Market.SKIN_LOOT.fallback == true)
+check("an owner with nothing left to load drops the hook", getmetatable(ns) == nil and getmetatable(ns.Market) == nil)
 
 local missing, missingLoads = Setup({})
 missing.Professions = {}
@@ -66,5 +67,6 @@ missing.LoadOnFirstUse(missing.Professions, "RecipeReagents", "ProfData", { none
 check("a missing or disabled data addon leaves the fallback", next(missing.RecipeData) == nil)
 check("for every field it would have defined", missing.Professions.RecipeReagents.none == true)
 check("after one try", #missingLoads == 1)
+check("and drops the hook there too", getmetatable(missing) == nil)
 
 print(("test-load-on-first-use: %d checks passed"):format(passed))

@@ -121,6 +121,10 @@ do
                     if not loaded or rawget(owner, k) == nil then rawset(owner, k, e.fallback) end
                 end
             end
+            if next(keys) == nil then
+                waiting[owner] = nil
+                setmetatable(owner, nil)
+            end
         end
         return rawget(t, key)
     end
