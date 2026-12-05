@@ -86,18 +86,19 @@ local function AddKey(map, mapID, key)
     local questMap, questX, questY = ns.Completo.Quests.Spot(quest)
     if questMap ~= mapID then return end
     local x, y = OpenMap.Spot(map, mapID, questX / C.PERCENT, questY / C.PERCENT)
-    if x then map:AcquirePin(TEMPLATE, { key = key, quest = quest, at = at }, x, y) end
+    if x then OpenMap.PlacePin(provider, map, mapID, x, y, TEMPLATE, { key = key, quest = quest, at = at }, x, y) end
 end
 
 function provider:RemoveAllData()
+    OpenMap.ForgetPins(self)
     self:GetMap():RemoveAllPinsByTemplate(TEMPLATE)
 end
 
-function provider:RefreshAllData()
-    self:RemoveAllData()
+function provider:RefreshAllData(_, entering)
+    if not entering then self:RemoveAllData() end
     if not On() then return end
     local map = self:GetMap()
-    for _, mapID in ipairs(OpenMap.Maps(map)) do
+    for _, mapID in ipairs(OpenMap.PinMaps(self, entering)) do
         for _, key in ipairs(ns.Attunements.list) do AddKey(map, mapID, key) end
     end
 end
@@ -105,7 +106,7 @@ end
 local function Apply()
     if On() then
         if not added then
-            WorldMapFrame:AddDataProvider(provider)
+            OpenMap.AddPinProvider(WorldMapFrame, provider, On)
             added = true
         end
         if not events then

@@ -272,13 +272,21 @@ Each file uses only the ones above it in `Shared.xml`. Every part sits on `ns.Sh
   An optional `gameMarks(spots, i)` says the game draws its own minimap mark for spot `i` (a quest giver,
   a hand-in): such a spot has no pin while it is within `GAME_MARK_YARDS` (90) of you, so it is not
   marked twice, and gets one back further out, where the game's mark is gone.
-- **World map pins and OpenMap:** a pin provider loops `OpenMap.Maps(map)` where it read
-  `map:GetMapID()` (a list kept for that map: read it, never change it), places each spot of map
+- **World map pins and OpenMap:** providers register with `OpenMap.AddPinProvider` and loop
+  `OpenMap.PinMaps(provider, entering)` in their refresh method. Treat the returned list as read-only.
+  Place each spot of map
   `mapID` at `OpenMap.Spot(map, mapID, x, y)` (0 to 1) and
   leaves it off when that is nil, and gives its pins their own map for a waypoint or a tooltip, not the
   map's. A provider that turns other maps' spots onto the map itself uses `OpenMap.Spot` for them while
   `OpenMap.On()`, and a hover label asks `OpenMap.MapAtCursor()`. Without OpenMap, `Maps` is the map
-  alone and `Spot` the spot as it was.
+  alone and `Spot` the spot as it was. With **Optimize for OpenMap** off, the existing nearby-zone
+  behavior also stays in place. The option starts off and affects the world map only.
+  With the option on, providers retain pins in zones that stay visible. Selection uses OpenMap's
+  zoom because Blizzard's canvas can still have the previous scale. The pan callback checks the
+  view if OpenMap misses an update. A map switch or first opening waits for the view to settle.
+  Providers call `OpenMap.ForgetPins` when clearing their pins. Deferred offscreen placements are
+  canceled when their zone leaves, the provider redraws, or the map closes. Objective pins retain
+  their spot data, so each batch builds its own list. The opt-in is saved as `townMinimapCull`.
 - **A price to type:** `Parts.MoneyBox(parent, onChange)` makes three number boxes, gold, silver and
   copper, each with its coin; Tab and Shift-Tab move between them. `money:SetAmount(copper)` fills them,
   `money:GetAmount()` reads them back in copper (silver and copper over 99 count as 99),

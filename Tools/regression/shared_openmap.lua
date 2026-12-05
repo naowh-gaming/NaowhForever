@@ -10,8 +10,11 @@
 -- Not a test itself (run-all.sh runs only test*.lua). Run from the repo root:
 --
 --   Shared = { OpenMap = dofile("Tools/regression/shared_openmap.lua"), ... }
-local shared = {}
-local globals = { _G = { NaowhForever = { Shared = shared, TownCapitals = {} } }, ipairs = ipairs }
+local shared = { SameMaps = {} }
+local globals = { _G = { NaowhForever = { Shared = shared, TownCapitals = {} } },
+    ipairs = ipairs, pairs = pairs, pcall = pcall, unpack = unpack, math = math, setmetatable = setmetatable,
+    table = table, select = select, error = error, type = type,
+    wipe = function(t) for k in pairs(t) do t[k] = nil end end }
 local chunk = assert(loadfile("Shared/UI/OpenMap.lua"))
 setfenv(chunk, globals)
 chunk()
@@ -20,6 +23,7 @@ local function Stitch(rects, capitals)
     local api = { major = 1, version = 4, stitched = true, continent = CONTINENT }
     local function Rect(mapID) return mapID == CONTINENT and (api.continentRect or { 0, 0, 1, 1 }) or rects[mapID] end
     function api.IsStitched() return api.stitched end
+    function api.GetView() return api.viewU, api.viewV end
     function api.WorldFromMap(mapID, x, y)
         local r = Rect(mapID)
         if not r then return nil end

@@ -200,7 +200,7 @@ local S = UI.ModuleSettings("qol", {
     townBank = true, townStable = false, townRepair = true,
     townReagents = true, townAmmo = true, townFood = true,
     townVendors = false, townMail = true, townPinSize = 20, townMinimap = true, townMinimapSpirit = true,
-    townMinimapNPCs = false, townTravel = false,
+    townMinimapNPCs = false, townMinimapCull = F.townMinimapCull, townTravel = false,
     mapUnexplored = F.mapUnexplored, mapUnexploredDark = 0.5,
     mapUnexploredColor = { r = 1, g = 1, b = 1 }, mapUnexploredAlpha = 1,
     zoneLevels = F.zoneLevels, mapFishing = F.mapFishing,
@@ -371,3 +371,5 @@ local S = UI.ModuleSettings("qol", {
     waypointDownArrows = F.waypointDownArrows,
 })
 ns.QoLSettings = S
+local OpenMap = ns.Shared and ns.Shared.OpenMap
+if OpenMap and S.OnChange then OpenMap.BindPinSettings(S) end

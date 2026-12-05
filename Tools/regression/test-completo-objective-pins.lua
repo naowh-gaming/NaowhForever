@@ -164,16 +164,20 @@ ns.Completo.Settings = { Get = function(key) return settings[key] end, Set = fun
 ns.Completo.Style = { GOLD_RGB = { r = 1, g = 1, b = 0 }, Hint = function() return 1, 1, 1 end }
 ns.Completo.C = { PERCENT = 100 }
 ns.Completo.Party = { Progress = function() end }
-ns.Shared.OpenMap = dofile("Tools/regression/shared_openmap.lua")
+local OpenMap, openMapGlobals, Stitch = dofile("Tools/regression/shared_openmap.lua")
+ns.Shared.OpenMap = OpenMap
 ns.Shared.ScalePin = function() end
 ns.Shared.PinClicks = function() end
 ns.Apply = function() end
 function ns.OnApply(fn) local was = ns.Apply ns.Apply = function(...) was(...) fn(...) end end
-local providers, frames, waypoint = 0, {}, nil
+local providers, frames, waypoint, provider = 0, {}, nil
 ns.ToggleWaypoint = function(title, mapID, x, y) waypoint = { title, mapID, x, y } end
 local acquired = 0
-local map = { IsShown = function() return true end, GetMapID = function() return WESTFALL end,
-    AddDataProvider = function() providers = providers + 1 end, RemoveAllPinsByTemplate = function() end,
+local mapHooks = {}
+local host = WESTFALL
+local map = { IsShown = function() return true end, GetMapID = function() return host end,
+    AddDataProvider = function(_, p) providers = providers + 1; provider = p end, RemoveAllPinsByTemplate = function() end,
+    HookScript = function(_, key, fn) mapHooks[key] = fn end,
     AcquirePin = function() acquired = acquired + 1 end }
 env.WorldMapFrame = map
 env.CreateFromMixins = function() return { GetMap = function() return map end } end
@@ -221,5 +225,49 @@ Check(waypoint[1] == ("Dropped by %s"):format("Murloc"), "named for what drops t
 local dot = Placed({ map = WESTFALL, x = 41, y = 41, path = true, lines = { { source = "Murloc", item = true, kind = 1 } } })
 Check(dot.size < 24 and dot.Icon.alpha < 1 and drop.Icon.alpha == 1, "a way's dot is smaller and fainter than a pin")
 Check(dot.level ~= drop.level, "and lies below the pins, so a pin under a dot keeps its hover")
+
+local api = Stitch({ [WESTFALL] = { 0.20, 0.4, 0.30, 0.6 }, [ELWYNN] = { 0.35, 0.4, 0.45, 0.6 } })
+local callbacks = {}
+function api.RegisterCallback(_, event, method) callbacks[event] = method end
+function api.UnregisterAllCallbacks() end
+openMapGlobals._G.NaowhForever.QoLSettings = { Get = function(key) return key == OpenMap.OPTION end }
+openMapGlobals.C_AddOns = { IsAddOnLoaded = function() return true end }
+map.ScrollContainer = { GetWidth = function() return 100 end, GetHeight = function() return 100 end,
+    GetEffectiveScale = function() return 1 end }
+local canvas = { GetWidth = map.ScrollContainer.GetWidth, GetHeight = map.ScrollContainer.GetHeight,
+    GetEffectiveScale = function() return 5 end }
+map.GetCanvas = function() return canvas end
+local pins = {}
+map.AcquirePin = function(_, _, entry)
+    local pin = Placed(entry)
+    pins[#pins + 1] = pin
+    return pin
+end
+map.RemovePin = function(_, pin)
+    for i, current in ipairs(pins) do
+        if current == pin then table.remove(pins, i); return end
+    end
+    error("pin removed twice")
+end
+map.RemoveAllPinsByTemplate = function() env.wipe(pins) end
+host, api.viewU, api.viewV = api.continent, 0.20, 0.5
+settings.mapObjectives, objectives[30][1].finished = true, false
+provider:RefreshAllData()
+mapHooks.OnShow()
+local previous = pins[1]
+Check(#pins == 1 and previous.target.lines[1].quest == 10, "Westfall's pin starts on its own")
+api.viewU = 0.30
+callbacks.OpenMap_ViewChanged()
+Check(#pins == 2 and pins[1] == previous and previous.target.lines[1].quest == 10
+    and pins[2].target.lines[1].quest == 30, "entering Elwynn keeps Westfall's frame and its tooltip data")
+local elwynn, westfallTarget = pins[2], previous.target
+env.GameTooltip = { IsOwned = function() return false end }
+objectives[30][1].text = "Candle: 1/8"
+frames[2].OnEvent(frames[2], "QUEST_LOG_UPDATE")
+Check(#pins == 2 and pins[1] == previous and previous.target == westfallTarget and pins[2] == elwynn
+    and elwynn.target.lines[1].text == "Candle: 1/8", "quest progress updates only the changed objective's data")
+objectives[30][1].finished = true
+frames[2].OnEvent(frames[2], "QUEST_LOG_UPDATE")
+Check(#pins == 1 and pins[1] == previous, "a finished objective releases only its own frame")
 
 print(("test-completo-objective-pins: %d checks passed"):format(checks))

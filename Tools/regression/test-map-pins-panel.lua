@@ -72,6 +72,8 @@ do
     shared.MapPins = { questSection, ownSection, hiddenSection }
     shared.Style = dofile("Tools/regression/shared_style.lua")
     shared.Places = dofile("Tools/regression/shared_places.lua")
+    local openMapGlobals
+    shared.OpenMap, openMapGlobals = dofile("Tools/regression/shared_openmap.lua")
     shared.Settings = { Group = Group, Page = function(key)
         return { Card = function(_, c) c.pageKey = key; cards[c.id] = c end }
     end }
@@ -108,6 +110,7 @@ do
     pinTexts = cardNs.TownPinTexts
     Check(pinTexts.group and pinTexts.switch and pinTexts.tip, "the drawer's town texts are named, not positional")
     Check(cardNs.TownPinRows ~= nil, "the list is shared with the panel")
+    local getRows = card.rows
     local Search = dofile("Tools/regression/settings_search.lua")({ ["QoL/Map & Pins"] = { card, mapCard } })
     local hit = Search("flight master")[1]
     Check(hit and hit.card == "QoL/Map & Pins:townMap", "the options search still leads a pin's name to the card")
@@ -118,6 +121,13 @@ do
     hit = Search("unexplored darkness")[1]
     Check(hit and hit.label == "Unexplored Darkness" and hit.card == "QoL/Map & Pins:mapOptions",
         "and a map option on the other card")
+    openMapGlobals.C_AddOns = { DoesAddOnExist = function() return true end, IsAddOnLoaded = function() return false end }
+    Check(getRows()[1].group == "Town", "OpenMap installed but disabled: the setting is unavailable")
+    openMapGlobals.C_AddOns.IsAddOnLoaded = function(name) return name == "OpenMap" end
+    local opt = getRows()[1]
+    Check(opt.key == shared.OpenMap.OPTION and opt.label == "Optimize for OpenMap" and opt.toggle and not opt.needs,
+        "OpenMap loaded: the shared switch does not depend on Town Pins")
+    Check(opt.help and opt.help:find("world map", 1, true) and not opt.tip, "world-map help appears on the label, not the switch")
 end
 -- A card's Reset and changed count skip rows lent to it from another module's store.
 do

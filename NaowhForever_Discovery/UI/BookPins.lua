@@ -114,7 +114,7 @@ local function AddBooks(map, mapID)
     for _, item in ipairs(L.OnMap(mapID)) do
         local spot = item[2]
         local x, y = OpenMap.Spot(map, mapID, spot[C.SPOT_X] / C.PERCENT, spot[C.SPOT_Y] / C.PERCENT)
-        if x then map:AcquirePin(TEMPLATE, { book = item[1], spot = spot }, x, y) end
+        if x then OpenMap.PlacePin(provider, map, mapID, x, y, TEMPLATE, { book = item[1], spot = spot }, x, y) end
     end
 end
 
@@ -123,21 +123,22 @@ local function AddTurnIns(map, mapID)
         local npc = ns.LibraryTurnIns[kind][L.Side()]
         local x, y
         if npc.map == mapID then x, y = OpenMap.Spot(map, mapID, npc.x / C.PERCENT, npc.y / C.PERCENT) end
-        if x then map:AcquirePin(TEMPLATE, { npc = npc, count = n }, x, y) end
+        if x then OpenMap.PlacePin(provider, map, mapID, x, y, TEMPLATE, { npc = npc, count = n }, x, y) end
     end
 end
 
 function provider:RemoveAllData()
+    OpenMap.ForgetPins(self)
     self:GetMap():RemoveAllPinsByTemplate(TEMPLATE)
 end
 
-function provider:RefreshAllData()
-    self:RemoveAllData()
+function provider:RefreshAllData(_, entering)
+    if not entering then self:RemoveAllData() end
     if not On() then return end
     local map = self:GetMap()
     CountCarried()
     local turnIns = S.Get("mapTurnIn")
-    for _, mapID in ipairs(OpenMap.Maps(map)) do
+    for _, mapID in ipairs(OpenMap.PinMaps(self, entering)) do
         AddBooks(map, mapID)
         if turnIns then AddTurnIns(map, mapID) end
     end
@@ -146,7 +147,7 @@ end
 local function Apply()
     if On() then
         if not added then
-            WorldMapFrame:AddDataProvider(provider)
+            OpenMap.AddPinProvider(WorldMapFrame, provider, On)
             added = true
         end
         if not events then

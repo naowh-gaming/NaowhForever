@@ -143,7 +143,7 @@ local function AddGathered(map, mapID)
         local x, y
         if node and S.Get(node[1]) then x, y = OpenMap.Spot(map, mapID, entry.x / C.SPOT_SCALE, entry.y / C.SPOT_SCALE) end
         if x then
-            map:AcquirePin(TEMPLATE, entry.id, entry.x, entry.y, x, y, mapID, entry)
+            OpenMap.PlacePin(provider, map, mapID, x, y, TEMPLATE, entry.id, entry.x, entry.y, x, y, mapID, entry)
             NoteGathered(entry)
         end
     end
@@ -156,24 +156,25 @@ local function AddSpawns(map, mapID)
         local id, spotX, spotY = spots[at - 2], spots[at - 1], spots[at]
         local x, y = OpenMap.Spot(map, mapID, spotX / C.SPOT_SCALE, spotY / C.SPOT_SCALE)
         if x and not (anyGathered and NearGathered(id, spotX, spotY)) then
-            map:AcquirePin(TEMPLATE, id, spotX, spotY, x, y, mapID)
+            OpenMap.PlacePin(provider, map, mapID, x, y, TEMPLATE, id, spotX, spotY, x, y, mapID)
         end
     end
 end
 
 function provider:RemoveAllData()
+    OpenMap.ForgetPins(self)
     self:GetMap():RemoveAllPinsByTemplate(TEMPLATE)
 end
 
-function provider:RefreshAllData()
-    self:RemoveAllData()
+function provider:RefreshAllData(_, entering)
+    if not entering then self:RemoveAllData() end
     if not On() then return end
     wipe(colors)
     pinSize = S.Get("gatheredPinSize")
     local map = self:GetMap()
     local gathered = Gathered()
     local spawns = Spawns() and (Spots.Wanted("ore") or Spots.Wanted("herb")) and Spots.Load()
-    for _, mapID in ipairs(OpenMap.Maps(map)) do
+    for _, mapID in ipairs(OpenMap.PinMaps(self, entering)) do
         wipe(near)
         if gathered then AddGathered(map, mapID) end
         if spawns then AddSpawns(map, mapID) end
@@ -215,7 +216,7 @@ end
 local function Apply()
     if On() then
         if not added then
-            WorldMapFrame:AddDataProvider(provider)
+            OpenMap.AddPinProvider(WorldMapFrame, provider, On)
             added = true
         end
         if not events then

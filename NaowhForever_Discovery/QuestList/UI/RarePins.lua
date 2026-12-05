@@ -37,6 +37,7 @@ local hovered
 local shown = {}
 local spot = {}
 local from = {}
+local stars = {}
 
 local function ScaleRarePin(pin)
     ns.Shared.ScalePin(pin, RARE_PIN_SCALE)
@@ -93,6 +94,12 @@ local function Highlight(npc)
     for pin in map:EnumeratePinsByTemplate(TEMPLATE) do
         Look(pin, npc ~= nil and pin.npc == npc, npc ~= nil and pin.npc ~= npc)
     end
+end
+
+local function RefreshActiveRare()
+    local active = hovered and hovered.npc or focused
+    ShowMore(active)
+    Highlight(active)
 end
 
 local function AddRecord(npc)
@@ -175,28 +182,51 @@ local function AddStar(map, mapID, npc)
     if not x then return end
     from[npc] = mapID
     spot.npc, spot.x, spot.y, spot.kind = npc, spots[1], spots[2], nil
-    map:AcquirePin(TEMPLATE, spot, x, y)
+    stars[npc] = OpenMap.AcquirePin(provider, map, mapID, TEMPLATE, spot, x, y)
 end
 
 function provider:RemoveAllData()
+    OpenMap.ForgetPins(self)
     hovered = nil
     wipe(shown)
     wipe(from)
+    wipe(stars)
     self:GetMap():RemoveAllPinsByTemplate(TEMPLATE)
 end
 
-function provider:RefreshAllData()
-    self:RemoveAllData()
+function provider:RemoveOpenMapZone(mapID)
+    local gone = false
+    if hovered and from[hovered.npc] == mapID then
+        hovered = nil
+        GameTooltip:Hide()
+        gone = true
+    end
+    if focused and from[focused] == mapID then
+        focused = nil
+        gone = true
+    end
+    if gone then RefreshActiveRare() end
+    for npc, origin in pairs(from) do
+        if origin == mapID then from[npc], stars[npc] = nil, nil end
+    end
+end
+
+function provider:RefreshAllData(_, entering)
+    if not entering then self:RemoveAllData() end
     if not On() then return end
     local map = self:GetMap()
     local killedToo = S.Get("rarePinsKilled")
-    for _, mapID in ipairs(OpenMap.Maps(map)) do
+    for _, mapID in ipairs(OpenMap.PinMaps(self, entering)) do
         for _, npc in ipairs(R.OnMap(mapID)) do
             if killedToo or not R.Killed(npc) then AddStar(map, mapID, npc) end
         end
     end
     if focused and not from[focused] then focused = nil end
-    Rest()
+    if entering then
+        if hovered or focused then Highlight(hovered and hovered.npc or focused) end
+    else
+        Rest()
+    end
 end
 
 local function Redraw()
@@ -205,14 +235,53 @@ end
 
 local function Apply()
     if On() and not added then
-        WorldMapFrame:AddDataProvider(provider)
+        OpenMap.AddPinProvider(WorldMapFrame, provider, On)
         added = true
     end
     Redraw()
 end
 
-local function OnRareChanged()
-    if On() then Redraw() end
+local function UpdateRare(npc)
+    local mapID, tracked = OpenMap.PinSourceMap(provider, R.Map(npc))
+    if not tracked then return false end
+    if not mapID then return true end
+    local map = provider:GetMap()
+    local pin = stars[npc]
+    local killed = R.Killed(npc)
+    if killed and not S.Get("rarePinsKilled") then
+        if not pin then return true end
+        local wasActive = hovered == pin or focused == npc
+        if hovered == pin then hovered = nil; GameTooltip:Hide() end
+        if focused == npc then focused = nil end
+        if not OpenMap.ReleaseTrackedPin(provider, map, mapID, pin) then return false end
+        from[npc], stars[npc] = nil, nil
+        if wasActive then RefreshActiveRare() end
+        return true
+    end
+    if not pin then
+        AddStar(map, mapID, npc)
+        if hovered or focused then Highlight(hovered and hovered.npc or focused) end
+        return true
+    end
+    if pin.killed ~= killed then
+        pin.killed = killed
+        pin.Icon:SetDesaturated(killed)
+        local active = hovered and hovered.npc or focused
+        Look(pin, active == npc, active ~= nil and active ~= npc)
+        for _, more in ipairs(shown) do
+            if more.npc == npc then
+                more.killed = killed
+                more.Icon:SetDesaturated(killed)
+                Look(more, active == npc, active ~= nil and active ~= npc)
+            end
+        end
+    end
+    if hovered == pin then ShowTip(pin) end
+    return true
+end
+
+local function OnRareChanged(npc)
+    if On() and not (npc and added and OpenMap.OptimizePins() and UpdateRare(npc)) then Redraw() end
 end
 
 local function OnSet(key)

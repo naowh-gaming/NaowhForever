@@ -114,28 +114,29 @@ local function AddSteps(map, mapID, steps, at)
         if step.map == mapID and not (i > at and SameSpot(step, steps[i - 1])) then
             x, y = OpenMap.Spot(map, mapID, step.x / C.PERCENT, step.y / C.PERCENT)
         end
-        if x then map:AcquirePin(TEMPLATE, { step = step, number = i, now = i == at }, x, y) end
+        if x then OpenMap.PlacePin(provider, map, mapID, x, y, TEMPLATE, { step = step, number = i, now = i == at }, x, y) end
     end
 end
 
 function provider:RemoveAllData()
+    OpenMap.ForgetPins(self)
     self:GetMap():RemoveAllPinsByTemplate(TEMPLATE)
 end
 
-function provider:RefreshAllData()
-    self:RemoveAllData()
+function provider:RefreshAllData(_, entering)
+    if not entering then self:RemoveAllData() end
     if not On() then return end
     local _, at = Bag.Current()
     if not at then return end
     local map = self:GetMap()
     local steps = Bag.Steps()
-    for _, mapID in ipairs(OpenMap.Maps(map)) do AddSteps(map, mapID, steps, at) end
+    for _, mapID in ipairs(OpenMap.PinMaps(self, entering)) do AddSteps(map, mapID, steps, at) end
 end
 
 local function Apply()
     if On() then
         if not added then
-            WorldMapFrame:AddDataProvider(provider)
+            OpenMap.AddPinProvider(WorldMapFrame, provider, On)
             added = true
         end
         if not events then

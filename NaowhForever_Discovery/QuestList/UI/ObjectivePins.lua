@@ -47,6 +47,10 @@ local function Redraw()
     if added and WorldMapFrame:IsShown() then provider:RefreshAllData() end
 end
 
+local function OnQuestEvent()
+    if not (On() and added and OpenMap.UpdatePinData(provider)) then Redraw() end
+end
+
 local function AddMember(name, objective)
     GameTooltip:AddLine(TEXT_MEMBER:format(name, objective.numFulfilled, objective.numRequired), Style.Hint())
 end
@@ -73,6 +77,28 @@ function NaowhForeverQuestObjectivePinMixin:OnAcquired(spot, x, y)
     self:UseFrameLevelType(spot.path and PATH_DOT_LEVEL or PIN_LEVEL)
     self:SetPosition(x, y)
     self:ApplyCurrentScale()
+end
+
+function provider:OpenMapPinKey(mapID, spot)
+    return ("%s:%s:%s:%s:%s"):format(mapID, spot.x, spot.y, spot.handIn and 1 or 0, spot.path and 1 or 0)
+end
+
+function provider:UpdateOpenMapPin(pin, spot)
+    local old = pin.target.lines
+    local changed = #old ~= #spot.lines
+    if not changed then
+        for i, line in ipairs(spot.lines) do
+            local was = old[i]
+            if was.quest ~= line.quest or was.text ~= line.text or was.source ~= line.source
+                or was.kind ~= line.kind or was.item ~= line.item or was.place ~= line.place then
+                changed = true
+                break
+            end
+        end
+    end
+    if not changed then return end
+    pin.target = spot
+    if GameTooltip:IsOwned(pin) then pin:OnMouseEnter() end
 end
 
 function NaowhForeverQuestObjectivePinMixin:OnMouseEnter()
@@ -113,28 +139,31 @@ function NaowhForeverQuestObjectivePinMixin:OnClick(button)
 end
 
 function provider:RemoveAllData()
+    OpenMap.ForgetPins(self)
     self:GetMap():RemoveAllPinsByTemplate(TEMPLATE)
 end
 
-function provider:RefreshAllData()
-    self:RemoveAllData()
+function provider:RefreshAllData(_, entering)
+    if not entering then self:RemoveAllData() end
     if not On() then return end
     local map = self:GetMap()
-    for _, spot in ipairs(list:ForMaps(OpenMap.Maps(map), S.Get("mapObjectivesTracked"), S.Get("mapObjectivePaths"))) do
+    local maps, retained = OpenMap.PinMaps(self, entering)
+    local current = retained and Objectives.List() or list
+    for _, spot in ipairs(current:ForMaps(maps, S.Get("mapObjectivesTracked"), S.Get("mapObjectivePaths"))) do
         local x, y = OpenMap.Spot(map, spot.map, spot.x / PERCENT, spot.y / PERCENT)
-        if x then map:AcquirePin(TEMPLATE, spot, x, y) end
+        if x then OpenMap.PlacePin(self, map, spot.map, x, y, TEMPLATE, spot, x, y) end
     end
 end
 
 local function Apply()
     if On() then
         if not added then
-            WorldMapFrame:AddDataProvider(provider)
+            OpenMap.AddPinProvider(WorldMapFrame, provider, On)
             added = true
         end
         if not events then
             events = CreateFrame("Frame")
-            events:SetScript("OnEvent", Redraw)
+            events:SetScript("OnEvent", OnQuestEvent)
         end
         for _, event in ipairs(EVENTS) do events:RegisterEvent(event) end
     elseif events then
@@ -153,8 +182,8 @@ local function OnLogin(self)
 end
 
 hooksecurefunc(S, "Set", OnSet)
-hooksecurefunc(Q, "SetHidden", Redraw)
-hooksecurefunc(Q, "ShowHidden", Redraw)
+hooksecurefunc(Q, "SetHidden", OnQuestEvent)
+hooksecurefunc(Q, "ShowHidden", OnQuestEvent)
 ns.OnApply(Apply)
 
 local boot = CreateFrame("Frame")

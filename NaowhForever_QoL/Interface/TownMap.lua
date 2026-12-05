@@ -413,7 +413,25 @@ local function WatchClock(map)
     clock:SetShown(anyTimed)
 end
 
+local function ReadClockPins(map)
+    anyTimed = false
+    if not clock then return end
+    for pin in map:EnumeratePinsByTemplate(LINK_TEMPLATE) do
+        if pin.link.stop and pin.Time and pin.Time:IsShown() then
+            anyTimed = true
+            return
+        end
+    end
+end
+
+function provider:OpenMapPinsRemoved()
+    local map = self:GetMap()
+    ReadClockPins(map)
+    WatchClock(map)
+end
+
 function provider:RemoveAllData()
+    OpenMap.ForgetPins(self)
     self:GetMap():RemoveAllPinsByTemplate(TEMPLATE)
     self:GetMap():RemoveAllPinsByTemplate(LINK_TEMPLATE)
 end
@@ -431,7 +449,7 @@ local function AddDocks(map, shown, mapID, faction)
         local x, y
         if dock[3]:find(faction, 1, true) then x, y = OpenMap.Spot(map, shown, dock[1] / PERCENT, dock[2] / PERCENT) end
         if x then
-            map:AcquirePin(LINK_TEMPLATE, { name = ns.L(dock[4]), atlasName = TravelArt(dock[4]),
+            OpenMap.AcquirePin(provider, map, shown, LINK_TEMPLATE, { name = ns.L(dock[4]), atlasName = TravelArt(dock[4]),
                 position = CreateVector2D(x, y), linkedUiMapID = dock[5],
                 rightName = dock[6] and ns.L(dock[6]), rightUiMapID = dock[7],
                 stop = mapID .. STOP_MARK .. dock[4], rightStop = dock[6] and mapID .. STOP_MARK .. dock[6] })
@@ -441,7 +459,7 @@ end
 
 local function AddPin(map, shown, npc)
     local x, y = OpenMap.Spot(map, shown, npc[1] / PERCENT, npc[2] / PERCENT)
-    if x then map:AcquirePin(TEMPLATE, npc, x, y, shown) end
+    if x then OpenMap.PlacePin(provider, map, shown, x, y, TEMPLATE, npc, x, y, shown) end
 end
 
 local function Wanted(npc, faction, class, shops)
@@ -462,15 +480,19 @@ local function AddAll(map, shown, list)
     end
 end
 
-function provider:RefreshAllData()
-    self:RemoveAllData()
+function provider:RefreshAllData(_, entering)
+    if not entering then self:RemoveAllData() end
     local map = self:GetMap()
     anyTimed = false
     if not On() then return WatchClock(map) end
-    if S.Get("townZoneLinks") then AddExits(map, SameMap(map:GetMapID())) end
+    if entering then
+        ReadClockPins(map)
+    elseif S.Get("townZoneLinks") then
+        AddExits(map, SameMap(map:GetMapID()))
+    end
     local faction = UnitFactionGroup("player") == "Horde" and "H" or "A"
     local _, class = UnitClass("player")
-    for _, shown in ipairs(OpenMap.Maps(map)) do
+    for _, shown in ipairs(OpenMap.PinMaps(self, entering)) do
         local mapID = SameMap(shown)
         local shops = not S.Get("townCapitalsOnly") or CAPITALS[mapID]
         if S.Get("townTravel") then AddDocks(map, shown, mapID, faction) end
@@ -619,7 +641,7 @@ end
 
 local function Apply()
     if not added then
-        WorldMapFrame:AddDataProvider(provider)
+        OpenMap.AddPinProvider(WorldMapFrame, provider, On)
         added = true
     end
     if WorldMapFrame:IsShown() then provider:RefreshAllData() end
@@ -671,10 +693,16 @@ local function AddSectionRows(rows, section, titled)
 end
 
 local function PinCardRows()
-    local rows = {
-        ns.Shared.Settings.Group(TEXT_TOWN),
-        { key = "townPinSize", label = "Town Pin Size", slider = PIN_RANGE, needs = "townMap", why = TEXT_TOWN_OFF },
-    }
+    local rows = {}
+    if OpenMap.Loaded() then
+        rows[1] = {
+            key = OpenMap.OPTION, label = "Optimize for OpenMap", toggle = true,
+            help = "Shows more world map pins in OpenMap, with lower FPS when many pins are visible.",
+        }
+    end
+    rows[#rows + 1] = ns.Shared.Settings.Group(TEXT_TOWN)
+    rows[#rows + 1] = { key = "townPinSize", label = "Town Pin Size", slider = PIN_RANGE,
+        needs = "townMap", why = TEXT_TOWN_OFF }
     for _, section in ipairs(ns.Shared.MapPinSections()) do
         if not section.map and not (section.hidden and section.hidden()) then AddSectionRows(rows, section, true) end
     end
@@ -710,7 +738,7 @@ mini:SetScript("OnEvent", OnMiniEvent)
 audit:SetScript("OnEvent", OnAuditEvent)
 
 hooksecurefunc(S, "Set", function(key)
-    if key == "enabled" or key == "transportTimers" or key:find("^town") then Apply() end
+    if key ~= OpenMap.OPTION and (key == "enabled" or key == "transportTimers" or key:find("^town")) then Apply() end
 end)
 local function SplitSupplies()
     local was = S.Raw("townSupplies")

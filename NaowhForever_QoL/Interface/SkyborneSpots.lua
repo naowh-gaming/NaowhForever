@@ -262,10 +262,11 @@ local function MakePinMixin()
     end
 end
 
-local function AcquireAll(map, mapID, kind, list, found)
+local function AcquireAll(map, mapID, kind, list, found, visible)
     for _, spot in ipairs(list) do
-        local x, y = SpotOn(map, mapID, spot)
-        if x then map:AcquirePin(TEMPLATE, { kind = kind, spot = spot, found = found }, x, y) end
+        local x, y
+        if not visible or visible[spot[1]] then x, y = SpotOn(map, mapID, spot) end
+        if x then OpenMap.PlacePin(provider, map, spot[1], x, y, TEMPLATE, { kind = kind, spot = spot, found = found }, x, y) end
     end
 end
 
@@ -273,19 +274,21 @@ local function MakeProvider()
     provider = CreateFromMixins(MapCanvasDataProviderMixin)
 
     function provider:RemoveAllData()
+        OpenMap.ForgetPins(self)
         self:GetMap():RemoveAllPinsByTemplate(TEMPLATE)
     end
 
-    function provider:RefreshAllData()
-        self:RemoveAllData()
+    function provider:RefreshAllData(_, entering)
+        if not entering then self:RemoveAllData() end
         local kind = On() and MyKind()
         if not kind then return end
         local map = self:GetMap()
         local mapID = map:GetMapID()
         if not mapID then return end
         if not pruned then PruneFound() end
-        AcquireAll(map, mapID, kind, ns.SkyborneSpots[kind], false)
-        AcquireAll(map, mapID, kind, Found(kind), true)
+        local visible = OpenMap.FilteredPinMaps(self, entering)
+        AcquireAll(map, mapID, kind, ns.SkyborneSpots[kind], false, visible)
+        AcquireAll(map, mapID, kind, Found(kind), true, visible)
     end
 end
 
@@ -334,7 +337,7 @@ local function Apply()
     end
     if not provider then Install() end
     if not added then
-        WorldMapFrame:AddDataProvider(provider)
+        OpenMap.AddPinProvider(WorldMapFrame, provider, On, Redraw)
         added = true
     end
     Redraw()

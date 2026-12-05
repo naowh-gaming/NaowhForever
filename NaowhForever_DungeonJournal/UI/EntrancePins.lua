@@ -182,7 +182,8 @@ local function MakePinMixin()
     end
 end
 
-local function GroupBySpot(map, mapID, groups, bySpot, dungeon, spot, door)
+local function GroupBySpot(map, mapID, groups, bySpot, dungeon, spot, door, visible)
+    if visible and not visible[spot.map] then return end
     local x, y = SpotOn(map, mapID, spot)
     if not x then return end
     local key = SPOT_KEY:format(spot.map, spot.x, spot.y)
@@ -195,28 +196,32 @@ local function GroupBySpot(map, mapID, groups, bySpot, dungeon, spot, door)
     group.dungeons[#group.dungeons + 1] = dungeon
 end
 
-local function AddDungeon(map, mapID, groups, bySpot, dungeon)
+local function AddDungeon(map, mapID, groups, bySpot, dungeon, visible)
     if not (dungeon.entrance and J.FactionShown(dungeon)) then return end
-    if not dungeon.doors then return GroupBySpot(map, mapID, groups, bySpot, dungeon, dungeon.entrance) end
-    for _, door in ipairs(dungeon.doors) do GroupBySpot(map, mapID, groups, bySpot, dungeon, door, door.name) end
+    if not dungeon.doors then return GroupBySpot(map, mapID, groups, bySpot, dungeon, dungeon.entrance, nil, visible) end
+    for _, door in ipairs(dungeon.doors) do GroupBySpot(map, mapID, groups, bySpot, dungeon, door, door.name, visible) end
 end
 
 local function MakeProvider()
     provider = CreateFromMixins(MapCanvasDataProviderMixin)
 
     function provider:RemoveAllData()
+        OpenMap.ForgetPins(self)
         self:GetMap():RemoveAllPinsByTemplate(TEMPLATE)
     end
 
-    function provider:RefreshAllData()
-        self:RemoveAllData()
+    function provider:RefreshAllData(_, entering)
+        if not entering then self:RemoveAllData() end
         if not On() then return end
         local map = self:GetMap()
         local mapID = map:GetMapID()
         if not mapID then return end
         local groups, bySpot = {}, {}
-        for _, dungeon in ipairs(J.Dungeons()) do AddDungeon(map, mapID, groups, bySpot, dungeon) end
-        for _, group in ipairs(groups) do map:AcquirePin(TEMPLATE, group) end
+        local visible = OpenMap.FilteredPinMaps(self, entering)
+        for _, dungeon in ipairs(J.Dungeons()) do AddDungeon(map, mapID, groups, bySpot, dungeon, visible) end
+        for _, group in ipairs(groups) do
+            OpenMap.PlacePin(self, map, group.spot.map, group.x, group.y, TEMPLATE, group)
+        end
     end
 end
 
@@ -263,7 +268,7 @@ local function Apply()
     end
     if not provider then Setup() end
     if not added then
-        WorldMapFrame:AddDataProvider(provider)
+        OpenMap.AddPinProvider(WorldMapFrame, provider, On, Event)
         added = true
     end
     if InCombatLockdown() then

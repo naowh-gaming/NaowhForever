@@ -22,6 +22,7 @@ local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.up
     TownMailboxes = { [1] = { { 55, 50, "mail", "Mailbox", "", nil, "AH" }, { 50, 30, "mail", "Mailbox", "", nil, "AH" } } },
     TownSpiritHealers = { [1] = { { 50, 55, "spirit", "Spirit Healer", "Graveyard", nil, "AH" } } },
     Shared = { Style = dofile("Tools/regression/shared_style.lua"), Places = dofile("Tools/regression/shared_places.lua"),
+        OpenMap = dofile("Tools/regression/shared_openmap.lua"),
         Settings = { Group = function() end, Page = function() return { Card = function() end } end } },
 }
 function ns.OnApply(fn) local was = ns.Apply ns.Apply = function(...) was(...) fn(...) end end
@@ -33,8 +34,12 @@ local function NewFrame()
     function f:UnregisterEvent(e) self.events[e] = nil end
     function f:SetScript(name, fn) self.scripts[name] = fn end
     function f:SetSize(w) self.size = w end
-    function f:SetPoint(_, _, _, x, y) self.x, self.y = x, y end
+    function f:SetPoint(_, _, _, x, y)
+        self.x, self.y = x, y
+        self.placements = (self.placements or 0) + 1
+    end
     function f:SetShown(shown) self.shown = shown end
+    function f:IsShown() return self.shown end
     function f:Hide() self.shown = false end
     f.Icon = { SetTexCoord = function() end, SetTexture = function(icon, art) icon.art = art return true end,
         AddMaskTexture = function() end, RemoveMaskTexture = function() end }
@@ -161,6 +166,15 @@ settings.townMinimap, settings.townMinimapSpirit = true, true
 boot.scripts.OnEvent()
 Check(mini.scripts.OnUpdate == nil, "back on while standing still, nothing runs")
 
+settings.townMinimapCull = true
+local placements = north.placements
+mini.scripts.OnEvent(mini, "MINIMAP_UPDATE_ZOOM")
+Check(not north.shown and north.placements == placements + 1,
+    "world-map optimization on: the minimap still positions offscreen pins as before")
+settings.townMinimapCull = false
+mini.scripts.OnEvent(mini, "MINIMAP_UPDATE_ZOOM")
+Check(not north.shown and north.placements == placements + 2, "world-map optimization off: the same minimap placement")
+
 ns.TownMailboxes[2521], ns.TownSpiritHealers[2521] = ns.TownMailboxes[1], ns.TownSpiritHealers[1]
 bestMap = 2665
 boot.scripts.OnEvent()
@@ -228,5 +242,8 @@ ns.TownNPCs[1] = nil
 Check(Read("Core/Settings.lua"):find("townMinimap = true", 1, true), "Minimap mailboxes start on")
 Check(Read("Core/Settings.lua"):find("townMinimapSpirit = true", 1, true), "Minimap spirit healers start on")
 Check(Read("Core/Settings.lua"):find("townMinimapNPCs = false", 1, true), "Minimap town NPCs start off")
+Check(Read("Core/Features.lua"):find("townMinimapCull = false", 1, true)
+    and Read("Core/Settings.lua"):find("townMinimapCull = F.townMinimapCull", 1, true),
+    "OpenMap world-map optimization starts off")
 
 print(("test-town-minimap: %d checks passed"):format(checks))
