@@ -644,12 +644,13 @@ local function Paint(mode, side, yards, seconds, angle)
 end
 
 local function Update()
-    if not C_Navigation.HasValidScreenPosition() then
+    -- Forever can report a valid screen position while GetDistance is still nil.
+    local yards = C_Navigation.GetDistance()
+    if not yards or not C_Navigation.HasValidScreenPosition() then
         pin:Hide()
         cue:Hide()
         return
     end
-    local yards = C_Navigation.GetDistance()
     local cx, cy = UIParent:GetCenter()
     local nx, ny = navFrame:GetCenter()
     local dx, dy = nx - cx, ny - cy
