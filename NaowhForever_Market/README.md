@@ -2,7 +2,8 @@
 
 At the auction house The Market is a panel docked to the right of Blizzard's own window, which stays
 exactly as the game draws it. The panel has four tabs, and follows Blizzard's own. Buy is your Watch List:
-search your scans for an item, give it a price, and each scan tells you in chat when it is at or under it. Its
+search your scans for an item, give it a price, and each scan tells you in chat when it is at or under it; a click on
+a watched item searches for it. Its
 Searches view keeps named lists of searches and the last ones you ran; a click runs one in Blizzard's own Buy tab. With
 Cheap Upgrades on, its Upgrades view lists the gear in your scans that beats what you wear, at or under a price you set,
 biggest upgrade first or by required level; a click searches for it. Sell lists your bags most valuable first, puts the
@@ -671,9 +672,11 @@ NaowhForever_Market/
 - The Watch List lives on the panel's Buy tab, beside Blizzard's Buy, because you watch an item to buy it. Price
   Graph keeps a Watch box for the item it shows; both use `Market.Finder`, the one search list and price box.
 - Each finished scan (`ns.MarketRefresh`) prints one chat line for every watched item at or under your price, while
-  Watch Alerts is on. A listing search on the panel tells you too, once for each price it sees. The Watch List
-  never searches Blizzard's window for you: it names the item and its price, and you buy it there. A chat line cannot
+  Watch Alerts is on. A listing search on the panel tells you too, once for each price it sees. A chat line cannot
   open anything, since the addon has no clickable chat links.
+- A click on a Watch List row searches for it as an Upgrades row does: a name search in Blizzard's Buy tab in the
+  panel, its listings with Buy in the full window. Without it the panel's list could only be bought from by typing
+  the name into Blizzard's search box.
 - Cheap Upgrades (`cheapUpgrades`, off by default) reads your scans (`ns.AuctionPriceList`), not the auction
   house: it sends no searches, so the query throttle never comes into it, and it works before a scan from the price
   feed. Each piece is weighed by Stat Weights' `SW.BestGain`, the same gain as the upgrade line on tooltips, against

@@ -116,7 +116,7 @@ local function BuildHead()
     watch:SetPoint("RIGHT")
 end
 
-local function PickedUpgrade(itemID)
+local function Picked(itemID)
     if Market.Window.Covering() then return Market.Browse.PickItem(itemID) end
     local name = Items.Name(itemID)
     if name then Market.Searches.Run({ text = name }) end
@@ -138,7 +138,7 @@ local function BuildUpgrades()
     label:SetText(TEXT_UP_TO)
     if ns.StatWeights then ns.StatWeights.PlanButton(box):SetPoint("LEFT", label, "RIGHT", GAP, 0) end
     upgrades = Finder.New(column, WIDTH, nil, Page.Draw)
-    upgrades.box, upgrades.side, upgrades.onPick = box, GainNote, PickedUpgrade
+    upgrades.box, upgrades.side, upgrades.onPick = box, GainNote, Picked
     upgrades.money = Parts.MoneyBox(box, MaxChanged)
     upgrades.money:SetPoint("TOPLEFT", 0, -MONEY_LABEL_H)
     local sortLabel = ns.Font(box, St.SMALL_SIZE, nil, T.muted)
@@ -194,10 +194,6 @@ local function SyncViews()
     tabsWithUpgrades = on
     Parts.SetTabs(views, on and VIEWS_UPGRADES or VIEWS)
     if not on and view == "upgrades" then ShowView("watch") end
-end
-
-local function Picked(itemID)
-    if Market.Window.Covering() then Market.Browse.PickItem(itemID) end
 end
 
 function Page.Build(parent)
