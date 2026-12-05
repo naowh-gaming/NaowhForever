@@ -40,6 +40,9 @@ local FRAME_ALLOWED = {
             ["WorldMapFrame:SetPoint"] = 3 } },
     ["NaowhForever_QoL/Loot/LootFeed.lua"] = { why = "loot window shrunk and restored, never hidden",
         calls = { ["LootFrame:SetScale"] = 2 } },
+    ["NaowhForever_QoL/Loot/RollBars.lua"] = {
+        why = "the roll container (not protected) stops taking clicks while our bars stand in for it; clicks back on when they go",
+        calls = { ["GroupLootContainer:EnableMouse"] = 2 } },
     ["NaowhForever_Professions/UI/Takeover.lua"] = {
         why = "pinned under ours out of combat (its SetPoint called from the metatable, past window movers' hooks); its overview tab docked beside ours, its points put back",
         calls = { ["ProfessionsFrame:ClearAllPoints"] = 1,
