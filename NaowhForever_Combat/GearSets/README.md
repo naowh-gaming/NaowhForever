@@ -39,8 +39,7 @@ NaowhForever_Combat/GearSets/
   (`G.EquipPending` on `PLAYER_REGEN_ENABLED`). Only the last set asked for waits.
 - The server can have you in combat before the client hears of it (a mob's aggro as you ride into a cave),
   and then refuses a swap the client still let through. So a second (`LAND_TIME`) after a swap is sent, one
-  that is not on and finds you in combat waits for the fight to end like any other, and what an automatic
-  swap goes back to is kept again.
+  that is not on and finds you in combat waits for the fight to end like any other.
 - Swap Weapons in Combat (`gearCombatWeapons`) makes the Gear Set Bar's buttons secure: a plain left-click
   runs `/equipslot [combat]<slot> <name>` for the set's main hand, off hand and ranged (`G.CombatMacro`),
   the slots the game's own `INVSLOTS_EQUIPABLE_IN_COMBAT` lets change in combat. Addon code cannot
@@ -53,8 +52,17 @@ NaowhForever_Combat/GearSets/
   `PLAYER_UNGHOST`.
 - After a fight the automatic swaps are worked out before the set that waited goes on, so a set picked by
   hand in combat wins, and a form shifted in and out of during the fight does not swap twice.
-- The set an automatic swap replaced is kept per character in the account settings
-  (`gearReturn`), so logging out in town or mounted still puts it back after the next login.
+- What you wore before an automatic swap is kept per character in the account settings (`gearReturn`),
+  with the automatic sets put on since (`gearReturnFrom`), until it is back. So logging out in town or
+  mounted still puts it back after the next login.
+- Putting it back is checked every second while an item of one of those sets is still in a slot that
+  should hold something else. Nothing is sent in combat, while dead, during a cast or channel, or with
+  something on the cursor. A refused swap is asked again a second later, three times, then every 20
+  seconds (`RETRY_TIME`), and is never given up: one dropped record left the mount set on for good,
+  since every later ride found it already worn.
+- A dismount before the mount set is on sends nothing and waits `SETTLE_TIME` for it, then takes it off.
+  Once those sets' items are gone, by the swap or by your hand, the record is dropped and nothing is sent
+  over what you chose. Putting a set on or taking one off by hand drops it too.
 - Riding a flight path is not mounted for Wear While Mounted (`UnitOnTaxi`).
 - A set picked by hand is kept when the automatic swap ends. Mounted beats drinking, then a form, then a
   dungeon, raid or battleground, then resting.
@@ -128,8 +136,9 @@ NaowhForever_Combat/GearSets/
 
 ## Checking
 
-- `lua Tools/regression/test-gear-swaps.lua`: the automatic swaps, putting back what you wore, combat
-  and death, a swap the server refused, Click Again to Take Off and `/nfgear`.
+- `lua Tools/regression/test-gear-swaps.lua`: the automatic swaps, putting back what you wore until it
+  is on, combat, death and casts, a swap the server refused, a quick dismount, Click Again to Take Off
+  and `/nfgear`.
 - `lua Tools/regression/test-trinket-queue.lua`: the Trinket Queue, the Trinket Ready Alert and picks
   made in combat.
 - `lua Tools/regression/test-robin-final.lua`: the trinket bar (secure buttons, the picker, combat

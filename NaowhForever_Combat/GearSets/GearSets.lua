@@ -7,9 +7,13 @@ local FIRST_SLOT, LAST_SLOT = 1, 19
 local MAIN_HAND, OFF_HAND = 16, 17
 local COMBAT_SLOTS = { 16, 17, 18 }
 local FORM_SPELL = 4
-local RETURN, BEFORE = "gearReturn", "gearBefore"
+local RETURN, BEFORE, PUT_ON = "gearReturn", "gearBefore", "gearReturnFrom"
 local SET_EQUIPPED = 4
 local LAND_TIME = 1
+local SETTLE_TIME = 3
+local QUICK_TRIES = 3
+local RETRY_TIME = 20
+local NONE = {}
 local EQUIP_SLOT = "/equipslot [combat]%d %s"
 local TEXT_AFTER_COMBAT = ns.L("Gear set equips when combat ends.")
 local TEXT_AFTER_DEATH = ns.L("Gear set equips when you are alive again.")
@@ -30,6 +34,8 @@ local OLD_ADDON = "NaowhForever_GearSets"
 local OLD_COPY = C_AddOns.DoesAddOnExist(OLD_ADDON) and C_AddOns.GetAddOnEnableState(OLD_ADDON) > 0
 
 local pending, sent, landTimer
+local backTimer, leftAt, sentAt, seen
+local tries = 0
 local autoSet
 local drinking = false
 local free = {}
@@ -88,7 +94,7 @@ local function CountFree()
     end
 end
 
-local function TakeOff(slot)
+local function TakeOff(slot, again)
     for bag = BACKPACK_CONTAINER, NUM_BAG_SLOTS do
         if free[bag] > 0 then
             free[bag] = free[bag] - 1
@@ -101,20 +107,20 @@ local function TakeOff(slot)
             return
         end
     end
-    ns.Print(TEXT_NO_ROOM:format(GetInventoryItemLink("player", slot)))
+    if not again then ns.Print(TEXT_NO_ROOM:format(GetInventoryItemLink("player", slot))) end
 end
 
-local function PutBack(items)
+local function PutBack(items, again)
     CountFree()
     local twoHand = items[MAIN_HAND] and ns.Shared.Items.IsTwoHand(items[MAIN_HAND])
     for slot = FIRST_SLOT, LAST_SLOT do
         local link, worn = items[slot], GetInventoryItemLink("player", slot)
         if link == false then
-            if worn and not (slot == OFF_HAND and twoHand) then TakeOff(slot) end
+            if worn and not (slot == OFF_HAND and twoHand) then TakeOff(slot, again) end
         elseif link and link ~= worn then
             if C_Item.GetItemCount(link) > 0 then
                 C_Item.EquipItemByName(link, slot)
-            else
+            elseif not again then
                 ns.Print(TEXT_MISSING:format(link))
             end
         end
@@ -139,6 +145,18 @@ local function Landed(target)
     return true
 end
 
+local function Gone(target)
+    return type(target) == "number" and not C_EquipmentSet.GetEquipmentSetInfo(target)
+end
+
+local function Send(target, again)
+    if type(target) == "table" then
+        PutBack(target, again)
+    else
+        C_EquipmentSet.UseEquipmentSet(target)
+    end
+end
+
 local function KeepRefused()
     local target = sent
     sent = nil
@@ -151,7 +169,7 @@ end
 
 local function Equip(target, quiet)
     if not target then return end
-    if type(target) == "number" and not C_EquipmentSet.GetEquipmentSetInfo(target) then return end
+    if Gone(target) then return end
     local combat, dead = InCombatLockdown(), Dead()
     if combat or dead then
         pending = target
@@ -159,14 +177,77 @@ local function Equip(target, quiet)
         return
     end
     pending = nil
-    if type(target) == "table" then
-        PutBack(target)
-    else
-        C_EquipmentSet.UseEquipmentSet(target)
-    end
+    Send(target)
     sent = target
     if landTimer then landTimer:Cancel() end
     landTimer = C_Timer.NewTimer(LAND_TIME, KeepRefused)
+end
+
+local function StillOn(setID, target)
+    if Gone(setID) then return false end
+    local ids, ignored = C_EquipmentSet.GetItemIDs(setID), C_EquipmentSet.GetIgnoredSlots(setID)
+    local back = type(target) == "number" and C_EquipmentSet.GetItemIDs(target)
+    for slot, id in pairs(ids) do
+        if id > 0 and not ignored[slot] and GetInventoryItemID("player", slot) == id then
+            local goes
+            if back then
+                goes = back[slot]
+            elseif target[slot] then
+                goes = C_Item.GetItemInfoInstant(target[slot])
+            end
+            if goes ~= id then return true end
+        end
+    end
+    return false
+end
+
+local function AutoGearOn(target)
+    local putOn, key = Store(PUT_ON)
+    for setID in pairs(putOn[key] or NONE) do
+        if StillOn(setID, target) then return true end
+    end
+    return false
+end
+
+local function Forget()
+    local saved, key = Store(RETURN)
+    saved[key] = nil
+    local putOn, putOnKey = Store(PUT_ON)
+    putOn[putOnKey] = nil
+    if backTimer then backTimer:Cancel() end
+end
+
+local function Restart()
+    leftAt, sentAt, seen, tries = nil, nil, false, 0
+end
+
+local function Waiting()
+    return UnitAffectingCombat("player") or UnitCastingInfo("player") or UnitChannelInfo("player") or GetCursorInfo()
+end
+
+local function GoBack()
+    if backTimer then backTimer:Cancel() end
+    if autoSet or not S.Get("gearSets") then return end
+    local saved, key = Store(RETURN)
+    local target = saved[key]
+    if not target or pending == target then return end
+    if Gone(target) then return Forget() end
+    if InCombatLockdown() or Dead() then return Restart() end
+    if not Waiting() then
+        local now = GetTime()
+        leftAt = leftAt or now
+        local on = AutoGearOn(target)
+        seen = seen or on
+        if on or not (sentAt or Landed(target)) then
+            if not sentAt or now - sentAt >= (tries < QUICK_TRIES and LAND_TIME or RETRY_TIME) then
+                Send(target, tries > 0)
+                sentAt, tries = now, tries + 1
+            end
+        elseif seen or sentAt and Landed(target) or now - leftAt >= SETTLE_TIME then
+            return Forget()
+        end
+    end
+    backTimer = C_Timer.NewTimer(LAND_TIME, GoBack)
 end
 
 local function Wanted(key)
@@ -213,8 +294,7 @@ function G.On()
 end
 
 function G.Wear(setID)
-    local saved, key = Store(RETURN)
-    saved[key] = nil
+    Forget()
     if not IsWorn(setID) then
         local before, beforeKey = Store(BEFORE)
         before[beforeKey] = Wearing()
@@ -227,6 +307,7 @@ function G.TakeOff()
     local target = before[key]
     if not target then return ns.Print(TEXT_NOTHING) end
     before[key] = nil
+    if not autoSet then Forget() end
     Equip(target)
 end
 
@@ -302,21 +383,33 @@ function G.EquipPending()
     if saved[key] == target then saved[key] = nil end
 end
 
+local function PutOn(want)
+    local saved, key = Store(RETURN)
+    local putOn, putOnKey = Store(PUT_ON)
+    local back = saved[key]
+    local owed = back and (back == pending or not Gone(back) and AutoGearOn(back))
+    if not autoSet and not owed and EquippedSet() ~= want then
+        saved[key] = Wearing()
+    end
+    putOn[putOnKey] = putOn[putOnKey] or {}
+    putOn[putOnKey][want] = true
+    autoSet = want
+    Equip(want, true)
+end
+
 function G.AutoSwap()
     local want = WantedAuto()
-    if want == autoSet then return end
-    local saved, key = Store(RETURN)
-    local returning = pending ~= nil and pending == saved[key]
-    if pending == autoSet then pending = nil end
-    if want then
-        if not autoSet and not returning and EquippedSet() ~= want then saved[key] = Wearing() end
-        autoSet = want
-        Equip(want, true)
-    else
-        autoSet = nil
-        Equip(saved[key], true)
-        if pending ~= saved[key] then saved[key] = nil end
+    if want ~= autoSet then
+        if pending == autoSet then pending = nil end
+        if want then
+            PutOn(want)
+        else
+            autoSet = nil
+            Restart()
+            if landTimer then landTimer:Cancel() end
+        end
     end
+    GoBack()
 end
 
 local function Named(name)
