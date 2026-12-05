@@ -97,10 +97,6 @@ ns.RecipeData = {
                 { 10857, "Argent Quartermaster Lightspark", "AH", 1422, 42.8, 83.8, 100000 },
                 { 11536, "Quartermaster Miranda Breechlock", "AH", 1423, 71.8, 50.2, 100000 },
             } },
-            { spell = 470349, item = 232433, skill = 300, yellow = 315, grey = 340, recipe = 232434, source = "vendor", vendors = {
-                { 17068, "Chief Expeditionary Requisitioner Enkles", "A", 1451, 33.2, 51, 115789 },
-                { 17070, "Apothecary Quinard", "H", 1451, 50.8, 69.4, 110000 },
-            } },
             { spell = 1263001, item = 279951, skill = 300, yellow = 300, grey = 300, recipe = 273118, source = "drop", bosses = {
                 { "Doctor Theolen Krastinov", 2057 },
             } },
@@ -197,10 +193,6 @@ ns.RecipeData = {
             { spell = 3171, item = 3383, skill = 90, yellow = 120, grey = 160, source = "trainer", cost = 500, t = { 3, 6, 7, 8, 10, 12, 13, 14, 15, 16, 17, 19, 21, 25, 29, 30 } },
             { spell = 7179, item = 5996, skill = 90, yellow = 120, grey = 160, source = "trainer", cost = 450, t = { 3, 6, 7, 8, 10, 12, 13, 14, 15, 16, 17, 19, 21, 25, 29, 30 } },
             { spell = 8240, item = 6662, skill = 90, yellow = 120, grey = 160, recipe = 6663, source = "drop", world = 18 },
-            { spell = 426607, item = 210708, skill = 90, yellow = 90, grey = 110, recipe = 210709, source = "vendor", vendors = {
-                { 3134, "Kzixx", "AH", 1431, 81.4, 19.8 },
-                { 3537, "Zixil", "AH", 1424, 50.4, 50.8 },
-            } },
             { spell = 1251736, item = 250939, skill = 90, yellow = 95, grey = 100, recipe = 250983, source = "drop", bosses = {
                 { "Raging Rot Hide", 130 },
             } },
@@ -323,21 +315,9 @@ ns.RecipeData = {
                 { 8158, "Bronk", "H", 1444, 76, 43.4 },
             } },
             { spell = 21923, item = 17708, skill = 190, yellow = 210, grey = 250, recipe = 17709, source = "drop", world = 38 },
-            { spell = 439960, item = 217398, skill = 190, yellow = 210, grey = 215, recipe = 217399, source = "vendor", vendors = {
-                { 213077, "Elaine Compton", "A", 1453, 61.9, 71.2 },
-                { 214070, "Jornah", "H", 1454, 51.4, 63.8 },
-                { 214096, "Dokimi", "H", 1456, 39.4, 53.4 },
-                { 214098, "Gishah", "H", 1458, 64.4, 38.4 },
-                { 214099, "Tamelyn Aldridge", "A", 1455, 24.4, 67.4 },
-                { 214101, "Marcy Baker", "A", 1457, 59.2, 56.6 },
-            } },
-            { spell = 1250791, item = 250342, skill = 120, yellow = 125, grey = 130, recipe = 217399, source = "vendor", vendors = {
-                { 213077, "Elaine Compton", "A", 1453, 61.9, 71.2 },
-                { 214070, "Jornah", "H", 1454, 51.4, 63.8 },
-                { 214096, "Dokimi", "H", 1456, 39.4, 53.4 },
-                { 214098, "Gishah", "H", 1458, 64.4, 38.4 },
-                { 214099, "Tamelyn Aldridge", "A", 1455, 24.4, 67.4 },
-                { 214101, "Marcy Baker", "A", 1457, 59.2, 56.6 },
+            { spell = 1250791, item = 250342, skill = 120, yellow = 125, grey = 130, recipe = 250378, source = "vendor", vendors = {
+                { 248196, "Apothecary Durelle", "-", 1413, 49.8, 29.4 },
+                { 256729, "Nina Surefire", "-", 1433, 10.8, 72.4 },
             } },
             { spell = 1251738, item = 250941, skill = 190, yellow = 195, grey = 200, recipe = 250985, source = "vendor", vendors = {
                 { 253139, "Gorhak", "-", 1443, 66.2, 79.4 },
@@ -355,9 +335,6 @@ ns.RecipeData = {
                 { 2480, "Bro'kin", "AH", 1416, 38.4, 38.8 },
             } },
             { spell = 12609, item = 10592, skill = 200, yellow = 220, grey = 260, source = "trainer", cost = 7200, t = { 3, 13, 15, 19, 25, 29, 30 } },
-            { spell = 435969, skill = 200, yellow = 200, grey = 220, recipe = 215433, source = "vendor", sellers = {
-                { "Ziri \"The Wrench\" Littlesprocket", "AH", 721, 25000 },
-            } },
             { spell = 1250784, item = 250335, skill = 200, yellow = 205, grey = 210, recipe = 250371, source = "vendor", vendors = {
                 { 248196, "Apothecary Durelle", "-", 1413, 49.8, 29.4 },
                 { 256729, "Nina Surefire", "-", 1433, 10.8, 72.4 },
@@ -381,9 +358,6 @@ ns.RecipeData = {
             } },
             { spell = 11480, item = 6037, skill = 225, yellow = 240, grey = 280, recipe = 9305, source = "vendor", vendors = {
                 { 5594, "Alchemist Pestlezugg", "AH", 1446, 50.8, 27 },
-            } },
-            { spell = 435971, skill = 225, yellow = 225, grey = 235, recipe = 215163, source = "vendor", sellers = {
-                { "Ziri \"The Wrench\" Littlesprocket", "AH", 721, 50000 },
             } },
             { spell = 11460, item = 9154, skill = 230, yellow = 245, grey = 285, source = "trainer", cost = 4500, t = { 3, 19, 29 } },
             { spell = 15833, item = 12190, skill = 230, yellow = 245, grey = 285, source = "trainer", cost = 9000, t = { 3, 19, 29 } },
@@ -432,9 +406,6 @@ ns.RecipeData = {
                 { "Dark Iron Slaver", 51 },
                 { "Dark Iron Taskmaster", 51 },
             } },
-            { spell = 446226, skill = 250, yellow = 250, grey = 260, source = "unknown" },
-            { spell = 446851, skill = 250, yellow = 250, grey = 260, source = "unknown" },
-            { spell = 448085, skill = 250, yellow = 250, grey = 260, source = "unknown" },
             { spell = 1231583, item = 241650, skill = 250, yellow = 290, grey = 330, recipe = 241651, source = "unknown" },
             { spell = 1244421, item = 246948, skill = 250, yellow = 260, grey = 270, recipe = 236754, source = "quest", quests = {
                 { id = 86927, name = "Running Firewater", side = "AH", level = 53 },
@@ -819,7 +790,6 @@ ns.RecipeData = {
                 { id = 1618, name = "Gearing Redridge", side = "A", level = 1, npc = { 6031, "Tormus Deepforge", "A", 1455, 48.4, 43 } },
             } },
             { spell = 19666, item = 15869, skill = 75, yellow = 75, grey = 95, source = "trainer", cost = 100, t = { 4, 5, 6, 7, 9, 10, 12, 13, 15, 19, 22, 24, 27 } },
-            { spell = 430397, item = 211845, skill = 100, yellow = 100, grey = 120, source = "unknown" },
             { spell = 1252232, item = 250483, skill = 100, yellow = 130, grey = 160, recipe = 251335, source = "drop", bosses = {
                 { "Syndicate Watchman", 267 },
             } },
@@ -941,7 +911,6 @@ ns.RecipeData = {
             { spell = 2675, item = 2870, skill = 120, yellow = 150, grey = 180, source = "trainer", cost = 1000, t = { 4, 5, 6, 7, 9, 10, 12, 13, 15, 19, 22, 24, 27 } },
             { spell = 3495, item = 3852, skill = 145, yellow = 170, grey = 195, recipe = 3867, source = "drop", world = 34 },
             { spell = 3507, item = 3843, skill = 145, yellow = 170, grey = 195, recipe = 3872, source = "drop", world = 34 },
-            { spell = 439132, skill = 145, yellow = 195, grey = 220, recipe = 3872, source = "drop", world = 34 },
             { spell = 1252282, item = 250533, skill = 145, yellow = 170, grey = 195, recipe = 251385, source = "drop", bosses = {
                 { "Screeching Roguefeather", 400 },
             } },
@@ -953,15 +922,6 @@ ns.RecipeData = {
             } },
             { spell = 14379, item = 11128, skill = 125, yellow = 130, grey = 135, source = "trainer", cost = 250, t = { 4, 5, 6, 7, 9, 10, 12, 13, 15, 19, 22, 24, 27 } },
             { spell = 19667, item = 15870, skill = 125, yellow = 125, grey = 145, source = "trainer", cost = 250, t = { 4, 5, 6, 7, 9, 10, 12, 13, 15, 19, 22, 24, 27 } },
-            { spell = 427061, skill = 150, yellow = 140, grey = 160, recipe = 210779, source = "vendor", vendors = {
-                { 213077, "Elaine Compton", "A", 1453, 61.9, 71.2 },
-                { 214070, "Jornah", "H", 1454, 51.4, 63.8 },
-                { 214096, "Dokimi", "H", 1456, 39.4, 53.4 },
-                { 214098, "Gishah", "H", 1458, 64.4, 38.4 },
-                { 214099, "Tamelyn Aldridge", "A", 1455, 24.4, 67.4 },
-                { 214101, "Marcy Baker", "A", 1457, 59.2, 56.6 },
-            } },
-            { spell = 439130, skill = 150, yellow = 200, grey = 225, recipe = 3871, source = "drop", world = 35 },
             { spell = 1252283, item = 250534, skill = 150, yellow = 175, grey = 200, recipe = 251386, source = "drop", bosses = {
                 { "Syndicate Highwayman", 45 },
             } },
@@ -976,9 +936,6 @@ ns.RecipeData = {
             { spell = 3506, item = 3842, skill = 130, yellow = 155, grey = 180, source = "trainer", cost = 5000, t = { 5, 9, 12, 22 } },
             { spell = 9818, item = 7916, skill = 155, yellow = 180, grey = 205, recipe = 7981, source = "quest", quests = {
                 { id = 2753, name = "Trampled Under Foot", side = "H", level = 32, npc = { 7790, "Orokk Omosh", "H", 1454, 78.4, 22.2 } },
-            } },
-            { spell = 439128, skill = 155, yellow = 205, grey = 230, recipe = 12163, source = "vendor", vendors = {
-                { 2482, "Zarena Cromwind", "AH", 1434, 28.4, 75.4 },
             } },
             { spell = 3498, item = 3855, skill = 160, yellow = 185, grey = 210, recipe = 12164, source = "vendor", vendors = {
                 { 1146, "Vharr", "H", 1434, 32.2, 28 },
@@ -1001,9 +958,6 @@ ns.RecipeData = {
             { spell = 7224, item = 6041, skill = 165, yellow = 190, grey = 215, recipe = 6046, source = "drop", world = 38 },
             { spell = 15973, item = 12260, skill = 165, yellow = 190, grey = 215, recipe = 12261, source = "drop", world = 38 },
             { spell = 21913, item = 17704, skill = 165, yellow = 190, grey = 215, recipe = 17706, source = "drop", world = 38 },
-            { spell = 439126, skill = 165, yellow = 215, grey = 240, recipe = 6047, source = "vendor", vendors = {
-                { 5411, "Krinkle Goodsteel", "A", 1446, 51.4, 28.8 },
-            } },
             { spell = 1252285, item = 250536, skill = 165, yellow = 190, grey = 215, recipe = 251388, source = "drop", bosses = {
                 { "Kurzen Jungle Fighter", 33 },
             } },
@@ -1012,15 +966,12 @@ ns.RecipeData = {
             } },
             { spell = 3502, item = 3836, skill = 145, yellow = 170, grey = 195, source = "trainer", cost = 1250, t = { 5, 9, 12, 22 } },
             { spell = 3511, item = 3845, skill = 170, yellow = 195, grey = 220, recipe = 3873, source = "drop", world = 39 },
-            { spell = 439124, skill = 170, yellow = 220, grey = 245, recipe = 3873, source = "drop", world = 39 },
             { spell = 1252286, item = 250537, skill = 170, yellow = 195, grey = 220, recipe = 251389, source = "drop", bosses = {
                 { "Dustbelcher Warrior", 3 },
             } },
             { spell = 3497, item = 3854, skill = 175, yellow = 200, grey = 225, recipe = 3868, source = "drop", world = 40 },
             { spell = 3500, item = 3856, skill = 175, yellow = 200, grey = 225, recipe = 3869, source = "drop", world = 40 },
             { spell = 3515, item = 3847, skill = 175, yellow = 200, grey = 225, recipe = 3875, source = "drop", world = 40 },
-            { spell = 429348, skill = 175, yellow = 175, grey = 205, source = "unknown" },
-            { spell = 439122, skill = 175, yellow = 225, grey = 250, recipe = 3875, source = "drop", world = 40 },
             { spell = 1252287, item = 250538, skill = 175, yellow = 200, grey = 225, recipe = 251390, source = "vendor", vendors = {
                 { 253139, "Gorhak", "-", 1443, 66.2, 79.4 },
             } },
@@ -1064,9 +1015,6 @@ ns.RecipeData = {
                 { id = 2758, name = "The Origins of Smithing", side = "A", level = 40, npc = { 7798, "Hank the Hammer", "A", 1453, 63.1, 36.9 } },
             } },
             { spell = 15972, item = 12259, skill = 155, yellow = 180, grey = 205, source = "trainer", cost = 7500, t = { 5, 9, 12, 22 } },
-            { spell = 439120, item = 217273, skill = 180, yellow = 225, grey = 245, recipe = 9367, source = "quest", quests = {
-                { id = 2758, name = "The Origins of Smithing", side = "A", level = 40, npc = { 7798, "Hank the Hammer", "A", 1453, 63.1, 36.9 } },
-            } },
             { spell = 1252356, item = 250607, skill = 180, yellow = 200, grey = 220, recipe = 251459, source = "drop", bosses = {
                 { "Mirefin Coastrunner", 15 },
             } },
@@ -1114,9 +1062,6 @@ ns.RecipeData = {
             { spell = 11454, item = 9060, skill = 200, yellow = 200, grey = 225, recipe = 10713, source = "unknown" },
             { spell = 14380, item = 11144, skill = 175, yellow = 180, grey = 185, source = "trainer", cost = 2500, t = { 5, 9, 12, 22 } },
             { spell = 19668, item = 15871, skill = 175, yellow = 175, grey = 195, source = "trainer", cost = 2500, t = { 5, 9, 12, 22 } },
-            { spell = 435910, item = 213376, skill = 200, yellow = 200, grey = 220, recipe = 215384, source = "vendor", sellers = {
-                { "Ziri \"The Wrench\" Littlesprocket", "AH", 721, 25000 },
-            } },
             { spell = 1252291, item = 250542, skill = 200, yellow = 220, grey = 240, recipe = 251394, source = "drop", bosses = {
                 { "Stonevault Shaman", 3 },
             } },
@@ -1176,12 +1121,6 @@ ns.RecipeData = {
             } },
             { spell = 16642, item = 12405, skill = 225, yellow = 245, grey = 265, recipe = 12682, source = "drop", world = 50 },
             { spell = 16643, item = 12406, skill = 225, yellow = 245, grey = 265, recipe = 12683, source = "drop", world = 50 },
-            { spell = 435906, skill = 225, yellow = 225, grey = 235, recipe = 215383, source = "vendor", sellers = {
-                { "Ziri \"The Wrench\" Littlesprocket", "AH", 721, 50000 },
-            } },
-            { spell = 435908, skill = 225, yellow = 225, grey = 235, recipe = 215155, source = "vendor", sellers = {
-                { "Ziri \"The Wrench\" Littlesprocket", "AH", 721, 50000 },
-            } },
             { spell = 1252334, item = 250585, skill = 225, yellow = 250, grey = 275, recipe = 251437, source = "vendor", vendors = {
                 { 248197, "Gor'mak", "-", 1413, 49.8, 29.6 },
                 { 256730, "Stondry Darkhammer", "-", 1433, 10.2, 74.2 },
@@ -1281,9 +1220,6 @@ ns.RecipeData = {
             { spell = 16970, item = 12774, skill = 250, yellow = 275, grey = 300, recipe = 12821, source = "quest", quests = {
                 { id = 5306, name = "Snakestone of the Shadow Huntress", side = "AH", level = 50, npc = { 11192, "Kilram", "AH", 1452, 61.2, 37 } },
             } },
-            { spell = 446179, skill = 250, yellow = 250, grey = 260, source = "unknown" },
-            { spell = 446188, skill = 250, yellow = 250, grey = 260, source = "unknown" },
-            { spell = 446191, skill = 250, yellow = 250, grey = 260, source = "unknown" },
             { spell = 1224635, skill = 250, yellow = 260, grey = 305, recipe = 238325, source = "drop", world = 1 },
             { spell = 1224637, skill = 250, yellow = 260, grey = 305, recipe = 238327, source = "drop", world = 1 },
             { spell = 1252300, item = 250551, skill = 250, yellow = 255, grey = 255, recipe = 251403, source = "drop", world = 50 },
@@ -1442,7 +1378,6 @@ ns.RecipeData = {
             { spell = 16730, item = 12429, skill = 280, yellow = 300, grey = 320, recipe = 12715, source = "quest", quests = {
                 { id = 7658, name = "Imperial Plate Leggings", side = "AH", level = 50, npc = { 14567, "Derotain Mudsipper", "AH", 1446, 51.4, 28.4 } },
             } },
-            { spell = 461733, skill = 280, yellow = 305, grey = 330, recipe = 228311, source = "unknown" },
             { spell = 1224631, skill = 280, yellow = 285, grey = 305, recipe = 238322, source = "drop", bosses = {
                 { "Grand Crusader Caldoran", 16236 },
             } },
@@ -1456,9 +1391,6 @@ ns.RecipeData = {
             } },
             { spell = 16731, item = 12613, skill = 285, yellow = 305, grey = 325, recipe = 12718, source = "drop", world = 62 },
             { spell = 16732, item = 12614, skill = 285, yellow = 305, grey = 325, recipe = 12719, source = "drop", world = 62 },
-            { spell = 461667, skill = 285, yellow = 305, grey = 325, recipe = 227901, source = "drop", bosses = {
-                { "Ribbly Screwspigot", 1584 },
-            } },
             { spell = 1297138, item = 275622, skill = 285, yellow = 290, grey = 295, recipe = 275598, source = "vendor", vendors = {
                 { 15176, "Vargus", "AH", 1451, 51.2, 38.8 },
             } },
@@ -1466,15 +1398,11 @@ ns.RecipeData = {
                 { 15176, "Vargus", "AH", 1451, 51.2, 38.8 },
             } },
             { spell = 16724, item = 12633, skill = 290, yellow = 310, grey = 330, recipe = 12711, source = "drop", world = 60 },
-            { spell = 461651, skill = 290, yellow = 310, grey = 330, recipe = 227909, source = "unknown" },
             { spell = 1297139, item = 275623, skill = 290, yellow = 295, grey = 300, recipe = 275599, source = "vendor", vendors = {
                 { 15176, "Vargus", "AH", 1451, 51.2, 38.8 },
             } },
             { spell = 1297142, item = 275626, skill = 290, yellow = 295, grey = 300, recipe = 275602, source = "vendor", vendors = {
                 { 15176, "Vargus", "AH", 1451, 51.2, 38.8 },
-            } },
-            { spell = 461737, skill = 295, yellow = 315, grey = 335, recipe = 228313, source = "vendor", vendors = {
-                { 11278, "Magnus Frostwake", "AH", 1422, 68, 77.4 },
             } },
             { spell = 1297140, item = 275624, skill = 295, yellow = 295, grey = 300, recipe = 275600, source = "vendor", vendors = {
                 { 15176, "Vargus", "AH", 1451, 51.2, 38.8 },
@@ -1603,19 +1531,6 @@ ns.RecipeData = {
             { spell = 28461, skill = 300, yellow = 320, grey = 340, source = "unknown" },
             { spell = 28462, skill = 300, yellow = 320, grey = 340, source = "unknown" },
             { spell = 28463, skill = 300, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 460460, skill = 300, yellow = 325, grey = 350, recipe = 18592, source = "quest", quests = {
-                { id = 7604, name = "A Binding Contract", side = "AH", level = 60 },
-            } },
-            { spell = 461647, skill = 300, yellow = 320, grey = 340, recipe = 227905, source = "drop", world = 63 },
-            { spell = 461669, skill = 300, yellow = 320, grey = 340, recipe = 228117, source = "drop", world = 63 },
-            { spell = 461671, skill = 300, yellow = 320, grey = 340, recipe = 228118, source = "unknown" },
-            { spell = 461675, skill = 300, yellow = 320, grey = 340, recipe = 228114, source = "drop", world = 63 },
-            { spell = 461730, skill = 300, yellow = 320, grey = 340, recipe = 228310, source = "drop", world = 63 },
-            { spell = 461735, skill = 300, yellow = 320, grey = 340, recipe = 228312, source = "drop", bosses = {
-                { "Goraluk Anvilcrack", 1583 },
-            } },
-            { spell = 461739, skill = 300, yellow = 320, grey = 340, recipe = 228314, source = "drop", world = 61 },
-            { spell = 461743, skill = 300, yellow = 320, grey = 340, recipe = 228315, source = "drop", world = 64 },
             { spell = 1214257, skill = 300, yellow = 320, grey = 340, recipe = 22220, source = "drop", bosses = {
                 { "Moam", 3429 },
             } },
@@ -1733,11 +1648,7 @@ ns.RecipeData = {
             { spell = 1306537, item = 279263, skill = 300, yellow = 310, grey = 325, recipe = 279312, source = "unknown" },
             { spell = 1306538, item = 279264, skill = 300, yellow = 310, grey = 325, recipe = 279313, source = "unknown" },
             { spell = 1306539, item = 279265, skill = 300, yellow = 310, grey = 325, recipe = 279314, source = "unknown" },
-            { spell = 461718, skill = 310, yellow = 310, grey = 335, source = "unknown" },
-            { spell = 461714, skill = 315, yellow = 315, grey = 340, source = "unknown" },
             { spell = 1213643, skill = 315, yellow = 315, grey = 330, source = "unknown" },
-            { spell = 461712, skill = 320, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 461716, skill = 320, yellow = 320, grey = 340, source = "unknown" },
             { spell = 1213481, skill = 320, yellow = 320, grey = 340, source = "unknown" },
             { spell = 1213484, skill = 320, yellow = 320, grey = 340, source = "unknown" },
             { spell = 1213490, skill = 320, yellow = 320, grey = 340, source = "unknown" },
@@ -2232,14 +2143,6 @@ ns.RecipeData = {
             { spell = 25659, item = 21023, skill = 300, yellow = 325, grey = 365, recipe = 21025, source = "quest", quests = {
                 { id = 8586, name = "Dirge's Kickin' Chimaerok Chops", side = "AH", level = 60, npc = { 8125, "Dirge Quikcleave", "AH", 1446, 52.6, 28 } },
             } },
-            { spell = 470359, item = 232436, skill = 300, yellow = 325, grey = 365, recipe = 232437, source = "vendor", vendors = {
-                { 17068, "Chief Expeditionary Requisitioner Enkles", "A", 1451, 33.2, 51 },
-                { 17070, "Apothecary Quinard", "H", 1451, 50.8, 69.4 },
-            } },
-            { spell = 470370, item = 232438, skill = 300, yellow = 325, grey = 365, recipe = 232443, source = "vendor", vendors = {
-                { 17068, "Chief Expeditionary Requisitioner Enkles", "A", 1451, 33.2, 51 },
-                { 17070, "Apothecary Quinard", "H", 1451, 50.8, 69.4 },
-            } },
             { spell = 1263067, item = 279982, skill = 300, yellow = 300, grey = 300, recipe = 273115, source = "drop", bosses = {
                 { "Quartermaster Zigris", 1583 },
             } },
@@ -2332,7 +2235,6 @@ ns.RecipeData = {
                 { 5758, "Leo Sarn", "H", 1421, 53.8, 82.6 },
             } },
             { spell = 7795, item = 6339, skill = 100, yellow = 130, grey = 170, source = "trainer", cost = 1000, t = { 1, 2, 3, 5, 6, 7, 9, 16, 17, 18 } },
-            { spell = 430409, skill = 100, yellow = 100, grey = 120, source = "unknown" },
             { spell = 13378, skill = 105, yellow = 130, grey = 170, source = "trainer", cost = 600, t = { 1, 2, 3, 5, 6, 7, 9, 16, 17, 18 } },
             { spell = 13380, skill = 110, yellow = 135, grey = 175, recipe = 11038, source = "drop", world = 22 },
             { spell = 13419, skill = 110, yellow = 135, grey = 175, recipe = 11039, source = "vendor", vendors = {
@@ -2343,7 +2245,6 @@ ns.RecipeData = {
             { spell = 13464, skill = 115, yellow = 140, grey = 180, recipe = 11081, source = "drop", world = 22 },
             { spell = 7857, skill = 120, yellow = 145, grey = 185, source = "trainer", cost = 1000, t = { 1, 2, 3, 5, 6, 7, 9, 16, 17, 18 } },
             { spell = 7859, skill = 120, yellow = 145, grey = 185, recipe = 6375, source = "drop", world = 24 },
-            { spell = 448624, item = 220792, skill = 120, yellow = 120, grey = 160, recipe = 223163, source = "drop", world = 15 },
             { spell = 7861, skill = 125, yellow = 150, grey = 190, source = "trainer", cost = 1250, t = { 1, 2, 3, 5, 6, 7, 9, 16, 17, 18 } },
             { spell = 7863, skill = 125, yellow = 150, grey = 190, source = "trainer", cost = 1400, t = { 1, 2, 3, 5, 6, 7, 9, 16, 17, 18 } },
             { spell = 7867, skill = 125, yellow = 150, grey = 190, recipe = 6377, source = "vendor", vendors = {
@@ -2439,7 +2340,6 @@ ns.RecipeData = {
             { spell = 13655, skill = 175, yellow = 195, grey = 235, recipe = 11165, source = "drop", world = 35 },
             { spell = 13657, skill = 175, yellow = 195, grey = 235, source = "trainer", cost = 3000, t = { 16, 17, 18 } },
             { spell = 14810, item = 217287, skill = 175, yellow = 195, grey = 235, source = "trainer", cost = 3000, t = { 17, 18 } },
-            { spell = 439134, item = 217287, skill = 175, yellow = 195, grey = 235, source = "trainer", cost = 3000, t = { 16, 17 } },
             { spell = 13659, skill = 180, yellow = 200, grey = 240, source = "trainer", cost = 3200, t = { 16, 17, 18 } },
             { spell = 13661, skill = 180, yellow = 200, grey = 240, source = "trainer", cost = 3600, t = { 16, 17, 18 } },
             { spell = 13663, skill = 185, yellow = 205, grey = 245, source = "trainer", cost = 3800, t = { 16, 17, 18 } },
@@ -2547,13 +2447,6 @@ ns.RecipeData = {
             { spell = 13882, skill = 225, yellow = 245, grey = 285, recipe = 11206, source = "drop", world = 45 },
             { spell = 13887, skill = 225, yellow = 245, grey = 285, source = "trainer", cost = 5000, t = { 16, 17, 18 } },
             { spell = 13890, skill = 225, yellow = 245, grey = 285, source = "trainer", cost = 5000, t = { 16, 17, 18 } },
-            { spell = 435481, skill = 225, yellow = 200, grey = 235, recipe = 215129, source = "vendor", sellers = {
-                { "Ziri \"The Wrench\" Littlesprocket", "AH", 721, 50000 },
-            } },
-            { spell = 435903, skill = 225, yellow = 200, grey = 240, recipe = 215138, source = "vendor", sellers = {
-                { "Ziri \"The Wrench\" Littlesprocket", "AH", 721, 50000 },
-            } },
-            { spell = 439156, item = 217308, skill = 225, yellow = 225, grey = 230, source = "unknown" },
             { spell = 13905, skill = 230, yellow = 250, grey = 290, source = "unknown" },
             { spell = 13915, skill = 230, yellow = 250, grey = 290, recipe = 11208, source = "drop", world = 46 },
             { spell = 13917, skill = 230, yellow = 250, grey = 290, source = "unknown" },
@@ -2581,7 +2474,6 @@ ns.RecipeData = {
             { spell = 25127, item = 20747, skill = 250, yellow = 260, grey = 280, recipe = 20754, source = "vendor", vendors = {
                 { 15419, "Kania", "AH", 1451, 52, 39.4 },
             } },
-            { spell = 446243, skill = 250, yellow = 250, grey = 260, source = "unknown" },
             { spell = 1248528, skill = 250, yellow = 270, grey = 310, recipe = 249516, source = "drop", bosses = {
                 { "Spitelash Myrmidon", 16 },
             } },
@@ -2610,9 +2502,6 @@ ns.RecipeData = {
             } },
             { spell = 25128, item = 20750, skill = 275, yellow = 285, grey = 305, recipe = 20755, source = "vendor", vendors = {
                 { 15419, "Kania", "AH", 1451, 52, 39.4 },
-            } },
-            { spell = 463869, item = 228980, skill = 275, yellow = 285, grey = 305, recipe = 228981, source = "vendor", sellers = {
-                { "Lokhtos Darkbargainer", "AH", 1584, 22500 },
             } },
             { spell = 1248515, item = 249237, skill = 275, yellow = 285, grey = 305, recipe = 249522, source = "unknown" },
             { spell = 1248650, item = 249385, skill = 275, yellow = 320, grey = 360, recipe = 249537, source = "vendor", vendors = {
@@ -2728,12 +2617,6 @@ ns.RecipeData = {
             { spell = 25130, item = 20748, skill = 300, yellow = 310, grey = 330, recipe = 20757, source = "vendor", vendors = {
                 { 14921, "Rin'wosho the Trader", "AH", 1434, 15, 16 },
             } },
-            { spell = 463871, skill = 300, yellow = 320, grey = 360, recipe = 228982, source = "vendor", vendors = {
-                { 11557, "Meilosh", "AH", 1448, 65.4, 2.8 },
-            } },
-            { spell = 471400, item = 232611, skill = 300, yellow = 310, grey = 330, recipe = 232610, source = "vendor", vendors = {
-                { 14921, "Rin'wosho the Trader", "AH", 1434, 15, 16 },
-            } },
             { spell = 1213607, skill = 300, yellow = 320, grey = 360, recipe = 234271, source = "vendor", vendors = {
                 { 15419, "Kania", "AH", 1451, 52, 39.4 },
             } },
@@ -2813,7 +2696,6 @@ ns.RecipeData = {
             { spell = 1306523, item = 279249, skill = 300, yellow = 310, grey = 325, recipe = 279298, source = "unknown" },
             { spell = 1306524, item = 279250, skill = 300, yellow = 310, grey = 325, recipe = 279299, source = "unknown" },
             { spell = 1306525, item = 279251, skill = 300, yellow = 310, grey = 325, recipe = 279300, source = "unknown" },
-            { spell = 463866, item = 228978, skill = 305, yellow = 305, grey = 320, source = "unknown" },
             { spell = 1213593, skill = 320, yellow = 320, grey = 360, source = "unknown" },
             { spell = 1213595, skill = 320, yellow = 320, grey = 360, source = "unknown" },
             { spell = 1213598, skill = 320, yellow = 320, grey = 360, source = "unknown" },
@@ -2945,9 +2827,6 @@ ns.RecipeData = {
                 { 256733, "Fritz Fizzle", "-", 1433, 10.4, 74.2 },
             } },
             { spell = 6458, item = 5507, skill = 135, yellow = 160, grey = 185, source = "trainer", cost = 400, t = { 1, 5, 8, 9, 10, 12, 16, 17 } },
-            { spell = 424641, item = 210147, skill = 135, yellow = 135, grey = 145, recipe = 210178, source = "drop", bosses = {
-                { "Sneed", 1581 },
-            } },
             { spell = 3950, item = 4380, skill = 140, yellow = 140, grey = 190, source = "trainer", cost = 600, t = { 1, 5, 8, 9, 10, 12, 16, 17 } },
             { spell = 3952, item = 4381, skill = 140, yellow = 165, grey = 190, recipe = 14639, source = "vendor", vendors = {
                 { 1032, "Black Ooze", "-", 1437, 20.2, 51.2 },
@@ -3072,9 +2951,6 @@ ns.RecipeData = {
                 { 8131, "Blizrik Buckshot", "AH", 1446, 50.8, 27.4 },
                 { 260566, "Fizzix Boomshot", "-", 2548, 78.4, 53.6 },
             } },
-            { spell = 435956, item = 213383, skill = 200, yellow = 200, grey = 220, recipe = 215429, source = "vendor", sellers = {
-                { "Ziri \"The Wrench\" Littlesprocket", "AH", 721, 25000 },
-            } },
             { spell = 1266916, item = 260803, skill = 200, yellow = 200, grey = 240, recipe = 264213, source = "drop", bosses = {
                 { "Shadowforge Geologist", 1337 },
             } },
@@ -3124,14 +3000,6 @@ ns.RecipeData = {
             { spell = 15633, item = 11826, skill = 205, yellow = 205, grey = 205, recipe = 11827, source = "drop", bosses = {
                 { "Crowd Pummeler 9-60", 721 },
             } },
-            { spell = 431362, item = 211427, skill = 205, yellow = 205, grey = 215, recipe = 212230, source = "vendor", vendors = {
-                { 213077, "Elaine Compton", "A", 1453, 61.9, 71.2 },
-                { 214070, "Jornah", "H", 1454, 51.4, 63.8 },
-                { 214096, "Dokimi", "H", 1456, 39.4, 53.4 },
-                { 214098, "Gishah", "H", 1458, 64.4, 38.4 },
-                { 214099, "Tamelyn Aldridge", "A", 1455, 24.4, 67.4 },
-                { 214101, "Marcy Baker", "A", 1457, 59.2, 56.6 },
-            } },
             { spell = 12596, item = 10512, skill = 210, yellow = 210, grey = 250, source = "trainer", cost = 1700, t = { 8, 10, 12 } },
             { spell = 12597, item = 10546, skill = 210, yellow = 230, grey = 250, recipe = 10602, source = "vendor", vendors = {
                 { 8679, "Knaz Blunderflame", "AH", 1434, 51, 35.2 },
@@ -3180,18 +3048,6 @@ ns.RecipeData = {
             { spell = 26425, item = 21576, skill = 225, yellow = 225, grey = 250, recipe = 21732, source = "unknown" },
             { spell = 26442, item = 21569, skill = 225, yellow = 245, grey = 265, recipe = 21738, source = "quest", quests = {
                 { id = 8877, name = "Firework Launcher", side = "AH", level = 45, npc = { 15909, "Fariel Starsong", "AH", 1450, 53.4, 35.2 } },
-            } },
-            { spell = 435958, skill = 225, yellow = 225, grey = 240, recipe = 215153, source = "vendor", sellers = {
-                { "Ziri \"The Wrench\" Littlesprocket", "AH", 721, 50000 },
-            } },
-            { spell = 435960, skill = 225, yellow = 225, grey = 235, recipe = 215156, source = "vendor", sellers = {
-                { "Ziri \"The Wrench\" Littlesprocket", "AH", 721, 50000 },
-            } },
-            { spell = 435964, item = 215127, skill = 225, yellow = 225, grey = 235, recipe = 215431, source = "vendor", sellers = {
-                { "Ziri \"The Wrench\" Littlesprocket", "AH", 721, 50000 },
-            } },
-            { spell = 435966, item = 215168, skill = 225, yellow = 225, grey = 235, recipe = 215432, source = "vendor", sellers = {
-                { "Ziri \"The Wrench\" Littlesprocket", "AH", 721, 50000 },
             } },
             { spell = 1266919, item = 260806, skill = 225, yellow = 245, grey = 265, recipe = 264216, source = "vendor", vendors = {
                 { 248200, "Fizzlefuse", "-", 1413, 49.8, 29.6 },
@@ -3254,9 +3110,6 @@ ns.RecipeData = {
                 { 14637, "Zorbin Fandazzle", "AH", 1444, 44.8, 43.4 },
             } },
             { spell = 26011, item = 21277, skill = 250, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 446236, skill = 250, yellow = 250, grey = 260, source = "unknown" },
-            { spell = 446237, skill = 250, yellow = 250, grey = 260, source = "unknown" },
-            { spell = 446238, skill = 250, yellow = 250, grey = 260, source = "unknown" },
             { spell = 1221012, skill = 250, yellow = 275, grey = 280, recipe = 236872, source = "unknown" },
             { spell = 1226206, item = 238737, skill = 250, yellow = 260, grey = 280, recipe = 238782, source = "unknown" },
             { spell = 1228088, item = 237023, skill = 250, yellow = 255, grey = 260, recipe = 239222, source = "unknown" },
@@ -3447,7 +3300,6 @@ ns.RecipeData = {
             { spell = 1213586, skill = 315, yellow = 315, grey = 330, source = "unknown" },
             { spell = 1213588, skill = 315, yellow = 315, grey = 330, source = "unknown" },
             { spell = 1213646, skill = 315, yellow = 315, grey = 330, source = "unknown" },
-            { spell = 461710, skill = 320, yellow = 320, grey = 340, source = "unknown" },
             { spell = 1214145, skill = 320, yellow = 320, grey = 340, source = "unknown" },
             { spell = 1217207, skill = 320, yellow = 320, grey = 340, source = "unknown" },
             { spell = 1266936, item = 260823, skill = 300, yellow = 320, grey = 340, recipe = 264233, source = "vendor", vendors = {
@@ -3938,7 +3790,6 @@ ns.RecipeData = {
                 { 4877, "Jandia", "H", 1441, 46, 51.4 },
                 { 12245, "Vendor-Tron 1000", "AH", 1443, 60.2, 38.2 },
             } },
-            { spell = 439112, skill = 145, yellow = 190, grey = 210, recipe = 4298, source = "drop", world = 34 },
             { spell = 3760, item = 3719, skill = 125, yellow = 145, grey = 165, source = "trainer", cost = 600, t = { 2, 5, 8, 11, 12, 13, 14, 15, 16, 20, 21, 23, 26, 28 } },
             { spell = 3773, item = 4256, skill = 150, yellow = 170, grey = 190, recipe = 4299, source = "drop", world = 35 },
             { spell = 3780, item = 4265, skill = 125, yellow = 145, grey = 165, source = "trainer", cost = 750, t = { 2, 5, 8, 11, 12, 13, 14, 15, 16, 20, 21, 23, 26, 28 } },
@@ -3961,9 +3812,6 @@ ns.RecipeData = {
             } },
             { spell = 7147, item = 5962, skill = 135, yellow = 155, grey = 175, source = "trainer", cost = 1000, t = { 5, 13, 26 } },
             { spell = 7153, item = 5965, skill = 125, yellow = 180, grey = 200, recipe = 5974, source = "drop", world = 37 },
-            { spell = 429354, skill = 160, yellow = 160, grey = 185, source = "unknown" },
-            { spell = 429869, skill = 160, yellow = 160, grey = 185, source = "unknown" },
-            { spell = 439114, skill = 160, yellow = 180, grey = 200, source = "trainer", cost = 1000, t = { 5, 13, 26 } },
             { spell = 6705, item = 5783, skill = 165, yellow = 185, grey = 205, recipe = 5789, source = "vendor", vendors = {
                 { 2846, "Blixrez Goodstitch", "AH", 1434, 28.2, 77.4 },
                 { 4897, "Helenia Olden", "A", 1445, 66.4, 51.4 },
@@ -3982,7 +3830,6 @@ ns.RecipeData = {
                 { "Molkar", "AH", 405 },
             } },
             { spell = 3777, item = 4260, skill = 170, yellow = 190, grey = 210, recipe = 4300, source = "drop", world = 39 },
-            { spell = 439110, skill = 170, yellow = 215, grey = 235, recipe = 4300, source = "drop", world = 39 },
             { spell = 3779, item = 4264, skill = 175, yellow = 195, grey = 215, recipe = 4301, source = "drop", world = 40 },
             { spell = 7151, item = 5964, skill = 150, yellow = 170, grey = 190, source = "trainer", cost = 1080, t = { 5, 13, 26 } },
             { spell = 9196, item = 7374, skill = 150, yellow = 170, grey = 190, source = "trainer", cost = 1350, t = { 5, 13, 26 } },
@@ -4050,10 +3897,6 @@ ns.RecipeData = {
                 { 7852, "Pratt McGrubben", "A", 1444, 30.4, 42.8 },
                 { 7854, "Jangdor Swiftstrider", "H", 1444, 74.4, 42.8 },
             } },
-            { spell = 439118, item = 217270, skill = 180, yellow = 225, grey = 245, recipe = 8385, source = "vendor", vendors = {
-                { 7852, "Pratt McGrubben", "A", 1444, 30.4, 42.8 },
-                { 7854, "Jangdor Swiftstrider", "H", 1444, 74.4, 42.8 },
-            } },
             { spell = 9201, item = 7378, skill = 155, yellow = 180, grey = 200, source = "trainer", cost = 1800, t = { 5, 13, 26 } },
             { spell = 10516, item = 8192, skill = 185, yellow = 205, grey = 225, recipe = 8409, source = "vendor", vendors = {
                 { 7854, "Jangdor Swiftstrider", "H", 1444, 74.4, 42.8 },
@@ -4069,7 +3912,6 @@ ns.RecipeData = {
             { spell = 6661, item = 5739, skill = 165, yellow = 185, grey = 205, source = "trainer", cost = 1800, t = { 5, 13, 26 } },
             { spell = 7156, item = 5966, skill = 165, yellow = 185, grey = 205, source = "trainer", cost = 2160, t = { 5, 13, 26 } },
             { spell = 10520, item = 8200, skill = 190, yellow = 210, grey = 230, recipe = 8386, source = "drop", world = 43 },
-            { spell = 439108, skill = 190, yellow = 235, grey = 255, recipe = 8386, source = "drop", world = 43 },
             { spell = 9206, item = 7387, skill = 170, yellow = 190, grey = 210, source = "trainer", cost = 2250, t = { 5, 13, 26 } },
             { spell = 10525, item = 8203, skill = 195, yellow = 215, grey = 235, recipe = 8395, source = "drop", bosses = {
                 { "Wastewander Bandit", 440 },
@@ -4082,7 +3924,6 @@ ns.RecipeData = {
             { spell = 10533, item = 8205, skill = 195, yellow = 215, grey = 235, recipe = 8397, source = "drop", bosses = {
                 { "Wastewander Shadow Mage", 440 },
             } },
-            { spell = 439105, skill = 195, yellow = 240, grey = 260, recipe = 8387, source = "drop", world = 44 },
             { spell = 10482, item = 8172, skill = 175, yellow = 175, grey = 175, source = "trainer", cost = 1800, t = { 5, 13, 26 } },
             { spell = 10487, item = 8173, skill = 175, yellow = 195, grey = 215, source = "trainer", cost = 1800, t = { 5, 13, 26 } },
             { spell = 10542, item = 8204, skill = 200, yellow = 220, grey = 240, recipe = 8398, source = "drop", bosses = {
@@ -4097,9 +3938,6 @@ ns.RecipeData = {
                 { id = 2857, name = "Wild Leather Helmet", side = "H", level = 30, npc = { 7854, "Jangdor Swiftstrider", "H", 1444, 74.4, 42.8 } },
             } },
             { spell = 20650, item = 4304, skill = 175, yellow = 175, grey = 180, source = "trainer", cost = 4000, t = { 5, 13, 26 } },
-            { spell = 435819, item = 213369, skill = 200, yellow = 200, grey = 220, recipe = 215367, source = "vendor", sellers = {
-                { "Ziri \"The Wrench\" Littlesprocket", "AH", 721, 25000 },
-            } },
             { spell = 1255008, item = 252565, skill = 200, yellow = 205, grey = 205, recipe = 252899, source = "drop", world = 41 },
             { spell = 1255009, item = 252564, skill = 200, yellow = 205, grey = 205, recipe = 252898, source = "drop", world = 40 },
             { spell = 1255010, item = 252563, skill = 200, yellow = 205, grey = 205, recipe = 252897, source = "drop", world = 41 },
@@ -4116,7 +3954,6 @@ ns.RecipeData = {
             { spell = 10554, item = 8209, skill = 210, yellow = 230, grey = 250, recipe = 8399, source = "drop", bosses = {
                 { "Wastewander Rogue", 440 },
             } },
-            { spell = 439116, skill = 210, yellow = 230, grey = 250, source = "trainer", cost = 3000, t = { 5, 26 } },
             { spell = 1255004, item = 252569, skill = 210, yellow = 220, grey = 240, recipe = 252903, source = "vendor", vendors = {
                 { 248201, "Pawani", "-", 1413, 49.6, 29.6 },
                 { 256734, "Daniel Stitchsong", "-", 1433, 10, 72.4 },
@@ -4182,18 +4019,6 @@ ns.RecipeData = {
             } },
             { spell = 14930, item = 8217, skill = 200, yellow = 220, grey = 240, source = "trainer", cost = 3240, t = { 5, 13, 26 } },
             { spell = 14932, item = 8218, skill = 200, yellow = 220, grey = 240, source = "trainer", cost = 3240, t = { 5, 13, 26 } },
-            { spell = 435904, skill = 225, yellow = 225, grey = 235, recipe = 215152, source = "vendor", sellers = {
-                { "Ziri \"The Wrench\" Littlesprocket", "AH", 721, 50000 },
-            } },
-            { spell = 435949, skill = 225, yellow = 225, grey = 235, recipe = 215422, source = "vendor", sellers = {
-                { "Ziri \"The Wrench\" Littlesprocket", "AH", 721, 50000 },
-            } },
-            { spell = 435951, skill = 225, yellow = 225, grey = 235, recipe = 215423, source = "vendor", sellers = {
-                { "Ziri \"The Wrench\" Littlesprocket", "AH", 721, 50000 },
-            } },
-            { spell = 435953, skill = 225, yellow = 225, grey = 235, recipe = 215424, source = "vendor", sellers = {
-                { "Ziri \"The Wrench\" Littlesprocket", "AH", 721, 50000 },
-            } },
             { spell = 1255000, item = 252573, skill = 225, yellow = 220, grey = 240, recipe = 252907, source = "vendor", vendors = {
                 { 248201, "Pawani", "-", 1413, 49.6, 29.6 },
                 { 256734, "Daniel Stitchsong", "-", 1433, 10, 72.4 },
@@ -4362,13 +4187,6 @@ ns.RecipeData = {
             } },
             { spell = 19068, item = 15064, skill = 250, yellow = 270, grey = 290, recipe = 15742, source = "drop", world = 55 },
             { spell = 22331, item = 8170, skill = 225, yellow = 225, grey = 225, source = "trainer", cost = 5000, t = { 25, 26 } },
-            { spell = 446183, skill = 250, yellow = 250, grey = 260, source = "unknown" },
-            { spell = 446185, skill = 250, yellow = 250, grey = 260, source = "unknown" },
-            { spell = 446186, skill = 250, yellow = 250, grey = 260, source = "unknown" },
-            { spell = 446189, skill = 250, yellow = 250, grey = 260, source = "unknown" },
-            { spell = 446190, skill = 250, yellow = 250, grey = 260, source = "unknown" },
-            { spell = 446192, skill = 250, yellow = 250, grey = 260, source = "unknown" },
-            { spell = 451706, skill = 250, yellow = 250, grey = 260, source = "unknown" },
             { spell = 1224618, skill = 250, yellow = 260, grey = 305, recipe = 238309, source = "drop", world = 1 },
             { spell = 1224620, skill = 250, yellow = 260, grey = 305, recipe = 238311, source = "drop", world = 1 },
             { spell = 1224626, skill = 250, yellow = 260, grey = 305, recipe = 238317, source = "drop", world = 1 },
@@ -4478,9 +4296,6 @@ ns.RecipeData = {
             { spell = 19080, item = 15065, skill = 260, yellow = 280, grey = 300, recipe = 20254, source = "vendor", vendors = {
                 { 11557, "Meilosh", "AH", 1448, 65.4, 2.8 },
             } },
-            { spell = 461720, skill = 260, yellow = 280, grey = 300, recipe = 228309, source = "vendor", vendors = {
-                { 11874, "Masat T'andr", "AH", 1435, 26.2, 31.4 },
-            } },
             { spell = 1224619, skill = 260, yellow = 270, grey = 305, recipe = 238310, source = "drop", world = 1 },
             { spell = 1224622, skill = 260, yellow = 270, grey = 305, recipe = 238313, source = "drop", world = 1 },
             { spell = 1224627, skill = 260, yellow = 270, grey = 305, recipe = 238318, source = "drop", world = 1 },
@@ -4550,11 +4365,6 @@ ns.RecipeData = {
             { spell = 19094, item = 15051, skill = 270, yellow = 310, grey = 330, recipe = 15770, source = "drop", bosses = {
                 { "Anvilrage Marshal", 1584 },
             } },
-            { spell = 461649, skill = 270, yellow = 290, grey = 310, recipe = 227900, source = "unknown" },
-            { spell = 461665, skill = 270, yellow = 290, grey = 310, recipe = 227908, source = "drop", bosses = {
-                { "Firegut Brute", 46 },
-            } },
-            { spell = 461677, skill = 270, yellow = 300, grey = 320, recipe = 228251, source = "unknown" },
             { spell = 1224621, skill = 270, yellow = 280, grey = 305, recipe = 238312, source = "drop", world = 1 },
             { spell = 1224629, skill = 270, yellow = 280, grey = 305, recipe = 238320, source = "drop", world = 1 },
             { spell = 1254973, item = 252600, skill = 270, yellow = 290, grey = 310, recipe = 252934, source = "drop", bosses = {
@@ -4623,13 +4433,6 @@ ns.RecipeData = {
             } },
             { spell = 22815, item = 18258, skill = 270, yellow = 285, grey = 295, source = "unknown" },
             { spell = 44953, item = 34086, skill = 285, recipe = 34262, source = "unknown" },
-            { spell = 461661, skill = 285, yellow = 305, grey = 325, recipe = 227906, source = "drop", bosses = {
-                { "Firebrand Grunt", 1583 },
-            } },
-            { spell = 461673, skill = 285, yellow = 305, grey = 325, recipe = 227898, source = "vendor", vendors = {
-                { 12957, "Blimo Gadgetspring", "AH", 1447, 45.2, 90.8 },
-            } },
-            { spell = 461692, skill = 285, yellow = 285, grey = 295, source = "unknown" },
             { spell = 1297126, item = 275610, skill = 285, yellow = 290, grey = 295, recipe = 275586, source = "unknown" },
             { spell = 1297129, item = 275613, skill = 285, yellow = 290, grey = 295, recipe = 275589, source = "unknown" },
             { spell = 1297132, item = 275616, skill = 285, yellow = 290, grey = 295, recipe = 275592, source = "vendor", sellers = {
@@ -4656,12 +4459,6 @@ ns.RecipeData = {
             { spell = 22922, item = 18506, skill = 290, yellow = 310, grey = 330, recipe = 18515, source = "drop", world = 62 },
             { spell = 22923, item = 18508, skill = 290, yellow = 310, grey = 330, recipe = 18516, source = "drop", world = 62 },
             { spell = 26279, item = 21278, skill = 290, yellow = 310, grey = 330, recipe = 21548, source = "drop", world = 62 },
-            { spell = 461655, skill = 290, yellow = 310, grey = 330, recipe = 227902, source = "vendor", sellers = {
-                { "Plugger Spazzring", "AH", 1584, 22000 },
-            } },
-            { spell = 461722, skill = 290, yellow = 310, grey = 330, recipe = 228119, source = "drop", bosses = {
-                { "King Mosh", 490 },
-            } },
             { spell = 1297127, item = 275611, skill = 290, yellow = 295, grey = 300, recipe = 275587, source = "vendor", sellers = {
                 { "Aendel Windspear", "AH", 1377, 78947 },
             } },
@@ -4688,9 +4485,6 @@ ns.RecipeData = {
                 { 10856, "Argent Quartermaster Hasana", "AH", 1420, 83.2, 68.2 },
                 { 10857, "Argent Quartermaster Lightspark", "AH", 1422, 42.8, 83.8 },
                 { 11536, "Quartermaster Miranda Breechlock", "AH", 1423, 71.8, 50.2 },
-            } },
-            { spell = 461645, skill = 295, yellow = 315, grey = 335, recipe = 227899, source = "drop", bosses = {
-                { "Cliff Breaker", 0 },
             } },
             { spell = 1297128, item = 275612, skill = 295, yellow = 295, grey = 300, recipe = 275588, source = "vendor", sellers = {
                 { "Aendel Windspear", "AH", 1377, 78947 },
@@ -4762,22 +4556,6 @@ ns.RecipeData = {
             { spell = 28472, item = 22759, skill = 300, yellow = 320, grey = 340, source = "unknown" },
             { spell = 28473, item = 22760, skill = 300, yellow = 320, grey = 340, source = "unknown" },
             { spell = 28474, item = 22761, skill = 300, yellow = 320, grey = 340, source = "unknown" },
-            { spell = 461653, skill = 300, yellow = 320, grey = 340, recipe = 227910, source = "drop", world = 62 },
-            { spell = 461657, skill = 300, yellow = 320, grey = 340, recipe = 227903, source = "drop", bosses = {
-                { "Anvilrage Captain", 1584 },
-            } },
-            { spell = 461659, skill = 300, yellow = 320, grey = 340, recipe = 227904, source = "drop", bosses = {
-                { "Anvilrage Marshal", 1584 },
-            } },
-            { spell = 461663, skill = 300, yellow = 320, grey = 340, recipe = 227907, source = "drop", bosses = {
-                { "Firebrand Legionnaire", 1583 },
-            } },
-            { spell = 461690, skill = 300, yellow = 320, grey = 340, recipe = 228276, source = "drop", world = 62 },
-            { spell = 461706, skill = 300, yellow = 320, grey = 340, recipe = 228301, source = "drop", world = 62 },
-            { spell = 461724, skill = 300, yellow = 320, grey = 340, recipe = 228120, source = "drop", bosses = {
-                { "King Mosh", 490 },
-            } },
-            { spell = 461754, skill = 300, yellow = 320, grey = 340, recipe = 228319, source = "drop", world = 62 },
             { spell = 1254967, item = 252606, skill = 300, yellow = 320, grey = 340, recipe = 252940, source = "drop", bosses = {
                 { "Spectral Researcher", 2057 },
             } },
@@ -4922,7 +4700,6 @@ ns.RecipeData = {
             { spell = 1306530, item = 279256, skill = 300, yellow = 310, grey = 325, recipe = 279305, source = "unknown" },
             { spell = 1306531, item = 279257, skill = 300, yellow = 310, grey = 325, recipe = 279306, source = "unknown" },
             { spell = 1306532, item = 279258, skill = 300, yellow = 310, grey = 325, recipe = 279307, source = "unknown" },
-            { spell = 462227, skill = 320, yellow = 320, grey = 340, source = "unknown" },
             { spell = 1213513, skill = 320, yellow = 320, grey = 340, source = "unknown" },
             { spell = 1213519, skill = 320, yellow = 320, grey = 340, source = "unknown" },
             { spell = 1213521, skill = 320, yellow = 320, grey = 340, source = "unknown" },
@@ -5391,13 +5168,8 @@ ns.RecipeData = {
             { spell = 3855, item = 4320, skill = 100, yellow = 125, grey = 160, source = "trainer", cost = 750, t = { 2, 3, 5, 6, 8, 9, 12, 13, 15, 16, 17, 19, 22, 23, 24, 25 } },
             { spell = 6692, item = 5770, skill = 125, yellow = 145, grey = 175, recipe = 5773, source = "drop", world = 30 },
             { spell = 8782, item = 7049, skill = 125, yellow = 145, grey = 175, recipe = 7091, source = "drop", world = 30 },
-            { spell = 428424, item = 210781, skill = 125, yellow = 125, grey = 150, recipe = 211247, source = "vendor", vendors = {
-                { 213077, "Elaine Compton", "A", 1453, 61.9, 71.2 },
-                { 214070, "Jornah", "H", 1454, 51.4, 63.8 },
-                { 214096, "Dokimi", "H", 1456, 39.4, 53.4 },
-                { 214098, "Gishah", "H", 1458, 64.4, 38.4 },
-                { 214099, "Tamelyn Aldridge", "A", 1455, 24.4, 67.4 },
-                { 214101, "Marcy Baker", "A", 1457, 59.2, 56.6 },
+            { spell = 428424, item = 210781, skill = 125, yellow = 125, grey = 150, recipe = 211247, source = "drop", bosses = {
+                { "Burning Blade Augur", 405 },
             } },
             { spell = 1257412, item = 253973, skill = 125, yellow = 135, grey = 140, recipe = 253974, source = "vendor", vendors = {
                 { 253139, "Gorhak", "-", 1443, 66.2, 79.4 },
@@ -5481,10 +5253,6 @@ ns.RecipeData = {
                 { 12246, "Super-Seller 680", "AH", 1443, 40.4, 79.2 },
             } },
             { spell = 8784, item = 7065, skill = 130, yellow = 150, grey = 180, recipe = 7090, source = "drop", world = 33 },
-            { spell = 439102, skill = 130, yellow = 185, grey = 215, recipe = 14630, source = "vendor", vendors = {
-                { 2670, "Xizk Goodstitch", "AH", 1434, 28.6, 76.8 },
-                { 12246, "Super-Seller 680", "AH", 1443, 40.4, 79.2 },
-            } },
             { spell = 3858, item = 4323, skill = 135, yellow = 155, grey = 185, recipe = 4351, source = "drop", world = 34 },
             { spell = 6690, item = 5766, skill = 110, yellow = 130, grey = 160, source = "trainer", cost = 1000, t = { 2, 3, 5, 6, 8, 9, 12, 13, 15, 16, 17, 19, 22, 23, 24, 25 } },
             { spell = 3860, item = 4325, skill = 140, yellow = 160, grey = 190, recipe = 4352, source = "drop", world = 35 },
@@ -5507,7 +5275,6 @@ ns.RecipeData = {
                 { 4577, "Millie Gregorian", "H", 1458, 70.4, 29.4 },
                 { 8681, "Outfitter Eric", "A", 1455, 43.2, 29.2 },
             } },
-            { spell = 439097, skill = 140, yellow = 195, grey = 225, recipe = 4352, source = "drop", world = 35 },
             { spell = 1257425, item = 253999, skill = 140, yellow = 160, grey = 190, recipe = 254000, source = "drop", bosses = {
                 { "Gravelsnout Surveyor", 400 },
             } },
@@ -5534,13 +5301,11 @@ ns.RecipeData = {
             { spell = 3859, item = 4324, skill = 125, yellow = 145, grey = 175, source = "trainer", cost = 750, t = { 2, 3, 5, 6, 8, 9, 12, 13, 15, 16, 17, 19, 22, 23, 24, 25 } },
             { spell = 3872, item = 4335, skill = 150, yellow = 160, grey = 170, recipe = 4354, source = "drop", world = 37 },
             { spell = 6695, item = 5765, skill = 150, yellow = 170, grey = 200, recipe = 5775, source = "drop", world = 37 },
-            { spell = 429351, skill = 150, yellow = 150, grey = 185, source = "unknown" },
-            { spell = 435841, item = 215366, skill = 150, yellow = 170, grey = 200, recipe = 215369, source = "vendor", vendors = {
-                { 3364, "Borya", "H", 1454, 63, 51.2 },
-                { 4168, "Elynna", "A", 1457, 64.2, 21.4 },
+            { spell = 435841, item = 215366, skill = 150, yellow = 170, grey = 200, recipe = 215369, source = "drop", bosses = {
+                { "Skeletal Fiend", 10 },
             } },
-            { spell = 435848, item = 215365, skill = 150, yellow = 170, grey = 200, recipe = 215370, source = "vendor", vendors = {
-                { 429, "Shadowhide Darkweaver", "-", 1433, 74.2, 35.8 },
+            { spell = 435848, item = 215365, skill = 150, yellow = 170, grey = 200, recipe = 215370, source = "drop", bosses = {
+                { "Shadowhide Darkweaver", 44 },
             } },
             { spell = 1257433, item = 254015, skill = 150, yellow = 170, grey = 200, recipe = 254016, source = "drop", bosses = {
                 { "Slitherblade Sea Witch", 405 },
@@ -5548,11 +5313,9 @@ ns.RecipeData = {
             { spell = 8793, item = 7059, skill = 155, yellow = 175, grey = 205, recipe = 7084, source = "drop", world = 38 },
             { spell = 8795, item = 7060, skill = 155, yellow = 175, grey = 205, recipe = 7085, source = "drop", world = 38 },
             { spell = 21945, item = 17723, skill = 155, yellow = 165, grey = 175, recipe = 17724, source = "drop", world = 38 },
-            { spell = 439093, skill = 155, yellow = 210, grey = 240, recipe = 7084, source = "drop", world = 38 },
             { spell = 8483, item = 6795, skill = 125, yellow = 135, grey = 145, source = "trainer", cost = 450, t = { 2, 3, 5, 15, 22, 23 } },
             { spell = 8762, item = 7050, skill = 125, yellow = 135, grey = 145, source = "trainer", cost = 675, t = { 2, 3, 5, 15, 22, 23 } },
             { spell = 8797, item = 7061, skill = 160, yellow = 180, grey = 210, recipe = 7086, source = "drop", world = 39 },
-            { spell = 439091, skill = 160, yellow = 215, grey = 245, recipe = 7086, source = "drop", world = 39 },
             { spell = 1257434, item = 254017, skill = 160, yellow = 180, grey = 210, recipe = 254018, source = "drop", bosses = {
                 { "Bloodscalp Mystic", 33 },
             } },
@@ -5596,11 +5359,6 @@ ns.RecipeData = {
                 { 6568, "Vizzklick", "H", 1446, 51, 27.4 },
                 { 260570, "Stitch Pinwizzle", "-", 2548, 77.2, 51.4 },
             } },
-            { spell = 439085, skill = 170, yellow = 220, grey = 250, recipe = 7088, source = "vendor", vendors = {
-                { 6568, "Vizzklick", "H", 1446, 51, 27.4 },
-                { 260570, "Stitch Pinwizzle", "-", 2548, 77.2, 51.4 },
-            } },
-            { spell = 439100, skill = 170, yellow = 190, grey = 220, source = "trainer", cost = 900, t = { 3, 15, 22 } },
             { spell = 1257442, item = 254033, skill = 170, yellow = 185, grey = 215, recipe = 254034, source = "drop", bosses = {
                 { "Dustbelcher Mystic", 3 },
             } },
@@ -5608,7 +5366,6 @@ ns.RecipeData = {
             { spell = 8489, item = 6796, skill = 140, yellow = 150, grey = 160, source = "trainer", cost = 675, t = { 2, 3, 5, 15, 22, 23 } },
             { spell = 8766, item = 7052, skill = 140, yellow = 160, grey = 190, source = "trainer", cost = 900, t = { 2, 3, 5, 15, 22, 23 } },
             { spell = 8772, item = 7055, skill = 140, yellow = 160, grey = 190, source = "trainer", cost = 1000, t = { 2, 3, 5, 15, 23 } },
-            { spell = 439098, skill = 175, yellow = 195, grey = 225, source = "trainer", cost = 1000, t = { 3, 15, 22 } },
             { spell = 1301532, item = 277046, skill = 175, yellow = 185, grey = 190, recipe = 276982, source = "vendor", vendors = {
                 { 264078, "Sutara Plainstalker", "-", 1412, 34.4, 22.8 },
             } },
@@ -5631,7 +5388,6 @@ ns.RecipeData = {
                 { 3005, "Mahu", "H", 1456, 43.4, 43.8 },
                 { 4168, "Elynna", "A", 1457, 64.2, 21.4 },
             } },
-            { spell = 439094, skill = 185, yellow = 205, grey = 235, source = "trainer", cost = 1000, t = { 3, 15, 22 } },
             { spell = 8770, item = 7054, skill = 155, yellow = 175, grey = 205, source = "trainer", cost = 900, t = { 2, 3, 5, 15, 22, 23 } },
             { spell = 12066, item = 10018, skill = 190, yellow = 205, grey = 235, recipe = 10312, source = "drop", world = 45 },
             { spell = 12075, item = 10054, skill = 190, yellow = 195, grey = 205, recipe = 10314, source = "vendor", vendors = {
@@ -5697,9 +5453,6 @@ ns.RecipeData = {
             { spell = 12086, item = 10025, skill = 200, yellow = 215, grey = 245, recipe = 10463, source = "quest", quests = {
                 { id = 3402, name = "The Undermarket", side = "AH", level = 40, npc = { 8439, "Nilith Lokrav", "AH", 1427, 40.8, 74.4 } },
             } },
-            { spell = 435827, item = 213379, skill = 200, yellow = 200, grey = 220, recipe = 215368, source = "vendor", sellers = {
-                { "Ziri \"The Wrench\" Littlesprocket", "AH", 721, 25000 },
-            } },
             { spell = 12048, item = 9998, skill = 170, yellow = 185, grey = 215, source = "trainer", cost = 4000, t = { 2, 3, 5, 15, 23 } },
             { spell = 12049, item = 9999, skill = 170, yellow = 185, grey = 215, source = "trainer", cost = 4000, t = { 2, 3, 5, 15, 23 } },
             { spell = 26403, item = 21154, skill = 205, yellow = 220, grey = 250, recipe = 21722, source = "quest", quests = {
@@ -5708,8 +5461,6 @@ ns.RecipeData = {
             { spell = 26407, item = 21542, skill = 205, yellow = 220, grey = 250, recipe = 21723, source = "quest", quests = {
                 { id = 8878, name = "Festive Recipes", side = "AH", level = 50, npc = { 15909, "Fariel Starsong", "AH", 1450, 53.4, 35.2 } },
             } },
-            { spell = 439086, skill = 205, yellow = 220, grey = 250, source = "trainer", cost = 4000, t = { 3, 15, 22 } },
-            { spell = 439088, skill = 205, yellow = 220, grey = 250, source = "trainer", cost = 4000, t = { 3, 15, 22 } },
             { spell = 1257456, item = 254061, skill = 205, yellow = 220, grey = 250, recipe = 254062, source = "vendor", vendors = {
                 { 248202, "Jim'bek", "-", 1413, 49.6, 29.4 },
                 { 256735, "Mivin Shadowweave", "-", 1433, 10, 72.2 },
@@ -5823,9 +5574,6 @@ ns.RecipeData = {
             { spell = 18416, item = 14141, skill = 225, yellow = 240, grey = 270, recipe = 14480, source = "drop", bosses = {
                 { "Unseen Servant", 139 },
             } },
-            { spell = 435610, skill = 225, yellow = 225, grey = 235, recipe = 215149, source = "vendor", sellers = {
-                { "Ziri \"The Wrench\" Littlesprocket", "AH", 721, 50000 },
-            } },
             { spell = 1257472, item = 254093, skill = 225, yellow = 240, grey = 270, recipe = 254094, source = "drop", bosses = {
                 { "Elder Rage Scar", 357 },
             } },
@@ -5927,9 +5675,6 @@ ns.RecipeData = {
             { spell = 18444, item = 13866, skill = 250, yellow = 265, grey = 295, recipe = 14498, source = "drop", world = 59 },
             { spell = 44950, item = 34087, skill = 250, yellow = 250, grey = 255, recipe = 34261, source = "unknown" },
             { spell = 44958, item = 34085, skill = 250, yellow = 250, grey = 255, recipe = 34319, source = "unknown" },
-            { spell = 446193, skill = 250, yellow = 250, grey = 260, source = "unknown" },
-            { spell = 446194, skill = 250, yellow = 250, grey = 260, source = "unknown" },
-            { spell = 446195, skill = 250, yellow = 250, grey = 260, source = "unknown" },
             { spell = 1224610, skill = 250, yellow = 260, grey = 305, recipe = 238301, source = "drop", world = 1 },
             { spell = 1224612, skill = 250, yellow = 260, grey = 305, recipe = 238303, source = "drop", world = 1 },
             { spell = 1227723, item = 239147, skill = 250, yellow = 260, grey = 265, recipe = 239149, source = "unknown" },
@@ -5999,7 +5744,6 @@ ns.RecipeData = {
             { spell = 24902, item = 20539, skill = 285, yellow = 300, grey = 330, recipe = 20548, source = "drop", world = 62 },
             { spell = 24903, item = 20537, skill = 285, yellow = 300, grey = 330, recipe = 20547, source = "drop", world = 62 },
             { spell = 26086, item = 21341, skill = 245, yellow = 260, grey = 290, source = "unknown" },
-            { spell = 461692, skill = 285, yellow = 285, grey = 295, source = "unknown" },
             { spell = 1297120, item = 275604, skill = 285, yellow = 290, grey = 295, recipe = 275580, source = "vendor", vendors = {
                 { 15179, "Mishta", "AH", 1451, 49.8, 36.4 },
             } },
@@ -6015,7 +5759,6 @@ ns.RecipeData = {
                 { 10857, "Argent Quartermaster Lightspark", "AH", 1422, 42.8, 83.8 },
                 { 11536, "Quartermaster Miranda Breechlock", "AH", 1423, 71.8, 50.2 },
             } },
-            { spell = 461752, skill = 290, yellow = 305, grey = 335, recipe = 228318, source = "drop", world = 58 },
             { spell = 1227724, item = 239148, skill = 290, yellow = 300, grey = 305, recipe = 239150, source = "unknown" },
             { spell = 1297121, item = 275605, skill = 290, yellow = 295, grey = 300, recipe = 275581, source = "vendor", vendors = {
                 { 15179, "Mishta", "AH", 1451, 49.8, 36.4 },
@@ -6078,16 +5821,6 @@ ns.RecipeData = {
             { spell = 28482, item = 22758, skill = 300, yellow = 315, grey = 345, recipe = 22772, source = "vendor", vendors = {
                 { 15179, "Mishta", "AH", 1451, 49.8, 36.4 },
             } },
-            { spell = 461708, skill = 300, yellow = 315, grey = 345, recipe = 228303, source = "vendor", sellers = {
-                { "Shen'dralar Provisioner", "AH", 2557, 40000 },
-            } },
-            { spell = 461727, item = 227844, skill = 300, yellow = 315, grey = 345, recipe = 228121, source = "vendor", vendors = {
-                { 227853, "Pix Xizzix", "AH", 1434, 28.4, 75.8 },
-            } },
-            { spell = 461747, skill = 300, yellow = 315, grey = 345, recipe = 228316, source = "drop", world = 60 },
-            { spell = 461750, skill = 300, yellow = 315, grey = 345, recipe = 228317, source = "drop", world = 62 },
-            { spell = 462282, skill = 300, yellow = 315, grey = 345, recipe = 228477, source = "drop", world = 62 },
-            { spell = 463972, skill = 300, yellow = 315, grey = 345, recipe = 14510, source = "drop", world = 62 },
             { spell = 1213740, skill = 300, yellow = 315, grey = 345, recipe = 22772, source = "vendor", vendors = {
                 { 15179, "Mishta", "AH", 1451, 49.8, 36.4 },
             } },

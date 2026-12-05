@@ -379,7 +379,7 @@ local missing = 0
 for spell in pairs(P.EnchantSlots) do
     if not P.RecipeReagents[spell] then missing = missing + 1 end
 end
-check("every enchant with materials is offered", enchantCount == 179 and missing == 1)
+check("every enchant with materials is offered", enchantCount == 176 and missing == 1)
 check("Minor Health goes on the wrist", enchantSlot[7418] == 9)
 check("Greater Stats goes on the chest", enchantSlot[20025] == 5)
 check("Crusader is for any weapon", enchantSlot[20034] == "weapon")

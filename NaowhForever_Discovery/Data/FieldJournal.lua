@@ -192,8 +192,6 @@ ns.FieldJournal = {
         { spell = 1225763, item = 238642, skill = 280, how = "unknown" },
         { spell = 24801, item = 20452, skill = 285, how = "unknown" },
         { spell = 25659, item = 21023, skill = 300, how = "quest", B = { "Dirge's Kickin' Chimaerok Chops", 1446, 52.6, 28, "Dirge Quikcleave" } },
-        { spell = 470359, item = 232436, skill = 300, how = "vendor", A = { "Chief Expeditionary Requisitioner Enkles", 1451, 33.2, 51 }, H = { "Apothecary Quinard", 1451, 50.8, 69.4 } },
-        { spell = 470370, item = 232438, skill = 300, how = "vendor", A = { "Chief Expeditionary Requisitioner Enkles", 1451, 33.2, 51 }, H = { "Apothecary Quinard", 1451, 50.8, 69.4 } },
         { spell = 1263067, item = 279982, skill = 300, how = "unknown" },
     },
 }
