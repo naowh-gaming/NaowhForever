@@ -670,9 +670,12 @@ NaowhForever_Market/
   scans (`ns.AuctionPrice`), so it only knows a price after a scan there.
 - The Watch List lives on the panel's Buy tab, beside Blizzard's Buy, because you watch an item to buy it. Price
   Graph keeps a Watch box for the item it shows; both use `Market.Finder`, the one search list and price box.
-- Each finished scan (`ns.MarketRefresh`) prints one chat line for every watched item at or under your price, while
-  Watch Alerts is on. A listing search on the panel tells you too, once for each price it sees. A chat line cannot
-  open anything, since the addon has no clickable chat links.
+- A price refresh (`ns.MarketRefresh`) prints one chat line for a watched item at or under your price, while Watch
+  Alerts is on, once for each price: a later refresh says it again only at a new price, or after the price went back
+  over yours. With Auctionator Prices on, Auctionator's update callback runs for every page of results it reads, about
+  once a second during a scan, and each run used to print the line again. A listing search on the panel tells you too,
+  once for each price it sees, from the same record (`told`). A chat line cannot open anything, since the addon has no
+  clickable chat links.
 - A click on a Watch List row searches for it as an Upgrades row does: a name search in Blizzard's Buy tab in the
   panel, its listings with Buy in the full window. Without it the panel's list could only be bought from by typing
   the name into Blizzard's search box.

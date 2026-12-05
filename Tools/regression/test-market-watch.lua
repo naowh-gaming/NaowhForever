@@ -1,6 +1,7 @@
 -- Run with Lua 5.1 from the repository root: The Market's watch list. Items are added and removed, the list is capped,
--- a scan tells you once about each watched item at or under your price and never about one above it, a listing search
--- tells you once per price, and Watch Alerts off keeps it quiet.
+-- a scan tells you once per price about each watched item at or under your price and never about one above it, so a
+-- price source refreshing many times in one scan does not repeat it, a listing search tells you once per price, and
+-- Watch Alerts off keeps it quiet.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
 
@@ -44,7 +45,13 @@ prices[1] = 400
 check("at your price it counts as under", Watch.Under(1) and Watch.UnderCount() == 1)
 check("a scan tells you once about it", Watch.Scanned() == 1 and #printed == 1)
 check("the line names the item and both prices", printed[1]:find("Item 1", 1, true) and printed[1]:find("400", 1, true))
-check("the next scan tells you again", Watch.Scanned() == 1 and #printed == 2)
+check("a refresh at the same price says nothing", Watch.Scanned() == 0 and #printed == 1)
+prices[1] = 350
+check("a lower price tells you again", Watch.Scanned() == 1 and #printed == 2)
+prices[1] = 450
+check("going back above your price says nothing", Watch.Scanned() == 0 and #printed == 2)
+prices[1] = 350
+check("coming back under tells you again", Watch.Scanned() == 1 and #printed == 3)
 
 Watch.Set(2, 100)
 prices[2] = 90
@@ -52,15 +59,15 @@ prices[1] = 999
 local list = Watch.Items({})
 check("an item under your price lists before one above it", list[1] == 2 and list[2] == 1)
 
-check("a listing at your price tells you", Watch.Listed(2, 95) == true and #printed == 3)
-check("the same listing price does not tell you twice", Watch.Listed(2, 95) == false and #printed == 3)
-check("a lower listing price tells you again", Watch.Listed(2, 80) == true and #printed == 4)
-check("a listing above your price says nothing", Watch.Listed(2, 150) == false and #printed == 4)
+check("a listing at your price tells you", Watch.Listed(2, 95) == true and #printed == 4)
+check("the same listing price does not tell you twice", Watch.Listed(2, 95) == false and #printed == 4)
+check("a lower listing price tells you again", Watch.Listed(2, 80) == true and #printed == 5)
+check("a listing above your price says nothing", Watch.Listed(2, 150) == false and #printed == 5)
 check("a listing of an item you do not watch says nothing", Watch.Listed(3, 1) == false)
 
 settings.watchAlerts = false
-check("with Watch Alerts off a scan is quiet", Watch.Scanned() == 0 and #printed == 4)
-check("and so is a listing", Watch.Listed(2, 10) == false and #printed == 4)
+check("with Watch Alerts off a scan is quiet", Watch.Scanned() == 0 and #printed == 5)
+check("and so is a listing", Watch.Listed(2, 10) == false and #printed == 5)
 settings.watchAlerts = true
 
 Watch.Remove(2)

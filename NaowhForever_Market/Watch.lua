@@ -96,7 +96,10 @@ function Watch.Scanned()
     local n = 0
     for id, target in pairs(List() or NONE) do
         local price = Lowest(id)
-        if price and price <= target then
+        if not (price and price <= target) then
+            told[id] = nil
+        elseif told[id] ~= price then
+            told[id] = price
             Tell(id, price, target)
             n = n + 1
         end
