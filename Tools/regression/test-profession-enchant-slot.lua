@@ -98,7 +98,7 @@ local env = setmetatable({
     },
     C_Item = {
         GetItemLocation = function(guid) return { guid = guid } end,
-        GetItemLink = function(location) return links[location.guid] end,
+        GetItemLinkByGUID = function(guid) return links[guid] end,
     },
     C_TradeSkillUI = {
         IsTradeSkillLinked = function() return false end,
@@ -195,9 +195,11 @@ Click("RightButton")
 R.Craft(5)
 check("without an item Create starts the recipe", casts[2][1] == "recipe" and casts[2][2] == 7418 and casts[2][3] == 5)
 check("an unenchanted item says nothing", #printed == 0)
+check("no item is not enchanted", not Slot.Enchanted(7418))
 
 Click()
 Picker().rows[2].button.scripts.OnClick()
+check("an item with an enchant reads as enchanted", Slot.Enchanted(7418))
 R.Craft(31)
 check("an item that already has an enchant is enchanted once, and the chat says why",
     casts[3][1] == "enchant" and casts[3][3] == 1 and casts[3][5] == "guidC" and #printed == 1)

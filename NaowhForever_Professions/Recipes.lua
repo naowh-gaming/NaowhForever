@@ -187,8 +187,7 @@ local function Craft(count)
     local target = P.EnchantSlot.Location(info.recipeID)
     local ok, err
     if target then
-        -- Yes on the Replace Enchant prompt casts once and drops the rest of the batch.
-        if count > 1 and C_Item.GetItemLink(target):find("item:%d+:[1-9]") then
+        if count > 1 and P.EnchantSlot.Enchanted(info.recipeID) then
             count = 1
             ns.Print(TEXT_ENCHANT_ONCE)
         end

@@ -161,6 +161,12 @@ function EnchantSlot.Location(recipeID)
     return C_Item.GetItemLocation(chosen.guid)
 end
 
+-- Yes on the Replace Enchant prompt casts once and drops the rest of the batch.
+function EnchantSlot.Enchanted(recipeID)
+    local link = Valid(recipeID) and C_Item.GetItemLinkByGUID(chosen.guid)
+    return link and link:find("item:%d+:[1-9]") ~= nil
+end
+
 function EnchantSlot.Build(frame, d)
     win = frame
     d.enchantTitle = ns.Font(d.body, Style.FONT, nil, Style.GOLD_RGB)

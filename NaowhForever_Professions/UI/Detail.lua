@@ -323,6 +323,10 @@ function Detail.Render()
     local unmet = Describe(info, output, made)
     local sold = FillSold(info)
     local slot = P.EnchantSlot.Render(info, sold)
+    if P.EnchantSlot.Enchanted(info.recipeID) then
+        win.createAll.count = math.min(win.createAll.count, 1)
+        win.qty:SetText("1")
+    end
     if P.SyncBlizzardCreate then P.SyncBlizzardCreate() end
     d.reagentsLabel:ClearAllPoints()
     d.reagentsLabel:SetPoint("TOPLEFT", d.desc, "BOTTOMLEFT", 0, -REAGENTS_GAP - sold - slot)
@@ -445,7 +449,9 @@ local function BuildTrack(d)
 end
 
 local function QtyMore()
-    win.qty:SetText(tostring(math.min(C.MAX_CRAFTS, QtyValue() + 1)))
+    local info = R.SelectedInfo()
+    local most = info and P.EnchantSlot.Enchanted(info.recipeID) and 1 or C.MAX_CRAFTS
+    win.qty:SetText(tostring(math.min(most, QtyValue() + 1)))
 end
 
 local function QtyFewer()
