@@ -42,6 +42,7 @@ function methods:IsShown() return self.shown end
 function methods:SetEnabled(on) self.enabled = on end
 function methods:IsEnabled() return self.enabled end
 function methods:IsMouseOver() return false end
+function methods:EnableMouse(on) self.mouse = on end
 function methods:GetParent() return self.parent end
 function methods:GetFrameLevel() return 1 end
 function methods:GetNumPoints() return 0 end
@@ -177,6 +178,7 @@ for _, f in ipairs(frames) do
     if f.events.LOOT_HISTORY_UPDATE_DROP then events = f end
 end
 check("Roll Bars listens for loot history while on", events)
+check("the moved rolls leave Blizzard's container click-through", env.GroupLootContainer.mouse == false)
 
 local function Roll(name, state, roll, winner)
     return { playerName = name, playerClass = "WARRIOR", state = state, roll = roll, isWinner = winner or false }
@@ -232,5 +234,8 @@ check("nothing listed with Who Rolled off", #Hover(result, "NeedButton") == 0)
 
 local sample = RollBars.Samples()[3].who.GreedButton
 check("the preview's winner carries a roll and the mark", sample[1].roll == 87 and sample[1].winner == true)
+
+S.Set("lootRollBars", false)
+check("turning Roll Bars off gives the container its clicks back", env.GroupLootContainer.mouse == true)
 
 print(("test-roll-bars-hover: %d checks passed"):format(checks))

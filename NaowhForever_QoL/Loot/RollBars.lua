@@ -1034,10 +1034,15 @@ local function Apply()
         for _, f in ipairs(samples) do f:Hide() end
         while results[1] do RemoveResult(results[1]) end
         for f in pairs(ours) do Restore(f) end
-        if anchor then anchor.mover:Hide() end
+        if anchor then
+            anchor.mover:Hide()
+            GroupLootContainer:EnableMouse(true)
+        end
         return
     end
     Created()
+    -- The container is a Button sized to Blizzard's 100px slots; once the rolls move it still blocks world clicks.
+    GroupLootContainer:EnableMouse(false)
     PlaceAnchor()
     if not events then
         events = CreateFrame("Frame")
