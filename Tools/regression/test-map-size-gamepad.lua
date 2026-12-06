@@ -59,7 +59,7 @@ assert(built[2].shown and built[3].shown, "the grip and handle come back with th
 point = { "TOP", {}, "TOP", 0, 0 }
 globalHooks.UpdateUIPanelPositions(map)
 local home = env.Home()
-assert(not home or home[1] == "TOPLEFT", "the full screen map's TOP anchor, still on as Minimize lays panels out, is not kept as home")
+assert(home and home[1] == "TOPLEFT" and home[4] == 10 and home[5] == -10, "the full screen map's TOP anchor, still on as Minimize lays panels out, is not kept as home")
 point = { "TOPLEFT", {}, "TOPLEFT", 16, -116 }
 globalHooks.UpdateUIPanelPositions(map)
 home = env.Home()
