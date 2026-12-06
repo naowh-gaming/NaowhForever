@@ -257,6 +257,13 @@ local function RowLeave(row)
     GameTooltip:Hide()
 end
 
+local function RowClicked(row, button)
+    if button ~= "LeftButton" or not row:IsMouseOver() or not IsModifiedClick() then return end
+    if type(row.item) ~= "number" or row.item == 0 then return end
+    local _, link = C_Item.GetItemInfo(row.item)
+    if link then HandleModifiedItemClick(link) end
+end
+
 local function Cell(row, width, color)
     local text = ns.Font(row, St.TEXT_SIZE, nil, color)
     text:SetWidth(width)
@@ -299,6 +306,7 @@ local function NewRow()
     row.name:SetWordWrap(false)
     row:SetScript("OnEnter", RowEnter)
     row:SetScript("OnLeave", RowLeave)
+    row:SetScript("OnMouseUp", RowClicked)
     Lay(row)
     return row
 end

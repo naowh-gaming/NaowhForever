@@ -34,6 +34,7 @@ end
 local function Text(parent) return Frame("FontString", parent) end
 
 local asked, uncached = {}, {}
+local modified, linked = false, nil
 local prices = { [101] = 500, [102] = 2000, [103] = 90, [104] = 70, [201] = 300, [202] = 400, [203] = 250 }
 local itemNames = { [101] = "Black Lotus", [102] = "Arcanite Bar", [103] = "Blue Lotus Petal", [104] = "Peacebloom",
     [201] = "Writ: Mana Potion", [202] = "Writ: Runecloth Bag", [203] = "Writ: Ogre Suit", [204] = "Writ: Elixir" }
@@ -232,6 +233,8 @@ local env = setmetatable({
         GetItemIconByID = function() return 1 end, GetItemInfo = function() return nil end },
     C_TradeSkillUI = { GetTradeSkillDisplayName = function(id) return professionNames[id] end },
     GameTooltip = Frame("GameTooltip"),
+    IsModifiedClick = function() return modified end,
+    HandleModifiedItemClick = function(link) linked = link end,
     GetServerTime = function() return NOW end,
     UnitFactionGroup = function() return "Horde", "Horde" end,
     wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
@@ -293,6 +296,12 @@ buyMoney.amount = 600
 Click("Watch")
 check("Watch adds the picked item at your price", Watch.Target(101) == 600)
 check("and redraws the panel", refreshed > 0)
+modified = true
+env.C_Item.GetItemInfo = function(id) return itemNames[id], "link:" .. id end
+rows[2].scripts.OnClick(rows[2])
+check("a modified click links the row's item instead of picking it", linked == "link:103" and not rows[2].picked.shown)
+modified = false
+env.C_Item.GetItemInfo = function() return nil end
 rows[2].scripts.OnClick(rows[2])
 buyMoney.amount = 50
 Click("Watch")

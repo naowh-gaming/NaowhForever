@@ -1055,6 +1055,10 @@ NaowhForever_Market/
   item priced there is no line. It needs Professions loaded, which holds the recipe data.
 - The index of recipe items and crafted items is built once, on the first hover with Craft Costs on, and each
   hover prices one recipe into one reused table, since a bag tooltip is built again five times a second.
+- A modified click on an item row (Finder's lists, Browse and the Ledger) goes to Blizzard's
+  `HandleModifiedItemClick`, so Shift links it in chat and Ctrl opens the Dressing Room, and the row is not
+  picked. Browse links the auction's sample link, which keeps a suffix. Ledger rows are Frames, so their
+  `OnMouseUp` checks the mouse is still over the row, as a Button's click would.
 
 ## Checking
 
@@ -1566,3 +1570,5 @@ Craft Costs on tooltips:
      green, sorts just before Lowest, and Cancel Undercut's count leaves it out. When someone else then lists the
      same item at that price, opening the page again reads Matched in orange; Cancel Undercut's count and the
      tab's orange count include it, and a press of Cancel Undercut or the key cancels it.
+176. With chat open, shift-click a row on Items, Buy's Watch List, the full window's Buy results and the Ledger:
+     each puts the item's link in chat and the row is not picked; Ctrl-click opens the Dressing Room.

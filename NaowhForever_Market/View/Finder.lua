@@ -101,6 +101,11 @@ local function FromOnly(finder)
 end
 
 local function RowClicked(row)
+    if IsModifiedClick() then
+        local _, link = C_Item.GetItemInfo(row.itemID)
+        if link then HandleModifiedItemClick(link) end
+        return
+    end
     local finder = row.finder
     finder.picked, finder.at = row.itemID, row.index
     if finder.onPick then finder.onPick(row.itemID, row.index) end

@@ -161,6 +161,7 @@ local env = setmetatable({
         GetItemKeyInfo = function(key) if not cold[key.itemID] then return { isCommodity = true } end end,
     },
     GameTooltip = Frame("GameTooltip"),
+    IsModifiedClick = function() return false end,
     UnitGUID = function() return "Player-1" end,
     UnitName = function() return "Me" end,
     wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,

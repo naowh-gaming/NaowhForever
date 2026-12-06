@@ -81,6 +81,12 @@ local function RowLeave(row)
 end
 
 local function RowClicked(row)
+    if IsModifiedClick() then
+        local key = row.itemKey
+        local link = C_AuctionHouse.GetItemKeySampleLink(key) or select(2, C_Item.GetItemInfo(key.itemID))
+        if link then HandleModifiedItemClick(link) end
+        return
+    end
     Browse.Pick(row.itemKey)
 end
 
