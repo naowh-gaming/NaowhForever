@@ -166,7 +166,7 @@ Check(Shown(1) == "flight flight inn inn stable stable",
 worldShown = true
 mapHooks.OnShow()
 Check(next(callbacks) == nil, "setting off: no OpenMap callbacks")
-S.Set("townMinimapCull", true)
+S.Set("townOpenMapPins", true)
 Check(callbacks.OpenMap_ViewChanged and callbacks.OpenMap_StitchedChanged, "setting on: watch the open map")
 Check(Shown(2) == "bank flight flight inn inn profession repair stable stable vendor",
     "zoomed into the capital: everything of its own, and the zone round it its own")
@@ -209,7 +209,7 @@ Check(next(callbacks) == nil, "closing the map stops watching OpenMap")
 mapHooks.OnShow()
 Check(callbacks.OpenMap_ViewChanged, "reopening the map resumes watching")
 api.viewU, api.viewV = 0.46, 0.43
-S.Set("townMinimapCull", false)
+S.Set("townOpenMapPins", false)
 Check(#pins == 0 and next(callbacks) == nil, "turning it off restores the original map pins and stops watching")
 
 local saved = { townSupplies = false, townFood = true }

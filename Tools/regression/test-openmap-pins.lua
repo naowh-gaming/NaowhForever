@@ -35,7 +35,8 @@ globals._G.NaowhForever.OnApply = function(callback) onApply = callback end
 OpenMap.BindPinSettings(globals._G.NaowhForever.QoLSettings)
 optimize = true
 onApply()
-Check(optimize == false, "profile apply disables the setting before providers exist when OpenMap is not loaded")
+Check(optimize == true, "profile apply keeps the saved setting when OpenMap is not loaded")
+optimize = false
 
 local host = ZONE
 local map = { GetMapID = function() return host end }
@@ -247,7 +248,7 @@ local catalog = { GetMap = function() return map end }
 Check(not OpenMap.FilteredPinMaps(catalog) and next(callbacks) == nil, "disabled: no viewport filtering or subscriptions")
 optimize = true
 onOptionChanged(OpenMap.OPTION)
-Check(optimize == false and next(callbacks) == nil, "a saved enabled value resets when OpenMap is not loaded")
+Check(optimize == true and next(callbacks) == nil, "a saved enabled value stays inert when OpenMap is not loaded")
 addonLoaded, refreshOther = true, 0
 optimize = true
 onOptionChanged(OpenMap.OPTION)

@@ -286,7 +286,7 @@ Each file uses only the ones above it in `Shared.xml`. Every part sits on `ns.Sh
   view if OpenMap misses an update. A map switch or first opening waits for the view to settle.
   Providers call `OpenMap.ForgetPins` when clearing their pins. Deferred offscreen placements are
   canceled when their zone leaves, the provider redraws, or the map closes. Objective pins retain
-  their spot data, so each batch builds its own list. The opt-in is saved as `townMinimapCull`.
+  their spot data, so each batch builds its own list. The opt-in is saved as `townOpenMapPins`.
 - **A price to type:** `Parts.MoneyBox(parent, onChange)` makes three number boxes, gold, silver and
   copper, each with its coin; Tab and Shift-Tab move between them. `money:SetAmount(copper)` fills them,
   `money:GetAmount()` reads them back in copper (silver and copper over 99 count as 99),

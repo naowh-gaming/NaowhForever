@@ -166,12 +166,12 @@ settings.townMinimap, settings.townMinimapSpirit = true, true
 boot.scripts.OnEvent()
 Check(mini.scripts.OnUpdate == nil, "back on while standing still, nothing runs")
 
-settings.townMinimapCull = true
+settings.townOpenMapPins = true
 local placements = north.placements
 mini.scripts.OnEvent(mini, "MINIMAP_UPDATE_ZOOM")
 Check(not north.shown and north.placements == placements + 1,
     "world-map optimization on: the minimap still positions offscreen pins as before")
-settings.townMinimapCull = false
+settings.townOpenMapPins = false
 mini.scripts.OnEvent(mini, "MINIMAP_UPDATE_ZOOM")
 Check(not north.shown and north.placements == placements + 2, "world-map optimization off: the same minimap placement")
 
@@ -242,8 +242,8 @@ ns.TownNPCs[1] = nil
 Check(Read("Core/Settings.lua"):find("townMinimap = true", 1, true), "Minimap mailboxes start on")
 Check(Read("Core/Settings.lua"):find("townMinimapSpirit = true", 1, true), "Minimap spirit healers start on")
 Check(Read("Core/Settings.lua"):find("townMinimapNPCs = false", 1, true), "Minimap town NPCs start off")
-Check(Read("Core/Features.lua"):find("townMinimapCull = false", 1, true)
-    and Read("Core/Settings.lua"):find("townMinimapCull = F.townMinimapCull", 1, true),
+Check(Read("Core/Features.lua"):find("townOpenMapPins = false", 1, true)
+    and Read("Core/Settings.lua"):find("townOpenMapPins = F.townOpenMapPins", 1, true),
     "OpenMap world-map optimization starts off")
 
 print(("test-town-minimap: %d checks passed"):format(checks))

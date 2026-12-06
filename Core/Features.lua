@@ -102,7 +102,7 @@ ns.FEATURES = {
         scrapMarker = false,
         bankMarker = false,
         townMap = true,
-        townMinimapCull = false,
+        townOpenMapPins = false,
         mapUnexplored = true,
         zoneLevels = false,
         zoneInfo = false, zoneInfoOnMap = false, zoneInfoCurrent = false, zoneInfoDungeons = false, zoneInfoFishing = false,

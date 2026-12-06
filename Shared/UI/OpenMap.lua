@@ -15,7 +15,7 @@ local SAME_MAPS = ns.Shared.SameMaps or EMPTY
 
 local OpenMap = {}
 ns.Shared.OpenMap = OpenMap
-OpenMap.OPTION = "townMinimapCull"
+OpenMap.OPTION = "townOpenMapPins"
 
 local alone = {}
 local beside = {}
@@ -598,22 +598,14 @@ local function OnShow()
 end
 
 local function SyncViewWatch()
-    if OpenMap.OptimizePins() then
-        WatchView()
-        return
-    end
-    StopWatching()
-    local settings = ns.QoLSettings
-    if settings.Get(OpenMap.OPTION) then
-        settings.Set(OpenMap.OPTION, false)
-        return true
-    end
+    if OpenMap.OptimizePins() then WatchView() else StopWatching() end
 end
 
 local function OptimizationChanged(key)
     if key ~= OpenMap.OPTION then return end
     pendingHost = nil
-    if not SyncViewWatch() and worldMap and worldMap:IsShown() then RedrawPins() end
+    SyncViewWatch()
+    if worldMap and worldMap:IsShown() then RedrawPins() end
 end
 
 function OpenMap.BindPinSettings(settings)
