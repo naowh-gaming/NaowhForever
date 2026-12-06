@@ -547,6 +547,8 @@ page:Card({
           help = "Show the bar when you are not in a group." },
         { key = "blessBench", label = "Hide the Bench", toggle = true, needs = On, why = BLESSINGS_OFF,
           help = "In a raid dungeon, hide the players outside its usual groups." },
+        { key = "blessHideBlessed", label = "Hide Blessed Classes", toggle = true, needs = On, why = BLESSINGS_OFF,
+          help = "Hides a class's button while the whole class is blessed, until one runs out." },
         Group("Size"),
         { key = "blessBarSize", label = "Button Size", slider = SIZE_SLIDER, needs = On, why = BLESSINGS_OFF,
           help = "How big each button is." },

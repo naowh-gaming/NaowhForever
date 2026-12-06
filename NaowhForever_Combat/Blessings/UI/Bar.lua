@@ -69,6 +69,7 @@ local AUTO_STEP = [[
     self:SetAttribute("step" .. kind, i + 1)
 ]]
 
+local placed = {}
 local bar, cells, auraButtons, auraButton, furyButton, sealButton, autoButton, secureHandler
 local dirty, ticker, unlocked, buildAfterCombat, placeDue
 local refreshQueued, landing, landingQueued, sentSymbols
@@ -359,12 +360,20 @@ end
 
 local function PlaceCells(byClass, x)
     local size, count = Look.size, 0
+    local hideBlessed, hold = S.Get("blessHideBlessed"), bar:IsMouseOver()
+    wipe(placed)
     for _, class in ipairs(CLASSES) do
-        if byClass[class] then count = count + 1 end
+        local members, cell = byClass[class], cells[class]
+        if members and hideBlessed
+            and (hold and cell and not cell:IsShown() or not hold and Survey(members).blessed) then
+            members = nil
+        end
+        placed[class] = members
+        if members then count = count + 1 end
     end
     local done, i = Look.Grid(x, count), 0
     for _, class in ipairs(CLASSES) do
-        local members = byClass[class]
+        local members = placed[class]
         local cell = cells[class]
         if members then
             cell = cell or NewCell(class)
