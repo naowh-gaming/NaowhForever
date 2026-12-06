@@ -326,8 +326,8 @@ NaowhForever_Combat/AuraBuffs/
   +70 Stamina), so its `amounts` come from SpellEffect, not Classic tooltips.
 - Other Buffs Reminder (`otherBuffs`, off by default) is Robin's ask: Kreeg's Stout Beatdown, the stamina drinks
   (Gordok Green Grog and the Rumsey Rums), Juju Power, Might and Guile, Zanza, the five Blasted Lands items,
-  the two hit foods and Bogling Root (`D.OTHER`). They stack with elixirs, so they are a kind of their own: in the elixir group, Kreeg's would have
-  hidden the Mageblood reminder. Like scrolls it reminds only while one is carried, an icon per carried family
+  the two hit foods, Bogling Root and Dragonbreath Chili (`D.OTHER`). They stack with elixirs, so they are a kind
+  of their own: in the elixir group, Kreeg's would have hidden the Mageblood reminder. Like scrolls it reminds only while one is carried, an icon per carried family
   (`Families` over `D.OTHER_AURAS`), and follows the Consumables World, Dungeons and Raids switches. A family
   is the buffs that replace each other: the rums (Kreeg's, Gordok Green Grog and the Rumsey Rums), Zanza with
   the Blasted Lands items (they share a one-hour cooldown and do not stack with Spirit of Zanza), the two hit
