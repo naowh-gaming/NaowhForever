@@ -88,8 +88,14 @@ NaowhForever_Combat/Blessings/
   count, time left and glow, which change freely in combat, while the secure queue and target wait for the
   fight to end. It reads no range, connection or visibility, since those can come back secret, so a missing
   member counts wherever they stand. A blessing that runs out mid-fight turns its class red; a death loses it.
-  Another paladin's casts and a rez cannot be seen until combat ends, and a cast whose spell ID or castGUID
-  comes back secret is not noted.
+  Another paladin's casts and a rez cannot be seen until combat ends. While spell casts are restricted (Robin, in
+  combat, 12-06) every `UNIT_SPELLCAST_*` payload is secret, castGUID and spell ID included, so a click's
+  cast is noted without them: the spell and unit come from the button (what was really sent cannot be checked,
+  only that something was sent in the click's frame), and it counts once the next of your casts lands
+  (`UNIT_SPELLCAST_SUCCEEDED`) unless another cast is sent first. Blessings are instant and on the global
+  cooldown, so their own landing comes before the next send, and one that failed is replaced, never credited.
+  Failure events are not used: they also fire for presses rejected on the global cooldown, which would drop a
+  good cast. A blessing cast from outside the bar (your action bars, a macro) is not noted.
 - A buff's state is present (with the time left when it runs out), missing, or nil when unreadable.
   Aura access can be withdrawn outside combat lockdown too (seen on boss pulls), and
   `GetAuraDataByIndex` then raises instead of returning nil, so the restriction is checked before the

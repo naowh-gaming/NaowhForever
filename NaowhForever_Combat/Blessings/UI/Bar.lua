@@ -590,14 +590,16 @@ local function OnEvent(_, event, ...)
         RefreshSoon()
     elseif event == "UNIT_SPELLCAST_SENT" then
         local _, _, castGUID, spellID = ...
-        if Secret(castGUID) or Secret(spellID) or not FAMILY[spellID] then return end
-        B.CastSent(castGUID, spellID)
+        if Secret(castGUID) or Secret(spellID) then B.CastSent() else B.CastSent(castGUID, spellID) end
     elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
         local _, castGUID, spellID = ...
-        if Secret(spellID) then return end
-        if B.IsStatusSpell(spellID) then B.BroadcastSoon() end
-        if Secret(castGUID) or not FAMILY[spellID] then return end
-        B.CastDone(castGUID)
+        if Secret(castGUID) or Secret(spellID) then
+            if not B.CastDone() then return end
+        else
+            if B.IsStatusSpell(spellID) then B.BroadcastSoon() end
+            if not FAMILY[spellID] then return end
+            B.CastDone(castGUID)
+        end
         if InCombatLockdown() then CombatPaint() else landing = GetTime() end
     elseif event == "UNIT_HEALTH" then
         B.ForgetIfDead(...)
