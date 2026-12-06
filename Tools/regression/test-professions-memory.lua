@@ -773,6 +773,22 @@ end, 0.5, 0.05)
 
 Report("recipe list re-read", function() Fire("NEW_RECIPE_LEARNED"); Step() end, 4, 0.05)
 
+-- Favorites at the Top: the seeded favourites are unlearned patterns, so a few learned recipes are starred too.
+do
+    local LEARNED_FAVORITES = { 2, 9, 30 }
+    local store = ns.Professions.Favorites.Store()
+    for _, i in ipairs(LEARNED_FAVORITES) do store[recipes[i].spell] = true end
+    settings.favoritesOnTop = true
+    Redraw()
+    local top = ns.Professions.Entries.list[1]
+    check("favorites on top heads the list with the Favorites group",
+        top.cat and top.cat.name == "Favorites" and top.cat.count == #LEARNED_FAVORITES)
+    Report("full redraw with favorites on top", Redraw, 4, 0.05)
+    settings.favoritesOnTop = nil
+    for _, i in ipairs(LEARNED_FAVORITES) do store[recipes[i].spell] = nil end
+    Redraw()
+end
+
 -- Skill-up Chances: a chance on each recipe row, and the Best for Skill-ups sort.
 local function RecipeRows()
     local out = {}
