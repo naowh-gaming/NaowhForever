@@ -463,6 +463,17 @@ Case("Hide Quest leaves a quest off until Show Hidden Quests lists it again", fu
     assert(Has(Q2, J2, id), "listed while Show Hidden Quests is on")
     local Q3, _, _, J3 = Fixture({ hidden = { [id] = true }, on = { id } })
     assert(Has(Q3, J3, id), "still listed once it is in the log")
+    local chained = { 970, "Chained", 20, "B", true, "Plain place", 1411, 30, 30, steps = { 971 } }
+    local Q4, _, _, J4 = Fixture({ extra = { chained }, hidden = { [970] = true }, on = { 971 } })
+    assert(Has(Q4, J4, 970), "still listed while a later step is in the log")
+end)
+
+Case("a dungeon whose quests are all hidden says so in its none note", function()
+    local hidden = {}
+    for _, quest in ipairs(select(4, Fixture()).QuestData[1].quests) do hidden[quest[1]] = true end
+    local Q, _, _, J = Fixture({ hidden = hidden })
+    local why = Q.NoneWhy(J.QuestData[1])
+    assert(why and why:find(#J.QuestData[1].quests .. " hidden", 1, true), why)
 end)
 
 -- 950 leads to Plain, 951 to a step of Red Silk Bandanas' chain, 952 is that chain's first step and

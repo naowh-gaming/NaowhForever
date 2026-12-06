@@ -2385,6 +2385,7 @@ L["Lists the quests you hid by right-clicking them, so you can unhide them."] = 
 L["Hide Quest"] = true
 L["Unhide Quest"] = true
 L[" (hidden)"] = true
+L["hidden"] = true
 L["Costs %s  %s(%s each)|r"] = true
 L["Could not craft: "] = true
 L["The game enchants an item that already has an enchant only once per Create. Choose an item with no enchant to run the whole batch."] = true

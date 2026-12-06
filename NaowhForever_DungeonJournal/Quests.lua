@@ -41,6 +41,7 @@ local TEXT_ALL_DONE = ns.L("Every quest here for you is handed in.")
 local TEXT_GREY = ns.L("None to pick up at your level: the rest have gone grey. Show Low-Level Quests lists them.")
 local TEXT_NONE_HERE = ns.L("None for you here. The rest: %s.")
 local TEXT_COUNT = "%d %s"
+local TEXT_HIDDEN = ns.L("hidden")
 local TEXT_JOIN = ", "
 local TEXT_LOST_IF = ns.L("Lost if you take %s first.")
 local TEXT_LOSES = ns.L("Taking it loses %s for good.")
@@ -131,13 +132,18 @@ local function IsHidden(quest)
     return S.Get("hiddenQuests")[quest[ID]] == true
 end
 
+local function LoggedID(quest)
+    if IsOnQuest(quest[ID]) then return quest[ID] end
+    return OnList(quest.alt) or OnList(quest.steps) or OnList(quest.lead)
+end
+
 local function LeftOff(quest)
     if quest.unconfirmed and S.Get("hideUnconfirmed") then return true end
     return not S.Get("showHiddenQuests") and IsHidden(quest)
 end
 
 local function ForMe(quest, class, faction, unit)
-    if LeftOff(quest) and not IsOnQuest(quest[ID]) then return false end
+    if not unit and LeftOff(quest) and not LoggedID(quest) then return false end
     if not ForClass(quest.class, class) then return false end
     if quest.races and not ForRace(quest.races, unit or "player") then return false end
     return ForSide(quest[SIDE], faction)
@@ -353,11 +359,13 @@ end
 local function CountOthers(quests, faction)
     wipe(noneClasses)
     wipe(noneOrder)
-    local other = 0
+    local other, hidden = 0, 0
     for i = 1, #quests do
         local quest = quests[i]
         local class = quest.class
-        if type(class) == "table" then
+        if LeftOff(quest) and not LoggedID(quest) then
+            hidden = hidden + 1
+        elseif type(class) == "table" then
             for c = 1, #class do CountClass(class[c]) end
         elseif class then
             CountClass(class)
@@ -365,18 +373,14 @@ local function CountOthers(quests, faction)
             other = other + 1
         end
     end
-    return other
+    return other, hidden
 end
 
 local Q = {}
 J.Quests = Q
 Q.ByID = QuestByID
 
-function Q.LoggedID(quest)
-    if IsOnQuest(quest[ID]) then return quest[ID] end
-    return OnList(quest.alt) or OnList(quest.steps) or OnList(quest.lead)
-end
-local LoggedID = Q.LoggedID
+Q.LoggedID = LoggedID
 
 function Q.MinLevel(quest)
     return J.QuestMinLevel[quest[ID]]
@@ -604,7 +608,7 @@ function Q.NoneWhy(data)
     local done, total = Q.Progress(data)
     if total > 0 then return done == total and TEXT_ALL_DONE or TEXT_GREY end
     local faction = UnitFactionGroup("player")
-    local other = CountOthers(quests, faction)
+    local other, hidden = CountOthers(quests, faction)
     wipe(noneParts)
     if other > 0 then
         noneParts[1] = TEXT_COUNT:format(other, faction == "Horde" and (FACTION_ALLIANCE or "Alliance") or (FACTION_HORDE or "Horde"))
@@ -612,6 +616,7 @@ function Q.NoneWhy(data)
     for _, class in ipairs(noneOrder) do
         noneParts[#noneParts + 1] = TEXT_COUNT:format(noneClasses[class], LOCALIZED_CLASS_NAMES_MALE[class] or class)
     end
+    if hidden > 0 then noneParts[#noneParts + 1] = TEXT_COUNT:format(hidden, TEXT_HIDDEN) end
     return TEXT_NONE_HERE:format(table.concat(noneParts, TEXT_JOIN))
 end
 

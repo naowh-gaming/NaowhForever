@@ -310,6 +310,15 @@ Case("what you answered about EllesmereUI's windows stays home, both ways", func
         and p.inspectPanelAsked == nil and p.inspectPanelTookOver == nil, "an older string's are not taken in")
 end)
 
+Case("the quests you hid in the Dungeon Journal stay home", function()
+    DEFAULTS.journal = { showDoneQuests = false, hiddenQuests = {} }
+    local w = World()
+    w.db.profiles.Default.journal = { showDoneQuests = true, hiddenQuests = { [94969] = true } }
+    local out = assert(w.ns.DecodeProfile((w.ns.ExportProfile()))).parts.settings.journal
+    DEFAULTS.journal = nil
+    assert(out.showDoneQuests == true and out.hiddenQuests == nil)
+end)
+
 Case("Macros brings the class macros, and a Consumables tick brings nothing", function()
     local w = World()
     local payload = Payload(w)

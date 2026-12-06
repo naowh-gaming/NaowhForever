@@ -411,7 +411,9 @@ in the pull request it opens.
   dungeon to reach done.
 - A quest's right-click menu has Hide Quest, for a quest the player has given up on. Hidden
   quests (`hiddenQuests`, quest ID to true, in the profile) are left out the same way as
-  unconfirmed ones, unless one is in the log. Show Hidden Quests (`showHiddenQuests`, off by
+  unconfirmed ones, unless it or a step of its chain is in the log. Only your own lists drop
+  them: Share All still checks groupmates against every quest. The list is the player's own, so
+  profile exports leave it out and applying a setup keeps it. Show Hidden Quests (`showHiddenQuests`, off by
   default) lists them again with "(hidden)" after the name, and their menu says Unhide Quest.
 - The guide is Wowhead's Forever dungeon quest guide (patch 1.60.1, updated 2026-09-23).
   Positions on Stormwind, Mulgore, Redridge and the Eastern Plaguelands are converted to

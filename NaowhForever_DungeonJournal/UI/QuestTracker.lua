@@ -197,7 +197,8 @@ local function OnSettingChanged(key)
     elseif key == "trackerScale" then
         panel:SetScale(Scale())
         Redraw()
-    elseif key == "trackerLogOnlyMaxLevel" then
+    elseif key == "trackerLogOnlyMaxLevel" or key == "hiddenQuests" or key == "showHiddenQuests"
+        or key == "hideUnconfirmed" then
         Redraw()
     end
 end

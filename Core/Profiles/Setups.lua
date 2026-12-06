@@ -13,6 +13,7 @@ local KEEP = {
     qol = { "questRewards", "bagSpaceIgnore" },
     auraBuffs = { "campHiddenBonuses" },
     unlockMode = { "layouts" },
+    journal = { "hiddenQuests" },
 }
 local APPLY = ns.L("Apply")
 local KEEP_ROOT = "tankReminder"
