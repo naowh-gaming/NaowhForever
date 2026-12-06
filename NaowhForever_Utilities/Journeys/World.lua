@@ -153,3 +153,5 @@ function World.Apply()
     for _, event in ipairs(EVENTS) do events:RegisterEvent(event) end
     events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", PLAYER)
 end
+
+ns.JourneyKnownFlights = function() return (World.Known()) end

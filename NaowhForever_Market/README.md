@@ -12,7 +12,8 @@ from your scans, or the cheapest to fill, with how many of the goods you hold; a
 reputation you want to earn at the best rate, and a click searches for the cheapest goods to fill one. Plan, under
 it, picks the crates or writs that earn that amount, Cheapest or Fastest, lists what is left to buy with its price
 against the plan's, then who takes each one, marked on your map by a click; Runs lists what each finished plan handed
-in, what it cost and what each Coin Pouch paid. Accept and Hand In accepts a writ when you open it and hands writs and
+in, what it cost and what each Coin Pouch paid; Route sets off round who takes them, nearest first, and names the
+flight paths near them you have not learned. Accept and Hand In accepts a writ when you open it and hands writs and
 sealed crates in when you talk to who takes them. Sell lists your bags most valuable first, puts the
 item in front of you at a price one step under the cheapest listing that is not yours, says how it
 compares, and posts it with the Post button, or with Space (post), S (skip) and Up and Down (the next
@@ -67,6 +68,7 @@ NaowhForever_Market/
   Upgrades.lua       the gear in your scans that would make you stronger than what you wear, at or under your price (Market.Upgrades)
   Orders.lua         the Waylaid Crates and Craftsman's Writs, each with what it still costs to buy and fill from your scans, what you hold, and its gold per Favor or reputation (Market.Orders)
   Plan.lua           a plan to earn an amount of reputation or Favor, what it still needs bought, and each run's log with what it cost and what the Coin Pouches paid (Market.Plan)
+  Route.lua          the way round a plan's hand-ins, nearest first, followed as a waypoint route, and the flight paths worth learning on it (Market.Route)
   Handin.lua         accepting a writ when you open it, and handing writs and sealed crates in when you talk to who takes them (Market.Handin)
   Worth.lua          what your bags would fetch, their most valuable items, and the best way to sell an item (Market.Worth)
   Bank.lua           what your bank held when you last had it open, kept for each character, and what it would fetch (Market.Bank)
@@ -732,8 +734,20 @@ NaowhForever_Market/
   (`C_QuestLog.IsQuestFlaggedCompleted` on any of their writ quests) and none of the other side. Crates have no
   such limit, so the best one repeats, up to `MAX_ORDERS` (40) in a plan, which keeps a six-figure amount from
   planning thousands of crates. Fastest (`planMode`) takes a writ in a zone the plan already visits when it
-  costs no more than `FASTEST_LIMIT` (1.5) times the best one anywhere; there is no route yet, so zones are what it
-  can weigh.
+  costs no more than `FASTEST_LIMIT` (1.5) times the best one anywhere; the plan is made before any route, so zones
+  are what it can weigh.
+- Route (`Route.Start`) only orders the stops: one a taker (crates all at your side's collector, a writ with no
+  known customer left out), nearest first from where you stand by straight-line yards, then any stretch turned
+  round (2-opt) while that shortens it; another continent counts as `OTHER_CONTINENT` away, so each is finished
+  before the next. The way between them is Journeys' (`ns.PlaceWaypointRoute`), with its flights, boats and
+  replanning; with Journeys off it is the plain waypoint route. A hand-in routes again, quietly, from where you
+  stand while that route is the one followed, and the plan's end, or a reroute with nowhere to go, clears it;
+  another route is left alone. Followed means the route's title on the waypoint route, or its last stop as the
+  journey's destination or the user waypoint: a one-stop route with Journeys off is a plain waypoint, and a journey
+  between plans has no step, so neither carries the title. A new plan routes again even at the same size. The
+  flight paths named are your side's within `LEARN_NEAR` (500 yards) of a stop that you have not learned
+  (`ns.JourneyNetwork`, `ns.JourneyKnownFlights`), none while no flight point is known (the store fills when a
+  flight master's map opens), so none are named with Journeys' data not loaded.
 - What is left to buy is what the plan bought minus the most you have held of it since (`Plan.Left`), so filling a
   crate or handing a writ in does not put it back on the list. Its price is coloured against the plan's: at or under,
   within `PRICE_SLACK` (10%) over, or more. The gold left to buy ends in "+" while some of it is not in your scans.

@@ -10926,3 +10926,5 @@ L["Fewer zones to visit, without paying much more."] = "Menos zonas para visitar
 L["Needs Crates & Writs"] = "Requer Caixotes e mandados"
 L["Accept and Hand In"] = "Aceitar e entregar"
 L["Accepts a writ when you open it, and hands writs and sealed crates in when you talk to who takes them."] = "Aceita um mandado ao abri-lo e entrega mandados e caixotes lacrados ao falar com quem os recebe."
+L["Flight paths worth learning on the way: %s"] = "Rotas de voo que vale aprender no caminho: %s"
+L["No route from here: it needs your position and a known taker for the plan."] = "Sem rota daqui: ela precisa da sua posição e de alguém conhecido que receba o plano."

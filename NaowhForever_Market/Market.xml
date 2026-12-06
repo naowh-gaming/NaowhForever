@@ -19,6 +19,7 @@
     <Script file="Orders.lua"/>
     <Script file="Plan.lua"/>
     <Script file="Handin.lua"/>
+    <Script file="Route.lua"/>
     <Script file="Worth.lua"/>
     <Script file="Bank.lua"/>
     <Script file="Crafts.lua"/>

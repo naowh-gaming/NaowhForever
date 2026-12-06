@@ -7,7 +7,7 @@ local St = Market.Style
 local Parts = ns.Shared.Parts
 local Items = ns.Shared.Items
 local Finder, Watch, Upgrades, Columns, Orders = Market.Finder, Market.Watch, Market.Upgrades, Market.Columns, Market.Orders
-local Plan = Market.Plan
+local Plan, Route = Market.Plan, Market.Route
 
 local HEAD_H, HEAD_ICON, NAME_SIZE, NAME_GAP, SUB_GAP, GAP = 40, 32, 15, 8, 3, 10
 local BUTTON_W, BUTTON_H = 86, 24
@@ -40,6 +40,7 @@ local TEXT_SORT_REP = ns.L("Per Rep")
 local TEXT_PLAN = ns.L("Plan")
 local TEXT_CLEAR_PLAN = ns.L("Clear Plan")
 local TEXT_RUNS = ns.L("Runs")
+local TEXT_ROUTE = ns.L("Route")
 local TEXT_BACK = ns.L("Back")
 local TEXT_PLAN_WRITS = ns.L("%d writs for %d rep; %s left to buy")
 local TEXT_PLAN_CRATES = ns.L("%d crates for %d Favor; %s left to buy")
@@ -57,7 +58,7 @@ local TEXT_PARTIAL = "%s+"
 local PRICE_CODE = { under = St.HAVE_CODE, near = St.WARN_CODE, over = St.RED_CODE }
 local COLOR_END = "|r"
 local MINUTE = 60
-local PLAN_W, RUNS_W, MODES_W = 86, 64, 150
+local PLAN_W, RUNS_W, MODES_W, ROUTE_W = 86, 64, 150, 64
 local GOAL_W, GOAL_LETTERS = 70, 6
 local SORT_EACH_W = 64
 local MONEY_LABEL_H = 16
@@ -81,7 +82,7 @@ local MODES = {
 }
 
 local page, column, views, head, watch, finder, searches, upgrades, gear, sorter, orders, kinds, bags, orderSorter
-local modes, planButton, runsButton, showRuns, noPlan
+local modes, planButton, runsButton, routeButton, showRuns, noPlan
 local view = "watch"
 local kind = "crates"
 local watched = {}
@@ -191,6 +192,7 @@ end
 
 local function PaintPlanBox(plan)
     modes:SetShown(kind == "writs" and not plan)
+    routeButton:SetShown(plan ~= nil and not showRuns)
     Parts.PaintTabs(modes, Market.Settings.Get("planMode"))
     planButton:SetText(plan and TEXT_CLEAR_PLAN or TEXT_PLAN)
     runsButton:SetText(showRuns and TEXT_BACK or TEXT_RUNS)
@@ -356,6 +358,11 @@ local function PlanClicked()
     ResetList()
 end
 
+local function RouteClicked()
+    local plan = Plan.Current(kind)
+    if plan then Route.Start(plan) end
+end
+
 local function RunsClicked()
     showRuns, noPlan = not showRuns, false
     ResetList()
@@ -415,6 +422,8 @@ local function BuildOrders()
     planButton:SetPoint("BOTTOMRIGHT")
     runsButton = ns.Button(box, TEXT_RUNS, RUNS_W, BUTTON_H, RunsClicked)
     runsButton:SetPoint("RIGHT", planButton, "LEFT", -GAP, 0)
+    routeButton = ns.Button(box, TEXT_ROUTE, ROUTE_W, BUTTON_H, RouteClicked)
+    routeButton:SetPoint("BOTTOMLEFT")
     modes = Parts.Tabs(box, MODES_W, MODES, ModePicked, true, true)
     modes:SetPoint("BOTTOMLEFT")
     orderSorter = Columns.New(sorts, Market.Settings, "sortOrders", "each", Page.Draw)

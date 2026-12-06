@@ -10928,3 +10928,5 @@ L["Fewer zones to visit, without paying much more."] = "要去的区域更少，
 L["Needs Crates & Writs"] = "需要货箱和令状"
 L["Accept and Hand In"] = "接受并交付"
 L["Accepts a writ when you open it, and hands writs and sealed crates in when you talk to who takes them."] = "打开令状时接受任务，与收货人交谈时交付令状和密封货箱。"
+L["Flight paths worth learning on the way: %s"] = "沿途值得学习的飞行路线：%s"
+L["No route from here: it needs your position and a known taker for the plan."] = "无法从这里规划路线：需要你的位置和计划中已知的接收者。"

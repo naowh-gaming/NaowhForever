@@ -10926,3 +10926,5 @@ L["Fewer zones to visit, without paying much more."] = "방문할 지역을 줄�
 L["Needs Crates & Writs"] = "Crates & Writs 필요"
 L["Accept and Hand In"] = "수락 및 반납"
 L["Accepts a writ when you open it, and hands writs and sealed crates in when you talk to who takes them."] = "주문서를 열면 수락하고, 받는 사람과 대화하면 주문서와 봉인된 상자를 반납합니다."
+L["Flight paths worth learning on the way: %s"] = "가는 길에 배워 둘 만한 비행 경로: %s"
+L["No route from here: it needs your position and a known taker for the plan."] = "여기서는 경로가 없습니다: 현재 위치와 계획을 받는 알려진 NPC가 필요합니다."

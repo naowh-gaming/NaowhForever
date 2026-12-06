@@ -9518,3 +9518,5 @@ L["Fewer zones to visit, without paying much more."] = true
 L["Needs Crates & Writs"] = true
 L["Accept and Hand In"] = true
 L["Accepts a writ when you open it, and hands writs and sealed crates in when you talk to who takes them."] = true
+L["Flight paths worth learning on the way: %s"] = true
+L["No route from here: it needs your position and a known taker for the plan."] = true

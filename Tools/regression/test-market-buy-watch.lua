@@ -191,6 +191,7 @@ ns.Market = {
         Collector = function() return 900 end,
         OnChange = function(fn) planState.onChange = fn end,
     },
+    Route = { Start = function(plan) planState.routed = plan end },
     ORDER_NPCS = { [800] = { 1442, 59, 62.4, "Ziz Fizziks" }, [900] = { 1411, 50, 50, "Dokimi" } },
     Columns = {
         New = function(_, settings, setting, default, onSort)
@@ -631,11 +632,13 @@ modeBar.onPick("fastest")
 check("and keep the pick", stored.planMode == "fastest" and modeBar.painted == "fastest")
 kindBar.onPick("crates")
 check("crates have only the cheapest", not modeBar.shown)
-local planButton, runsButton
+local planButton, runsButton, routeButton
 for _, b in ipairs(buttons) do
     if b.label == "Plan" then planButton = b end
     if b.label == "Runs" then runsButton = b end
+    if b.label == "Route" then routeButton = b end
 end
+check("no Route without a plan", not routeButton.shown)
 stored.goalCrates = 60
 planButton.click()
 check("Plan asks for the goal with the pick", planState.made == "crates:60:fastest")
@@ -653,6 +656,8 @@ check("and who takes it", rows[3].price.text == "Dokimi")
 check("its note counts the orders, the reward and what is left to buy", orderFrame.children[2].text
     == "1 crates for 40 Favor; 500 left to buy")
 check("Plan becomes Clear Plan", planButton.text == "Clear Plan")
+routeButton.click()
+check("Route sets off round the plan", routeButton.shown and planState.routed == planState.current)
 planState.current.unpriced = true
 Buy.Draw()
 check("a total missing some prices says so", orderFrame.children[2].text == "1 crates for 40 Favor; 500+ left to buy")
@@ -672,11 +677,12 @@ check("Runs lists what each run handed in and its cost", #rows == 1 and rows[1].
     and rows[1].price.text == "40 Favor  800")
 check("with the last run's summary", orderFrame.children[2].text == "Last run: 40 Favor in 30 min, spent 900")
 check("Runs becomes Back", runsButton.text == "Back")
+check("Route hides with the runs", not routeButton.shown)
 runsButton.click()
 check("Back shows the plan again", #RowsOf(orderFrame) == 1 and runsButton.text == "Runs")
 planButton.click()
 check("Clear Plan clears it and the orders come back", planState.cleared == 1 and #RowsOf(orderFrame) == 3
-    and planButton.text == "Plan")
+    and planButton.text == "Plan" and not routeButton.shown)
 kindBar.onPick("writs")
 orderList = nil
 Buy.Draw()

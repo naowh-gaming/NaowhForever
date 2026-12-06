@@ -10926,3 +10926,5 @@ L["Fewer zones to visit, without paying much more."] = "Меньше зон дл
 L["Needs Crates & Writs"] = "Требуются ящики и заказы"
 L["Accept and Hand In"] = "Принимать и сдавать"
 L["Accepts a writ when you open it, and hands writs and sealed crates in when you talk to who takes them."] = "Принимает заказ, когда вы его открываете, и сдает заказы и запечатанные ящики при разговоре с тем, кто их берет."
+L["Flight paths worth learning on the way: %s"] = "Точки полета, которые стоит изучить по пути: %s"
+L["No route from here: it needs your position and a known taker for the plan."] = "Отсюда маршрута нет: нужны ваше положение и известный получатель плана."
