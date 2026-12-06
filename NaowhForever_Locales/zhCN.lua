@@ -10963,3 +10963,5 @@ L["Opens the Writs to Hand In panel's settings."] = "打开待交付令状面板
 L["Click to open the Writs page."] = "点击打开令状页面。"
 L["Show in Dungeons and Raids"] = "在地下城和团队副本中显示"
 L["Keeps the Campfire on screen in dungeons and raids while Camp Benefits is up."] = "露营增益存在时，在地下城和团队副本中也显示营火。"
+L["Shown in dungeons."] = "在地下城中显示。"
+L["Shown in raids."] = "在团队副本中显示。"

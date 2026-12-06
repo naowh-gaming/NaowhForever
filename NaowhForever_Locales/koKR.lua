@@ -10961,3 +10961,5 @@ L["Opens the Writs to Hand In panel's settings."] = "반납할 주문서 창의 
 L["Click to open the Writs page."] = "클릭하면 주문서 페이지를 엽니다."
 L["Show in Dungeons and Raids"] = "던전 및 공격대에서 표시"
 L["Keeps the Campfire on screen in dungeons and raids while Camp Benefits is up."] = "이로운 야영 효과가 있는 동안 던전과 공격대에서도 모닥불을 화면에 표시합니다."
+L["Shown in dungeons."] = "던전에서 표시됩니다."
+L["Shown in raids."] = "공격대에서 표시됩니다."

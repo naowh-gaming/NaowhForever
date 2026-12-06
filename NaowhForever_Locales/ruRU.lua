@@ -10961,3 +10961,5 @@ L["Opens the Writs to Hand In panel's settings."] = "Открывает наст
 L["Click to open the Writs page."] = "Щелкните, чтобы открыть страницу заказов."
 L["Show in Dungeons and Raids"] = "Показывать в подземельях и рейдах"
 L["Keeps the Campfire on screen in dungeons and raids while Camp Benefits is up."] = "Оставляет костер на экране в подземельях и рейдах, пока действуют бонусы лагеря."
+L["Shown in dungeons."] = "Показывается в подземельях."
+L["Shown in raids."] = "Показывается в рейдах."

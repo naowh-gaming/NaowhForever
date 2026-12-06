@@ -244,6 +244,21 @@ do -- where it shows
     check("no unit events outside", hearsNone(s, UNIT_EVENTS))
     s.S.Set("healerManaWhere", "group")
     check("Any Group shows it in the open world", s.rows() == "Holy 20.0% | Tree 50.0% | Shammy 90.0%")
+    s.instance = "raid"
+    s.S.Set("healerManaWhere", "party")
+    check("Dungeons hides it in a raid", not s.display.shown and hearsNone(s, UNIT_EVENTS))
+    s.S.Set("healerManaWhere", "raid")
+    check("Raids shows it in a raid", s.rows() == "Holy 20.0% | Tree 50.0% | Shammy 90.0%")
+    s.S.Set("healerManaWhere", "party")
+    s.S.Set("healerManaWhere", "instance")
+    check("Dungeons & Raids shows it in a raid", s.rows() == "Holy 20.0% | Tree 50.0% | Shammy 90.0%")
+    s.S.Set("healerManaWhere", "raid")
+    s.instance = "party"
+    s.fire("PLAYER_ENTERING_WORLD")
+    check("and hides it in a dungeon", not s.display.shown and hearsNone(s, UNIT_EVENTS))
+    s.S.Set("healerManaWhere", "party")
+    check("Dungeons shows it in a dungeon", s.rows() == "Holy 20.0% | Tree 50.0% | Shammy 90.0%")
+    s.S.Set("healerManaWhere", "group")
     s.group = false
     s.units = { player = s.units.player }
     s.fire("GROUP_ROSTER_UPDATE")

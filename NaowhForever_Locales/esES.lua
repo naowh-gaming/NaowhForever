@@ -10961,3 +10961,5 @@ L["Opens the Writs to Hand In panel's settings."] = "Abre los ajustes del panel 
 L["Click to open the Writs page."] = "Haz clic para abrir la página de encargos."
 L["Show in Dungeons and Raids"] = "Mostrar en mazmorras y bandas"
 L["Keeps the Campfire on screen in dungeons and raids while Camp Benefits is up."] = "Mantiene la hoguera en pantalla en mazmorras y bandas mientras tengas Beneficios de campamento."
+L["Shown in dungeons."] = "Se muestra en mazmorras."
+L["Shown in raids."] = "Se muestra en bandas."

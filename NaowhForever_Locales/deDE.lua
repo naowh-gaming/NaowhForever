@@ -10961,3 +10961,5 @@ L["Opens the Writs to Hand In panel's settings."] = "Öffnet die Einstellungen d
 L["Click to open the Writs page."] = "Klicke, um die Auftragsseite zu öffnen."
 L["Show in Dungeons and Raids"] = "In Dungeons und Schlachtzügen anzeigen"
 L["Keeps the Campfire on screen in dungeons and raids while Camp Benefits is up."] = "Zeigt das Lagerfeuer in Dungeons und Schlachtzügen an, solange Lagervorteile aktiv sind."
+L["Shown in dungeons."] = "In Dungeons angezeigt."
+L["Shown in raids."] = "In Raids angezeigt."

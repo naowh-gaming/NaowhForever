@@ -9556,3 +9556,5 @@ L["Keeps the Campfire on screen in dungeons and raids while Camp Benefits is up.
 L[", in the XP Bar's place at max level"] = true
 L["Replace XP Bar at Max Level"] = true
 L["Shows only at max level, in the XP Bar's place, so one profile suits every character."] = true
+L["Shown in dungeons."] = true
+L["Shown in raids."] = true
