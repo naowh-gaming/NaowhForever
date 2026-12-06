@@ -660,8 +660,11 @@ SOFTWARE.
 
 ## What's Training?
 
-**Path**: NaowhForever_Training/Data/TrainingData.lua (the class trainers' prices, from What's Training's
-Forever class lists, by Sveng, CurseForge project 324944)
+**Path**: NaowhForever_Training/Data/TrainingData.lua (the class trainers' prices),
+NaowhForever_Training/Data/TrainingQuests.lua (where the quest that teaches a spell starts, for each race),
+NaowhForever_Training/Data/TrainingPetAbilities.lua (the pet trainer's spells, levels and prices) and
+NaowhForever_Training/Weapons.lua (the weapon masters' prices and their reputation discount), from What's
+Training's Forever lists, by Sveng, CurseForge project 324944
 
 ### License
 
@@ -669,6 +672,64 @@ Forever class lists, by Sveng, CurseForge project 324944)
 MIT License
 
 Copyright (c) 2019
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Healer Stat Weights (Forever)
+
+**Path**: NaowhForever_BiS/StatWeights/Data/IntPerCrit.lua (each healer class's Intellect per 1% spell
+crit by level, from its Classes/StatParser.lua), NaowhForever_BiS/StatWeights/Healer.lua (Spirit's mana
+regeneration below and from 50 Spirit, and mana per Intellect) and the healer specs' default weights in
+NaowhForever_BiS/StatWeights/Data/Defaults.lua (priced its way), from Healer Stat Weights (Forever), by
+Bastas, Forever port by rwisdom
+
+### License
+
+```
+MIT License
+
+Copyright (c) 2026 rwisdom
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+```
+MIT License
+
+Copyright (c) 2020 notarealwzrd
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
