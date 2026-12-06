@@ -307,7 +307,7 @@ local function FamilyGroup(items, byItem)
     return { items = items, auras = byItem[items[1]] }, items[1]
 end
 
-local function Families(list, buffs, carriedItems, byItem, key, last)
+local function Families(list, buffs, carriedItems, byItem, last)
     local seen = {}
     for _, id in ipairs(carriedItems) do
         local auras = byItem[id]
@@ -321,7 +321,7 @@ local function Families(list, buffs, carriedItems, byItem, key, last)
                 local group, item = FamilyGroup(same, byItem)
                 local before = #list
                 Consumable(list, buffs, group, item, nil, last, true, true)
-                if #list > before then list[#list].items, list[#list].key = group.items, key end
+                if #list > before then list[#list].items, list[#list].key = group.items, auras end
             end
         end
     end
@@ -334,10 +334,10 @@ local function ConsumableKind(list, buffs, category)
     if onlyCarried or builtIn.carried then
         group, item = CarriedBuiltIn(category, builtIn)
         if item and category == "scroll" then
-            Families(list, buffs, group.items, D.SCROLL_AURAS, category, LastIcon(category))
+            Families(list, buffs, group.items, D.SCROLL_AURAS, LastIcon(category))
             group = nil
         elseif item and category == "battle" then
-            Families(list, buffs, group.items, D.ELIXIR_AURAS, category, LastIcon(category))
+            Families(list, buffs, group.items, D.ELIXIR_AURAS, LastIcon(category))
             group = nil
         end
     elseif category == "food" then
@@ -365,7 +365,7 @@ end
 
 local function OtherBuffs(list, buffs)
     local items = (carried or ScanBags()).other
-    if items then Families(list, buffs, items, D.OTHER_AURAS, "other") end
+    if items then Families(list, buffs, items, D.OTHER_AURAS) end
 end
 
 local function Picked(family)

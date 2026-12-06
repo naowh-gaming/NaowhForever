@@ -433,8 +433,9 @@ NaowhForever_Combat/AuraBuffs/
   Consumable Bar's do. A press used to start a second, faster Pixel Glow over the reminder's own, so
   the glow seemed to speed up; the pressed look replaced it. The menu closes when the click is let
   go: the buttons take both the down and the up, and the item may be used on either.
-- Middle-click hides a reminder for the session: its key (the consumable kind, `weapon`, or the personal
-  or raid buff family's own table) goes in a table that is never saved, and `Collect` leaves it out.
+- Middle-click hides a reminder for the session: its key (the consumable kind, `weapon`, the personal
+  or raid buff family's own table, or for an elixir, scroll or Other Buffs group its auras table, so Robin
+  can hide one group and keep the rest) goes in a table that is never saved, and `Collect` leaves it out.
   A reload or relog brings it back. The secure buttons set only `type1`, so a middle click uses nothing;
   `PostClick` sees both its down and its up and acts on the up. In combat the row holds, so the icon goes
   once combat ends. There is no switch: it costs nothing until clicked.

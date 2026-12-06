@@ -1215,6 +1215,27 @@ do
     Check("Fortitude rank 6 (+70) beats the scroll: everyone counts", Shown(FORTITUDE_VI), "spell:10938x3")
 end
 
+-- Middle-click hides one elixir, scroll or Other Buffs group, and leaves the rest of its kind.
+do
+    local t = Fixture({ settings = { personalBuffs = false, otherBuffs = true }, instance = "raid",
+        bags = { 13452, 13454, 10310, 10307, 12451, 12460 } })
+    t.Login()
+    local function Middle(texture)
+        for _, f in ipairs(t.frames) do
+            if rawget(f, "icon") and f.shown and f.icon.texture == texture and rawget(f, "scripts").PostClick then
+                f.scripts.PostClick(f, "MiddleButton", false)
+            end
+        end
+        t.Advance(0.5)
+    end
+    Check("two elixirs, two scrolls, two Jujus", t.Shown(),
+        "item:10310 item:10307 item:13452 item:13454 item:12451 item:12460")
+    Middle("item:13452")
+    Middle("item:10307")
+    Middle("item:12460")
+    Check("each hides only its own group", t.Shown(), "item:10310 item:13454 item:12451")
+end
+
 -- Middle-click hides that reminder until reload, on the click's up only, and holds in combat like the row.
 do
     local t = Fixture({ instance = "raid", bags = { 13931, 13510 }, settings = { raidBuffs = true },
