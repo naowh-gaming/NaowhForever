@@ -48,6 +48,9 @@ local houseKnown = true
 local tabBars, movers = {}, nil
 local upgradesOn, upgradeGains, upgradesWhy, finds, ran = false, {}, nil, 0, nil
 local upgradeLevels, sortPicks = {}, {}
+local ordersOn, orderKinds, orderList = false, {}, nil
+local orderCosts, orderGoods, orderHave, orderNeed, orderRewards, orderEach = {}, {}, {}, {}, {}, {}
+local orderBest, orderSort
 local stored = {}
 local RED = { r = 1, g = 0, b = 0 }
 
@@ -64,6 +67,11 @@ local ns = {
     Lower = string.lower,
     Color = function(token, text) return (token == RED and "<red>" or token == GREEN and "<green>" or "") .. text end,
     Font = function(parent) return Text(parent) end,
+    NewEditBox = function(parent)
+        local box = Frame("EditBox", parent)
+        box.SetText = function(self, text) self.text = text end
+        return box
+    end,
     Solid = function(parent) return Frame("Texture", parent) end,
     Border = function() end,
     Tooltip = function() end,
@@ -94,6 +102,7 @@ ns.Shared = {
         SearchBox = function(parent, _, onChange)
             local box = Frame("EditBox", parent)
             box.text = ""
+            box.hint = Text(box)
             box:SetScript("OnTextChanged", function() onChange() end)
             return box
         end,
@@ -140,6 +149,19 @@ ns.Market = {
         ByLevel = function(a, b) return upgradeLevels[a] > upgradeLevels[b] end,
         Price = function(id) return prices[id] end,
         Find = function() finds = finds + 1 return upgradesWhy end },
+    Orders = { costs = orderCosts, goods = orderGoods, have = orderHave, need = orderNeed, rewards = orderRewards,
+        each = orderEach,
+        On = function() return ordersOn end,
+        Favor = function() return 45 end,
+        Best = function() return orderBest end,
+        Find = function(kind, found, _, text, key, up)
+            orderKinds[#orderKinds + 1] = kind .. ":" .. (text or "")
+            orderSort = key .. ":" .. tostring(up)
+            for k in pairs(found) do found[k] = nil end
+            if not orderList then return nil end
+            for i, id in ipairs(orderList) do found[i] = id end
+            return found
+        end },
     Columns = {
         New = function(_, settings, setting, default, onSort)
             return { settings = settings, setting = setting, default = default, onSort = onSort, keys = {} }
@@ -150,6 +172,7 @@ ns.Market = {
             if key then return key, way == "up" end
             return header.default, false
         end,
+        SetText = function(header, key, text) header.texts = header.texts or {}; header.texts[key] = text end,
     },
     Pages = {},
     WRITS = { [ALCHEMY] = { 201, 203, 204 }, [TAILORING] = { 202, 203 } },
@@ -508,6 +531,72 @@ Buy.Refresh()
 check("with no weights the view says so", #UpRows() == 0
     and upList.children[2].text == "Turn on the BiS List to weigh gear for upgrades.")
 upgradesOn = false
+Buy.Show()
+check("turned off, the view goes and Buy is back on the Watch List", Labels(buyViews) == "Watch List,Searches"
+    and buyViews.painted == "watch")
+
+ordersOn = true
+stored.sortOrders, stored.goalCrates, stored.goalWrits = "", 0, 0
+Buy.Show()
+check("Crates & Writs on, an Orders view joins Buy's", Labels(buyViews) == "Watch List,Searches,Orders")
+orderList = { 301, 302, 303 }
+itemNames[301], itemNames[302], itemNames[303] = "Waylaid Crate: Herbs", "Waylaid Crate: Ore", "Waylaid Crate: Gems"
+orderCosts[301], orderGoods[301], orderHave[301], orderNeed[301] = 70, 104, 3, 10
+orderCosts[302], orderGoods[302] = 0, 102
+orderGoods[303] = 101
+buyViews.onPick("orders")
+local kindBar = tabBars[#tabBars]
+check("its own tabs pick crates or writs, crates first", kindBar.items[1].key == "crates"
+    and kindBar.items[2].key == "writs" and kindBar.painted == "crates")
+local orderFrame
+for _, child in ipairs(kindBar.parent.children) do
+    local first = child.children[1]
+    if first and first.kind == "EditBox" and first.hint then orderFrame = child end
+end
+check("its search is its own", orderFrame.children[1].hint.text == "Search by name")
+rows = RowsOf(orderFrame)
+check("lists crates in the order given", #rows == 3 and rows[1].itemID == 301 and rows[3].itemID == 303
+    and orderKinds[#orderKinds] == "crates:")
+check("sorted by gold per Favor by default", orderSort == "each:false")
+orderEach[301], orderRewards[301] = 14, 5
+Buy.Draw()
+rows = RowsOf(orderFrame)
+check("each with its Favor and gold per Favor", rows[1].price.text == "5 Favor  14 each")
+stored.sortOrders = "cost:up"
+Buy.Draw()
+rows = RowsOf(orderFrame)
+check("by cost, each with what you hold, what it needs and what the rest costs", orderSort == "cost:true"
+    and rows[1].price.text == "3/10  70")
+check("held in full says Ready, unpriced says so", rows[2].price.text == "Ready"
+    and rows[3].price.text == "Not in your scans yet")
+rows[1].scripts.OnClick(rows[1])
+check("a click searches for the goods that fill it", ran and ran.text == "Peacebloom")
+local goalBox
+for _, child in ipairs(orderFrame.parent.children) do
+    for _, inner in ipairs(child.children) do
+        if inner.kind == "EditBox" and inner.estimate then goalBox = inner end
+    end
+end
+check("the goal says how much Favor you have", goalBox and goalBox.label.text == "Favor to Earn (you have 45)")
+orderBest = 14
+goalBox.text = "100"
+goalBox.scripts.OnTextChanged(goalBox, true)
+check("a goal is kept and priced at the best rate", stored.goalCrates == 100 and goalBox.estimate.text == "about 1400")
+goalBox.text = ""
+goalBox.scripts.OnTextChanged(goalBox, true)
+check("an empty goal prices nothing", stored.goalCrates == 0 and goalBox.estimate.text == "")
+orderFrame.children[1].text = "o"
+Buy.Draw()
+check("typing goes to its own list, not your scans", orderKinds[#orderKinds] == "crates:o" and #RowsOf(orderFrame) == 3)
+orderFrame.children[1].text = ""
+kindBar.onPick("writs")
+check("the writs tab lists writs", orderKinds[#orderKinds] == "writs:" and kindBar.painted == "writs")
+check("with its goal in reputation", goalBox.label.text == "Reputation to Earn")
+orderList = nil
+Buy.Draw()
+check("without QoL's data the view says so", #RowsOf(orderFrame) == 0
+    and orderFrame.children[2].text == "Turn on Quality of Life")
+ordersOn = false
 Buy.Show()
 check("turned off, the view goes and Buy is back on the Watch List", Labels(buyViews) == "Watch List,Searches"
     and buyViews.painted == "watch")

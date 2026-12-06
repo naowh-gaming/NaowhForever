@@ -7,7 +7,7 @@ local Settings = ns.Shared.Settings
 
 local ORDER_AUCTIONEER, ORDER_SELLING, ORDER_AUCTIONS, ORDER_BAGS, ORDER_PRICES, ORDER_WATCH, ORDER_UPGRADES =
     5, 10, 15, 20, 30, 40, 45
-local ORDER_LEDGER, ORDER_KEYS = 50, 80
+local ORDER_ORDERS, ORDER_LEDGER, ORDER_KEYS = 47, 50, 80
 local TEXT_OFF = ns.L("Turn on The Market")
 local TEXT_PROFESSIONS_OFF = "Turn on Professions"
 local TEXT_NEEDS_TOOLTIP = ns.L("Needs Tooltip Lines")
@@ -267,6 +267,16 @@ page:Card({
     rows = {
         { key = "cheapUpgrades", label = "Cheap Upgrades", toggle = true, needs = PanelsOn, why = PanelsWhy,
           help = "An Upgrades list on Buy of the gear in your scans that beats yours, under your price." },
+    },
+})
+
+page:Card({
+    id = "orders", name = "Crates & Writs", order = ORDER_ORDERS,
+    help = "What each Waylaid Crate and Craftsman's Writ costs to fill, on the Buy tab.",
+    search = "waylaid crate craftsman writ orders fill cost favor reputation",
+    rows = {
+        { key = "cratesWrits", label = "Crates & Writs", toggle = true, needs = PanelsOn, why = PanelsWhy,
+          help = "An Orders list on Buy: every crate and writ, least gold per Favor or rep first, with what you hold." },
     },
 })
 

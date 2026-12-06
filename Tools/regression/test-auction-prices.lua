@@ -6,6 +6,7 @@ local function Check(label, value) assert(value, label); checks = checks + 1 end
 local function Noop() end
 
 local GEAR_FIRST = 500
+local held, heldBank = {}, {}
 
 local function Setup(buttonOn, captureOn, withFrame, cratesOn, tooltipOn, feed, region)
     local values = { ahPrices = buttonOn, ahCapture = captureOn, ahCrates = cratesOn, ahTooltip = tooltipOn,
@@ -129,7 +130,8 @@ local function Setup(buttonOn, captureOn, withFrame, cratesOn, tooltipOn, feed, 
         end,
         TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) posts[#posts + 1] = fn end },
         TooltipUtil = { GetDisplayedItem = function(tooltip) return nil, tooltip.link end },
-        C_Item = { GetItemInfoInstant = function(id) return id, nil, nil, nil, nil, id >= GEAR_FIRST and 4 or 7 end },
+        C_Item = { GetItemInfoInstant = function(id) return id, nil, nil, nil, nil, id >= GEAR_FIRST and 4 or 7 end,
+            GetItemCount = function(id, bank) return (held[id] or 0) + (bank and heldBank[id] or 0) end },
         Enum = { ItemClass = { Weapon = 2, Armor = 4 }, TooltipDataType = { Item = 0 }, AuctionHouseSortOrder = { Price = 0, Name = 1 },
             AuctionHouseFilter = { PoorQuality = 2, CommonQuality = 3, UncommonQuality = 4, RareQuality = 5,
                 EpicQuality = 6, LegendaryQuality = 7 } },
@@ -371,6 +373,11 @@ lines = t.Tooltip(HERBS)
 Check("crate prices alone head the bundles with the scan's age", #lines == 4 and Headers(lines) == 1
     and lines[1].right == "Last scan 5m ago" and lines[3].right == "160c cheapest")
 Check("an item that is no crate gets nothing from crate prices alone", #t.Tooltip(PEACEBLOOM) == 0)
+held[PEACEBLOOM], heldBank[PEACEBLOOM] = 4, 3
+lines = t.Tooltip(HERBS)
+Check("a bundle you hold any of says how many, bank too, its price still the whole bundle's",
+    lines[2].left == "20 item2447 have 7" and lines[2].right == "200c" and lines[3].left == "20 item765")
+held[PEACEBLOOM], heldBank[PEACEBLOOM] = nil, nil
 t.settings.Set("ahTooltip", true)
 t.settings.Set("ahCrates", false)
 lines = t.Tooltip(HERBS)
@@ -418,6 +425,9 @@ lines = t.Tooltip(WRIT)
 Check("with the item price on, the writ's own price heads it", #lines == 2
     and lines[1].right == "30c |cff808080each, 5m ago|r" and lines[2].right == "250c")
 Check("an item that is no writ gets no requested line", #t.Tooltip(FIREWATER) == 1)
+held[FIREWATER] = 1
+Check("a requested item you hold says so", t.Tooltip(WRIT)[2].left == "Requested: item246948 have 1")
+held[FIREWATER] = nil
 t.settings.Set("ahTooltip", false)
 t.settings.Set("ahWrits", false)
 Check("writ prices off leave the writ alone", #t.Tooltip(WRIT) == 0)

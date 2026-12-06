@@ -64,6 +64,7 @@ local TEXT_EACH_AUCTIONATOR = ns.L(" |cff808080each, Auctionator|r")
 local TEXT_FILLING = "%d %s"
 local TEXT_CHEAPEST = ns.L("cheapest")
 local TEXT_REQUESTED = ns.L("Requested: %s")
+local TEXT_HAVE = ns.L("have %d")
 local MINUTES, HOURS, DAYS = "m", "h", "d"
 local TEXT_FEED_LINE = ns.L("Prices from %s ago: %s items priced")
 local TEXT_FEED_AGE = ns.L("Prices from %s ago")
@@ -824,6 +825,12 @@ local function Cheapest(bundles)
     return cheapest
 end
 
+local function Have(text, item)
+    local have = C_Item.GetItemCount(item, true)
+    if have == 0 then return text end
+    return text .. " " .. ns.Color("muted", TEXT_HAVE:format(have))
+end
+
 local function AddBundles(tooltip, bundles, cheapest)
     for i = 1, #bundles do
         local item, count = bundles[i][1], bundles[i][2]
@@ -834,7 +841,7 @@ local function AddBundles(tooltip, bundles, cheapest)
             if total == cheapest then
                 coins, color = coins .. " " .. ns.Color("muted", TEXT_CHEAPEST), ns.THEME.accent
             end
-            tooltip:AddDoubleLine(TEXT_FILLING:format(count, Items.Name(item)), coins,
+            tooltip:AddDoubleLine(Have(TEXT_FILLING:format(count, Items.Name(item)), item), coins,
                 color.r, color.g, color.b, WHITE.r, WHITE.g, WHITE.b)
         end
     end
@@ -868,7 +875,7 @@ local function AddPrices(tooltip, id)
     tooltip:AddDoubleLine(ns.Color("accent", TEXT_TOOLTIP_TAG), right, WHITE.r, WHITE.g, WHITE.b, WHITE.r, WHITE.g, WHITE.b)
     if cheapest then AddBundles(tooltip, bundles, cheapest) end
     if requestedPrice then
-        tooltip:AddDoubleLine(TEXT_REQUESTED:format(Items.Name(requested)),
+        tooltip:AddDoubleLine(Have(TEXT_REQUESTED:format(Items.Name(requested)), requested),
             C_CurrencyInfo.GetCoinTextureString(requestedPrice, COIN_SIZE), WHITE.r, WHITE.g, WHITE.b, WHITE.r, WHITE.g, WHITE.b)
     end
 end

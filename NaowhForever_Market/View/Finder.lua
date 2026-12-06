@@ -205,13 +205,13 @@ end
 function Finder.Draw(finder)
     local text = finder.search:GetText() or ""
     wipe(finder.names)
-    finder.listed = #text < MIN_LETTERS
+    finder.listed = #text < MIN_LETTERS or finder.own
     if not finder.listed then
         finder.note:SetText(FromScans(finder, text))
     elseif finder.only then
         finder.note:SetText(FromOnly(finder))
     else
-        finder.note:SetText(finder.empty(finder.found))
+        finder.note:SetText(finder.empty(finder.found, text))
     end
     if not finder.picked then finder.picked, finder.at = finder.found[1], 1 end
     DrawRows(finder)

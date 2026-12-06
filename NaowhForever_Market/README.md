@@ -6,7 +6,10 @@ search your scans for an item, give it a price, and each scan tells you in chat 
 a watched item searches for it. Its
 Searches view keeps named lists of searches and the last ones you ran; a click runs one in Blizzard's own Buy tab. With
 Cheap Upgrades on, its Upgrades view lists the gear in your scans that beats what you wear, at or under a price you set,
-biggest upgrade first or by required level; a click searches for it. Sell lists your bags most valuable first, puts the
+biggest upgrade first or by required level; a click searches for it. With Crates & Writs on, its Orders view lists every
+Waylaid Crate or Craftsman's Writ, the ones in your bags first, then the least gold per Merchant's Favor or reputation
+from your scans, or the cheapest to fill, with how many of the goods you hold; a box above prices the Favor or
+reputation you want to earn at the best rate, and a click searches for the cheapest goods to fill one. Sell lists your bags most valuable first, puts the
 item in front of you at a price one step under the cheapest listing that is not yours, says how it
 compares, and posts it with the Post button, or with Space (post), S (skip) and Up and Down (the next
 price step) once Post With Keys is on. Under the form it lists the item's listings, cheapest first, with where
@@ -58,6 +61,7 @@ NaowhForever_Market/
   Results.lua        what the auction house's last browse search found, however it was sent bar a price scan's, and more as you scroll (Market.Results)
   Searches.lua       your searches in named lists and the last ones you ran, run in Blizzard's Buy tab, and a list as a string to share (Market.Searches)
   Upgrades.lua       the gear in your scans that would make you stronger than what you wear, at or under your price (Market.Upgrades)
+  Orders.lua         the Waylaid Crates and Craftsman's Writs, each with what it still costs to fill from your scans, what you hold, and its gold per Favor or reputation (Market.Orders)
   Worth.lua          what your bags would fetch, their most valuable items, and the best way to sell an item (Market.Worth)
   Bank.lua           what your bank held when you last had it open, kept for each character, and what it would fetch (Market.Bank)
   Crafts.lua         your characters' known recipes priced at their best outlet, what your bags make, and any recipe's cost (Market.Crafts)
@@ -66,6 +70,7 @@ NaowhForever_Market/
   Data/
     Fishing.lua      what each zone's water catches, and the fishing pools, from Tools/build/market_gather.py
     Writs.lua        the Craftsman's Writs each profession can fill, from Tools/build/market_writs.py
+    Orders.lua       the Merchant's Favor each Waylaid Crate and the reputation each Craftsman's Writ gives, from Tools/build/market_orders.py
   View/
     Style.lua        The Market's own look, over Shared/Style.lua (Market.Style)
     Spark.lua        an item's last two weeks of prices as a small line, for Farm (Market.Spark)
@@ -84,7 +89,7 @@ NaowhForever_Market/
     Prices.lua       the Price Graph page: any item in your scans by name, from your bags, a writ filter, the movers or your watch list, and its price chart
     Ledger.lua       the Ledger page: gold over time and what was earned and spent, and the sales, purchases, other gold and failed auctions as lists
     Searches.lua     the Buy page's Searches view: a saved list or Recent, run with a click, kept and edited from menus (Market.SearchView)
-    Buy.lua          the Buy page: your Watch List with any item in your scans to add to it, your saved searches, or Cheap Upgrades' gear, and in the full window Browse beside them
+    Buy.lua          the Buy page: your Watch List with any item in your scans to add to it, your saved searches, Cheap Upgrades' gear, or Crates & Writs' Orders, and in the full window Browse beside them
     Shopping.lua     the Shopping List page: yours and your alts' materials still to buy, counted when bought, and the picked one's listings with Buy
     Move.lua         Shift + drag moving Blizzard's auction house, and keeping it there (Market.Move)
     HouseTabs.lua    the Farm, Price Graph, Reagents and Ledger tabs under Blizzard's window, drawn as its own tabs (Market.HouseTabs)
@@ -696,6 +701,25 @@ NaowhForever_Market/
 - Its price, `upgradesMax`, is in copper (default 10 gold), set in the view's own box. The list is worked out again
   only when it goes stale: the view shown, the price changed, gear changed (`PLAYER_EQUIPMENT_CHANGED`, registered
   only while the view is shown), a scan's refresh, or item data arriving. Typing filters the last result.
+- Crates & Writs (`cratesWrits`, off by default) reads the crate fillings (`ns.WaylaidCrates`) and the item each
+  writ asks for (`ns.WritRequests`) from QoL's Auction Prices data, so without QoL loaded the Orders view says to
+  turn it on. A crate costs its cheapest filling once what you hold is taken off; a filling you already hold in full
+    costs nothing and shows Ready. A writ is priced for one of its item, as on its tooltip. What you hold counts your
+  bank as the game last saw it (`GetItemCount` with the bank), and the crates and writs you carry, from your bags
+  alone, come first.
+- The Orders view has its own search (`finder.own`): typing filters crates and writs by name instead of searching
+  your scans, which would never find them, since crates and writs are not sold at the auction house. It redraws on
+  `BAG_UPDATE_DELAYED` and `CURRENCY_DISPLAY_UPDATE`, registered only while the view is shown.
+- What a turn-in gives is set on the server and is in neither the game's files nor its quest data, so
+  `Data/Orders.lua` is built from Wowhead: a crate's Merchant's Favor (currency 3402) is its tier's on the gathering
+  or crafted "A Sealed Crate" quest, and a writ's reputation is its quest's, the same amount to Azeroth Commerce
+  Authority and Durotar Supply and Logistics, of which you earn your side's. The writ's Coin Pouch is left out: its
+  money is what players reported and grows with your level.
+- Its sort (`sortOrders`) is gold per Favor or rep by default (`Orders.each`, cost over reward), least first; Cost
+  sorts by what is left to buy. A crate or writ with no reward known has no rate and goes last by it.
+- The goal (`goalCrates`, `goalWrits`) is the Favor or reputation to earn, not a total to reach: reputation has no
+  number a player knows, and the Favor you hold is shown in its label. It is priced at the best rate in the list
+  above nothing (`Orders.Best`), so a crate you can already fill does not make the goal free.
 - Pieces arriving from the server are gathered for `LOADED_DELAY` before one redraw: each redraw weighs every
   piece in your scans, and a cold list brings hundreds of item loads in a few seconds.
 - The scans say which pieces are on the auction house; each piece's price is `ns.AuctionPrice`, the one its tooltip

@@ -284,6 +284,7 @@ ns.FEATURES = {
         enabled = false,
         ledger = false,
         cheapUpgrades = false,
+        cratesWrits = false,
         mailCollect = false,
     },
     macros = {
