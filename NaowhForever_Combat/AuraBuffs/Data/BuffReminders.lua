@@ -15,12 +15,13 @@ D.FLASKS = {
 }
 
 D.ELIXIRS = {
-    { stat = "Agility", items = { 13452, 9187, 8949, 3390, 2457 }, auras = { 17538, 11334, 11328, 3160, 2374 },
+    { stat = "Critical Strike", items = { 13452, 250351, 250337, 250338, 250348 },
+        auras = { 17538, 1250986, 1250940, 1250941, 1250981 }, amounts = { 25, 25, 25, 25, 25 },
+        stats = { "Agility", "Strength", "Intellect", "Spirit", "Spirit" } },
+    { stat = "Agility", items = { 9187, 250328, 8949, 3390, 2457 }, auras = { 11334, 1250918, 11328, 3160, 2374 },
         amounts = { 25, 25, 15, 8, 4 } },
-    { stat = "Strength", items = { 250351, 250349, 13453, 9206, 3391, 2454 },
-        auras = { 1250986, 1250984, 17537, 11405, 3164, 2367 }, amounts = { 25, 10, 18, 25, 8, 4 } },
-    { stat = "Strength and Agility", items = { 250350 }, auras = { 1250985 } },
-    { stat = "Agility and Intellect", items = { 250328 }, auras = { 1250918 } },
+    { stat = "Strength", items = { 250350, 250349, 13453, 9206, 3391, 6662, 2454 },
+        auras = { 1250985, 1250984, 17537, 11405, 3164, 8212, 2367 }, amounts = { 18, 10, 18, 25, 8, 8, 4 } },
     { stat = "Attack Power", items = { 12820, 246948 }, auras = { 17038 } },
     { stat = "Physical damage", items = { 247755 }, auras = { 1245249 } },
     { stat = "Spell damage", items = { 13454, 9155, 217398, 250342, 247754 },
@@ -31,18 +32,17 @@ D.ELIXIRS = {
     { stat = "Frost Power", items = { 17708 }, auras = { 21920 } },
     { stat = "Nature Power", items = { 250343 }, auras = { 1250972 } },
     { stat = "Healing", items = { 250333, 250332, 250331, 250330 }, auras = { 1250926, 1250925, 1250924, 1250922 } },
-    { stat = "Intellect", items = { 250337, 250354, 13447, 9179, 250353, 3383 },
-        auras = { 1250940, 1250989, 17535, 11396, 1250988, 3166 }, amounts = { 25, 10, 18, 25, 6, 3 } },
-    { stat = "Spirit", items = { 250348, 250338, 250347, 250346, 250345, 250344 },
-        auras = { 1250981, 1250941, 1250979, 1250978, 1250976, 1250974 }, amounts = { 25, 25, 18, 10, 6, 3 } },
+    { stat = "Intellect", items = { 250354, 13447, 9179, 250353, 3383 },
+        auras = { 1250989, 17535, 11396, 1250988, 3166 }, amounts = { 10, 18, 25, 6, 3 } },
+    { stat = "Spirit", items = { 250347, 250346, 250345, 250344 },
+        auras = { 1250979, 1250978, 1250976, 1250974 }, amounts = { 18, 10, 6, 3 } },
     { stat = "Armor", items = { 13445, 8951, 3389, 5997 }, auras = { 11348, 11349, 3220, 673 },
         amounts = { 450, 250, 150, 50 }, scroll = "Protection" },
-    { stat = "Health", items = { 250335, 250334, 3825, 2458 }, auras = { 1250931, 1250928, 3593, 2378 } },
-    { stat = "Health and Armor", items = { 250329 }, auras = { 1250920 } },
+    { stat = "Health", items = { 250335, 250334, 250329, 3825, 2458 }, auras = { 1250931, 1250928, 1250920, 3593, 2378 } },
     { stat = "Shadow Resistance", items = { 9088 }, auras = { 11371 } },
     { stat = "Mageblood", items = { 250341, 20007, 250340, 250339 }, auras = { 1250948, 24363, 1250944, 1250942 } },
-    { stat = "Regeneration", items = { 250336 }, auras = { 1250932 } },
-    { stat = "Troll's Blood", items = { 20004, 3826, 3388, 3382 }, auras = { 24361, 3223, 3222, 3219 } },
+    { stat = "Health Regeneration", items = { 250336, 20004, 3826, 3388, 3382 },
+        auras = { 1250932, 24361, 3223, 3222, 3219 } },
 }
 
 D.WEAPON_ITEMS = {
@@ -139,12 +139,16 @@ local function AddOutranked(into, items, amounts, others, otherAmounts)
 end
 
 for _, elixir in ipairs(D.ELIXIRS) do
-    for _, scroll in ipairs(D.SCROLLS) do
-        if elixir.amounts and scroll.amounts and scroll.stat == (elixir.scroll or elixir.stat) then
-            AddOutranked(D.OUTRANKED_BY, elixir.items, elixir.amounts, scroll.auras, scroll.amounts)
-            AddOutranked(D.OUTRANKED_BY, scroll.items, scroll.amounts, elixir.auras, elixir.amounts)
-            local raid = raidFamily[scroll.raid]
-            if raid then AddOutranked(D.OUTRANKED_BY, elixir.items, elixir.amounts, raid.spells, raid.amounts) end
+    for i, id in ipairs(elixir.amounts and elixir.items or {}) do
+        local stat = elixir.stats and elixir.stats[i] or elixir.scroll or elixir.stat
+        local item, amount = { id }, { elixir.amounts[i] }
+        for _, scroll in ipairs(D.SCROLLS) do
+            if scroll.amounts and scroll.stat == stat then
+                AddOutranked(D.OUTRANKED_BY, item, amount, scroll.auras, scroll.amounts)
+                AddOutranked(D.OUTRANKED_BY, scroll.items, scroll.amounts, { elixir.auras[i] }, amount)
+                local raid = raidFamily[scroll.raid]
+                if raid then AddOutranked(D.OUTRANKED_BY, item, amount, raid.spells, raid.amounts) end
+            end
         end
     end
 end
@@ -160,18 +164,15 @@ end
 D.ATTRACTOR = { items = { 281371, 275730 }, auras = { 1297774 } }
 
 D.OTHER = {
-    { name = "Kreeg's Stout Beatdown", items = { 18284 }, auras = { 22790 } },
-    { name = "Stamina drinks", items = { 21151, 18269, 21114, 287972, 17048, 20709 },
-        auras = { 25804, 22789, 25722, 20875, 25037 } },
+    { name = "Rum", items = { 21151, 18269, 18284, 21114, 287972, 17048, 20709 },
+        auras = { 25804, 22789, 22790, 25722, 20875, 25037 } },
     { name = "Juju Power", items = { 12451 }, auras = { 16323, 11405 } },
     { name = "Juju Might", items = { 12460 }, auras = { 16329, 17038 } },
     { name = "Juju Guile", items = { 12458 }, auras = { 16327 } },
-    { name = "Zanza", items = { 20079, 20081, 20080 }, auras = { 24382, 24383, 24417 } },
-    { name = "R.O.I.D.S.", items = { 8410 }, auras = { 10667 } },
-    { name = "Lung Juice Cocktail", items = { 8411 }, auras = { 10668 } },
-    { name = "Ground Scorpok Assay", items = { 8412 }, auras = { 10669 } },
-    { name = "Cerebral Cortex Compound", items = { 8423 }, auras = { 10692 } },
-    { name = "Gizzard Gum", items = { 8424 }, auras = { 10693 } },
+    { name = "Zanza", items = { 20079, 20081, 20080, 8410, 8411, 8412, 8423, 8424 },
+        auras = { 24382, 24383, 24417, 10667, 10668, 10669, 10692, 10693 } },
+    { name = "Hit food", items = { 22237, 23327 }, auras = { 27723, 29332 } },
+    { name = "Bogling Root", items = { 5206 }, auras = { 5665 } },
     { name = "Dragonbreath Chili", items = { 12217 }, auras = { 15852 } },
 }
 
