@@ -1,5 +1,5 @@
 -- Run with Lua 5.1 from the repository root: the Dungeon Journal's runs (NaowhForever_DungeonJournal/Runs.lua,
--- on the real Kills.lua and Team.lua). A run starts at the door and keeps each boss's split, the gold, loot value, XP,
+-- on the real Kills.lua and Team.lua). A run starts at the door, its clock at the first pull, and keeps each boss's split, the gold, loot value, XP,
 -- deaths, trash and Need rolls; it is finished once every numbered boss of a wing is dead; bests and
 -- averages leave out the run asked about and reset runs; leaving and coming back adds the time outside;
 -- a new copy of the instance starts a new run; a boss of another dungeon on the same instance map (a
@@ -163,6 +163,7 @@ local function Fixture(opts)
         seen.Fire("PLAYER_ENTERING_WORLD", login == true, false)
     end
     function seen.Kill(encounterID, after)
+        seen.Fire("PLAYER_REGEN_DISABLED")
         seen.now = seen.now + (after or 0)
         seen.Fire("ENCOUNTER_START", encounterID)
         seen.Fire("ENCOUNTER_END", encounterID, "", 1, 5, 1)
@@ -185,6 +186,54 @@ Case("a run starts at the door and keeps each boss's split from it", function()
     w.Kill(2, 200)
     assert(w.Runs.Split(run, w.boss(1)) == 120 and w.Runs.Split(run, w.boss(2)) == 320, "splits from the door")
     assert(not run.done, "not finished with VanCleef alive")
+end)
+
+Case("waiting inside before the first pull does not count; the clock starts at the pull", function()
+    local w = Fixture()
+    w.Enter()
+    local run = w.Runs.Open()
+    w.now = w.now + 300
+    assert(run.waiting and w.Runs.Elapsed(run) == 0, "the clock waits at the door")
+    w.Leave()
+    w.now = w.now + 60
+    w.Enter()
+    assert(w.Runs.Open() == run and w.Runs.Elapsed(run) == 0 and run.out == 0, "stepping out and back in still waits")
+    w.Fire("PLAYER_REGEN_DISABLED")
+    w.now = w.now + 90
+    assert(not run.waiting and run.start == 1000 and w.Runs.Elapsed(run) == 90, "from the pull, the run kept")
+    w.Fire("PLAYER_REGEN_DISABLED")
+    w.Kill(1, 30)
+    assert(w.Runs.Split(run, w.boss(1)) == 120, "a later pull does not move it, splits from the first")
+    w.Kill(2, 60)
+    w.Kill(3, 60)
+    assert(run.done == 240, "finished from the first pull")
+end)
+
+Case("a boss killed before any pull was seen starts the clock at the kill", function()
+    local w = Fixture()
+    w.Enter()
+    w.now = w.now + 200
+    w.Fire("ENCOUNTER_START", 1)
+    w.Fire("ENCOUNTER_END", 1, "", 1, 5, 1)
+    local run = w.Runs.Open()
+    assert(not run.waiting and w.Runs.Split(run, w.boss(1)) == 0 and run.partial, "the kill starts it, no bests")
+end)
+
+Case("a reset instance seen on coming back waits for its own first pull", function()
+    local w = Fixture()
+    w.Enter()
+    w.Fire("PARTY_KILL", "Player-1", "Creature-0-1-36-700-500-AA")
+    w.Kill(1, 60)
+    w.Leave()
+    w.now = w.now + 120
+    w.Enter()
+    w.guids = { nameplate1 = "Creature-0-1-36-701-500-BB" }
+    w.Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    local second = w.Runs.Open()
+    w.now = w.now + 300
+    assert(second.waiting and w.Runs.Elapsed(second) == 0, "the new copy waits at the door")
+    w.Kill(1, 90)
+    assert(w.Runs.Split(second, w.boss(1)) == 90, "split from its own pull")
 end)
 
 Case("every numbered boss of a wing dead finishes the run; a rare is not needed", function()
@@ -343,6 +392,7 @@ end)
 Case("leaving and coming back adds the time outside to the same run", function()
     local w = Fixture()
     w.Enter()
+    w.Fire("PLAYER_REGEN_DISABLED")
     local run = w.Runs.Open()
     w.now = w.now + 50
     w.Leave()

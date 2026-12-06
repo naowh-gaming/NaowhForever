@@ -622,9 +622,10 @@ in the pull request it opens.
   `"Ding,3,96,w,SHAMAN;Emmy,3,88,,DRUID"` (name, `Enum.EncounterLootDropRollState`, the roll, w
   on the winner, class). A kill's drops are one line per item: its link, a tab, its rolls.
 - Kept per character too, `journalRuns`: up to `KEEP` (50) runs, oldest first, each `{ dungeon,
-  start, last, ended, leftAt, done, wing, partial, kills, copper, xp, deaths, trash, out, needWon,
-  needLost, rolled, loot, team, entered, copy }`. `kills` is encounter ID -> seconds from the door, `done` the
-  seconds to the kill that finished it and `wing` that wing's index, `out` the seconds spent
+  start, last, ended, leftAt, waiting, pulled, done, wing, partial, kills, copper, xp, deaths, trash, out, needWon,
+  needLost, rolled, loot, team, entered, copy }`. `start` is when you came in and `pulled` the first pull; `waiting`
+  is `true` until then, and the time counts from `pulled` (from `start` on runs kept before it). `kills` is encounter ID
+  -> seconds from the clock's start, `done` the seconds to the kill that finished it and `wing` that wing's index, `out` the seconds spent
   outside, `rolled` the drops (`"encounterID:lootListKey"`) whose Need roll was counted, and `loot`
   the loot records above, `entered` when you last came in and `copy` the instance copy. Kept per
   character, `journalCleared`: dungeon key -> wing index -> `true` once a run of that wing is finished. Kept for the account, `journalTrash`: dungeon key -> the most trash a
@@ -1005,8 +1006,11 @@ in the pull request it opens.
 - A boss you have to summon that many groups skip is optional, so a run without him still
   finishes: the Avatar of Hakkar, and Kirtonos the Herald (Blood of the Innocent at the Gallery).
   A run that ended before this, waiting on him, stays unfinished: saved runs are not looked at again.
-- A run's time is from the door to the kill that finished it, time outside included (it is shown
-  on its own). Each boss's split is compared with the best split for that boss over your other
+- A run's time is from the first pull to the kill that finished it, time outside after the pull
+  included (it is shown on its own). The pull is your first `PLAYER_REGEN_DISABLED` since you came
+  in; a new copy or another dungeon's run takes that same pull. A boss killed before you were in
+  combat starts the clock at the kill, and the run is marked `partial`, since the trash before it
+  is missing from its time. Each boss's split is compared with the best split for that boss over your other
   runs of the dungeon, not with one best run, so a boss you skipped once still has a best.
 - The combat log is closed on Forever, so trash is counted from `PARTY_KILL`: a creature your
   group killed that is not a boss of the Journal, each GUID once. The total a dungeon has is not

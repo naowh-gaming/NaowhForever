@@ -20,7 +20,7 @@ local NUMBER = "%%%%d"
 local SELL_PRICE = 11
 local STACK = "|h|rx(%d+)"
 local EVENTS = { "CHAT_MSG_MONEY", "CHAT_MSG_LOOT", "PLAYER_XP_UPDATE", "PLAYER_DEAD", "PARTY_KILL", "PLAYER_TARGET_CHANGED",
-    "NAME_PLATE_UNIT_ADDED" }
+    "NAME_PLATE_UNIT_ADDED", "PLAYER_REGEN_DISABLED" }
 
 local frame
 local open
@@ -28,6 +28,7 @@ local seen = {}
 local listeners = {}
 local goldPattern, silverPattern, copperPattern
 local lastXP, lastMax
+local pulled
 
 local function On()
     return S.Get("enabled") and S.Get("runPanel")
@@ -101,13 +102,23 @@ local function Close(run)
     end
 end
 
-local function Begin(dungeon, start, partial)
+local function From(run)
+    return run.pulled or run.start
+end
+
+local function Pull(now)
+    open.waiting, open.pulled = nil, now
+    Changed("stats")
+end
+
+local function Begin(dungeon, start, partial, waiting)
     local mine = Mine(true)
     if not mine then return end
     if open and not open.ended then Close(open) end
     if #mine >= KEEP then table.remove(mine, 1) end
-    open = { dungeon = dungeon.key, start = start, last = start, entered = start, partial = partial or nil, kills = {},
-        copper = 0, worth = 0, xp = 0, deaths = 0, trash = 0, out = 0, needWon = 0, needLost = 0, rolled = {}, loot = {} }
+    open = { dungeon = dungeon.key, start = start, last = start, entered = start, partial = partial or nil,
+        waiting = waiting or nil, kills = {}, copper = 0, worth = 0, xp = 0, deaths = 0, trash = 0, out = 0, needWon = 0,
+        needLost = 0, rolled = {}, loot = {} }
     mine[#mine + 1] = open
     wipe(seen)
     BaseXP()
@@ -138,7 +149,7 @@ local function Finish(dungeon, now)
             end
         end
         if any then
-            open.done, open.wing = now - open.start, i
+            open.done, open.wing = now - From(open), i
             MarkCleared(open.dungeon, i)
             local totals = TrashTotals()
             if open.trash > (totals[open.dungeon] or 0) then totals[open.dungeon] = open.trash end
@@ -158,11 +169,16 @@ local function OnKill(boss, now, dungeon)
         local entered = open.entered or start
         local partial = entered == open.start
         Kills.NewRun(entered)
-        Begin(dungeon, entered, partial)
+        Begin(dungeon, entered, partial, not pulled)
+        open.pulled = pulled
     end
     if not next(open.kills) then open.dungeon = dungeon.key end
+    if open.waiting then
+        open.partial = true
+        Pull(now)
+    end
     local id = boss.encounters[1]
-    if not open.kills[id] then open.kills[id] = now - open.start end
+    if not open.kills[id] then open.kills[id] = now - From(open) end
     open.last = now
     open.team = Team.Now()
     if not open.done and dungeon.key == open.dungeon and Finish(dungeon, now) then
@@ -228,8 +244,8 @@ local function NoteCopy(guid)
     end
     local start = open.entered or time()
     Kills.NewRun(start)
-    Begin(J.Get(open.dungeon), start)
-    open.copy = copy
+    Begin(J.Get(open.dungeon), start, nil, not pulled)
+    open.pulled, open.copy = pulled, copy
     Changed("run")
 end
 
@@ -255,6 +271,9 @@ local function OnEvent(_, event, arg1, arg2)
         NoteCopy(UnitGUID("target"))
     elseif event == "NAME_PLATE_UNIT_ADDED" then
         NoteCopy(UnitGUID(arg1))
+    elseif event == "PLAYER_REGEN_DISABLED" then
+        pulled = pulled or time()
+        if open.waiting then Pull(pulled) end
     else
         OnRoll(arg1, arg2)
     end
@@ -281,6 +300,7 @@ local function OnRun(here, login)
     open = open or Stored()
     local now = time()
     if not here then
+        pulled = nil
         if open and login then
             Close(open)
             open = nil
@@ -295,13 +315,13 @@ local function OnRun(here, login)
     if open and open.start == start then
         if not next(open.kills) then open.dungeon = here[1].key end
         if open.leftAt then
-            open.out = open.out + now - open.leftAt
+            if not open.waiting then open.out = open.out + now - open.leftAt end
             open.leftAt = nil
             open.entered = now
         end
         if not lastXP then BaseXP() end
     elseif start then
-        Begin(here[1], start)
+        Begin(here[1], start, nil, true)
     end
     Listen(true)
     Changed("run")
@@ -336,7 +356,8 @@ end
 
 function Runs.Elapsed(run, now)
     if run.done then return run.done end
-    return (run.ended or now or time()) - run.start
+    if run.waiting then return 0 end
+    return (run.ended or now or time()) - From(run)
 end
 
 function Runs.PerHour(amount, seconds)
