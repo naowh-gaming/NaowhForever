@@ -2181,9 +2181,10 @@ NaowhForever_QoL/
 - `SoftTargetInteract` 3 keeps the soft target on, and `SoftTargetInteractOnlyInRange` 0 lets it pick
   objects beyond reach, so they can light up dim before you get there. The range is capped at 15
   yards on the page because the client drops the soft target near there whatever is asked.
-- `SoftTargetInteract` is the game's Enable Interact Key checkbox (3 checked, 1 gamepad only), so
-  Glimmer sets it only when it is turned on, not on every login. A player who unchecks it keeps it
-  off, and the Glimmer card says nothing will light up.
+- `SoftTargetInteract` is the game's Enable Interact Key checkbox (3 checked, 1 gamepad only).
+  Nothing lights up without it, so while Glimmer is on it is set again at every login and whenever
+  Glimmer applies its settings. A player who unchecks it mid-session keeps it off until then, and the
+  Glimmer card says nothing will light up.
 - `SoftTargetIconGameObject` 1 is needed too: with it at 0 the game picks the object as the soft
   target but never makes its nameplate, so nothing lights up. A setting Glimmer adds later is saved
   into the old values the first time it is written, so turning Glimmer off puts it back as well.
@@ -2191,7 +2192,7 @@ NaowhForever_QoL/
   both Default and None, which would stop Glimmer with no word why. So while Glimmer is on,
   `CVAR_UPDATE` on `SoftTargetIconGameObject` or `SoftTargetInteractOnlyInRange` keeps the player's
   new value as the one to put back and writes Glimmer's again (after combat, if in it). Turning
-  Glimmer off then puts back the player's last choice; Enable Interact Key is never forced back.
+  Glimmer off then puts back the player's last choice; Enable Interact Key is not watched this way.
 - With those settings the game puts its interact icon, the cog, on the soft target's nameplate
   (`UnitFrame.SoftTargetFrame`, 24 wide in the nameplate's space), so its size follows each player's
   nameplate scale: huge for some, small for others. On Forever `SoftTargetNameplateSize` only turns

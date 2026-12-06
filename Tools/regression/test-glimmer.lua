@@ -531,7 +531,7 @@ check("the game's Interact Key Icons option turning the object icon off is undon
     cv.SoftTargetIconGameObject == "1")
 cv.SoftTargetInteract = "1"
 log.Fire("CVAR_UPDATE", "SoftTargetInteract", "1")
-check("Enable Interact Key turned off by the player stays off", cv.SoftTargetInteract == "1")
+check("Enable Interact Key turned off by the player stays off until Glimmer next applies", cv.SoftTargetInteract == "1")
 cv.SoftTargetInteract = "3"
 log.Set("questSparkle", false)
 check("sparkle off: the old value comes back", cv.outlineModeShowLootEffectWhenDisabled == "0"
@@ -565,6 +565,7 @@ do
     o.Login()
     check("old save: the new setting is saved on top", o.account.glimmerSoftCVars.SoftTargetIconGameObject == "0"
         and o.account.glimmerSoftCVars.SoftTargetInteract == "1" and o.cvars.SoftTargetIconGameObject == "1")
+    check("old save: Enable Interact Key found off at login is turned back on", o.cvars.SoftTargetInteract == "3")
     o.Set("enabled", false)
     check("old save: and put back", o.cvars.SoftTargetIconGameObject == "0" and o.account.glimmerSoftCVars == nil)
 end

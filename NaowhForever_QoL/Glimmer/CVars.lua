@@ -65,9 +65,8 @@ end
 local function ApplySoft()
     if InCombatLockdown() then return Later(ApplySoft) end
     if G.On() then
-        local first = ns.AccountSettings()[SOFT_SAVED] == nil
         Save(SOFT_SAVED, SoftNames())
-        if first then Write(C.INTERACT_CVAR, C.INTERACT_ON) end
+        Write(C.INTERACT_CVAR, C.INTERACT_ON)
         for name, value in pairs(C.SOFT_CVARS) do Write(name, value) end
         Write(C.RANGE_CVAR, tostring(S.Get("range")))
         Write(C.ARC_CVAR, tostring(S.Get("arc")))
