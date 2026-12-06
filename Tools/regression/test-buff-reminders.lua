@@ -37,7 +37,7 @@ end
 local function Fixture(opts)
     local settings = opts.settings or {}
     local state = {
-        now = 1000, secret = false, combat = false, resting = false,
+        now = 1000, secret = false, combat = false, resting = false, drivers = {},
         instance = opts.instance or "none",
         bags = opts.bags or {},                     -- flat list of item IDs
         -- unit -> list of { spellID, seconds left at the start, duration, caster (default player) }
@@ -226,6 +226,8 @@ local function Fixture(opts)
         GetProfessions = function() return state.professions[1] and 1, state.professions[2] and 2 end,
         GetProfessionInfo = function(index) return "x", nil, 1, 300, 0, 0, state.professions[index] end,
         InCombatLockdown = function() return state.combat end,
+        RegisterStateDriver = function(f, kind, rule) state.drivers[f] = kind .. " " .. rule end,
+        UnregisterStateDriver = function(f) state.drivers[f] = nil end,
         IsResting = function() return state.resting end,
         IsInInstance = function() return state.instance ~= "none", state.instance end,
         IsInRaid = function() return state.group == "raid" end,
@@ -1234,6 +1236,29 @@ do
     Middle("item:10307")
     Middle("item:12460")
     Check("each hides only its own group", t.Shown(), "item:10310 item:13454 item:12451")
+end
+
+-- Hide in Combat: off by default; on, a combat visibility driver hides the row in a fight. Unlock Mode and
+-- turning it off take the driver away and show the row as before.
+do
+    local t = Fixture({ settings = { personalBuffs = false }, instance = "raid", bags = { 13510 } })
+    t.Login()
+    local function Rules()
+        local rules = {}
+        for _, rule in pairs(t.state.drivers) do rules[#rules + 1] = rule end
+        return table.concat(rules, " | ")
+    end
+    Check("off by default: no driver", Rules(), "")
+    t.Set("buffsHideCombat", true); t.Advance(0.5)
+    Check("on: the row hides in combat", Rules(), "visibility [combat] hide; show")
+    Check("the reminder still shows out of combat", t.Shown(), "item:13510")
+    t.ns.ShowUnlockMode(); t.Advance(0.5)
+    Check("Unlock Mode drops the driver", Rules(), "")
+    t.ns.HideUnlockMode(); t.Advance(0.5)
+    Check("locked again: back on", Rules(), "visibility [combat] hide; show")
+    t.Set("buffsHideCombat", false); t.Advance(0.5)
+    Check("off: no driver", Rules(), "")
+    Check("and the row shows", t.Shown(), "item:13510")
 end
 
 -- Middle-click hides that reminder until reload, on the click's up only, and holds in combat like the row.

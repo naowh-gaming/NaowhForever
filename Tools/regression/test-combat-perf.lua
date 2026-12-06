@@ -259,6 +259,7 @@ do
     local env = BaseEnv(ns, {
         GetTime = function() return state.now end,
         InCombatLockdown = function() return state.combat end,
+        RegisterStateDriver = function() end, UnregisterStateDriver = function() end,
         IsResting = function() return false end,
         IsInInstance = function() return true, "raid" end,
         IsInRaid = function() return true end,

@@ -3008,6 +3008,7 @@ L["No class quest rewards for this slot within 10 levels of yours."] = "该栏�
 L["No clock"] = "无时钟"
 L["No commands yet. Add one, or restore the defaults."] = "暂无命令。添加一个，或恢复默认。"
 L["No consumable or personal buff reminders in cities and inns."] = "在城市和旅店中不显示消耗品或个人增益提醒。"
+L["Hides the reminder row while you are in combat."] = "战斗中隐藏提醒图标栏。"
 L["No consumables in your bags that are not on the bar already."] = "背包中没有不在条上的消耗品。"
 L["No copyable text found."] = "未找到可复制的文字。"
 L["No crafted gear for this slot that you can use."] = "该栏位没有你可用的制造装备。"

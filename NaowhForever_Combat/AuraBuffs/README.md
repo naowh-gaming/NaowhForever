@@ -152,8 +152,11 @@ NaowhForever_Combat/AuraBuffs/
   `raidBuffsPvP`, `personalBuffsPvP`), and anything else the world. Robin asked for the Battlegrounds
   switch: the reminders are not reliable there. Its defaults match the World ones, which battlegrounds
   followed before. `PLAYER_ENTERING_WORLD` fires through every instance's loading screen, so it
-  is enough to follow the place. There is no In Combat switch: the row does not refresh in combat,
-  and its buttons are secure, so it cannot be hidden then.
+  is enough to follow the place.
+- Hide in Combat (`buffsHideCombat`, off by default) is Phixuz's ask. The row does not refresh in combat and its
+  buttons are secure, so addon code cannot hide it then; a `[combat] hide; show` visibility state driver can, as
+  on the Top Bar. Unlock Mode and turning it off take the driver away so the row shows. It hides the Consumable
+  Timers too, since they live on the row.
 - Hide in the World at Level 60 (`consumablesMaxHide`, `raidBuffsMaxHide`, `personalBuffsMaxHide`, off by
   default) is Robin's: while levelling you want the reminders out in the world, at 60 maybe only in dungeons and
   raids. From level `MAX_LEVEL` (60, Forever's cap) it hides that kind in the open world only: Dungeons, Raids and

@@ -3007,6 +3007,7 @@ L["No class quest rewards for this slot within 10 levels of yours."] = "내 레�
 L["No clock"] = "시계 없음"
 L["No commands yet. Add one, or restore the defaults."] = "아직 명령어가 없습니다. 추가하거나 기본값을 복원하세요."
 L["No consumable or personal buff reminders in cities and inns."] = "도시와 여관에서는 소비용품 및 개인 강화 효과 알림 없음."
+L["Hides the reminder row while you are in combat."] = "전투 중에는 알림 줄을 숨깁니다."
 L["No consumables in your bags that are not on the bar already."] = "가방에 바에 없는 소비용품이 없습니다."
 L["No copyable text found."] = "복사할 텍스트가 없습니다."
 L["No crafted gear for this slot that you can use."] = "이 칸에 사용할 수 있는 제작 장비가 없습니다."

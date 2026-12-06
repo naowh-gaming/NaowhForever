@@ -3007,6 +3007,7 @@ L["No class quest rewards for this slot within 10 levels of yours."] = "Нет �
 L["No clock"] = "Без часов"
 L["No commands yet. Add one, or restore the defaults."] = "Команд пока нет. Добавьте свою или восстановите стандартные."
 L["No consumable or personal buff reminders in cities and inns."] = "Без напоминаний о расходуемых и личных баффах в городах и тавернах."
+L["Hides the reminder row while you are in combat."] = "Скрывает ряд напоминаний в бою."
 L["No consumables in your bags that are not on the bar already."] = "В сумках нет расходуемых предметов, которых еще нет на панели."
 L["No copyable text found."] = "Нет текста для копирования."
 L["No crafted gear for this slot that you can use."] = "Нет подходящего вам созданного снаряжения для этой ячейки."

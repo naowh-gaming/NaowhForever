@@ -3882,6 +3882,7 @@ L["No characters recorded yet."] = true
 L["No clock"] = true
 L["No commands yet. Add one, or restore the defaults."] = true
 L["No consumable or personal buff reminders in cities and inns."] = true
+L["Hides the reminder row while you are in combat."] = true
 L["No consumables in your bags that are not on the bar already."] = true
 L["Watching the built-in consumables"] = true
 L["No copyable text found."] = true

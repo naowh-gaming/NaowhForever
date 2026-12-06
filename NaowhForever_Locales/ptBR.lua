@@ -3007,6 +3007,7 @@ L["No class quest rewards for this slot within 10 levels of yours."] = "Nenhuma 
 L["No clock"] = "Sem relógio"
 L["No commands yet. Add one, or restore the defaults."] = "Nenhum comando ainda. Adicione um, ou restaure os padrões."
 L["No consumable or personal buff reminders in cities and inns."] = "Sem lembretes de consumíveis ou bônus pessoais em cidades e estalagens."
+L["Hides the reminder row while you are in combat."] = "Oculta a fileira de lembretes durante o combate."
 L["No consumables in your bags that are not on the bar already."] = "Nenhum consumível nas bolsas que já não esteja na barra."
 L["No copyable text found."] = "Nenhum texto copiável encontrado."
 L["No crafted gear for this slot that you can use."] = "Nenhum equipamento fabricado para este espaço que você possa usar."

@@ -9,7 +9,7 @@ local S = ns.UI.ModuleSettings("auraBuffs", {
     consumablesWorld = false, consumablesDungeon = true, consumablesRaid = true, consumablesPvP = false,
     consumablesMinutes = 2,
     consumablesMaxHide = false, raidBuffsMaxHide = false, personalBuffsMaxHide = false,
-    onlyIfCarried = true, carriedPicks = {}, hideResting = true,
+    onlyIfCarried = true, carriedPicks = {}, hideResting = true, buffsHideCombat = false,
     consumablePicks = { food = true, flask = true, scroll = true, battle = true },
     raidBuffsWorld = true, raidBuffsDungeon = true, raidBuffsRaid = true, raidBuffsPvP = true,
     personalBuffsWorld = true, personalBuffsDungeon = true, personalBuffsRaid = true, personalBuffsPvP = true,
