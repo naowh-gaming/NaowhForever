@@ -9,6 +9,7 @@ local EVENTS = { "COMMODITY_PRICE_UPDATED", "COMMODITY_PRICE_UNAVAILABLE", "COMM
 local QUOTE_STATES = { quoting = true, quoted = true }
 
 local buy = {}
+local bought = {}
 local events
 local gen = 0
 
@@ -27,7 +28,14 @@ end
 local function Done(ok, keep)
     if not buy.state then return end
     End(ok or keep)
+    if ok then
+        for _, fn in ipairs(bought) do fn(buy.itemID or buy.item, buy.quantity) end
+    end
     if Purchase.onDone then Purchase.onDone(ok, buy.quantity) end
+end
+
+function Purchase.OnBought(fn)
+    bought[#bought + 1] = fn
 end
 
 local function TimedOut(buyGen)
@@ -70,7 +78,7 @@ end
 
 function Purchase.Quote(itemID, quantity, unitPrice)
     if buy.state then return false end
-    buy.itemID, buy.quantity, buy.auctionID = itemID, quantity, nil
+    buy.itemID, buy.quantity, buy.auctionID, buy.item = itemID, quantity, nil, nil
     Begin("quoting")
     C_AuctionHouse.StartCommoditiesPurchase(itemID, quantity, unitPrice)
     return true
@@ -83,9 +91,9 @@ function Purchase.Confirm()
     return true
 end
 
-function Purchase.Item(auctionID, price)
+function Purchase.Item(auctionID, price, item)
     if buy.state then return false end
-    buy.itemID, buy.quantity, buy.auctionID = nil, 1, auctionID
+    buy.itemID, buy.quantity, buy.auctionID, buy.item = nil, 1, auctionID, item
     Begin("buying")
     C_AuctionHouse.PlaceBid(auctionID, price)
     return true

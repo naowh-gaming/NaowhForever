@@ -24,7 +24,7 @@ local PAGES = {
     { key = "mine", label = "My Auctions", tip = "Your auctions, and the ones someone is selling for less." },
     { key = "shop", label = "Shopping List", tip = "What your Shopping List and your alts' still need.", shopping = true },
 }
-local WINDOW_PAGES = { "farm", "prices", "reagents", "ledger" }
+local WINDOW_PAGES = { "farm", "prices", "reagents", "ledger", "writs" }
 
 local BLIZZARD_PAGES = { Buy = "buy", ItemBuy = "buy", CommoditiesBuy = "buy", WoWTokenBuy = "buy",
     ItemSell = "sell", CommoditiesSell = "sell", WoWTokenSell = "sell", Auctions = "mine" }
@@ -306,7 +306,10 @@ function ns.MarketAuctionWindow()
 end
 
 function ns.MarketAuctionTabs()
-    if row and row:IsShown() then return row.buttons[#row.buttons] end
+    if not (row and row:IsShown()) then return end
+    for i = #row.buttons, 1, -1 do
+        if row.buttons[i]:IsShown() then return row.buttons[i] end
+    end
 end
 
 local function OnPostItem(_, location)
@@ -367,6 +370,7 @@ end
 
 local function OnSetting(key)
     if key == "enabled" or key == "postKeys" or key == "fullWindow" then Apply() end
+    if key == "cratesWrits" then StyleRow() end
 end
 
 S.OnChange(OnSetting)

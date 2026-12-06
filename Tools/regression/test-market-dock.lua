@@ -117,8 +117,9 @@ local ns
 local onMoved
 local Window = {
     PAGES = { { key = "farm", label = "Farm" }, { key = "reagents", label = "Reagents" },
-        { key = "prices", label = "Price Graph" } },
+        { key = "prices", label = "Price Graph" }, { key = "ledger", label = "Ledger" }, { key = "writs", label = "Writs", orders = true } },
     Open = function(page) opened = page or true end,
+    Listed = function() return true end,
     DockTo = function(to, page, _, onPick, onClose)
         docking = { to = to, page = page, onPick = onPick, onClose = onClose }
         window:Show()
@@ -173,7 +174,11 @@ ns = {
         HouseTabs = {
             New = function(parent, pages, onClick)
                 row = Frame()
-                row.parent, row.pages, row.click, row.buttons = parent, pages, onClick, { Frame(), Frame(), Frame() }
+                row.parent, row.pages, row.click, row.buttons = parent, pages, onClick, {}
+                for i, page in ipairs(pages) do
+                    row.buttons[i] = Frame()
+                    row.buttons[i]:SetShown(page.key ~= "writs")
+                end
                 return row
             end,
             Style = function(_, after, tabs) row.after, row.copies = after, tabs; row.styled = (row.styled or 0) + 1 end,
@@ -261,16 +266,17 @@ check("Shift + drag on the panel moves Blizzard's window", panel.drag == "LeftBu
 check("Professions' panels sit beside the panel", ns.MarketAuctionWindow() == panel)
 check("with Post With Keys off, the panel takes no keys", panel.keys == false)
 
-check("Farm, Price Graph and Reagents tabs show on Blizzard's window", row and row.shown and row.parent == ah
-    and #row.pages == 3 and row.pages[1].key == "farm" and row.pages[2].key == "prices"
-    and row.pages[3].key == "reagents" and row.pages[2].label == "Price Graph")
+check("Farm, Price Graph, Reagents, Ledger and Writs tabs go on Blizzard's window", row and row.shown
+    and row.parent == ah and #row.pages == 5 and row.pages[1].key == "farm" and row.pages[2].key == "prices"
+    and row.pages[3].key == "reagents" and row.pages[2].label == "Price Graph" and row.pages[5].key == "writs")
 check("after Blizzard's Auctions tab, drawn from Blizzard's own tabs", row.after == ah.AuctionsTab
     and row.copies == ah.Tabs)
 check("none picked while the panel shows", row.picked == nil)
 local styled = row.styled
 RunTimers()
 check("and drawn again a frame later, once a skin has had its turn", row.styled == styled + 1)
-check("QoL's Scan Prices follows them", ns.MarketAuctionTabs() == row.buttons[3])
+check("QoL's Scan Prices follows the last one shown", ns.MarketAuctionTabs() == row.buttons[#row.buttons - 1]
+    and row.pages[#row.pages].key == "writs")
 
 local watchLine = made[1]
 check("with nothing on your watch list under your price, no watch line", watchLine.text and not watchLine.shown)

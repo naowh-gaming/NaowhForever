@@ -241,6 +241,7 @@ local function Setup(opts)
     t.env = env
     t.M = ns.Market
     t.M.FISH_CATCHES, t.M.FISH_POOLS = {}, {}
+    t.M.Plan = { Wanted = Noop }
     return t
 end
 

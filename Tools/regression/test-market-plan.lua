@@ -1,5 +1,5 @@
 -- Run with Lua 5.1 from the repository root: The Market's plan for Crates & Writs. Writs you carry go in first, then
--- the least gold per rep up to the amount, one a customer, none for a customer served today or of the other side;
+-- the least gold per rep up to the amount, each writ once, none handed in today or of the other side;
 -- Fastest keeps to the zones already in the plan unless that costs much more; crates repeat the best one, each using
 -- goods you hold once. The plan counts what is left to buy as you buy it, prices it against its own prices, takes
 -- hand-ins off and logs the run with what you spent at the auction house and what each Coin Pouch paid.
@@ -11,6 +11,7 @@ local money, ahShown = 100000, true
 local character = {}
 local frames, hooks, applies = {}, {}, {}
 local now, clock = 1000, 0
+local bought
 
 local function wipe(t) for k in pairs(t) do t[k] = nil end return t end
 
@@ -36,6 +37,7 @@ local ns = {
         ORDER_NPCS = { [801] = { 10, 1, 1, "A" }, [802] = { 20, 1, 1, "B" }, [803] = { 10, 2, 2, "C" },
             [805] = { 30, 1, 1, "E" }, [900] = { 40, 5, 5, "Dokimi" } },
         Orders = { On = function() return true end },
+        Purchase = { OnBought = function(fn) bought = fn end },
         Settings = { OnChange = function() end },
     },
 }
@@ -84,7 +86,7 @@ check("nothing to plan without an amount or a writ you carry", Plan.Make("writs"
     and Plan.Current() == nil)
 local plan = Plan.Make("writs", 150, Plan.CHEAPEST)
 check("the least gold per rep up to the amount", Ids(plan) == "501,503" and plan.reward == 275)
-check("one writ a customer, none of the other side", not Ids(plan):find("504") and not Ids(plan):find("505"))
+check("none of the other side", not Ids(plan):find("505"))
 check("kept as the plan", Plan.Current("writs") == plan and Plan.Current("crates") == nil)
 
 counts[504] = 1
@@ -92,18 +94,18 @@ plan = Plan.Make("writs", 0, Plan.CHEAPEST)
 check("a writ you carry goes in, priced for its goods only", Ids(plan) == "504" and plan.cost == 100)
 check("and the old plan, with nothing handed in, logs no run", #Plan.Runs() == 0)
 plan = Plan.Make("writs", 200, Plan.CHEAPEST)
-check("its customer then takes no other", Ids(plan) == "504,503")
+check("and its customer's other writs can still go in", Ids(plan) == "504,501")
 counts[504] = nil
 
-done[9502] = true
-plan = Plan.Make("writs", 150, Plan.CHEAPEST)
-check("a customer served today is left out", Ids(plan) == "501,503")
-done[9502] = nil
+done[9501] = true
+plan = Plan.Make("writs", 300, Plan.CHEAPEST)
+check("a writ handed in today is left out, not its customer's others", Ids(plan) == "503,504")
+done[9501] = nil
 
 prices[53] = 30
 plan = Plan.Make("writs", 100, Plan.CHEAPEST)
 check("the least per rep, one bigger writ when it is cheaper", Ids(plan) == "503")
-prices[52], prices[53] = 20, 230
+prices[52], prices[53], prices[54] = 20, 230, 1000
 plan = Plan.Make("writs", 150, Plan.FASTEST)
 check("fastest stays in a zone it already visits when it costs not much more", Ids(plan) == "501,503")
 plan = Plan.Make("writs", 150, Plan.CHEAPEST)
@@ -111,6 +113,15 @@ check("which cheapest does not", Ids(plan) == "501,502")
 prices[53] = 400
 plan = Plan.Make("writs", 150, Plan.FASTEST)
 check("nor fastest when it costs much more", Ids(plan) == "501,502")
+plan = Plan.Make("writs", 0, Plan.ZONES, { [10] = true })
+check("picked zones take every open writ there, whatever the amount", Ids(plan) == "501,503,504"
+    and plan.unpriced == 0)
+prices[53] = nil
+counts[502] = 1
+plan = Plan.Make("writs", 0, Plan.ZONES, { [10] = true })
+check("one with no price is left out and counted, a writ you carry from elsewhere goes in",
+    Ids(plan) == "502,501,504" and plan.unpriced == 1)
+counts[502] = nil
 
 -- crates: 601 needs 10 of 61, 602 needs 5 of 62 or 2 of 63
 prices = { [601] = 50, [602] = 500, [61] = 5, [62] = 100, [63] = 1000 }
@@ -128,6 +139,9 @@ local list = {}
 local total = Plan.ToBuy(plan, list)
 check("left to buy, priced from your scans", #list == 2 and list[1] == 61 and list[2] == 601
     and total == 18 * 5 + 3 * 50)
+bought(61, 4)
+check("bought at the auction house counts while it waits in the mailbox", Plan.Left(plan, 61) == 14
+    and Plan.Wanted(61) == 14 and Plan.Wanted(62) == nil)
 counts[61] = 10
 check("buying counts off what is left", Plan.Left(plan, 61) == 8)
 counts[61] = 0

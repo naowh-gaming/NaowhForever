@@ -4,6 +4,7 @@ local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
 
 local left, undercut, under = 3, 0, 0
+local ordersOn = false
 local painted, fitted = {}, {}
 local WARN = { r = 1, g = 0.5, b = 0 }
 local HAVE = { r = 0, g = 1, b = 0 }
@@ -12,11 +13,13 @@ local ns = {
     Shared = { Parts = {
         Tabs = function(_, width, items)
             local bar = { buttons = {}, width = width }
-            for i, item in ipairs(items) do bar.buttons[i] = { key = item.key } end
+            function bar:SetWidth(w) self.width = w end
             return bar
         end,
         SetTabs = function(bar, items)
             fitted[bar] = items
+            for i, item in ipairs(items) do bar.buttons[i] = bar.buttons[i] or {} bar.buttons[i].key = item.key end
+            for i = #items + 1, #bar.buttons do bar.buttons[i] = nil end
             painted[bar] = bar.shown
             for i, item in ipairs(items) do bar.buttons[i].counted = item.note end
         end,
@@ -28,6 +31,7 @@ ns.Market = {
     Watch = { UnderCount = function() return under end },
     Sell = { Left = function() return left end },
     Auctions = { Counts = function() return undercut end, list = { 1, 2, 3, 4, 5 } },
+    Window = { Listed = function(page) return not page.orders or ordersOn end },
 }
 
 local fn = assert(loadfile("NaowhForever_Market/UI/Tabs.lua"))
@@ -63,5 +67,17 @@ left, undercut = 0, 2
 Tabs.Paint(dock, "mine")
 check("Sell shows nothing once posted", by.sell.counted == nil)
 check("an undercut count shows in the warning colour", by.mine.counted == " <" .. WARN.r .. ">2")
+
+local writs = Tabs.Build({}, function(count) return count * 150 end,
+    { { key = "farm" }, { key = "writs", orders = true } }, function() end)
+check("a page that needs a setting is left off while it is off, the bar sized to what is left",
+    #writs.buttons == 1 and writs.width == 150)
+ordersOn = true
+Tabs.Paint(writs, "farm")
+check("and joins at the next paint once it is on", #writs.buttons == 2 and writs.buttons[2].key == "writs"
+    and writs.width == 300)
+ordersOn = false
+Tabs.Paint(writs, "farm")
+check("and leaves again once it is off", #writs.buttons == 1 and writs.width == 150)
 
 print(("test-market-tabs: %d checks passed"):format(checks))

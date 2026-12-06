@@ -106,6 +106,11 @@ current = nil
 onChange()
 check("a one-stop route is a plain waypoint, and the plan's end clears it", cleared)
 
+cleared = nil
+Route.Start({ kind = "writs", orders = { { who = 13 }, { who = 14 } } })
+onChange()
+check("a route round writs carried with no plan is left alone by plan changes", not cleared)
+
 player.x = nil
 check("nowhere to stand, no route, and it says so", not Route.Start({ kind = "crates", orders = { {} } })
     and printed == "No route from here: it needs your position and a known taker for the plan.")

@@ -61,6 +61,8 @@ local function Page()
 end
 
 local placed, moves, freeStops = 0, {}, 0
+local ordersOn = false
+local settingChanged
 local bars, tabBars, settings, closes, scans, escapes = {}, {}, { postKeys = false }, 0, 0, 0
 local ns = {
     THEME = { muted = {} },
@@ -70,7 +72,8 @@ local ns = {
     Market = {
         Style = { WINDOW_W = 1144, WINDOW_H = 650, WINDOW_HEADER = 50, WINDOW_PAD = 10, WINDOW_FOOTER = 20, BAR_GAP = 8,
             TAB_H = 26, SMALL_SIZE = 11, HAVE_RGB = {}, WARN_RGB = {} },
-        Settings = { Get = function(key) return settings[key] end },
+        Settings = { Get = function(key) return settings[key] end, OnChange = function(fn) settingChanged = fn end },
+        Orders = { On = function() return ordersOn end },
         Tabs = {
             Build = function(_, _, pages, onPick)
                 local bar = Frame()
@@ -126,14 +129,18 @@ local fn = assert(loadfile("NaowhForever_Market/UI/Window.lua"))
 setfenv(fn, env)
 fn()
 local Window, Pages = ns.Market.Window, ns.Market.Pages
-Pages.farm, Pages.reagents, Pages.prices, Pages.ledger = Page(), Page(), Page(), Page()
+Pages.farm, Pages.reagents, Pages.prices, Pages.ledger, Pages.writs = Page(), Page(), Page(), Page(), Page()
 Pages.buy, Pages.sell, Pages.mine, Pages.shop = Page(), Page(), Page(), Page()
 ns.UI = { CloseOnEscape = function(self) escapes = escapes + 1; self:Hide() end }
 ns.Professions = { Shopping = {} }
 ns.AuctionScan = function() scans = scans + 1 end
 
-check("its pages are offered to the auction house's tabs", #Window.PAGES == 4 and Window.PAGES[1].key == "farm"
-    and Window.PAGES[4].key == "ledger")
+check("its pages are offered to the auction house's tabs", #Window.PAGES == 5 and Window.PAGES[1].key == "farm"
+    and Window.PAGES[4].key == "ledger" and Window.PAGES[5].key == "writs")
+check("Writs only with Crates & Writs on", not Window.Listed(Window.PAGES[5]) and Window.Listed(Window.PAGES[1]))
+ordersOn = true
+check("and then it is", Window.Listed(Window.PAGES[5]))
+ordersOn = false
 check("the prices page is labelled Price Graph", Window.PAGES[3].key == "prices" and Window.PAGES[3].label == "Price Graph")
 
 local ah = Frame()
@@ -241,10 +248,10 @@ check("Full Window shows it over Blizzard's window, from its top left corner", w
 check("a strata above Blizzard's", window.strata == "HIGH")
 check("as big as its own size, or Blizzard's window and its tabs in its scale",
     window.w == 1144 and window.h == 538 / 0.8 + 40)
-check("with every page as a tab: Buy, Sell, My Auctions, Shopping List, Farm, Price Graph, Reagents and Ledger",
-    fullBar and fullBar.shown and not tabBars[1].shown and #fullBar.pages == 8 and fullBar.pages[1].key == "buy"
+check("with every page as a tab: Buy, Sell, My Auctions, Shopping List, Farm, Price Graph, Reagents, Ledger and Writs",
+    fullBar and fullBar.shown and not tabBars[1].shown and #fullBar.pages == 9 and fullBar.pages[1].key == "buy"
     and fullBar.pages[4].key == "shop" and fullBar.pages[5].key == "farm" and fullBar.pages[6].key == "prices"
-    and fullBar.pages[7].key == "reagents" and fullBar.pages[8].key == "ledger")
+    and fullBar.pages[7].key == "reagents" and fullBar.pages[8].key == "ledger" and fullBar.pages[9].key == "writs")
 check("on Buy", Pages.buy.shown and fullBar.painted == "buy")
 check("with Scan Prices and Blizzard's window in its title bar", bars["Scan Prices"].shown
     and bars["Blizzard's Auction House"].shown)
@@ -291,6 +298,19 @@ check("put away while the UI is hidden, Sell still lets go", not Pages.sell.show
     and not Window.Covering() and closes == 1)
 Window.Open("farm")
 check("so Farm opens alone afterwards", Pages.farm.shown and not Pages.sell.shown)
+window:Hide()
+ordersOn = true
+Window.Open("writs")
+check("Writs opens with Crates & Writs on", Pages.writs.shown)
+window:Hide()
+ordersOn = false
+Window.Open()
+check("and with it off, the window opens on Farm instead", Pages.farm.shown and not Pages.writs.shown)
+ordersOn = true
+Window.Open("writs")
+ordersOn = false
+settingChanged("cratesWrits")
+check("turned off while Writs shows, the window moves to Farm", Pages.farm.shown and not Pages.writs.shown)
 window:Hide()
 
 Window.DockTo(ah, "reagents", 4, OnPick, OnClose)
