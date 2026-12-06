@@ -107,6 +107,7 @@ local S = ns.UI.ModuleSettings("journal", {
     breadcrumbsOpen = false,
     showDoneQuests = false,
     showLowQuests = false,
+    hideUnconfirmed = false,
     bossTipOpen = true,
     bossQuestsOpen = true,
     bossAbilitiesOpen = true,
@@ -158,6 +159,8 @@ J.OPTION_GROUPS = {
           tooltip = "Dungeon Quests also lists the ones you have handed in, with where they start." },
         { key = "showLowQuests", label = "Show Low-Level Quests",
           tooltip = "Dungeon Quests also lists the ones that have gone grey for your level." },
+        { key = "hideUnconfirmed", label = "Hide Unconfirmed Quests",
+          tooltip = "Leaves off the quests no one has confirmed yet, so they never count as left to do." },
     } },
     { title = ns.L("Dungeons Listed"), newLayout = true, options = {
         { key = "showAlliance", label = "Alliance", hides = false, other = "showHorde",

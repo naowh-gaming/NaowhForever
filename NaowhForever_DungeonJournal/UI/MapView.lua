@@ -419,8 +419,8 @@ local function WatchQuests()
 end
 
 local function OnSettingChanged(key)
-    if key ~= "mapQuestPins" then return end
-    if events and not S.Get(key) then events:UnregisterAllEvents() end
+    if key ~= "mapQuestPins" and key ~= "hideUnconfirmed" then return end
+    if events and not S.Get("mapQuestPins") then events:UnregisterAllEvents() end
     J.RedrawDungeonMaps()
 end
 

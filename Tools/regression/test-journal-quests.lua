@@ -63,6 +63,7 @@ local function Fixture(opts)
     local J = Data()
     J.Settings = { Get = function(key)
         if key == "showBreadcrumbs" then return opts.crumbs == true end
+        if key == "hideUnconfirmed" then return opts.hideUnconfirmed == true end
         return key == "questHelp" and opts.help == true
     end }
     for _, quest in ipairs(opts.extra or {}) do table.insert(J.QuestData[1].quests, quest) end
@@ -412,6 +413,29 @@ Case("a quest Forever does not offer is lost, without Quest Help and with nothin
     J.QuestUnavailable = {}
     local _, before = Q.Progress(J.QuestData[1])
     assert(total == before - 1, total .. " " .. before)
+end)
+
+Case("Hide Unconfirmed Quests leaves an unconfirmed quest out of the list, count and progress", function()
+    local unconfirmed = { 960, "Rumoured", 20, "B", true, "Plain place", 1411, 30, 30, unconfirmed = true }
+    local Q, _, _, J = Fixture({ extra = { unconfirmed } })
+    local function Listed()
+        for _, entry in ipairs(Q.List(J.QuestData[1], {}, {})) do
+            if entry.quest[1] == 960 then return true end
+        end
+        return false
+    end
+    local _, shownTotal = Q.Progress(J.QuestData[1])
+    local shownPickUp = Q.Count(J.QuestData[1])
+    assert(Listed(), "listed while the switch is off")
+    local Q2, _, _, J2 = Fixture({ extra = { unconfirmed }, hideUnconfirmed = true })
+    Q, J = Q2, J2
+    local _, hiddenTotal = Q.Progress(J.QuestData[1])
+    assert(not Listed(), "left off while the switch is on")
+    assert(hiddenTotal == shownTotal - 1, hiddenTotal .. " " .. shownTotal)
+    assert(Q.Count(J.QuestData[1]) == shownPickUp - 1)
+    local Q3, _, _, J3 = Fixture({ extra = { unconfirmed }, hideUnconfirmed = true, on = { 960 } })
+    Q, J = Q3, J3
+    assert(Listed(), "still listed once it is in the log")
 end)
 
 -- 950 leads to Plain, 951 to a step of Red Silk Bandanas' chain, 952 is that chain's first step and

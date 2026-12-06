@@ -2376,6 +2376,10 @@ L["Cosmetic items too: looks for transmog that any class can wear, with no stats
 L["Leaves off the dungeons whose quests are all handed in, or, with no quests, that you have cleared."] = true
 L["Dungeon Quests also lists the ones you have handed in, with where they start."] = true
 L["Dungeon Quests also lists the ones that have gone grey for your level."] = true
+L["Hide Unconfirmed Quests"] = true
+L["Leaves off the quests no one has confirmed yet, so they never count as left to do."] = true
+L[" (unconfirmed)"] = true
+L["Only in the game's data so far: no one has confirmed it can be picked up."] = true
 L["Costs %s  %s(%s each)|r"] = true
 L["Could not craft: "] = true
 L["The game enchants an item that already has an enchant only once per Create. Choose an item with no enchant to run the whole batch."] = true

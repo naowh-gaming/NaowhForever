@@ -403,7 +403,12 @@ in the pull request it opens.
   table of IDs (one per faction), any of which counts. `sides = { A = { where, uiMapID, x, y },
   H = { ... } }` is for a quest both factions take from different givers: once the player's
   faction is known (at load, or at PLAYER_LOGIN), its own giver replaces the text naming both
-  and gets the waypoint. Only Tome of Twilight has one so far.
+  and gets the waypoint. Only Tome of Twilight has one so far. `unconfirmed = true` is for a quest
+  that only the server's quest data has and no one has yet reported picking up: its row says
+  "(unconfirmed)" and its hover card says why. Take it off once a player has done the quest.
+  Hide Unconfirmed Quests (`hideUnconfirmed`, off by default) leaves them out of the lists and of
+  each dungeon's quest count and progress, unless one is in the log, for players who want every
+  dungeon to reach done.
 - The guide is Wowhead's Forever dungeon quest guide (patch 1.60.1, updated 2026-09-23).
   Positions on Stormwind, Mulgore, Redridge and the Eastern Plaguelands are converted to
   Forever's redrawn maps. The new dungeons' quests are by hand. Every dungeon's `levels` are

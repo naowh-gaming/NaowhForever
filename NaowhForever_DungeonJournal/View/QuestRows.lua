@@ -87,6 +87,8 @@ local TEXT_MORE = ns.L(" and %d more")
 local TEXT_HAND_IN_HINT = ns.L("Pin: a waypoint to who takes it    Right-click: Share, Link")
 local TEXT_SHARE_HINT = ns.L("Right-click: Share, Link")
 local TEXT_TOO_HARD = ns.L("It is level %d, five or more above you, so it will be hard for now.")
+local TEXT_UNCONFIRMED = ns.L(" (unconfirmed)")
+local TEXT_UNCONFIRMED_TIP = ns.L("Only in the game's data so far: no one has confirmed it can be picked up.")
 local TEXT_CLICK_DETAILS = ns.L("Click: details    ")
 local TEXT_MENU_HINT = ns.L("Right-click: Share, Link, Track")
 local TEXT_PIN_HINT = ns.L("    Pin: waypoint")
@@ -287,6 +289,10 @@ local function TooHighLine(entry)
     if entry.tooHigh then GameTooltip:AddLine(TEXT_TOO_HARD:format(entry.level), 1, 1, 1, true) end
 end
 
+local function UnconfirmedLine(entry)
+    if entry.quest.unconfirmed then GameTooltip:AddLine(TEXT_UNCONFIRMED_TIP, RED.r, RED.g, RED.b, true) end
+end
+
 local function WarningLines(entry)
     for _, line in ipairs(Quests.Warnings(entry.quest, warnings)) do
         GameTooltip:AddLine(line, RED.r, RED.g, RED.b, true)
@@ -333,6 +339,7 @@ local function QuestCard(row, entry)
     end
     if not SAID_BELOW[entry.kind] then GameTooltip:AddLine(StatusText(entry)) end
     TooHighLine(entry)
+    UnconfirmedLine(entry)
     RepLine(entry)
     SkillLine(entry)
     WarningLines(entry)
@@ -563,6 +570,7 @@ local function SetTitle(row, entry, width, compact, tight)
     row.title:SetTextColor(color.r, color.g, color.b)
     row.forever = entry.quest ~= nil and IsForever("quests", entry.quest[QUEST.ID])
     local name = row.forever and entry.name .. ForeverInline(SMALL_SIZE, CARD_DROP) or entry.name
+    if entry.quest and entry.quest.unconfirmed then name = name .. ns.Color("muted", TEXT_UNCONFIRMED) end
     if entry.level then
         local level = "[" .. entry.level .. "] "
         name = (muted and level or J.Colored(GetQuestDifficultyColor(entry.level), level)) .. name

@@ -760,7 +760,7 @@ local function SettingChanged(key)
     else
         if key == "listHidden" then Arrange() end
         if key == "favourites" then PlaceFavourites() end
-        if key == "hideCompleted" then List.Layout() end
+        if key == "hideCompleted" or key == "hideUnconfirmed" then List.Layout() end
         Filters.Paint()
         Filters.Repaint()
         view:Redraw()

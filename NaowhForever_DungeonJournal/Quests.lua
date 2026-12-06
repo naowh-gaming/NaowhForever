@@ -128,6 +128,7 @@ local function ForClass(need, class)
 end
 
 local function ForMe(quest, class, faction, unit)
+    if quest.unconfirmed and S.Get("hideUnconfirmed") and not IsOnQuest(quest[ID]) then return false end
     if not ForClass(quest.class, class) then return false end
     if quest.races and not ForRace(quest.races, unit or "player") then return false end
     return ForSide(quest[SIDE], faction)
