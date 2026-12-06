@@ -1259,6 +1259,16 @@ do
     t.Set("buffsHideCombat", false); t.Advance(0.5)
     Check("off: no driver", Rules(), "")
     Check("and the row shows", t.Shown(), "item:13510")
+
+    -- Turned off in a fight while the driver has the row hidden: still dropped once combat ends.
+    t.Set("buffsHideCombat", true); t.Advance(0.5)
+    t.state.combat = true
+    t.Fire("PLAYER_REGEN_DISABLED")
+    for _, f in ipairs(t.frames) do if rawget(f, "mover") then f:Hide() end end
+    t.Set("enabled", false)
+    t.state.combat = false
+    t.Fire("PLAYER_REGEN_ENABLED"); t.Advance(0.5)
+    Check("off in combat: driver gone after", Rules(), "")
 end
 
 -- Middle-click hides that reminder until reload, on the click's up only, and holds in combat like the row.

@@ -450,7 +450,7 @@ end
 function Apply()
     A.Migrate()
     if InCombatLockdown() then
-        if R.On() or unlocked or frame and frame:IsShown() then
+        if R.On() or unlocked or frame then
             held = true
             events:RegisterEvent("PLAYER_REGEN_ENABLED")
         end
