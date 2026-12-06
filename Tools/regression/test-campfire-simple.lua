@@ -321,7 +321,7 @@ local function Fixture(settings)
         IsShiftKeyDown = function() return state.shift end,
         IsControlKeyDown = function() return state.ctrl end,
         InCombatLockdown = function() return state.combat end,
-        IsInInstance = function() return false end,
+        IsInInstance = function() return state.instance ~= nil, state.instance or "none" end,
         issecretvalue = function(v) return v == SECRET_TEXT or (state.secret and v == 2) end,
         C_Secrets = { ShouldAurasBeSecret = function() return false end },
         C_UnitAuras = { GetPlayerAuraBySpellID = function(id)
@@ -1780,6 +1780,36 @@ do
     s.ns.ShowUnlockMode()
     check("bag mover: not carried, the HUD Editor leaves it out", not bag.shown and not bag.mover.shown)
     s.ns.HideUnlockMode()
+end
+
+-- Show in Dungeons and Raids: the Campfire inside party and raid instances while Camp Benefits is up.
+do
+    local s = Fixture({ campShowUnder = false })
+    s.fire("PLAYER_LOGIN")
+    local icon = s.named.NaowhForeverCampfire
+    s.auras[CAMP] = { duration = 3600, expirationTime = s.now + 2400, auraInstanceID = 1 }
+    s.instance = "party"
+    s.fire("PLAYER_ENTERING_WORLD")
+    check("instances: hidden in a dungeon by default", not icon.shown)
+    s.S.Set("campInInstances", true)
+    check("instances: Show in Dungeons and Raids shows it in a dungeon", icon.shown)
+    s.instance = "raid"
+    s.fire("PLAYER_ENTERING_WORLD")
+    check("instances: and in a raid", icon.shown)
+    s.instance = "pvp"
+    s.fire("PLAYER_ENTERING_WORLD")
+    check("instances: never in a battleground", not icon.shown)
+    s.instance = "raid"
+    s.fire("PLAYER_ENTERING_WORLD")
+    local sounds = 0
+    s.ns.UI._PlayLSMSound = function() sounds = sounds + 1 end
+    s.auras[CAMP] = nil
+    s.fire("UNIT_AURA")
+    check("instances: Camp Benefits gone inside, no refresh reminder", not icon.shown and sounds == 0)
+    s.instance = nil
+    s.fire("PLAYER_ENTERING_WORLD")
+    check("instances: back in the open world, the refresh reminder", icon.shown)
+    check("instances: and the expiry sound", sounds == 1)
 end
 
 print(checks .. " campfire look checks passed")

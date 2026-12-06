@@ -9551,3 +9551,5 @@ L["no goods"] = true
 L["Crates & Writs settings"] = true
 L["Opens the Writs to Hand In panel's settings."] = true
 L["Click to open the Writs page."] = true
+L["Show in Dungeons and Raids"] = true
+L["Keeps the Campfire on screen in dungeons and raids while Camp Benefits is up."] = true

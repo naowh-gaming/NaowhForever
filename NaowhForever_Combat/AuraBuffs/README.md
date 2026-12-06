@@ -448,7 +448,9 @@ NaowhForever_Combat/AuraBuffs/
   a campfire, 2026-09-24) and Welcoming Campfire (1229739 and the crafting 1289723, the 60 second
   aura while sitting, before Camp Benefits lands, 2026-09-25) were probed on the client.
 - Camp Benefits is earned in the open world, so dungeons, raids and battlegrounds never nag about
-  it.
+  it. Show in Dungeons and Raids (`campInInstances`, off), for Phixuz (2026-12-06), shows the
+  Campfire in party and raid instances while Camp Benefits is up; with it gone there it stays
+  hidden, since there is no fire to sit at. The Sleeping Bag stays open world only.
 - The bonuses come from the hidden aura each camp feature puts on you, by spell ID, and for the
   rest from Camp Benefits' tooltip (wago.tools build 1.60.1.70205), in `FEATURES` order with no
   feature twice. One tooltip line per feature, matched by the feature's name as the client spells
