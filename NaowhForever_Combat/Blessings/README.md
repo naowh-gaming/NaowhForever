@@ -247,7 +247,8 @@ NaowhForever_Combat/Blessings/
   close up. It comes back at the running-out mark rather than when the blessing is gone, since a hidden secure
   button cannot come back in combat: the bar keeps the buttons it had at the pull. While the cursor is over the
   bar no button comes or goes, so blessing one class never slides the next one under the cursor; the next refresh
-  after it leaves catches up. A class with no blessing planned has nothing to be blessed with and stays. The status colors (missing, running out, only own blessings) can be
+  after it leaves catches up. Unlock Mode shows every class, so the bar is placed at its full size. A class with no
+  blessing planned has nothing to be blessed with and stays. The status colors (missing, running out, only own blessings) can be
   picked unless Apply Theme to Status Colors is on. Button Border is black, the theme's Accent or none, and Bar
   Background lays a Shared Media texture behind the whole bar in the theme's background color at the chosen
   opacity. Show Tooltips off hides the tooltips on the bar's buttons by closing each as it opens. The Blessings

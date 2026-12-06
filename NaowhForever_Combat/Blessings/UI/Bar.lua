@@ -360,7 +360,7 @@ end
 
 local function PlaceCells(byClass, x)
     local size, count = Look.size, 0
-    local hideBlessed, hold = S.Get("blessHideBlessed"), bar:IsMouseOver()
+    local hideBlessed, hold = S.Get("blessHideBlessed") and not unlocked, bar:IsMouseOver()
     wipe(placed)
     for _, class in ipairs(CLASSES) do
         local members, cell = byClass[class], cells[class]
@@ -688,6 +688,7 @@ local function OnUnlock()
     if bar and On() and not InCombatLockdown() then
         bar.mover:Show()
         bar:Show()
+        Refresh()
     end
 end
 
