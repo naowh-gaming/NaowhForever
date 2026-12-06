@@ -138,7 +138,7 @@ local S = UI.ModuleSettings("qol", {
     xpBarFont = "", xpBarFontSize = 13, xpBarOutline = "OUTLINE", xpBarTexture = "", xpBarBgAlpha = 0.85,
     xpBarPos = { point = "CENTER", relPoint = "CENTER", x = 0, y = 480 },
     repBar = F.repBar, repBarLeftText = "name", repBarCenterText = "value", repBarRightText = "standing",
-    repBarStandingColors = true, repBarHideCombat = false, repBarKeepBlizzard = false,
+    repBarStandingColors = true, repBarHideCombat = false, repBarKeepBlizzard = false, repBarMaxLevel = false,
     repBarPos = { point = "CENTER", relPoint = "CENTER", x = 0, y = 390 },
     autoRepair = F.autoRepair, sellJunk = F.sellJunk, bulkBuy = F.bulkBuy,
     restock = F.restock, restockReagents = true, restockAmmo = true, restockAmmoTarget = 1000,

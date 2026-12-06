@@ -802,7 +802,7 @@ end
 local function Update()
     if not bar then return end
     local maxed = AtMaxLevel()
-    if not unlocked and (inPvP or (maxed and not S.Get("xpBarMaxLevel")) or (inCombat and S.Get("xpBarHideCombat"))) then
+    if not unlocked and (inPvP or (maxed and not S.Get("xpBarMaxLevel")) or ns.RepBarAtMaxLevel() or (inCombat and S.Get("xpBarHideCombat"))) then
         bar:Hide()
         return
     end
@@ -827,6 +827,10 @@ local function Update()
     Look.Fit(bar, total, bar:GetHeight())
     Hover.Update()
     bar:Show()
+end
+
+function ns.XPBarRefresh()
+    if clock then Update() end
 end
 
 local function ScanAndUpdate()
@@ -1414,7 +1418,9 @@ ns.Shared.Settings.Page("QoL/XP", S):Card({
 })
 
 hooksecurefunc(S, "Set", function(key)
-    if key == "enabled" or (key:find("^xpBar") and key ~= "xpBarPos") then Apply() end
+    if key == "enabled" or key == "repBar" or key == "repBarMaxLevel" or (key:find("^xpBar") and key ~= "xpBarPos") then
+        Apply()
+    end
 end)
 ns.OnApply(Apply)
 hooksecurefunc(Played, "Answered", PlayedChanged)

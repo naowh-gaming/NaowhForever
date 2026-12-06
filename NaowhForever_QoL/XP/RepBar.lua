@@ -11,8 +11,9 @@ local St = ns.Shared.Style
 local PERCENT = ns.QoLConstants.PERCENT
 local EXALTED = 8
 local FILL_DARK = 0.55
+local PVP_INSTANCES = { pvp = true, arena = true }
 local STANDING_LABEL = "FACTION_STANDING_LABEL"
-local EVENTS = { "UPDATE_FACTION", "PLAYER_ENTERING_WORLD" }
+local EVENTS = { "UPDATE_FACTION", "PLAYER_ENTERING_WORLD", "PLAYER_LEVEL_UP", "DISABLE_XP_GAIN", "ENABLE_XP_GAIN" }
 local SPOTS = { "repBarLeftText", "repBarCenterText", "repBarRightText" }
 local SAMPLE = { name = ns.L("Stormwind"), reaction = 5, currentReactionThreshold = 3000, nextReactionThreshold = 9000,
     currentStanding = 4840 }
@@ -30,10 +31,11 @@ local TEXT = {
     PERCENT = "%.1f%%",
     NOTE = ns.L("Sized and styled by the XP Bar's settings."),
     SAMPLE_NOTE = ns.L("A sample faction: watch one in the Reputation window to see yours."),
-    SUMMARY = "%s%s",
+    SUMMARY = "%s%s%s",
     STANDING_COLORS = ns.L("Standing colors"),
     FILL_COLOR = ns.L("XP Bar fill"),
     IN_COMBAT = ns.L(", hidden in combat"),
+    AT_MAX = ns.L(", in the XP Bar's place at max level"),
 }
 
 local bar, unlocked, inCombat
@@ -41,6 +43,14 @@ local labels = {}
 
 local function On()
     return S.Get("enabled") and S.Get("repBar")
+end
+
+local function AtMaxLevel(level)
+    return (level or UnitLevel("player")) >= GetMaxLevelForPlayerExpansion() or IsXPUserDisabled()
+end
+
+function ns.RepBarAtMaxLevel()
+    return On() and S.Get("repBarMaxLevel") and bar ~= nil and bar:IsShown()
 end
 
 local function StandingLabel(reaction)
@@ -95,19 +105,24 @@ local function Draw(b, data)
     Look.Fit(b, total, h)
 end
 
-local function Update()
+local function Update(level)
     if not bar then return end
+    local was = bar:IsShown()
     local data = Watched()
-    if not unlocked and (not data or (inCombat and S.Get("repBarHideCombat"))) then
+    local away = S.Get("repBarMaxLevel")
+        and (unlocked or not AtMaxLevel(level) or PVP_INSTANCES[select(2, IsInInstance())])
+    if away or (not unlocked and (not data or (inCombat and S.Get("repBarHideCombat")))) then
         bar:Hide()
-        return
+    else
+        Draw(bar, data or SAMPLE)
+        bar:Show()
     end
-    Draw(bar, data or SAMPLE)
-    bar:Show()
+    if bar:IsShown() ~= was then ns.XPBarRefresh() end
 end
 
 local events = CreateFrame("Frame")
-events:SetScript("OnEvent", function(_, event)
+events:SetScript("OnEvent", function(_, event, level)
+    if event == "PLAYER_LEVEL_UP" then return Update(level) end
     if event == "PLAYER_REGEN_DISABLED" then
         inCombat = true
     elseif event == "PLAYER_REGEN_ENABLED" then
@@ -117,7 +132,7 @@ events:SetScript("OnEvent", function(_, event)
 end)
 
 local function Place()
-    local pos = S.Get("repBarPos")
+    local pos = S.Get(S.Get("repBarMaxLevel") and "xpBarPos" or "repBarPos")
     bar:ClearAllPoints()
     bar:SetPoint(pos.point, UIParent, pos.relPoint, pos.x, pos.y)
 end
@@ -152,7 +167,7 @@ local function Apply()
         events:UnregisterEvent("PLAYER_REGEN_ENABLED")
     end
     ns.HideBlizzardBar("Reputation", not S.Get("repBarKeepBlizzard"))
-    bar.mover:SetShown(unlocked == true)
+    bar.mover:SetShown(unlocked == true and not S.Get("repBarMaxLevel"))
     Update()
 end
 
@@ -188,10 +203,12 @@ end
 
 local function Summary(store)
     return TEXT.SUMMARY:format(store.Get("repBarStandingColors") and TEXT.STANDING_COLORS or TEXT.FILL_COLOR,
-        store.Get("repBarHideCombat") and TEXT.IN_COMBAT or "")
+        store.Get("repBarHideCombat") and TEXT.IN_COMBAT or "", store.Get("repBarMaxLevel") and TEXT.AT_MAX or "")
 end
 
 local ROWS = {
+    { key = "repBarMaxLevel", label = "Replace XP Bar at Max Level", toggle = true,
+      help = "Shows only at max level, in the XP Bar's place, so one profile suits every character." },
     { key = "repBarHideCombat", label = "Hide in Combat", toggle = true, help = "Hides it while you fight." },
     { key = "repBarKeepBlizzard", label = "Keep Blizzard Reputation Bar", toggle = true,
       help = "Leaves Blizzard's reputation bar up as well, so your action bars keep their spacing." },
@@ -214,7 +231,7 @@ ns.Shared.Settings.Page("QoL/XP", S):Card({
 
 hooksecurefunc(S, "Set", function(key)
     if key == "enabled" or (key:find("^repBar") and key ~= "repBarPos")
-        or (key:find("^xpBar") and key ~= "xpBarPos") then
+        or key:find("^xpBar") then
         Apply()
     end
 end)
