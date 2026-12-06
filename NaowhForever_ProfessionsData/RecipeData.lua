@@ -2466,6 +2466,10 @@ ns.RecipeData = {
                 { "Scarlet Warder", 139 },
             } },
             { spell = 1231164, skill = 280, yellow = 305, grey = 310, recipe = 241201, source = "unknown" },
+            { spell = 1328948, skill = 280, yellow = 280, grey = 300, recipe = 289560, source = "vendor", vendors = {
+                { 248199, "Beneris", "H", 1413, 49.6, 29.8 },
+                { 256732, "Alynsia", "A", 1433, 11.2, 71.4 },
+            } },
             { spell = 20015, skill = 285, yellow = 305, grey = 345, recipe = 16224, source = "vendor", vendors = {
                 { 12022, "Lorelae Wintersong", "AH", 1450, 48.2, 40 },
             } },
