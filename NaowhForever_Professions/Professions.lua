@@ -21,7 +21,7 @@ local S = ns.UI.ModuleSettings("professions", {
     craftQueue = F.craftQueue,
     shoppingVendor = F.shoppingVendor, shoppingVendorAuto = F.shoppingVendorAuto,
     makeReagents = F.makeReagents, reagentUses = F.reagentUses,
-    trainFavorites = F.trainFavorites, searchFavoritesAH = F.searchFavoritesAH,
+    trainFavorites = F.trainFavorites, favoritesOnTop = F.favoritesOnTop, searchFavoritesAH = F.searchFavoritesAH,
     manualPatternScan = F.manualPatternScan, favoriteVendorMarks = F.favoriteVendorMarks,
     gatherReminder = F.gatherReminder, gatherInInstances = false, gatherIconSize = 40, gatherFish = false,
     gatherFont = "", gatherFontSize = 13, gatherOutline = "OUTLINE",

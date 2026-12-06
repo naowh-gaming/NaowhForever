@@ -6,8 +6,8 @@ local S = P.Settings
 local Settings = ns.Shared.Settings
 local Group = Settings.Group
 
-local RECIPE_KEYS = { "recipeFinder", "rankAlert", "bagReagents", "bankReagents", "trainFavorites", "skillThresholds",
-    "skillUpChances", "skillUpPlan", "skillUpPlanLater", "skillUpPlanBest", "learnedRecipeVendors", "learnList" }
+local RECIPE_KEYS = { "recipeFinder", "rankAlert", "bagReagents", "bankReagents", "trainFavorites", "favoritesOnTop",
+    "skillThresholds", "skillUpChances", "skillUpPlan", "skillUpPlanLater", "skillUpPlanBest", "learnedRecipeVendors", "learnList" }
 local GATHER_LIFT = 8
 local GATHER_STAGE_H = 130
 local CRAFT_STAGE_H = 100
@@ -238,6 +238,8 @@ page:Card({
           help = "At a profession trainer who teaches any of your favourite recipes that you can learn now "
               .. "(star one before its name, or right-click it in the list), a window beside the trainer's "
               .. "lists them with their cost: Learn one, or Learn All." },
+        { key = "favoritesOnTop", label = "Favorites at the Top", toggle = true, needs = On, why = TEXT_OFF,
+          help = "Lists your favourite recipes in their own group at the top of the recipe list." },
         { label = "Create Selected Recipe", binding = "CLICK NaowhForeverCreate:LeftButton",
           help = "Presses Create in the profession window. When the game asks to replace an enchant, the next "
               .. "press answers Yes, so one key enchants the same item again and again." },

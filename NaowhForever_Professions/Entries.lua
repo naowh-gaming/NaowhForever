@@ -8,10 +8,12 @@ local W = P.State
 local Filters = P.Filters
 local SkillUps = P.SkillUps
 local Prices = P.Prices
+local Favorites = P.Favorites
 
 local OTHER_ORDER = 999
 local TEXT_OTHER = OTHER or ns.L("Other")
 
+local FAVORITES = { name = ns.L("Favorites"), key = "profFavoritesCollapsed", closed = false }
 local LEARNED = { name = ns.L("Learned"), key = "profLearnedCollapsed", closed = false }
 local UNLEARNED = { name = ns.L("Unlearned"), key = "profUnlearnedCollapsed", closed = false }
 local BEST = { name = ns.L("Best for Skill-ups"), key = LEARNED.key, closed = false }
@@ -29,6 +31,7 @@ local categories, entries, unlearned = {}, {}, EMPTY
 local collapsed = {}
 local catPool, byID, learned, entryPool = {}, {}, {}, {}
 local shown, shownUnlearned, inGroup, status = {}, {}, {}, {}
+local favs, pinned = {}, {}
 local chanceOf, costOf, profitOf, roiOf = {}, {}, {}, {}
 local skillNow
 local recipeCount = 0
@@ -167,15 +170,45 @@ local function Add(kind, value)
     entries[n] = e
 end
 
-local function AddLearned()
+local function PinFavorites()
+    return S.Get("favoritesOnTop") and not W.linked
+end
+
+local function AddFavorites()
+    FAVORITES.count = #favs
+    if #favs == 0 then return end
+    Add("cat", FAVORITES)
+    local open = not IsCollapsed(FAVORITES)
     local first, found
+    for _, info in ipairs(favs) do
+        first = first or info.recipeID
+        if info.recipeID == W.selectedID then found = true end
+        if open then Add("recipe", info) end
+    end
+    return first, found
+end
+
+local function PinLearned()
+    for _, cat in ipairs(categories) do
+        for _, info in ipairs(cat.recipes) do
+            if Favorites.Is(info) and Matches(info) and Filters.Passes(info) then
+                favs[#favs + 1] = info
+                pinned[info] = true
+            end
+        end
+    end
+end
+
+local function AddLearned()
+    if PinFavorites() then PinLearned() end
+    local first, found = AddFavorites()
     local learnedAt, learnedCount = #entries + 1, 0
     Add("cat", LEARNED)
     local learnedOpen = not IsCollapsed(LEARNED)
     for _, cat in ipairs(categories) do
         wipe(shown)
         for _, info in ipairs(cat.recipes) do
-            if Matches(info) and Filters.Passes(info) then shown[#shown + 1] = info end
+            if not pinned[info] and Matches(info) and Filters.Passes(info) then shown[#shown + 1] = info end
         end
         if #shown > 0 then
             learnedCount = learnedCount + #shown
@@ -228,18 +261,26 @@ local function KeepROI(info)
 end
 
 local function AddSorted(head, Keep, By)
-    local at = #entries + 1
-    Add("cat", head)
+    local pin = PinFavorites()
     wipe(shown)
     for _, cat in ipairs(categories) do
         for _, info in ipairs(cat.recipes) do
-            if Matches(info) and Filters.Passes(info) and Keep(info) then shown[#shown + 1] = info end
+            if Matches(info) and Filters.Passes(info) and Keep(info) then
+                if pin and Favorites.Is(info) then
+                    favs[#favs + 1] = info
+                else
+                    shown[#shown + 1] = info
+                end
+            end
         end
     end
+    table.sort(favs, By)
     table.sort(shown, By)
+    local first, found = AddFavorites()
+    local at = #entries + 1
+    Add("cat", head)
     head.count = #shown
     local open = not IsCollapsed(head)
-    local first, found
     for _, info in ipairs(shown) do
         first = first or info.recipeID
         if info.recipeID == W.selectedID then found = true end
@@ -303,6 +344,8 @@ end
 
 local function Build()
     wipe(entries)
+    wipe(favs)
+    wipe(pinned)
     local first, found
     if SortROI() then
         first, found = AddByROI()

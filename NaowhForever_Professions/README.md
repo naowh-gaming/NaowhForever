@@ -545,6 +545,11 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   store under that character's GUID. The first character to load takes the former profile-wide list,
   which then leaves the profile, so a new character never starts with an alt's favourites. Favourites and the
   crafting queue are empty and unsaved until the game knows the player's GUID.
+- Favorites at the Top starts off. When on, the learned favourites that pass the search and filters move
+  out of their category into a Favorites group at the top, so none is listed twice, as the Consumables
+  picker does. In a sorted view the group is sorted the same way. Unlearned favourites stay under
+  Unlearned: they cannot be crafted, and Train Favorites already serves them. A link view has no group,
+  as its rows show no stars.
 - Prices: a vendor reagent costs its merchant price when that is no more than the lowest buyout at
   the last scan, else the buyout; the auction house keeps 5% of a sale. The merchant price is the
   one last seen at a merchant (it carries reputation discounts and any Forever change), else the
@@ -1018,6 +1023,10 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
 - Recipe sources from ForeverChanges: `Tools/tests/test_foreverchanges_recipes.py` (RecipeData is what
   its JSON writes) and `test-professions-memory.lua` (a seller shown by its zone).
 - Favorite trainer and merchant stars: `test-profession-favorite-marks.lua`.
+- Favorites at the Top: `test-profession-favorites-on-top.lua` (off, the list is as it was; on, each
+  favourite once in the group and gone from its category, search, the Favorites filter, collapsing, a
+  sorted view, a link view, the first favourite selected) and `test-professions-memory.lua` (no garbage per
+  redraw).
 - Learned Recipe Vendors: `test-professions-memory.lua` (a learned recipe's sellers, their waypoint, a
   new price, and no garbage per redraw).
 - Trainers: `test-professions-memory.lua` (the ranks first, each Alliance trainer once under the highest rank

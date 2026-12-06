@@ -261,6 +261,7 @@ ns.FEATURES = {
         makeReagents = false,
         reagentUses = false,
         trainFavorites = false,
+        favoritesOnTop = false,
         searchFavoritesAH = false,
         manualPatternScan = true,
         favoriteVendorMarks = false,
