@@ -292,7 +292,12 @@ local function Fit(recipeID)
     d.scroll:SetPoint("BOTTOMRIGHT", 0, PROFIT_BOTTOM + (fixed and fixed:GetHeight() or 0))
     if not d:IsVisible() then return end
     local low = Lowest(d)
-    if not low then return end
+    if not low then
+        d.iconBtn:ClearAllPoints()
+        d.iconBtn:SetPoint("TOPLEFT", Style.PANE_EDGE, -Style.PANE_EDGE)
+        low = Lowest(d)
+        if not low then return end
+    end
     d.body:SetHeight(d.body:GetTop() - low + Style.PANE_EDGE)
     if recipeID ~= fitRecipe then
         fitRecipe = recipeID
@@ -413,6 +418,7 @@ local function BuildHeader(d)
     local iconBtn = CreateFrame("Button", nil, body)
     iconBtn:SetSize(ICON, ICON)
     iconBtn:SetPoint("TOPLEFT", Style.PANE_EDGE, -Style.PANE_EDGE)
+    d.iconBtn = iconBtn
     d.icon = Widgets.Crop(iconBtn:CreateTexture(nil, "ARTWORK"))
     d.icon:SetAllPoints()
     body.icon = d.icon

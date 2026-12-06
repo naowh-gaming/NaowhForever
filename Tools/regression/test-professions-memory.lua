@@ -1236,7 +1236,12 @@ do
     local fitted = body.h
     check("a pane whose layout has not resolved redraws without an error and keeps its height",
         pcall(Redraw) and body.h == fitted)
-    detail.reagentsLabel.GetBottom = nil
+    local anchored
+    detail.reagentsLabel.GetBottom = function() return anchored and -60 or nil end
+    detail.iconBtn.SetPoint = function() anchored = true end
+    Redraw()
+    check("a pane whose icon stopped resolving anchors it again and fits", anchored and body.h == 700 + 60 + edge)
+    detail.reagentsLabel.GetBottom, detail.iconBtn.SetPoint = nil, nil
     detail.reagents[1].bottom, unused.bottom = nil, nil
     scroll.SetPoint, scroll.SetVerticalScroll = nil, nil
     state.selectedID, state.selectedUnlearned = savedID, savedUnlearned
