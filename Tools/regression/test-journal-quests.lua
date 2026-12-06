@@ -61,11 +61,14 @@ local function Fixture(opts)
     local level, levels = opts.level or 20, opts.levels or {}
     local seen = { placed = {}, printed = {}, requested = {} }
     local J = Data()
+    local stored = { hiddenQuests = opts.hidden or {} }
     J.Settings = { Get = function(key)
         if key == "showBreadcrumbs" then return opts.crumbs == true end
         if key == "hideUnconfirmed" then return opts.hideUnconfirmed == true end
+        if key == "showHiddenQuests" then return opts.showHidden == true end
+        if stored[key] ~= nil then return stored[key] end
         return key == "questHelp" and opts.help == true
-    end }
+    end, Raw = function(key) return stored[key] end, Set = function(key, value) stored[key] = value end }
     for _, quest in ipairs(opts.extra or {}) do table.insert(J.QuestData[1].quests, quest) end
     local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
         Journal = J,
@@ -436,6 +439,30 @@ Case("Hide Unconfirmed Quests leaves an unconfirmed quest out of the list, count
     local Q3, _, _, J3 = Fixture({ extra = { unconfirmed }, hideUnconfirmed = true, on = { 960 } })
     Q, J = Q3, J3
     assert(Listed(), "still listed once it is in the log")
+end)
+
+Case("Hide Quest leaves a quest off until Show Hidden Quests lists it again", function()
+    local function Has(Q, J, id)
+        for _, entry in ipairs(Q.List(J.QuestData[1], {}, {})) do
+            if entry.quest[1] == id then return true end
+        end
+        return false
+    end
+    local Q, _, _, J = Fixture()
+    local quest = J.QuestData[1].quests[1]
+    local id = quest[1]
+    local _, shownTotal = Q.Progress(J.QuestData[1])
+    assert(Has(Q, J, id) and not Q.IsHidden(quest))
+    Q.SetHidden(quest, true)
+    assert(Q.IsHidden(quest) and not Has(Q, J, id), "left off once hidden")
+    local _, hiddenTotal = Q.Progress(J.QuestData[1])
+    assert(hiddenTotal == shownTotal - 1, hiddenTotal .. " " .. shownTotal)
+    Q.SetHidden(quest, false)
+    assert(not Q.IsHidden(quest) and Has(Q, J, id), "back once unhidden")
+    local Q2, _, _, J2 = Fixture({ hidden = { [id] = true }, showHidden = true })
+    assert(Has(Q2, J2, id), "listed while Show Hidden Quests is on")
+    local Q3, _, _, J3 = Fixture({ hidden = { [id] = true }, on = { id } })
+    assert(Has(Q3, J3, id), "still listed once it is in the log")
 end)
 
 -- 950 leads to Plain, 951 to a step of Red Silk Bandanas' chain, 952 is that chain's first step and

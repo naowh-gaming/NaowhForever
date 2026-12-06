@@ -32,6 +32,7 @@ local TEXT_WAYPOINT = ns.L("Waypoint")
 local TEXT_SHOW_CHAIN = ns.L("Show Chain")
 local TEXT_COPY_WOWHEAD = ns.L("Copy Wowhead Link")
 local TEXT_QUEST_ID = ns.L("Quest ID")
+local TEXT_HIDE, TEXT_UNHIDE = ns.L("Hide Quest"), ns.L("Unhide Quest")
 
 local crumbs = {}
 
@@ -146,6 +147,8 @@ local function OpenQuestMenu(owner, entry)
         if canWaypoint then root:CreateButton(TEXT_WAYPOINT, function() Quests.Waypoint(quest) end) end
         if Quests.Chain(quest) then root:CreateButton(TEXT_SHOW_CHAIN, function() OpenChain(owner, quest) end) end
         if logged then root:CreateButton(TEXT_TRACK, function() Quests.Track(logged) end) end
+        local hidden = Quests.IsHidden(quest)
+        root:CreateButton(hidden and TEXT_UNHIDE or TEXT_HIDE, function() Quests.SetHidden(quest, not hidden) end)
         root:CreateDivider()
         root:CreateButton(TEXT_COPY_WOWHEAD, function()
             ns.ShowCopyCard("quest", TEXT_QUEST_ID, quest[QUEST.ID], name)

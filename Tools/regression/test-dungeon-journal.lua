@@ -184,7 +184,7 @@ local function fixture(settings, noBis, language)
         showAlliance = true, showHorde = true, showKills = true, shareRequests = true,
         showAppearance = false, showTips = true, missingBisOnly = false, myRecipes = true, showCosmetic = true,
         repQuestsOpen = true, bossTipOpen = true, bossQuestsOpen = true, bossAbilitiesOpen = true,
-        showKeys = true, questHelp = false, lootMinLevel = 0, lootMaxLevel = 0,
+        showKeys = true, questHelp = false, lootMinLevel = 0, lootMaxLevel = 0, hiddenQuests = {},
     }
     for k, v in pairs(settings or {}) do values[k] = v end
     -- The kit's module settings: Set tells every listener, as UI.ModuleSettings does.

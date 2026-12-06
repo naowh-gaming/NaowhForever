@@ -88,6 +88,7 @@ local TEXT_HAND_IN_HINT = ns.L("Pin: a waypoint to who takes it    Right-click: 
 local TEXT_SHARE_HINT = ns.L("Right-click: Share, Link")
 local TEXT_TOO_HARD = ns.L("It is level %d, five or more above you, so it will be hard for now.")
 local TEXT_UNCONFIRMED = ns.L(" (unconfirmed)")
+local TEXT_HIDDEN = ns.L(" (hidden)")
 local TEXT_UNCONFIRMED_TIP = ns.L("Only in the game's data so far: no one has confirmed it can be picked up.")
 local TEXT_CLICK_DETAILS = ns.L("Click: details    ")
 local TEXT_MENU_HINT = ns.L("Right-click: Share, Link, Track")
@@ -571,6 +572,7 @@ local function SetTitle(row, entry, width, compact, tight)
     row.forever = entry.quest ~= nil and IsForever("quests", entry.quest[QUEST.ID])
     local name = row.forever and entry.name .. ForeverInline(SMALL_SIZE, CARD_DROP) or entry.name
     if entry.quest and entry.quest.unconfirmed then name = name .. ns.Color("muted", TEXT_UNCONFIRMED) end
+    if entry.quest and Quests.IsHidden(entry.quest) then name = name .. ns.Color("muted", TEXT_HIDDEN) end
     if entry.level then
         local level = "[" .. entry.level .. "] "
         name = (muted and level or J.Colored(GetQuestDifficultyColor(entry.level), level)) .. name

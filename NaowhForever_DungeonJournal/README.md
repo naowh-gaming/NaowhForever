@@ -409,6 +409,10 @@ in the pull request it opens.
   Hide Unconfirmed Quests (`hideUnconfirmed`, off by default) leaves them out of the lists and of
   each dungeon's quest count and progress, unless one is in the log, for players who want every
   dungeon to reach done.
+- A quest's right-click menu has Hide Quest, for a quest the player has given up on. Hidden
+  quests (`hiddenQuests`, quest ID to true, in the profile) are left out the same way as
+  unconfirmed ones, unless one is in the log. Show Hidden Quests (`showHiddenQuests`, off by
+  default) lists them again with "(hidden)" after the name, and their menu says Unhide Quest.
 - The guide is Wowhead's Forever dungeon quest guide (patch 1.60.1, updated 2026-09-23).
   Positions on Stormwind, Mulgore, Redridge and the Eastern Plaguelands are converted to
   Forever's redrawn maps. The new dungeons' quests are by hand. Every dungeon's `levels` are

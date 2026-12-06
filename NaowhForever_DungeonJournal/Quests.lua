@@ -127,8 +127,17 @@ local function ForClass(need, class)
     return false
 end
 
+local function IsHidden(quest)
+    return S.Get("hiddenQuests")[quest[ID]] == true
+end
+
+local function LeftOff(quest)
+    if quest.unconfirmed and S.Get("hideUnconfirmed") then return true end
+    return not S.Get("showHiddenQuests") and IsHidden(quest)
+end
+
 local function ForMe(quest, class, faction, unit)
-    if quest.unconfirmed and S.Get("hideUnconfirmed") and not IsOnQuest(quest[ID]) then return false end
+    if LeftOff(quest) and not IsOnQuest(quest[ID]) then return false end
     if not ForClass(quest.class, class) then return false end
     if quest.races and not ForRace(quest.races, unit or "player") then return false end
     return ForSide(quest[SIDE], faction)
@@ -438,6 +447,13 @@ local function Listed(quest, kind, class, faction, withDone, withLow)
 end
 
 Q.ForClass = ForClass
+Q.IsHidden = IsHidden
+
+function Q.SetHidden(quest, hidden)
+    local list = S.Raw("hiddenQuests") or {}
+    list[quest[ID]] = hidden or nil
+    S.Set("hiddenQuests", list)
+end
 
 function Q.ForMe(quest)
     local _, class = UnitClass("player")
