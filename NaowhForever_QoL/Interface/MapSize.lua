@@ -77,6 +77,7 @@ local function NoteHome()
     local map = WorldMapFrame
     if Full() or map:GetNumPoints() ~= 1 then return end
     local point, relative, relPoint, x, y = map:GetPoint(1)
+    if point ~= "TOPLEFT" or relPoint ~= "TOPLEFT" then return end
     home = { point, relative, relPoint, x or 0, y or 0, map:GetScale() }
 end
 
@@ -90,7 +91,7 @@ local function Apply()
     end
     local on = On()
     if not (on or applied) then return end
-    if on and not applied and map:IsShown() then NoteHome() end
+    if on and map:IsShown() then NoteHome() end
     applied = on
     local full = Full()
     local scale = full and 1 or Wanted()
