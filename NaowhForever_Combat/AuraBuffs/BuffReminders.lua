@@ -297,24 +297,14 @@ local function Outranked(item, buffs)
     return auras and Find(buffs, auras)
 end
 
-local function FamilyGroup(items, buffs, byItem)
-    local auras = byItem[items[1]]
-    for _, id in ipairs(items) do
-        if not (Find(buffs, byItem[id]) or Outranked(id, buffs)) then
-            auras = byItem[id]
-            break
-        end
+local function FamilyGroup(items, byItem)
+    local best, bestNeed = 1, -1
+    for i, id in ipairs(items) do
+        local need = select(REQUIRED_LEVEL, C_Item.GetItemInfo(id)) or 0
+        if need > bestNeed then best, bestNeed = i, need end
     end
-    local same, best, bestNeed = {}, 1, -1
-    for _, id in ipairs(items) do
-        if byItem[id] == auras then
-            same[#same + 1] = id
-            local need = select(REQUIRED_LEVEL, C_Item.GetItemInfo(id)) or 0
-            if need > bestNeed then best, bestNeed = #same, need end
-        end
-    end
-    same[1], same[best] = same[best], same[1]
-    return { items = same, auras = auras }, same[1]
+    items[1], items[best] = items[best], items[1]
+    return { items = items, auras = byItem[items[1]] }, items[1]
 end
 
 local function Families(list, buffs, carriedItems, byItem, key, last)
@@ -325,12 +315,14 @@ local function Families(list, buffs, carriedItems, byItem, key, last)
             seen[auras] = true
             local same = {}
             for _, other in ipairs(carriedItems) do
-                if byItem[other] == auras then same[#same + 1] = other end
+                if byItem[other] == auras and not Outranked(other, buffs) then same[#same + 1] = other end
             end
-            local group, item = FamilyGroup(same, buffs, byItem)
-            local before = #list
-            if not Outranked(item, buffs) then Consumable(list, buffs, group, item, nil, last, true, true) end
-            if #list > before then list[#list].items, list[#list].key = group.items, key end
+            if same[1] then
+                local group, item = FamilyGroup(same, byItem)
+                local before = #list
+                Consumable(list, buffs, group, item, nil, last, true, true)
+                if #list > before then list[#list].items, list[#list].key = group.items, key end
+            end
         end
     end
 end

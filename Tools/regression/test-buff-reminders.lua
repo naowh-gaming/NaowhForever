@@ -1107,6 +1107,28 @@ do
     Check("Grizzly up covers Mongoose", t.Shown(), "item:9187")
 end
 
+-- A Critical Strike elixir blocked by a stronger buff of its own stat does not hide the others of the group.
+do
+    local t = Fixture({ settings = { personalBuffs = false }, instance = "raid",
+        bags = { 250337, 13452 }, levels = { [250337] = 50, [13452] = 46 } })
+    t.state.auras.player = { { 10157, 3000, 3600 } }
+    t.Login()
+    Check("Arcane Intellect blocks the Owl, Mongoose still reminds", t.Shown(), "item:13452")
+    local cell
+    for _, f in ipairs(t.frames) do if rawget(f, "items") and f.shown then cell = f end end
+    Check("the blocked Owl is not in its menu", table.concat(cell.items, " "), "13452")
+end
+
+-- With Last Used, a last-used elixir blocked by a stronger buff is not the one offered.
+do
+    local t = Fixture({ settings = { personalBuffs = false }, instance = "raid", bags = { 250348, 13452 } })
+    t.state.auras.player = { { 27841, 3000, 3600 } }
+    t.ns.AccountSettings().lastIcons = { battle = "item:250348" }
+    t.Set("buffIconMode", "last")
+    t.Login()
+    Check("Divine Spirit blocks the Whale, Mongoose offered", t.Shown(), "item:13452")
+end
+
 -- The built-in item offered is the highest level one you can use, with the carried ones of its stat in its menu.
 do
     local t = Fixture({ instance = "raid", bags = { 8949, 9187, 9264 }, levels = { [8949] = 46, [9187] = 38, [9264] = 40 },
