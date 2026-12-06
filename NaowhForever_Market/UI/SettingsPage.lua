@@ -15,6 +15,7 @@ local TEXT_NEEDS_BAG_WORTH = ns.L("Needs Bag Worth")
 local TEXT_NEEDS_BEST = ns.L("Needs Best Way to Sell")
 local TEXT_NEEDS_PERCENT = ns.L("Needs Undercut on Percent")
 local TEXT_NEEDS_AMOUNT = ns.L("Needs Undercut on Fixed Amount")
+local TEXT_NEEDS_ORDERS = ns.L("Needs Crates & Writs")
 local MARGIN_RANGE = { 0, 100, 1 }
 local UNDERCUT_PERCENT_RANGE = { 1, 50, 1 }
 local UNDERCUT_AMOUNT_RANGE = { 1, 500, 1 }
@@ -91,6 +92,15 @@ end
 local function AmountWhy()
     if not PanelsOn() then return PanelsWhy() end
     return TEXT_NEEDS_AMOUNT
+end
+
+local function OrdersOn()
+    return PanelsOn() and S.Get("cratesWrits")
+end
+
+local function OrdersWhy()
+    if not PanelsOn() then return PanelsWhy() end
+    return TEXT_NEEDS_ORDERS
 end
 
 local function QuantityNote()
@@ -272,11 +282,13 @@ page:Card({
 
 page:Card({
     id = "orders", name = "Crates & Writs", order = ORDER_ORDERS,
-    help = "What each Waylaid Crate and Craftsman's Writ costs to fill, on the Buy tab.",
-    search = "waylaid crate craftsman writ orders fill cost favor reputation",
+    help = "What each Waylaid Crate and Craftsman's Writ costs to fill, and a plan to earn an amount, on the Buy tab.",
+    search = "waylaid crate craftsman writ orders fill cost favor reputation plan shopping runs accept hand in",
     rows = {
         { key = "cratesWrits", label = "Crates & Writs", toggle = true, needs = PanelsOn, why = PanelsWhy,
           help = "An Orders list on Buy: every crate and writ, least gold per Favor or rep first, with what you hold." },
+        { key = "ordersHandIn", label = "Accept and Hand In", toggle = true, needs = OrdersOn, why = OrdersWhy,
+          help = "Accepts a writ when you open it, and hands writs and sealed crates in when you talk to who takes them." },
     },
 })
 

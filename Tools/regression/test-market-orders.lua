@@ -1,12 +1,13 @@
 -- Run with Lua 5.1 from the repository root: The Market's Crates & Writs. Each Waylaid Crate costs its cheapest filling
 -- once what you hold is taken off, a filling held in full costs nothing, a writ is priced for one of its item; the ones
--- you carry come first, then the cheapest, or the least gold per Favor or rep, unpriced last; typing filters by name;
+-- you carry come first, one you do not adds its own price, then the cheapest, or the least gold per Favor or rep, unpriced last; typing filters by name;
 -- the goal's rate is the best one above nothing; without QoL's data there is no list.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
 
 local settings = { enabled = true, cratesWrits = true }
-local prices = { [10] = 100, [11] = 30, [12] = 500, [20] = 1000, [21] = 40 }
+local prices = { [1] = 0, [2] = 0, [3] = 0, [4] = 0, [5] = 0, [6] = 0,
+    [10] = 100, [11] = 30, [12] = 500, [20] = 1000, [21] = 40 }
 local counts, bankCounts = {}, {}
 local NAMES = { [1] = "Waylaid Crate: Herbs", [2] = "Waylaid Crate: Ore", [3] = "Waylaid Crate: Cloth",
     [4] = "Waylaid Crate: Gems", [5] = "Craftsman's Writ: Elixir", [6] = "Craftsman's Writ: Belt" }
@@ -89,6 +90,16 @@ Orders.Find("writs", found, names)
 check("a writ is priced for one of its item", Orders.costs[5] == 1000 and Orders.costs[6] == 40 and Orders.need[6] == 1)
 check("writs cheapest first", found[1] == 6 and found[2] == 5)
 check("each with its reputation", Orders.rewards[5] == 200 and Orders.each[5] == 5 and Orders.each[6] == 40 / 75)
+
+prices[6] = 25
+Orders.Find("writs", found, names)
+check("a writ you do not carry adds its own price", Orders.costs[6] == 65)
+counts[6] = 1
+Orders.Find("writs", found, names)
+check("one you carry does not", Orders.costs[6] == 40)
+prices[5] = nil
+Orders.Find("writs", found, names)
+check("and one not in your scans has no cost", Orders.costs[5] == nil)
 
 ns.WritRequests = nil
 check("without QoL's data there is no list", Orders.Find("writs", found, names) == nil and #found == 0)

@@ -1,4 +1,4 @@
--- Orders.lua: the Waylaid Crates and Craftsman's Writs, each with what it still costs to fill from your scans, what you hold, and the gold per Favor or reputation it gives (Market.Orders).
+-- Orders.lua: the Waylaid Crates and Craftsman's Writs, each with what it still costs to buy and fill from your scans, what you hold, and the gold per Favor or reputation it gives (Market.Orders).
 local ns = _G.NaowhForever
 
 local GetItemCount, GetItemNameByID = C_Item.GetItemCount, C_Item.GetItemNameByID
@@ -84,11 +84,15 @@ function Orders.Find(kind, found, names, text, key, up)
         if Matches(id, want) then
             found[#found + 1] = id
             read(id, wanted)
+            local count = GetItemCount(id)
+            held[id] = count
+            if count == 0 and costs[id] then
+                local price = Price(id)
+                costs[id] = price and costs[id] + price or nil
+            end
             local reward = given[id]
             rewards[id] = reward
             if reward and costs[id] then each[id] = costs[id] / reward end
-            local count = GetItemCount(id)
-            held[id] = count
             local name = GetItemNameByID(id)
             if name and count > 0 then names[id] = TEXT_HELD:format(name, count) end
         end

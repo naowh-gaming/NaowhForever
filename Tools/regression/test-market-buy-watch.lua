@@ -3,7 +3,9 @@
 -- a row's x and Stop Watching change the list. Prices lists your bags, and your bank when it is kept, or the Watch List, and keeps the
 -- Watch box, and its filter lists only the Craftsman's Writs in your scans, all of them or one profession's. Cheap Upgrades adds an Upgrades view
 -- while on: its gear biggest gain first or by required level, each row's level, gain and price, its own price box,
--- and a click to search it.
+-- and a click to search it. Crates & Writs adds an Orders view: crates or writs, a goal, and a plan to earn it that
+-- lists what is left to buy, priced against the plan, then who to hand each in to, marked on the map by a click; and
+-- the runs you finished.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
 
@@ -51,6 +53,7 @@ local upgradeLevels, sortPicks = {}, {}
 local ordersOn, orderKinds, orderList = false, {}, nil
 local orderCosts, orderGoods, orderHave, orderNeed, orderRewards, orderEach = {}, {}, {}, {}, {}, {}
 local orderBest, orderSort
+local planState, placed = { runs = {}, cleared = 0 }, nil
 local stored = {}
 local RED = { r = 1, g = 0, b = 0 }
 
@@ -76,6 +79,7 @@ local ns = {
     Border = function() end,
     Tooltip = function() end,
     Print = function() end,
+    PlaceWaypoint = function(title, map, x, y) placed = { title, map, x, y } end,
     SetButtonText = function(button, text) button.label = text end,
     PrimaryButton = function(button) return button end,
     Button = function(parent, text, _, _, onClick)
@@ -140,7 +144,8 @@ ns.Market = {
     C = { SILVER = 100 },
     AfterCut = function(price) return math.floor(price * 0.95) end,
     Style = { TEXT_SIZE = 12, SMALL_SIZE = 11, SEARCH_H = 24, SCROLLBAR = 6, PANEL_FILL = 0.1, PICKED_FILL = 0.2,
-        BORDER_RGB = WHITE, HAVE_RGB = GREEN, RED_RGB = RED, DOCK_W = 380, DOCK_PAD = 10 },
+        BORDER_RGB = WHITE, HAVE_RGB = GREEN, RED_RGB = RED, DOCK_W = 380, DOCK_PAD = 10,
+        HAVE_CODE = "<have>", WARN_CODE = "<warn>", RED_CODE = "<over>" },
     History = { Movers = function() return movers end },
     Settings = { Get = function(key) if stored[key] ~= nil then return stored[key] end return true end,
         Set = function(key, value) stored[key] = value end },
@@ -162,6 +167,31 @@ ns.Market = {
             for i, id in ipairs(orderList) do found[i] = id end
             return found
         end },
+    Plan = {
+        Current = function(kind)
+            local plan = planState.current
+            if plan and (not kind or plan.kind == kind) then return plan end
+        end,
+        Make = function(kind, target, mode)
+            planState.made = kind .. ":" .. tostring(target) .. ":" .. tostring(mode)
+            planState.current = planState.next
+            if planState.current then planState.current.kind = kind end
+            return planState.current
+        end,
+        Clear = function() planState.current, planState.cleared = nil, planState.cleared + 1 end,
+        Runs = function() return planState.runs end,
+        ToBuy = function(plan, out)
+            for k in pairs(out) do out[k] = nil end
+            for i, item in ipairs(plan.toBuy) do out[i] = item end
+            return plan.total, plan.unpriced
+        end,
+        Left = function(plan, item) return plan.left[item] end,
+        Against = function(plan, item) return plan.now[item], plan.against[item] end,
+        Pouches = function(plan) return plan.pouches end,
+        Collector = function() return 900 end,
+        OnChange = function(fn) planState.onChange = fn end,
+    },
+    ORDER_NPCS = { [800] = { 1442, 59, 62.4, "Ziz Fizziks" }, [900] = { 1411, 50, 50, "Dokimi" } },
     Columns = {
         New = function(_, settings, setting, default, onSort)
             return { settings = settings, setting = setting, default = default, onSort = onSort, keys = {} }
@@ -536,7 +566,7 @@ check("turned off, the view goes and Buy is back on the Watch List", Labels(buyV
     and buyViews.painted == "watch")
 
 ordersOn = true
-stored.sortOrders, stored.goalCrates, stored.goalWrits = "", 0, 0
+stored.sortOrders, stored.goalCrates, stored.goalWrits, stored.planMode = "", 0, 0, "cheapest"
 Buy.Show()
 check("Crates & Writs on, an Orders view joins Buy's", Labels(buyViews) == "Watch List,Searches,Orders")
 orderList = { 301, 302, 303 }
@@ -545,7 +575,11 @@ orderCosts[301], orderGoods[301], orderHave[301], orderNeed[301] = 70, 104, 3, 1
 orderCosts[302], orderGoods[302] = 0, 102
 orderGoods[303] = 101
 buyViews.onPick("orders")
-local kindBar = tabBars[#tabBars]
+local kindBar, modeBar
+for _, bar in ipairs(tabBars) do
+    if bar.items[1].key == "crates" then kindBar = bar end
+    if bar.items[1].key == "cheapest" then modeBar = bar end
+end
 check("its own tabs pick crates or writs, crates first", kindBar.items[1].key == "crates"
     and kindBar.items[2].key == "writs" and kindBar.painted == "crates")
 local orderFrame
@@ -592,6 +626,58 @@ orderFrame.children[1].text = ""
 kindBar.onPick("writs")
 check("the writs tab lists writs", orderKinds[#orderKinds] == "writs:" and kindBar.painted == "writs")
 check("with its goal in reputation", goalBox.label.text == "Reputation to Earn")
+check("writs pick Cheapest or Fastest", modeBar.shown and modeBar.painted == "cheapest")
+modeBar.onPick("fastest")
+check("and keep the pick", stored.planMode == "fastest" and modeBar.painted == "fastest")
+kindBar.onPick("crates")
+check("crates have only the cheapest", not modeBar.shown)
+local planButton, runsButton
+for _, b in ipairs(buttons) do
+    if b.label == "Plan" then planButton = b end
+    if b.label == "Runs" then runsButton = b end
+end
+stored.goalCrates = 60
+planButton.click()
+check("Plan asks for the goal with the pick", planState.made == "crates:60:fastest")
+check("and says when there is nothing to plan", orderFrame.children[2].text
+    == "Nothing to plan: scan the auction house or set an amount to earn.")
+planState.next = { orders = { { id = 301, reward = 40 } }, toBuy = { 104, 102 }, total = 500,
+    left = { [104] = 7, [102] = 1 }, now = { [104] = 30, [102] = 90 }, against = { [104] = "over" } }
+planButton.click()
+rows = RowsOf(orderFrame)
+check("a plan lists what is left to buy, then what to hand in", #rows == 3 and rows[1].itemID == 104
+    and rows[2].itemID == 102 and rows[3].itemID == 301)
+check("with how many and the price against the plan's", rows[1].price.text == "x7  <over>30|r"
+    and rows[2].price.text == "x1  90")
+check("and who takes it", rows[3].price.text == "Dokimi")
+check("its note counts the orders, the reward and what is left to buy", orderFrame.children[2].text
+    == "1 crates for 40 Favor; 500 left to buy")
+check("Plan becomes Clear Plan", planButton.text == "Clear Plan")
+planState.current.unpriced = true
+Buy.Draw()
+check("a total missing some prices says so", orderFrame.children[2].text == "1 crates for 40 Favor; 500+ left to buy")
+rows[3].scripts.OnClick(rows[3])
+check("a click on an order marks who takes it", placed and placed[1] == "Dokimi" and placed[2] == 1411)
+rows[1].scripts.OnClick(rows[1])
+check("a click on an item searches for it", ran and ran.text == "Peacebloom")
+planState.current.toBuy, planState.current.pouches = {}, 250
+Buy.Draw()
+check("all bought, it says what is left to hand in, with the pouches", orderFrame.children[2].text
+    == "1 left to hand in; a click marks where on your map; Coin Pouches about 250")
+planState.runs[1] = { kind = "crates", began = 0, ended = 1800, reward = 40, spent = 900, pouch = 0,
+    done = { { id = 302, reward = 40, cost = 800 } } }
+runsButton.click()
+rows = RowsOf(orderFrame)
+check("Runs lists what each run handed in and its cost", #rows == 1 and rows[1].itemID == 302
+    and rows[1].price.text == "40 Favor  800")
+check("with the last run's summary", orderFrame.children[2].text == "Last run: 40 Favor in 30 min, spent 900")
+check("Runs becomes Back", runsButton.text == "Back")
+runsButton.click()
+check("Back shows the plan again", #RowsOf(orderFrame) == 1 and runsButton.text == "Runs")
+planButton.click()
+check("Clear Plan clears it and the orders come back", planState.cleared == 1 and #RowsOf(orderFrame) == 3
+    and planButton.text == "Plan")
+kindBar.onPick("writs")
 orderList = nil
 Buy.Draw()
 check("without QoL's data the view says so", #RowsOf(orderFrame) == 0

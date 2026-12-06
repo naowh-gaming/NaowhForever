@@ -1,4 +1,4 @@
--- Buy.lua: the Buy page: your watch list with any item in your scans to add to it, your saved searches, the gear in your scans that beats yours, or what each Waylaid Crate and Craftsman's Writ costs to fill and per Favor or reputation, and in the full window the auction house's own search beside them.
+-- Buy.lua: the Buy page: your watch list with any item in your scans to add to it, your saved searches, the gear in your scans that beats yours, or what each Waylaid Crate and Craftsman's Writ costs to fill and per Favor or reputation with a plan to earn an amount and its runs, and in the full window the auction house's own search beside them.
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -7,6 +7,7 @@ local St = Market.Style
 local Parts = ns.Shared.Parts
 local Items = ns.Shared.Items
 local Finder, Watch, Upgrades, Columns, Orders = Market.Finder, Market.Watch, Market.Upgrades, Market.Columns, Market.Orders
+local Plan = Market.Plan
 
 local HEAD_H, HEAD_ICON, NAME_SIZE, NAME_GAP, SUB_GAP, GAP = 40, 32, 15, 8, 3, 10
 local BUTTON_W, BUTTON_H = 86, 24
@@ -36,6 +37,27 @@ local TEXT_ESTIMATE = ns.L("about %s")
 local TEXT_SORT_COST = ns.L("Cost")
 local TEXT_SORT_FAVOR = ns.L("Per Favor")
 local TEXT_SORT_REP = ns.L("Per Rep")
+local TEXT_PLAN = ns.L("Plan")
+local TEXT_CLEAR_PLAN = ns.L("Clear Plan")
+local TEXT_RUNS = ns.L("Runs")
+local TEXT_BACK = ns.L("Back")
+local TEXT_PLAN_WRITS = ns.L("%d writs for %d rep; %s left to buy")
+local TEXT_PLAN_CRATES = ns.L("%d crates for %d Favor; %s left to buy")
+local TEXT_PLAN_HAND = ns.L("%d left to hand in; a click marks where on your map")
+local TEXT_PLAN_POUCHES = ns.L("%s; Coin Pouches about %s")
+local TEXT_NO_PLAN = ns.L("Nothing to plan: scan the auction house or set an amount to earn.")
+local TEXT_LEFT_NOTE = "x%d  %s"
+local TEXT_NO_RUNS = ns.L("No runs yet: make a plan and hand it in.")
+local TEXT_RUN_REP = ns.L("Last run: %d rep in %d min, spent %s, Coin Pouches %s")
+local TEXT_RUN_FAVOR = ns.L("Last run: %d Favor in %d min, spent %s")
+local TEXT_RUN_ROW_REP = ns.L("%d rep  %s  pouch %s")
+local TEXT_RUN_ROW_FAVOR = ns.L("%d Favor  %s")
+local TEXT_UNPAID = "-"
+local TEXT_PARTIAL = "%s+"
+local PRICE_CODE = { under = St.HAVE_CODE, near = St.WARN_CODE, over = St.RED_CODE }
+local COLOR_END = "|r"
+local MINUTE = 60
+local PLAN_W, RUNS_W, MODES_W = 86, 64, 150
 local GOAL_W, GOAL_LETTERS = 70, 6
 local SORT_EACH_W = 64
 local MONEY_LABEL_H = 16
@@ -53,11 +75,17 @@ local KINDS = {
     { key = "crates", label = "Waylaid Crates" },
     { key = "writs", label = "Craftsman's Writs" },
 }
+local MODES = {
+    { key = "cheapest", label = "Cheapest", tip = "The least gold for the amount." },
+    { key = "fastest", label = "Fastest", tip = "Fewer zones to visit, without paying much more." },
+}
 
 local page, column, views, head, watch, finder, searches, upgrades, gear, sorter, orders, kinds, bags, orderSorter
+local modes, planButton, runsButton, showRuns, noPlan
 local view = "watch"
 local kind = "crates"
 local watched = {}
+local planRows, runRows = {}, {}
 local shownViews = {}
 local stale = true
 local tabsShown
@@ -121,16 +149,97 @@ local function DrawGoal(found)
     box.estimate:SetText(best and TEXT_ESTIMATE:format(Parts.Coins(math.ceil(goal * best))) or "")
 end
 
+local function FromPlan(found, plan)
+    local total, unpriced = Plan.ToBuy(plan, found)
+    wipe(planRows)
+    local buying, reward = #found, 0
+    for _, order in ipairs(plan.orders) do
+        found[#found + 1] = order.id
+        planRows[#found] = order
+        reward = reward + order.reward
+    end
+    local text = TEXT_PLAN_HAND:format(#plan.orders)
+    if buying > 0 then
+        text = (kind == "writs" and TEXT_PLAN_WRITS or TEXT_PLAN_CRATES):format(#plan.orders, reward,
+            unpriced and TEXT_PARTIAL:format(Parts.Coins(total)) or Parts.Coins(total))
+    end
+    local pouches = Plan.Pouches(plan)
+    if pouches then text = TEXT_PLAN_POUCHES:format(text, Parts.Coins(pouches)) end
+    return text
+end
+
+local function FromRuns(found)
+    wipe(found)
+    wipe(runRows)
+    local last
+    for _, run in ipairs(Plan.Runs()) do
+        if run.kind == kind then
+            last = last or run
+            for _, done in ipairs(run.done) do
+                found[#found + 1] = done.id
+                runRows[#found] = done
+            end
+        end
+    end
+    if not last then return TEXT_NO_RUNS end
+    local minutes = math.floor((last.ended - last.began) / MINUTE + 0.5)
+    if kind == "writs" then
+        return TEXT_RUN_REP:format(last.reward, minutes, Parts.Coins(last.spent), Parts.Coins(last.pouch))
+    end
+    return TEXT_RUN_FAVOR:format(last.reward, minutes, Parts.Coins(last.spent))
+end
+
+local function PaintPlanBox(plan)
+    modes:SetShown(kind == "writs" and not plan)
+    Parts.PaintTabs(modes, Market.Settings.Get("planMode"))
+    planButton:SetText(plan and TEXT_CLEAR_PLAN or TEXT_PLAN)
+    runsButton:SetText(showRuns and TEXT_BACK or TEXT_RUNS)
+end
+
 local function FromOrders(found, text)
     local key, up = Columns.Current(orderSorter)
     local listed = Orders.Find(kind, found, orders.names, text, key, up)
     DrawGoal(found)
+    local plan = Plan.Current(kind)
+    PaintPlanBox(plan)
     if not listed then return TEXT_NO_ORDERS end
+    if showRuns then return FromRuns(found) end
+    if plan then return FromPlan(found, plan) end
+    if noPlan then return TEXT_NO_PLAN end
     if #found == 0 then return TEXT_FOUND:format(0) end
     return TEXT_ORDERS_FOUND:format(#found)
 end
 
+local function Spot(order)
+    local who = order.who
+    if kind == "crates" then who = Plan.Collector() end
+    return who and Market.ORDER_NPCS[who]
+end
+
+local function PlanNote(plan, i)
+    local order = planRows[i]
+    if order then
+        local spot = Spot(order)
+        return spot and spot[4] or ""
+    end
+    local item = orders.found[i]
+    local now, against = Plan.Against(plan, item)
+    local price = TEXT_NO_SCAN_SUB
+    if now then price = against and PRICE_CODE[against] .. Parts.Coins(now) .. COLOR_END or Parts.Coins(now) end
+    return TEXT_LEFT_NOTE:format(Plan.Left(plan, item), price)
+end
+
+local function RunNote(i)
+    local done = runRows[i]
+    if kind ~= "writs" then return TEXT_RUN_ROW_FAVOR:format(done.reward, Parts.Coins(done.cost)) end
+    return TEXT_RUN_ROW_REP:format(done.reward, Parts.Coins(done.cost),
+        done.paid and Parts.Coins(done.paid) or TEXT_UNPAID)
+end
+
 local function OrderNote(i)
+    if showRuns then return RunNote(i) end
+    local plan = Plan.Current(kind)
+    if plan then return PlanNote(plan, i) end
     local id = orders.found[i]
     local cost = Orders.costs[id]
     if not cost then return TEXT_NO_SCAN_SUB end
@@ -218,22 +327,55 @@ local function BuildUpgrades()
     if ns.StatWeights then ns.StatWeights.OnChange(Page.Stale) end
 end
 
-local function OrderPicked(itemID)
+local function OrderPicked(itemID, index)
+    if showRuns then return end
+    if Plan.Current(kind) then
+        local order = planRows[index]
+        if not order then return Picked(itemID) end
+        local spot = Spot(order)
+        if spot then ns.PlaceWaypoint(spot[4], spot[1], spot[2], spot[3]) end
+        return
+    end
     local item = Orders.goods[itemID]
     if item then Picked(item) end
 end
 
-local function ShowKind(key)
-    kind = key
-    Parts.PaintTabs(kinds, key)
-    Columns.SetText(orderSorter, "each", key == "writs" and TEXT_SORT_REP or TEXT_SORT_FAVOR)
+local function ResetList()
     orders.picked, orders.at = nil, nil
     orders.scroll:SetVerticalScroll(0)
     Page.Draw()
 end
 
+local function PlanClicked()
+    showRuns, noPlan = false, false
+    if Plan.Current(kind) then
+        Plan.Clear()
+    else
+        noPlan = not Plan.Make(kind, Market.Settings.Get(GoalKey()), Market.Settings.Get("planMode"))
+    end
+    ResetList()
+end
+
+local function RunsClicked()
+    showRuns, noPlan = not showRuns, false
+    ResetList()
+end
+
+local function ModePicked(key)
+    Market.Settings.Set("planMode", key)
+    Page.Draw()
+end
+
+local function ShowKind(key)
+    kind, noPlan = key, false
+    Parts.PaintTabs(kinds, key)
+    Columns.SetText(orderSorter, "each", key == "writs" and TEXT_SORT_REP or TEXT_SORT_FAVOR)
+    ResetList()
+end
+
 local function GoalTyped(box, typed)
     if not typed then return end
+    noPlan = false
     Market.Settings.Set(GoalKey(), tonumber(box:GetText()) or 0)
     Page.Draw()
 end
@@ -261,14 +403,20 @@ local function BuildOrders()
     local box = CreateFrame("Frame", nil, column)
     box:SetPoint("TOPLEFT", kinds, "BOTTOMLEFT", 0, -GAP)
     box:SetPoint("RIGHT")
-    box:SetHeight(MONEY_LABEL_H + BUTTON_H)
+    box:SetHeight(MONEY_LABEL_H + BUTTON_H * 2 + GAP)
     local sortLabel = ns.Font(box, St.SMALL_SIZE, nil, T.muted)
     sortLabel:SetPoint("TOPRIGHT")
     sortLabel:SetText(TEXT_SORT)
     local sorts = CreateFrame("Frame", nil, box)
-    sorts:SetPoint("BOTTOMLEFT")
-    sorts:SetPoint("BOTTOMRIGHT")
+    sorts:SetPoint("TOPLEFT", 0, -MONEY_LABEL_H)
+    sorts:SetPoint("TOPRIGHT", 0, -MONEY_LABEL_H)
     sorts:SetHeight(BUTTON_H)
+    planButton = ns.Button(box, TEXT_PLAN, PLAN_W, BUTTON_H, PlanClicked)
+    planButton:SetPoint("BOTTOMRIGHT")
+    runsButton = ns.Button(box, TEXT_RUNS, RUNS_W, BUTTON_H, RunsClicked)
+    runsButton:SetPoint("RIGHT", planButton, "LEFT", -GAP, 0)
+    modes = Parts.Tabs(box, MODES_W, MODES, ModePicked, true, true)
+    modes:SetPoint("BOTTOMLEFT")
     orderSorter = Columns.New(sorts, Market.Settings, "sortOrders", "each", Page.Draw)
     Columns.Add(orderSorter, { key = "each", text = TEXT_SORT_FAVOR, up = true, right = 0, width = SORT_EACH_W })
     Columns.Add(orderSorter, { key = "cost", text = TEXT_SORT_COST, up = true, right = SORT_EACH_W + GAP,
@@ -281,6 +429,9 @@ local function BuildOrders()
     orders.frame:SetPoint("BOTTOMRIGHT")
     bags = CreateFrame("Frame")
     bags:SetScript("OnEvent", Page.Draw)
+    Plan.OnChange(function()
+        if page:IsShown() and view == "orders" then Page.Draw() end
+    end)
 end
 
 local function ShowView(key)

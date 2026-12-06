@@ -9,7 +9,11 @@ Cheap Upgrades on, its Upgrades view lists the gear in your scans that beats wha
 biggest upgrade first or by required level; a click searches for it. With Crates & Writs on, its Orders view lists every
 Waylaid Crate or Craftsman's Writ, the ones in your bags first, then the least gold per Merchant's Favor or reputation
 from your scans, or the cheapest to fill, with how many of the goods you hold; a box above prices the Favor or
-reputation you want to earn at the best rate, and a click searches for the cheapest goods to fill one. Sell lists your bags most valuable first, puts the
+reputation you want to earn at the best rate, and a click searches for the cheapest goods to fill one. Plan, under
+it, picks the crates or writs that earn that amount, Cheapest or Fastest, lists what is left to buy with its price
+against the plan's, then who takes each one, marked on your map by a click; Runs lists what each finished plan handed
+in, what it cost and what each Coin Pouch paid. Accept and Hand In accepts a writ when you open it and hands writs and
+sealed crates in when you talk to who takes them. Sell lists your bags most valuable first, puts the
 item in front of you at a price one step under the cheapest listing that is not yours, says how it
 compares, and posts it with the Post button, or with Space (post), S (skip) and Up and Down (the next
 price step) once Post With Keys is on. Under the form it lists the item's listings, cheapest first, with where
@@ -61,7 +65,9 @@ NaowhForever_Market/
   Results.lua        what the auction house's last browse search found, however it was sent bar a price scan's, and more as you scroll (Market.Results)
   Searches.lua       your searches in named lists and the last ones you ran, run in Blizzard's Buy tab, and a list as a string to share (Market.Searches)
   Upgrades.lua       the gear in your scans that would make you stronger than what you wear, at or under your price (Market.Upgrades)
-  Orders.lua         the Waylaid Crates and Craftsman's Writs, each with what it still costs to fill from your scans, what you hold, and its gold per Favor or reputation (Market.Orders)
+  Orders.lua         the Waylaid Crates and Craftsman's Writs, each with what it still costs to buy and fill from your scans, what you hold, and its gold per Favor or reputation (Market.Orders)
+  Plan.lua           a plan to earn an amount of reputation or Favor, what it still needs bought, and each run's log with what it cost and what the Coin Pouches paid (Market.Plan)
+  Handin.lua         accepting a writ when you open it, and handing writs and sealed crates in when you talk to who takes them (Market.Handin)
   Worth.lua          what your bags would fetch, their most valuable items, and the best way to sell an item (Market.Worth)
   Bank.lua           what your bank held when you last had it open, kept for each character, and what it would fetch (Market.Bank)
   Crafts.lua         your characters' known recipes priced at their best outlet, what your bags make, and any recipe's cost (Market.Crafts)
@@ -70,7 +76,7 @@ NaowhForever_Market/
   Data/
     Fishing.lua      what each zone's water catches, and the fishing pools, from Tools/build/market_gather.py
     Writs.lua        the Craftsman's Writs each profession can fill, from Tools/build/market_writs.py
-    Orders.lua       the Merchant's Favor each Waylaid Crate and the reputation each Craftsman's Writ gives, from Tools/build/market_orders.py
+    Orders.lua       the Merchant's Favor each Waylaid Crate and the reputation each Craftsman's Writ gives, their quests, Coin Pouches and sides, and who takes them and where, from Tools/build/market_orders.py
   View/
     Style.lua        The Market's own look, over Shared/Style.lua (Market.Style)
     Spark.lua        an item's last two weeks of prices as a small line, for Farm (Market.Spark)
@@ -89,7 +95,7 @@ NaowhForever_Market/
     Prices.lua       the Price Graph page: any item in your scans by name, from your bags, a writ filter, the movers or your watch list, and its price chart
     Ledger.lua       the Ledger page: gold over time and what was earned and spent, and the sales, purchases, other gold and failed auctions as lists
     Searches.lua     the Buy page's Searches view: a saved list or Recent, run with a click, kept and edited from menus (Market.SearchView)
-    Buy.lua          the Buy page: your Watch List with any item in your scans to add to it, your saved searches, Cheap Upgrades' gear, or Crates & Writs' Orders, and in the full window Browse beside them
+    Buy.lua          the Buy page: your Watch List with any item in your scans to add to it, your saved searches, Cheap Upgrades' gear, or Crates & Writs' Orders with its plan and runs, and in the full window Browse beside them
     Shopping.lua     the Shopping List page: yours and your alts' materials still to buy, counted when bought, and the picked one's listings with Buy
     Move.lua         Shift + drag moving Blizzard's auction house, and keeping it there (Market.Move)
     HouseTabs.lua    the Farm, Price Graph, Reagents and Ledger tabs under Blizzard's window, drawn as its own tabs (Market.HouseTabs)
@@ -704,17 +710,46 @@ NaowhForever_Market/
 - Crates & Writs (`cratesWrits`, off by default) reads the crate fillings (`ns.WaylaidCrates`) and the item each
   writ asks for (`ns.WritRequests`) from QoL's Auction Prices data, so without QoL loaded the Orders view says to
   turn it on. A crate costs its cheapest filling once what you hold is taken off; a filling you already hold in full
-    costs nothing and shows Ready. A writ is priced for one of its item, as on its tooltip. What you hold counts your
+    costs nothing and shows Ready. A writ is priced for one of its item, as on its tooltip. Crates and writs are not
+  bound, so one you do not carry adds its own auction price, and has no cost while it is not in your scans. What you hold counts your
   bank as the game last saw it (`GetItemCount` with the bank), and the crates and writs you carry, from your bags
   alone, come first.
-- The Orders view has its own search (`finder.own`): typing filters crates and writs by name instead of searching
-  your scans, which would never find them, since crates and writs are not sold at the auction house. It redraws on
+- The Orders view has its own search (`finder.own`): typing filters its crates and writs by name instead of searching
+  your scans for any item. It redraws on
   `BAG_UPDATE_DELAYED` and `CURRENCY_DISPLAY_UPDATE`, registered only while the view is shown.
 - What a turn-in gives is set on the server and is in neither the game's files nor its quest data, so
   `Data/Orders.lua` is built from Wowhead: a crate's Merchant's Favor (currency 3402) is its tier's on the gathering
   or crafted "A Sealed Crate" quest, and a writ's reputation is its quest's, the same amount to Azeroth Commerce
-  Authority and Durotar Supply and Logistics, of which you earn your side's. The writ's Coin Pouch is left out: its
-  money is what players reported and grows with your level.
+  Authority and Durotar Supply and Logistics, of which you earn your side's. The writ's Coin Pouch is left out of
+  the rate: its money is what players reported and grows with your level. Who takes each one comes from the quest's
+  Wowhead page and where they stand from theirs (`ORDER_NPC`, `ORDER_NPCS`); a writ some side cannot take is in
+  `WRIT_SIDE`, from the game's quest data. Some writs go in a trunk or a tombstone, an object, kept under its ID
+  negated. Five writ quests have no one named on Wowhead and are left out of `ORDER_NPC`.
+- A plan (`Plan.Make`, kept per character in `marketPlan`) takes every writ or crate you carry first, then adds
+  the least gold per Favor or rep until the amount is reached; an amount of 0 plans only what you carry. Each one is
+  priced with what you still hold after the ones before it, so goods you hold count once. A writ quest is a daily
+  and each customer takes one a day, so a plan takes one writ a customer, none whose customer you served today
+  (`C_QuestLog.IsQuestFlaggedCompleted` on any of their writ quests) and none of the other side. Crates have no
+  such limit, so the best one repeats, up to `MAX_ORDERS` (40) in a plan, which keeps a six-figure amount from
+  planning thousands of crates. Fastest (`planMode`) takes a writ in a zone the plan already visits when it
+  costs no more than `FASTEST_LIMIT` (1.5) times the best one anywhere; there is no route yet, so zones are what it
+  can weigh.
+- What is left to buy is what the plan bought minus the most you have held of it since (`Plan.Left`), so filling a
+  crate or handing a writ in does not put it back on the list. Its price is coloured against the plan's: at or under,
+  within `PRICE_SLACK` (10%) over, or more. The gold left to buy ends in "+" while some of it is not in your scans.
+- A hand-in (`QUEST_TURNED_IN` on an order's quest) takes that order off; crates of one tier and kind share their
+  quest and the event does not say which went in, so it takes the first planned one of them, and the run logs that
+  one's cost. Handing in the last one, or Clear Plan with any
+  handed in, ends the plan and logs the run, the last `RUNS_KEPT` (20). Gold that leaves while the auction house is
+  open during a plan counts as spent there, deposits included. A Coin Pouch opened from your bags
+  (`C_Container.UseContainerItem`, post-hooked once Crates & Writs is on) records the gold that came with it, on
+  the oldest hand-in of that pouch not yet paid and in the pouch's average, which prices a later plan's pouches:
+  the first gain within `POUCH_WAIT` (5 seconds) of opening it, past any gold that leaves meanwhile.
+- A character has one plan at a time: a new one, of either kind, ends the old one and logs what it handed in. A
+  writ or crate you carry whose missing goods are not in your scans is left out, as it cannot be priced.
+- Accept and Hand In (`ordersHandIn`, off by default) answers only the writ and sealed crate quests
+  (`WRIT_QUEST`, `CRATE_QUEST`), on the gossip and the older quest greeting frames alike, so it works without QoL's
+  quest automation and leaves every other quest to it.
 - Its sort (`sortOrders`) is gold per Favor or rep by default (`Orders.each`, cost over reward), least first; Cost
   sorts by what is left to buy. A crate or writ with no reward known has no rate and goes last by it.
 - The goal (`goalCrates`, `goalWrits`) is the Favor or reputation to earn, not a total to reach: reputation has no
