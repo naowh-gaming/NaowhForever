@@ -11000,3 +11000,6 @@ L["No enchant in red beside a slot that could be enchanted but is not."] = "마�
 L["Edit these macros to cast your best rank: %s"] = "최고 등급을 시전하도록 이 매크로를 수정하세요: %s"
 L["Macros keep the rank they name: edit them to cast your best rank."] = "매크로는 적힌 등급을 그대로 사용합니다. 최고 등급을 시전하도록 수정하세요."
 L["%s in macro %s"] = "%s (매크로 %s)"
+L["Spells you know that are on no bar: %s. /nf bars lists them."] = "알고 있지만 어느 단축바에도 없는 주문: %s. /nf bars에서 볼 수 있습니다."
+L["Spells on No Bar"] = "단축바에 없는 주문"
+L["Once a login, names in chat the spells you know that are on none of your bars."] = "접속할 때마다 한 번, 어느 단축바에도 없는 아는 주문을 채팅으로 알려줍니다."

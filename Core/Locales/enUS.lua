@@ -9595,3 +9595,6 @@ L["No enchant in red beside a slot that could be enchanted but is not."] = true
 L["Edit these macros to cast your best rank: %s"] = true
 L["Macros keep the rank they name: edit them to cast your best rank."] = true
 L["%s in macro %s"] = true
+L["Spells you know that are on no bar: %s. /nf bars lists them."] = true
+L["Spells on No Bar"] = true
+L["Once a login, names in chat the spells you know that are on none of your bars."] = true

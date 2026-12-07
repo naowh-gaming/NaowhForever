@@ -180,6 +180,7 @@ local function World(known)
         GetCurrentBindingSet = function() return 2 end,
         SaveBindings = function(set) w.savedBindings = set end,
         InCombatLockdown = function() return w.combat end,
+        GetNumShapeshiftForms = function() return 0 end,
         UnitClass = function() return "Priest", "PRIEST" end,
         UnitName = function() return w.name or "Preview" end,
         UnitLevel = function() return w.level end,
@@ -195,6 +196,7 @@ local function World(known)
             -- Sets.lua's frame first, then AutoLoad.lua's.
             f.SetScript = function(self, _, fn)
                 self.handler = fn
+                w.lastFrame = self
                 if w.events then w.autoEvents = self else w.events = self end
             end
             return f
@@ -1076,6 +1078,51 @@ Case("a macro naming the best rank, or no rank, is not listed", function()
     w.macros = { { name = "Top", icon = 1, body = "/cast Heal(Rank 4)" }, { name = "Plain", icon = 1, body = "/cast Heal" } }
     w.bars = { [1] = Macro("Top"), [2] = Macro("Plain") }
     assert(#w.ns.ActionBars.Check.Upgrades() == 0)
+end)
+local function RunTimers(w)
+    local timers = w.timers
+    w.timers = {}
+    for _, fn in ipairs(timers) do fn() end
+end
+local NOTICE = "Spells you know that are on no bar: Smite. /nf bars lists them."
+Case("Spells on No Bar is silent while off and names the missing spells once a login, out of combat", function()
+    local w = World({ 585, 2054 })
+    w.ns.TrainingData = { [5] = { { 1, 585, 10 }, { 16, 2054, 100 } } }
+    w.bars = { [1] = Spell(2054) }
+    w.events.handler(w.events, "PLAYER_LOGIN")
+    RunTimers(w)
+    assert(#w.printed == 0, "off by default")
+    w.combat = true
+    w.ns.ActionBarSettings.Set("barCheckNotice", true)
+    local frame = w.lastFrame
+    assert(frame.registered.ACTIONBAR_SLOT_CHANGED and frame.registered.SPELLS_CHANGED, "listens while on")
+    RunTimers(w)
+    assert(#w.printed == 0 and frame.registered.PLAYER_REGEN_ENABLED, "waits for combat to end")
+    w.combat = false
+    frame.handler(frame, "PLAYER_REGEN_ENABLED")
+    frame.handler(frame, "ACTIONBAR_SLOT_CHANGED")
+    RunTimers(w)
+    assert(#w.printed == 1 and w.printed[1] == NOTICE, tostring(w.printed[1]))
+    assert(next(frame.registered) == nil, "one notice a login, then it stops listening")
+    frame.handler(frame, "ACTIONBAR_SLOT_CHANGED")
+    RunTimers(w)
+    assert(#w.printed == 1)
+end)
+Case("Spells on No Bar waits while every spell is on a bar, and leaves hidden spells out", function()
+    local w = World({ 585, 2054 })
+    w.ns.TrainingData = { [5] = { { 1, 585, 10 }, { 16, 2054, 100 } } }
+    w.bars = { [1] = Spell(585), [2] = Spell(2054) }
+    w.ns.ActionBarSettings.Set("barCheckNotice", true)
+    local frame = w.lastFrame
+    RunTimers(w)
+    assert(#w.printed == 0 and frame.registered.ACTIONBAR_SLOT_CHANGED, "still listening")
+    w.ns.ActionBars.Check.Hide({ { name = "Smite" } })
+    w.bars[1] = nil
+    frame.handler(frame, "ACTIONBAR_SLOT_CHANGED")
+    RunTimers(w)
+    assert(#w.printed == 0, "hidden spells are not named")
+    w.ns.ActionBarSettings.Set("barCheckNotice", false)
+    assert(next(frame.registered) == nil, "turning it off stops listening")
 end)
 
 local function Zone(w, kind)

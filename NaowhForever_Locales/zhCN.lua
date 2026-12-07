@@ -11002,3 +11002,6 @@ L["No enchant in red beside a slot that could be enchanted but is not."] = "在�
 L["Edit these macros to cast your best rank: %s"] = "编辑这些宏以施放你的最高等级：%s"
 L["Macros keep the rank they name: edit them to cast your best rank."] = "宏会保留其中写明的等级：编辑它们以施放你的最高等级。"
 L["%s in macro %s"] = "%s（宏 %s）"
+L["Spells you know that are on no bar: %s. /nf bars lists them."] = "你已学会但不在任何动作条上的法术：%s。/nf bars 可查看。"
+L["Spells on No Bar"] = "不在动作条上的法术"
+L["Once a login, names in chat the spells you know that are on none of your bars."] = "每次登录在聊天中提示一次你已学会但不在任何动作条上的法术。"

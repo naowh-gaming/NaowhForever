@@ -11000,3 +11000,6 @@ L["No enchant in red beside a slot that could be enchanted but is not."] = "Ness
 L["Edit these macros to cast your best rank: %s"] = "Modifica queste macro per lanciare il tuo grado migliore: %s"
 L["Macros keep the rank they name: edit them to cast your best rank."] = "Le macro mantengono il grado che indicano: modificale per lanciare il tuo grado migliore."
 L["%s in macro %s"] = "%s nella macro %s"
+L["Spells you know that are on no bar: %s. /nf bars lists them."] = "Incantesimi che conosci e che non sono su nessuna barra: %s. /nf bars li elenca."
+L["Spells on No Bar"] = "Incantesimi su nessuna barra"
+L["Once a login, names in chat the spells you know that are on none of your bars."] = "Una volta per accesso, elenca in chat gli incantesimi che conosci e che non sono su nessuna delle tue barre."
