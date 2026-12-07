@@ -220,6 +220,8 @@ NaowhForever_Combat/AuraBuffs/
   role counts as not a tank), and is off until picked like the rest. A talent
   buff (Divine Spirit) only counts when you can cast it, since another player's talents cannot be
   seen. A camp buff standing in for a class buff is not seen, so it still counts as missing.
+- Shadow Protection (`shadow`, off until picked, `off` on its `D.RAID` entry) is for fights where shadow
+  resistance matters: any rank or Prayer of Shadow Protection covers a member.
 - Personal buffs (`D.PERSONAL`) fire only for the player's class and once a spell of the family is
   known, so a talent buff (Shadowform, Trueshot Aura, Water Shield) waits for the talent. Any spell
   of a family counts as up: Frost, Ice or Mage Armor all satisfy the mage. The icon is the first

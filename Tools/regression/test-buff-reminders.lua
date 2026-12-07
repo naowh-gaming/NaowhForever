@@ -1458,6 +1458,21 @@ do
     Check("own and not picked: nothing", t.Shown(), "")
 end
 
+-- Shadow Protection is off until picked, and either the spell or its Prayer covers a member.
+do
+    local t = Fixture({ settings = { raidBuffs = true, raidBuffsOwn = true },
+        group = "party", units = { player = "PRIEST", party1 = "WARRIOR" },
+        known = { [976] = true, [27683] = true }, auras = { player = {}, party1 = {} } })
+    t.Login()
+    Check("off by default", t.Shown(), "")
+    t.Set("raidBuffPicks", { shadow = true })
+    Check("picked: both members missing it", t.Shown(), "spell:10958x2")
+    t.state.auras.player = { { 27683, 3000, 3600 } }
+    t.state.auras.party1 = { { 10958, 3000, 3600 } }
+    t.Fire("UNIT_AURA", "player"); t.Fire("UNIT_AURA", "party1"); t.Advance(0.5)
+    Check("the Prayer or any rank covers a member", t.Shown(), "")
+end
+
 -- Salvation left the game with the 30 October 2026 hotfix, so it is no raid buff to remind of, even for a
 -- player whose saved picks still have it on.
 do
