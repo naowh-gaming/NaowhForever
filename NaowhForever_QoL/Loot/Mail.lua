@@ -13,6 +13,7 @@ local BUTTON_W, BUTTON_H = 64, 22
 local BUTTON_X, BUTTON_Y, BUTTON_GAP = 4, -30, 4
 local NO_SUBCLASS = -1
 local TRADE_GOODS = Enum.ItemClass.Tradegoods
+local CONSUMABLE = Enum.ItemClass.Consumable
 local GEAR = { [Enum.ItemClass.Weapon] = true, [Enum.ItemClass.Armor] = true }
 local MARKS = "mailMarks"
 local SEND_TAB = 2
@@ -31,8 +32,9 @@ local TEXT_STACK, TEXT_STACKS = ns.L("stack"), ns.L("stacks")
 local TEXT_ALL_GOODS = ns.L("All trade goods")
 local TEXT_OTHER_GOODS = ns.L("Other trade goods")
 local TEXT_GEAR = ns.L("Unbound gear")
+local TEXT_CONSUMABLES = ns.L("Consumables")
 local TEXT_ATTACH_TITLE = ns.L("Attach from your bags")
-local TEXT_NOTHING = ns.L("No trade goods or unbound gear in your bags.")
+local TEXT_NOTHING = ns.L("No trade goods, consumables or unbound gear in your bags.")
 local TEXT_ATTACH_ROW = "%s (%d %s)"
 local TEXT_MARKED_ROW = ns.L("Marked for the mail")
 local TEXT_MARKED = ns.L(" marked for the mail.")
@@ -49,8 +51,8 @@ local TEXT_ALTS_HELP = ns.L("Pick one of your characters on this realm and facti
     .. "one's level and gold.")
 local TEXT_ATTACH = ns.L("Attach")
 local TEXT_ATTACH_TIP = ns.L("Quick Attach")
-local TEXT_ATTACH_HELP = ns.L("Attach every trade good, one type of trade good, or your unbound gear from your bags, "
-    .. "up to the 12 attachment slots.")
+local TEXT_ATTACH_HELP = ns.L("Attach every trade good, one type of trade good, your consumables or your unbound gear "
+    .. "from your bags, up to the 12 attachment slots.")
 
 local altsButton, attachButton
 local qBag, qSlot, qItem = {}, {}, {}
@@ -175,7 +177,7 @@ local function Mailable(bag, slot, marked)
     local _, _, subType, _, _, classID, subClassID = C_Item.GetItemInfoInstant(itemID)
     if marked then
         if not Marker.HasMark(itemID) then return end
-    elseif classID ~= TRADE_GOODS and not GEAR[classID] then
+    elseif classID ~= TRADE_GOODS and classID ~= CONSUMABLE and not GEAR[classID] then
         return
     end
     local info = C_Container.GetContainerItemInfo(bag, slot)
@@ -187,6 +189,7 @@ end
 local function Matches(key, classID, subClassID)
     if key == "marked" then return true end
     if key == "gear" then return GEAR[classID] end
+    if key == "consumables" then return classID == CONSUMABLE end
     return classID == TRADE_GOODS and (key == "all" or key == subClassID)
 end
 
@@ -297,6 +300,8 @@ local function Count()
                 if classID == TRADE_GOODS then
                     Tally("all", TEXT_ALL_GOODS)
                     Tally(subClassID, subType or TEXT_OTHER_GOODS)
+                elseif classID == CONSUMABLE then
+                    Tally("consumables", TEXT_CONSUMABLES)
                 else
                     Tally("gear", TEXT_GEAR)
                 end
@@ -439,7 +444,7 @@ ns.Shared.Settings.Page("QoL/Loot & Items", S):Card({
         { key = "mailQuickAttach", label = "Quick Attach", toggle = true,
           needs = ns.GamepadFree, why = ns.GamepadWhy,
           help = "An Attach button beside the mailbox's Send tab: attach every trade good, one type "
-              .. "of trade good, or your unbound gear in one click." },
+              .. "of trade good, your consumables or your unbound gear in one click." },
         { key = "mailMarker", label = "Mark Items for the Mail", toggle = true,
           needs = ns.GamepadFree, why = ns.GamepadWhy,
           help = "The Junk Marker's modifier-click on a bag item also cycles through Mail, after Junk and Bank. "
