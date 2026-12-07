@@ -188,6 +188,8 @@ ns.FEATURES = {
         runPanel = true,
         newLayout = true,
         showBreadcrumbs = false,
+        partyQuests = false,
+        pickUpRoute = false,
     },
     statWeights = {
         enabled = false,

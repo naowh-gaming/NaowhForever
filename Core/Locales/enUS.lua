@@ -9592,3 +9592,13 @@ L["Enchant Text"] = true
 L["Missing Enchants"] = true
 L["Each enchant's effect in green beside its slot, such as +4 Stats."] = true
 L["No enchant in red beside a slot that could be enchanted but is not."] = true
+
+L["Dungeon quest givers"] = true
+L["No quest to pick up here has a known quest giver."] = true
+L["Pick Up All"] = true
+L["Party Quests"] = true
+L["Cannot take it"] = true
+L["Not known: they need Naowh Forever"] = true
+L["Party Quest Grid"] = true
+L["Shows which of a dungeon's quests each member of your group has, has done or can pick up."] = true
+L["Adds Pick Up All to Dungeon Quests: a waypoint route to every quest giver, nearest first."] = true
