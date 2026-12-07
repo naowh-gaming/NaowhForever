@@ -1329,6 +1329,23 @@ do
         and not looted.events.CHAT_MSG_LOOT)
     check("and for rooms, not mobs, outside a shared instance", wings.events.ZONE_CHANGED
         and not wings.events.NAME_PLATE_UNIT_ADDED)
+    local function Killed(npc)
+        wings.scripts.OnEvent(wings, "PARTY_KILL", "Player-1-0001", "Creature-0-1-429-1-" .. npc .. "-0000000001")
+    end
+    state.instance = { id = 189, name = "Scarlet Monastery" }
+    wings.scripts.OnEvent(wings, "PLAYER_ENTERING_WORLD")
+    Killed(4287)
+    check("in Scarlet Monastery the first wing mob settles it", ns.Journal.Current()[1].key == "ScarletMonasteryLibrary"
+        and not wings.events.PARTY_KILL)
+    state.instance = { id = 429, name = "Dire Maul" }
+    wings.scripts.OnEvent(wings, "PLAYER_ENTERING_WORLD")
+    Killed(11458)
+    check("in Dire Maul a West mob names West", ns.Journal.Current()[1].key == "DireMaulWest")
+    check("and it keeps watching, as the wings join up", wings.events.PARTY_KILL)
+    Killed(11448)
+    check("so walking on into North and meeting its mobs names North", ns.Journal.Current()[1].key == "DireMaulNorth")
+    state.instance = nil
+    wings.scripts.OnEvent(wings, "PLAYER_ENTERING_WORLD")
     -- A loading screen into a dungeon the Journal has: the game's quest log beside the map
     -- folds, and comes back as it was on leaving.
     local function LoadingScreen()
