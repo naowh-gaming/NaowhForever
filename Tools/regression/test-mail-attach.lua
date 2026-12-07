@@ -31,7 +31,7 @@ local landSlot, landItem
 local swaps, printed = 0, {}
 local frames, dispatching, buttons, menu = {}, {}, {}, {}
 local settings = { enabled = true, mailQuickAttach = true }
-local marks, refreshed = {}, 0
+local marks, refreshed, hooks = {}, 0, {}
 
 local function Fire(event, ...)
     if dispatching[event] then return end
@@ -49,8 +49,8 @@ local function Reset()
     Put(0, 5, 4306); Put(0, 6, 5500); Put(0, 7, 2835)
     Put(0, 8, 6060, { isBound = true, quality = 2 }); Put(0, 9, 6061, { quality = 2 })
     Put(1, 2, 2592)
-    Put(1, 3, 7005)
     for k in pairs(marks) do marks[k] = nil end
+    Put(1, 5, 7005)
     settings.mailMarker = nil
     cursorItem, cursorBag, cursorSlot, landSlot, landItem = nil, nil, nil, nil, nil
     swaps, lastAttached, mode = 0, 0, "sync"
@@ -122,7 +122,7 @@ local function Load()
         frames[#frames + 1] = f
         return f
     end
-    env.hooksecurefunc = function() end
+    env.hooksecurefunc = function(name, fn) if type(name) == "string" then hooks[name] = fn end end
     env.wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
     env.BACKPACK_CONTAINER, env.NUM_TOTAL_EQUIPPED_BAG_SLOTS = 0, 1
     env.WHITE_FONT_COLOR, env.GRAY_FONT_COLOR = {}, {}
@@ -140,7 +140,7 @@ local function Load()
         return itemID, "Trade Goods", d[3], "", 0, d[1], d[2]
     end }
     env.C_Container = {
-        GetContainerNumSlots = function(bag) return bag == 0 and 9 or 4 end,
+        GetContainerNumSlots = function(bag) return bag == 0 and 9 or 5 end,
         GetContainerItemID = function(bag, slot)
             local info = bags[bag][slot]
             return info and info.itemID or nil
@@ -373,16 +373,20 @@ Case("a character on another account can be added to the Alts menu", function()
     assert(Row("Bank Alt  |cff808080other account|r"), "an added name shows as another account's")
 end)
 
-Case("Mail marks: marked stacks of any kind attach when the Send tab opens", function()
+local function TabClick(tab, tabID) hooks.MailFrameTab_OnClick(tab, tabID) end
+
+Case("Mail marks: marked stacks of any kind attach when the Send tab is clicked", function()
     settings.mailMarker = true
     NS().MailMarker.Mark(6060, "[Leather]", 0, 8)
     assert(not marks[6060] and printed[1] == "[Leather] is soulbound, so it can't be mailed.", "a bound item is refused")
-    NS().MailMarker.Mark(7005, "[Hatchet]", 1, 3)
+    NS().MailMarker.Mark(7005, "[Hatchet]", 1, 5)
     assert(marks[7005] and printed[2] == "[Hatchet] marked for the mail.", "marked and said so")
     assert(NS().MailMarker.IsMarked(7005) and not NS().MailMarker.IsMarked(2592), "only the marked item")
     OpenMenu()
     assert(Row("Marked for the mail (1 stack)"), "the Attach menu offers the marked stacks")
-    env.SendMailFrame.OnShow()
+    TabClick({}, 1)
+    assert((Attached()) == 0, "the Inbox tab attaches nothing")
+    TabClick({}, 2)
     local n = Attached()
     assert(n == 1 and mail[1] == 7005, "the marked white axe, which Attach never offers, and nothing else: " .. n)
     NS().MailMarker.Clear(7005, "[Hatchet]")
@@ -391,9 +395,19 @@ end)
 
 Case("Mail marks do nothing while the option is off", function()
     marks[2592] = true
-    env.SendMailFrame.OnShow()
+    TabClick({}, 2)
     assert((Attached()) == 0, "nothing attached")
     assert(not NS().MailMarker.IsMarked(2592), "an off option marks nothing")
+end)
+
+Case("Mail marks: the Send tab shown without a click attaches nothing", function()
+    settings.mailMarker = true
+    marks[7005] = true
+    assert(not env.SendMailFrame.OnShow, "nothing hooks the Send frame's OnShow")
+    TabClick(nil, 1)
+    assert((Attached()) == 0, "the mailbox reopening (on the Send tab, then switched to Inbox) attaches nothing")
+    TabClick(nil, 2)
+    assert((Attached()) == 0, "Reply opening the Send tab attaches nothing")
 end)
 
 collectgarbage("restart")
