@@ -16,6 +16,8 @@ CB.Data = {
     OTHER = { [5514] = true, [12450] = true, [12451] = true, [12455] = true, [12457] = true, [12458] = true,
         [12459] = true, [12460] = true },
     RUNES = { [12662] = true, [20520] = true },
+    -- Crystal Charge, the Un'Goro pylon bomb, is not filed as a Consumable.
+    EXPLOSIVES = { [11566] = true },
     WEAPON = {
         [2862] = true, [2863] = true, [2871] = true, [7964] = true, [12404] = true, [18262] = true,
         [23122] = true,

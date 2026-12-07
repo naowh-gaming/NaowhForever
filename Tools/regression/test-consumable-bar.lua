@@ -44,6 +44,7 @@ local KNOWN = {
     [20520] = { 136192, 7, 27869, 11 }, -- Dark Rune, filed as Trade Goods, Other
     [10646] = { 133581, 0, 13241, 0 }, -- Goblin Sapper Charge: Consumable, Explosives and Devices
     [12451] = { 134309, 12, 16323, 0 }, -- Juju Power, filed as a Quest item
+    [11566] = { 135229, 15, 15235, 0 }, -- Crystal Charge, not filed as a Consumable
 }
 
 -- Food and drink by the spell they cast, as Shared/Game/Consumables.lua reads them.
@@ -932,6 +933,8 @@ do
     check('Jujus are other consumables, though the game files them as Quest items', cat(s, 12451) == 'other')
     check('Demonic and Dark Runes are potions, though the game files them as Trade Goods',
         cat(s, 12662) == 'potion' and cat(s, 20520) == 'potion')
+    check('Crystal Charge is an explosive, though the game does not file it as a Consumable',
+        cat(s, 11566) == 'explosive')
     local caster = fixture({ consumableBar = true })
     caster.bags[0] = { 12662, 20520 }
     caster.CB.ScanBags()
