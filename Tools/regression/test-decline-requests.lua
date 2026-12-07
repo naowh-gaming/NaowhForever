@@ -21,7 +21,9 @@ function S.Set(k, v) settings[k] = v end
 local created, calls = {}, {}
 local friends = { ["Player-1-FRIEND"] = true }
 local guild = { Guildie = true }
-local ns = { QoLSettings = S, OnApply = Noop,
+local gamepad = false
+local secret = {}
+local ns = { QoLSettings = S, OnApply = Noop, GamepadStandDown = function() return gamepad end,
     Shared = { Settings = { Page = function() return { Card = Noop } end } } }
 local env = setmetatable({ _G = { NaowhForever = ns },
     CreateFrame = function()
@@ -46,6 +48,8 @@ local env = setmetatable({ _G = { NaowhForever = ns },
         end },
     BNGetNumFriends = function() return 1 end, WOW_PROJECT_ID = 99,
     IsInGuild = function() return true end,
+    Ambiguate = function(name) return (name:gsub("%-Home$", "")) end,
+    issecretvalue = function(v) return secret[v] == true end,
     C_GuildInfo = { MemberExistsByName = function(name) return guild[name] == true end },
 }, { __index = _G })
 local chunk = assert(loadfile("NaowhForever_QoL/Questing/DeclineRequests.lua"))
@@ -71,6 +75,12 @@ check("a friend's invite comes through", Fire("PARTY_INVITE_REQUEST", "Friend", 
     "Player-1-FRIEND") == "")
 check("a friend's duel comes through", Fire("DUEL_REQUESTED", "Pal") == "")
 check("a guild member's duel comes through", Fire("DUEL_REQUESTED", "Guildie") == "")
+check("a guild member named with your realm comes through", Fire("PARTY_INVITE_REQUEST", "Guildie-Home", false, false,
+    false, true, false, false, "Player-1-G") == "")
+secret["Player-1-FRIEND"] = true
+check("a secret inviter GUID is not read", Fire("PARTY_INVITE_REQUEST", "Friend", false, false, false, true, false, false,
+    "Player-1-FRIEND") == "DeclineGroup,hide PARTY_INVITE")
+secret["Player-1-FRIEND"] = nil
 check("a Battle.net friend's duel comes through, by their Forever character's name",
     Fire("DUEL_REQUESTED", "Bnetpal-Realm") == "")
 check("a name only on another game's account is no Battle.net friend here",
@@ -87,5 +97,8 @@ check("Decline Party Invites off lets invites through",
     Fire("PARTY_INVITE_REQUEST", "Stranger", false, false, false, true, false, false, "Player-1-X") == "")
 S.Set("declineRequests", false)
 check("turned off, it stops listening", next(events.events) == nil)
+gamepad = true
+S.Set("declineRequests", true)
+check("under the Gamepad interface style it stays off", next(events.events) == nil)
 
 print(("test-decline-requests: %d checks passed"):format(checks))
