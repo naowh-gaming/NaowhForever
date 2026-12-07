@@ -105,10 +105,6 @@ local function ReadTalents()
     return best
 end
 
-local function TalentsChanged()
-    talentRead = false
-end
-
 local function Changes(create)
     local account = ns.AccountSettings()
     if create and type(account.statWeights) ~= "table" then account.statWeights = {} end
@@ -130,6 +126,12 @@ end
 local function Changed(key)
     if key then merged[key] = nil end
     for i = 1, #listeners do listeners[i](key) end
+end
+
+local function TalentsChanged()
+    local was = talentSpec
+    talentSpec = ReadTalents()
+    if talentSpec ~= was then Changed(nil) end
 end
 
 local SW = { MAX_WORTH = 1000, PERCENT = 100 }
@@ -244,6 +246,7 @@ function SW.OwnTalentSpec()
     if not watcher then
         watcher = CreateFrame("Frame")
         watcher:RegisterEvent("TRAIT_CONFIG_UPDATED")
+        watcher:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
         watcher:SetScript("OnEvent", TalentsChanged)
     end
     talentSpec, talentRead = ReadTalents(), true
