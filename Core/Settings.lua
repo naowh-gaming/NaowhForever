@@ -35,6 +35,8 @@ local S = UI.ModuleSettings("qol", {
     freeForAll = F.freeForAll,
     layerSwap = F.layerSwap,
     whisperInvite = F.whisperInvite, whisperInviteWords = "inv, invite", whisperInviteFriends = false,
+    muteAuctionHouse = F.muteAuctionHouse, muteFizzle = F.muteFizzle, muteMechanostrider = F.muteMechanostrider,
+    muteChicken = F.muteChicken,
     questProgress = F.questProgress, questProgressFinished = false,
     questLinkLevels = F.questLinkLevels,
     questItemInfo = F.questItemInfo,
