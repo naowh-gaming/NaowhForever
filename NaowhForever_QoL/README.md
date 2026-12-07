@@ -100,6 +100,7 @@ NaowhForever_QoL/
                         ns.InviteAll, ns.ShowInviteEditor)
     GroupButtons.lua    On-Screen Buttons (Invite, your invite buttons, Invite All, Disband)
     FreeForAll.lua      Always Free for All, the party loot method while you lead
+    DeclineRequests.lua Decline Requests, duels and party invites turned down before their popup
     LayerSwap.lua       Auto-Accept Layer Swap, confirming the game's layer swap prompt on joining a group
     WhisperInvite.lua   Whisper Invite, inviting players who whisper you one of your words
     QuestProgress.lua   Announce Quest Progress, your quest objective updates said in party chat
