@@ -162,12 +162,12 @@ tooltip.owner=button;k.scripts.OnKeyDown(k,'C');check('a quest from before it we
 ns.QoLSettings.Set('tooltipQuestID',true);ns.QoLSettings.Set('tooltipDisplay',false)
 check('Tooltips off stops watching it too',registry['QuestMapLogTitleButton.OnEnter']==nil)
 -- Hovering a macro on an action bar: the macro's spell or item, from the button's action.
-local actions={[1]={'macro',133,'spell'},[2]={'macro',6948,'item'},[3]={'macro',0,''},[4]={'macro',secret,secret}}
+local actions={[1]={'macro',133,'spell'},[2]={'macro',6948,'item'},[3]={'macro',7,''},[4]={'macro',secret,secret},[5]={'macro',121,''}}
 env.GetActionInfo=function(slot) return unpack(actions[slot]) end
-env.GetActionText=function(slot) return slot==3 and 'Potion' or nil end
+env.GetActionText=function() return 'Potion' end
 env.GetMacroIndexByName=function(name) return name=='Potion' and 7 or 0 end
 local macroSpell,macroItem
-env.GetMacroSpell=function(i) return i==7 and macroSpell or nil end
+env.GetMacroSpell=function(i) if i==121 then return 1243 end return i==7 and macroSpell or nil end
 env.GetMacroItem=function(i) if i==7 and macroItem then return 'Major Healing Potion',macroItem end end
 ns.QoLSettings.Set('tooltipQuestID',true);ns.QoLSettings.Set('tooltipDisplay',true);settings.tooltipRestricted='hidden'
 tooltip.shown=true;tooltip.owner={action=1};show({type=25})
@@ -179,6 +179,7 @@ tooltip.owner={action=3};macroItem='|Hitem:13446::|h[Major Healing Potion]|h';sh
 check('item found through the macro itself',tooltip.lines[2][2]=='13446')
 macroSpell=2050;show({type=25});check('spell found through the macro itself',tooltip.lines[2][1]=='Spell ID' and tooltip.lines[2][2]=='2050')
 macroSpell,macroItem=nil,nil;show({type=25});check('macro that casts nothing adds nothing',#tooltip.lines==0)
+tooltip.owner={action=5};show({type=25});check('a character macro named like a general one shows its own spell',tooltip.lines[2][2]=='1243')
 tooltip.owner={action=4};show({type=25});check('secret action info adds nothing',#tooltip.lines==0)
 tooltip.owner={};show({type=25});check('macro without an action button adds nothing',#tooltip.lines==0)
 print(checks..' tooltip-display checks passed')

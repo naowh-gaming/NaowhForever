@@ -145,7 +145,6 @@ local function ActionSlot(owner)
     if Accessible(action) and type(action) == "number" then return action end
 end
 
--- A macro's ID is what the button's macro casts or uses right now.
 local function MacroData(tooltip)
     local owner = tooltip:GetOwner()
     local action = owner and ActionSlot(owner)
@@ -154,12 +153,10 @@ local function MacroData(tooltip)
     if not (Accessible(kind) and Accessible(subType)) or kind ~= "macro" then return end
     if subType == "spell" then return { type = Enum.TooltipDataType.Spell, id = id } end
     if subType == "item" then return { type = Enum.TooltipDataType.Item, id = id } end
-    local name = GetActionText(action)
-    local index = Accessible(name) and name and GetMacroIndexByName(name)
-    if not (Accessible(index) and index and index > 0) then return end
-    local spellID = GetMacroSpell(index)
+    if not (Accessible(id) and id and id > 0) then return end
+    local spellID = GetMacroSpell(id)
     if not Accessible(spellID) or spellID then return { type = Enum.TooltipDataType.Spell, id = spellID } end
-    local _, link = GetMacroItem(index)
+    local _, link = GetMacroItem(id)
     if not (Accessible(link) and link) then return end
     return { type = Enum.TooltipDataType.Item, id = C_Item.GetItemInfoInstant(link) }
 end
