@@ -203,7 +203,7 @@ local function World(known)
         C_Timer = { After = function(_, fn) w.timers[#w.timers + 1] = fn end },
         time = os.time, date = os.date,
         print = function(m) w.printed[#w.printed + 1] = m end,
-        _G = { NaowhForever = ns },
+        _G = { NaowhForever = ns, SLASH_CAST1 = "/cast", SLASH_CAST2 = "/spell", SLASH_USE1 = "/use", SLASH_CASTSEQUENCE1 = "/castsequence", SLASH_CASTRANDOM1 = "/castrandom" },
     }
     env._G.NaowhForever = ns
     setmetatable(env, { __index = _G })
@@ -1054,7 +1054,7 @@ Case("the bar check upgrades a spell below the best rank, or leaves it once aske
 end)
 Case("the bar check lists a macro naming a lower rank once, never swaps it, and leaves it once asked", function()
     local w = World({ 2054, 6064 })
-    w.macros = { { name = "Big", icon = 1, body = "#showtooltip Heal(Rank 1)\n/cast [@mouseover,help] Heal(Rank 1); Heal" } }
+    w.macros = { { name = "Big", icon = 1, body = "#showtooltip Heal(Rank 1)\n/cast [@mouseover,help] Heal(Rank 1); Heal(Rank 1)" } }
     w.bars = { [1] = Macro("Big"), [2] = Spell(2054), [3] = Macro("Big") }
     local list = w.ns.ActionBars.Check.Upgrades()
     assert(#list == 2 and list[1].slot == 2 and list[2].macro == "Big" and list[2].name == "Heal", #list)
@@ -1063,6 +1063,13 @@ Case("the bar check lists a macro naming a lower rank once, never swaps it, and 
     assert(w.printed[#w.printed] == "Macros keep the rank they name: edit them to cast your best rank.")
     w.ns.ActionBars.Check.Keep(w.ns.ActionBars.Check.Upgrades())
     assert(#w.ns.ActionBars.Check.Upgrades() == 0, "kept for downranking")
+end)
+Case("a macro that also casts the best rank, or only tells chat a rank, is not listed", function()
+    local w = World({ 2054, 6064 })
+    w.macros = { { name = "Mod", icon = 1, body = "/cast [mod:shift] Heal(Rank 1); heal" },
+        { name = "Say", icon = 1, body = "#showtooltip Heal(Rank 1)\n/s Heal(Rank 1), incoming\n/cast Heal" } }
+    w.bars = { [1] = Macro("Mod"), [2] = Macro("Say") }
+    assert(#w.ns.ActionBars.Check.Upgrades() == 0)
 end)
 Case("a macro naming the best rank, or no rank, is not listed", function()
     local w = World({ 2054, 6064 })

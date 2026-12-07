@@ -14,7 +14,7 @@ local SPELLS = {
 local function MacroRanks()
     local ns = { Shared = {} }
     local chunk = assert(loadfile("Shared/Game/MacroRanks.lua"))
-    setfenv(chunk, setmetatable({ _G = { NaowhForever = ns } }, { __index = _G }))
+    setfenv(chunk, setmetatable({ _G = { NaowhForever = ns, SLASH_CAST1 = "/cast", SLASH_CAST2 = "/spell", SLASH_USE1 = "/use", SLASH_CASTSEQUENCE1 = "/castsequence", SLASH_CASTRANDOM1 = "/castrandom" } }, { __index = _G }))
     chunk()
     return ns.Shared.MacroRanks
 end
@@ -110,6 +110,19 @@ end)
 Case("macros without a rank, other commands and unknown spells are ignored", function()
     local macros = { Plain = "/cast Heal\n/run print(1)\n/use Hearthstone\n/cast Fireball(Rank 1)" }
     assert(Slots(Fixture({ [1] = "Plain" }, { 6064 }, nil, macros)()) == "")
+end)
+Case("a macro that also casts the spell with no rank casts the best one, so it is not listed", function()
+    local macros = { Mod = "/cast [mod:shift] Heal(Rank 1); Heal", Tip = "#showtooltip Heal(Rank 1)\n/cast Heal" }
+    assert(Slots(Fixture({ [1] = "Mod", [2] = "Tip" }, { 6064 }, nil, macros)()) == "")
+end)
+Case("only cast lines count: #showtooltip and chat lines are not casts", function()
+    local macros = { Tip = "#showtooltip Heal(Rank 1)\n/cast Smite", Say = "/s Heal(Rank 2), incoming" }
+    assert(Slots(Fixture({ [1] = "Tip", [2] = "Say" }, { 598, 6064 }, nil, macros)()) == "")
+end)
+Case("every cast command counts, in any letter case, and spell names in any letter case", function()
+    local macros = { A = "/SPELL heal(rank 1)", B = "/castrandom LESSER HEAL(Rank 1)" }
+    local ups = Fixture({ [1] = "A", [2] = "B" }, { 6064, 2053 }, nil, macros)()
+    assert(Slots(ups) == "A>6064 B>2053", Slots(ups))
 end)
 Case("only bar slots go to the swap; a macro alone still opens the popup", function()
     local swap = assert(loadstring("local " .. Slice("function Swappable()", "\nlocal function HidePopup(")

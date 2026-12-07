@@ -125,8 +125,10 @@ local function CheckMacro(slot, best, found)
     seenMacros[macro] = true
     local _, _, body = GetMacroInfo(GetMacroIndexByName(macro))
     if not body then return end
-    for name, rank in pairs(ns.Shared.MacroRanks(body)) do
-        if best[name] then found[#found + 1] = { macro = macro, name = name, rank = rank } end
+    local ranks = ns.Shared.MacroRanks(body)
+    for name in pairs(best) do
+        local rank = ranks[name:lower()]
+        if rank then found[#found + 1] = { macro = macro, name = name, rank = rank } end
     end
 end
 

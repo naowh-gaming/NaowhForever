@@ -18,8 +18,10 @@ local function AddMacro(slot, ranks, kept, seen, list)
     seen[macro] = true
     local _, _, body = GetMacroInfo(GetMacroIndexByName(macro))
     if not body then return end
-    for name, rank in pairs(ns.Shared.MacroRanks(body)) do
-        if rank < (ranks.rank[name] or 0) then list[#list + 1] = { id = macro, macro = macro, name = name } end
+    local named = ns.Shared.MacroRanks(body)
+    for name, best in pairs(ranks.rank) do
+        local rank = named[name:lower()]
+        if rank and rank < best then list[#list + 1] = { id = macro, macro = macro, name = name } end
     end
 end
 

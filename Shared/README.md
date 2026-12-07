@@ -44,7 +44,7 @@ Shared/
                    whether you use mana (ns.UsesMana), whether an item is a drink (ns.IsDrink) and whether
                    you are drinking (ns.IsDrinking: Gear & Trinkets' Wear While Drinking): QoL's
                    Food & Drink Bar, the Macros' Smart Macros, Aura Buffs' reminders and the Consumable Bar
-  Game/MacroRanks.lua the spells a macro names at a set rank, Frostbolt(Rank 3) (Shared.MacroRanks): the
+  Game/MacroRanks.lua the rank a macro casts each spell at, from its cast lines (Shared.MacroRanks): the
                    Trainer Popup's and the Bar Check's lower ranks in macros
   Game/ActionKeys.lua the keys on action buttons: the game's bars, LibActionButton bars and EllesmereUI's
                    (Shared.ActionKeys): the Consumable Bar's and the Food & Drink Bar's Show Keybinds
