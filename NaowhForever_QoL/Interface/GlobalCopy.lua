@@ -121,6 +121,7 @@ local TYPES = {
     [Enum.TooltipDataType.Quest] = QUEST,
 }
 local QUEST_ENTER = "QuestMapLogTitleButton.OnEnter"
+local MACRO = Enum.TooltipDataType.Macro
 
 local questOn, questButton, questShown = false, nil, nil
 
@@ -137,11 +138,38 @@ local function NpcID(data)
     return tonumber(entry), false
 end
 
-local function Resolve(data)
+local function ActionSlot(owner)
+    local action = owner.action
+    if Accessible(action) and type(action) == "number" then return action end
+    action = owner.GetAttribute and owner:GetAttribute("action")
+    if Accessible(action) and type(action) == "number" then return action end
+end
+
+-- A macro's ID is what the button's macro casts or uses right now.
+local function MacroData(tooltip)
+    local owner = tooltip:GetOwner()
+    local action = owner and ActionSlot(owner)
+    if not action then return end
+    local kind, id, subType = GetActionInfo(action)
+    if not (Accessible(kind) and Accessible(subType)) or kind ~= "macro" then return end
+    if subType == "spell" then return { type = Enum.TooltipDataType.Spell, id = id } end
+    if subType == "item" then return { type = Enum.TooltipDataType.Item, id = id } end
+    local name = GetActionText(action)
+    local index = Accessible(name) and name and GetMacroIndexByName(name)
+    if not (Accessible(index) and index and index > 0) then return end
+    local spellID = GetMacroSpell(index)
+    if not Accessible(spellID) or spellID then return { type = Enum.TooltipDataType.Spell, id = spellID } end
+    local _, link = GetMacroItem(index)
+    if not (Accessible(link) and link) then return end
+    return { type = Enum.TooltipDataType.Item, id = C_Item.GetItemInfoInstant(link) }
+end
+
+local function Resolve(data, tooltip)
     if not Accessible(data) or (issecrettable and issecrettable(data)) then return end
     if type(data) ~= "table" then return end
     local dataType = data.type
     if not Accessible(dataType) then return end
+    if dataType == MACRO and tooltip then return Resolve(MacroData(tooltip)) end
     local info = TYPES[dataType]
     if not info then return end
     local id
@@ -206,7 +234,7 @@ end
 local function Decorate(tooltip, data)
     if not DisplayOn() or tooltip:IsForbidden() then return end
     if not Decorates(tooltip) then return end
-    local info, id, hidden = Resolve(data)
+    local info, id, hidden = Resolve(data, tooltip)
     if not info or not S.Get(info.setting) then return end
     if hidden and S.Get("tooltipRestricted") ~= "hidden" then return end
     if AlreadyDecorated(tooltip, info) then return end
@@ -268,7 +296,7 @@ local function OnKeyDown(self, key)
     if QuestLogTooltip(tooltip) then
         info, id = QUEST, questShown
     else
-        info, id = Resolve(tooltip:GetPrimaryTooltipData())
+        info, id = Resolve(tooltip:GetPrimaryTooltipData(), tooltip)
     end
     if not info or not id or (modern and not S.Get(info.setting)) then return end
     local title = titleLine and titleLine:GetText()
@@ -310,6 +338,7 @@ local function SyncShortcut()
 end
 
 for dataType in pairs(TYPES) do TooltipDataProcessor.AddTooltipPostCall(dataType, Decorate) end
+TooltipDataProcessor.AddTooltipPostCall(MACRO, Decorate)
 hooksecurefunc(S, "Set", OnSettingChanged)
 ns.OnApply(Apply)
 local boot = CreateFrame("Frame")
