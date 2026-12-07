@@ -30,9 +30,13 @@ local sv = {
     },
 }
 
-local ns = { AccountSettings = function() return sv.account end }
+local changed = 0
+local ns = { AccountSettings = function() return sv.account end,
+    Characters = { onChange = function() changed = changed + 1 end } }
 local chunk = assert(loadstring(core:sub(first, last - 1)))
-setfenv(chunk, setmetatable({ ns = ns, DB = function() return sv end }, { __index = _G }))
+local MY_GUID = "Player-3-0000CCCC"
+setfenv(chunk, setmetatable({ ns = ns, DB = function() return sv end, UnitGUID = function() return MY_GUID end },
+    { __index = _G }))
 chunk()
 
 ns.ForgetCharacter(GONE)
@@ -47,11 +51,36 @@ check("every other character kept", sv.charActive[KEPT] == "Raid" and sv.charAct
     and sv.charGuid[KEPT] == KEPT_GUID and sv.account.characters[KEPT_GUID] and sv.account.profLinks[KEPT_GUID]
     and sv.account.bisActive[KEPT] == 4 and sv.account.alts["Realm 7-Alliance"].Kreyn)
 check("other account data untouched", sv.account.scrapItems[6948] and sv.account.windowScale == 100)
+check("an open Characters window is told", changed == 1)
 
 sv.charGuid[KEPT] = nil
 ns.ForgetCharacter(KEPT)
 check("a character with no GUID recorded is still forgotten by name",
     sv.charActive[KEPT] == nil and sv.account.bisActive[KEPT] == nil and sv.account.alts["Realm 7-Alliance"] == nil)
 check("its GUID data stays, as nothing links it", sv.account.characters[KEPT_GUID] ~= nil)
+
+-- A renamed character: its old name's record still carries the live character's GUID.
+local OLD, NEW, LIVE_GUID = "Oldname-Realm 7", "Newname-Realm 7", "Player-7-0000DDDD"
+sv.charActive[OLD], sv.charActive[NEW] = "Raid", "Raid"
+sv.charGuid[OLD], sv.charGuid[NEW] = LIVE_GUID, LIVE_GUID
+sv.account.characters[LIVE_GUID] = { name = "Newname" }
+sv.account.mailMarks = { [LIVE_GUID] = { [6948] = true } }
+ns.ForgetCharacter(OLD)
+check("a stale name's record goes", sv.charActive[OLD] == nil and sv.charGuid[OLD] == nil)
+check("but not the data of the character that still has its GUID",
+    sv.account.characters[LIVE_GUID] and sv.account.mailMarks[LIVE_GUID] and sv.charGuid[NEW] == LIVE_GUID)
+local STALE = "Mename-Realm 3"
+sv.charActive[STALE], sv.charGuid[STALE] = "Default", MY_GUID
+sv.account.characters[MY_GUID] = { name = "Die Dudu" }
+ns.ForgetCharacter(STALE)
+check("an old record of the character you are on never takes its data", sv.account.characters[MY_GUID] ~= nil
+    and sv.charActive[STALE] == nil)
+
+sv.account.alts["Realm 7-East-Horde"] = { Kreyn = {} }
+sv.account.alts["Realm 7-Horde"] = { Kreyn = {} }
+sv.charActive[KEPT] = "Raid"
+ns.ForgetCharacter(KEPT)
+check("the Alts roster match is the realm exactly", sv.account.alts["Realm 7-East-Horde"].Kreyn
+    and sv.account.alts["Realm 7-Horde"] == nil)
 
 print(checks .. " forget-character checks passed")

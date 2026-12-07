@@ -148,11 +148,11 @@ local function AskForget(char)
 end
 
 local function OpenForgetMenu(owner)
-    local me = ns.CharKey()
+    local me, guid = ns.CharKey(), UnitGUID("player")
     ns.ContextMenu(owner, function(_, root)
         root:CreateTitle(TEXT_FORGET_TITLE)
         for _, known in ipairs(ns.KnownCharacters()) do
-            if known.char ~= me then
+            if known.char ~= me and known.guid ~= guid then
                 local name, realm = known.char:match(CHAR_IN_KEY)
                 root:CreateButton((name or known.char) .. REALM_COLOR:format(realm or ""), function()
                     AskForget(known.char)
