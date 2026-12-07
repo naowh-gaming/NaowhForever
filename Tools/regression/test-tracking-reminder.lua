@@ -398,10 +398,32 @@ do
             classPicks = { humanoids = true, undead = true, hidden = false },
         },
     })
+    check("an active track hides every other reminder", #Armed(world) == 0
+        and Named(world, "NaowhForeverTrackingReminder").shown == false)
+    world.ns.ShowUnlockMode()
     local spells = Armed(world)
-    check("an active track, a turned-off pick, and other classes are omitted", #spells == 2
-        and Has(spells, HUMANOIDS) and Has(spells, UNDEAD) and not Has(spells, BEASTS)
+    check("unlocked, a turned-off pick and other classes are still omitted", #spells == 3
+        and Has(spells, BEASTS) and Has(spells, HUMANOIDS) and Has(spells, UNDEAD)
         and not Has(spells, HIDDEN) and not Has(spells, SENSE_UNDEAD) and not Has(spells, FIND_TREASURE))
+end
+
+do
+    local MINERALS = 2580
+    local opts = {
+        class = "PALADIN",
+        known = { [SENSE_UNDEAD] = true },
+        settings = { enabled = true, trackClass = true },
+        types = {
+            { spell = SENSE_UNDEAD, active = false, name = "Spell " .. SENSE_UNDEAD },
+            { spell = MINERALS, active = true, name = "Spell " .. MINERALS },
+        },
+    }
+    check("Find Minerals on hides Track Undead", #Armed(Load(opts)) == 0)
+    opts.tuple = true
+    check("Find Minerals on hides Track Undead from the old tracking list", #Armed(Load(opts)) == 0)
+    opts.tuple = nil
+    opts.types[2] = { active = true, name = "Flight Master" }
+    check("a town tracking is not a tracking spell", #Armed(Load(opts)) == 1)
 end
 
 do

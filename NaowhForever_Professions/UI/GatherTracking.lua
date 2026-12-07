@@ -1,4 +1,4 @@
--- GatherTracking.lua: the Tracking Reminder: a secure icon that starts Find Herbs, Minerals or Fish while none is tracked.
+-- GatherTracking.lua: the Tracking Reminder: a secure icon that starts Find Herbs, Minerals or Fish while nothing is tracked.
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -56,28 +56,28 @@ local function On()
     return S.Get("enabled") and S.Get("gatherReminder")
 end
 
-local function Tracking(spellID)
+-- Only one tracking spell can be on at a time, so a class or racial tracking counts too.
+local function Tracking()
     for i = 1, C_Minimap.GetNumTrackingTypes() do
         local info = C_Minimap.GetTrackingInfo(i)
         if type(info) == "table" then
-            if info.spellID == spellID then return info.active == true end
+            if info.spellID and info.active then return true end
         else
-            local _, _, active, _, _, id = C_Minimap.GetTrackingInfo(i)
-            if id == spellID then return active == true end
+            local _, _, active, category = C_Minimap.GetTrackingInfo(i)
+            if category == "spell" and active then return true end
         end
     end
     return false
 end
 
 local function Known()
-    local known, any = {}, false
+    local known = {}
     for _, t in ipairs(TRACKINGS) do
         if C_SpellBook.IsSpellKnown(t.spell) and (not t.key or S.Get(t.key)) then
             known[#known + 1] = t
-            if Tracking(t.spell) then any = true end
         end
     end
-    return known, any
+    return known
 end
 
 local function Suppressed()
@@ -149,12 +149,12 @@ local function Update(event)
         return
     end
     if InCombatLockdown() then return end
-    local known, any = Known()
+    local known = Known()
     Arm(known)
     if unlocked then
         button:Show()
     else
-        button:SetShown(On() and #known > 0 and not any and not Suppressed())
+        button:SetShown(On() and #known > 0 and not Tracking() and not Suppressed())
     end
 end
 

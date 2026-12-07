@@ -69,6 +69,19 @@ local function Slot(spellID)
     return nil, AuraOn(spellID)
 end
 
+-- Only one tracking spell can be on at a time, so Find Herbs or Find Minerals counts too.
+local function Tracking()
+    for i = 1, GetNumTrackingTypes() do
+        local info, _, active, category = GetTrackingInfo(i)
+        if type(info) == "table" then
+            if info.spellID and info.active then return true end
+        elseif category == "spell" and active then
+            return true
+        end
+    end
+    return false
+end
+
 local function AddKnown(list, picks, token, field, includeActive)
     for i = 1, #list do
         local t = list[i]
@@ -91,6 +104,10 @@ local function Collect(includeActive)
     local _, class = UnitClass("player")
     if S.Get("trackRacial") then AddKnown(D.RACIAL, S.Get("racialPicks"), race, "race", includeActive) end
     if S.Get("trackClass") then AddKnown(D.CLASS, S.Get("classPicks"), class, "class", includeActive) end
+    if not includeActive and Tracking() then
+        wipe(shown)
+        wipe(slots)
+    end
     return shown
 end
 
