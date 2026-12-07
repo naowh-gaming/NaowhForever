@@ -225,7 +225,9 @@ NaowhForever_Combat/AuraBuffs/
   of a family counts as up: Frost, Ice or Mage Armor all satisfy the mage. The icon is the first
   known spell, so families list the best first. Mage Armor instead asks for the armor last seen up
   (`lastArmor`, this session only) at the best known spell of its line (`lines`); Frost Armor is
-  the low-level Ice Armor, so they share a line. Forever adds its own IDs: Trueshot Aura 1299346 and
+  the low-level Ice Armor, so they share a line. With more than one armor known, hovering it lists the
+  best known spell of each line (`spells`) as secure spell buttons in the hover menu, as food lists its
+  items; the one cast is then the armor last up. Forever adds its own IDs: Trueshot Aura 1299346 and
   1299348, Water Shield 408510 (the TBC IDs do not exist), Fel Armor 403619 (Wowhead dataEnv=16,
   2026-10-11; not yet checked in the client).
 - Spell IDs (`personalBuffExtra`, empty by default) is ian's ask: Soul Link and Burning Shadow had no
