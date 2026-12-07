@@ -1681,13 +1681,14 @@ NaowhForever_QoL/
 
 ### Mail
 - Quick Attach puts in one stack at a time, from a scan made at the click: each is checked in its bag slot and on the cursor before it goes in, and the next goes only once the last has landed (MAIL_SEND_INFO_UPDATE).
-- Its one `C_Container.PickupContainerItem` runs only from a click at the open mailbox, which is why the taint scan allows it.
+- Its one `C_Container.PickupContainerItem` runs only from a click at the open mailbox (an Attach menu row, or the Send tab for mail marks), which is why the taint scan allows it.
 - Mark Items for the Mail (`mailMarker`, off) adds Mail to the Junk Marker's modifier-click cycle: Unmarked, Junk,
   Bank, Mail, Unmarked, skipping whichever of the three is off. Marks are item IDs for this character only, by GUID
   (`mailMarks`), so a bank alt that receives them never attaches them back; they stay until cleared. A soulbound item
   can't be marked. Marking Mail removes junk and bank marks the way Bank does, and marking Junk or Bank removes it.
-- Opening the Send tab (`SendMailFrame` OnShow) runs Quick Attach's queue on the marked stacks of any kind, and the
-  Attach menu offers them again as Marked for the mail.
+- A click on the Send tab (a post-hook on `MailFrameTab_OnClick` with a tab and tab 2) runs Quick Attach's queue on the
+  marked stacks of any kind, and the Attach menu offers them again as Marked for the mail. Not `SendMailFrame`'s
+  OnShow: the mailbox reopens on the last tab before switching to Inbox, and Reply opens the Send tab with no tab.
 
 ### Junk Marker and Junk List
 - Players see Junk Marker and Junk List; the code, setting keys (`scrap*`), saved marks, the `NFSCRAP:1:` share

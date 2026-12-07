@@ -15,6 +15,7 @@ local NO_SUBCLASS = -1
 local TRADE_GOODS = Enum.ItemClass.Tradegoods
 local GEAR = { [Enum.ItemClass.Weapon] = true, [Enum.ItemClass.Armor] = true }
 local MARKS = "mailMarks"
+local SEND_TAB = 2
 
 local TEXT_GOLD = ns.L("Gold on this realm: ")
 local TEXT_NO_ALTS = ns.L("Log in on your other characters once and they appear here.")
@@ -350,8 +351,9 @@ local function OnAttachClick()
     OpenAttachMenu(attachButton)
 end
 
-local function OnSendShown()
-    if Marker.On() then Attach("marked") end
+-- A real tab click passes the tab; Reply and reopening the mailbox on the Send tab show it without one.
+local function OnTabClick(tab, tabID)
+    if tab and tabID == SEND_TAB and Marker.On() then Attach("marked") end
 end
 
 local function Build()
@@ -361,7 +363,7 @@ local function Build()
     ns.Tooltip(altsButton, TEXT_ALTS_TIP, TEXT_ALTS_HELP)
     attachButton = ns.Button(SendMailFrame, TEXT_ATTACH, BUTTON_W, BUTTON_H, OnAttachClick)
     ns.Tooltip(attachButton, TEXT_ATTACH_TIP, TEXT_ATTACH_HELP)
-    SendMailFrame:HookScript("OnShow", OnSendShown)
+    hooksecurefunc("MailFrameTab_OnClick", OnTabClick)
 end
 
 local function Place()
