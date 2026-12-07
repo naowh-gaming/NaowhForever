@@ -64,7 +64,6 @@ local function Stop()
     return journey.stops[journey.at]
 end
 
--- A plain waypoint's stop also counts as reached at the Waypoint Pin's Arrival Distance, once you have been farther.
 local function Arrived(here)
     local spot = Stop().spot
     if Close(here, spot, C.ARRIVED) then return true end
