@@ -192,9 +192,11 @@ local function RunClicked(row, button)
             if RunShare.On() then
                 local compared = RunShare.Comparison(run.dungeon) == run
                 root:CreateButton(compared and TEXT_STOP_COMPARING or TEXT_COMPARE, function() RunShare.Compare(run) end)
-                root:CreateButton(TEXT_EXPORT, function()
-                    ns.ShowCopyBox(TEXT_EXPORT_TITLE:format(J.Get(run.dungeon).name), RunShare.Export(run))
-                end)
+                if next(run.kills) then
+                    root:CreateButton(TEXT_EXPORT, function()
+                        ns.ShowCopyBox(TEXT_EXPORT_TITLE:format(J.Get(run.dungeon).name), RunShare.Export(run))
+                    end)
+                end
             end
             root:CreateButton(TEXT_DELETE, function() DeleteRun(run) end)
         end)

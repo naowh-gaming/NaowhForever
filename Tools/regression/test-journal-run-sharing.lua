@@ -287,6 +287,18 @@ Case("the leader's first pull starts a member's run that has not pulled", functi
     assert(run.pulled == 940, "a run with a kill keeps its pull")
 end)
 
+Case("a leader's pull a few seconds ahead of your clock is taken as now", function()
+    local w = Fixture()
+    w.grouped, w.leader, w.guids = true, "party1", { party1 = LEADER }
+    w.Fire("GROUP_ROSTER_UPDATE")
+    w.Enter()
+    local run = w.Runs.Open()
+    w.Hear("T S " .. LEADER .. " Deadmines " .. (w.now + 30 + SERVER_AHEAD), "Lead")
+    assert(run.waiting, "a pull far in the future is dropped")
+    w.Hear("T S " .. LEADER .. " Deadmines " .. (w.now + 2 + SERVER_AHEAD), "Lead")
+    assert(not run.waiting and run.pulled == w.now, "clamped to now: " .. tostring(run.pulled))
+end)
+
 Case("the leader sends their pull once, and their reset", function()
     local w = Fixture()
     w.grouped, w.leader = true, "player"

@@ -17,6 +17,7 @@ local TIME_PATTERN = "^%d+$"
 local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 local PARTY = { "party1", "party2", "party3", "party4" }
 local LONGEST = 4 * 3600
+local CLOCK_SLACK = 5
 
 local frame, prefixed
 local sentPull
@@ -70,8 +71,8 @@ end
 local function OnPull(key, at)
     if not (key and at and at:find(TIME_PATTERN)) then return end
     local pulled = tonumber(at) - GetServerTime() + time()
-    if pulled > time() or time() - pulled > LONGEST then return end
-    Runs.FollowPull(key, pulled)
+    if pulled > time() + CLOCK_SLACK or time() - pulled > LONGEST then return end
+    Runs.FollowPull(key, math.min(pulled, time()))
 end
 
 local function OnMessage(text, sender, channel)
