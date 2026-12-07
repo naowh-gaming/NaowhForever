@@ -11,6 +11,7 @@ local Secret = CB.Secret
 
 local MS_PER_SECOND = 1000
 local CAST_SLOP = 1
+local MAIN_HAND, OFF_HAND = 0, 1
 
 local wakeAt
 local casts = {}
@@ -58,15 +59,28 @@ local function BuffLeft(itemID)
     return left, unknown
 end
 
+-- Poisons and warlock stones are imbues; stones and oils are temporary enchants. A weapon can hold one
+-- of each, so the item's own type is read, not the first enchant listed.
+local imbueItems
+local function EnchantType(itemID)
+    if not imbueItems then
+        imbueItems = {}
+        for _, family in ipairs(ns.BuffReminderData.PERSONAL) do
+            if family.weapons and family.items then
+                for _, id in ipairs(family.items) do imbueItems[id] = true end
+            end
+        end
+    end
+    return imbueItems[itemID] and Enum.ItemEnchantType.Imbue or Enum.ItemEnchantType.Temporary
+end
+
 local function EffectLeft(itemID, flags)
     local track = flags.track or "buff"
     if track == "buff" then return BuffLeft(itemID) end
-    local hasMain, mainMs, _, _, hasOff, offMs = GetWeaponEnchantInfo()
-    local has, ms = hasMain, mainMs
-    if track == "offhand" then has, ms = hasOff, offMs end
-    if Secret(has) or Secret(ms) then return nil, true end
-    if not has then return nil end
-    return (ms or 0) / MS_PER_SECOND
+    local kind = EnchantType(itemID)
+    for _, enchant in pairs(C_Item.GetWeaponEnchantInfo(track == "offhand" and OFF_HAND or MAIN_HAND)) do
+        if enchant.hasEnchant and enchant.enchantType == kind then return enchant.timeLeft / MS_PER_SECOND end
+    end
 end
 
 function CB.Spent(button)
