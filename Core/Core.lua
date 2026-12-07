@@ -1441,6 +1441,30 @@ function ns.KnownCharacters()
     return out
 end
 
+-- Account stores key a character by "Name-Realm" or GUID; the Alts roster by realm-faction, then name.
+function ns.ForgetCharacter(char)
+    local sv = DB()
+    local guid = type(sv.charGuid) == "table" and sv.charGuid[char]
+    for _, key in ipairs({ "charActive", "charSeen", "charGuid", "charAsk" }) do
+        if type(sv[key]) == "table" then sv[key][char] = nil end
+    end
+    local account = ns.AccountSettings()
+    for _, store in pairs(account) do
+        if type(store) == "table" then
+            store[char] = nil
+            if guid then store[guid] = nil end
+        end
+    end
+    local name, realm = char:match("^([^-]+)%-(.+)$")
+    if not (name and type(account.alts) == "table") then return end
+    for realmKey, chars in pairs(account.alts) do
+        if type(chars) == "table" and realmKey:sub(1, #realm + 1) == realm .. "-" then
+            chars[name] = nil
+            if not next(chars) then account.alts[realmKey] = nil end
+        end
+    end
+end
+
 function ns.MarkSeen()
     if UnitName("player") == UNKNOWNOBJECT then return end
     local sv = DB()

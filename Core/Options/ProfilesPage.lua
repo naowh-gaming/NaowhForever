@@ -66,6 +66,12 @@ local TEXT_SHARE = ns.L("Share")
 local TEXT_SHARE_SUMMARY = ns.L("Pick what goes in the string you give someone.")
 local TEXT_PICK_ALL, TEXT_PICK_NONE = ns.L("Pick All"), ns.L("Pick None")
 local TEXT_IMPORT_SUMMARY = ns.L("Profiles, Library macros, talent builds and BiS lists.")
+local TEXT_FORGET = ns.L("Forget a Character")
+local TEXT_FORGET_TITLE = ns.L("Forget a character")
+local TEXT_FORGET_NOTE = ns.L("Forget a character you deleted or no longer play, and everything saved for it.")
+local TEXT_FORGET_ASK = ns.L("Forget %s on %s? Its profile choice and everything saved for it are removed.")
+local REALM_COLOR = "  |cff808080%s|r"
+local CHAR_IN_KEY = "^([^-]+)%-(.+)$"
 local UNKNOWN = "?"
 
 local wanted = {}
@@ -131,6 +137,29 @@ local function Characters()
         end
     end
     return by
+end
+
+local function AskForget(char)
+    local name, realm = char:match(CHAR_IN_KEY)
+    ns.Confirm(TEXT_FORGET_ASK:format(name or char, realm or UNKNOWN), function()
+        ns.ForgetCharacter(char)
+        UI:RefreshPage(true)
+    end, nil, TEXT_FORGET)
+end
+
+local function OpenForgetMenu(owner)
+    local me = ns.CharKey()
+    ns.ContextMenu(owner, function(_, root)
+        root:CreateTitle(TEXT_FORGET_TITLE)
+        for _, known in ipairs(ns.KnownCharacters()) do
+            if known.char ~= me then
+                local name, realm = known.char:match(CHAR_IN_KEY)
+                root:CreateButton((name or known.char) .. REALM_COLOR:format(realm or ""), function()
+                    AskForget(known.char)
+                end)
+            end
+        end
+    end)
 end
 
 local function NameList(names)
@@ -445,6 +474,23 @@ local function NewSend(view)
     return row
 end
 
+local function NewForget(view)
+    local row = CreateFrame("Frame", nil, view)
+    Rule(row, "TOP")
+    row.note = ns.Font(row, SMALL_SIZE, nil, ns.THEME.muted)
+    row.note:SetPoint("LEFT", INSET, 0)
+    row.note:SetJustifyH("LEFT")
+    row.note:SetText(TEXT_FORGET_NOTE)
+    row.forget = ns.Button(row, TEXT_FORGET, BUTTON_W, SMALL_H, function() OpenForgetMenu(row.forget) end)
+    row.forget:SetPoint("RIGHT", -INSET, 0)
+    row.note:SetPoint("RIGHT", row.forget, "LEFT", -INSET, 0)
+    return row
+end
+
+local function SetForget()
+    return SEND_H
+end
+
 local function SetSend(row, count, ready)
     row.count:SetText(count > 0 and TEXT_PARTS_GO:format(count, ready, ns.ActiveProfileName() or UNKNOWN)
         or TEXT_PICK_PART)
@@ -568,6 +614,7 @@ function Draw:ProfilesCard()
             end
         end
     end
+    if next(by) then self:Add("forget") end
     self:EndCard(card)
 end
 
@@ -611,6 +658,7 @@ local function Kinds()
     kinds.profile = { New = NewProfileRow, Set = SetProfileRow }
     kinds.part = { New = NewTile, Set = SetTile }
     kinds.send = { New = NewSend, Set = SetSend }
+    kinds.forget = { New = NewForget, Set = SetForget }
     kinds.paste = { New = NewPaste, Set = SetPaste }
     return kinds
 end
@@ -633,6 +681,7 @@ function ns.ProfilesSearchTerms(add)
     add(TEXT_COPY, TEXT_COPY_HELP, TEXT_PROFILES)
     add(TEXT_RESET, TEXT_RESET_HELP, TEXT_PROFILES)
     add(TEXT_DELETE, nil, TEXT_PROFILES)
+    add(TEXT_FORGET, TEXT_FORGET_NOTE, TEXT_PROFILES)
     add(TEXT_EXPORT, TEXT_SHARE_SUMMARY, TEXT_SHARE)
     add(TEXT_IMPORT, TEXT_IMPORT_SUMMARY .. " " .. TEXT_PASTE_HERE, TEXT_IMPORT)
 end
