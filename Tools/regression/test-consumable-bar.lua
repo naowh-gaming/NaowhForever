@@ -377,7 +377,7 @@ local function fixture(settings, noMacros, class)
         C_UnitAuras = { GetPlayerAuraBySpellID = function(id) s.auraReads = s.auraReads + 1; return s.auras[id] end },
         C_Timer = { After = function(delay, fn) s.timers[#s.timers + 1] = { at = s.now + delay, fn = fn } end },
         C_Item = { GetItemInfoInstant = function(id) local k = KNOWN[id]; if k then return id, nil, nil, nil, k[1], k[2], k[4] end end,
-            -- The imbue is listed first, as Windfury is listed before a stone in the client.
+            -- The imbue is listed first, so reading only the first entry would miss a stone.
             GetWeaponEnchantInfo = function(slot)
                 local e = s.enchant
                 local temporary, imbue = e[slot == 0 and 'main' or 'off'], e[slot == 0 and 'mainImbue' or 'offImbue']
