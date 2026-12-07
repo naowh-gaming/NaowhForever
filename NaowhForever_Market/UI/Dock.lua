@@ -313,6 +313,8 @@ function ns.MarketAuctionTabs()
 end
 
 local function OnPostItem(_, location)
+    -- Blizzard's bag click sends empty slots here too while the Sell tab is showing.
+    if not (location:IsValid() and C_Item.DoesItemExist(location)) then return end
     if Dock.AtAuction() then C_Item.UnlockItem(location) end
     Dock.Pick(location)
 end
