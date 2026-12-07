@@ -51,7 +51,7 @@ CharacterPanel/
   StatsLook.lua        the game's stats rows restyled as its list makes them, on Forever only
                        its headings, at our plates' width (CP.StatsLook)
   YourSlots.lua        your slots: edge in the quality's colour, item level, Forever's mark,
-                       your BiS's star, the enchant dot
+                       your BiS's star, the enchant dot, and the enchant's text beside the slot
   YourScore.lua        your Gear Score card under your level, bare, with your average item
                        level (the game's, of what you wear) under the best; hover for the score
                        with your BiS, click for the BiS List
@@ -176,6 +176,12 @@ the game's art comes back and ours hides.
 - The BiS List's link sits in the left pane's top-right corner on your badge's middle, clear of the
   game's toggle for the stats there (`TOGGLE_W` 28px, `TOGGLE_EDGE` 6px in).
 - An empty slot is nil, and an empty ammo slot 0.
+- A slot's enchant text sits beside it toward the model: right of the left column, left of the
+  right one (the game's `IsLeftSide` on its slot templates), left of the main hand, and above the
+  off hand, as the ranged and ammo slots sit to its right. Only slots an enchanter can enchant
+  (`B.Enchants.SLOTS`) get it; of those only the back and feet share a row, and their enchants'
+  texts are short enough to share its gap. The effect is the enchant data's
+  text, the five-stat enchants shortened to "+N Stats"; an enchant not in that data says "Enchanted".
 - The game's slot update sets the icon again, so it is cropped again in our look on each update.
 - A black ring outside the quality's edge (the house's border) makes the edge stand off the dark
   panel round it.

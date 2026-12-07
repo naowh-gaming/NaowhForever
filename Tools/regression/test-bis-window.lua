@@ -30,6 +30,7 @@ local METHODS = {
     GetWidth = function(f) return rawget(f, "w") or 300 end,
     GetHeight = function(f) return rawget(f, "h") or 24 end,
     SetText = function(f, text) f.text = text end,
+    SetTextColor = function(f, r) f.textR = r end,
     GetText = function(f) return rawget(f, "text") or "" end,
     GetStringWidth = function() return 40 end,
     GetStringHeight = function() return 12 end,
@@ -585,6 +586,26 @@ check("with that enchant on, nothing to do", not E.ToDo(9) and view.pools.slotRo
 view:SetFilter("all")
 state.enchants = { [9] = 999999 }
 check("an enchant we do not know of is left alone", not E.ToDo(9) and E.Advise(9).onIt == nil)
+check("an enchant's effect in short: the five stats as one", E.Text(1891) == "+4 Stats" and E.Text(41) == "+2 Stamina"
+    and E.Text(999999) == nil and E.Text(911) == nil)
+local enchantText = B.View.EnchantText(wand)
+local HAVE, RED = ns.Shared.Style.HAVE_RGB.r, ns.Shared.Style.RED_RGB.r
+local function PaintText(enchanted, bare)
+    B.View.PaintEnchantText(enchantText, env.GetInventoryItemLink("player", 9), enchanted, bare)
+    return enchantText.text, enchantText.textR
+end
+local shown, r = PaintText(true, true)
+check("beside the bracers, one we do not know of just says it is enchanted, in green", shown == "Enchanted" and r == HAVE)
+state.enchants = { [9] = 1891 }
+shown, r = PaintText(true, true)
+check("one we know, its effect", shown == "+4 Stats" and r == HAVE)
+check("not asked for, nothing, missing or not", PaintText(false, true) == "")
+state.enchants = nil
+shown, r = PaintText(true, true)
+check("bare bracers: No enchant in red", shown == "No enchant" and r == RED)
+check("unless missing enchants are not asked for", PaintText(true, false) == "")
+B.View.PaintEnchantText(enchantText, nil, true, true)
+check("an empty slot: nothing", enchantText.text == "")
 -- A level 8 bracer, then a level 22 one: other items, other links, read again.
 state.enchants, state.itemLevel = { [9] = "0" }, 8
 advice = E.Advise(9)

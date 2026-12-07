@@ -1,4 +1,4 @@
--- EnchantBadge.lua: the enchant dot on a slot's icon, and its advice on hover (B.View.EnchantBadge).
+-- EnchantBadge.lua: the enchant dot on a slot's icon, its advice on hover (B.View.EnchantBadge), and the enchant's text beside a slot (B.View.EnchantText).
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -13,6 +13,7 @@ local HAVE_RGB, RED_RGB, TITLE_RGB, RIM_RGB = St.HAVE_RGB, St.RED_RGB, St.TIP_TI
 local DOT, DOT_RIM, DOT_HIT, DOT_IN = 6, 2, 14, 3
 local DOT_LIFT = 5
 local RIM_ALPHA = 0.85
+local TEXT_SIZE = 10
 local ASK = "LF Enchanter: %s (%s), will tip"
 local TEXT_ENCHANTS = ns.L("Enchants: ")
 local TEXT_NOTHING_ON = ns.L("Nothing on it yet.")
@@ -26,6 +27,8 @@ local TEXT_ENCHANTING = ns.L("Enchanting ")
 local TEXT_ON_AVERAGE = ns.L(" on average")
 local TEXT_ENCHANT = ns.L("Enchant ")
 local TEXT_ASK_FOR = ns.L("Ask for ")
+local TEXT_ENCHANTED = ns.L("Enchanted")
+local TEXT_NO_ENCHANT = ns.L("No enchant")
 local BLANK = " "
 local LEARN = { trainer = ns.L("trainers teach it"), vendor = ns.L("a vendor sells the formula"),
     drop = ns.L("its formula drops"), quest = ns.L("from a quest") }
@@ -122,4 +125,22 @@ end
 
 function B.View.PaintEnchantBadge(badge, slot)
     badge:SetShown(Enchants.Advise(slot).todo == true)
+end
+
+function B.View.EnchantText(parent)
+    return ns.Font(parent, TEXT_SIZE, "OUTLINE")
+end
+
+function B.View.PaintEnchantText(text, link, enchanted, bare)
+    local can, current = false, 0
+    if link then can, current = Enchants.Enchantable(link) end
+    if current ~= 0 and enchanted then
+        text:SetText(Enchants.Text(current) or TEXT_ENCHANTED)
+        text:SetTextColor(HAVE_RGB.r, HAVE_RGB.g, HAVE_RGB.b)
+    elseif can and current == 0 and bare then
+        text:SetText(TEXT_NO_ENCHANT)
+        text:SetTextColor(RED_RGB.r, RED_RGB.g, RED_RGB.b)
+    else
+        text:SetText("")
+    end
 end

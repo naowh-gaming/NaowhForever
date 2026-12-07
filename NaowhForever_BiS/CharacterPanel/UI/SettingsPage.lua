@@ -8,7 +8,8 @@ local Settings = ns.Shared and ns.Shared.Settings
 if not Settings then return end
 
 local BADGES_LIVE = ns.BADGES_LIVE
-local MARK_KEYS = { "characterPanelLevels", "characterPanelMarks", "characterPanelEnchants" }
+local MARK_KEYS = { "characterPanelLevels", "characterPanelMarks", "characterPanelEnchants", "characterPanelEnchantText",
+    "characterPanelNoEnchant" }
 local MARKS_OFF = ns.L("Turn on Slot Marks or the Naowh Character Panel")
 local TEXT_THEIRS_IN_USE = ns.L("EllesmereUI's panel is in use: switch this off and on for this one")
 local TEXT_TAKES_OVER = ns.L("Takes over from EllesmereUI's panel, after a reload")
@@ -86,5 +87,9 @@ page:Card({
           why = MARKS_OFF,
           help = "A dot on a slot where a better enchant for your level waits: hover it for the advice, click "
               .. "it to ask in Trade." },
+        { key = "characterPanelEnchantText", label = "Enchant Text", toggle = true, always = true, needs = MarksOn,
+          why = MARKS_OFF, help = "Each enchant's effect in green beside its slot, such as +4 Stats." },
+        { key = "characterPanelNoEnchant", label = "Missing Enchants", toggle = true, always = true, needs = MarksOn,
+          why = MARKS_OFF, help = "No enchant in red beside a slot that could be enchanted but is not." },
     },
 })

@@ -14,6 +14,8 @@ local PaintEdge, FadeSlot, CropSlot, SlotOver = CP.PaintEdge, CP.FadeSlot, CP.Cr
 local NO_AMMO = 0
 local SLOT_BUTTON = "Character%sSlot"
 local FOREVER_KIND = B.C.FOREVER_KIND
+local OFF_HAND = 17
+local TEXT_GAP = 6
 
 local overs = {}
 local installed = false
@@ -24,14 +26,19 @@ local function Paint(over)
     if id == NO_AMMO then id = nil end
     over:Show()
     PaintEdge(over, id)
-    local link = id and S.Get("characterPanelLevels") and GetInventoryItemLink("player", slot)
+    local link = id and GetInventoryItemLink("player", slot)
+    local level = link and S.Get("characterPanelLevels") and GetDetailedItemLevelInfo(link)
     local marks = id and S.Get("characterPanelMarks")
-    Parts.PaintItemMarks(over.marks, link and GetDetailedItemLevelInfo(link), marks and ns.IsBisItem(id) or nil,
+    Parts.PaintItemMarks(over.marks, level, marks and ns.IsBisItem(id) or nil,
         marks and Parts.IsForever(FOREVER_KIND, id))
     if S.Get("characterPanelEnchants") and id then
         B.View.PaintEnchantBadge(over.wand, slot)
     else
         over.wand:Hide()
+    end
+    if over.enchant then
+        B.View.PaintEnchantText(over.enchant, link, S.Get("characterPanelEnchantText"),
+            S.Get("characterPanelNoEnchant"))
     end
 end
 
@@ -55,9 +62,23 @@ local function SlotUpdated(button)
     Paint(over)
 end
 
+local function PlaceText(text, button, slot)
+    if slot == OFF_HAND then
+        text:SetPoint("BOTTOM", button, "TOP", 0, TEXT_GAP)
+    elseif button.IsLeftSide then
+        text:SetPoint("LEFT", button, "RIGHT", TEXT_GAP, 0)
+    else
+        text:SetPoint("RIGHT", button, "LEFT", -TEXT_GAP, 0)
+    end
+end
+
 local function Over(button, slot)
     local over = SlotOver(button, slot)
     over.wand = B.View.EnchantBadge(over)
+    if B.Enchants.SLOTS[slot] then
+        over.enchant = B.View.EnchantText(over)
+        PlaceText(over.enchant, button, slot)
+    end
     return over
 end
 

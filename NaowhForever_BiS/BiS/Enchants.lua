@@ -19,6 +19,8 @@ local KEY_BASE = 100
 local WEAPON_DAMAGE = "dmg"
 local ANY_SPEC = "any"
 local ENCHANT_PATTERN = "item:%d+:(%d*)"
+local ALL_STATS = "^%+(%d+) Strength, %+%1 Agility, %+%1 Stamina, %+%1 Intellect, %+%1 Spirit$"
+local TEXT_ALL_STATS = ns.L("+%s Stats")
 local NONE = {}
 
 local order, byEnchant
@@ -158,6 +160,15 @@ function E.Advise(slot)
     local weights = key and ns.StatWeights.For(key)
     if link and weights and not Read(a, link, weights, slot) then a.link = nil end
     return a
+end
+
+function E.Text(current)
+    if not order then Index() end
+    local spell = byEnchant[current]
+    local text = spell and ns.BiSEnchants[spell].text
+    if not text then return nil end
+    local all = text:match(ALL_STATS)
+    return all and TEXT_ALL_STATS:format(all) or text
 end
 
 function E.ToDo(slot)

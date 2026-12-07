@@ -93,6 +93,10 @@ local NAMES = { [0] = "Ammo", "Head", "Neck", "Shoulder", "Shirt", "Chest", "Wai
     "Finger0", "Finger1", "Trinket0", "Trinket1", "Back", "MainHand", "SecondaryHand", "Ranged", "Tabard" }
 local buttons = {}
 for i, name in pairs(NAMES) do buttons[i] = SlotButton(); buttons["Character" .. name .. "Slot"] = buttons[i] end
+-- The game's left column says it is on the left; its right column and weapons do not (nil for the
+-- weapons in the game, false here as the stubs answer any capitalized key).
+for i = 0, 19 do buttons[i].IsLeftSide = false end
+for _, i in ipairs({ 1, 2, 3, 4, 5, 9, 15, 19 }) do buttons[i].IsLeftSide = true end
 
 local function Texture(parent) local x = Frame(parent); return x end
 local character = Frame()
@@ -167,8 +171,8 @@ local S = {
 -- The QoL defaults this module adds, and the QoL switch on.
 -- Slot Marks is on by default; off here, to start from nothing (its own checks turn it on).
 state.values = { enabled = true, characterPanel = false, characterPanelSlotMarks = false, characterPanelLevels = true,
-    characterPanelMarks = true, characterPanelEnchants = true, characterPanelScore = true,
-    characterPanelBadge = true, characterPanelStats = "spec" }
+    characterPanelMarks = true, characterPanelEnchants = true, characterPanelEnchantText = true,
+    characterPanelNoEnchant = false, characterPanelScore = true, characterPanelBadge = true, characterPanelStats = "spec" }
 
 -- Your list: the head's BiS is 101 (you wear it), the chest's 202 (you wear 200 there).
 local LIST = { slots = { [1] = 101, [5] = 202 }, extra = {} }
@@ -242,9 +246,15 @@ ns.BiS = {
     Lists = { List = function() return LIST end },
     Gains = { Read = function(_, out) out.now, out.bis = 8.3, 16.3; return out end },
     Upgrades = { Gain = function() state.gains = state.gains + 1; return 9 end },
+    Enchants = { SLOTS = { [2] = true, [5] = true, [8] = true, [9] = true, [10] = true, [15] = true, [16] = true,
+        [17] = true } },
     View = {
         EnchantBadge = function(parent) return Frame(parent) end,
         PaintEnchantBadge = function(badge, slot) badge:SetShown(enchantTodo[slot] == true) end,
+        EnchantText = function(parent) return Frame(parent) end,
+        PaintEnchantText = function(text, link, enchanted, bare)
+            text.link, text.enchanted, text.bare = link, enchanted, bare
+        end,
     },
 }
 
@@ -496,6 +506,21 @@ S.Set("characterPanelMarks", true)
 S.Set("characterPanelEnchants", false)
 check("Enchant Dots off: no dot", c.wand.shown == false)
 S.Set("characterPanelEnchants", true)
+local hands, offHand = Ours(buttons[10]), Ours(buttons[17])
+check("enchant text only beside a slot an enchanter can enchant", c.enchant and hands.enchant and h.enchant == nil
+    and Ours(buttons[18]).enchant == nil)
+check("beside the slot, toward the model: right of the left column, left of the right one",
+    c.enchant.points.LEFT == chest and hands.enchant.points.RIGHT == buttons[10])
+check("the main hand's on its left, the off hand's above it", w.enchant.points.RIGHT == weapon
+    and offHand.enchant.points.BOTTOM == buttons[17])
+check("painted from the slot's link: its enchant on, missing ones off by default", c.enchant.link == "link5"
+    and c.enchant.enchanted == true and c.enchant.bare == false)
+S.Set("characterPanelNoEnchant", true)
+check("Missing Enchants on: asked for", c.enchant.bare == true)
+S.Set("characterPanelEnchantText", false)
+check("Enchant Text off: no enchant's text asked for", c.enchant.enchanted == false)
+S.Set("characterPanelEnchantText", true)
+S.Set("characterPanelNoEnchant", false)
 check("the game's stats in the pane: your score on screen", OnScreen(badge))
 SetSidebar(gearSets)
 check("the gear sets picked: no score over their rows", OnScreen(gearSets) and not OnScreen(badge))
