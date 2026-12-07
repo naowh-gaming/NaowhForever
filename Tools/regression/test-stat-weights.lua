@@ -764,6 +764,44 @@ do
     check("the module off, no line", #Lines(1) == 0)
 end
 
+do
+    local ns, state = Fixture("ROGUE")
+    local S = ns.StatWeightSettings
+    S.Set("enabled", true)
+    local OnItem = state.postCalls[1]
+    local function Lines(id)
+        local tip = { lines = {} }
+        function tip.AddLine(self, text) self.lines[#self.lines + 1] = text end
+        function tip.IsForbidden() return false end
+        function tip.GetItem() return "x", "item:" .. id end
+        OnItem(tip, { id = id })
+        return tip.lines
+    end
+    local sets = { ["combat-rogue"] = { [10] = "item:9" } }
+    ns.GearSets = {
+        On = function() return state.gearOn end,
+        SpecGear = function(key, gear)
+            if not sets[key] then return nil end
+            for slot, link in pairs(sets[key]) do gear[slot] = link end
+            return gear, "Swords"
+        end,
+    }
+    state.worn = { [10] = 2, [11] = 4, [12] = 5 }
+    check("Gear & Trinkets off, a set's spec is not looked at", #Lines(1) == 1)
+    state.gearOn = true
+    local lines = Lines(1)
+    check("a spec with a set gets its line even with All Specs off, weighed against the set", #lines == 2
+        and lines[1]:find("Assassination", 1, true) and lines[2]:find("Combat against Swords", 1, true))
+    check("against the set's weaker gloves the gain is bigger", tonumber(lines[2]:match("%+(%d+)%%"))
+        > tonumber(lines[1]:match("%+(%d+)%%")))
+    lines = Lines(2)
+    check("what you wear can be an upgrade for the set's spec", #lines == 1 and lines[1]:find("against Swords", 1, true))
+    check("after the line, what is worn is yours again", ns.Shared.Items.WornID(10) == 2)
+    ns.StatWeights.PickSpec("combat-rogue")
+    lines = Lines(1)
+    check("your own spec's line is weighed against its set too", lines[1]:find("Combat against Swords", 1, true))
+end
+
 -------------------------------------------------------------------------------
 --  The window: your class's specs, then on the left only the stats the spec uses, a bar and a
 --  number each, points and percents apart, a stat at 0 drops off and Add a stat brings it back;
