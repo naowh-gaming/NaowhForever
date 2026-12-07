@@ -96,7 +96,7 @@ NaowhForever_Professions/
     ReagentsWindow.lua the Reagents window and its title bar button (ns.ToggleReagents)
     LearnableWindow.lua the Recipes to Learn window and its To Learn title bar button (ns.ToggleLearnable)
     Alts.lua           the Alts title bar button and its menu of your other characters' professions
-    Link.lua           the Link title bar button and its menu that posts your profession's trade link in chat
+    Link.lua           the Link title bar button: your profession's trade link into an open chat box, or a menu that posts it
     Tsm.lua            the TSM title bar button, shown with TradeSkillMaster loaded, that switches to TSM's crafting window
     CraftQueue.lua     the standalone Crafting Queue window (ns.ToggleCraftQueue)
     TrainFavorites.lua Train Favorites beside the trainer
