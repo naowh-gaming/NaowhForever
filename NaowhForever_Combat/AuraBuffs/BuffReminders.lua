@@ -370,7 +370,7 @@ end
 
 local function Picked(family)
     local on = S.Get("raidBuffPicks")[family.key]
-    if on == nil then return family.class ~= "PALADIN" end
+    if on == nil then return family.class ~= "PALADIN" and not family.off end
     return on
 end
 

@@ -7,7 +7,7 @@ defaults come from `ns.FEATURES.auraBuffs`.
 - **Buffs & Consumables:** a row of icons for missing food, flask, elixir and scroll buffs, the Dire Maul
   drinks, Jujus, Zanza, Blasted Lands items, hit foods, Bogling Root and Dragonbreath Chili you carry (Other Buffs Reminder, off by default),
   class buffs missing in your group, and your own class buff (armor, Inner
-  Fire, Battle Shout, poisons, a weapon imbue, a warlock's Firestone, Spellstone or Demonic Sacrifice, a hunter's aspect) when it is
+  Fire, Battle Shout, poisons, a weapon imbue, a warlock's Firestone, Spellstone or Demonic Sacrifice, a hunter's aspect, a paladin's aura) when it is
   missing, and the Cozy Sleeping Bag
   out in the world when it is ready and Well-Rested is missing (Sleeping Bag Reminder, off by default), and the
   Elemental Attractor in the world and dungeons while Magical Awareness is missing (Elemental Attractor Reminder,
@@ -125,6 +125,12 @@ NaowhForever_Combat/AuraBuffs/
   to you there. A tank offline, dead or out of sight cannot be read or reached, so it shows nothing. While it is on, the row follows every group member's `UNIT_AURA`,
   `GROUP_ROSTER_UPDATE` and `PLAYER_ROLES_ASSIGNED`, as Raid Buff Reminders do. A cast at you fades it
   only when you are the one tank missing it (`solo`).
+- Paladin Aura (`paladinAura`, off until picked) asks for any aura you cast yourself (`own`): another paladin's
+  aura reaches you too, and the group wants one from each. The Blessings bar's aura button only greys out. A
+  click casts the aura last seen up at the best rank you know, through the same `lines` as Mage Armor, and
+  Devotion Aura before one has been seen. The ranks are the Training data's (Blessings' `B.AURAS` holds the
+  same IDs; AuraBuffs does not need the Blessings module loaded). An aura never runs out, so only its absence
+  reminds.
 - Righteous Fury (`righteousFury`, Celiby's ask, off until picked) reminds a paladin only with Redoubt learned
   (`tankTalent`, spell 20127, trait node 105626 in TrainingBuilds, build 1.60.1.70790; one point is enough) or while
   `IsTank` says you are the tank, so a healer or Retribution paladin without the talent never sees it. Redoubt is a
@@ -214,6 +220,9 @@ NaowhForever_Combat/AuraBuffs/
   raid reminder families while the player is a grouped paladin, since
   the Blessings tab already covers them. It keeps the saved picks and does not hide the Blessing bar.
   Leaving the group, turning the option off, or playing another class restores the selected reminders.
+- Shadow Protection (`shadowProt`) is a raid buff off until picked (`off` on its `D.RAID` family): it is worth
+  casting only where shadow damage is coming. Its ranks are 976, 10957 and 10958 (the Training data) and Prayer
+  of Shadow Protection 27683 counts too; the single target spell comes first, so a click casts that.
 - Paladin blessings start off in the raid buff picks: the Blessings module covers them. Salvation is a raid
   buff of its own, since it stacks with the other blessings: a member with only Salvation still lacks a blessing,
   and one with only a blessing still lacks Salvation. It skips members whose assigned role is Tank (a secret

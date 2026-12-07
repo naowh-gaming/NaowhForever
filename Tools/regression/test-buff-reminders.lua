@@ -2131,6 +2131,47 @@ do
     Check("another class never gets it", m.Shown(), "")
 end
 
+-- Paladin Aura: off until picked; any aura the paladin cast counts, another paladin's does not, and a click
+-- casts the aura last seen up at the best rank known.
+do
+    local t = Fixture({ units = { player = "PALADIN" }, known = { [465] = true, [10290] = true, [7294] = true } })
+    t.Login()
+    Check("off until picked", t.Shown(), "")
+    t.Set("personalBuffPicks", { paladinAura = true })
+    Check("picked: the best Devotion Aura known", t.Shown(), "spell:10290")
+    t.state.auras.player = { { 7294, nil, nil, "party1" } }
+    t.Fire("UNIT_AURA", "player")
+    t.Advance(0.5)
+    Check("another paladin's aura does not count", t.Shown(), "spell:10290")
+    t.state.auras.player = { { 7294 } }
+    t.Fire("UNIT_AURA", "player")
+    t.Advance(0.5)
+    Check("own Retribution Aura counts", t.Shown(), "")
+    t.state.known[10298] = true
+    t.state.auras.player = {}
+    t.Fire("SPELLS_CHANGED")
+    t.Fire("UNIT_AURA", "player")
+    t.Advance(0.5)
+    Check("dropped: Retribution again, at the best rank known", t.Shown(), "spell:10298")
+end
+
+-- Shadow Protection: a priest raid buff, off until picked; Prayer of Shadow Protection counts too.
+do
+    local t = Fixture({ settings = { raidBuffs = true, personalBuffs = false },
+        group = "party", units = { player = "PRIEST", party1 = "WARRIOR" },
+        known = { [976] = true, [10957] = true },
+        auras = { player = { { 10938, 3000, 3600 } }, party1 = { { 10938, 3000, 3600 } } } })
+    t.Login()
+    Check("off until picked", t.Shown(), "")
+    t.Set("raidBuffPicks", { intellect = true, stamina = true, spirit = true, wild = true, blessing = false,
+        shadowProt = true })
+    Check("picked: both are missing it", t.Shown(), "spell:10958x2")
+    t.state.auras.party1 = { { 10938, 3000, 3600 }, { 27683, 1000, 1200 } }
+    t.Fire("UNIT_AURA", "party1")
+    t.Advance(0.5)
+    Check("the Prayer counts", t.Shown(), "spell:10958x1")
+end
+
 -- The card lists every class's personal buffs, the player's first and the rest in grey.
 do
     local t = Fixture({ page = true, units = { player = "SHAMAN" } })
@@ -2140,7 +2181,7 @@ do
         if row.key == "personalBuffPicks" then fields[#fields + 1] = row.field end
     end
     Check("shaman picks come first, then every other class", table.concat(fields, " "),
-        "imbue shield demonArmor demonicSacrifice firestone spellstone mageArmor poisons battleShout innerFire shadowform aspect trueshot huntersMark thorns righteousFury")
+        "imbue shield demonArmor demonicSacrifice firestone spellstone mageArmor poisons battleShout innerFire shadowform aspect trueshot huntersMark thorns righteousFury paladinAura")
     local extra
     for _, row in ipairs(card.rows) do
         if row.key == "personalBuffExtra" then extra = row end
