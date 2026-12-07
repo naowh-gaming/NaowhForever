@@ -4,7 +4,8 @@ At the auction house The Market is a panel docked to the right of Blizzard's own
 exactly as the game draws it. The panel has four tabs, and follows Blizzard's own. Buy is your Watch List:
 search your scans for an item, give it a price, and each scan tells you in chat when it is at or under it; a click on
 a watched item searches for it. Its
-Searches view keeps named lists of searches and the last ones you ran; a click runs one in Blizzard's own Buy tab. With
+Searches view keeps named lists of searches and the last ones you ran; a click runs one in Blizzard's own Buy tab, and
+Search All runs a whole list and shows every item it found once, at its cheapest, with how many are listed. With
 Cheap Upgrades on, its Upgrades view lists the gear in your scans that beats what you wear, at or under a price you set,
 biggest upgrade first or by required level; a click searches for it. With Crates & Writs on, its Orders view lists every
 Waylaid Crate or Craftsman's Writ, the ones in your bags first, then the least gold per Merchant's Favor or reputation
@@ -72,7 +73,7 @@ NaowhForever_Market/
   History.lua        each item's median price per day and how many were listed, from your fast scans and the release's prices, two weeks of them, and the items whose price moved most (Market.History)
   Watch.lua          the items you watch for a price, and the chat line when one is at or under it (Market.Watch)
   Results.lua        what the auction house's last browse search found, however it was sent bar a price scan's, and more as you scroll (Market.Results)
-  Searches.lua       your searches in named lists and the last ones you ran, run in Blizzard's Buy tab, and a list as a string to share (Market.Searches)
+  Searches.lua       your searches in named lists and the last ones you ran, run in Blizzard's Buy tab, a list as a string to share, and Search All: every search of a list into one table (Market.Searches)
   Upgrades.lua       the gear in your scans that would make you stronger than what you wear, at or under your price (Market.Upgrades)
   Orders.lua         the Waylaid Crates and Craftsman's Writs, each with what it still costs to buy and fill from your scans, what you hold, and its gold per Favor or reputation (Market.Orders)
   Plan.lua           a plan to earn an amount of reputation or Favor, what it still needs bought, the writs left out of plans, and each run's log with what it cost and what the Coin Pouches paid (Market.Plan)
@@ -108,7 +109,7 @@ NaowhForever_Market/
     Reagents.lua     the Reagents page: Professions' Reagents list under a search
     Prices.lua       the Price Graph page: any item in your scans by name, from your bags, a writ filter, the movers or your watch list, and its price chart
     Ledger.lua       the Ledger page: gold over time and what was earned and spent, and the sales, purchases, other gold and failed auctions as lists
-    Searches.lua     the Buy page's Searches view: a saved list or Recent, run with a click, kept and edited from menus (Market.SearchView)
+    Searches.lua     the Buy page's Searches view: a saved list or Recent, run with a click, kept and edited from menus, or what Search All found (Market.SearchView)
     Buy.lua          the Buy page: your Watch List with any item in your scans to add to it, your saved searches, Cheap Upgrades' gear, or Crates & Writs' Orders with its plan and runs, and in the full window Browse beside them
     Shopping.lua     the Shopping List page: yours and your alts' materials still to buy, counted when bought, and the picked one's listings with Buy
     Move.lua         Shift + drag moving Blizzard's auction house, and keeping it there (Market.Move)
@@ -877,8 +878,24 @@ NaowhForever_Market/
 - A category is kept as its indexes: they are the same in every client language and are what `SetSelectedCategory`
   takes. Its name is read from `AuctionCategories` when drawn. One whose path is no longer there is left out of the
   run and the row.
-- Max Price is a note on the row. A browse query has no price field, and hiding results over it would take a result
-  list of The Market's own.
+- Max Price is a note on the row when a search runs in Blizzard's window: a browse query has no price field. Search All
+  has a result list of its own, so there it leaves out an item whose cheapest listing is over the term's max price.
+- Search All (`Searches.RunAll`) sends each term with `C_AuctionHouse.SendBrowseQuery` itself, the way QoL's price scan
+  does, not through Blizzard's window: driving the window once per term would flash every term's results there and
+  note each in Recent. A term goes only when `IsThrottledMessageSystemReady` says so (or on
+  `AUCTION_HOUSE_THROTTLED_SYSTEM_READY`), the next only after its answer, and one unanswered in `SEARCH_TIMEOUT` is
+  passed over. The query is built as Blizzard's own `SendBrowseQueryInternal` builds it: the category node's
+  `filters` as `itemClassFilters` and its `implicitFilter` added to the filters. Blizzard's results list shows each
+  term's answer as it comes, as it does during a price scan.
+- Search All reads the first page of each answer (`GetBrowseResults`), not more: a broad term would otherwise take
+  many queries, and the table is for the cheapest of each item. An item is keyed by its whole item key, so gear of
+  another item level or suffix is its own row; found by two terms it is one row at the lower `minPrice` (which can be
+  your own auction). The table holds at most `MAX_FOUND` (200) items: each is a row frame, and a long list of broad
+  terms could find thousands. Any other browse (Blizzard's Search button, a saved search clicked, QoL's scan) stops it,
+  seen by a post-hook on `C_AuctionHouse.SendBrowseQuery`, put on at the first Search All, since its answer would
+  take the next term's place; what was found so far stays. Leaving the page stops it too; Back forgets the table.
+- A Search All row's click runs an exact-name search for the item in Blizzard's Buy tab, where it is bought, or its
+  term when the item's name is not loaded yet.
 - A browse sent while the auction house is busy is dropped (Professions' Why), so a run waits for
   `AUCTION_HOUSE_THROTTLED_SYSTEM_READY`, listened to only while one waits. A newer click replaces it and leaving the
   page drops it.
@@ -1624,3 +1641,7 @@ Craft Costs on tooltips:
      tab's orange count include it, and a press of Cancel Undercut or the key cancels it.
 176. With chat open, shift-click a row on Items, Buy's Watch List, the full window's Buy results and the Ledger:
      each puts the item's link in chat and the row is not picked; Ctrl-click opens the Dressing Room.
+177. Make a list with a few searches, one with a max price. Search All: the button reads Stop and the note counts the
+     searches as they go, then one table lists each item found once with its price and how many are listed, none
+     over its search's max price. A click on a row searches Blizzard's Buy tab for it by name. Back shows the list's
+     searches. Click Blizzard's Search during a Search All: it stops, keeping what it found. No Lua error.
