@@ -105,6 +105,8 @@ D.RAID = {
     { key = "spirit", name = "Divine Spirit", class = "PRIEST", talent = true,
         skip = { WARRIOR = true, ROGUE = true },
         spells = { 27841, 14819, 14818, 14752, 27681 }, amounts = { 40, 33, 23, 17, 40 } },
+    { key = "shadow", name = "Shadow Protection", class = "PRIEST", off = true,
+        spells = { 10958, 10957, 976, 27683 } },
     { key = "wild", name = "Mark of the Wild", class = "DRUID",
         spells = { 9885, 9884, 8907, 5234, 6756, 5232, 1126, 21850, 21849 } },
     { key = "blessing", name = "Paladin Blessings", class = "PALADIN",
