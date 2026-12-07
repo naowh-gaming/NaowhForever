@@ -122,6 +122,7 @@ ns.FEATURES = {
         bisRoute = false,
         bisPvP = true,
         bisTooltipSpecs = false,
+        bisPlannedEnchants = false,
         blessings = true,
         durability = false,
         talentPoints = false,
