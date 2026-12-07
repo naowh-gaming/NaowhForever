@@ -576,6 +576,9 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   edge (`P.AH.Edge`): Blizzard's window, or The Market's panel or window docked to its right while one
   shows (`ns.MarketAuctionWindow`), so panels on Blizzard's edge do not sit on top of it. The Market calls
   `ns.AuctionWindowChanged` when either shows or hides.
+- Shift- and Ctrl-click on an item row of a `Popup` window (Disenchant Deals, Search Favorites AH) go to
+  `P.AH.ModifiedClick`, as in the Professions window. The rows are Frames, so `OnMouseUp` checks the mouse
+  is still over the row.
 - At a merchant only plain gold purchases are bought, never extended costs; items sold several to a
   purchase round up to whole purchases, and limited stock caps the amount.
 - Walking up to an anvil changes whether a recipe's requirements are met: SPELL_UPDATE_USABLE is
