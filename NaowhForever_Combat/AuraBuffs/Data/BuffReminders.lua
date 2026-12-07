@@ -161,6 +161,11 @@ for _, scroll in ipairs(D.SCROLLS) do
     end
 end
 
+-- Mongoose sorts as Agility but also overwrites a critical strike elixir, so one of those up blocks it.
+local mongoose = D.OUTRANKED_BY[13452] or {}
+for _, aura in ipairs({ 1250986, 1250940, 1250941, 1250981 }) do mongoose[#mongoose + 1] = aura end
+D.OUTRANKED_BY[13452] = mongoose
+
 D.ATTRACTOR = { items = { 281371, 275730 }, auras = { 1297774 } }
 
 D.OTHER = {

@@ -1109,6 +1109,9 @@ do
     t.state.auras.player = { { 17538, 3000, 3600 } }
     t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
     Check("Mongoose up covers Agility and Critical Strike", t.Shown(), "")
+    t.state.auras.player = { { 1250986, 3000, 3600 } }
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("Grizzly up blocks Mongoose, Greater Agility offered instead", t.Shown(), "item:9187")
 end
 
 -- Jujus share a slot with the elixirs they do not stack with: Juju Power with Strength, Juju Might with the
