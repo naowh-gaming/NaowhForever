@@ -30,11 +30,8 @@ local NAME_PART = "^([^%-]+)"
 local KEY_JOIN = "-"
 local EVENTS = { "CHAT_MSG_ADDON", "NEW_RECIPE_LEARNED", "GUILD_ROSTER_UPDATE", "PLAYER_GUILD_UPDATE",
     "PLAYER_REGEN_ENABLED" }
-local RESULT = Enum.SendAddonMessageResult
-local RETRY = { [RESULT.AddonMessageThrottle] = true, [RESULT.ChannelThrottle] = true,
-    [RESULT.AddOnMessageLockdown] = true }
 
-local events, prefixed, listening, held, asked, lastAsk, pumpGen, learnGen, rosterGen
+local events, prefixed, retry, listening, held, asked, lastAsk, pumpGen, learnGen, rosterGen
 local gen = 0
 local own, parts, queue, kept = {}, {}, {}, {}
 local ownStamp, sentStamp
@@ -150,7 +147,7 @@ function SendNext()
     end
     if not C_ChatInfo.InChatMessagingLockdown() then
         local result = C_ChatInfo.SendAddonMessage(PREFIX, m.text, m.channel, m.target)
-        if not RETRY[result] then table.remove(queue, 1) end
+        if not retry[result] then table.remove(queue, 1) end
     end
     Pump()
 end
@@ -372,6 +369,9 @@ local function Sync()
         return
     end
     if not events then
+        local result = Enum.SendAddonMessageResult
+        retry = { [result.AddonMessageThrottle] = true, [result.ChannelThrottle] = true,
+            [result.AddOnMessageLockdown] = true }
         events = CreateFrame("Frame")
         events:SetScript("OnEvent", OnEvent)
     end
