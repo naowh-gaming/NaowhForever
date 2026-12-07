@@ -239,7 +239,7 @@ page:Card({
               .. "(star one before its name, or right-click it in the list), a window beside the trainer's "
               .. "lists them with their cost: Learn one, or Learn All." },
         { key = "favoritesOnTop", label = "Favorites at the Top", toggle = true, needs = On, why = TEXT_OFF,
-          help = "Lists your favourite recipes in their own group at the top of the recipe list." },
+          help = "Lists your learned favourite recipes in their own group at the top of the recipe list." },
         { label = "Create Selected Recipe", binding = "CLICK NaowhForeverCreate:LeftButton",
           help = "Presses Create in the profession window. When the game asks to replace an enchant, the next "
               .. "press answers Yes, so one key enchants the same item again and again." },

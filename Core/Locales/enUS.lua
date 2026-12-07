@@ -9520,3 +9520,5 @@ L["Accept and Hand In"] = true
 L["Accepts a writ when you open it, and hands writs and sealed crates in when you talk to who takes them."] = true
 L["Flight paths worth learning on the way: %s"] = true
 L["No route from here: it needs your position and a known taker for the plan."] = true
+L["Favorites at the Top"] = true
+L["Lists your learned favourite recipes in their own group at the top of the recipe list."] = true
