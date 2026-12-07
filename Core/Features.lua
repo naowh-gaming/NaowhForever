@@ -251,6 +251,7 @@ ns.FEATURES = {
         vendorMaterials = false,
         craftOrders = false,
         altProfessions = false,
+        guildCrafters = false,
         craftTimer = false,
         craftTimerShowCastBar = false,
         shoppingList = false,

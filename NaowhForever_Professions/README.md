@@ -53,6 +53,8 @@ NaowhForever_Professions/
   ShoppingPlan.lua     the shopping list's store (crafts and other items) and make-or-buy plan (P.Shopping)
   ReagentUses.lua      what each reagent goes into, who knows each recipe, what crafting gains over selling
                        (P.ReagentUses)
+  GuildCrafters.lua    Guild Crafters: your recipes shared with your guild, and the guildmates' lists kept per
+                       guild (P.GuildCrafters)
   Consumables.lua      the consumables that suit you, by class, mana and level, the best marked, and every enchant by slot (P.Consumables)
   CraftQueue.lua       queued crafts, prerequisites, missing materials and click-driven execution (P.CraftQueue)
   Patterns.lua         favourites at a trainer, and their patterns to buy (P.Patterns, ns.TrainerServiceInfo)
@@ -97,6 +99,7 @@ NaowhForever_Professions/
     LearnableWindow.lua the Recipes to Learn window and its To Learn title bar button (ns.ToggleLearnable)
     Alts.lua           the Alts title bar button and its menu of your other characters' professions
     Link.lua           the Link title bar button and its menu that posts your profession's trade link in chat
+    GuildCrafters.lua  the Guild Crafters window, its Guild title bar button and the guild crafters tooltip line
     Tsm.lua            the TSM title bar button, shown with TradeSkillMaster loaded, that switches to TSM's crafting window
     CraftQueue.lua     the standalone Crafting Queue window (ns.ToggleCraftQueue)
     TrainFavorites.lua Train Favorites beside the trainer
@@ -990,6 +993,32 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   not The Market's verdict, which Professions could read only while The Market is loaded. Holding Shift
   shows it anyway; the game's bag buttons rebuild their tooltip while hovered (`UpdateTooltip`), so
   pressing Shift there needs no new hover.
+- Guild Crafters (`guildCrafters`) is off by default; off, no prefix, event, frame or tooltip hook is made. On,
+  it says your recipes under the `NaowhCraft` prefix on the guild channel `SETTLE_DELAY` (10) seconds after
+  login, then asks the guild once (`1 ? <GUID>`); each guildmate answers by whisper after a random 0.1 to 3
+  seconds, at most once a minute per asker (`ANSWER_GAP`). A learned recipe (`NEW_RECIPE_LEARNED`) says the
+  list again `LEARN_DELAY` (5) seconds later, only when it changed. Nothing else sends.
+- Version 1: `1 L <GUID> <stamp> <part> <parts> <id>,<id>,...`, each recipe spell ID in base 36 (four
+  characters at most for Forever's IDs), split under `MESSAGE_MAX` (250) bytes. The stamp is a hash of the
+  sorted list, so a list already kept is not decoded again and parts of two lists never mix. A list is kept
+  only once every part is in; one past `MAX_PARTS` (60) parts, `MAX_IDS` (2000) IDs or with an ID past six
+  characters is dropped whole. A sender is taken only when its name and GUID match the guild roster
+  (`ns.SenderIs`), the guild channel brings your own messages back, so your own GUID is skipped.
+- The list is spell IDs rather than positions in `Data/RecipeData`, so players on different Naowh Forever
+  versions still read each other; an ID our data does not know is kept and simply never shown.
+- Sending goes one message a second through a queue of at most `QUEUE_MAX` (200), as there is no throttle
+  library in Libs and a whole list at once would hit the game's addon message throttle. A throttled or
+  locked-down send is retried; in combat the queue waits for `PLAYER_REGEN_ENABLED`.
+- Your own list is the recipes of `Data/RecipeData` in your professions that `RecipeFinder.Learned` says you
+  know (`C_SpellBook.IsSpellKnown` with the window shut, as Recipes to Learn reads it), so it is known at
+  login without opening a profession.
+- Lists are kept per guild (`profGuildCrafters`, account-wide, keyed `<guild>-<realm>`, then by GUID). On
+  `GUILD_ROSTER_UPDATE` (read `ROSTER_DELAY` (5) seconds later), a member no longer on the roster is
+  forgotten, but only when every roster line read back with a GUID: an empty or half-loaded roster prunes
+  nobody. The roster also gives each crafter's class and whether they are online; names show online first,
+  offline in grey, and uncoloured until the roster is read.
+- The tooltip line covers both the item a recipe makes and the recipe item that teaches it, from its own item
+  post-call, made the first time Guild Crafters is on.
 
 ## Checking
 
@@ -1043,6 +1072,10 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   click To Learn: each profession's unlearned recipes show under their group, a recipe's tooltip says where
   it comes from, and learning one at a trainer takes it off the open list.
 - Trade Enchants: `test-profession-trade-enchants.lua`; its recipe data is current: `Tools/tests/test_enchant_slots.py`.
+- Guild Crafters: `test-profession-guild-crafters.lua` (off is free, paced parts, keeping a list once every part
+  is in, forged and malformed messages, answers by whisper, throttle and combat, pruning, the tooltip). In game,
+  two guildmates turn it on: after a few seconds each one's crafted items say the other under Guild crafters,
+  and the Guild button on the profession window lists them.
 - Disenchant Deals and Only When Worth Disenchanting: `test-profession-disenchant-deals.lua`. In game, with
   Detailed Deal Tooltips and Only When Worth Disenchanting on, a green whose scan price after the cut
   beats its disenchant value shows no breakdown until Shift is held; one worth disenchanting shows it.
