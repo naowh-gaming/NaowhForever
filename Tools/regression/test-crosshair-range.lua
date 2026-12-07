@@ -29,13 +29,13 @@ local S = { Get = function(k) return settings[k] end }
 function S.Set(k, v) settings[k] = v end
 
 local created = {}
-local sounds = 0
+local sounds, card = 0, nil
 local instance, inRange, target = "none", true, true
 local ns = { L = dofile("Tools/regression/locale_stub.lua").L, QoLSettings = S, THEME = { muted = {} },
     UI = { _PlayLSMSound = function() sounds = sounds + 1 end, SoundPathFor = Noop },
     QoLConstants = dofile("Tools/regression/qol_constants.lua"), OnApply = Noop,
     Shared = { Style = dofile("Tools/regression/shared_style.lua"),
-        Settings = { Group = Noop, Page = function() return { Card = Noop } end } } }
+        Settings = { Group = Noop, Page = function() return { Card = function(_, spec) card = spec end } end } } }
 local env = setmetatable({ _G = { NaowhForever = ns },
     CreateFrame = function(_, name)
         local f = Frame()
@@ -66,9 +66,12 @@ local cross = created.NaowhForeverCrosshair
 check("the crosshair shows in the world by default", cross and cross.shown)
 check("nothing checks range while both melee options are off", not ticker.scripts.OnUpdate)
 
+local outTab = card.studio.states[2]
+check("no Out of Range preview while both melee options are off", not outTab.needs())
 S.Set("crossOutOfRangeOnly", true)
 check("Only Out of Melee Range checks range and hides while the target is in range",
     ticker.scripts.OnUpdate and not cross.shown)
+check("and offers the Out of Range preview", outTab.needs())
 inRange = false
 ticker.scripts.OnUpdate(ticker, 1)
 check("the target leaving melee range shows it", cross.shown)

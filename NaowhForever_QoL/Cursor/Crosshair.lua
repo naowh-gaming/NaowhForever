@@ -35,7 +35,8 @@ local ARM_RANGE, THICKNESS_RANGE, GAP_RANGE = { 4, 100, 1 }, { 1, 20, 1 }, { 0, 
 local CIRCLE_RANGE, OUTLINE_RANGE, OFFSET_RANGE = { 10, 200, 1 }, { 1, 5, 1 }, { -500, 500, 1 }
 local STATES = {
     { key = "inRange", label = "In Range", tip = "No target, or your target in melee range: the crosshair in its own colors." },
-    { key = "outOfRange", label = "Out of Range", tip = "Your target out of melee range.", needs = "crossMelee" },
+    { key = "outOfRange", label = "Out of Range", tip = "Your target out of melee range.",
+      needs = function() return S.Get("crossMelee") or S.Get("crossOutOfRangeOnly") end },
 }
 local SUMMARY_ONE, SUMMARY = ns.L("%d arm%s%s%s"), ns.L("%d arms%s%s%s")
 local WITH_DOT, WITH_CIRCLE, COMBAT_ONLY = ns.L(", dot"), ns.L(", circle"), ns.L(", in combat only")
@@ -319,6 +320,7 @@ local function PaintPreview(preview, state)
     local out = state == "outOfRange"
     local span = Look.Paint(preview.shape, preview.parts, out)
     preview.shape:SetScale(math.min(1, PREVIEW_FIT / math.max(1, span * 2)))
+    preview.shape:SetShown(out or not S.Get("crossOutOfRangeOnly"))
     preview.note:SetText("")
 end
 
@@ -342,7 +344,8 @@ ns.Shared.Settings.Page("QoL/Cursor & Crosshair", S):Card({
         { key = "crossHideMounted", label = "Hide While Mounted", toggle = true },
         { key = "crossOutOfRangeOnly", label = "Only Out of Melee Range", toggle = true,
           help = "Shows only while your target is out of melee range, using the check under Out of Melee "
-              .. "Range. With Only In Combat on as well, only in combat." },
+              .. "Range. With Only In Combat on as well, only in combat. With no melee ability to check "
+              .. "(see Melee Spell ID), it never shows." },
         { key = "crossInWorld", label = "Show in the World", toggle = true },
         { key = "crossInDungeons", label = "Show in Dungeons and Raids", toggle = true },
         { key = "crossInPvP", label = "Show in Battlegrounds", toggle = true },
