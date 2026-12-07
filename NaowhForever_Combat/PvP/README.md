@@ -93,7 +93,8 @@ Each crowd control ability and each debuff in the spell data has its own switch:
   spirit healer, start and widget events only inside one.
 - The spirit healer's bar starts on `AREA_SPIRIT_HEALER_IN_RANGE` from `GetAreaSpiritHealerTime`, the
   same read as the game's own resurrection popup, and runs over `SPIRIT_WAVE` (30 seconds, one wave) so
-  it shows how far through the wave you are. Leaving range or coming back to life (`PLAYER_ALIVE`, `PLAYER_UNGHOST`) ends it.
+  it shows how far through the wave you are. Leaving range or coming back to life (`PLAYER_UNGHOST`)
+  ends it. `PLAYER_ALIVE` is not used: it also fires on releasing spirit, as the bar appears.
 - The start bar is the game's own `START_TIMER` of type `PvPBeginTimer`, the event the game's start
   countdown runs on; `STOP_TIMER_OF_TYPE` and every loading screen end it.
 - The enter bar is the queue whose `GetBattlefieldStatus` is `confirm`, for the seconds
@@ -104,8 +105,9 @@ Each crowd control ability and each debuff in the spell data has its own switch:
   Arathi Basin (529) and the Darkspear Islands (2997). The flags bar is Warsong Gulch's only: its
   score widgets, 1891 (Alliance captures) and 1892 (Horde captures), from Forever's UiWidget table.
   The battleground's chat announcements are not read: their text is localized and can be secret.
-- A capture is a widget's "n/3" count going up from the one last read, so joining mid-match or a
-  reload starts nothing; the bar then runs `FLAG_RESPAWN` (23 seconds), how long both flags stay off
+- A capture is a widget's "n/3" count going up from the one last read. Both counts are read on
+  entering, so the first capture of each side counts, and joining mid-match or a reload starts
+  nothing; the bar then runs `FLAG_RESPAWN` (23 seconds), how long both flags stay off
   their bases after a capture, with the scoring side's banner as its icon.
 
 - PvP Flag is a secure button running `/pvp`: `C_PvP.TogglePVP` and `SetPVP` are restricted.

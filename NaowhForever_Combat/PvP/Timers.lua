@@ -26,7 +26,7 @@ local REZ_ICON, QUEUE_ICON, START_ICON = 135955, 132147, 134376
 local KEYS = { enabled = true, bgTimers = true, bgTimersPos = true,
     bgTimerRez = true, bgTimerFlags = true, bgTimerQueue = true, bgTimerStart = true }
 local BG_EVENTS = { "START_TIMER", "STOP_TIMER_OF_TYPE", "AREA_SPIRIT_HEALER_IN_RANGE",
-    "AREA_SPIRIT_HEALER_OUT_OF_RANGE", "PLAYER_ALIVE", "PLAYER_UNGHOST", "UPDATE_UI_WIDGET" }
+    "AREA_SPIRIT_HEALER_OUT_OF_RANGE", "PLAYER_UNGHOST", "UPDATE_UI_WIDGET" }
 
 local TEXT_REZ = ns.L("Spirit Healer")
 local TEXT_FLAGS = ns.L("Flags Return")
@@ -142,14 +142,18 @@ local function OnStartTimer(kind, left, total)
     Run(start, GetTime() + left - total, total)
 end
 
+local function Captures(id)
+    local widget = C_UIWidgetManager.GetIconAndTextWidgetVisualizationInfo(id)
+    local text = widget and widget.text
+    if not Readable(text) then return end
+    return tonumber(text:match(CAPTURES))
+end
+
 local function OnWidget(info)
     local id = info.widgetID
     local side = CAPTURE_WIDGETS[id]
     if not side then return end
-    local widget = C_UIWidgetManager.GetIconAndTextWidgetVisualizationInfo(id)
-    local text = widget and widget.text
-    if not Readable(text) then return end
-    local count = tonumber(text:match(CAPTURES))
+    local count = Captures(id)
     if not count then return end
     if captures[id] and count > captures[id] then Run(flags, GetTime(), FLAG_RESPAWN, nil, FLAG_ICONS[side]) end
     captures[id] = count
@@ -182,6 +186,8 @@ local function OnZone()
     for _, event in ipairs(BG_EVENTS) do
         if inBattleground then events:RegisterEvent(event) else events:UnregisterEvent(event) end
     end
+    if not inBattleground then return end
+    for id in pairs(CAPTURE_WIDGETS) do captures[id] = Captures(id) end
 end
 
 local function OnEvent(_, event, ...)

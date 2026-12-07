@@ -191,8 +191,14 @@ do -- in a battleground
     check("the start bar sits under the spirit healer", Row(s.start).points[1][5] == -22)
     LastTimer(s).fn()
     check("a bar hides at its end", not Row(s.start):IsShown())
-    s.Fire("PLAYER_ALIVE")
-    check("alive: the spirit healer bar goes", not Row(s.rez):IsShown())
+    check("releasing spirit (PLAYER_ALIVE) is not listened to, so it cannot end the bar",
+        not s.events.events.PLAYER_ALIVE and Row(s.rez):IsShown())
+    s.Fire("PLAYER_UNGHOST")
+    check("back to life: the spirit healer bar goes", not Row(s.rez):IsShown())
+    s.rezTime = 12
+    s.Fire("AREA_SPIRIT_HEALER_IN_RANGE")
+    s.Fire("AREA_SPIRIT_HEALER_OUT_OF_RANGE")
+    check("leaving range ends it too", not Row(s.rez):IsShown())
     s.rezTime = 0
     s.Fire("AREA_SPIRIT_HEALER_IN_RANGE")
     check("no wave queued: no bar", not Row(s.rez):IsShown())
@@ -219,6 +225,27 @@ do -- in a battleground
     check("leaving: the battleground bars go and its events stop", not Row(s.flags):IsShown()
         and not s.events.events.START_TIMER and not s.events.events.UPDATE_UI_WIDGET
         and s.events.events.UPDATE_BATTLEFIELD_STATUS)
+end
+
+do -- the capture counts are read on entering, so each side's first capture counts
+    local s = Load({ instance = "pvp" })
+    s.widgets[1891], s.widgets[1892] = "0/3", "0/3"
+    s.On()
+    s.widgets[1892] = "1/3"
+    s.Fire("UPDATE_UI_WIDGET", { widgetID = 1892 })
+    check("the Horde's first capture: the flags bar", Row(s.flags):IsShown() and s.flags.from == 100)
+    s.now = 130
+    s.widgets[1891] = "1/3"
+    s.Fire("UPDATE_UI_WIDGET", { widgetID = 1891 })
+    check("and the Alliance's", s.flags.from == 130)
+    s.instance = "none"
+    s.Fire("PLAYER_ENTERING_WORLD")
+    s.widgets[1891], s.widgets[1892] = "2/3", "0/3"
+    s.instance = "pvp"
+    s.Fire("PLAYER_ENTERING_WORLD")
+    s.widgets[1891] = "2/3"
+    s.Fire("UPDATE_UI_WIDGET", { widgetID = 1891 })
+    check("joining mid-match: the count already there starts nothing", not Row(s.flags):IsShown())
 end
 
 do -- a bar switched off, and the feature off while running
