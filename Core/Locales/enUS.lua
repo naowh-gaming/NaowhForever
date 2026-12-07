@@ -9592,3 +9592,5 @@ L["Enchant Text"] = true
 L["Missing Enchants"] = true
 L["Each enchant's effect in green beside its slot, such as +4 Stats."] = true
 L["No enchant in red beside a slot that could be enchanted but is not."] = true
+L["Only Out of Melee Range"] = true
+L["Shows only while your target is out of melee range, using the check under Out of Melee Range. With Only In Combat on as well, only in combat."] = true
