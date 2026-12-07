@@ -35,7 +35,7 @@ local events, prefixed, retry, listening, held, asked, lastAsk, pumpGen, learnGe
 local gen = 0
 local own, parts, queue, kept = {}, {}, {}, {}
 local ownStamp, sentStamp
-local pending, pendingCount = {}, 0
+local pending, pendingCount, pendingSeq = {}, 0, 0
 local answered, answeredCount = {}, 0
 local online, classOf = {}, {}
 local listeners = {}
@@ -285,27 +285,29 @@ local function Decode(p)
     return spells
 end
 
-local function OnList(guid, stamp, index, total, ids, sender, channel)
+local function OnList(guid, stamp, index, total, ids, sender)
     index, total = tonumber(index), tonumber(total)
     if index < 1 or index > total or total > MAX_PARTS then return end
-    if not ns.SenderIs(sender, channel, guid) then return end
+    if not ns.SenderIs(sender, GUILD, guid) then return end
     local members = Members(true)
     if not members then return end
     local known = members[guid]
-    if type(known) == "table" and known.stamp == stamp then
-        known.seen = time()
-        return
-    end
+    if type(known) == "table" and known.stamp == stamp then return end
     local p = pending[guid]
     if not p or p.stamp ~= stamp or p.total ~= total then
         if not p then
             if pendingCount >= PENDING_MAX then
-                wipe(pending)
-                pendingCount = 0
+                local oldest
+                for g, q in pairs(pending) do
+                    if not oldest or q.seq < pending[oldest].seq then oldest = g end
+                end
+                pending[oldest] = nil
+            else
+                pendingCount = pendingCount + 1
             end
-            pendingCount = pendingCount + 1
         end
-        p = { stamp = stamp, total = total, got = 0, parts = {} }
+        pendingSeq = pendingSeq + 1
+        p = { stamp = stamp, total = total, got = 0, parts = {}, seq = pendingSeq }
         pending[guid] = p
     end
     if p.parts[index] then return end
@@ -314,7 +316,7 @@ local function OnList(guid, stamp, index, total, ids, sender, channel)
     pending[guid], pendingCount = nil, pendingCount - 1
     local spells = Decode(p)
     if not spells then return end
-    members[guid] = { name = sender:match(NAME_PART) or sender, class = classOf[guid], stamp = stamp, seen = time(),
+    members[guid] = { name = sender:match(NAME_PART) or sender, class = classOf[guid], stamp = stamp,
         spells = spells }
     Changed()
 end
@@ -330,7 +332,7 @@ local function OnMessage(text, channel, sender)
         return
     end
     local guid, stamp, index, total, ids = text:match(LIST_PATTERN)
-    if guid and guid ~= me then OnList(guid, stamp, index, total, ids, sender, channel) end
+    if guid and guid ~= me then OnList(guid, stamp, index, total, ids, sender) end
 end
 
 local function OnEvent(_, event, prefix, text, channel, sender)

@@ -38,6 +38,7 @@ local ns = {
     RealmName = function() return "Forever" end,
     OnApply = function(fn) applied[#applied + 1] = fn end,
     SenderIs = function(sender, channel, guid)
+        if channel == "WHISPER" and s.friends[sender] == guid then return true end
         return (channel == "GUILD" or channel == "WHISPER") and s.senders[sender] == guid
     end,
     L = function(text) return text end,
@@ -45,6 +46,7 @@ local ns = {
     Shared = { Parts = {}, View = {} },
 }
 s.senders = { Bob = BOB, ["Eve-Forever"] = EVE }
+s.friends = {}
 ns.Professions = {
     Settings = S,
     State = {},
@@ -194,6 +196,30 @@ Message("1 L " .. EVE .. " x1 1 1 1sr", "GUILD", "Eve-Forever")
 Check("a realm-named sender is kept under the short name",
     account.profGuildCrafters["Naowh-Forever"][EVE].name == "Eve")
 Check("two crafters, by name", Tooltip(MANA) == "Guild crafters: Bob, Eve")
+
+local FRED, CAT = "Player-11-000F", "Player-11-000C"
+s.friends.Fred = FRED
+Message("1 L " .. FRED .. " f1 1 1 1sr", "WHISPER", "Fred")
+Check("a friend outside the guild cannot whisper a list into it",
+    account.profGuildCrafters["Naowh-Forever"][FRED] == nil)
+s.senders.Cat = CAT
+Message("1 L " .. CAT .. " c1 1 1 1sq", "WHISPER", "Cat")
+Check("a guildmate's whispered answer is kept", account.profGuildCrafters["Naowh-Forever"][CAT].name == "Cat")
+
+local DAN = "Player-11-000D"
+s.senders.Dan = DAN
+Message("1 L " .. DAN .. " d1 1 2 1sq", "GUILD", "Dan")
+local fillers = {}
+for i = 1, 60 do
+    fillers[i] = ("Player-11-1%03X"):format(i)
+    s.senders["F" .. i] = fillers[i]
+    Message("1 L " .. fillers[i] .. " f1 1 2 1sq", "GUILD", "F" .. i)
+end
+Message("1 L " .. DAN .. " d1 2 2 1sr", "GUILD", "Dan")
+Check("past 60 half-received lists, the oldest is dropped", account.profGuildCrafters["Naowh-Forever"][DAN] == nil)
+Message("1 L " .. fillers[2] .. " f1 2 2 1sr", "GUILD", "F2")
+Check("and only the oldest: the rest still complete",
+    account.profGuildCrafters["Naowh-Forever"][fillers[2]] ~= nil)
 
 s.sent = {}
 Message("1 ? " .. BOB, "GUILD", "Bob")

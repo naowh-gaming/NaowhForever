@@ -1002,8 +1002,11 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   characters at most for Forever's IDs), split under `MESSAGE_MAX` (250) bytes. The stamp is a hash of the
   sorted list, so a list already kept is not decoded again and parts of two lists never mix. A list is kept
   only once every part is in; one past `MAX_PARTS` (60) parts, `MAX_IDS` (2000) IDs or with an ID past six
-  characters is dropped whole. A sender is taken only when its name and GUID match the guild roster
-  (`ns.SenderIs`), the guild channel brings your own messages back, so your own GUID is skipped.
+  characters is dropped whole. At most `PENDING_MAX` (60) lists are half-received at once; past it the
+  oldest is dropped, not the rest. A sender is taken only when its name and GUID match the guild roster
+  (`ns.SenderIs` asked as the guild channel, whispered answers too: for a whisper it would also take a
+  friend or group member, who could then fill your guild's lists). The guild channel brings your own
+  messages back, so your own GUID is skipped.
 - The list is spell IDs rather than positions in `Data/RecipeData`, so players on different Naowh Forever
   versions still read each other; an ID our data does not know is kept and simply never shown.
 - Sending goes one message a second through a queue of at most `QUEUE_MAX` (200), as there is no throttle
