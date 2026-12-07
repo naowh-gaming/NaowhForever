@@ -210,6 +210,7 @@ local function ItemEnter(row)
     GameTooltip_SuppressAutomaticCompareItem(GameTooltip)
     if notYet then NotYetTip(row.itemID, notYet) else GameTooltip:SetItemByID(row.itemID) end
     if row.forever then GameTooltip:AddLine(ForeverLine()) end
+    if row.from then GameTooltip:AddLine(row.from, muted.r, muted.g, muted.b, true) end
     NeedsLine(row)
     ColumnLine(row)
     MarkLines(row)
@@ -503,7 +504,7 @@ Kinds.item = {
         row.name:SetPoint("RIGHT", -(CHANCE_W + TEXT_GAP + (view.itemRoom or 0) + starRoom), 0)
         row.chanceTrack:SetPoint("BOTTOMRIGHT", -BAR_H / 2, dense and DENSE_BAR_BOTTOM or BAR_BOTTOM)
         row.itemID, row.where = itemID, where
-        row.boss, row.dungeon = nil, nil
+        row.boss, row.dungeon, row.from = nil, nil, nil
         row.needs, row.toGo, row.exact = nil, nil, nil
         row.hover:Hide()
         row.stripe:SetShown(view.striped)
