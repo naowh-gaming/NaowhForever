@@ -164,7 +164,7 @@ NaowhForever_QoL/
     BankMarker.lua      bank marks, selective grey selling and character bank deposits (ns.BankMarker)
     BagCleanup.lua      Bag Clean-up, the everyday Bags & Junk settings on one card, and the value cap Bag Space and Destroy Cheapest read
     ScrapList.lua       the Junk List window (ns.OpenScrapList, /nf junk)
-    Mail.lua            Alts and Attach buttons at the mailbox, the expiring mail warning
+    Mail.lua            Alts and Attach buttons at the mailbox, mail marks (ns.MailMarker), the expiring mail warning
     Characters.lua      what each character was like when last played (ns.Characters), for the Characters window
     CharactersWindow.lua the Characters window (ns.OpenCharacters, /nf characters) and its two cards
   Travel/
@@ -1682,6 +1682,12 @@ NaowhForever_QoL/
 ### Mail
 - Quick Attach puts in one stack at a time, from a scan made at the click: each is checked in its bag slot and on the cursor before it goes in, and the next goes only once the last has landed (MAIL_SEND_INFO_UPDATE).
 - Its one `C_Container.PickupContainerItem` runs only from a click at the open mailbox, which is why the taint scan allows it.
+- Mark Items for the Mail (`mailMarker`, off) adds Mail to the Junk Marker's modifier-click cycle: Unmarked, Junk,
+  Bank, Mail, Unmarked, skipping whichever of the three is off. Marks are item IDs for this character only, by GUID
+  (`mailMarks`), so a bank alt that receives them never attaches them back; they stay until cleared. A soulbound item
+  can't be marked. Marking Mail removes junk and bank marks the way Bank does, and marking Junk or Bank removes it.
+- Opening the Send tab (`SendMailFrame` OnShow) runs Quick Attach's queue on the marked stacks of any kind, and the
+  Attach menu offers them again as Marked for the mail.
 
 ### Junk Marker and Junk List
 - Players see Junk Marker and Junk List; the code, setting keys (`scrap*`), saved marks, the `NFSCRAP:1:` share

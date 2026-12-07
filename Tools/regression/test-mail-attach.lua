@@ -11,6 +11,7 @@ local ITEMS = {
     [5498] = { 7, OTHER, "Other" }, [5500] = { 7, OTHER, "Other" },
     [2770] = { 7, METAL, "Metal & Stone" }, [2835] = { 7, METAL, "Metal & Stone" },
     [6060] = { 4, 2, "Leather" }, [6061] = { 4, 2, "Leather" },
+    [7005] = { 2, 0, "One-Handed Axes" },
 }
 
 local bags = { [0] = {}, [1] = {} }
@@ -30,6 +31,7 @@ local landSlot, landItem
 local swaps, printed = 0, {}
 local frames, dispatching, buttons, menu = {}, {}, {}, {}
 local settings = { enabled = true, mailQuickAttach = true }
+local marks, refreshed = {}, 0
 
 local function Fire(event, ...)
     if dispatching[event] then return end
@@ -47,6 +49,9 @@ local function Reset()
     Put(0, 5, 4306); Put(0, 6, 5500); Put(0, 7, 2835)
     Put(0, 8, 6060, { isBound = true, quality = 2 }); Put(0, 9, 6061, { quality = 2 })
     Put(1, 2, 2592)
+    Put(1, 3, 7005)
+    for k in pairs(marks) do marks[k] = nil end
+    settings.mailMarker = nil
     cursorItem, cursorBag, cursorSlot, landSlot, landItem = nil, nil, nil, nil, nil
     swaps, lastAttached, mode = 0, 0, "sync"
     for k in pairs(printed) do printed[k] = nil end
@@ -61,6 +66,7 @@ local function Land()
 end
 
 local env = {}
+local function NS() return env.NaowhForever end
 local function Frame()
     local f = { events = {}, shown = true }
     function f:RegisterEvent(e) self.events[e] = true end
@@ -70,6 +76,7 @@ local function Frame()
     function f:ClearAllPoints() end
     function f:SetShown(on) self.shown = on end
     function f:IsShown() return self.shown end
+    function f:HookScript(script, fn) self[script] = fn end
     return f
 end
 
@@ -94,7 +101,10 @@ local function Load()
         end,
         Tooltip = function() end,
         Apply = function() end,
-        Shared = { Settings = { Page = function() return { Card = function() end } end } },
+        Shared = { Settings = { Page = function() return { Card = function() end } end },
+            CharacterData = function(key, create) assert(key == "mailMarks"); return (create or next(marks)) and marks or nil end },
+        ScrapMarker = { Unscrap = function() end, Refresh = function() refreshed = refreshed + 1 end },
+        BankMarker = { HasMark = function() return false end },
         AltList = function() return alts end,
         AltRealm = function() return realm end,
         AltName = function() return "You Surname" end,
@@ -361,6 +371,29 @@ Case("a character on another account can be added to the Alts menu", function()
     alts[1] = { name = "Bank Alt", level = 0, money = 0, full = true, other = true }
     buttons.Alts()
     assert(Row("Bank Alt  |cff808080other account|r"), "an added name shows as another account's")
+end)
+
+Case("Mail marks: marked stacks of any kind attach when the Send tab opens", function()
+    settings.mailMarker = true
+    NS().MailMarker.Mark(6060, "[Leather]", 0, 8)
+    assert(not marks[6060] and printed[1] == "[Leather] is soulbound, so it can't be mailed.", "a bound item is refused")
+    NS().MailMarker.Mark(7005, "[Hatchet]", 1, 3)
+    assert(marks[7005] and printed[2] == "[Hatchet] marked for the mail.", "marked and said so")
+    assert(NS().MailMarker.IsMarked(7005) and not NS().MailMarker.IsMarked(2592), "only the marked item")
+    OpenMenu()
+    assert(Row("Marked for the mail (1 stack)"), "the Attach menu offers the marked stacks")
+    env.SendMailFrame.OnShow()
+    local n = Attached()
+    assert(n == 1 and mail[1] == 7005, "the marked white axe, which Attach never offers, and nothing else: " .. n)
+    NS().MailMarker.Clear(7005, "[Hatchet]")
+    assert(not marks[7005] and printed[3] == "[Hatchet] is no longer marked for the mail.", "cleared")
+end)
+
+Case("Mail marks do nothing while the option is off", function()
+    marks[2592] = true
+    env.SendMailFrame.OnShow()
+    assert((Attached()) == 0, "nothing attached")
+    assert(not NS().MailMarker.IsMarked(2592), "an off option marks nothing")
 end)
 
 collectgarbage("restart")
