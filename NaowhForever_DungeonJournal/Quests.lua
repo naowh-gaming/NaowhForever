@@ -2,6 +2,7 @@
 local ns = _G.NaowhForever
 
 local IsOnQuest = C_QuestLog.IsOnQuest
+local GetRewardXP = GetQuestLogRewardXP
 local IsComplete = C_QuestLog.IsComplete
 local IsDone = C_QuestLog.IsQuestFlaggedCompleted
 local GetTitle = C_QuestLog.GetTitleForQuestID
@@ -10,6 +11,7 @@ local J = ns.Journal
 local S = J.Settings
 local QUEST = J.C.QUEST
 local PERCENT = J.C.PERCENT
+local ROUND_HALF = J.C.ROUND_HALF
 local ID, NAME, LEVEL, SIDE, WHERE = QUEST.ID, QUEST.NAME, QUEST.LEVEL, QUEST.SIDE, QUEST.WHERE
 local MAP, X, Y = QUEST.MAP, QUEST.X, QUEST.Y
 local TIPS = J.QuestTips
@@ -19,6 +21,7 @@ local PIN_RANK = { ready = 1, pickup = 2, tooHigh = 3, active = 4, low = 5, prer
 local PIN_ROLES = { "finish", "start", "use" }
 local FACTION_CODE = { Alliance = "A", Horde = "H" }
 local TOO_HIGH = 5
+local XP_FULL_OVER, XP_STEP, XP_LEAST = 5, 0.2, 0.1
 local SIGNATURE_BASE = 10
 local SIGNATURE_MOD = 2147483647
 local BOTH = "B"
@@ -855,6 +858,46 @@ function Q.PinQuests(pin, out, pool)
     end
     table.sort(out, ByRank)
     return out
+end
+
+function Q.GivesXP()
+    return UnitLevel("player") < GetMaxLevelForPlayerExpansion() and not IsXPUserDisabled()
+end
+
+function Q.XP(quest, level)
+    local logged = LoggedID(quest)
+    if logged then return GetRewardXP(logged) or 0 end
+    local row = J.QuestXP[quest[ID]]
+    if not row then return 0 end
+    local over = level - row[2] - XP_FULL_OVER
+    if over <= 0 then return row[1] end
+    return math.floor(row[1] * math.max(1 - XP_STEP * over, XP_LEAST) + ROUND_HALF)
+end
+local XP = Q.XP
+
+function Q.TotalXP(data)
+    local _, class = UnitClass("player")
+    local faction = UnitFactionGroup("player")
+    local level = UnitLevel("player")
+    local total = 0
+    for _, quest in ipairs(data.quests) do
+        local kind = Kind(quest)
+        if (kind == "pickup" or InLog(kind)) and Listed(quest, kind, class, faction) then
+            total = total + XP(quest, level)
+        end
+    end
+    return total
+end
+
+function Q.LevelAfter(xp)
+    local level = UnitLevel("player")
+    local have, need = UnitXP("player") + xp, UnitXPMax("player")
+    while have >= need and J.LevelXP[level + 1] do
+        have, level = have - need, level + 1
+        need = J.LevelXP[level]
+    end
+    if have >= need then return level + 1 end
+    return level + have / need
 end
 
 function Q.Open(kind)
