@@ -1,4 +1,4 @@
--- BuffMenu.lua: hovering a reminder lists the carried items it watches, as secure buttons to use one.
+-- BuffMenu.lua: hovering a reminder lists the carried items it watches, or the spells it offers, as secure buttons to use one.
 local ns = _G.NaowhForever
 
 local A = ns.AuraBuffs
@@ -38,7 +38,7 @@ end
 
 local function OnItemEnter(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:SetItemByID(self.itemID)
+    if self.spellID then GameTooltip:SetSpellByID(self.spellID) else GameTooltip:SetItemByID(self.itemID) end
     if self.weaponSlot and S.Get("leftClickMainHand") then GameTooltip:AddLine(TEXT_HANDS, T.fg.r, T.fg.g, T.fg.b) end
     GameTooltip:Show()
 end
@@ -88,6 +88,7 @@ local function Fill(items, slot)
             seen[id] = true
             count = count + 1
             local button = Button(count)
+            button.spellID = nil
             if slot then ItemBar.SetWeapon(button, id, slot) else ItemBar.SetItem(button, id) end
             button.icon:SetTexture(R.ItemIcon(id))
             Cell.PaintEdge(button)
@@ -96,6 +97,25 @@ local function Fill(items, slot)
     end
     for i = count + 1, #popup.buttons do popup.buttons[i]:Hide() end
     return count
+end
+
+local function FillSpells(spells)
+    for i, id in ipairs(spells) do
+        local button = Button(i)
+        button.itemID, button.weaponSlot, button.spellID = nil, nil, id
+        button:SetAttribute("item1", nil)
+        button:SetAttribute("type2", nil)
+        button:SetAttribute("macrotext1", nil)
+        button:SetAttribute("macrotext2", nil)
+        button:SetAttribute("type1", "spell")
+        button:SetAttribute("spell1", id)
+        button:SetAttribute("unit1", "player")
+        button.icon:SetTexture(C_Spell.GetSpellTexture(id))
+        Cell.PaintEdge(button)
+        button:Show()
+    end
+    for i = #spells + 1, #popup.buttons do popup.buttons[i]:Hide() end
+    return #spells
 end
 
 local function Lay(count, size)
@@ -127,10 +147,12 @@ local function Anchor(cell, height)
 end
 
 function Menu.Open(cell)
-    if Menu.unlocked or InCombatLockdown() or C_Secrets.ShouldAurasBeSecret() or not cell.items then return end
+    if Menu.unlocked or InCombatLockdown() or C_Secrets.ShouldAurasBeSecret() or not (cell.items or cell.spells) then
+        return
+    end
     if not popup then Build() end
     popup.owner = cell
-    local count = Fill(cell.items, cell.slot)
+    local count = cell.items and Fill(cell.items, cell.slot) or FillSpells(cell.spells)
     Anchor(cell, Lay(count, SIZE))
     popup:SetShown(count > 0)
 end
