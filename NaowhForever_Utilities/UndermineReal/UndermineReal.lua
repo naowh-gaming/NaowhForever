@@ -47,6 +47,11 @@ function UR.Killed(encounterID, name)
     return true
 end
 
+function UR.KilledToday(encounterID)
+    local expires = Got()[encounterID]
+    return expires ~= nil and expires > time()
+end
+
 function UR.Looted(npcID)
     local changed = false
     for id in pairs(pending) do

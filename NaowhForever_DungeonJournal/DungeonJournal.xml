@@ -104,6 +104,7 @@
     <Script file="Data\QuestTips.lua"/>
     <Script file="Data\QuestRewards.lua"/>
     <Script file="Data\ItemSets.lua"/>
+    <Script file="Data\Reals.lua"/>
     <Script file="Loot.lua"/>
     <Script file="Finder.lua"/>
     <Script file="Crafting.lua"/>
@@ -112,6 +113,7 @@
     <Script file="Reputation.lua"/>
     <Script file="Team.lua"/>
     <Script file="Kills.lua"/>
+    <Script file="Reals.lua"/>
     <Script file="Looted.lua"/>
     <Script file="Runs.lua"/>
     <Script file="Favourites.lua"/>

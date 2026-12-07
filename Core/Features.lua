@@ -188,6 +188,7 @@ ns.FEATURES = {
         runPanel = true,
         newLayout = true,
         showBreadcrumbs = false,
+        undermineReals = false,
     },
     statWeights = {
         enabled = false,
