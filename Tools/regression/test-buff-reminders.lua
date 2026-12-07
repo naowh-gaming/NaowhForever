@@ -922,7 +922,7 @@ do
     Check("both up", t.Shown(), "")
     t.state.auras.player = { { 11328, 3000, 3600 } }
     t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
-    Check("an Agility elixir does not cover Mongoose, a Critical Strike elixir", t.Shown(), "item:13452 item:13454")
+    Check("an Agility elixir covers Mongoose, they do not stack", t.Shown(), "item:13454")
 end
 
 -- An Agility scroll stronger than the carried Agility elixir blocks it in game, so that elixir does not remind.
@@ -1077,19 +1077,18 @@ do
     Check("follows the consumables' place switches", t.Shown(), "")
 end
 
--- Each group that does not stack with the others has its own icon: every Juju, the rums, Zanza with the Blasted
+-- Each group that does not stack with the others has its own icon: Juju Guile, the rums, Zanza with the Blasted
 -- Lands buffs, each scroll's stat, and the Critical Strike elixirs as one.
 do
-    local KREEG, GROG, JUJU_POWER, JUJU_MIGHT, SPIRIT, ROIDS = 18284, 18269, 12451, 12460, 20079, 8410
+    local KREEG, GROG, JUJU_GUILE, SPIRIT, ROIDS = 18284, 18269, 12458, 20079, 8410
     local t = Fixture({ settings = { personalBuffs = false, otherBuffs = true }, instance = "raid",
-        bags = { KREEG, GROG, JUJU_POWER, JUJU_MIGHT, SPIRIT, ROIDS } })
+        bags = { KREEG, GROG, JUJU_GUILE, SPIRIT, ROIDS } })
     t.Login()
-    Check("an icon per Juju, one for the rums, one for Zanza", t.Shown(),
-        "item:" .. KREEG .. " item:" .. JUJU_POWER .. " item:" .. JUJU_MIGHT .. " item:" .. SPIRIT)
+    Check("an icon for Juju Guile, one for the rums, one for Zanza", t.Shown(),
+        "item:" .. KREEG .. " item:" .. JUJU_GUILE .. " item:" .. SPIRIT)
     t.state.auras.player = { { 22789, 800, 900 }, { 10667, 3000, 3600 } }
     t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
-    Check("Gordok Green Grog covers the rums, R.O.I.D.S. covers Zanza", t.Shown(),
-        "item:" .. JUJU_POWER .. " item:" .. JUJU_MIGHT)
+    Check("Gordok Green Grog covers the rums, R.O.I.D.S. covers Zanza", t.Shown(), "item:" .. JUJU_GUILE)
     t.state.bags = { 10310, 10309, 10307 }
     t.state.auras.player = {}
     t.Fire("UNIT_AURA", "player")
@@ -1102,33 +1101,53 @@ do
     t.state.auras.player = {}
     t.Fire("UNIT_AURA", "player")
     t.Fire("BAG_UPDATE_DELAYED"); t.Advance(0.5)
-    Check("Mongoose and Grizzly one Critical Strike icon, Greater Agility its own", t.Shown(),
-        "item:13452 item:9187")
-    t.state.auras.player = { { 1250986, 3000, 3600 } }
+    Check("Mongoose and Greater Agility one Agility icon, Grizzly its own", t.Shown(),
+        "item:13452 item:250351")
+    t.state.auras.player = { { 11334, 3000, 3600 } }
     t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
-    Check("Grizzly up covers Mongoose", t.Shown(), "item:9187")
+    Check("Greater Agility up covers Mongoose", t.Shown(), "item:250351")
+    t.state.auras.player = { { 17538, 3000, 3600 } }
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("Mongoose up covers Agility and Critical Strike", t.Shown(), "")
+end
+
+-- Jujus share a slot with the elixirs they do not stack with: Juju Power with Strength, Juju Might with the
+-- Firewaters.
+do
+    local JUJU_POWER, GIANTS, JUJU_MIGHT, WINTERFALL, DISTILLED = 12451, 9206, 12460, 12820, 246948
+    local t = Fixture({ settings = { personalBuffs = false }, instance = "raid",
+        bags = { JUJU_POWER, GIANTS, JUJU_MIGHT, WINTERFALL, DISTILLED },
+        levels = { [GIANTS] = 38, [WINTERFALL] = 45, [DISTILLED] = 45 } })
+    t.Login()
+    Check("one Attack Power icon, one Strength icon", t.Shown(), "item:" .. WINTERFALL .. " item:" .. GIANTS)
+    t.state.auras.player = { { 16323, 1700, 1800 }, { 16329, 500, 600 } }
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("Juju Power and Juju Might up cover both", t.Shown(), "")
+    t.state.auras.player = { { 11405, 3000, 3600 }, { 17038, 1100, 1200 } }
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("Giants and Firewater up cover the Jujus", t.Shown(), "")
 end
 
 -- A Critical Strike elixir blocked by a stronger buff of its own stat does not hide the others of the group.
 do
     local t = Fixture({ settings = { personalBuffs = false }, instance = "raid",
-        bags = { 250337, 13452 }, levels = { [250337] = 50, [13452] = 46 } })
+        bags = { 250337, 250351 }, levels = { [250337] = 50, [250351] = 46 } })
     t.state.auras.player = { { 10157, 3000, 3600 } }
     t.Login()
-    Check("Arcane Intellect blocks the Owl, Mongoose still reminds", t.Shown(), "item:13452")
+    Check("Arcane Intellect blocks the Owl, Grizzly still reminds", t.Shown(), "item:250351")
     local cell
     for _, f in ipairs(t.frames) do if rawget(f, "items") and f.shown then cell = f end end
-    Check("the blocked Owl is not in its menu", table.concat(cell.items, " "), "13452")
+    Check("the blocked Owl is not in its menu", table.concat(cell.items, " "), "250351")
 end
 
 -- With Last Used, a last-used elixir blocked by a stronger buff is not the one offered.
 do
-    local t = Fixture({ settings = { personalBuffs = false }, instance = "raid", bags = { 250348, 13452 } })
+    local t = Fixture({ settings = { personalBuffs = false }, instance = "raid", bags = { 250348, 250351 } })
     t.state.auras.player = { { 27841, 3000, 3600 } }
     t.ns.AccountSettings().lastIcons = { battle = "item:250348" }
     t.Set("buffIconMode", "last")
     t.Login()
-    Check("Divine Spirit blocks the Whale, Mongoose offered", t.Shown(), "item:13452")
+    Check("Divine Spirit blocks the Whale, Grizzly offered", t.Shown(), "item:250351")
 end
 
 -- The built-in item offered is the highest level one you can use, with the carried ones of its stat in its menu.

@@ -195,9 +195,12 @@ NaowhForever_Combat/AuraBuffs/
   elixir is one reminder as before. There is no limit on how many show: Robin uses 15 or more consumables, and
   the row only holds groups you carry. The groups follow the first aura each elixir applies: one per stat
   (Elixir of Ferocity is Strength, Elixir of Cunning Agility, Elixir of the Phalanx Health, Wicked Regeneration
-  with the Troll's Bloods), and the five that also give 2% crit (Mongoose, Grizzly, Owl, Sages, Whale) one
-  Critical Strike group of their own. Each of those five keeps its stat in `stats`, so a stronger scroll or class
-  buff of that stat still blocks it. Forever keeps the classic IDs for flasks, elixirs, scrolls and class
+  with the Troll's Bloods), and the four that also give 2% crit (Grizzly, Owl, Sages, Whale) one
+  Critical Strike group of their own. Each of those four keeps its stat in `stats`, so a stronger scroll or class
+  buff of that stat still blocks it. Elixir of the Mongoose (first aura Agility) is in the Agility group: Robin
+  saw it and Greater Agility both remind, though they do not stack. Its buff still counts for the Critical Strike
+  group. Juju Power is in the Strength group and Juju Might with the Firewaters, which they do not stack with on
+  Forever (Robin). Forever keeps the classic IDs for flasks, elixirs, scrolls and class
   buffs; cooked food moved to Forever-only "Nutritious Food" spells with one shared Well Fed aura
   per stat (Wowhead's Forever data, build 1.60.1). Flask of Petrification is left out: it is a
   minute of stone form, not a buff to keep up.
@@ -328,15 +331,14 @@ NaowhForever_Combat/AuraBuffs/
   reminder for a buff the game would not let them cast. Forever's Fortitude is stronger than Classic's (rank 6 is
   +70 Stamina), so its `amounts` come from SpellEffect, not Classic tooltips.
 - Other Buffs Reminder (`otherBuffs`, off by default) is Robin's ask: Kreeg's Stout Beatdown, the stamina drinks
-  (Gordok Green Grog and the Rumsey Rums), Juju Power, Might and Guile, Zanza, the five Blasted Lands items,
+  (Gordok Green Grog and the Rumsey Rums), Juju Guile, Zanza, the five Blasted Lands items,
   the two hit foods, Bogling Root and Dragonbreath Chili (`D.OTHER`). They stack with elixirs, so they are a kind
   of their own: in the elixir group, Kreeg's would have hidden the Mageblood reminder. Like scrolls it reminds only while one is carried, an icon per carried family
   (`Families` over `D.OTHER_AURAS`), and follows the Consumables World, Dungeons and Raids switches. A family
   is the buffs that replace each other: the rums (Kreeg's, Gordok Green Grog and the Rumsey Rums), Zanza with
   the Blasted Lands items (they share a one-hour cooldown and do not stack with Spirit of Zanza), the two hit
-  foods (Dark Desire, Fire-toasted Bun), and each Juju, Bogling Root and Dragonbreath Chili alone. Juju
-  Power counts Elixir of Giants as its buff and Juju Might Winterfall Firewater, which they do not stack with in
-  classic; Forever's stacking is unconfirmed. Juju Ember and Chill (ten minutes of resistance for one fight) and
+  foods (Dark Desire, Fire-toasted Bun), and Juju Guile, Bogling Root and Dragonbreath Chili alone. Juju Ember and
+  Chill (ten minutes of resistance for one fight) and
   the Permanent Zanzas (no known source) are left out. It is outside `CATEGORY_ORDER`, so it has no Only If I
   Carry One pick and no Last Used icon: it always needs one carried, and its families mix.
 - Dragonbreath Chili (item 12217, buff 15852, reonla's ask) is in Other Buffs, not food: its buff is not Well
