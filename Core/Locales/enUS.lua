@@ -9592,3 +9592,6 @@ L["Enchant Text"] = true
 L["Missing Enchants"] = true
 L["Each enchant's effect in green beside its slot, such as +4 Stats."] = true
 L["No enchant in red beside a slot that could be enchanted but is not."] = true
+L["Confirm All"] = true
+L["Confirm %d reward marked Not confirmed? It is picked for this class when you hand the quest in."] = true
+L["Confirm %d rewards marked Not confirmed? They are picked for this class when you hand the quest in."] = true
