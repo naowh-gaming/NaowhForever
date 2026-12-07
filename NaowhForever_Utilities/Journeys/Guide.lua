@@ -146,8 +146,11 @@ end
 local function Context(from, to)
     local faction = World.Faction()
     local known, version = World.Known()
+    local learned, learnedVersion
+    if ns.FlightLearnedTimes then learned, learnedVersion = ns.FlightLearnedTimes() end
     return { faction = faction, known = known, knownVersion = version, from = from, to = to,
-        speed = Speed(), now = GetServerTime(), jumps = World.Jumps(faction), walk = WalkCost }
+        speed = Speed(), now = GetServerTime(), jumps = World.Jumps(faction), walk = WalkCost,
+        flightTime = learned, flightVersion = learnedVersion }
 end
 
 local function Reach(spot)
