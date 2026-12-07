@@ -1,4 +1,4 @@
--- AutoAccept.lua: Auto Accept & Decline, answering summons, resurrections, duels and group invites for you, and releasing in battlegrounds.
+-- AutoAccept.lua: Auto Accept, accepting summons and resurrections for you, and releasing in battlegrounds.
 local ns = _G.NaowhForever
 
 local S = ns.QoLSettings
@@ -8,11 +8,8 @@ local SUMMON_POPUPS = { "CONFIRM_SUMMON", "CONFIRM_SUMMON_SCENARIO" }
 local EVENTS = {
     acceptSummons = { "CONFIRM_SUMMON", "PLAYER_REGEN_ENABLED" },
     acceptResurrects = { "RESURRECT_REQUEST" },
-    declineDuels = { "DUEL_REQUESTED" },
-    declineInvites = { "PARTY_INVITE_REQUEST" },
     battlegroundRelease = { "PLAYER_DEAD" },
 }
-local POPUPS = { acceptSummons = true, declineDuels = true, declineInvites = true }
 local KEYS = { enabled = true, acceptResurrectsAnyone = true }
 for key in pairs(EVENTS) do KEYS[key] = true end
 
@@ -20,18 +17,11 @@ local events = CreateFrame("Frame")
 local HANDLERS = {}
 
 local function On(key)
-    return S.Get("enabled") and S.Get(key) and not (POPUPS[key] and ns.GamepadStandDown())
+    return S.Get("enabled") and S.Get(key) and not (key == "acceptSummons" and ns.GamepadStandDown())
 end
 
 local function Readable(value)
     return type(value) == "string" and value ~= "" and not issecretvalue(value)
-end
-
-local function Known(name, guid)
-    if Readable(guid) and (C_FriendList.IsFriend(guid) or C_BattleNet.GetGameAccountInfoByGUID(guid)) then
-        return true
-    end
-    return IsInGuild() and C_GuildInfo.MemberExistsByName(name)
 end
 
 local function Summon()
@@ -65,17 +55,6 @@ function HANDLERS.RESURRECT_REQUEST()
     end
 end
 
-function HANDLERS.DUEL_REQUESTED()
-    CancelDuel()
-    StaticPopup_Hide("DUEL_REQUESTED")
-end
-
-function HANDLERS.PARTY_INVITE_REQUEST(name, _, _, _, _, _, _, guid)
-    if not Readable(name) or #C_LFGList.GetApplications() > 0 or Known(Ambiguate(name, "none"), guid) then return end
-    DeclineGroup()
-    StaticPopup_Hide("PARTY_INVITE")
-end
-
 function HANDLERS.PLAYER_DEAD()
     local _, kind = IsInInstance()
     if kind ~= BATTLEGROUND or HasNoReleaseAura() or #C_DeathInfo.GetSelfResurrectOptions() > 0 then return end
@@ -107,8 +86,8 @@ boot:RegisterEvent("PLAYER_LOGIN")
 boot:SetScript("OnEvent", Apply)
 
 ns.Shared.Settings.Page("QoL/Questing & Group", S):Card({
-    id = "autoAccept", name = "Auto Accept & Decline", order = 28,
-    help = "Answers summons, resurrections, duels and group invites for you.",
+    id = "autoAccept", name = "Auto Accept", order = 28,
+    help = "Accepts summons and resurrections for you, and releases in battlegrounds.",
     rows = {
         { key = "acceptSummons", label = "Accept Summons", toggle = true, needs = ns.GamepadFree, why = ns.GamepadWhy,
           help = "Accepts summons, waiting until you leave combat." },
@@ -116,11 +95,6 @@ ns.Shared.Settings.Page("QoL/Questing & Group", S):Card({
           help = "Accepts a resurrection from your group, unless the caster is still in combat." },
         { key = "acceptResurrectsAnyone", label = "From Anyone", toggle = true, needs = "acceptResurrects",
           help = "Also accepts resurrections from players outside your group." },
-        { key = "declineDuels", label = "Decline Duels", toggle = true, needs = ns.GamepadFree, why = ns.GamepadWhy,
-          help = "Declines every duel request." },
-        { key = "declineInvites", label = "Decline Strangers' Invites", toggle = true, needs = ns.GamepadFree,
-          why = ns.GamepadWhy,
-          help = "Declines group invites from anyone who is not a friend or in your guild." },
         { key = "battlegroundRelease", label = "Release in Battlegrounds", toggle = true,
           help = "Releases your spirit when you die in a battleground, unless you can resurrect yourself." },
     },

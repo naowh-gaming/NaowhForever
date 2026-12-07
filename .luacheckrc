@@ -169,7 +169,7 @@ read_globals = {
     "GetSendMailItem", "TakeInboxMoney", "TakeInboxItem", "InboxFrame", "C_Mail",
     "GetLooseMacroIcons", "GetLooseMacroItemIcons", "GetMacroIcons", "GetMacroItemIcons",
     "HasSendMailItem", "MailFrame", "SendMailFrame", "SendMailNameEditBox", "SendMailSubjectEditBox",
-    "AcceptResurrect", "C_DeathInfo", "C_SummonInfo", "CancelDuel", "DeclineGroup", "GetCorpseRecoveryDelay",
+    "AcceptResurrect", "C_DeathInfo", "C_SummonInfo", "GetCorpseRecoveryDelay",
     "HasNoReleaseAura", "PlayerCanTeleport", "RepopMe", "ResurrectGetOfferer",
 }
 
