@@ -165,10 +165,15 @@ end
 function E.Text(current)
     if not order then Index() end
     local spell = byEnchant[current]
-    local text = spell and ns.BiSEnchants[spell].text
-    if not text then return nil end
-    local all = text:match(ALL_STATS)
-    return all and TEXT_ALL_STATS:format(all) or text
+    if not spell then return nil end
+    local enchant = ns.BiSEnchants[spell]
+    if enchant.text and not enchant.proc then
+        local all = enchant.text:match(ALL_STATS)
+        return all and TEXT_ALL_STATS:format(all) or enchant.text
+    end
+    -- A proc's text is a scoring average, so it shows the name instead, less "Enchant Boots - ".
+    local name = C_Spell.GetSpellName(spell)
+    return name and (name:match(" %- (.+)$") or name)
 end
 
 function E.ToDo(slot)

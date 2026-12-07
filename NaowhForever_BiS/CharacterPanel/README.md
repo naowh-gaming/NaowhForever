@@ -181,7 +181,8 @@ the game's art comes back and ours hides.
   off hand, as the ranged and ammo slots sit to its right. Only slots an enchanter can enchant
   (`B.Enchants.SLOTS`) get it; of those only the back and feet share a row, and their enchants'
   texts are short enough to share its gap. The effect is the enchant data's
-  text, the five-stat enchants shortened to "+N Stats"; an enchant not in that data says "Enchanted".
+  text, the five-stat enchants shortened to "+N Stats"; a proc (Crusader) or a special (Minor Speed) has
+  no fixed effect, so it shows its name; an enchant not in that data says "Enchanted".
 - The game's slot update sets the icon again, so it is cropped again in our look on each update.
 - A black ring outside the quality's edge (the house's border) makes the edge stand off the dark
   panel round it.

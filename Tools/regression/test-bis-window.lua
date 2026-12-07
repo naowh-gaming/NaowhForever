@@ -587,7 +587,9 @@ view:SetFilter("all")
 state.enchants = { [9] = 999999 }
 check("an enchant we do not know of is left alone", not E.ToDo(9) and E.Advise(9).onIt == nil)
 check("an enchant's effect in short: the five stats as one", E.Text(1891) == "+4 Stats" and E.Text(41) == "+2 Stamina"
-    and E.Text(999999) == nil and E.Text(911) == nil)
+    and E.Text(999999) == nil)
+check("one without a fixed effect, a proc or a special, gives its name", E.Text(1900) == "Enchant 20034"
+    and E.Text(911) == "Enchant 13890")
 local enchantText = B.View.EnchantText(wand)
 local HAVE, RED = ns.Shared.Style.HAVE_RGB.r, ns.Shared.Style.RED_RGB.r
 local function PaintText(enchanted, bare)
