@@ -59,8 +59,6 @@ local function BuffLeft(itemID)
     return left, unknown
 end
 
--- Poisons and warlock stones are imbues; stones and oils are temporary enchants. A weapon can hold one
--- of each, so the item's own type is read, not the first enchant listed.
 local imbueItems
 local function EnchantType(itemID)
     if not imbueItems then
