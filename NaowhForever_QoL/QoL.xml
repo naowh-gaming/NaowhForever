@@ -49,6 +49,8 @@
     <Script file="Interface\WhoZonesData.lua"/>
     <Script file="Interface\WhoZones.lua"/>
     <Script file="Interface\TradeFilter.lua"/>
+    <Script file="Interface\MuteSoundsData.lua"/>
+    <Script file="Interface\MuteSounds.lua"/>
     <Script file="Combat\GcdTracker.lua"/>
     <Script file="Combat\FocusCastBar.lua"/>
     <Script file="Combat\DamageMeterLayout.lua"/>
