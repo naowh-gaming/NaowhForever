@@ -75,9 +75,8 @@ NaowhForever_Combat/Blessings/
   `CanCastGreater`), and covers the whole class, so it is cast once.
 - In a battleground or arena (`IsInInstance` says `pvp` or `arena`) the game hides other players' auras, so
   the bar would show nobody blessed or nothing at all. There the bar remembers what you cast instead
-  (`Memory.lua`): a click that sent a cast (`UNIT_SPELLCAST_SENT`, in the same frame) notes who it was aimed
-  at (the whole class for a Greater Blessing) under that cast's GUID, the same cast succeeding confirms it
-  within `CAST_WINDOW`, and the blessing counts down an hour (`BLESSING_TIME`), an aura or Righteous Fury
+  (`Memory.lua`): a click notes who it was aimed at (the whole class for a Greater Blessing), the cast it
+  sent (`UNIT_SPELLCAST_SENT`) succeeding confirms it within `CAST_WINDOW`, and the blessing counts down an hour (`BLESSING_TIME`), an aura or Righteous Fury
   never ends. A click that cast nothing, such as one during the global cooldown, notes nothing. A death
   forgets it (`UNIT_HEALTH`, registered only there), and so does leaving. Whoever you did not bless reads as
   missing, so the bar keeps working and a click blesses them; what another paladin cast cannot be seen.
@@ -90,12 +89,14 @@ NaowhForever_Combat/Blessings/
   member counts wherever they stand. A blessing that runs out mid-fight turns its class red; a death loses it.
   Another paladin's casts and a rez cannot be seen until combat ends. While spell casts are restricted (Robin, in
   combat, 12-06) every `UNIT_SPELLCAST_*` payload is secret, castGUID and spell ID included, so a click's
-  cast is noted without them: the spell and unit come from the button (what was really sent cannot be checked,
-  only that something was sent in the click's frame), and it counts once the next of your casts lands
-  (`UNIT_SPELLCAST_SUCCEEDED`) unless another cast is sent first. Blessings are instant and on the global
-  cooldown, so their own landing comes before the next send, and one that failed is replaced, never credited.
-  Failure events are not used: they also fire for presses rejected on the global cooldown, which would drop a
-  good cast. A blessing cast from outside the bar (your action bars, a macro) is not noted.
+  cast is noted without them: the spell and unit come from the button, the click is claimed by the next send
+  in its frame or within `CLAIM_WINDOW` after it (the order of the send and `PostClick` is not relied on), and
+  it counts once the next of your casts lands (`UNIT_SPELLCAST_SUCCEEDED`) unless another cast is sent first.
+  Blessings are instant and on the global cooldown, so their own landing comes before the next send, and one
+  that failed is replaced, never credited. Casts match by blessing family, not spell ID, so a lower rank cast
+  on a low-level player still counts. Failure events are not used: they also fire for presses rejected on the
+  global cooldown, which would drop a good cast. A blessing from your action bars or a macro counts when the
+  send is readable: its target's name is matched to the group (12-07); while sends are secret it is not seen.
 - A buff's state is present (with the time left when it runs out), missing, or nil when unreadable.
   Aura access can be withdrawn outside combat lockdown too (seen on boss pulls), and
   `GetAuraDataByIndex` then raises instead of returning nil, so the restriction is checked before the

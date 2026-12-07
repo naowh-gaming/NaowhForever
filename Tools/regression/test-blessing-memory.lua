@@ -11,12 +11,13 @@ local dead = {}
 local classOf = { a = "MAGE", b = "MAGE", c = "WARRIOR", me = "PALADIN" }
 local roster = {}
 for _, unit in ipairs({ "a", "b", "c", "me" }) do
-    roster[#roster + 1] = { unit = unit, guid = "G-" .. unit, class = classOf[unit] }
+    roster[#roster + 1] = { unit = unit, guid = "G-" .. unit, class = classOf[unit], who = "P" .. unit,
+        candidates = { "P" .. unit } }
 end
 local B = {
     Secret = function(v) return v == "SECRET" end,
     BY_KEY = { kings = { blessing = true }, might = { blessing = true }, devotion = {} },
-    FAMILY = { [20217] = "kings", [25898] = "kings", [19740] = "might", [465] = "devotion" },
+    FAMILY = { [20217] = "kings", [25898] = "kings", [19740] = "might", [19834] = "might", [465] = "devotion" },
     GREATER = { [25898] = true },
     Roster = function() return roster end,
 }
@@ -25,6 +26,7 @@ local env = setmetatable({
     IsInInstance = function() return true, kind end,
     UnitGUID = function(unit) return "G-" .. unit end,
     UnitIsUnit = function(a, b) return a == b end,
+    Ambiguate = function(name) return (name:gsub("%-.*", "")) end,
     UnitIsDeadOrGhost = function(unit) return dead[unit] or false end,
     GetTime = function() return now end,
     InCombatLockdown = function() return combat end,
@@ -40,20 +42,17 @@ kind = "party"
 check("a dungeon does not", not B.HiddenAuras())
 kind = "pvp"
 
--- A click notes its cast only when the game sent one in the same frame, keyed by the cast's GUID.
-local castN = 0
+-- A click's cast is sent in the same frame, before its PostClick; it lands with the same spell.
 local function Click(unit, spell)
-    castN = castN + 1
-    local id = "Cast-" .. castN
-    B.CastSent(id, spell)
+    B.CastSent(spell, "P" .. unit)
     B.NoteCast(unit, spell)
-    return id
+    return spell
 end
 
 check("nothing remembered at first", B.Remembered("a", "kings") == false)
 local id = Click("a", 20217)
 check("a cast that has not landed is not remembered", B.Remembered("a", "kings") == false)
-B.CastDone("Cast-other")
+B.CastDone(19740)
 check("another cast landing does not count", B.Remembered("a", "kings") == false)
 B.CastDone(id)
 local has, left = B.Remembered("a", "kings")
@@ -96,16 +95,17 @@ B.CastDone(id)
 check("a cast that lands long after the click is not matched", B.Remembered("a", "kings") == false)
 
 id = Click("a", 20217)
+now = now + 0.1
 B.NoteCast("b", 20217)
 B.CastDone(id)
 check("a second click that cast nothing does not take over the first cast",
     B.Remembered("a", "kings") == true and B.Remembered("b", "kings") == false)
 B.ForgetCasts()
 
-B.CastSent("Cast-bar", 20217)
+B.CastSent(20217)
 now = now + 1
 B.NoteCast("b", 20217)
-B.CastDone("Cast-bar")
+B.CastDone(20217)
 check("a cast sent in an earlier frame is not this click's", B.Remembered("b", "kings") == false)
 
 Click("a", 20217)
@@ -233,11 +233,11 @@ B.CastSent()
 B.CastDone()
 check("a hidden cast that never landed is not credited to the next cast sent", B.Remembered("a", "kings") == nil)
 HiddenClick("b", 20217)
-B.CastSent("Cast-readable", 635)
-B.CastDone("Cast-readable")
+B.CastSent(635)
+B.CastDone()
 check("nor to a readable cast sent after it", B.Remembered("b", "kings") == nil)
 HiddenClick("a", 20217)
-B.CastDone("Cast-unknown")
+B.CastDone(20217)
 check("a hidden cast that lands readable still counts", B.Remembered("a", "kings") == true)
 B.CastSent()
 now = now + 1
@@ -252,5 +252,37 @@ combat = false
 HiddenClick("c", 20217)
 B.CastDone()
 check("out of combat outside a battleground it is not noted", B.Remembered("c", "kings") == nil)
+
+-- The send may come after the click's PostClick; a blessing from an action bar or macro counts by its target's name.
+B.ForgetCasts()
+combat = true
+B.NoteCast("a", 20217)
+now = now + 0.05
+B.CastSent()
+check("a send just after the click claims it", B.CastDone() == true and B.Remembered("a", "kings") == true)
+B.NoteCast("b", 20217)
+now = now + 1
+B.CastSent()
+B.CastDone()
+check("a send long after the click does not", B.Remembered("b", "kings") == nil)
+B.NoteCast("c", 19834)
+now = now + 0.05
+B.CastSent(19740, "Pc")
+B.CastDone(19740)
+check("another rank of the same blessing counts", B.Remembered("c", "might") == true)
+B.CastSent(20217, "Pb-Realm")
+B.CastDone(20217)
+check("a readable send from an action bar counts for the player it names", B.Remembered("b", "kings") == true)
+B.CastSent(19740, "Pnobody")
+check("one naming nobody in the group does not", B.CastDone(19740) == nil)
+B.CastSent()
+check("and a secret one from an action bar is not seen", B.CastDone() == nil)
+B.CastSent(20217, "Pme")
+B.NoteCast("a", 20217)
+now = now + 0.1
+B.NoteCast("b", 19740)
+check("a click rejected on the global cooldown does not take over the cast in flight",
+    B.CastDone(20217) == true and B.Remembered("b", "might") == nil)
+combat = false
 
 print(("test-blessing-memory: %d checks passed"):format(checks))

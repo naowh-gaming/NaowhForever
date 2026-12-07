@@ -598,16 +598,16 @@ local function OnEvent(_, event, ...)
         B.BroadcastSoon()
         RefreshSoon()
     elseif event == "UNIT_SPELLCAST_SENT" then
-        local _, _, castGUID, spellID = ...
-        if Secret(castGUID) or Secret(spellID) then B.CastSent() else B.CastSent(castGUID, spellID) end
+        local _, target, _, spellID = ...
+        if Secret(spellID) then B.CastSent() else B.CastSent(spellID, not Secret(target) and target or nil) end
     elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
-        local _, castGUID, spellID = ...
-        if Secret(castGUID) or Secret(spellID) then
+        local _, _, spellID = ...
+        if Secret(spellID) then
             if not B.CastDone() then return end
         else
             if B.IsStatusSpell(spellID) then B.BroadcastSoon() end
             if not FAMILY[spellID] then return end
-            B.CastDone(castGUID)
+            B.CastDone(spellID)
         end
         if InCombatLockdown() then CombatPaint() else landing = GetTime() end
     elseif event == "UNIT_HEALTH" then
