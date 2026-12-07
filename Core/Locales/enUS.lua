@@ -9592,3 +9592,6 @@ L["Enchant Text"] = true
 L["Missing Enchants"] = true
 L["Each enchant's effect in green beside its slot, such as +4 Stats."] = true
 L["No enchant in red beside a slot that could be enchanted but is not."] = true
+L["How solid the window's background is."] = true
+L["Solid on Hover"] = true
+L["The background goes fully solid while the mouse is over the window."] = true
