@@ -171,6 +171,10 @@ ns.FEATURES = {
         enabled = true,
         showClock = false,
         showSystem = false,
+        textGold = false,
+        textBags = false,
+        textDurability = false,
+        textXP = false,
     },
     journal = {
         enabled = true,

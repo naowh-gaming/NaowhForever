@@ -9592,3 +9592,15 @@ L["Enchant Text"] = true
 L["Missing Enchants"] = true
 L["Each enchant's effect in green beside its slot, such as +4 Stats."] = true
 L["No enchant in red beside a slot that could be enchanted but is not."] = true
+
+L["Data Text Size"] = true
+L["Bag Slots"] = true
+L["Free Slots"] = true
+L["Lowest Item"] = true
+L["%s xp/hr"] = true
+L["Gained"] = true
+L["%.1f h"] = true
+L["The gold on all your characters added up."] = true
+L["How many free slots are left in your bags."] = true
+L["Your most worn item's durability."] = true
+L["Experience per hour since you turned it on or logged in."] = true
