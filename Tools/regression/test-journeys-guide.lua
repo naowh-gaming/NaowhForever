@@ -522,6 +522,11 @@ Check(not Jy.Guide.Current() and current == nil, "60 yards out counts as there: 
 Check(ns.PlaceWaypoint(unpack(DESTINATION)) and Jy.Guide.Current(), "a journey put down 60 yards from its spot")
 Tick()
 Check(Jy.Guide.Current() and current, "is not over before it starts")
+here = { x = 9945.0 + 101, y = 2490.0, c = 1 }
+Tick()
+here = { x = 9945.0 + 60, y = 2490.0, c = 1 }
+Tick()
+Check(Jy.Guide.Current() and current, "a step past 100 yards, within the 2 yard margin, is not far enough to count")
 here = { x = 9945.0 + 10, y = 2490.0, c = 1 }
 Tick()
 Check(not Jy.Guide.Current() and current == nil, "and ends once you are on top of it")

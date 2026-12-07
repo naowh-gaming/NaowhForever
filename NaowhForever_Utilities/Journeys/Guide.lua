@@ -12,6 +12,7 @@ local PERCENT = 100
 local SAME_SPOT = 0.05
 local REPLAN_DELAY = 0.5
 local FIRST_CORNER = 2
+local LEAVE_MARGIN = 2
 local EVENTS = { "NAVIGATION_DESTINATION_REACHED", "USER_WAYPOINT_UPDATED", "PLAYER_CONTROL_GAINED",
     "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED" }
 local TEXT_WALK = { flight = ns.L("Flight Master: %s"), dock = ns.L("%s dock"), link = "%s", goal = "%s", jump = "%s" }
@@ -68,9 +69,9 @@ local function Arrived(here)
     local spot = Stop().spot
     if Close(here, spot, C.ARRIVED) then return true end
     if journey.details or journey.quest or not (ns.WaypointPinOn and ns.WaypointPinOn()) then return false end
-    local near = Close(here, spot, ns.QoLSettings.Get("waypointArrive"))
-    if not near then journey.far = true end
-    return near and journey.far == true
+    local yards = ns.QoLSettings.Get("waypointArrive")
+    if not Close(here, spot, yards + LEAVE_MARGIN) then journey.far = true end
+    return journey.far == true and Close(here, spot, yards)
 end
 
 local function PlainWaypoint(stop)
