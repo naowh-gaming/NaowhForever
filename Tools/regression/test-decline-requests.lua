@@ -38,7 +38,13 @@ local env = setmetatable({ _G = { NaowhForever = ns },
     StaticPopup_Hide = function(which) calls[#calls + 1] = "hide " .. which end,
     C_FriendList = { IsFriend = function(guid) return friends[guid] == true end,
         GetFriendInfo = function(name) return name == "Pal" and {} or nil end },
-    C_BattleNet = { GetGameAccountInfoByGUID = function() return nil end },
+    C_BattleNet = { GetGameAccountInfoByGUID = function() return nil end,
+        GetFriendNumGameAccounts = function() return 2 end,
+        GetFriendGameAccountInfo = function(_, j)
+            if j == 1 then return { isOnline = true, wowProjectID = 1, characterName = "Elsewhere" } end
+            return { isOnline = true, wowProjectID = 99, characterName = "Bnetpal" }
+        end },
+    BNGetNumFriends = function() return 1 end, WOW_PROJECT_ID = 99,
     IsInGuild = function() return true end,
     C_GuildInfo = { MemberExistsByName = function(name) return guild[name] == true end },
 }, { __index = _G })
@@ -65,6 +71,10 @@ check("a friend's invite comes through", Fire("PARTY_INVITE_REQUEST", "Friend", 
     "Player-1-FRIEND") == "")
 check("a friend's duel comes through", Fire("DUEL_REQUESTED", "Pal") == "")
 check("a guild member's duel comes through", Fire("DUEL_REQUESTED", "Guildie") == "")
+check("a Battle.net friend's duel comes through, by their Forever character's name",
+    Fire("DUEL_REQUESTED", "Bnetpal-Realm") == "")
+check("a name only on another game's account is no Battle.net friend here",
+    Fire("DUEL_REQUESTED", "Elsewhere") ~= "")
 check("a Group Finder invite with roles comes through",
     Fire("PARTY_INVITE_REQUEST", "Leader", true, false, true, true, false, false, "Player-1-Y") == "")
 S.Set("declineAllowKnown", false)

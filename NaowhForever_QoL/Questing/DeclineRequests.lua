@@ -9,10 +9,23 @@ local function On()
     return S.Get("enabled") and S.Get("declineRequests")
 end
 
+local function BattleNetFriend(name)
+    local short = name:match("^[^-]+")
+    for i = 1, BNGetNumFriends() do
+        for j = 1, C_BattleNet.GetFriendNumGameAccounts(i) do
+            local game = C_BattleNet.GetFriendGameAccountInfo(i, j)
+            if game and game.isOnline and game.wowProjectID == WOW_PROJECT_ID and game.characterName == short then
+                return true
+            end
+        end
+    end
+    return false
+end
+
 local function Allowed(name, guid)
     if not S.Get("declineAllowKnown") then return false end
     if guid and (C_FriendList.IsFriend(guid) or C_BattleNet.GetGameAccountInfoByGUID(guid)) then return true end
-    if C_FriendList.GetFriendInfo(name) then return true end
+    if C_FriendList.GetFriendInfo(name) or not guid and BattleNetFriend(name) then return true end
     return IsInGuild() and C_GuildInfo.MemberExistsByName(name)
 end
 
