@@ -7,12 +7,12 @@ local BY_KEY, FAMILY, GREATER = B.BY_KEY, B.FAMILY, B.GREATER
 
 local BLESSING_TIME = 3600
 local CAST_WINDOW = 5
-local CLAIM_WINDOW = 0.5
+local CLAIM_WINDOW = 0.4
 local HIDING = { pvp = true, arena = true }
 
 local seen = {}
 local before = {}
-local pending, clicked, sentAt
+local pending, clicked, last, sentAt
 
 function B.HiddenAuras()
     local _, kind = IsInInstance()
@@ -78,10 +78,12 @@ local function Member(unit)
 end
 
 local function Named(name)
-    local short = Ambiguate(name, "none")
-    for _, member in ipairs(B.Roster()) do
-        for _, candidate in ipairs(member.candidates) do
-            if candidate == name or candidate == short then return member end
+    local roster, short = B.Roster(), Ambiguate(name, "none")
+    for _, wanted in ipairs({ name, short }) do
+        for _, member in ipairs(roster) do
+            for _, candidate in ipairs(member.candidates) do
+                if candidate == wanted then return member end
+            end
         end
     end
 end
@@ -90,15 +92,26 @@ local function Cast(member, spell)
     return { member = member, spell = spell, at = GetTime() }
 end
 
--- A click marks its target; the cast it starts is the next one sent, in the same frame or just after. That
--- cast counts once the next of your blessings lands. While spell casts are restricted the cast events are
--- secret, so whatever lands next is taken to be it; blessings are instant and on the global cooldown, so
--- nothing sent later lands first.
+local function Same(cast, member, spell)
+    return cast and cast.member == member and cast.spell == spell and GetTime() - cast.at <= CLAIM_WINDOW
+end
+
+-- A click marks its target; the cast it starts is the next one sent, in the same frame or within the spell
+-- queue window after it. That cast counts once the next of your blessings lands. While spell casts are
+-- restricted the cast events are secret, so whatever lands next is taken to be it; blessings are instant and on
+-- the global cooldown, so nothing sent later lands first. Buttons call this on press and release, and only one
+-- of the two casts, so a repeat of the same click is ignored.
 function B.NoteCast(unit, spell)
     if not (unit and spell and FAMILY[spell] and Noting()) then return end
     local member = Member(unit)
     if not member then return end
-    if sentAt == GetTime() then pending = Cast(member, spell) else clicked = Cast(member, spell) end
+    if sentAt == GetTime() then
+        pending, clicked = Cast(member, spell), nil
+        last = pending
+    elseif not Same(last, member, spell) then
+        clicked = Cast(member, spell)
+        last = clicked
+    end
 end
 
 -- Readable sends carry the spell and the target's name, so a blessing from an action bar or macro counts too.
@@ -107,15 +120,14 @@ function B.CastSent(spell, target)
     sentAt = now
     local click = clicked
     clicked = nil
+    local named = spell and FAMILY[spell] and target and Noting() and Named(target)
     if click and now - click.at <= CLAIM_WINDOW and (spell == nil or FAMILY[spell] == FAMILY[click.spell]) then
         click.spell = spell or click.spell
+        click.member = named or click.member
         pending = click
         return
     end
-    pending = nil
-    if not (spell and FAMILY[spell] and target and Noting()) then return end
-    local member = Named(target)
-    if member then pending = Cast(member, spell) end
+    pending = named and Cast(named, spell) or nil
 end
 
 -- No spell: the payload was secret.
@@ -138,7 +150,7 @@ function B.CastDone(spell)
 end
 
 function B.ForgetCasts()
-    pending, clicked, sentAt = nil, nil, nil
+    pending, clicked, last, sentAt = nil, nil, nil, nil
     wipe(seen)
     wipe(before)
 end

@@ -76,8 +76,10 @@ NaowhForever_Combat/Blessings/
 - In a battleground or arena (`IsInInstance` says `pvp` or `arena`) the game hides other players' auras, so
   the bar would show nobody blessed or nothing at all. There the bar remembers what you cast instead
   (`Memory.lua`): a click notes who it was aimed at (the whole class for a Greater Blessing), the cast it
-  sent (`UNIT_SPELLCAST_SENT`) succeeding confirms it within `CAST_WINDOW`, and the blessing counts down an hour (`BLESSING_TIME`), an aura or Righteous Fury
-  never ends. A click that cast nothing, such as one during the global cooldown, notes nothing. A death
+  sent (`UNIT_SPELLCAST_SENT`) succeeding confirms it within `CAST_WINDOW`, and the blessing counts down
+  an hour (`BLESSING_TIME`), an aura or Righteous Fury never ends. A click that cast nothing, such as one
+  during the global cooldown, notes nothing, unless another cast is sent within `CLAIM_WINDOW` while sends
+  are secret (below). A death
   forgets it (`UNIT_HEALTH`, registered only there), and so does leaving. Whoever you did not bless reads as
   missing, so the bar keeps working and a click blesses them; what another paladin cast cannot be seen.
   Elsewhere, hidden auras (a boss pull) stay unknown, not missing, and the bar holds as it was.
@@ -90,13 +92,18 @@ NaowhForever_Combat/Blessings/
   Another paladin's casts and a rez cannot be seen until combat ends. While spell casts are restricted (Robin, in
   combat, 12-06) every `UNIT_SPELLCAST_*` payload is secret, castGUID and spell ID included, so a click's
   cast is noted without them: the spell and unit come from the button, the click is claimed by the next send
-  in its frame or within `CLAIM_WINDOW` after it (the order of the send and `PostClick` is not relied on), and
+  in its frame or within `CLAIM_WINDOW` after it (the order of the send and `PostClick` is not relied on;
+  0.4 s is the spell queue window, so a click queued near the end of the global cooldown still counts), and
   it counts once the next of your casts lands (`UNIT_SPELLCAST_SUCCEEDED`) unless another cast is sent first.
   Blessings are instant and on the global cooldown, so their own landing comes before the next send, and one
   that failed is replaced, never credited. Casts match by blessing family, not spell ID, so a lower rank cast
   on a low-level player still counts. Failure events are not used: they also fire for presses rejected on the
   global cooldown, which would drop a good cast. A blessing from your action bars or a macro counts when the
   send is readable: its target's name is matched to the group (12-07); while sends are secret it is not seen.
+  A readable target name also decides who a claimed click blessed. Buttons fire `PostClick` on both press
+  and release but cast on one of them, so a repeat of the last noted click within `CLAIM_WINDOW` is ignored.
+  While sends are secret, an off-GCD cast (Judgement, a potion) within `CLAIM_WINDOW` of a rejected click
+  is taken for that click's blessing.
 - A buff's state is present (with the time left when it runs out), missing, or nil when unreadable.
   Aura access can be withdrawn outside combat lockdown too (seen on boss pulls), and
   `GetAuraDataByIndex` then raises instead of returning nil, so the restriction is checked before the

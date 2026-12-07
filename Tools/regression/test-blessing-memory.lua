@@ -277,12 +277,41 @@ B.CastSent(19740, "Pnobody")
 check("one naming nobody in the group does not", B.CastDone(19740) == nil)
 B.CastSent()
 check("and a secret one from an action bar is not seen", B.CastDone() == nil)
-B.CastSent(20217, "Pme")
+B.ForgetCasts()
+B.CastSent(20217, "Pa")
 B.NoteCast("a", 20217)
 now = now + 0.1
 B.NoteCast("b", 19740)
 check("a click rejected on the global cooldown does not take over the cast in flight",
-    B.CastDone(20217) == true and B.Remembered("b", "might") == nil)
+    B.CastDone(20217) == true and B.Remembered("a", "kings") == true and B.Remembered("b", "might") == nil)
+B.NoteCast("c", 20217)
+now = now + 0.5
+B.CastSent()
+check("nor is it claimed by a send after the spell queue window", B.CastDone() == nil
+    and B.Remembered("c", "kings") == nil)
+B.ForgetCasts()
+B.CastSent()
+B.NoteCast("a", 20217)
+check("the press's cast lands", B.CastDone() == true)
+now = now + 0.1
+B.NoteCast("a", 20217)
+now = now + 0.1
+B.CastSent()
+check("the release that follows leaves no click for the next send to claim", B.CastDone() == nil)
+B.ForgetCasts()
+B.NoteCast("a", 20217)
+now = now + 0.05
+B.CastSent(20217, "Pb")
+B.CastDone(20217)
+check("a readable send's target decides who a claimed click blessed",
+    B.Remembered("b", "kings") == true and B.Remembered("a", "kings") == nil)
+roster[#roster + 1] = { unit = "x", guid = "G-x", class = "MAGE", who = "Bob", candidates = { "Bob" } }
+roster[#roster + 1] = { unit = "y", guid = "G-y", class = "MAGE", who = "Bob-Away", candidates = { "Bob-Away" } }
+B.CastSent(19740, "Bob-Away")
+B.CastDone(19740)
+check("a full name picks its own player over one sharing the first name",
+    B.Remembered("y", "might") == true and B.Remembered("x", "might") == nil)
+roster[#roster], roster[#roster - 1] = nil, nil
 combat = false
 
 print(("test-blessing-memory: %d checks passed"):format(checks))
