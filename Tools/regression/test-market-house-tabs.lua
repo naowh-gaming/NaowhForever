@@ -113,10 +113,11 @@ local function Blizzard()
 end
 
 local sounds, clicked, tip = 0, nil, nil
+local ordersOn = true
 local T = { accent = { r = 0, g = 0.57, b = 0.93 } }
 local ns = {
     THEME = T,
-    Market = {},
+    Market = { Window = { Listed = function(page) return not page.orders or ordersOn end } },
     Shared = { Parts = { TipLines = function(_, _, title, line) tip = { title, line } end } },
     L = function(text) return text end,
     Solid = function(parent, layer, color, alpha)

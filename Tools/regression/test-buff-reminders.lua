@@ -37,7 +37,7 @@ end
 local function Fixture(opts)
     local settings = opts.settings or {}
     local state = {
-        now = 1000, secret = false, combat = false, resting = false,
+        now = 1000, secret = false, combat = false, resting = false, drivers = {},
         instance = opts.instance or "none",
         bags = opts.bags or {},                     -- flat list of item IDs
         -- unit -> list of { spellID, seconds left at the start, duration, caster (default player) }
@@ -226,6 +226,8 @@ local function Fixture(opts)
         GetProfessions = function() return state.professions[1] and 1, state.professions[2] and 2 end,
         GetProfessionInfo = function(index) return "x", nil, 1, 300, 0, 0, state.professions[index] end,
         InCombatLockdown = function() return state.combat end,
+        RegisterStateDriver = function(f, kind, rule) state.drivers[f] = kind .. " " .. rule end,
+        UnregisterStateDriver = function(f) state.drivers[f] = nil end,
         IsResting = function() return state.resting end,
         IsInInstance = function() return state.instance ~= "none", state.instance end,
         IsInRaid = function() return state.group == "raid" end,
@@ -864,7 +866,7 @@ do
     Check("no display: the flask with its swipe", t.Shown(), "item:13510(t)")
 end
 
--- Consumable Timers: elixirs whose buff is up do not use up the three elixir reminders.
+-- Consumable Timers: an elixir whose buff is up shows its timer beside the missing ones.
 do
     local t = Fixture({ settings = { personalBuffs = false, consumableTimers = true }, instance = "raid",
         bags = { 13452, 13454, 9264, 21546 } })
@@ -897,7 +899,7 @@ do
     Check("Only If I Carry One off: the Forever flask and elixir still count", t.Shown(), "spell:1248406")
 end
 
--- Elixirs of different stats stack: each carried stat has its own icon until that stat is up, three at most.
+-- Elixirs of different groups stack: each carried group has its own icon until that group is up, with no limit.
 do
     local t = Fixture({ settings = { personalBuffs = false }, instance = "raid",
         bags = { 13452, 13454 } })
@@ -910,7 +912,7 @@ do
     t.state.auras.player = {}
     t.Fire("UNIT_AURA", "player")
     t.Fire("BAG_UPDATE_DELAYED"); t.Advance(0.5)
-    Check("four stats carried, three icons", t.Shown(), "item:13452 item:13454 item:9264")
+    Check("four groups carried, four icons", t.Shown(), "item:13452 item:13454 item:9264 item:21546")
     t.state.bags = { 13452, 13454 }
     t.state.auras.player = { { 17538, 3000, 3600 } }
     t.Fire("UNIT_AURA", "player")
@@ -920,7 +922,7 @@ do
     Check("both up", t.Shown(), "")
     t.state.auras.player = { { 11328, 3000, 3600 } }
     t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
-    Check("a lower Agility elixir counts for Mongoose, the Arcane Elixir reminds", t.Shown(), "item:13454")
+    Check("an Agility elixir does not cover Mongoose, a Critical Strike elixir", t.Shown(), "item:13452 item:13454")
 end
 
 -- An Agility scroll stronger than the carried Agility elixir blocks it in game, so that elixir does not remind.
@@ -979,7 +981,7 @@ do
     Check("Divine Spirit (+40) up: the +25 Spirit elixir does not remind", t.Shown(), "")
 end
 
--- A carried scroll reminds one stat at a time, the class buff it does not stack with counts as
+-- A carried scroll reminds for its stat, the class buff it does not stack with counts as
 -- its buff, and a scroll you do not carry never reminds, with Only If I Carry One on or off.
 do
     local t = Fixture({ settings = { personalBuffs = false }, instance = "raid",
@@ -1026,8 +1028,8 @@ do
     Check("Stamina IV up, Spirit II offered over Spirit I", t.Shown(), "item:1712")
 end
 
--- Other Buffs: off by default. While on, a carried Dire Maul drink, Juju, Zanza or Blasted Lands item reminds one
--- family at a time, a buff a family does not stack with counts as its own, and it follows the consumables' places.
+-- Other Buffs: off by default. While on, a carried Dire Maul drink, Juju, Zanza or Blasted Lands item reminds, a
+-- buff a family does not stack with counts as its own, and it follows the consumables' places.
 do
     local KREEG, GROG, BLACK_LABEL, JUJU_POWER, SPIRIT, SWIFTNESS = 18284, 18269, 21151, 12451, 20079, 20081
     local CHILI = 12217
@@ -1075,18 +1077,72 @@ do
     Check("follows the consumables' place switches", t.Shown(), "")
 end
 
+-- Each group that does not stack with the others has its own icon: every Juju, the rums, Zanza with the Blasted
+-- Lands buffs, each scroll's stat, and the Critical Strike elixirs as one.
+do
+    local KREEG, GROG, JUJU_POWER, JUJU_MIGHT, SPIRIT, ROIDS = 18284, 18269, 12451, 12460, 20079, 8410
+    local t = Fixture({ settings = { personalBuffs = false, otherBuffs = true }, instance = "raid",
+        bags = { KREEG, GROG, JUJU_POWER, JUJU_MIGHT, SPIRIT, ROIDS } })
+    t.Login()
+    Check("an icon per Juju, one for the rums, one for Zanza", t.Shown(),
+        "item:" .. KREEG .. " item:" .. JUJU_POWER .. " item:" .. JUJU_MIGHT .. " item:" .. SPIRIT)
+    t.state.auras.player = { { 22789, 800, 900 }, { 10667, 3000, 3600 } }
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("Gordok Green Grog covers the rums, R.O.I.D.S. covers Zanza", t.Shown(),
+        "item:" .. JUJU_POWER .. " item:" .. JUJU_MIGHT)
+    t.state.bags = { 10310, 10309, 10307 }
+    t.state.auras.player = {}
+    t.Fire("UNIT_AURA", "player")
+    t.Fire("BAG_UPDATE_DELAYED"); t.Advance(0.5)
+    Check("a scroll of each stat carried, an icon each", t.Shown(), "item:10310 item:10309 item:10307")
+    t.state.auras.player = { { 12178, 1700, 1800 } }
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("Stamina up, Strength and Agility still remind", t.Shown(), "item:10310 item:10309")
+    t.state.bags = { 13452, 250351, 9187 }
+    t.state.auras.player = {}
+    t.Fire("UNIT_AURA", "player")
+    t.Fire("BAG_UPDATE_DELAYED"); t.Advance(0.5)
+    Check("Mongoose and Grizzly one Critical Strike icon, Greater Agility its own", t.Shown(),
+        "item:13452 item:9187")
+    t.state.auras.player = { { 1250986, 3000, 3600 } }
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("Grizzly up covers Mongoose", t.Shown(), "item:9187")
+end
+
+-- A Critical Strike elixir blocked by a stronger buff of its own stat does not hide the others of the group.
+do
+    local t = Fixture({ settings = { personalBuffs = false }, instance = "raid",
+        bags = { 250337, 13452 }, levels = { [250337] = 50, [13452] = 46 } })
+    t.state.auras.player = { { 10157, 3000, 3600 } }
+    t.Login()
+    Check("Arcane Intellect blocks the Owl, Mongoose still reminds", t.Shown(), "item:13452")
+    local cell
+    for _, f in ipairs(t.frames) do if rawget(f, "items") and f.shown then cell = f end end
+    Check("the blocked Owl is not in its menu", table.concat(cell.items, " "), "13452")
+end
+
+-- With Last Used, a last-used elixir blocked by a stronger buff is not the one offered.
+do
+    local t = Fixture({ settings = { personalBuffs = false }, instance = "raid", bags = { 250348, 13452 } })
+    t.state.auras.player = { { 27841, 3000, 3600 } }
+    t.ns.AccountSettings().lastIcons = { battle = "item:250348" }
+    t.Set("buffIconMode", "last")
+    t.Login()
+    Check("Divine Spirit blocks the Whale, Mongoose offered", t.Shown(), "item:13452")
+end
+
 -- The built-in item offered is the highest level one you can use, with the carried ones of its stat in its menu.
 do
-    local t = Fixture({ instance = "raid", bags = { 9187, 13452, 9264 }, levels = { [9187] = 38, [13452] = 46, [9264] = 40 },
+    local t = Fixture({ instance = "raid", bags = { 8949, 9187, 9264 }, levels = { [8949] = 46, [9187] = 38, [9264] = 40 },
         settings = { personalBuffs = false } })
     t.Login()
-    Check("highest level elixir of each stat", t.Shown(), "item:13452 item:9264")
+    Check("highest level elixir of each stat", t.Shown(), "item:8949 item:9264")
     local menus = {}
     for _, f in ipairs(t.frames) do
         if rawget(f, "items") and f.shown then menus[#menus + 1] = table.concat(f.items, " ") end
     end
     table.sort(menus)
-    Check("each elixir's menu lists only its own stat, best first", table.concat(menus, " | "), "13452 9187 | 9264")
+    Check("each elixir's menu lists only its own stat, best first", table.concat(menus, " | "), "8949 9187 | 9264")
     t.state.level = 40
     t.Fire("BAG_UPDATE_DELAYED"); t.Advance(0.5)
     Check("one too high for you is skipped", t.Shown(), "item:9264 item:9187")
@@ -1159,6 +1215,60 @@ do
     end
     Check("Fortitude rank 2 (+10): the Stamina IV scroll (+16) wearer is left out", Shown(FORTITUDE_II), "spell:10938x2")
     Check("Fortitude rank 6 (+70) beats the scroll: everyone counts", Shown(FORTITUDE_VI), "spell:10938x3")
+end
+
+-- Middle-click hides one elixir, scroll or Other Buffs group, and leaves the rest of its kind.
+do
+    local t = Fixture({ settings = { personalBuffs = false, otherBuffs = true }, instance = "raid",
+        bags = { 13452, 13454, 10310, 10307, 12451, 12460 } })
+    t.Login()
+    local function Middle(texture)
+        for _, f in ipairs(t.frames) do
+            if rawget(f, "icon") and f.shown and f.icon.texture == texture and rawget(f, "scripts").PostClick then
+                f.scripts.PostClick(f, "MiddleButton", false)
+            end
+        end
+        t.Advance(0.5)
+    end
+    Check("two elixirs, two scrolls, two Jujus", t.Shown(),
+        "item:10310 item:10307 item:13452 item:13454 item:12451 item:12460")
+    Middle("item:13452")
+    Middle("item:10307")
+    Middle("item:12460")
+    Check("each hides only its own group", t.Shown(), "item:10310 item:13454 item:12451")
+end
+
+-- Hide in Combat: off by default; on, a combat visibility driver hides the row in a fight. Unlock Mode and
+-- turning it off take the driver away and show the row as before.
+do
+    local t = Fixture({ settings = { personalBuffs = false }, instance = "raid", bags = { 13510 } })
+    t.Login()
+    local function Rules()
+        local rules = {}
+        for _, rule in pairs(t.state.drivers) do rules[#rules + 1] = rule end
+        return table.concat(rules, " | ")
+    end
+    Check("off by default: no driver", Rules(), "")
+    t.Set("buffsHideCombat", true); t.Advance(0.5)
+    Check("on: the row hides in combat", Rules(), "visibility [combat] hide; show")
+    Check("the reminder still shows out of combat", t.Shown(), "item:13510")
+    t.ns.ShowUnlockMode(); t.Advance(0.5)
+    Check("Unlock Mode drops the driver", Rules(), "")
+    t.ns.HideUnlockMode(); t.Advance(0.5)
+    Check("locked again: back on", Rules(), "visibility [combat] hide; show")
+    t.Set("buffsHideCombat", false); t.Advance(0.5)
+    Check("off: no driver", Rules(), "")
+    Check("and the row shows", t.Shown(), "item:13510")
+
+    -- Turned off in a fight while the driver has the row hidden: still dropped once combat ends.
+    t.Set("buffsHideCombat", true); t.Advance(0.5)
+    t.state.combat = true
+    t.Fire("PLAYER_REGEN_DISABLED")
+    for _, f in ipairs(t.frames) do if rawget(f, "mover") then f:Hide() end end
+    t.Set("enabled", false)
+    t.state.combat = false
+    t.Fire("PLAYER_REGEN_ENABLED"); t.Advance(0.5)
+    Check("off in combat: driver gone after", Rules(), "")
 end
 
 -- Middle-click hides that reminder until reload, on the click's up only, and holds in combat like the row.
@@ -1568,7 +1678,7 @@ end
 -- At a UI scale where a pixel is not a whole unit, the menu's icons are a whole number of pixels,
 -- a whole number of pixels from the hovered icon, so they draw as crisply as the row's do.
 do
-    local t = Fixture({ instance = "raid", bags = { 13452, 9187 }, pixel = 0.75, settings = { iconSize = 37 } })
+    local t = Fixture({ instance = "raid", bags = { 9187, 8949 }, pixel = 0.75, settings = { iconSize = 37 } })
     t.Login()
     local cell
     for _, f in ipairs(t.frames) do if rawget(f, "items") then cell = f end end

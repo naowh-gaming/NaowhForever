@@ -214,4 +214,43 @@ dead.c = false
 s = CombatSurvey(mages)
 check("rezzed, they need it again", s.missing == 1 and s.classMissing == 1)
 
+-- With spell casts restricted the cast events' payload is secret: the click's cast counts once the next of
+-- your casts lands, unless another cast is sent first.
+B.ForgetCasts()
+combat = true
+local function HiddenClick(unit, spell)
+    B.CastSent()
+    B.NoteCast(unit, spell)
+end
+HiddenClick("me", 20217)
+check("a hidden cast does not count before it lands", B.Remembered("me", "kings") == nil)
+check("then lands", B.CastDone() == true)
+has, left = B.Remembered("me", "kings")
+check("a blessing cast with a secret payload is remembered", has and left == 3600)
+check("and is not landed twice", B.CastDone() == nil)
+HiddenClick("a", 20217)
+B.CastSent()
+B.CastDone()
+check("a hidden cast that never landed is not credited to the next cast sent", B.Remembered("a", "kings") == nil)
+HiddenClick("b", 20217)
+B.CastSent("Cast-readable", 635)
+B.CastDone("Cast-readable")
+check("nor to a readable cast sent after it", B.Remembered("b", "kings") == nil)
+HiddenClick("a", 20217)
+B.CastDone("Cast-unknown")
+check("a hidden cast that lands readable still counts", B.Remembered("a", "kings") == true)
+B.CastSent()
+now = now + 1
+B.NoteCast("b", 20217)
+B.CastDone()
+check("a hidden cast sent in an earlier frame is not this click's", B.Remembered("b", "kings") == nil)
+HiddenClick("c", 20217)
+now = now + 6
+B.CastDone()
+check("a hidden cast landing long after the click is not matched", B.Remembered("c", "kings") == nil)
+combat = false
+HiddenClick("c", 20217)
+B.CastDone()
+check("out of combat outside a battleground it is not noted", B.Remembered("c", "kings") == nil)
+
 print(("test-blessing-memory: %d checks passed"):format(checks))

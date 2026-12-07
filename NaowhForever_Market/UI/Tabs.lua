@@ -29,13 +29,26 @@ local function Count(key)
     end
 end
 
-function Tabs.Build(parent, width, pages, onPick)
-    local bar = Parts.Tabs(parent, width, pages, onPick, true)
+local function List(bar)
+    local pages = {}
+    for _, page in ipairs(bar.all) do
+        if Market.Window.Listed(page) then pages[#pages + 1] = page end
+    end
     bar.pages = pages
+    if bar.widthFor then bar:SetWidth(bar.widthFor(#pages)) end
+end
+
+function Tabs.Build(parent, width, pages, onPick)
+    local bar = Parts.Tabs(parent, type(width) == "number" and width or 1, {}, onPick, true)
+    bar.all = pages
+    if type(width) == "function" then bar.widthFor = width end
+    List(bar)
+    Parts.SetTabs(bar, bar.pages)
     return bar
 end
 
 function Tabs.Paint(bar, key)
+    List(bar)
     for _, page in ipairs(bar.pages) do
         local count, color = Count(page.key)
         page.note = count and COUNT_GAP .. ns.Color(color or T.muted, count) or nil

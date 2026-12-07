@@ -405,6 +405,8 @@ campCard = page:Card({
           help = "Hides it until the camp drops under Show Under." },
         { key = "campShowUnderMinutes", label = "Show Under", slider = MINUTES_RANGE, unit = " min",
           needs = Needs("campShowUnder"), why = "Needs Show Only When Low" },
+        { key = "campInInstances", label = "Show in Dungeons and Raids", toggle = true, needs = Enabled, why = OFF,
+          help = "Keeps the Campfire on screen in dungeons and raids while Camp Benefits is up." },
         Only(Group("Simple Bar"), RoundStyle),
         { key = "campSimpleWidth", label = "Bar Width", slider = WIDTH_RANGE, needs = Enabled, why = OFF,
           hidden = RoundStyle, help = "Bonuses that do not fit show as +N more." },

@@ -123,6 +123,24 @@ queue = Survey(members).queue
 check("no wait: the Greater is cast anyway", #queue == 1 and queue[1].spell == 25782)
 castSpell = 19740
 
+-- Hide Blessed Classes: the class is blessed only while everyone has it with more than the
+-- running-out time left; anyone missing it, even out of range, keeps the button.
+state = { party1 = { true, 3000, true }, party2 = { true, 2500, true }, party3 = { true, 3000, true },
+    party4 = { true, 900, false } }
+check("everyone blessed with time to spare: blessed", Survey(members).blessed)
+state.party3 = { true, 120, true }
+check("one running out: not blessed", not Survey(members).blessed)
+state.party3 = { true, 300, true }
+check("exactly at the running-out mark: blessed", Survey(members).blessed)
+state.party3 = { true, 3000, true }
+state.party4 = { false, nil, false }
+check("one missing out of range: not blessed", not Survey(members).blessed)
+state.party4 = { nil, nil, true }
+check("nobody readable but the blessed: blessed", Survey(members).blessed)
+state = { party1 = { nil, nil, true }, party2 = { nil, nil, true }, party3 = { nil, nil, true },
+    party4 = { nil, nil, true } }
+check("no buff read at all: not blessed", not Survey(members).blessed)
+
 -- Respect durations: with nobody due the class button has nothing to cast.
 state = { party1 = { true, 3000, true }, party2 = { true, 2500, true }, party3 = { true, 3000, true },
     party4 = { true, 900, true } }

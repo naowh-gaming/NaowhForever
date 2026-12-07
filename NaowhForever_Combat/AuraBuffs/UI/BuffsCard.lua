@@ -257,6 +257,8 @@ local rows = {
       help = "Your Elemental Attractor in the world and dungeons, when Magical Awareness is missing." },
     { key = "hideResting", label = "Hide While Resting", toggle = true, needs = Enabled, why = OFF,
       help = "No consumable or personal buff reminders in cities and inns." },
+    { key = "buffsHideCombat", label = "Hide in Combat", toggle = true, needs = Enabled, why = OFF,
+      help = "Hides the reminder row while you are in combat." },
     Group(TEXT_CONSUMABLE_PICKS),
 }
 for _, category in ipairs(A.CATEGORY_ORDER) do rows[#rows + 1] = ConsumableRow(category) end

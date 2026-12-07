@@ -12,7 +12,7 @@ local HIDING = { pvp = true, arena = true }
 local seen = {}
 local before = {}
 local casts = {}
-local sent
+local sentGUID, sentSpell, sentAt, hidden
 
 function B.HiddenAuras()
     local _, kind = IsInInstance()
@@ -67,14 +67,19 @@ function B.ForgetIfDead(unit)
 end
 
 -- UNIT_SPELLCAST_SENT is synchronous, so a cast the click started has been sent by its PostClick.
+-- While spell casts are restricted its whole payload is secret: no castGUID or spell then, so the
+-- click's cast is the next of yours to land, unless another is sent first (blessings are instant and on
+-- the global cooldown, so their own landing comes before any later send; one that failed never lands).
 function B.CastSent(castGUID, spell)
-    sent = { guid = castGUID, spell = spell, at = GetTime() }
+    sentGUID, sentSpell, sentAt = castGUID, spell, GetTime()
+    hidden = nil
 end
 
 function B.NoteCast(unit, spell)
-    local cast = sent
-    sent = nil
-    if not (unit and spell and cast and cast.spell == spell and cast.at == GetTime() and (B.HiddenAuras() or InCombatLockdown())) then
+    local guid, at = sentGUID, sentAt
+    sentAt = nil
+    if not (unit and spell and at == GetTime() and (guid == nil or sentSpell == spell)
+        and (B.HiddenAuras() or InCombatLockdown())) then
         return
     end
     local key = FAMILY[spell]
@@ -95,23 +100,29 @@ function B.NoteCast(unit, spell)
     for id, old in pairs(casts) do
         if GetTime() - old.at >= CAST_WINDOW then casts[id] = nil end
     end
-    casts[cast.guid] = { key = key, guids = guids, at = GetTime() }
+    local entry = { key = key, guids = guids, at = GetTime() }
+    if guid then casts[guid] = entry else hidden = entry end
 end
 
+-- No castGUID: the payload was secret. A cast sent hidden may land readable when the restriction lifts.
 function B.CastDone(castGUID)
-    local cast = casts[castGUID]
-    if not cast then return end
-    casts[castGUID] = nil
-    if GetTime() - cast.at >= CAST_WINDOW then return end
+    local cast = castGUID and casts[castGUID]
+    if cast then
+        casts[castGUID] = nil
+    else
+        cast, hidden = hidden, nil
+    end
+    if not cast or GetTime() - cast.at >= CAST_WINDOW then return end
     local ends = GetTime() + Lasts(cast.key)
     for _, guid in ipairs(cast.guids) do
         seen[guid] = seen[guid] or {}
         seen[guid][cast.key] = ends
     end
+    return true
 end
 
 function B.ForgetCasts()
-    sent = nil
+    sentAt, hidden = nil, nil
     wipe(casts)
     wipe(seen)
     wipe(before)

@@ -16,7 +16,7 @@ local S = ns.UI.ModuleSettings("market", { enabled = F.enabled,
     farmHerbs = true, farmVeins = true, farmSkins = true, farmFish = true, farmLocked = false, farmPlan = false,
     sortRun = "", sortCrafts = "", sortMine = "", sortBuy = "", undercut = "match", undercutPercent = 5, undercutAmount = 100,
     startingBid = false, watchAlerts = true, ledger = F.ledger, ledgerRange = "1m", ledgerView = "summary",
-    ledgerCharacter = "", sortLedger = "", cheapUpgrades = F.cheapUpgrades, cratesWrits = F.cratesWrits, sortOrders = "", goalCrates = 0, goalWrits = 0, planMode = "cheapest", ordersHandIn = false, upgradesMax = UPGRADES_MAX, sortUpgrades = "",
+    ledgerCharacter = "", sortLedger = "", cheapUpgrades = F.cheapUpgrades, cratesWrits = F.cratesWrits, sortOrders = "", goalCrates = 0, goalWrits = 0, planMode = "cheapest", ordersHandIn = false, writPanel = false, writPanelPos = false, upgradesMax = UPGRADES_MAX, sortUpgrades = "",
     ledgerKindSales = "", ledgerKindPurchases = "", ledgerKindOther = "", ledgerKindFailed = "",
     sellQuantityTrade = 0, sellQuantityConsumable = 0, sellQuantityRecipe = 0, sellQuantityOther = 0,
     sellNumberTrade = 20, sellNumberConsumable = 20, sellNumberRecipe = 20, sellNumberOther = 20 })

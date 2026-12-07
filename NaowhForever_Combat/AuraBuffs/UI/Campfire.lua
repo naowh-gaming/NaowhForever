@@ -546,6 +546,11 @@ local function RefreshUp(aura)
     ShowUp(duration, expiry, Camp.text, Camp.barLabels, Camp.barIcons, Camp.barCount)
 end
 
+local function InDungeonOrRaid()
+    local _, kind = IsInInstance()
+    return kind == "party" or kind == "raid"
+end
+
 local function ShowCamp(event)
     if not icon then return end
     if unlocked then
@@ -554,7 +559,8 @@ local function ShowCamp(event)
         SetAlert(S.Get("campNearbyAlert"))
         return
     end
-    if not (On() and Camp.InOpenWorld()) then
+    local world = Camp.InOpenWorld()
+    if not (On() and (world or (S.Get("campInInstances") and InDungeonOrRaid()))) then
         icon:Hide()
         return HideAlert()
     end
@@ -571,6 +577,9 @@ local function ShowCamp(event)
     end
     if aura then
         RefreshUp(aura)
+    elseif not world then
+        hasCamp = had
+        icon:Hide()
     else
         ShowMissing(C_UnitAuras.GetPlayerAuraBySpellID(CAMPFIRE_NEARBY) ~= nil)
         if had and S.Get("campSound") then

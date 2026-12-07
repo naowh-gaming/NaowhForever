@@ -113,6 +113,12 @@ local function Here(map, x, y)
     return map == placed[2] and math.abs(x - placed[3]) < SAME_SPOT and math.abs(y - placed[4]) < SAME_SPOT
 end
 
+function Route.Path(plan)
+    local stops = Route.Stops(plan)
+    if #stops == 0 then return stops end
+    return Route.Order(Player() or stops[1].spot, stops)
+end
+
 -- A one-stop route is a plain waypoint, and a journey between plans has no step, so neither carries the title.
 function Route.Following()
     if not placed then return false end
@@ -134,7 +140,7 @@ function Route.Start(plan, quiet)
     end
     local path = Route.Order(from, stops)
     if not ns.PlaceWaypointRoute(TEXT_TITLE, path) then return false end
-    routed, placed = { plan = plan, left = #plan.orders }, path[#path]
+    routed, placed = { plan = plan, left = #plan.orders, kept = plan == Market.Plan.Current() }, path[#path]
     if not quiet then
         local names = ToLearn(path)
         if names and #names > 0 then ns.Print(TEXT_LEARN:format(table.concat(names, LIST_JOIN))) end
@@ -144,7 +150,7 @@ end
 
 Market.Plan.OnChange(function()
     local plan = Market.Plan.Current()
-    if not routed or plan == routed.plan and #plan.orders == routed.left then return end
+    if not routed or not routed.kept or plan == routed.plan and #plan.orders == routed.left then return end
     local following = Route.Following()
     routed, placed = nil, nil
     if following and not (plan and Route.Start(plan, true)) then ns.ClearWaypoint() end

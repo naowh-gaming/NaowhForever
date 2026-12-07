@@ -169,6 +169,21 @@ search.onSearch("bidder")
 Check("and finds who bought it too", Shown("2 items sold for 3000c"))
 search.onSearch("")
 
+local linen
+for _, f in ipairs(fonts) do
+    if f.text == "|cffffffffLinen Cloth|r" and f.parent.scripts.OnMouseUp then linen = f.parent end
+end
+local linked
+env.IsModifiedClick = function() return true end
+env.HandleModifiedItemClick = function(link) linked = link end
+env.C_Item.GetItemInfo = function(id) return NAMES[id], "link:" .. id end
+linen.IsMouseOver = function() return false end
+linen.scripts.OnMouseUp(linen, "LeftButton")
+Check("a modified click released off the row links nothing", linked == nil)
+linen.IsMouseOver = function() return true end
+linen.scripts.OnMouseUp(linen, "LeftButton")
+Check("a modified click on a row links its item", linked == "link:2589")
+
 local kind = dropdowns[3]
 Check("Type starts on All Types and offers only the types Sales has", kind.text == "All Types"
     and table.concat(kind._order, ",") == ",auction,vendor")

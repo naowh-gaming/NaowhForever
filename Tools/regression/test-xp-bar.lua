@@ -296,7 +296,7 @@ do
         and source:find('if event == "PLAYER_ENTERING_WORLD" then\n        inPvP = InPvP()', 1, true))
     check("turning it on checks too", source:match("local function Apply%(%).-inPvP = InPvP%(%).-\nend\n"))
     check("in PvP it hides, except in the HUD Editor",
-        source:find('if not unlocked and (inPvP or (maxed and not S.Get("xpBarMaxLevel")) '
+        source:find('if not unlocked and (inPvP or (maxed and not S.Get("xpBarMaxLevel")) or ns.RepBarAtMaxLevel() '
             .. 'or (inCombat and S.Get("xpBarHideCombat"))) then', 1, true))
 end
 

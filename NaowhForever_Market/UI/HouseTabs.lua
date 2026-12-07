@@ -124,7 +124,7 @@ end
 
 local function NewTab(row, page)
     local button = CreateFrame("Button", nil, row)
-    button.key, button.title, button.tip = page.key, page.label, page.tip
+    button.page, button.key, button.title, button.tip = page, page.key, page.label, page.tip
     button.art = {}
     for name, layer in pairs(LAYERS) do
         button.art[name] = button:CreateTexture(nil, layer)
@@ -157,15 +157,19 @@ function HouseTabs.Style(row, after, tabs)
     local seam = model:GetLeft() - tabs[#tabs - 1]:GetRight()
     local previous = after
     for _, button in ipairs(row.buttons) do
-        if look.stock then CopyArt(button, model) end
-        button:SetFrameLevel(look.level)
-        PaintLabel(button, look, false)
-        button.label:SetText(ns.L(button.title))
-        button:SetSize(math.max(MIN_W, button.label:GetStringWidth() + TEXT_PAD), look.height)
-        button:ClearAllPoints()
-        button:SetPoint("LEFT", previous, "RIGHT", seam, 0)
-        previous = button
-        PaintTab(button)
+        local listed = Market.Window.Listed(button.page)
+        button:SetShown(listed)
+        if listed then
+            if look.stock then CopyArt(button, model) end
+            button:SetFrameLevel(look.level)
+            PaintLabel(button, look, false)
+            button.label:SetText(ns.L(button.title))
+            button:SetSize(math.max(MIN_W, button.label:GetStringWidth() + TEXT_PAD), look.height)
+            button:ClearAllPoints()
+            button:SetPoint("LEFT", previous, "RIGHT", seam, 0)
+            previous = button
+            PaintTab(button)
+        end
     end
 end
 

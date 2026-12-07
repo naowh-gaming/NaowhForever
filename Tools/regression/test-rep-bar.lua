@@ -1,7 +1,8 @@
 -- Run with Lua 5.1 from the repository root: the Reputation Bar. Off, it builds nothing and leaves
 -- Blizzard's reputation bar up; on, it fades that bar and draws the watched faction with the XP Bar's
 -- look: its fill, texts and standing color, Exalted as a full bar. It hides with no faction watched and
--- in combat with Hide in Combat on, and Unlock Mode shows a sample in its place.
+-- in combat with Hide in Combat on, and Unlock Mode shows a sample in its place. Replace XP Bar at Max Level
+-- keeps it hidden below max level and puts it in the XP Bar's place at max level.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
 
@@ -14,7 +15,8 @@ end
 
 local DEFAULTS = { enabled = true, repBar = false, repBarLeftText = "name", repBarCenterText = "value",
     repBarRightText = "standing", repBarStandingColors = true, repBarHideCombat = false, repBarKeepBlizzard = false,
-    repBarPos = { point = "CENTER", relPoint = "CENTER", x = 0, y = 390 }, xpBarWidth = 520, xpBarHeight = 26 }
+    repBarPos = { point = "CENTER", relPoint = "CENTER", x = 0, y = 390 }, xpBarWidth = 520, xpBarHeight = 26,
+    repBarMaxLevel = false, xpBarPos = { point = "CENTER", relPoint = "CENTER", x = 0, y = 480 } }
 local db = {}
 local S = {}
 function S.Get(k)
@@ -29,6 +31,7 @@ function FRAME:SetScript(_, fn) self.onEvent = fn end
 function FRAME:RegisterEvent(e) self.events[e] = true end
 function FRAME:UnregisterEvent(e) self.events[e] = nil end
 function FRAME:UnregisterAllEvents() self.events = {} end
+function FRAME:IsShown() return self.shown end
 function FRAME:Show() self.shown = true end
 function FRAME:Hide() self.shown = false end
 function FRAME:SetShown(on) self.shown = on end
@@ -64,6 +67,7 @@ function Look.Segments(b, _, pct) b.pct = pct end
 Look.Fit = Noop
 
 local hidden = {}
+local refreshed, instance = 0, "none"
 local hooks, onApply, card = {}, nil, nil
 local GREEN = { r = 0.4, g = 0.8, b = 0.35 }
 local STANDING_RGB = { {}, {}, {}, {}, GREEN, {}, {}, { r = 0.65, g = 0.55, b = 1 } }
@@ -83,10 +87,12 @@ local ns = {
     Font = FontString,
     OnApply = function(fn) onApply = fn end,
     HideBlizzardBar = function(kind, hide) hidden[kind] = hide end,
+    XPBarRefresh = function() refreshed = refreshed + 1 end,
     ShowUnlockMode = Noop, HideUnlockMode = Noop,
 }
 
 local watched
+local level, xpOff = 60, false
 local env = setmetatable({
     NaowhForever = ns,
     C_Reputation = { GetWatchedFactionData = function() return watched end },
@@ -97,6 +103,10 @@ local env = setmetatable({
         FACTION_STANDING_LABEL8 = "Exalted" })[key] end,
     UnitSex = function() return 2 end,
     UnitAffectingCombat = function() return false end,
+    UnitLevel = function() return level end,
+    GetMaxLevelForPlayerExpansion = function() return 60 end,
+    IsXPUserDisabled = function() return xpOff end,
+    IsInInstance = function() return instance ~= "none", instance end,
     BreakUpLargeNumbers = function(n) return tostring(n) end,
     CreateColor = function(r, g, b, a) return { r = r, g = g, b = b, a = a } end,
 }, { __index = _G })
@@ -155,6 +165,48 @@ hooks.ShowUnlockMode()
 check("Unlock Mode shows a sample with no faction watched", bar.shown == true and bar.inside[1].text == "Stormwind")
 hooks.HideUnlockMode()
 check("and it hides again after", bar.shown == false)
+
+check("the XP Bar is left alone while Replace XP Bar at Max Level is off", not ns.RepBarAtMaxLevel())
+watched = { name = "Darnassus", reaction = 5, currentReactionThreshold = 3000, nextReactionThreshold = 9000,
+    currentStanding = 4500 }
+level = 59
+Set("repBarMaxLevel", true)
+check("Replace XP Bar at Max Level hides it below max level", bar.shown == false)
+events.onEvent(events, "PLAYER_LEVEL_UP", 60)
+check("reaching max level shows it, by the level the event gives", bar.shown == true)
+check("in the XP Bar's place", bar.at[4] == 480)
+check("and the XP Bar steps aside", ns.RepBarAtMaxLevel() == true)
+check("told at once that the spot changed hands", refreshed > 0)
+level = 60
+watched = nil
+events.onEvent(events, "UPDATE_FACTION")
+check("with no faction watched it hides and the XP Bar keeps the spot", bar.shown == false
+    and not ns.RepBarAtMaxLevel())
+watched = { name = "Darnassus", reaction = 5, currentReactionThreshold = 3000, nextReactionThreshold = 9000,
+    currentStanding = 4500 }
+instance = "pvp"
+events.onEvent(events, "PLAYER_ENTERING_WORLD")
+check("in a battleground it hides, as the XP Bar does", bar.shown == false)
+instance = "none"
+events.onEvent(events, "PLAYER_ENTERING_WORLD")
+check("and comes back outside", bar.shown == true)
+hooks.ShowUnlockMode()
+check("Unlock Mode leaves the spot to the XP Bar's mover", bar.shown == false)
+hooks.HideUnlockMode()
+check("and it comes back after", bar.shown == true)
+level = 40
+events.onEvent(events, "PLAYER_LEVEL_UP", 40)
+xpOff = true
+events.onEvent(events, "DISABLE_XP_GAIN")
+check("turning XP gain off below max level counts as max level", events.events.DISABLE_XP_GAIN and bar.shown == true)
+xpOff = false
+events.onEvent(events, "ENABLE_XP_GAIN")
+check("and turning it back on hides it again", events.events.ENABLE_XP_GAIN and bar.shown == false)
+level = 60
+Set("repBarMaxLevel", false)
+check("off again, it goes back to its own place", bar.at[4] == 390 and not ns.RepBarAtMaxLevel())
+watched = nil
+events.onEvent(events, "UPDATE_FACTION")
 
 Set("repBarKeepBlizzard", true)
 check("Keep Blizzard Reputation Bar brings Blizzard's back", hidden.Reputation == false)

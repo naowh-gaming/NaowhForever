@@ -63,6 +63,7 @@ end
 env.ITEM_QUALITY_COLORS = { [1] = { r = 1, g = 1, b = 1 } }
 env.C_AuctionHouse.GetItemKeySampleLink = function() end
 env.C_AuctionHouse.GetItemKeyRequiredLevel = function() return 0 end
+env.IsModifiedClick = function() return false end
 Load({ "NaowhForever_Market/Results.lua", "NaowhForever_Market/View/Browse.lua" }, env)
 local Browse = M.Browse
 
@@ -152,6 +153,13 @@ check("and it may ask again", t.more == 2)
 t.full = true
 
 local searches = #t.searches
+env.IsModifiedClick = function() return true end
+env.C_AuctionHouse.GetItemKeySampleLink = function(key) return "link:" .. key.itemID end
+env.HandleModifiedItemClick = function(link) t.linked = link end
+rows[3].scripts.OnClick(rows[3])
+check("a modified click links the row's item without searching it", t.linked == "link:" .. LINEN and #t.searches == searches)
+env.IsModifiedClick = function() return false end
+env.C_AuctionHouse.GetItemKeySampleLink = function() end
 rows[3].scripts.OnClick(rows[3])
 check("a row picked asks for its listings, as a commodity", #t.searches == searches + 1
     and t.searches[#t.searches].key.itemID == LINEN)

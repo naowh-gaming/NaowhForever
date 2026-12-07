@@ -5,7 +5,7 @@ AuraBuffs/Settings (`/nfbuffs`, its minimap and Top Bar button). Its on/off swit
 defaults come from `ns.FEATURES.auraBuffs`.
 
 - **Buffs & Consumables:** a row of icons for missing food, flask, elixir and scroll buffs, the Dire Maul
-  drinks, Jujus, Zanza, Blasted Lands items and Dragonbreath Chili you carry (Other Buffs Reminder, off by default),
+  drinks, Jujus, Zanza, Blasted Lands items, hit foods, Bogling Root and Dragonbreath Chili you carry (Other Buffs Reminder, off by default),
   class buffs missing in your group, and your own class buff (armor, Inner
   Fire, Battle Shout, poisons, a weapon imbue, a warlock's Firestone, Spellstone or Demonic Sacrifice, a hunter's aspect) when it is
   missing, and the Cozy Sleeping Bag
@@ -152,8 +152,11 @@ NaowhForever_Combat/AuraBuffs/
   `raidBuffsPvP`, `personalBuffsPvP`), and anything else the world. Robin asked for the Battlegrounds
   switch: the reminders are not reliable there. Its defaults match the World ones, which battlegrounds
   followed before. `PLAYER_ENTERING_WORLD` fires through every instance's loading screen, so it
-  is enough to follow the place. There is no In Combat switch: the row does not refresh in combat,
-  and its buttons are secure, so it cannot be hidden then.
+  is enough to follow the place.
+- Hide in Combat (`buffsHideCombat`, off by default) is Phixuz's ask. The row does not refresh in combat and its
+  buttons are secure, so addon code cannot hide it then; a `[combat] hide; show` visibility state driver can, as
+  on the Top Bar. Unlock Mode and turning it off take the driver away so the row shows. It hides the Consumable
+  Timers too, since they live on the row.
 - Hide in the World at Level 60 (`consumablesMaxHide`, `raidBuffsMaxHide`, `personalBuffsMaxHide`, off by
   default) is Robin's: while levelling you want the reminders out in the world, at 60 maybe only in dungeons and
   raids. From level `MAX_LEVEL` (60, Forever's cap) it hides that kind in the open world only: Dungeons, Raids and
@@ -186,10 +189,15 @@ NaowhForever_Combat/AuraBuffs/
 - The preview's raid buff (Unlock Mode and the card) is the first picked one the reminders would track for you
   (`A.Buffs.RaidSample`): one you know, or with Only Buffs I Can Cast off any non-talent one. With Raid Buff
   Reminders off, or none that applies, it shows none, so a warrior no longer sees Arcane Intellect.
-- Two classic elixirs for the same stat do not stack, so one of each group counts. Elixirs of different stats
-  do stack on Forever (Robin), so with the pick on each carried stat is its own icon while its buff is missing
-  (`Elixirs` over `D.ELIXIR_AURAS`, `MAX_ELIXIRS` = 3 until the real limit is known), each menu still holding
-  every carried elixir; with the pick off, any elixir is one reminder as before. Forever keeps the classic IDs for flasks, elixirs, scrolls and class
+- Two classic elixirs for the same stat do not stack, so one of each group counts. Elixirs of different groups
+  do stack on Forever (Robin), so with the pick on each carried group is its own icon while its buff is missing
+  (`Families` over `D.ELIXIR_AURAS`), each menu still holding that group's carried elixirs; with the pick off, any
+  elixir is one reminder as before. There is no limit on how many show: Robin uses 15 or more consumables, and
+  the row only holds groups you carry. The groups follow the first aura each elixir applies: one per stat
+  (Elixir of Ferocity is Strength, Elixir of Cunning Agility, Elixir of the Phalanx Health, Wicked Regeneration
+  with the Troll's Bloods), and the five that also give 2% crit (Mongoose, Grizzly, Owl, Sages, Whale) one
+  Critical Strike group of their own. Each of those five keeps its stat in `stats`, so a stronger scroll or class
+  buff of that stat still blocks it. Forever keeps the classic IDs for flasks, elixirs, scrolls and class
   buffs; cooked food moved to Forever-only "Nutritious Food" spells with one shared Well Fed aura
   per stat (Wowhead's Forever data, build 1.60.1). Flask of Petrification is left out: it is a
   minute of stone form, not a buff to keep up.
@@ -303,8 +311,8 @@ NaowhForever_Combat/AuraBuffs/
   `PLAYER_ENTERING_WORLD`, not on every refresh. Weapon Enhancement Reminder works this way on `D.WEAPON_ITEMS`.
 - A scroll reminds only while you carry one, with Only If I Carry One on or off (`carried` on their
   `D.DEFAULT_GROUPS` entry): Robin expected a carried scroll to remind like food, but a reminder for scrolls you
-  do not have would nag everyone. Each stat is its own buff, so `FamilyGroup` offers the first carried
-  scroll whose stat is missing, not any scroll. A scroll does not stack with the class buff of its
+  do not have would nag everyone. Scrolls of different stats stack, so each carried stat whose buff is missing is
+  its own icon (`Families`), offering that stat's best scroll. A scroll does not stack with the class buff of its
   stat (`raid` on `D.SCROLLS`: Arcane Intellect, Power Word: Fortitude, Divine Spirit), so
   `D.SCROLL_AURAS` counts that buff as the scroll's.
 - An elixir does not remind while a stronger scroll of its stat is up, nor a scroll while a stronger elixir is
@@ -320,11 +328,13 @@ NaowhForever_Combat/AuraBuffs/
   reminder for a buff the game would not let them cast. Forever's Fortitude is stronger than Classic's (rank 6 is
   +70 Stamina), so its `amounts` come from SpellEffect, not Classic tooltips.
 - Other Buffs Reminder (`otherBuffs`, off by default) is Robin's ask: Kreeg's Stout Beatdown, the stamina drinks
-  (Gordok Green Grog and the Rumsey Rums), Juju Power, Might and Guile, Zanza and the five Blasted Lands items
-  (`D.OTHER`). They stack with elixirs, so they are a kind of their own: in the elixir group, Kreeg's would have
-  hidden the Mageblood reminder. Like scrolls it reminds only while one is carried, one family at a time
-  (`FamilyGroup` over `D.OTHER_AURAS`), and follows the Consumables World, Dungeons and Raids switches. A family
-  is the buffs that replace each other: the stamina drinks, and Zanza (its tooltip says one at a time). Juju
+  (Gordok Green Grog and the Rumsey Rums), Juju Power, Might and Guile, Zanza, the five Blasted Lands items,
+  the two hit foods, Bogling Root and Dragonbreath Chili (`D.OTHER`). They stack with elixirs, so they are a kind
+  of their own: in the elixir group, Kreeg's would have hidden the Mageblood reminder. Like scrolls it reminds only while one is carried, an icon per carried family
+  (`Families` over `D.OTHER_AURAS`), and follows the Consumables World, Dungeons and Raids switches. A family
+  is the buffs that replace each other: the rums (Kreeg's, Gordok Green Grog and the Rumsey Rums), Zanza with
+  the Blasted Lands items (they share a one-hour cooldown and do not stack with Spirit of Zanza), the two hit
+  foods (Dark Desire, Fire-toasted Bun), and each Juju, Bogling Root and Dragonbreath Chili alone. Juju
   Power counts Elixir of Giants as its buff and Juju Might Winterfall Firewater, which they do not stack with in
   classic; Forever's stacking is unconfirmed. Juju Ember and Chill (ten minutes of resistance for one fight) and
   the Permanent Zanzas (no known source) are left out. It is outside `CATEGORY_ORDER`, so it has no Only If I
@@ -338,9 +348,8 @@ NaowhForever_Combat/AuraBuffs/
   the icon, in combat too, without addon code reading it; when the buff falls off, the reminder icon under it shows.
   The addon itself never learns that, so no glow comes on until the next refresh, and an icon whose buff is up never
   glows. While its buff is up an icon uses nothing on a click, so a stray click mid-fight does not drink a second
-  flask; its hover menu still offers the carried items. Scrolls and Other Buffs keep one icon per kind as before
-  (`FamilyGroup`, the first carried family whose buff is missing), so a family that is up shows its timer only
-  while no other carried family of that kind is missing. Food is watched by `D.WELL_FED`: a container matches IDs, not names, so a Well Fed missing from that list
+  flask; its hover menu still offers the carried items. Elixirs, scrolls and Other Buffs have an icon per carried
+  family, so each family that is up shows its own timer. Food is watched by `D.WELL_FED`: a container matches IDs, not names, so a Well Fed missing from that list
   shows its icon without a timer. The filters change only when the row refreshes, out of combat, and Only If I Carry
   One still decides whether a kind is in the row. The display's button can be set up only in `initializeFrame`, so
   its font changes only while `CanBeAccessedInContext` is true. Forever may not ship the display, so a failed setup
@@ -427,8 +436,9 @@ NaowhForever_Combat/AuraBuffs/
   Consumable Bar's do. A press used to start a second, faster Pixel Glow over the reminder's own, so
   the glow seemed to speed up; the pressed look replaced it. The menu closes when the click is let
   go: the buttons take both the down and the up, and the item may be used on either.
-- Middle-click hides a reminder for the session: its key (the consumable kind, `weapon`, or the personal
-  or raid buff family's own table) goes in a table that is never saved, and `Collect` leaves it out.
+- Middle-click hides a reminder for the session: its key (the consumable kind, `weapon`, the personal
+  or raid buff family's own table, or for an elixir, scroll or Other Buffs group its auras table, so Robin
+  can hide one group and keep the rest) goes in a table that is never saved, and `Collect` leaves it out.
   A reload or relog brings it back. The secure buttons set only `type1`, so a middle click uses nothing;
   `PostClick` sees both its down and its up and acts on the up. In combat the row holds, so the icon goes
   once combat ends. There is no switch: it costs nothing until clicked.
@@ -438,7 +448,9 @@ NaowhForever_Combat/AuraBuffs/
   a campfire, 2026-09-24) and Welcoming Campfire (1229739 and the crafting 1289723, the 60 second
   aura while sitting, before Camp Benefits lands, 2026-09-25) were probed on the client.
 - Camp Benefits is earned in the open world, so dungeons, raids and battlegrounds never nag about
-  it.
+  it. Show in Dungeons and Raids (`campInInstances`, off), for Phixuz (2026-12-06), shows the
+  Campfire in party and raid instances while Camp Benefits is up; with it gone there it stays
+  hidden, since there is no fire to sit at. The Sleeping Bag stays open world only.
 - The bonuses come from the hidden aura each camp feature puts on you, by spell ID, and for the
   rest from Camp Benefits' tooltip (wago.tools build 1.60.1.70205), in `FEATURES` order with no
   feature twice. One tooltip line per feature, matched by the feature's name as the client spells

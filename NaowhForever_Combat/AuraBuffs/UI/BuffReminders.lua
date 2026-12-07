@@ -21,6 +21,7 @@ local WATCH_SLOT = "buff"
 local WATCH_LIFT, EDGE_LIFT = 2, 3
 local CARD = A.PAGE .. ":buffs"
 local TEXT_MOVER = "Buff Reminders"
+local COMBAT_DRIVER = "[combat] hide; show"
 local KEYS = {
     enabled = true, consumablesMinutes = true,
     consumablesWorld = true, consumablesDungeon = true, consumablesRaid = true, consumablesPvP = true,
@@ -28,7 +29,8 @@ local KEYS = {
     personalBuffsWorld = true, personalBuffsDungeon = true, personalBuffsRaid = true, personalBuffsPvP = true,
     personalBuffsSeconds = true, battleShoutSeconds = true,
     consumablesMaxHide = true, raidBuffsMaxHide = true, personalBuffsMaxHide = true,
-    onlyIfCarried = true, carriedPicks = true, consumablePicks = true, hideResting = true, raidBuffs = true, raidBuffsOwn = true, raidBuffPicks = true, iconSize = true,
+    onlyIfCarried = true, carriedPicks = true, consumablePicks = true, hideResting = true, buffsHideCombat = true,
+    raidBuffs = true, raidBuffsOwn = true, raidBuffPicks = true, iconSize = true,
     buffIconMode = true, raidBuffRange = true, raidBuffRangeHide = true, hideBlessingsOnPaladin = true,
     personalBuffs = true, personalBuffPicks = true, personalBuffExtra = true, thornsTankOnly = true, weaponEnhancements = true, leftClickMainHand = true, sleepingBag = true,
     elementalAttractor = true,
@@ -448,7 +450,7 @@ end
 function Apply()
     A.Migrate()
     if InCombatLockdown() then
-        if R.On() or unlocked or frame and frame:IsShown() then
+        if R.On() or unlocked or frame then
             held = true
             events:RegisterEvent("PLAYER_REGEN_ENABLED")
         end
@@ -460,13 +462,21 @@ function Apply()
     StopWake()
     StopRange()
     if not (R.On() or unlocked) then
-        if frame then frame:Hide() end
+        if frame then
+            UnregisterStateDriver(frame, "visibility")
+            frame:Hide()
+        end
         return
     end
     if not frame then Build() end
     Place()
     frame.mover:SetShown(unlocked == true)
-    frame:Show()
+    if S.Get("buffsHideCombat") and not unlocked then
+        RegisterStateDriver(frame, "visibility", COMBAT_DRIVER)
+    else
+        UnregisterStateDriver(frame, "visibility")
+        frame:Show()
+    end
     if R.On() then Listen() end
     Refresh()
 end

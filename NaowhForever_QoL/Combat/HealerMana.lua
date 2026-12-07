@@ -34,8 +34,10 @@ local GROUP_EVENTS = { "GROUP_ROSTER_UPDATE", "PLAYER_ROLES_ASSIGNED", "PLAYER_E
 
 local MOVER_LABEL = "Healer Mana"
 local SETTINGS_PAGE, SETTINGS_CARD = "QoL/Combat", "QoL/Combat:healerMana"
-local TEXT_IN_GROUP = ns.L("Shown while you are in a group.")
-local TEXT_IN_INSTANCES = ns.L("Shown in dungeons and raids.")
+local NOTES = {
+    instance = ns.L("Shown in dungeons and raids."), party = ns.L("Shown in dungeons."),
+    raid = ns.L("Shown in raids."), group = ns.L("Shown while you are in a group."),
+}
 local SUMMARY = ns.L("%s, %d wide")
 local STAGE_H = 150
 local NOTE_Y, NOTE_SIZE, STAGE_MARGIN = St.STAGE_NOTE_Y, St.STAGE_NOTE_SIZE, St.STAGE_MARGIN
@@ -61,8 +63,10 @@ end
 
 local function Here()
     if not IsInGroup() then return false end
-    if S.Get("healerManaWhere") == "group" then return true end
+    local where = S.Get("healerManaWhere")
+    if where == "group" then return true end
     local _, kind = IsInInstance()
+    if where == "party" or where == "raid" then return kind == where end
     return kind == "party" or kind == "raid"
 end
 
@@ -476,7 +480,10 @@ if not Settings then return end
 local STATES = {
     { key = "group", label = "In a Group", tip = "Your healers' mana, with sample healers." },
 }
-local WHERE = { { instance = "Dungeons & Raids", group = "Any Group" }, { "instance", "group" } }
+local WHERE = {
+    { instance = "Dungeons & Raids", party = "Dungeons", raid = "Raids", group = "Any Group" },
+    { "instance", "party", "raid", "group" },
+}
 local GROW = { { center = "Centred", down = "Down", up = "Up" }, { "center", "down", "up" } }
 
 local function NewPreview(stage)
@@ -491,7 +498,7 @@ end
 
 local function PaintPreview(preview)
     local group = preview.group
-    preview.note:SetText(S.Get("healerManaWhere") == "group" and TEXT_IN_GROUP or TEXT_IN_INSTANCES)
+    preview.note:SetText(NOTES[S.Get("healerManaWhere")] or NOTES.instance)
     Look.Rows(group, preview.rows, SAMPLE)
     local w, h = group:GetWidth(), group:GetHeight()
     local roomW = preview:GetWidth() - STAGE_MARGIN * 2

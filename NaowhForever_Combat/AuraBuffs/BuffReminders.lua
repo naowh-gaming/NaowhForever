@@ -7,7 +7,6 @@ local D = ns.BuffReminderData
 local Camp = A.CampData
 
 local MAX_AURAS = 40
-local MAX_ELIXIRS = 3
 local SECONDS = A.C.SECONDS
 local GCD = A.C.GCD
 local TIME_WRAP = A.C.TIME_WRAP
@@ -298,45 +297,31 @@ local function Outranked(item, buffs)
     return auras and Find(buffs, auras)
 end
 
-local function FamilyGroup(items, buffs, byItem)
-    local auras = byItem[items[1]]
-    for _, id in ipairs(items) do
-        if not (Find(buffs, byItem[id]) or Outranked(id, buffs)) then
-            auras = byItem[id]
-            break
-        end
+local function FamilyGroup(items, byItem)
+    local best, bestNeed = 1, -1
+    for i, id in ipairs(items) do
+        local need = select(REQUIRED_LEVEL, C_Item.GetItemInfo(id)) or 0
+        if need > bestNeed then best, bestNeed = i, need end
     end
-    local same, best, bestNeed = {}, 1, -1
-    for _, id in ipairs(items) do
-        if byItem[id] == auras then
-            same[#same + 1] = id
-            local need = select(REQUIRED_LEVEL, C_Item.GetItemInfo(id)) or 0
-            if need > bestNeed then best, bestNeed = #same, need end
-        end
-    end
-    same[1], same[best] = same[best], same[1]
-    return { items = same, auras = auras }, same[1]
+    items[1], items[best] = items[best], items[1]
+    return { items = items, auras = byItem[items[1]] }, items[1]
 end
 
-local function Elixirs(list, buffs, last, carriedItems)
-    local seen, shown = {}, 0
+local function Families(list, buffs, carriedItems, byItem, last)
+    local seen = {}
     for _, id in ipairs(carriedItems) do
-        local auras = D.ELIXIR_AURAS[id]
+        local auras = byItem[id]
         if not seen[auras] then
             seen[auras] = true
             local same = {}
             for _, other in ipairs(carriedItems) do
-                if D.ELIXIR_AURAS[other] == auras then same[#same + 1] = other end
+                if byItem[other] == auras and not Outranked(other, buffs) then same[#same + 1] = other end
             end
-            local group, item = FamilyGroup(same, buffs, D.ELIXIR_AURAS)
-            local before = #list
-            if not Outranked(item, buffs) then Consumable(list, buffs, group, item, nil, last, true, true) end
-            if #list > before then
-                list[#list].items, list[#list].key = group.items, "battle"
-                if not list[#list].up then
-                    shown = shown + 1
-                    if shown == MAX_ELIXIRS then return end
-                end
+            if same[1] then
+                local group, item = FamilyGroup(same, byItem)
+                local before = #list
+                Consumable(list, buffs, group, item, nil, last, true, true)
+                if #list > before then list[#list].items, list[#list].key = group.items, auras end
             end
         end
     end
@@ -349,10 +334,10 @@ local function ConsumableKind(list, buffs, category)
     if onlyCarried or builtIn.carried then
         group, item = CarriedBuiltIn(category, builtIn)
         if item and category == "scroll" then
-            group, item = FamilyGroup(group.items, buffs, D.SCROLL_AURAS)
-            if Outranked(item, buffs) then group = nil end
+            Families(list, buffs, group.items, D.SCROLL_AURAS, LastIcon(category))
+            group = nil
         elseif item and category == "battle" then
-            Elixirs(list, buffs, LastIcon(category), group.items)
+            Families(list, buffs, group.items, D.ELIXIR_AURAS, LastIcon(category))
             group = nil
         end
     elseif category == "food" then
@@ -380,11 +365,7 @@ end
 
 local function OtherBuffs(list, buffs)
     local items = (carried or ScanBags()).other
-    if not items then return end
-    local group, item = FamilyGroup(items, buffs, D.OTHER_AURAS)
-    local before = #list
-    Consumable(list, buffs, group, item, nil, nil, true, true)
-    if #list > before then list[#list].items, list[#list].key = group.items, "other" end
+    if items then Families(list, buffs, items, D.OTHER_AURAS) end
 end
 
 local function Picked(family)

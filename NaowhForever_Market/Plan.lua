@@ -12,7 +12,7 @@ local POUCH_WAIT = 5
 local FASTEST_LIMIT = 1.5
 local PRICE_SLACK = 1.1
 
-local Plan = { CHEAPEST = "cheapest", FASTEST = "fastest" }
+local Plan = { CHEAPEST = "cheapest", FASTEST = "fastest", ZONES = "zones" }
 Market.Plan = Plan
 
 local events = CreateFrame("Frame")
@@ -63,12 +63,14 @@ function Plan.Collector()
     return Taker(quest)
 end
 
-local function Served()
-    local served = {}
-    for writ, quest in pairs(Market.WRIT_QUEST) do
-        if C_QuestLog.IsQuestFlaggedCompleted(quest) then served[Plan.Customer(writ) or writ] = true end
-    end
-    return served
+function Plan.WritDone(writ)
+    return C_QuestLog.IsQuestFlaggedCompleted(Market.WRIT_QUEST[writ]) == true
+end
+
+function Plan.WritMap(writ)
+    local who = Plan.Customer(writ)
+    local spot = who and Market.ORDER_NPCS[who]
+    return spot and spot[1]
 end
 
 local function Have(pool, item, bank)
@@ -109,16 +111,19 @@ local function Add(plan, pool, order)
     plan.cost, plan.reward = plan.cost + order.cost, plan.reward + order.reward
 end
 
-local function Candidates(kind, requests, crates)
-    local found, side = {}, UnitFactionGroup("player")
+function Plan.WritOpen(writ)
+    local side = Market.WRIT_SIDE[writ]
+    return Market.WRIT_REP[writ] ~= nil and not (side and side ~= UnitFactionGroup("player"))
+        and not Plan.WritDone(writ)
+end
+
+local function Candidates(kind, requests, crates, maps)
+    local found = {}
     if kind == "writs" then
-        local served = Served()
         for writ, item in pairs(requests) do
-            local who = Plan.Customer(writ)
-            local wrong = Market.WRIT_SIDE[writ] and Market.WRIT_SIDE[writ] ~= side
-            if Market.WRIT_REP[writ] and not served[who or writ] and not wrong then
+            if Plan.WritOpen(writ) and (not maps or maps[Plan.WritMap(writ)] or GetItemCount(writ) > 0) then
                 found[#found + 1] = { id = writ, bundles = { { item, 1 } }, reward = Market.WRIT_REP[writ],
-                    quest = Market.WRIT_QUEST[writ], who = who, key = who or writ }
+                    quest = Market.WRIT_QUEST[writ], who = Plan.Customer(writ), key = writ }
             end
         end
     else
@@ -181,15 +186,17 @@ local function Finish(mine)
     for i = #mine.runs, RUNS_KEPT + 1, -1 do mine.runs[i] = nil end
 end
 
-function Plan.Make(kind, target, mode)
+-- With picked zones (a table of world map IDs) the plan takes every open writ there it can price, whatever the amount.
+function Plan.Make(kind, target, mode, picked)
     local requests = ns.WritRequests
     if not requests then return end
     local crates = ns.WaylaidCrates
     if not crates then return end
+    local zones = mode == Plan.ZONES and picked or nil
     local plan = { kind = kind, mode = mode, target = target, orders = {}, buy = {}, price = {}, start = {},
-        peak = {}, cost = 0, reward = 0, spent = 0, pouch = 0, done = {}, began = time() }
+        peak = {}, bought = {}, cost = 0, reward = 0, spent = 0, pouch = 0, done = {}, began = time() }
     local pool, used, maps = {}, {}, {}
-    local candidates = Candidates(kind, requests, crates)
+    local candidates = Candidates(kind, requests, crates, zones)
     for _, c in ipairs(candidates) do
         while Have(pool, c.id) > 0 and (c.repeats or not used[c.key]) do
             local cost, goods, count = Cost(c.id, c.bundles, pool)
@@ -197,12 +204,13 @@ function Plan.Make(kind, target, mode)
             Use(plan, pool, used, maps, Order(c, cost, goods, count))
         end
     end
-    while plan.reward < target and #plan.orders < MAX_ORDERS do
+    while zones or (plan.reward < target and #plan.orders < MAX_ORDERS) do
         local order = Pick(candidates, pool, used, maps, mode == Plan.FASTEST)
         if not order then break end
         Use(plan, pool, used, maps, order)
     end
     if #plan.orders == 0 then return end
+    if zones then plan.unpriced = #candidates - #plan.orders end
     for item in pairs(plan.buy) do
         plan.start[item] = GetItemCount(item, true)
         plan.peak[item] = plan.start[item]
@@ -216,10 +224,31 @@ function Plan.Make(kind, target, mode)
     return plan
 end
 
+-- Bought at the auction house counts at once: the goods wait in the mailbox until you take them.
 function Plan.Left(plan, item)
     local count = GetItemCount(item, true)
     if count > plan.peak[item] then plan.peak[item] = count end
-    return math.max(0, plan.buy[item] - (plan.peak[item] - plan.start[item]))
+    local bought = plan.bought and plan.bought[item] or 0
+    return math.max(0, plan.buy[item] - math.max(plan.peak[item] - plan.start[item], bought))
+end
+
+function Plan.Wanted(item)
+    local plan = Plan.Current()
+    if plan and plan.buy[item] then return Plan.Left(plan, item) end
+end
+
+function Plan.Waiting(item)
+    local plan = Plan.Current()
+    local bought = plan and plan.bought and plan.bought[item]
+    return bought ~= nil and bought > plan.peak[item] - plan.start[item]
+end
+
+function Plan.Bought(item, count)
+    local plan = Plan.Current()
+    if not (plan and plan.buy[item]) then return end
+    plan.bought = plan.bought or {}
+    plan.bought[item] = (plan.bought[item] or 0) + count
+    Changed()
 end
 
 function Plan.ToBuy(plan, out)
@@ -373,6 +402,7 @@ function Plan.Apply()
     end
 end
 
+Market.Purchase.OnBought(Plan.Bought)
 Market.Settings.OnChange(function(key)
     if key == "enabled" or key == "cratesWrits" then Plan.Apply() end
 end)

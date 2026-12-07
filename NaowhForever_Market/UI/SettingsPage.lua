@@ -283,12 +283,14 @@ page:Card({
 page:Card({
     id = "orders", name = "Crates & Writs", order = ORDER_ORDERS,
     help = "What each Waylaid Crate and Craftsman's Writ costs to fill, and a plan to earn an amount, on the Buy tab.",
-    search = "waylaid crate craftsman writ orders fill cost favor reputation plan shopping runs accept hand in",
+    search = "waylaid crate craftsman writ orders fill cost favor reputation plan shopping runs accept hand in zones map panel timer",
     rows = {
         { key = "cratesWrits", label = "Crates & Writs", toggle = true, needs = PanelsOn, why = PanelsWhy,
           help = "An Orders list on Buy: every crate and writ, least gold per Favor or rep first, with what you hold." },
         { key = "ordersHandIn", label = "Accept and Hand In", toggle = true, needs = OrdersOn, why = OrdersWhy,
           help = "Accepts a writ when you open it, and hands writs and sealed crates in when you talk to who takes them." },
+        { key = "writPanel", label = "Writs to Hand In", toggle = true, needs = OrdersOn, why = OrdersWhy,
+          help = "A small panel while you carry writs: what each still needs, its time left, your reputation, Open Next and Route." },
     },
 })
 

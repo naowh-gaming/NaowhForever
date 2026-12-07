@@ -88,8 +88,14 @@ NaowhForever_Combat/Blessings/
   count, time left and glow, which change freely in combat, while the secure queue and target wait for the
   fight to end. It reads no range, connection or visibility, since those can come back secret, so a missing
   member counts wherever they stand. A blessing that runs out mid-fight turns its class red; a death loses it.
-  Another paladin's casts and a rez cannot be seen until combat ends, and a cast whose spell ID or castGUID
-  comes back secret is not noted.
+  Another paladin's casts and a rez cannot be seen until combat ends. While spell casts are restricted (Robin, in
+  combat, 12-06) every `UNIT_SPELLCAST_*` payload is secret, castGUID and spell ID included, so a click's
+  cast is noted without them: the spell and unit come from the button (what was really sent cannot be checked,
+  only that something was sent in the click's frame), and it counts once the next of your casts lands
+  (`UNIT_SPELLCAST_SUCCEEDED`) unless another cast is sent first. Blessings are instant and on the global
+  cooldown, so their own landing comes before the next send, and one that failed is replaced, never credited.
+  Failure events are not used: they also fire for presses rejected on the global cooldown, which would drop a
+  good cast. A blessing cast from outside the bar (your action bars, a macro) is not noted.
 - A buff's state is present (with the time left when it runs out), missing, or nil when unreadable.
   Aura access can be withdrawn outside combat lockdown too (seen on boss pulls), and
   `GetAuraDataByIndex` then raises instead of returning nil, so the restriction is checked before the
@@ -242,7 +248,13 @@ NaowhForever_Combat/Blessings/
   Ctrl-click on a player in the list toggles their Main Tank mark (the secure `maintank` action).
 - Use in Party and Use When Solo (both on) hide the bar in a party or alone; a raid always shows it. Hide the
   Bench (off) drops the raid members past `ceil(size / 5)` groups in a raid dungeon, from `GetInstanceInfo`'s
-  size and the group each member is in. The status colors (missing, running out, only own blessings) can be
+  size and the group each member is in. Hide Blessed Classes (`blessHideBlessed`, off) is Relajt's ask: a class
+  whose every member has their blessing with at least `EXPIRING` left (`s.blessed`) loses its button, and the rest
+  close up. It comes back at the running-out mark rather than when the blessing is gone, since a hidden secure
+  button cannot come back in combat: the bar keeps the buttons it had at the pull. While the cursor is over the
+  bar no button comes or goes, so blessing one class never slides the next one under the cursor; the next refresh
+  after it leaves catches up. Unlock Mode shows every class, so the bar is placed at its full size. A class with no
+  blessing planned has nothing to be blessed with and stays. The status colors (missing, running out, only own blessings) can be
   picked unless Apply Theme to Status Colors is on. Button Border is black, the theme's Accent or none, and Bar
   Background lays a Shared Media texture behind the whole bar in the theme's background color at the chosen
   opacity. Show Tooltips off hides the tooltips on the bar's buttons by closing each as it opens. The Blessings

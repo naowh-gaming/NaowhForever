@@ -2034,6 +2034,7 @@ NaowhForever_QoL/
 - Hunter Pet XP and the Pet XP text read `GetPetExperience` only while `HasPetUI` says the pet is a hunter's: other pets have no experience. A pet at max level (`GetMaxLevelForPlayerExpansion`) has nothing left to earn, so the line and the text go; so does a pet that reports nothing to go. The text shows at max level too, since a max-level hunter levelling a new pet is the case it is for. The line is `Pet.LINE` (3 px) along the bottom of the bar over a strip of the background color, so it reads apart from the fill. UNIT_PET_EXPERIENCE and UNIT_PET are registered only while the line or the text is in use, and the bar's one-second clock catches anything they miss. Its numbers and functions share the `Pet` table because XPBar.lua is at Lua 5.1's 200-local cap.
 - In a battleground or an arena (`PVP_INSTANCES`, from IsInInstance) the bar hides, like Blizzard's stays faded: the instance type only changes behind a loading screen, so it is read on PLAYER_ENTERING_WORLD and when the bar turns on, never per update. The HUD Editor still shows it there, to place it.
 - The bar takes clicks only while Ctrl is down, for its reset click; otherwise a click or a camera drag that starts over it goes through to the world. It follows the mouse without taking clicks (SetMouseMotionEnabled) while Show Texts On Mouseover or Hover Breakdown is on; its hover area then reaches the texts around it (SetHitRectInsets), so moving onto a text keeps them up.
+- Replace XP Bar at Max Level (on the Reputation Bar's card) is a level test, not a profile switch, so one profile serves a leveling character and a max-level one: below max level the Reputation Bar hides, at max level it sits at `xpBarPos`, and while it shows there the XP Bar hides, whatever Show at Max Level says (`ns.RepBarAtMaxLevel`). With no faction watched, or hidden in combat, it leaves the spot to the XP Bar; it hides in a battleground or arena as the XP Bar does. It calls `ns.XPBarRefresh` whenever it shows or hides, so the two never wait on the XP Bar's one-second clock to swap. The Reputation Bar reads the new level from PLAYER_LEVEL_UP's payload rather than `UnitLevel` inside that event (unverified in game whether `UnitLevel` has caught up by then). In the HUD Editor it hides and leaves the spot to the XP Bar's mover.
 - Leveling Pace is Time to Level and XP/h in one text. Time to Level, XP/h and Leveling Pace stay blank until XP comes in this session, never `--` or `0`.
 - The effects (`XPBarFX.lua`, its own file because XPBar.lua sits near the 200-local cap) each have a switch: Shine and Notches are on, as the bar's look; Rested Stripes, Quest XP Pulse, Ready to Level, Level-Up Flash and Hover Breakdown start off. They use the game's own animations (AnimationGroup), so nothing runs per frame: the quest pulse plays once per hand-in, the Ready to Level glow loops only while completed quests cover the rest of the level, and the level-up flash plays once on PLAYER_LEVEL_UP. The quest pulse comes from QUEST_TURNED_IN's XP reward, so kills never pulse. That event and PLAYER_XP_UPDATE come in either order, so the pulse waits for the fill to move, or `PULSE.WAIT` at most (a redraw follows `FX.SETTLE` after the hand-in), and the slice is the reward's width back from where the fill ends: right in either order, and cut at the bar's start when the reward levels you. Hand-ins between two draws add up into one pulse.
 - Hover Breakdown's kills are of your own level, `5 x level + 45` XP each (Classic's formula for a normal mob of your level), counted double while rested XP lasts, so it says "About".
@@ -2181,9 +2182,10 @@ NaowhForever_QoL/
 - `SoftTargetInteract` 3 keeps the soft target on, and `SoftTargetInteractOnlyInRange` 0 lets it pick
   objects beyond reach, so they can light up dim before you get there. The range is capped at 15
   yards on the page because the client drops the soft target near there whatever is asked.
-- `SoftTargetInteract` is the game's Enable Interact Key checkbox (3 checked, 1 gamepad only), so
-  Glimmer sets it only when it is turned on, not on every login. A player who unchecks it keeps it
-  off, and the Glimmer card says nothing will light up.
+- `SoftTargetInteract` is the game's Enable Interact Key checkbox (3 checked, 1 gamepad only).
+  Nothing lights up without it, so while Glimmer is on it is set again at every login and whenever
+  Glimmer applies its settings. A player who unchecks it mid-session keeps it off until then, and the
+  Glimmer card says nothing will light up.
 - `SoftTargetIconGameObject` 1 is needed too: with it at 0 the game picks the object as the soft
   target but never makes its nameplate, so nothing lights up. A setting Glimmer adds later is saved
   into the old values the first time it is written, so turning Glimmer off puts it back as well.
@@ -2191,7 +2193,7 @@ NaowhForever_QoL/
   both Default and None, which would stop Glimmer with no word why. So while Glimmer is on,
   `CVAR_UPDATE` on `SoftTargetIconGameObject` or `SoftTargetInteractOnlyInRange` keeps the player's
   new value as the one to put back and writes Glimmer's again (after combat, if in it). Turning
-  Glimmer off then puts back the player's last choice; Enable Interact Key is never forced back.
+  Glimmer off then puts back the player's last choice; Enable Interact Key is not watched this way.
 - With those settings the game puts its interact icon, the cog, on the soft target's nameplate
   (`UnitFrame.SoftTargetFrame`, 24 wide in the nameplate's space), so its size follows each player's
   nameplate scale: huge for some, small for others. On Forever `SoftTargetNameplateSize` only turns

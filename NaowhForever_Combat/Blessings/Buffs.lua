@@ -163,6 +163,7 @@ local function Survey(members)
     for i = #queue, math.max(due, keep) + 1, -1 do queue[i] = nil end
     if due == 0 and keep == 0 then s.target = nil end
     s.rank, s.left = rank, left
+    s.blessed = s.missing == 0 and s.shortest ~= nil and s.shortest >= EXPIRING
     return s
 end
 
