@@ -221,9 +221,9 @@ Other modules call in through `ns`: `ns.IsBisItem` (the Journal, Bag Space, the 
   sell those quests' level (58).
 - The rankings, Pre-raid BiS and the Auto list leave out what only the other side can get
   (`R.OtherSide`): a quest, rare or world boss marked for it, a Horde or Alliance PvP vendor's piece,
-  a piece of a faction of that side (the Journal's `side`), and a piece only a vendor friendly to that
-  side sells, with no twin on yours (`ns.BiSSellerSide`, which has every seller, those in a redrawn city
-  with no spot too).
+  a piece only factions of that side give (the Journal's `side`; a piece the battleground factions of
+  both sides list stays for both), and a piece only vendors friendly to that side sell
+  (`ns.BiSSellerSide`, which covers every seller, those in a redrawn city with no spot too).
 - The quests are the Journal's records (its `Data/BiSQuests.lua`), so its rules (what to do first,
   the level, the chain, the waypoint, tracking) work on them. A quest's race limit is kept aside, as
   the Journal's rules know none; a race the mask does not know of is let through. `RACE_BITS` is your

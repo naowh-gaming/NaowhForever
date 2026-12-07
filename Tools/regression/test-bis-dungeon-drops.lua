@@ -18,7 +18,7 @@ local EQUIP = {
     [12] = "INVTYPE_FINGER", [13] = "INVTYPE_HEAD", [14] = "INVTYPE_2HWEAPON",
     [20] = "INVTYPE_HEAD", [21] = "INVTYPE_HEAD", [22] = "INVTYPE_HEAD",
 }
-for id = 41, 48 do EQUIP[id] = "INVTYPE_HEAD" end
+for id = 41, 49 do EQUIP[id] = "INVTYPE_HEAD" end
 
 -- [itemID] = { class, subclass, item level, required level, quality }, as the Journal's
 -- Data/Items.lua, and the dungeon that drops it.
@@ -279,13 +279,17 @@ Case("a spec's ranking leaves out what only the other side can buy or get", func
     m.ns.BiSOtherSide = { Alliance = { [45] = { source = "Deliana" .. SEP .. "Ironforge", npc = 3, name = "Deliana",
         map = 1, x = 1, y = 1, sells = true } }, Horde = {} }
     m.ns.Journal.Factions = function(tab)
-        if tab == "pvp" then return { { name = "The Defilers", tab = tab, side = "Horde", tiers = { { items = { 46 } } } } } end
+        if tab == "pvp" then
+            return { { name = "Silverwing Sentinels", tab = tab, side = "Alliance", tiers = { { items = { 49 } } } },
+                { name = "Warsong Outriders", tab = tab, side = "Horde", tiers = { { items = { 49 } } } },
+                { name = "The Defilers", tab = tab, side = "Horde", tiers = { { items = { 46 } } } } }
+        end
         return { { name = "Kirin Tor", tab = tab, tiers = { { items = { 47 } } } } }
     end
-    local spec = { slots = { [1] = { 41, 42, 43, 44, 45, 46, 47, 48, 13 } } }
-    assert(List(m.R.Candidates(1, spec)) == "42,45,47,48,13", List(m.R.Candidates(1, spec)))
+    local spec = { slots = { [1] = { 41, 42, 43, 44, 45, 46, 47, 48, 49, 13 } } }
+    assert(List(m.R.Candidates(1, spec)) == "42,45,47,48,49,13", List(m.R.Candidates(1, spec)))
     m.ns.StatWeights.Faction = function() return "Horde" end
-    assert(List(m.R.Candidates(1, spec)) == "41,43,44,45,46,47,13", List(m.R.Candidates(1, spec)))
+    assert(List(m.R.Candidates(1, spec)) == "41,43,44,45,46,47,49,13", List(m.R.Candidates(1, spec)))
 end)
 
 Case("a spec's ranking and pre-raid picks leave out quest rewards the class cannot take", function()
