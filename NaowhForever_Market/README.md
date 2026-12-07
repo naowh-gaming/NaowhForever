@@ -733,7 +733,8 @@ NaowhForever_Market/
   the rate: its money is what players reported and grows with your level. Who takes each one comes from the quest's
   Wowhead page and where they stand from theirs (`ORDER_NPC`, `ORDER_NPCS`); a writ some side cannot take is in
   `WRIT_SIDE`, from the game's quest data. Some writs go in a trunk or a tombstone, an object, kept under its ID
-  negated. Five writ quests have no one named on Wowhead and are left out of `ORDER_NPC`.
+  negated. Wowhead names no one for five writ quests; one customer seen in game is filled in by the build, and the
+  other four are left out of `ORDER_NPC`.
 - A plan (`Plan.Make`, kept per character in `marketPlan`) takes every writ or crate you carry first, then adds
   the least gold per Favor or rep until the amount is reached; an amount of 0 plans only what you carry. Each one is
   priced with what you still hold after the ones before it, so goods you hold count once. Each writ quest is its own
