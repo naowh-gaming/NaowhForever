@@ -11,6 +11,7 @@ local ITEMS = {
     [5498] = { 7, OTHER, "Other" }, [5500] = { 7, OTHER, "Other" },
     [2770] = { 7, METAL, "Metal & Stone" }, [2835] = { 7, METAL, "Metal & Stone" },
     [6060] = { 4, 2, "Leather" }, [6061] = { 4, 2, "Leather" },
+    [13446] = { 0, 1, "Potion" }, [8079] = { 0, 5, "Food & Drink" },
 }
 
 local bags = { [0] = {}, [1] = {} }
@@ -47,6 +48,7 @@ local function Reset()
     Put(0, 5, 4306); Put(0, 6, 5500); Put(0, 7, 2835)
     Put(0, 8, 6060, { isBound = true, quality = 2 }); Put(0, 9, 6061, { quality = 2 })
     Put(1, 2, 2592)
+    Put(1, 1, 13446); Put(1, 3, 8079, { isBound = true }); Put(1, 4, 13446)
     cursorItem, cursorBag, cursorSlot, landSlot, landItem = nil, nil, nil, nil, nil
     swaps, lastAttached, mode = 0, 0, "sync"
     for k in pairs(printed) do printed[k] = nil end
@@ -106,7 +108,7 @@ local function Load()
     setmetatable(env, { __index = _G })
     env._G = env
     env.NaowhForever = ns
-    env.Enum = { ItemClass = { Tradegoods = 7, Weapon = 2, Armor = 4 }, ItemQuality = { Uncommon = 2 } }
+    env.Enum = { ItemClass = { Consumable = 0, Tradegoods = 7, Weapon = 2, Armor = 4 }, ItemQuality = { Uncommon = 2 } }
     env.CreateFrame = function()
         local f = Frame()
         frames[#frames + 1] = f
@@ -226,6 +228,13 @@ Case("menu counts stacks, says so, and leaves out bound and locked items", funct
     assert(all:find("Other (2 stacks)", 1, true), all)
     assert(all:find("Metal & Stone (2 stacks)", 1, true), all)
     assert(all:find("Unbound gear (1 stack)", 1, true), all)
+    assert(all:find("Consumables (2 stacks)", 1, true), all)
+end)
+
+Case("Consumables attaches the unbound consumables and nothing else", function()
+    Click("Consumables")
+    local n = Attached()
+    assert(n == 2 and mail[1] == 13446 and mail[2] == 13446, "attached " .. n)
 end)
 
 Case("synchronous event: a Cloth click attaches all 4 cloth stacks and nothing else", function()

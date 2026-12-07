@@ -58,6 +58,8 @@ local function Pin(row)
     stage:ClearAllPoints()
     stage:SetPoint("TOPLEFT", row, "TOPLEFT", PAD, -offset)
     stage:SetPoint("TOPRIGHT", row, "TOPRIGHT", -PAD, -offset)
+    row.band:SetHeight(row.tabsAbove)
+    row.band:SetShown(row.tabsAbove > 0 and offset > row.natural)
 end
 
 Settings.PinStudio = Pin
@@ -88,6 +90,13 @@ local function NewStudio(view)
     end
     ns.Border(row.stage, BORDER_RGB)
     row.stage:SetClipsChildren(true)
+    row.band = CreateFrame("Frame", nil, row)
+    row.band:SetFrameLevel(row.stage:GetFrameLevel() - 1)
+    row.band:EnableMouse(true)
+    row.band:SetPoint("BOTTOMLEFT", row.stage, "TOPLEFT")
+    row.band:SetPoint("BOTTOMRIGHT", row.stage, "TOPRIGHT")
+    ns.Solid(row.band, "BACKGROUND", T.bg, 1):SetAllPoints()
+    row.band:Hide()
     row.previews = {}
     row.states = {}
     return row
