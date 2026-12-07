@@ -63,7 +63,7 @@ NaowhForever_DungeonJournal/
     BossInfo.lua       each boss's level, kind and title, generated
     BossQuests.lua     the dungeon quests that need each boss, generated
     Keys.lua           the keys each dungeon needs or opens doors and shortcuts with, and what calls a boss, by hand
-    WingNpcs.lua       the bosses and trash that live in only one wing of Scarlet Monastery, by hand
+    WingNpcs.lua       the bosses and trash that live in only one wing of Scarlet Monastery or Dire Maul, by hand
     Art.lua            each dungeon's loading screen from the game's files, for Dungeon Art, by hand
     Paintings.lua      each classic dungeon's painting and each boss's face from the game's files, for New Layout, generated
     QuestHelp.lua      which quests close another for good, the items each quest asks for, and the breadcrumbs to each dungeon's quests, generated
@@ -785,7 +785,7 @@ in the pull request it opens.
   both offer the same switches in the same words, and either changes the other.
 - Dungeons sharing one instance (Scarlet Monastery's wings, Lower and Upper Blackrock Spire, Dire
   Maul's East, West and North) are told apart first by a mob you have met there (`Wings.lua`: a
-  Scarlet Monastery boss or trash in `Data/WingNpcs.lua`, seen on a nameplate, targeted or killed),
+  Scarlet Monastery or Dire Maul boss or trash in `Data/WingNpcs.lua`, seen on a nameplate, targeted or killed),
   then by the map you stand on (`WING_MAPS`, Scarlet
   Monastery's 302 to 305, Dire Maul's floors 235 to 240 by UiMapGroupMember), else by the subzone
   (`SUBZONES`), else by the one last told apart in that instance, forgotten when you leave; before any, the data's order, the first first. Many rooms have no subzone in
@@ -795,9 +795,11 @@ in the pull request it opens.
   screen, so the quest tracker also listens for `ZONE_CHANGED` and `ZONE_CHANGED_INDOORS`.
   Inside Scarlet Monastery every wing used to show the Graveyard: the rooms by each door have no
   subzone, and Forever's map IDs there were never confirmed. A mob comes first because it cannot be
-  wrong about its wing. Only Scarlet Monastery's wings are copies of their own: Blackrock Spire's
-  halves and Dire Maul's wings join up, so a nameplate seen through a wall could name the wrong one,
-  and they keep to maps and rooms. When the wing changes, `Wings.lua` calls `Kills.NoteRun`, so the map panel
+  wrong about its wing. Dire Maul - West showed North: Forever's WMOAreaTable names no room inside
+  it (only Dire Maul, The Maul, Broken Commons and Eldreth Row, none in `SUBZONES`), and the floor
+  map read there named North, so its mobs come first there too. Its wings join up, so only mobs whose every
+  spawn lies at least 138 yards from another wing's mobs are listed (the 1.12 creature spawns), too
+  far for a nameplate. Blackrock Spire's halves still keep to rooms. When the wing changes, `Wings.lua` calls `Kills.NoteRun`, so the map panel
   and the quest tracker redraw and an open run with no boss dead yet moves to that wing.
 - Dire Maul's three wings are three dungeons (`DireMaulEast`, `DireMaulWest`, `DireMaulNorth`), as
   the game's Group Finder and players treat them: each has its own entrance in Feralas, bosses

@@ -836,6 +836,16 @@ do
     J.Current()
     state.instance = { id = 189, name = "Scarlet Monastery" }
     check("and after leaving it is forgotten", J.Current()[1].key == "ScarletMonasteryGraveyard")
+    -- Dire Maul - West showing North (#401): no room inside has a subzone on Forever, and the map
+    -- read there named North.
+    state.instance, state.subzone, state.standingOn = { id = 429, name = "Dire Maul" }, "", 235
+    check("Dire Maul by the map alone: North", J.Current()[1].key == "DireMaulNorth")
+    check("a West mob met by its door names West", J.SawNpc(11458) and J.Current()[1].key == "DireMaulWest")
+    check("an East one East", J.SawNpc(13022) and J.Current()[1].key == "DireMaulEast")
+    check("a North one North", J.SawNpc(11448) and J.Current()[1].key == "DireMaulNorth")
+    check("a Scarlet Monastery mob names no Dire Maul wing", not J.SawNpc(4287))
+    state.instance = nil
+    J.Current()
     state.subzone, state.standingOn = nil, nil
     check("each wing's quests: the Library's books", #J.Get("ScarletMonasteryLibrary").quests.quests == 5
         and #J.Get("ScarletMonasteryArmory").quests.quests == 0)
