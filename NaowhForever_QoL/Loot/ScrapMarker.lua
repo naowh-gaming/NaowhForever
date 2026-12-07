@@ -471,7 +471,9 @@ function Toggle(id, bag, slot)
     end
     if not MailOn() then
         if State(id) then Scrap.Unscrap(id, link) else Scrap.Mark(id, link, bag, slot) end
-    elseif not On() or State(id) or not Scrap.Mark(id, link, bag, slot) then
+    elseif On() and State(id) then
+        if not ns.MailMarker.Mark(id, link, bag, slot) then Scrap.Unscrap(id, link) end
+    elseif not On() or not Scrap.Mark(id, link, bag, slot) then
         ns.MailMarker.Mark(id, link, bag, slot)
     end
 end

@@ -1136,12 +1136,15 @@ bankMarks[201] = true
 Alt(cloth)
 check("marking junk removes an inactive saved bank mark", Scrap.IsScrap(201) and not bankMarks[201])
 
-local mailMarks = {}
+local mailMarks, mailBound = {}, {}
 ns.MailMarker = {
     On = function() return state.values.mailMarker == true end,
     HasMark = function(id) return mailMarks[id] == true end,
     IsMarked = function(id) return state.values.mailMarker == true and mailMarks[id] == true end,
-    Mark = function(id) Scrap.Unscrap(id); bankMarks[id] = nil; mailMarks[id] = true; Scrap.Refresh(); return true end,
+    Mark = function(id)
+        if mailBound[id] then return false end
+        Scrap.Unscrap(id); bankMarks[id] = nil; mailMarks[id] = true; Scrap.Refresh(); return true
+    end,
     Clear = function(id) mailMarks[id] = nil; Scrap.Refresh() end,
 }
 Scrap.Clear()
@@ -1178,5 +1181,9 @@ Set("mailMarker", false)
 mailMarks[201] = true
 Alt(cloth)
 check("marking junk removes an inactive saved mail mark", Scrap.IsScrap(201) and not mailMarks[201])
+Set("mailMarker", true)
+mailBound[201] = true
+Alt(cloth)
+check("soulbound junk the mail refuses leaves Junk", not Scrap.IsScrap(201) and not mailMarks[201])
 
 print(("test-scrap-marker: %d checks passed"):format(checks))
