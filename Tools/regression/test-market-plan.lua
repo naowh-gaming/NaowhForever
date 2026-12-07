@@ -121,7 +121,24 @@ counts[502] = 1
 plan = Plan.Make("writs", 0, Plan.ZONES, { [10] = true })
 check("one with no price is left out and counted, a writ you carry from elsewhere goes in",
     Ids(plan) == "502,501,504" and plan.unpriced == 1)
-counts[502] = nil
+Plan.Skip(504)
+check("a writ is left out per character", Plan.Skipped(504) and character.marketWritSkip[504] == true)
+plan = Plan.Make("writs", 0, Plan.ZONES, { [10] = true })
+check("a writ left out stays out of a zone plan", Ids(plan) == "502,501" and plan.unpriced == 1)
+counts[504] = 1
+plan = Plan.Make("writs", 0, Plan.ZONES, { [10] = true })
+check("unless you carry it", Ids(plan) == "502,504,501")
+counts[502], counts[504] = nil, nil
+Plan.Skip(504)
+Plan.Skip(501)
+prices[53] = 400
+plan = Plan.Make("writs", 150, Plan.CHEAPEST)
+check("and out of a plan to an amount", Ids(plan) == "502,503" and not Plan.Skipped(504))
+Plan.Skip(501)
+ns.Market.ORDER_NPC[9503] = nil
+plan = Plan.Make("writs", 0, Plan.ZONES, { [Plan.UNKNOWN] = true })
+check("writs with no known customer are planned as a zone of their own", Ids(plan) == "503")
+ns.Market.ORDER_NPC[9503] = 803
 
 -- crates: 601 needs 10 of 61, 602 needs 5 of 62 or 2 of 63
 prices = { [601] = 50, [602] = 500, [61] = 5, [62] = 100, [63] = 1000 }

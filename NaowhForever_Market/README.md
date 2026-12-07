@@ -13,9 +13,12 @@ reputation you want to earn at the best rate, and a click searches for the cheap
 it, picks the crates or writs that earn that amount, Cheapest or Fastest, lists what is left to buy with its price
 against the plan's, then who takes each one, marked on your map by a click; Runs lists what each finished plan handed
 in, what it cost and what each Coin Pouch paid; Route sets off round who takes them, nearest first, and names the
-flight paths near them you have not learned. Accept and Hand In accepts a writ when you open it and hands writs and
+flight paths near them you have not learned. Under the plan, Buy checks the live price of everything left to buy and
+buys it one press at a time; a price well over its usual one, or up since you first saw it, takes a second press,
+and a right click checks an item's price again. Accept and Hand In accepts a writ when you open it and hands writs and
 sealed crates in when you talk to who takes them. Writs to Hand In, once on, is a small panel while you carry writs:
-what each still needs and where its goods are, its quest's time left, your trade reputation with what they add, Open
+what each still needs and where its goods are, its quest's time left, your trade reputation with what they add and
+the rank that brings, Open
 Next (or its key) to open the next writ, and Route. Sell lists your bags most valuable first, puts the
 item in front of you at a price one step under the cheapest listing that is not yours, says how it
 compares, and posts it with the Post button, or with Space (post), S (skip) and Up and Down (the next
@@ -35,7 +38,8 @@ your scans, found by name or picked from your bags, with its median price each d
 Ledger, once Record Gold is on, every character's gold over time, what it sold, bought, earned and spent,
 and its auctions that came back. With Crates & Writs on, a Writs tab joins them: every zone with Craftsman's Writs, what
 is open there today and its price from your scans, and its continent's map with a marker for each; pick zones on
-either, and Plan Zones plans every open writ in them, its way round drawn on the map. What
+either, and Plan Zones plans every open writ in them, its way round drawn on the map. A picked zone lists its writs,
+and a click leaves one out of every plan; writs whose customer is not known have a zone of their own. What
 you gather is recorded, and what you really gather prices Farm's nodes. Bag Worth, once on, puts what your
 bags would fetch on your bags, and item tooltips gain The Market's lines: your stack's worth, the
 price over the past week, disenchanting, who makes it, what it crafts into and, if you ask, the best way
@@ -71,10 +75,11 @@ NaowhForever_Market/
   Searches.lua       your searches in named lists and the last ones you ran, run in Blizzard's Buy tab, and a list as a string to share (Market.Searches)
   Upgrades.lua       the gear in your scans that would make you stronger than what you wear, at or under your price (Market.Upgrades)
   Orders.lua         the Waylaid Crates and Craftsman's Writs, each with what it still costs to buy and fill from your scans, what you hold, and its gold per Favor or reputation (Market.Orders)
-  Plan.lua           a plan to earn an amount of reputation or Favor, what it still needs bought, and each run's log with what it cost and what the Coin Pouches paid (Market.Plan)
+  Plan.lua           a plan to earn an amount of reputation or Favor, what it still needs bought, the writs left out of plans, and each run's log with what it cost and what the Coin Pouches paid (Market.Plan)
+  Shopper.lua        buying a plan's shopping list: each item's live listings, the next buy within a step of the cheapest, a second press when its price looks wrong, and the buy (Market.Shopper)
   Route.lua          the way round a plan's hand-ins, nearest first, followed as a waypoint route, and the flight paths worth learning on it (Market.Route)
   Handin.lua         accepting a writ when you open it, and handing writs and sealed crates in when you talk to who takes them (Market.Handin)
-  Writs.lua          the writ zones with what is open and its price, the zones picked, and the writs you carry with where their goods are and their quests' time left (Market.Writs)
+  Writs.lua          the writ zones with what is open and its price, the zones picked, the writs you carry with where their goods are and their quests' time left, and the rank they bring (Market.Writs)
   Worth.lua          what your bags would fetch, their most valuable items, and the best way to sell an item (Market.Worth)
   Bank.lua           what your bank held when you last had it open, kept for each character, and what it would fetch (Market.Bank)
   Crafts.lua         your characters' known recipes priced at their best outlet, what your bags make, and any recipe's cost (Market.Crafts)
@@ -751,6 +756,28 @@ NaowhForever_Market/
   (`C_Map.GetMapRectOnMap`) at their average spot; the zones are ordered with open ones first, then priced before
   unpriced, then the least gold per rep. The picks are kept per character in `marketWritZones`. The page draws the
   plan's stops in their route order (`Route.Path`), and a stop on another continent breaks the line.
+- A writ left out (`Plan.Skip`, kept per character in `marketWritSkip`) is not planned, by zone or to an amount,
+  unless you carry it: you already have it, so it is handed in. Its zone lists it but counts only the open writs
+  still in, and a zone whose open writs are all left out can still be picked to put them back. Leaving one out does
+  not change a plan already made; Plan Zones again does.
+- Writs with no customer in `ORDER_NPC` gather in a zone of their own (`Plan.UNKNOWN`, 0), always last and on no
+  map, so they can be planned and bought; Route leaves them out, as it has nowhere to send you.
+- The plan's Buy button (`Market.Shopper`) searches the live listings of what is left to buy, one item at a time:
+  the auction house takes one query at a time (`AUCTION_HOUSE_THROTTLED_SYSTEM_READY`), an unanswered one is asked
+  again up to `TRIES` (3) times and then left unchecked rather than read as none listed, and an item whose kind (`GetItemKeyInfo`) is not known yet waits for
+  `ITEM_KEY_ITEM_INFO_RECEIVED`. It keeps its own listings, apart from Listings', because it holds every item on the
+  list at once. It listens only once its first check starts and stops when the plan ends, Buy closes or the auction
+  house does, forgetting every price.
+- A buy takes commodity units cheapest first, or the cheapest auction no bigger than what is still needed, never a
+  listing more than `shopperStep` (20%) over the cheapest one it could buy; a commodity is bought at the game's quote
+  (`Purchase.Quote` with its own callbacks, so the Listings pane's dialog stays out of it), confirmed at once when
+  it is no dearer than the listings said. A price over your scans' (`ns.AuctionPrice`) by more than `shopperLimit`
+  (50%, 0 for never), one more than the step over the price first seen there this visit, or a dearer quote, takes a
+  second press after `ARM_DELAY` (1 second), so a double click cannot buy it. A price said yes to is not asked
+  about again this visit. What it buys counts for the plan through `Purchase.OnBought`; a failed buy is checked again.
+  A buy confirmed but unanswered by `BUY_TIMEOUT` may still go through, so it is held back ("not confirmed")
+  until a right click checks it again, instead of being offered a second time. The Buy button shows only at the
+  auction house; an auction item listed only in stacks bigger than the need says so and is not counted unlisted.
 - Route (`Route.Start`) only orders the stops: one a taker (crates all at your side's collector, a writ with no
   known customer left out), nearest first from where you stand by straight-line yards, then any stretch turned
   round (2-opt) while that shortens it; another continent counts as `OTHER_CONTINENT` away, so each is finished
@@ -771,7 +798,8 @@ NaowhForever_Market/
 - Writs to Hand In carries a secure Open Next (`NaowhForeverOpenWrit`, type item), so the panel is protected: in
   combat it changes only its text, and it shows, hides, resizes and sets Open Next's writ after combat
   (`PLAYER_REGEN_ENABLED`). Its reputation is your side's trade faction, Azeroth Commerce Authority (2586) or Durotar
-  Supply and Logistics (2587). A quest's time left is `C_QuestLog.GetTimeAllowed`, ticking once a second only while
+  Supply and Logistics (2587). The rank the writs bring (`Writs.RankAfter`) counts past the next threshold with the
+  standard ones, which Blizzard's trade factions use: Friendly 3000, Honored 9000, Revered 21000, Exalted 42000. A quest's time left is `C_QuestLog.GetTimeAllowed`, ticking once a second only while
   one is timed. Closed, it stays shut until you carry more writs than when you closed it, and it hides while the
   auction house is open. Open Next's key works while the panel is hidden, once the panel has been built for writs
   you carry. A route started from the writs you carry, with no writs plan, is not rerouted by plan changes.

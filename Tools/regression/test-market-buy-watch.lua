@@ -67,6 +67,7 @@ local ns = {
     AuctionOtherPrice = function(id) return others[id], NOW - 3600, houseKnown end,
     AuctionOtherHouse = function() return "Blackwater" end,
     AuctionAge = function(seconds) return math.floor(seconds / 3600) .. "h" end,
+    AuctionHouseShown = function() return true end,
     L = function(text, ...) if select("#", ...) > 0 then return text:format(...) end return text end,
     Lower = string.lower,
     Color = function(token, text) return (token == RED and "<red>" or token == GREEN and "<green>" or "") .. text end,
@@ -141,12 +142,15 @@ ns.Shared = {
     },
 }
 local browse = {}
+local money = 1000
+local shop = { states = {}, step = "check", a = 2, totals = { 0, 0 }, bought = 0, stopped = 0 }
 ns.Market = {
     C = { SILVER = 100 },
     AfterCut = function(price) return math.floor(price * 0.95) end,
     Style = { TEXT_SIZE = 12, SMALL_SIZE = 11, SEARCH_H = 24, SCROLLBAR = 6, PANEL_FILL = 0.1, PICKED_FILL = 0.2,
         BORDER_RGB = WHITE, HAVE_RGB = GREEN, RED_RGB = RED, DOCK_W = 380, DOCK_PAD = 10,
-        HAVE_CODE = "<have>", WARN_CODE = "<warn>", RED_CODE = "<over>" },
+        HAVE_CODE = "<have>", WARN_CODE = "<warn>", RED_CODE = "<over>",
+        Enable = function(button, on) button.enabled = on end },
     History = { Movers = function() return movers end },
     Settings = { Get = function(key) if stored[key] ~= nil then return stored[key] end return true end,
         Set = function(key, value) stored[key] = value end },
@@ -193,6 +197,26 @@ ns.Market = {
         OnChange = function(fn) planState.onChange = fn end,
     },
     Route = { Start = function(plan) planState.routed = plan end },
+    Shopper = {
+        OnChange = function(fn) shop.onChange = fn end,
+        State = function(item)
+            local state = shop.states[item]
+            if state then return unpack(state) end
+            return "unknown"
+        end,
+        Risk = function(item)
+            local risk = shop.risk and shop.risk[item]
+            if risk then return risk[1], risk[2] end
+        end,
+        Armed = function(item) return shop.armed == item end,
+        Ready = function() return shop.ready end,
+        Step = function() return shop.step, shop.a, shop.b, shop.c end,
+        Totals = function() return shop.totals[1], shop.totals[2] end,
+        Quoted = function() return shop.quoted end,
+        Buy = function(plan) shop.bought, shop.boughtPlan = shop.bought + 1, plan end,
+        Recheck = function(item) shop.rechecked = item end,
+        Stop = function() shop.stopped = shop.stopped + 1 end,
+    },
     ORDER_NPCS = { [800] = { 1442, 59, 62.4, "Ziz Fizziks" }, [900] = { 1411, 50, 50, "Dokimi" } },
     Columns = {
         New = function(_, settings, setting, default, onSort)
@@ -236,6 +260,7 @@ local env = setmetatable({
     IsModifiedClick = function() return modified end,
     HandleModifiedItemClick = function(link) linked = link end,
     GetServerTime = function() return NOW end,
+    GetMoney = function() return money end,
     UnitFactionGroup = function() return "Horde", "Horde" end,
     wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
 }, { __index = _G })
@@ -667,6 +692,62 @@ check("its note counts the orders, the reward and what is left to buy", orderFra
 check("Plan becomes Clear Plan", planButton.text == "Clear Plan")
 routeButton.click()
 check("Route sets off round the plan", routeButton.shown and planState.routed == planState.current)
+local shopButton
+for _, b in ipairs(buttons) do
+    if b.label == "" then shopButton = b end
+end
+local shopNote = shopButton.parent.children[2]
+check("a plan shows its Buy button, which first checks every price", shopButton.parent.shown
+    and shopButton.text == "Check Prices (2)" and shopButton.enabled)
+shopButton.click()
+check("and runs the plan's buying", shop.bought == 1 and shop.boughtPlan == planState.current)
+shop.states[104] = { "ready", 7, 210, 7, 210, 20 }
+shop.states[102] = { "none", 0, 0, 0, 0, 0 }
+shop.step, shop.a, shop.b, shop.c = "buy", 104, 7, 210
+shop.totals = { 210, 1 }
+Buy.Draw()
+rows = RowsOf(orderFrame)
+check("live prices take the scan's place on the shopping list", rows[1].price.text == "x7  210"
+    and rows[2].price.text == "x1  none listed")
+check("the button names the next buy", shopButton.text == "Buy Peacebloom x7 for 210" and shopButton.enabled)
+check("the note totals the rest and counts what is not listed",
+    shopNote.text == "210 for the rest at today's prices; 1 not listed")
+shop.states[104] = { "ready", 5, 150, 5, 150, 5 }
+shop.states[102] = { "stacks", 0, 0, 0, 0, 3 }
+money = 100
+Buy.Draw()
+rows = RowsOf(orderFrame)
+check("fewer listed than needed, or more than your gold, says so", rows[1].price.text == "x5/7  <over>150|r"
+    and rows[2].price.text == "x1  only in bigger stacks" and shopNote.text:find("110 short", 1, true))
+money = 1000
+shop.risk, shop.armed, shop.ready = { [104] = { "usual", 20 } }, 104, false
+Buy.Draw()
+check("over its usual price, a second click buys, after a moment",
+    shopButton.text == "Confirm: Peacebloom x7 for 210" and not shopButton.enabled
+    and shopNote.text == "Over its usual 20: click again to buy")
+rows = RowsOf(orderFrame)
+check("and its row warns", rows[1].price.text == "x5/7  <warn>150|r")
+shop.risk[104], shop.ready = { "raised", 25 }, true
+Buy.Draw()
+check("as does a price that went up here", shopButton.enabled
+    and shopNote.text == "Up from 25 when you first saw it: click again to buy")
+shop.step, shop.c, shop.quoted = "quoted", 260, { total = 260, cost = 210 }
+Buy.Draw()
+check("a quote over the price asks again", shopButton.text == "Confirm: Peacebloom x7 for 260"
+    and shopNote.text == "The game asks 260, more than 210: click again to buy")
+shop.step = "busy"
+Buy.Draw()
+check("while buying the button waits", shopButton.text == "Buying" and not shopButton.enabled)
+shop.step = "done"
+Buy.Draw()
+check("with only unlisted goods left it is done", shopButton.text == "Bought all that is listed at a good price")
+rows[1].scripts.OnClick(rows[1], "RightButton")
+check("a right click on an item checks its price again", shop.rechecked == 104)
+shop.rechecked = nil
+rows[3].scripts.OnClick(rows[3], "RightButton")
+check("but not on an order", shop.rechecked == nil)
+shop.states, shop.risk, shop.armed, shop.quoted, shop.step, shop.a = {}, nil, nil, nil, "check", 2
+Buy.Draw()
 planState.current.unpriced = true
 Buy.Draw()
 check("a total missing some prices says so", orderFrame.children[2].text == "1 crates for 40 Favor; 500+ left to buy")
@@ -686,6 +767,7 @@ check("Runs lists what each run handed in and its cost", #rows == 1 and rows[1].
     and rows[1].price.text == "40 Favor  800")
 check("with the last run's summary", orderFrame.children[2].text == "Last run: 40 Favor in 30 min, spent 900")
 check("Runs becomes Back", runsButton.text == "Back")
+check("the Buy button hides with the runs", not shopButton.parent.shown)
 check("Route hides with the runs", not routeButton.shown)
 runsButton.click()
 check("Back shows the plan again", #RowsOf(orderFrame) == 1 and runsButton.text == "Runs")
@@ -697,6 +779,9 @@ orderList = nil
 Buy.Draw()
 check("without QoL's data the view says so", #RowsOf(orderFrame) == 0
     and orderFrame.children[2].text == "Turn on Quality of Life")
+local stops = shop.stopped
+Buy.Hide()
+check("leaving Buy stops checking prices", shop.stopped == stops + 1)
 ordersOn = false
 Buy.Show()
 check("turned off, the view goes and Buy is back on the Watch List", Labels(buyViews) == "Watch List,Searches"

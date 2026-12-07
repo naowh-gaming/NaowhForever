@@ -38,9 +38,11 @@ local zones
 local buttons, tabs = {}, nil
 local created, fonts = {}, {}
 
-local function Zone(map, open, rep, cost, continent, cx)
-    return { map = map, name = "Zone " .. map, open = open, done = 0, rep = rep, cost = cost, unpriced = 0,
-        takers = { Ada = open }, continent = continent, cx = cx, cy = 0.5 }
+local skipped, loaded = {}, nil
+
+local function Zone(map, open, rep, cost, continent, cx, list)
+    return { map = map, name = "Zone " .. map, open = open, done = 0, skipped = 0, rep = rep, cost = cost, unpriced = 0,
+        takers = { Ada = open }, continent = continent, cx = cx, cy = 0.5, list = list or {} }
 end
 
 local ns = {
@@ -63,9 +65,13 @@ local ns = {
         SetTabs = function(bar, items) bar.items = items end,
         PaintTabs = function(bar, key) bar.painted = key end,
         Coins = function(copper) return copper .. "c" end,
-    } },
+    },
+        Items = { Name = function(id) return "Item " .. id end, OnLoaded = function(ids) loaded = #ids end } },
+    WritRequests = { [501] = 51, [502] = 52, [503] = 53 },
     Market = {
         Pages = {},
+        WRIT_REP = { [501] = 75, [502] = 125, [503] = 200 },
+        ORDER_NPCS = { [801] = { 10, 20, 40, "Ada" } },
         Style = { TEXT_SIZE = 13, SMALL_SIZE = 11, BUTTON_H = 24, WINDOW_PAD = 10, TITLE_SIZE = 16, TAB_H = 26,
             SCROLLBAR = 6, PANEL_FILL = 0.025, PICKED_FILL = 0.16, BORDER_RGB = {}, ROUND = "round",
             GOLD_RGB = { r = 1, g = 0.8, b = 0 }, Enable = function(b, on) b.enabled = on end },
@@ -80,6 +86,9 @@ local ns = {
         },
         Plan = {
             ZONES = "zones",
+            Skipped = function(writ) return skipped[writ] == true end,
+            Skip = function(writ) skipped[writ] = not skipped[writ] or nil end,
+            Customer = function() return 801 end,
             Current = function() return plan end,
             Make = function(kind, target, mode, maps)
                 made = { kind = kind, target = target, mode = mode, maps = maps }
@@ -108,13 +117,14 @@ local env = setmetatable({
     },
     GameTooltip = setmetatable({}, { __index = function() return function() end end }),
     GameTooltip_Hide = function() end,
+    wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
 }, { __index = _G })
 local fn = assert(loadfile("NaowhForever_Market/UI/Writs.lua"))
 setfenv(fn, env)
 fn()
 local Page = ns.Market.Pages.writs
 
-zones = { Zone(10, 3, 400, 410, 1, 0.3), Zone(20, 1, 75, 500, 1, 0.6), Zone(150, 2, 150, 90, 2, 0.4),
+zones = { Zone(10, 3, 400, 410, 1, 0.3, { 501, 502, 503 }), Zone(20, 1, 75, 500, 1, 0.6), Zone(150, 2, 150, 90, 2, 0.4),
     Zone(30, 0, 0, 0, 1, 0.8) }
 Page.Build(Frame())
 Page.Show()
@@ -132,6 +142,14 @@ local function Shown(kind)
     local out = {}
     for _, f in ipairs(created) do
         if rawget(f, "zone") and f.shown and (kind == "marker") == (rawget(f, "count") ~= nil) then out[#out + 1] = f end
+    end
+    return out
+end
+
+local function Writs()
+    local out = {}
+    for _, f in ipairs(created) do
+        if rawget(f, "writ") and f.shown then out[#out + 1] = f end
     end
     return out
 end
@@ -154,6 +172,19 @@ check("a zone with nothing open cannot be picked", next(picked) == nil)
 rows[1].scripts.OnClick(rows[1])
 check("a click on a row picks its zone", picked[10] and rows[1].picked.shown)
 check("the picks add up", Said("1 picked: 3 writs for 400 rep, about 410c") ~= nil)
+local writs = Writs()
+check("a picked zone lists its open writs by what they ask for", #writs == 3 and writs[1].name.text == "Item 51"
+    and writs[3].state.text == "+200" and writs[1].alpha == 1)
+check("asking for the names it has not loaded", loaded == 3)
+writs[2].scripts.OnClick(writs[2])
+check("a click leaves a writ out of plans", skipped[502] and writs[2].state.text == "Left out" and writs[2].alpha == 0.4)
+writs[2].scripts.OnClick(writs[2])
+check("and a second click puts it back", not skipped[502] and writs[2].state.text == "+125")
+zones[1].open, zones[1].rep, zones[1].skipped = 2, 275, 1
+Page.Draw()
+check("the zone counts what is left out", rows[1].sub.text == "2 open  +275 rep  1 left out")
+zones[1].open, zones[1].rep, zones[1].skipped = 3, 400, 0
+Page.Draw()
 check("Plan Zones and Clear wake", list.enabled and buttons["Clear"].enabled)
 markers = Shown("marker")
 markers[2].scripts.OnClick(markers[2])
@@ -186,6 +217,12 @@ Page.Draw()
 rows = Shown("row")
 rows[4].scripts.OnClick(rows[4])
 check("a picked zone with nothing open left can still be dropped", picked[30] == nil)
+check("an unpicked zone lists no writs", #Writs() == 0)
+zones[4].skipped = 2
+Page.Draw()
+check("a zone whose open writs are all left out says so", rows[4].sub.text == "2 left out" and rows[4].alpha == 1)
+rows[4].scripts.OnClick(rows[4])
+check("and can be picked to put them back", picked[30])
 
 Page.Hide()
 print(("test-market-writs-page: %d checks passed"):format(checks))

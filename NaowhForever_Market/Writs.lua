@@ -1,4 +1,4 @@
--- Writs.lua: the Craftsman's Writs by zone with what each zone's open ones cost and give, the zones picked for a plan, and the writs you carry with what each still needs (Market.Writs).
+-- Writs.lua: the Craftsman's Writs by zone with what each zone's open ones cost and give, the zones picked for a plan, and the writs you carry with what each still needs and the rank they bring (Market.Writs).
 local ns = _G.NaowhForever
 
 local GetItemCount = C_Item.GetItemCount
@@ -9,11 +9,15 @@ local STORE = "marketWritZones"
 local PERCENT = 100
 local FACTIONS = { Alliance = 2586, Horde = 2587 }
 local CONTINENT = Enum.UIMapType.Continent
+local RANKS = { -42000, -6000, -3000, 0, 3000, 9000, 21000, 42000 }
+local TEXT_UNKNOWN = ns.L("Customer Unknown")
 
-local Writs = {}
+local UNKNOWN = Market.Plan.UNKNOWN
+
+local Writs = { UNKNOWN = UNKNOWN }
 Market.Writs = Writs
 
-local continents, names = {}, {}
+local continents, names = {}, { [UNKNOWN] = TEXT_UNKNOWN }
 
 local function Price(item)
     return ns.AuctionPrice and ns.AuctionPrice(item)
@@ -61,13 +65,18 @@ end
 
 local function Add(zone, writ, item, spot)
     zone.writs[#zone.writs + 1] = writ
-    zone.x, zone.y, zone.spots = zone.x + spot[2], zone.y + spot[3], zone.spots + 1
+    if spot then zone.x, zone.y, zone.spots = zone.x + spot[2], zone.y + spot[3], zone.spots + 1 end
     if not Market.Plan.WritOpen(writ) then
         zone.done = zone.done + 1
         return
     end
+    zone.list[#zone.list + 1] = writ
+    if Market.Plan.Skipped(writ) then
+        zone.skipped = zone.skipped + 1
+        return
+    end
     zone.open, zone.rep = zone.open + 1, zone.rep + Market.WRIT_REP[writ]
-    zone.takers[spot[4]] = (zone.takers[spot[4]] or 0) + 1
+    if spot then zone.takers[spot[4]] = (zone.takers[spot[4]] or 0) + 1 end
     for _, id in ipairs({ writ, item }) do
         if GetItemCount(id, true) == 0 then
             local price = Price(id)
@@ -77,6 +86,8 @@ local function Add(zone, writ, item, spot)
 end
 
 local function Place(zone)
+    table.sort(zone.list)
+    if zone.spots == 0 then return end
     zone.continent = Writs.Continent(zone.map)
     local left, right, top, bottom
     if zone.continent then left, right, top, bottom = C_Map.GetMapRectOnMap(zone.map, zone.continent) end
@@ -90,6 +101,7 @@ local function Each(zone)
 end
 
 local function Better(a, b)
+    if (a.map == UNKNOWN) ~= (b.map == UNKNOWN) then return b.map == UNKNOWN end
     if (a.open > 0) ~= (b.open > 0) then return a.open > 0 end
     local ea, eb = Each(a), Each(b)
     if (ea ~= nil) ~= (eb ~= nil) then return ea ~= nil end
@@ -97,7 +109,7 @@ local function Better(a, b)
     return a.name < b.name
 end
 
--- Your side's writs with a known customer, by the zone the customer stands in, the best gold per rep first.
+-- Your side's writs by the zone their customer stands in, the best gold per rep first, those with no known customer last.
 function Writs.Zones()
     local requests = ns.WritRequests
     if not requests then return end
@@ -106,12 +118,13 @@ function Writs.Zones()
         local who = Market.Plan.Customer(writ)
         local spot = who and Market.ORDER_NPCS[who]
         local only = Market.WRIT_SIDE[writ]
-        if spot and Market.WRIT_REP[writ] and not (only and only ~= side) then
-            local zone = byMap[spot[1]]
+        if Market.WRIT_REP[writ] and not (only and only ~= side) then
+            local map = spot and spot[1] or UNKNOWN
+            local zone = byMap[map]
             if not zone then
-                zone = { map = spot[1], name = Writs.MapName(spot[1]), writs = {}, takers = {}, open = 0, done = 0,
-                    rep = 0, cost = 0, unpriced = 0, x = 0, y = 0, spots = 0 }
-                byMap[spot[1]], zones[#zones + 1] = zone, zone
+                zone = { map = map, name = Writs.MapName(map), writs = {}, list = {}, takers = {}, open = 0, done = 0,
+                    skipped = 0, rep = 0, cost = 0, unpriced = 0, x = 0, y = 0, spots = 0 }
+                byMap[map], zones[#zones + 1] = zone, zone
             end
             Add(zone, writ, item, spot)
         end
@@ -179,6 +192,12 @@ function Writs.Rep(held)
     local rep = 0
     for _, writ in ipairs(held) do rep = rep + Market.WRIT_REP[writ] end
     return rep
+end
+
+function Writs.RankAfter(data, gain)
+    local value, rank = data.currentStanding + gain, data.reaction
+    while RANKS[rank + 1] and value >= RANKS[rank + 1] do rank = rank + 1 end
+    return rank
 end
 
 function Writs.Standing()

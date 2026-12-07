@@ -6,13 +6,14 @@ local GetItemCount = C_Item.GetItemCount
 local Market = ns.Market
 
 local STORE = "marketPlan"
+local SKIP = "marketWritSkip"
 local RUNS_KEPT = 20
 local MAX_ORDERS = 40
 local POUCH_WAIT = 5
 local FASTEST_LIMIT = 1.5
 local PRICE_SLACK = 1.1
 
-local Plan = { CHEAPEST = "cheapest", FASTEST = "fastest", ZONES = "zones" }
+local Plan = { CHEAPEST = "cheapest", FASTEST = "fastest", ZONES = "zones", UNKNOWN = 0 }
 Market.Plan = Plan
 
 local events = CreateFrame("Frame")
@@ -111,6 +112,16 @@ local function Add(plan, pool, order)
     plan.cost, plan.reward = plan.cost + order.cost, plan.reward + order.reward
 end
 
+function Plan.Skipped(writ)
+    local skipped = ns.Shared.CharacterData(SKIP)
+    return skipped ~= nil and skipped[writ] == true
+end
+
+function Plan.Skip(writ)
+    local skipped = ns.Shared.CharacterData(SKIP, true)
+    skipped[writ] = not skipped[writ] or nil
+end
+
 function Plan.WritOpen(writ)
     local side = Market.WRIT_SIDE[writ]
     return Market.WRIT_REP[writ] ~= nil and not (side and side ~= UnitFactionGroup("player"))
@@ -121,7 +132,8 @@ local function Candidates(kind, requests, crates, maps)
     local found = {}
     if kind == "writs" then
         for writ, item in pairs(requests) do
-            if Plan.WritOpen(writ) and (not maps or maps[Plan.WritMap(writ)] or GetItemCount(writ) > 0) then
+            local wanted = not Plan.Skipped(writ) and (not maps or maps[Plan.WritMap(writ) or Plan.UNKNOWN])
+            if Plan.WritOpen(writ) and (wanted or GetItemCount(writ) > 0) then
                 found[#found + 1] = { id = writ, bundles = { { item, 1 } }, reward = Market.WRIT_REP[writ],
                     quest = Market.WRIT_QUEST[writ], who = Plan.Customer(writ), key = writ }
             end

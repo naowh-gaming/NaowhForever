@@ -1,4 +1,4 @@
--- Buy.lua: the Buy page: your watch list with any item in your scans to add to it, your saved searches, the gear in your scans that beats yours, or what each Waylaid Crate and Craftsman's Writ costs to fill and per Favor or reputation with a plan to earn an amount and its runs, and in the full window the auction house's own search beside them.
+-- Buy.lua: the Buy page: your watch list with any item in your scans to add to it, your saved searches, the gear in your scans that beats yours, or what each Waylaid Crate and Craftsman's Writ costs to fill and per Favor or reputation with a plan to earn an amount, its shopping list bought from one button, and its runs, and in the full window the auction house's own search beside them.
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -7,7 +7,7 @@ local St = Market.Style
 local Parts = ns.Shared.Parts
 local Items = ns.Shared.Items
 local Finder, Watch, Upgrades, Columns, Orders = Market.Finder, Market.Watch, Market.Upgrades, Market.Columns, Market.Orders
-local Plan, Route = Market.Plan, Market.Route
+local Plan, Route, Shopper = Market.Plan, Market.Route, Market.Shopper
 
 local HEAD_H, HEAD_ICON, NAME_SIZE, NAME_GAP, SUB_GAP, GAP = 40, 32, 15, 8, 3, 10
 local BUTTON_W, BUTTON_H = 86, 24
@@ -55,6 +55,26 @@ local TEXT_RUN_ROW_REP = ns.L("%d rep  %s  pouch %s")
 local TEXT_RUN_ROW_FAVOR = ns.L("%d Favor  %s")
 local TEXT_UNPAID = "-"
 local TEXT_PARTIAL = "%s+"
+local TEXT_SOME_NOTE = "x%d/%d  %s"
+local TEXT_CHECKING = ns.L("checking")
+local TEXT_NONE_LISTED = ns.L("none listed")
+local TEXT_STACKS = ns.L("only in bigger stacks")
+local TEXT_UNSURE = ns.L("not confirmed: check your mail")
+local TEXT_SHOP_CHECK = ns.L("Check Prices (%d)")
+local TEXT_SHOP_BUY = ns.L("Buy %s x%d for %s")
+local TEXT_SHOP_CONFIRM = ns.L("Confirm: %s x%d for %s")
+local TEXT_SHOP_CHECKING = ns.L("Checking prices")
+local TEXT_SHOP_BUYING = ns.L("Buying")
+local TEXT_SHOP_POOR = ns.L("Not enough gold for the next buy")
+local TEXT_SHOP_DONE = ns.L("Bought all that is listed at a good price")
+local TEXT_SHOP_EMPTY = ns.L("Nothing left to buy")
+local TEXT_SHOP_TOTAL = ns.L("%s for the rest at today's prices")
+local TEXT_SHOP_MISSING = ns.L("%d not listed")
+local TEXT_SHOP_SHORT = ns.L("%s short")
+local TEXT_SHOP_USUAL = ns.L("Over its usual %s: click again to buy")
+local TEXT_SHOP_RAISED = ns.L("Up from %s when you first saw it: click again to buy")
+local TEXT_SHOP_QUOTE = ns.L("The game asks %s, more than %s: click again to buy")
+local NOTE_JOIN = "; "
 local PRICE_CODE = { under = St.HAVE_CODE, near = St.WARN_CODE, over = St.RED_CODE }
 local COLOR_END = "|r"
 local MINUTE = 60
@@ -63,6 +83,7 @@ local GOAL_W, GOAL_LETTERS = 70, 6
 local SORT_EACH_W = 64
 local MONEY_LABEL_H = 16
 local SORT_W = 44
+local SHOP_NOTE_H = 16
 local WIDTH = St.DOCK_W - St.DOCK_PAD * 2
 local VIEWS = {
     { key = "watch", label = "Watch List", tip = "Your watch list: the items you want, and when they are at or under your price." },
@@ -82,12 +103,13 @@ local MODES = {
 }
 
 local page, column, views, head, watch, finder, searches, upgrades, gear, sorter, orders, kinds, bags, orderSorter
-local modes, planButton, runsButton, routeButton, showRuns, noPlan
+local modes, planButton, runsButton, routeButton, showRuns, noPlan, shop
 local view = "watch"
 local kind = "crates"
 local watched = {}
 local planRows, runRows = {}, {}
 local shownViews = {}
+local notes = {}
 local stale = true
 local tabsShown
 
@@ -218,6 +240,20 @@ local function Spot(order)
     return who and Market.ORDER_NPCS[who]
 end
 
+local function LiveNote(item, left)
+    local state, _, _, all, total = Shopper.State(item, left)
+    if state == "checking" then return TEXT_LEFT_NOTE:format(left, TEXT_CHECKING) end
+    if state == "unsure" then return TEXT_LEFT_NOTE:format(left, TEXT_UNSURE) end
+    if state == "none" then return TEXT_LEFT_NOTE:format(left, TEXT_NONE_LISTED) end
+    if state == "stacks" then return TEXT_LEFT_NOTE:format(left, TEXT_STACKS) end
+    if state ~= "ready" then return end
+    local coins = Parts.Coins(total)
+    local code = total > GetMoney() and St.RED_CODE or Shopper.Risk(item, left) and St.WARN_CODE
+    if code then coins = code .. coins .. COLOR_END end
+    if all < left then return TEXT_SOME_NOTE:format(all, left, coins) end
+    return TEXT_LEFT_NOTE:format(left, coins)
+end
+
 local function PlanNote(plan, i)
     local order = planRows[i]
     if order then
@@ -225,6 +261,8 @@ local function PlanNote(plan, i)
         return spot and spot[4] or ""
     end
     local item = orders.found[i]
+    local live = LiveNote(item, Plan.Left(plan, item))
+    if live then return live end
     local now, against = Plan.Against(plan, item)
     local price = TEXT_NO_SCAN_SUB
     if now then price = against and PRICE_CODE[against] .. Parts.Coins(now) .. COLOR_END or Parts.Coins(now) end
@@ -254,9 +292,58 @@ local function OrderNote(i)
     return TEXT_ORDER_NOTE:format(Orders.have[id], Orders.need[id], Parts.Coins(cost))
 end
 
+local function ShopText(step, item, count, cost)
+    if step == "check" then return TEXT_SHOP_CHECK:format(item), true end
+    if step == "quoted" then return TEXT_SHOP_CONFIRM:format(Items.Name(item), count, Parts.Coins(cost)), Shopper.Ready() end
+    if step == "buy" then
+        if Shopper.Armed(item) then
+            return TEXT_SHOP_CONFIRM:format(Items.Name(item), count, Parts.Coins(cost)), Shopper.Ready()
+        end
+        return TEXT_SHOP_BUY:format(Items.Name(item), count, Parts.Coins(cost)), true
+    end
+    if step == "busy" then return TEXT_SHOP_BUYING, false end
+    if step == "checking" then return TEXT_SHOP_CHECKING, false end
+    if step == "poor" then return TEXT_SHOP_POOR, false end
+    if step == "done" then return TEXT_SHOP_DONE, false end
+    return TEXT_SHOP_EMPTY, false
+end
+
+local function ShopNote(plan, step, item)
+    if step == "quoted" then
+        local quote = Shopper.Quoted()
+        return TEXT_SHOP_QUOTE:format(Parts.Coins(quote.total), Parts.Coins(quote.cost))
+    end
+    if step == "buy" and Shopper.Armed(item) then
+        local risk, against = Shopper.Risk(item, Plan.Left(plan, item))
+        if risk == "usual" then return TEXT_SHOP_USUAL:format(Parts.Coins(against)) end
+        if risk == "raised" then return TEXT_SHOP_RAISED:format(Parts.Coins(against)) end
+    end
+    wipe(notes)
+    local cost, missing = Shopper.Totals(plan)
+    if cost > 0 then notes[#notes + 1] = TEXT_SHOP_TOTAL:format(Parts.Coins(cost)) end
+    if missing > 0 then notes[#notes + 1] = TEXT_SHOP_MISSING:format(missing) end
+    if cost > GetMoney() then notes[#notes + 1] = TEXT_SHOP_SHORT:format(Parts.Coins(cost - GetMoney())) end
+    return table.concat(notes, NOTE_JOIN)
+end
+
+local function DrawShop()
+    local plan = not showRuns and ns.AuctionHouseShown() and Plan.Current(kind)
+    shop:SetShown(plan ~= nil and plan ~= false)
+    if not plan then return orders.frame:SetPoint("BOTTOMRIGHT") end
+    orders.frame:SetPoint("BOTTOMRIGHT", shop, "TOPRIGHT", 0, GAP)
+    local step, item, count, cost = Shopper.Step(plan)
+    local text, on = ShopText(step, item, count, cost)
+    shop.button:SetText(text)
+    St.Enable(shop.button, on)
+    shop.note:SetText(ShopNote(plan, step, item))
+end
+
 function Page.Draw()
     if view == "upgrades" then return DrawUpgrades() end
-    if view == "orders" then return Finder.Draw(orders) end
+    if view == "orders" then
+        Finder.Draw(orders)
+        return DrawShop()
+    end
     if view ~= "watch" then return Market.SearchView.Draw() end
     Finder.Draw(finder)
     DrawHead(finder.picked)
@@ -363,6 +450,31 @@ local function RouteClicked()
     if plan then Route.Start(plan) end
 end
 
+local function ShopClicked()
+    local plan = Plan.Current(kind)
+    if plan then Shopper.Buy(plan) end
+end
+
+local function OrderRight(itemID, index)
+    if not showRuns and Plan.Current(kind) and not planRows[index] then Shopper.Recheck(itemID) end
+end
+
+local function BuildShop()
+    shop = CreateFrame("Frame", nil, column)
+    shop:SetPoint("BOTTOMLEFT")
+    shop:SetPoint("BOTTOMRIGHT")
+    shop:SetHeight(SHOP_NOTE_H + BUTTON_H + GAP)
+    shop.button = ns.Button(shop, "", WIDTH, BUTTON_H, ShopClicked)
+    ns.PrimaryButton(shop.button)
+    shop.button:SetPoint("BOTTOMLEFT")
+    shop.note = ns.Font(shop, St.SMALL_SIZE, nil, T.muted)
+    shop.note:SetPoint("TOPLEFT")
+    shop.note:SetPoint("RIGHT")
+    shop.note:SetJustifyH("LEFT")
+    shop.note:SetWordWrap(false)
+    shop:Hide()
+end
+
 local function RunsClicked()
     showRuns, noPlan = not showRuns, false
     ResetList()
@@ -432,15 +544,19 @@ local function BuildOrders()
         width = SORT_W })
     orders = Finder.New(column, WIDTH, FromOrders, Page.Draw)
     orders.own, orders.side, orders.onPick, orders.box = true, OrderNote, OrderPicked, box
+    orders.onRight = OrderRight
     orders.goal = BuildGoal(box)
     orders.search.hint:SetText(TEXT_ORDERS_SEARCH)
     orders.frame:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 0, -GAP)
     orders.frame:SetPoint("BOTTOMRIGHT")
+    BuildShop()
     bags = CreateFrame("Frame")
     bags:SetScript("OnEvent", Page.Draw)
-    Plan.OnChange(function()
+    local function Redraw()
         if page:IsShown() and view == "orders" then Page.Draw() end
-    end)
+    end
+    Plan.OnChange(Redraw)
+    Shopper.OnChange(Redraw)
 end
 
 local function ShowView(key)
@@ -475,6 +591,7 @@ local function ShowView(key)
         kinds:SetShown(ordering)
         orders.box:SetShown(ordering)
         orders.frame:SetShown(ordering)
+        if not ordering then shop:Hide() end
         if ordering then
             bags:RegisterEvent("BAG_UPDATE_DELAYED")
             bags:RegisterEvent("CURRENCY_DISPLAY_UPDATE")
@@ -557,6 +674,7 @@ end
 
 function Page.Hide()
     page:Hide()
+    Shopper.Stop()
     if gear then gear:UnregisterAllEvents() end
     if bags then bags:UnregisterAllEvents() end
     Market.Searches.Stop()

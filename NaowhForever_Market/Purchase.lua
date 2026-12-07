@@ -31,7 +31,8 @@ local function Done(ok, keep)
     if ok then
         for _, fn in ipairs(bought) do fn(buy.itemID or buy.item, buy.quantity) end
     end
-    if Purchase.onDone then Purchase.onDone(ok, buy.quantity) end
+    local to = buy.owner or Purchase
+    if to.onDone then to.onDone(ok, buy.quantity, keep) end
 end
 
 function Purchase.OnBought(fn)
@@ -60,7 +61,8 @@ function Purchase.OnEvent(_, event, a, b)
         if not QUOTE_STATES[state] then return end
         buy.state = "quoted"
         gen = gen + 1
-        if Purchase.onQuote then Purchase.onQuote(buy.itemID, buy.quantity, b) end
+        local to = buy.owner or Purchase
+        if to.onQuote then to.onQuote(buy.itemID, buy.quantity, b) end
     elseif event == "COMMODITY_PURCHASE_SUCCEEDED" then
         if state == "buying" and buy.itemID then Done(true) end
     elseif event == "AUCTION_HOUSE_PURCHASE_COMPLETED" then
@@ -76,9 +78,9 @@ function Purchase.Busy()
     return buy.state ~= nil
 end
 
-function Purchase.Quote(itemID, quantity, unitPrice)
+function Purchase.Quote(itemID, quantity, unitPrice, owner)
     if buy.state then return false end
-    buy.itemID, buy.quantity, buy.auctionID, buy.item = itemID, quantity, nil, nil
+    buy.itemID, buy.quantity, buy.auctionID, buy.item, buy.owner = itemID, quantity, nil, nil, owner
     Begin("quoting")
     C_AuctionHouse.StartCommoditiesPurchase(itemID, quantity, unitPrice)
     return true
@@ -91,9 +93,9 @@ function Purchase.Confirm()
     return true
 end
 
-function Purchase.Item(auctionID, price, item)
+function Purchase.Item(auctionID, price, item, owner, quantity)
     if buy.state then return false end
-    buy.itemID, buy.quantity, buy.auctionID, buy.item = nil, 1, auctionID, item
+    buy.itemID, buy.quantity, buy.auctionID, buy.item, buy.owner = nil, quantity or 1, auctionID, item, owner
     Begin("buying")
     C_AuctionHouse.PlaceBid(auctionID, price)
     return true

@@ -9,7 +9,7 @@ local settings = { writPanel = false }
 local ordersOn, combat, ahShown = true, false, false
 local held, states, left, timers = {}, {}, {}, {}
 local onChange, applies, routed, opened = nil, {}, nil, nil
-local panel, secure, routeButton
+local panel, secure, routeButton, rankAfter
 local frames = {}
 
 local Methods = {}
@@ -104,12 +104,13 @@ local ns = {
             Standing = function()
                 return { reaction = 5, currentStanding = 4000, currentReactionThreshold = 3000, nextReactionThreshold = 9000 }
             end,
+            RankAfter = function(data) return rankAfter or data.reaction end,
         },
     },
 }
 
 local env = setmetatable({
-    _G = { NaowhForever = ns, FACTION_STANDING_LABEL5 = "Friendly" },
+    _G = { NaowhForever = ns, FACTION_STANDING_LABEL5 = "Friendly", FACTION_STANDING_LABEL6 = "Honored" },
     CreateFrame = function(_, name)
         local f = Frame()
         if name == "NaowhForeverOpenWrit" then secure = f end
@@ -156,6 +157,11 @@ check("each writ with where it goes and where its goods are", rows[1].text == "W
 check("a writ with no goods or little time left is marked", rows[2].sub == "no goods  3:20" and rows[2].color.r == 1
     and rows[2].waypoint == nil)
 check("its reputation with what the writs add", panel.bar.text.text == "Friendly  1000 / 6000  +150")
+rankAfter = 6
+Fire("BAG_UPDATE_DELAYED")
+check("and the rank they bring you to", panel.bar.text.text == "Friendly  1000 / 6000  +150  -> Honored")
+rankAfter = nil
+Fire("BAG_UPDATE_DELAYED")
 check("Open Next is set to the next writ to open", secure.attrs.item == "item:501" and secure.attrs.type == "item")
 check("a timer ticks while a quest is timed", #timers == 1)
 rows[1].waypoint(rows[1])

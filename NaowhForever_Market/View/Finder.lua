@@ -100,7 +100,8 @@ local function FromOnly(finder)
     return #found > 0 and TEXT_FOUND:format(#found) or finder.none or TEXT_NONE
 end
 
-local function RowClicked(row)
+local function RowClicked(row, button)
+    if button == "RightButton" then return row.finder.onRight(row.itemID, row.index) end
     if IsModifiedClick() then
         local _, link = C_Item.GetItemInfo(row.itemID)
         if link then HandleModifiedItemClick(link) end
@@ -158,6 +159,7 @@ local function NewRow(finder)
     row.name:SetPoint("RIGHT", row.price, "LEFT", -GAP, 0)
     row.name:SetJustifyH("LEFT")
     row.name:SetWordWrap(false)
+    if finder.onRight then row:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
     row:SetScript("OnClick", RowClicked)
     row:SetScript("OnEnter", RowEnter)
     row:SetScript("OnLeave", RowLeave)

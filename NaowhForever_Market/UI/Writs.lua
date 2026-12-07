@@ -1,15 +1,17 @@
--- Writs.lua: the Writs page: the zones with Craftsman's Writs, priced from your scans, picked here or on the continent's map into a plan of every open writ there, and that plan's way round drawn on the map.
+-- Writs.lua: the Writs page: the zones with Craftsman's Writs, priced from your scans, picked here or on the continent's map into a plan of every open writ there, each picked zone's writs to leave out, and that plan's way round drawn on the map.
 local ns = _G.NaowhForever
 
 local T = ns.THEME
 local Market = ns.Market
 local St = Market.Style
 local Parts = ns.Shared.Parts
+local Items = ns.Shared.Items
 local Writs, Plan, Route = Market.Writs, Market.Plan, Market.Route
 
 local TEXT_SIZE, SMALL_SIZE, BUTTON_H = St.TEXT_SIZE, St.SMALL_SIZE, St.BUTTON_H
 local ZONES_W, PANE_GAP, HEAD_H, ZONE_ROW_H, FOOT_H = 250, 12, 62, 42, 44
 local ROW_IN, GAP, SUB_GAP, SCROLL_IN = 8, 6, 4, 4
+local WRIT_ROW_H, WRIT_IN = 24, 20
 local MAP_HEAD_H, MAP_W = 44, 680
 local MARKER, MARKER_RING, STOP = 22, 2, 8
 local LINE_THICK, LINE_ALPHA, DONE_ALPHA, IDLE_FILL = 2, 0.8, 0.4, 0.3
@@ -21,6 +23,13 @@ local TEXT_PICK = ns.L("Pick zones here or on the map, then Plan Zones.")
 local TEXT_PICKED = ns.L("%d picked: %d writs for %d rep, %s")
 local TEXT_ROW = ns.L("%d open  +%d rep")
 local TEXT_ROW_DONE = ns.L("All handed in today")
+local TEXT_SKIPPED = ns.L("%d left out")
+local TEXT_JOIN = "%s  %s"
+local TEXT_WRIT_REP = "+%d"
+local TEXT_LEFT_OUT = ns.L("Left out")
+local TEXT_TIP_TAKER = ns.L("Taken by %s")
+local TEXT_TIP_SKIP = ns.L("Click to leave this writ out of plans")
+local TEXT_TIP_KEEP = ns.L("Click to put this writ back in plans")
 local TEXT_ESTIMATE = ns.L("about %s")
 local TEXT_PARTIAL = "%s+"
 local TEXT_PLAN = ns.L("Plan Zones")
@@ -40,8 +49,9 @@ local TEXT_TAKER = "%s  x%d"
 
 local page, zonePane, zoneScroll, zoneList, zoneNote, summary, main, nameText, subText, canvas, continentTabs
 local planButton, clearButton, routeButton, clearPlanButton, events
-local zoneRows, markers, tiles, lines, stops = {}, {}, {}, {}, {}
+local zoneRows, writRows, markers, tiles, lines, stops = {}, {}, {}, {}, {}, {}
 local zones = {}
+local asked, ask = {}, {}
 local continent, noPlan
 local path, pathPlan, pathLeft = {}
 local active = false
@@ -62,7 +72,7 @@ local function Cost(copper, unpriced)
 end
 
 local function Toggle(zone)
-    if zone.open == 0 and not Writs.IsPicked(zone.map) then return end
+    if zone.open == 0 and zone.skipped == 0 and not Writs.IsPicked(zone.map) then return end
     Writs.Toggle(zone.map)
     noPlan = false
     Page.Draw()
@@ -119,26 +129,104 @@ local function NewZoneRow()
     return row
 end
 
+local function WritClicked(row)
+    Plan.Skip(row.writ)
+    noPlan = false
+    Page.Draw()
+end
+
+local function WritEnter(row)
+    row.hover:Show()
+    GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+    GameTooltip:SetItemByID(row.writ)
+    local m = T.muted
+    local who = Plan.Customer(row.writ)
+    local spot = who and Market.ORDER_NPCS[who]
+    if spot then GameTooltip:AddLine(TEXT_TIP_TAKER:format(spot[4]), 1, 1, 1) end
+    GameTooltip:AddLine(Plan.Skipped(row.writ) and TEXT_TIP_KEEP or TEXT_TIP_SKIP, m.r, m.g, m.b)
+    GameTooltip:Show()
+end
+
+local function NewWritRow()
+    local row = CreateFrame("Button", nil, zoneList)
+    row:SetHeight(WRIT_ROW_H)
+    Parts.RowBands(row, 0)
+    row.state = ns.Font(row, SMALL_SIZE, nil, T.muted)
+    row.state:SetPoint("RIGHT", -ROW_IN, 0)
+    row.name = ns.Font(row, SMALL_SIZE, nil, T.fg)
+    row.name:SetPoint("LEFT", WRIT_IN, 0)
+    row.name:SetPoint("RIGHT", row.state, "LEFT", -GAP, 0)
+    row.name:SetJustifyH("LEFT")
+    row.name:SetWordWrap(false)
+    row:SetScript("OnClick", WritClicked)
+    row:SetScript("OnEnter", WritEnter)
+    row:SetScript("OnLeave", RowLeave)
+    return row
+end
+
+local function ZoneSub(zone)
+    local text = zone.open > 0 and TEXT_ROW:format(zone.open, zone.rep) or nil
+    if zone.skipped > 0 then
+        local skipped = TEXT_SKIPPED:format(zone.skipped)
+        text = text and TEXT_JOIN:format(text, skipped) or skipped
+    end
+    return text or TEXT_ROW_DONE
+end
+
+local function DrawWrits(zone, y, n)
+    local requests = ns.WritRequests
+    if not requests then return y, n end
+    for _, writ in ipairs(zone.list) do
+        local item = requests[writ]
+        if not asked[item] then
+            asked[item] = true
+            ask[#ask + 1] = item
+        end
+        n = n + 1
+        local row = writRows[n] or NewWritRow()
+        writRows[n] = row
+        row.writ = writ
+        local skipped = Plan.Skipped(writ)
+        row.stripe:Hide()
+        row.name:SetText(Items.Name(item))
+        row.state:SetText(skipped and TEXT_LEFT_OUT or TEXT_WRIT_REP:format(Market.WRIT_REP[writ]))
+        row:SetAlpha(skipped and DONE_ALPHA or 1)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", 0, -y)
+        row:SetPoint("RIGHT", zoneList, "RIGHT")
+        row:Show()
+        y = y + WRIT_ROW_H
+    end
+    return y, n
+end
+
 local function DrawZones()
-    local y = 0
+    local y, n = 0, 0
     for i, zone in ipairs(zones) do
         local row = zoneRows[i] or NewZoneRow()
         zoneRows[i] = row
         row.zone = zone
+        local picked = Writs.IsPicked(zone.map)
         row.stripe:SetShown(i % 2 == 0)
-        row.picked:SetShown(Writs.IsPicked(zone.map))
+        row.picked:SetShown(picked)
         row.name:SetText(zone.name)
-        row.sub:SetText(zone.open > 0 and TEXT_ROW:format(zone.open, zone.rep) or TEXT_ROW_DONE)
+        row.sub:SetText(ZoneSub(zone))
         row.cost:SetText(zone.open > 0 and Cost(zone.cost, zone.unpriced) or "")
-        row:SetAlpha(zone.open > 0 and 1 or DONE_ALPHA)
+        row:SetAlpha((zone.open > 0 or zone.skipped > 0) and 1 or DONE_ALPHA)
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", 0, -y)
         row:SetPoint("RIGHT", zoneList, "RIGHT")
         row:Show()
         y = y + ZONE_ROW_H
+        if picked then y, n = DrawWrits(zone, y, n) end
     end
     for i = #zones + 1, #zoneRows do zoneRows[i]:Hide() end
+    for i = n + 1, #writRows do writRows[i]:Hide() end
     zoneList:SetHeight(math.max(1, y))
+    if ask[1] then
+        Items.OnLoaded(ask, Page.Draw)
+        wipe(ask)
+    end
 end
 
 local function DrawSummary()

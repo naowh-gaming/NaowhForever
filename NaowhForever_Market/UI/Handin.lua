@@ -26,6 +26,7 @@ local TEXT_OPEN_TIP = ns.L("Opens the next writ in your bags, which takes its qu
 local TEXT_ROUTE = ns.L("Route")
 local TEXT_REP = "%s  %d / %d  +%d"
 local TEXT_REP_FULL = "%s  +%d"
+local TEXT_RANK_UP = "%s  -> %s"
 local TEXT_OPEN_IT = ns.L("open the writ")
 local TEXT_GOODS = { bags = ns.L("ready"), bank = ns.L("goods in the bank"), mail = ns.L("goods in the mailbox"),
     none = ns.L("no goods") }
@@ -134,7 +135,10 @@ local function PaintRep()
     bar:SetStatusBarColor(T.accent.r, T.accent.g, T.accent.b)
     bar.gain:SetWidth(math.max(1, span > 0 and width * math.min(1, (into + gain) / span) or width))
     bar.gain:SetShown(gain > 0)
-    bar.text:SetText(span > 0 and TEXT_REP:format(rank, into, span, gain) or TEXT_REP_FULL:format(rank, gain))
+    local text = span > 0 and TEXT_REP:format(rank, into, span, gain) or TEXT_REP_FULL:format(rank, gain)
+    local after = Writs.RankAfter(data, gain)
+    if after > data.reaction then text = TEXT_RANK_UP:format(text, _G["FACTION_STANDING_LABEL" .. after] or "") end
+    bar.text:SetText(text)
 end
 
 local function PaintOpen()

@@ -1,17 +1,20 @@
 -- Run with Lua 5.1 from the repository root: The Market's writs by zone. Your side's writs with a known customer
 -- gather in the customer's zone, the best gold per rep first and a zone with none open last, each priced from your
 -- scans for what you do not hold, and placed on its continent; zones are picked per character. The writs you carry
--- list by zone with where their goods are, the next one to open, its quest's time left and the rep they add.
+-- list by zone with where their goods are, the next one to open, its quest's time left, the rep they add and the rank
+-- that brings. Writs with no known customer gather in a zone of their own, last; a writ left out of plans is listed
+-- in its zone but not counted.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
 
-local counts, bank, prices, done, onQuest, waiting, timed = {}, {}, {}, {}, {}, {}, {}
+local counts, bank, prices, done, onQuest, waiting, timed, skipped = {}, {}, {}, {}, {}, {}, {}, {}
 local character = {}
 local side = "Horde"
 
 local function wipe(t) for k in pairs(t) do t[k] = nil end return t end
 
 local ns = {
+    L = function(text) return text end,
     AuctionPrice = function(id) return prices[id] end,
     Shared = { CharacterData = function(key, create)
         if not character[key] and create then character[key] = {} end
@@ -28,6 +31,8 @@ local ns = {
     },
 }
 ns.Market.Plan = {
+    UNKNOWN = 0,
+    Skipped = function(writ) return skipped[writ] == true end,
     Customer = function(writ) return ns.Market.CUSTOMER[writ] end,
     WritDone = function(writ) return done[writ] == true end,
     WritOpen = function(writ)
@@ -77,7 +82,7 @@ end
 
 prices = { [501] = 100, [51] = 10, [502] = 100, [52] = 400, [503] = 100, [53] = 100, [504] = 100 }
 local zones = Writs.Zones()
-check("your side's writs with a customer, by the customer's zone", Maps(zones) == "10,20")
+check("your side's writs by the customer's zone, those with none known last", Maps(zones) == "10,20,0")
 local durotar = zones[1]
 check("a zone counts what is open and gives", durotar.open == 3 and durotar.rep == 400 and durotar.done == 0)
 check("priced for what you do not hold, with what has no price counted", durotar.cost == 410
@@ -86,16 +91,26 @@ check("with who takes them", durotar.takers.Ada == 2 and durotar.takers.Cy == 1)
 check("placed among its customers on the continent", durotar.continent == 1
     and math.abs(durotar.cx - (0.5 + 0.2 * 80 / 300)) < 1e-9 and math.abs(durotar.cy - (0.4 + 0.2 * 140 / 300)) < 1e-9)
 check("named from the map", durotar.name == "Durotar" and Writs.MapName(1) == "Kalimdor")
+check("listing its open writs", table.concat(durotar.list, ",") == "501,503,504" and durotar.skipped == 0)
+local unknown = zones[3]
+check("writs with no known customer have a zone of their own, on no map", unknown.map == Writs.UNKNOWN
+    and unknown.name == "Customer Unknown" and unknown.open == 1 and unknown.cx == nil and unknown.continent == nil)
+skipped[503] = true
+durotar = Writs.Zones()[1]
+check("a writ left out of plans is listed but not counted", durotar.open == 2 and durotar.rep == 200
+    and durotar.skipped == 1 and table.concat(durotar.list, ",") == "501,503,504" and durotar.takers.Cy == nil)
+skipped[503] = nil
 
 counts[51], bank[54] = 1, 1
 check("goods you hold are not priced", Writs.Zones()[1].cost == 400 and Writs.Zones()[1].unpriced == 0)
 counts[51], bank[54] = nil, nil
 done[501], done[503], done[504] = true, true, true
 zones = Writs.Zones()
-check("a zone with nothing open goes last", Maps(zones) == "20,10" and zones[2].open == 0 and zones[2].done == 3)
+check("a zone with nothing open goes after the rest", Maps(zones) == "20,10,0" and zones[2].open == 0
+    and zones[2].done == 3)
 done[501], done[503], done[504] = nil, nil, nil
 side = "Alliance"
-check("the other side's writs join their zone, one with no prices after those with", Maps(Writs.Zones()) == "10,20,30")
+check("the other side's writs join their zone, one with no prices after those with", Maps(Writs.Zones()) == "10,20,30,0")
 side = "Horde"
 
 check("nothing picked at first", not Writs.IsPicked(10) and next(Writs.Picked()) == nil)
@@ -135,6 +150,9 @@ check("a taken quest's time left", Writs.TimeLeft(504) == 1200 and Writs.TimeLef
 timed[9504] = { 0, 0 }
 check("none for an untimed one", Writs.TimeLeft(504) == nil)
 check("your side's trade reputation", Writs.Standing().factionID == 2587)
+local friendly = { reaction = 5, currentStanding = 8000 }
+check("the rank the writs bring", Writs.RankAfter(friendly, 500) == 5 and Writs.RankAfter(friendly, 1000) == 6
+    and Writs.RankAfter(friendly, 14000) == 7 and Writs.RankAfter({ reaction = 8, currentStanding = 42500 }, 900) == 8)
 side = "Alliance"
 check("for either side", Writs.Standing().factionID == 2586)
 side = "Horde"

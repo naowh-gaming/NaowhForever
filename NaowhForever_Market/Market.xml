@@ -18,6 +18,7 @@
     <Script file="Upgrades.lua"/>
     <Script file="Orders.lua"/>
     <Script file="Plan.lua"/>
+    <Script file="Shopper.lua"/>
     <Script file="Handin.lua"/>
     <Script file="Route.lua"/>
     <Script file="Writs.lua"/>

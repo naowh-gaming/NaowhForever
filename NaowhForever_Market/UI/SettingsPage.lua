@@ -20,6 +20,8 @@ local MARGIN_RANGE = { 0, 100, 1 }
 local UNDERCUT_PERCENT_RANGE = { 1, 50, 1 }
 local UNDERCUT_AMOUNT_RANGE = { 1, 500, 1 }
 local AHEAD_RANGE = { 0, 200, 1 }
+local STEP_RANGE = { 0, 100, 5 }
+local USUAL_RANGE = { 0, 200, 10 }
 local DURATIONS = { Market.C.DURATION_LABELS, Market.C.DURATIONS }
 local UNDERCUTS = { { match = "Match the Cheapest", step = "Smallest Step", silver = "One Silver",
     percent = "Percent", amount = "Fixed Amount" }, { "match", "step", "silver", "percent", "amount" } }
@@ -283,7 +285,7 @@ page:Card({
 page:Card({
     id = "orders", name = "Crates & Writs", order = ORDER_ORDERS,
     help = "What each Waylaid Crate and Craftsman's Writ costs to fill, and a plan to earn an amount, on the Buy tab.",
-    search = "waylaid crate craftsman writ orders fill cost favor reputation plan shopping runs accept hand in zones map panel timer",
+    search = "waylaid crate craftsman writ orders fill cost favor reputation plan shopping runs accept hand in zones map panel timer buy price",
     rows = {
         { key = "cratesWrits", label = "Crates & Writs", toggle = true, needs = PanelsOn, why = PanelsWhy,
           help = "An Orders list on Buy: every crate and writ, least gold per Favor or rep first, with what you hold." },
@@ -291,6 +293,10 @@ page:Card({
           help = "Accepts a writ when you open it, and hands writs and sealed crates in when you talk to who takes them." },
         { key = "writPanel", label = "Writs to Hand In", toggle = true, needs = OrdersOn, why = OrdersWhy,
           help = "A small panel while you carry writs: what each still needs, its time left, your reputation, Open Next and Route." },
+        { key = "shopperStep", label = "Buy Up To", slider = STEP_RANGE, unit = "%", needs = OrdersOn, why = OrdersWhy,
+          help = "How far over the cheapest listing the plan's Buy button still buys." },
+        { key = "shopperLimit", label = "Ask Above Usual", slider = USUAL_RANGE, unit = "%", needs = OrdersOn, why = OrdersWhy,
+          help = "Asks for a second click when a price is this far over your scans." },
     },
 })
 
