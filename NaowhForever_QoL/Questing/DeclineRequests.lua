@@ -6,12 +6,16 @@ local S = ns.QoLSettings
 local events = CreateFrame("Frame")
 
 local function On()
-    return S.Get("enabled") and S.Get("declineRequests")
+    return S.Get("enabled") and S.Get("declineRequests") and not ns.GamepadStandDown()
 end
 
 local function Allowed(name, guid)
     if not S.Get("declineAllowKnown") then return false end
-    if guid and (C_FriendList.IsFriend(guid) or C_BattleNet.GetGameAccountInfoByGUID(guid)) then return true end
+    if type(guid) == "string" and guid ~= "" and not issecretvalue(guid)
+        and (C_FriendList.IsFriend(guid) or C_BattleNet.GetGameAccountInfoByGUID(guid)) then
+        return true
+    end
+    name = Ambiguate(name, "none")
     if C_FriendList.GetFriendInfo(name) then return true end
     return IsInGuild() and C_GuildInfo.MemberExistsByName(name)
 end
@@ -48,6 +52,7 @@ boot:SetScript("OnEvent", Apply)
 
 ns.Shared.Settings.Page("QoL/Questing & Group", S):Card({
     id = "declineRequests", name = "Decline Requests", order = 27, switch = "declineRequests",
+    switchWhy = ns.GamepadWhy,
     help = "Turns down duels and party invites before their popup asks. Trades, guild invites and chat "
         .. "channel invites have the game's own Block options in Options > Social.",
     rows = {

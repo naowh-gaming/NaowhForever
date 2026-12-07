@@ -214,7 +214,7 @@ NaowhForever_QoL/
 
 - Under Forever's Gamepad interface style (`ns.GamepadStandDown()`) the features that hook, move or
   add to the game's own windows stay off and their settings say why: Zone Info and the Town Pins
-  button on the world map, the Map Window, Type DELETE For You, Auto-Accept Layer Swap, Saved Quest
+  button on the world map, the Map Window, Type DELETE For You, Auto-Accept Layer Swap, Decline Requests, Saved Quest
   Rewards, Hide Blizzard Loot Window, the Alts and Quick Attach buttons on the mailbox, the Scan Prices
   button, Group Finder Roles, Zones in Group Finder, Land Early Button, Glow New Abilities and the
   Click Casting Button. That
