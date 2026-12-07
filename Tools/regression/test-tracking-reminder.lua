@@ -167,6 +167,7 @@ local function Load(opts)
     env._G = env
     for _, file in ipairs({
         "Core/Features.lua",
+        "Shared/Game/Tracking.lua",
         "NaowhForever_Utilities/TrackingReminder/TrackingReminder.lua",
         "NaowhForever_Utilities/TrackingReminder/Data/Spells.lua",
         "NaowhForever_Utilities/TrackingReminder/UI/Reminder.lua",
@@ -424,6 +425,10 @@ do
     opts.tuple = nil
     opts.types[2] = { active = true, name = "Flight Master" }
     check("a town tracking is not a tracking spell", #Armed(Load(opts)) == 1)
+    opts.types[2] = { spell = 122026, active = true, name = "Track Pets" }
+    check("a minimap filter backed by a spell is not a tracking spell", #Armed(Load(opts)) == 1)
+    opts.tuple = true
+    check("nor in the old tracking list", #Armed(Load(opts)) == 1)
 end
 
 do

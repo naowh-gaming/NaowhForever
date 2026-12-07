@@ -56,20 +56,6 @@ local function On()
     return S.Get("enabled") and S.Get("gatherReminder")
 end
 
--- Only one tracking spell can be on at a time, so a class or racial tracking counts too.
-local function Tracking()
-    for i = 1, C_Minimap.GetNumTrackingTypes() do
-        local info = C_Minimap.GetTrackingInfo(i)
-        if type(info) == "table" then
-            if info.spellID and info.active then return true end
-        else
-            local _, _, active, category = C_Minimap.GetTrackingInfo(i)
-            if category == "spell" and active then return true end
-        end
-    end
-    return false
-end
-
 local function Known()
     local known = {}
     for _, t in ipairs(TRACKINGS) do
@@ -154,7 +140,7 @@ local function Update(event)
     if unlocked then
         button:Show()
     else
-        button:SetShown(On() and #known > 0 and not Tracking() and not Suppressed())
+        button:SetShown(On() and #known > 0 and not ns.Shared.Tracking.On() and not Suppressed())
     end
 end
 

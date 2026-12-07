@@ -171,7 +171,7 @@ end
 do
     local settings = { enabled = true, gatherReminder = true, gatherInInstances = false, gatherIconSize = 40,
         gatherFish = false, gatherFont = "", gatherFontSize = 13, gatherOutline = "OUTLINE" }
-    local S, fonts, frames = Load({ "Core/Features.lua", "NaowhForever_Professions/Professions.lua",
+    local S, fonts, frames = Load({ "Core/Features.lua", "Shared/Game/Tracking.lua", "NaowhForever_Professions/Professions.lua",
         "NaowhForever_Professions/Constants.lua", "NaowhForever_Professions/View/Style.lua",
         "NaowhForever_Professions/UI/GatherTracking.lua" }, settings)
     local learns, old = false, false

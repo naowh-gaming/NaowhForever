@@ -60,6 +60,8 @@ Shared/
                    Professions' side panels and QoL's Scan on Opening
   Game/Sounds.lua  the alert sounds a Sound row offers, the game's own first, by hand, and playing one with a
                    fallback (Shared.Sounds): Discovery's Rare Alerts and the Dungeon Journal's Rare Alert
+  Game/Tracking.lua whether any tracking spell is on, gathering, racial or class; Forever allows one at a
+                   time (Shared.Tracking.On): Racial and Class Tracking and the Professions Tracking Reminder
   UI/Parts.lua     the small parts: icons in text (Parts.Inline), smooth textures, hover cards (Parts.Tip,
                    Parts.TipLines), the chevron, links (Parts.FlipLink puts the chevron first, pointing
                    back: the Action Bars window's back link), icon buttons, the logo button (Parts.LogoButton:
