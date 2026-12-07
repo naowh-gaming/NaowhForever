@@ -89,6 +89,8 @@ local function Fill(items, slot)
             count = count + 1
             local button = Button(count)
             button.spellID = nil
+            button:SetAttribute("spell1", nil)
+            button:SetAttribute("unit1", nil)
             if slot then ItemBar.SetWeapon(button, id, slot) else ItemBar.SetItem(button, id) end
             button.icon:SetTexture(R.ItemIcon(id))
             Cell.PaintEdge(button)
