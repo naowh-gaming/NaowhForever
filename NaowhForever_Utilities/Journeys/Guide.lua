@@ -43,8 +43,8 @@ function Guide.OnChange(fn)
     listeners[#listeners + 1] = fn
 end
 
-local function Close(a, b)
-    return a.c == b.c and (a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 <= C.ARRIVED * C.ARRIVED
+local function Close(a, b, yards)
+    return a.c == b.c and (a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 <= yards * yards
 end
 
 function Guide.LegText(leg)
@@ -61,6 +61,16 @@ end
 
 local function Stop()
     return journey.stops[journey.at]
+end
+
+-- A plain waypoint's stop also counts as reached at the Waypoint Pin's Arrival Distance, once you have been farther.
+local function Arrived(here)
+    local spot = Stop().spot
+    if Close(here, spot, C.ARRIVED) then return true end
+    if journey.details or journey.quest or not (ns.WaypointPinOn and ns.WaypointPinOn()) then return false end
+    local near = Close(here, spot, ns.QoLSettings.Get("waypointArrive"))
+    if not near then journey.far = true end
+    return near and journey.far == true
 end
 
 local function PlainWaypoint(stop)
@@ -267,7 +277,7 @@ local function Replan()
     end
     if journey.ride and not Walk.Ashore(here) then return end
     local passed = 0
-    while Close(here, Stop().spot) and passed < #journey.stops do
+    while Arrived(here) and passed < #journey.stops do
         passed = passed + 1
         if journey.at == #journey.stops and journey.again then
             journey.at, journey.done, journey.plan = 0, 0, nil
@@ -280,7 +290,7 @@ local function Replan()
             if quest then ns.TrackQuest(quest) else ns.ClearWaypoint() end
             return
         end
-        journey.at = journey.at + 1
+        journey.at, journey.far = journey.at + 1, nil
     end
     journey.from = here
     local stop = Stop()
@@ -322,7 +332,7 @@ local function Tick()
     local from = journey.from
     local moved = not from or from.c ~= here.c or (from.x - here.x) ^ 2 + (from.y - here.y) ^ 2 > C.REPLAN_MOVED ^ 2
     local sped = journey.plan and journey.plan.speed ~= Speed()
-    if Close(here, Stop().spot) or sped or ticks >= C.REPLAN_TICKS and moved then
+    if Arrived(here) or sped or ticks >= C.REPLAN_TICKS and moved then
         ticks = 0
         Replan()
     end
@@ -402,7 +412,7 @@ end
 
 function Guide.Skip()
     if not Guide.CanSkip() then return false end
-    journey.at = journey.at % #journey.stops + 1
+    journey.at, journey.far = journey.at % #journey.stops + 1, nil
     if journey.at == 1 then journey.done = 0 end
     journey.plan = nil
     StopStep()
