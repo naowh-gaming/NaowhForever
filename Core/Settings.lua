@@ -35,6 +35,8 @@ local S = UI.ModuleSettings("qol", {
     freeForAll = F.freeForAll,
     layerSwap = F.layerSwap,
     whisperInvite = F.whisperInvite, whisperInviteWords = "inv, invite", whisperInviteFriends = false,
+    acceptSummons = F.acceptSummons, acceptResurrects = F.acceptResurrects, acceptResurrectsAnyone = false,
+    declineDuels = F.declineDuels, declineInvites = F.declineInvites, battlegroundRelease = F.battlegroundRelease,
     questProgress = F.questProgress, questProgressFinished = false,
     questLinkLevels = F.questLinkLevels,
     questItemInfo = F.questItemInfo,

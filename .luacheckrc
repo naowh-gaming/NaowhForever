@@ -169,6 +169,8 @@ read_globals = {
     "GetSendMailItem", "TakeInboxMoney", "TakeInboxItem", "InboxFrame", "C_Mail",
     "GetLooseMacroIcons", "GetLooseMacroItemIcons", "GetMacroIcons", "GetMacroItemIcons",
     "HasSendMailItem", "MailFrame", "SendMailFrame", "SendMailNameEditBox", "SendMailSubjectEditBox",
+    "AcceptResurrect", "C_DeathInfo", "C_SummonInfo", "CancelDuel", "DeclineGroup", "GetCorpseRecoveryDelay",
+    "HasNoReleaseAura", "PlayerCanTeleport", "RepopMe", "ResurrectGetOfferer",
 }
 
 -- The offline tests run on plain Lua 5.1 and stub the game themselves.
