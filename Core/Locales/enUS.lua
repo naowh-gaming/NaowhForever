@@ -9592,3 +9592,12 @@ L["Enchant Text"] = true
 L["Missing Enchants"] = true
 L["Each enchant's effect in green beside its slot, such as +4 Stats."] = true
 L["No enchant in red beside a slot that could be enchanted but is not."] = true
+
+L["Game Windows"] = true
+L["Window Places and Sizes"] = true
+L["Drag the game's windows by their title bar; hold Ctrl and scroll over it to size them."] = true
+L["Puts every game window back in its usual place and size."] = true
+L["Game windows are back to their usual size; each goes back to its usual place the next time it opens."] = true
+L["EllesmereUI's Shifter is on and already moves these windows."] = true
+L["Type /nf windows reset to put the game's windows back in their usual place and size."] = true
+L["/nf windows reset: the game's windows back in their usual place and size"] = true
