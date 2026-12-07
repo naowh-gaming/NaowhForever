@@ -1036,6 +1036,8 @@ in the pull request it opens.
 - The Run Panel's loot value is the gold looted plus every item you loot at the higher of its vendor
   and auction price (`Runs.Price`), times the stack. Each item in the summary's YOU GOT list shows
   that price for one, read when the list is drawn.
+- The full panel and the summary show four stats in two rows of two, with GOLD (coin only) beside
+  the loot value: four in one row leave too little width for coin text at the panel's 290.
 - Loot value and XP per hour wait for `RATE_AFTER` (2 minutes), or the first minute's loot makes the
   rate meaningless. The panel's time and rates tick once a second (`TICK_SECONDS`) while a run is
   open and not finished; everything else redraws on an event, at most once every `REDRAW_DELAY`

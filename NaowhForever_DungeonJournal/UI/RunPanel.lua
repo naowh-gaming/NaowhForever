@@ -56,6 +56,7 @@ local TEXT_FULL = ns.L("Full panel")
 local TEXT_LOCKOUTS = ns.L("%d of %d instances this hour")
 local TEXT_NEXT_FREE = ns.L("next in %dm")
 local TEXT_TIME = ns.L("TIME")
+local TEXT_GOLD = ns.L("GOLD")
 local TEXT_LOOT = ns.L("LOOT VALUE")
 local TEXT_XP = ns.L("XP")
 local TEXT_DEATHS = ns.L("DEATHS")
@@ -252,12 +253,14 @@ local function Cell(i)
     return cell
 end
 
-local function PlaceCells(y, count)
-    local w = (body:GetWidth() - CELL_GAP * (count - 1)) / count
+local function PlaceCells(y, count, cols)
+    cols = cols or count
+    local w = (body:GetWidth() - CELL_GAP * (cols - 1)) / cols
     for i = 1, count do
         local cell = Cell(i)
-        local x = (i - 1) * (w + CELL_GAP)
-        cell.label:SetPoint("TOPLEFT", x, -y)
+        local x = (i - 1) % cols * (w + CELL_GAP)
+        local row = math.floor((i - 1) / cols)
+        cell.label:SetPoint("TOPLEFT", x, -(y + row * (STATS_H + BLOCK_GAP)))
         cell.value:SetPoint("TOPLEFT", cell.label, "BOTTOMLEFT", 0, -LINE_GAP)
         cell.sub:SetPoint("TOPLEFT", cell.value, "BOTTOMLEFT", 0, -LINE_GAP)
         for _, fs in pairs(cell) do
@@ -265,7 +268,8 @@ local function PlaceCells(y, count)
             fs:Show()
         end
     end
-    return y + STATS_H
+    local lines = math.ceil(count / cols)
+    return y + lines * STATS_H + (lines - 1) * BLOCK_GAP
 end
 
 local function SetCell(i, label, value, sub, subColor)
@@ -519,7 +523,8 @@ local function LiveStats(run)
     TimeCell(run, elapsed)
     local worth = Runs.Worth(run)
     SetCell(2, TEXT_LOOT, Money(worth), Rate(worth, elapsed))
-    SetCell(3, TEXT_XP, BreakUpLargeNumbers(run.xp), Rate(run.xp, elapsed, true))
+    SetCell(3, TEXT_GOLD, Money(run.copper), Rate(run.copper, elapsed))
+    SetCell(4, TEXT_XP, BreakUpLargeNumbers(run.xp), Rate(run.xp, elapsed, true))
 end
 
 local function CompactStats(run)
@@ -565,7 +570,7 @@ end
 local function DrawFull(run)
     panel:SetTrackerWidth(WIDTH)
     local y = Lockouts(0)
-    y = PlaceCells(y, 3) + BLOCK_GAP
+    y = PlaceCells(y, 4, 2) + BLOCK_GAP
     LiveStats(run)
     y = Trash(run, y)
     y = BossRows(run, y)
@@ -732,10 +737,11 @@ local function DrawDone(run)
     pill:SetPoint("TOP", big, "BOTTOM", 0, -LINE_GAP)
     pill:SetShown(was ~= nil or not run.partial)
     local y = BIG_SIZE + PILL_SIZE + LINE_GAP * 4 + BLOCK_GAP
-    y = PlaceCells(y, 3) + BLOCK_GAP
+    y = PlaceCells(y, 4, 2) + BLOCK_GAP
     SetCell(1, TEXT_LOOT, Money(Runs.Worth(run)), Rate(Runs.Worth(run), run.done))
-    SetCell(2, TEXT_XP, BreakUpLargeNumbers(run.xp), Rate(run.xp, run.done, true))
-    SetCell(3, TEXT_DEATHS, tostring(run.deaths), TEXT_OUTSIDE:format(VP.FightLength(run.out)))
+    SetCell(2, TEXT_GOLD, Money(run.copper), Rate(run.copper, run.done))
+    SetCell(3, TEXT_XP, BreakUpLargeNumbers(run.xp), Rate(run.xp, run.done, true))
+    SetCell(4, TEXT_DEATHS, tostring(run.deaths), TEXT_OUTSIDE:format(VP.FightLength(run.out)))
     y = Heading(panel.splitsHead, TEXT_SPLITS, y)
     y = DrawSplits(run, y)
     y = Heading(panel.lootHead, TEXT_YOU_GOT, y)
