@@ -50,6 +50,8 @@ NaowhForever_QoL/
     WhoZonesData.lua    each subzone's zone by area ID (ns.WhoZones), generated from the game's AreaTable
     WhoZones.lua        Who Zones: the zone after a subzone in /who results, in chat and in the Who list
     TradeFilter.lua     Trade Spam Filter: hides spam in Trade chat, and the last hidden messages on a button
+    MuteSoundsData.lua  the sound files each Mute Sounds toggle silences (ns.MuteSoundFiles), by file data ID
+    MuteSounds.lua      Mute Sounds: the game sounds you pick, silenced with MuteSoundFile
     ScoutData.lua       Scout's creature abilities, tameable beasts and what they teach (packed), armor by level
                         and pet ability ranks, generated
     Scout.lua           Scout: abilities, armor, pet family and what a beast teaches on a creature's tooltip,
@@ -897,6 +899,15 @@ NaowhForever_QoL/
   not a summon. Tools/regression/test-trade-filter.lua holds the lines that must show. Friends,
   Battle.net friends, your guild, your group and yourself are never
   hidden. The repeat table is wiped past 500 entries rather than aged out one by one.
+- Mute Sounds silences sound files by file data ID with `MuteSoundFile`, a global the Forever client has
+  but Blizzard does not document, and `UnmuteSoundFile` gives back only what it muted. Every ID in
+  `MuteSoundsData.lua` is in the Forever client's own SoundKitEntry table (wago.tools, product `wowf`,
+  build 1.60.1), named from the community listfile: `sound/interface/auctionwindowopen.ogg` and
+  `auctionwindowclose.ogg`; the five `sound/spells/fizzle/fizzle*a.ogg`; every file in
+  `sound/creature/mechastrider/`, whose loop and fidget kits (4420, 4414) the mount's CreatureSoundData
+  row plays; and the `*chicken01.ogg` voice line of each race in `sound/character/`, with the Skyborne
+  elves' three each. A new sound is added the same way: an ID that is in the Forever table, never one
+  taken from a retail list.
 - Chat Zones' sources can come back secret in an instance: a chat author, a search result's
   fields, its players' names and zones, and the measurements of a row or the member tooltip once
   the game has drawn secret text or icons in it, which can outlast the data's own secrecy. Each
