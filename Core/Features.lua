@@ -188,6 +188,8 @@ ns.FEATURES = {
         runPanel = true,
         newLayout = true,
         showBreadcrumbs = false,
+        runSharing = false,
+        runSync = false,
     },
     statWeights = {
         enabled = false,
