@@ -29,9 +29,11 @@ local S = { Get = function(k) return settings[k] end }
 function S.Set(k, v) settings[k] = v end
 
 local created = {}
+local sounds = 0
 local instance, inRange, target = "none", true, true
 local ns = { L = dofile("Tools/regression/locale_stub.lua").L, QoLSettings = S, THEME = { muted = {} },
-    UI = {}, QoLConstants = dofile("Tools/regression/qol_constants.lua"), OnApply = Noop,
+    UI = { _PlayLSMSound = function() sounds = sounds + 1 end, SoundPathFor = Noop },
+    QoLConstants = dofile("Tools/regression/qol_constants.lua"), OnApply = Noop,
     Shared = { Style = dofile("Tools/regression/shared_style.lua"),
         Settings = { Group = Noop, Page = function() return { Card = Noop } end } } }
 local env = setmetatable({ _G = { NaowhForever = ns },
@@ -45,6 +47,7 @@ local env = setmetatable({ _G = { NaowhForever = ns },
         local was = t[key]
         t[key] = function(...) was(...) fn(...) end
     end,
+    C_Timer = { NewTicker = function() return { Cancel = Noop } end },
     UIParent = setmetatable({ GetEffectiveScale = function() return 1 end }, { __index = function() return Noop end }),
     UnitClass = function() return "Rogue", "ROGUE" end,
     C_SpellBook = { IsSpellKnown = function() return true end },
@@ -72,6 +75,20 @@ check("the target leaving melee range shows it", cross.shown)
 inRange = true
 ticker.scripts.OnUpdate(ticker, 1)
 check("back in range hides it", not cross.shown)
+S.Set("crossMeleeSound", true)
+inRange = false
+ticker.scripts.OnUpdate(ticker, 1)
+check("a saved Play a Sound stays silent while Recolour Out of Melee Range is off", cross.shown and sounds == 0)
+inRange = true
+ticker.scripts.OnUpdate(ticker, 1)
+S.Set("crossMelee", true)
+inRange = false
+ticker.scripts.OnUpdate(ticker, 1)
+check("with Recolour Out of Melee Range on, leaving range plays it", sounds == 1)
+inRange = true
+ticker.scripts.OnUpdate(ticker, 1)
+S.Set("crossMelee", false)
+S.Set("crossMeleeSound", false)
 target = false
 events.scripts.OnEvent(events, "PLAYER_TARGET_CHANGED")
 check("no target hides it and stops the range check", not cross.shown and not ticker.scripts.OnUpdate)

@@ -224,7 +224,9 @@ local function Tick(_, elapsed)
     tickAcc = 0
     local inRange = C_Spell.IsSpellInRange(spell, "target")
     if inRange == nil or Secret(inRange) then return end
-    if not inRange and lastInRange == true and S.Get("crossMeleeSound") then StartAlarm() end
+    if not inRange and lastInRange == true and S.Get("crossMelee") and S.Get("crossMeleeSound") then
+        StartAlarm()
+    end
     if inRange then StopAlarm() end
     lastInRange = inRange
     SetOutOfMelee(not inRange)
@@ -234,7 +236,7 @@ local function EvaluateMelee()
     spell = MeleeSpell()
     if On() and (S.Get("crossMelee") or S.Get("crossOutOfRangeOnly")) and spell and HasTarget() then
         ticker:SetScript("OnUpdate", Tick)
-        if not S.Get("crossMeleeSound") then StopAlarm() end
+        if not (S.Get("crossMelee") and S.Get("crossMeleeSound")) then StopAlarm() end
     else
         ticker:SetScript("OnUpdate", nil)
         StopAlarm()
