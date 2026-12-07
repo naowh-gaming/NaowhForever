@@ -194,14 +194,18 @@ local function OnLoot(item)
     Changed("stats")
 end
 
+local function Price(link, id)
+    local vendor = select(SELL_PRICE, C_Item.GetItemInfo(link)) or 0
+    local auction = ns.AuctionPrice and ns.AuctionPrice(id, link) or 0
+    return math.max(vendor, auction)
+end
+
 local function AddWorth(text)
     local link, id = Items.YourLoot(text)
     if not id then return end
     local run, count = open, tonumber(text:match(STACK)) or 1
     Item:CreateFromItemLink(link):ContinueOnItemLoad(function()
-        local vendor = select(SELL_PRICE, C_Item.GetItemInfo(link)) or 0
-        local auction = ns.AuctionPrice and ns.AuctionPrice(id, link) or 0
-        local each = math.max(vendor, auction)
+        local each = Price(link, id)
         if each == 0 then return end
         run.worth = (run.worth or 0) + each * count
         Changed("stats")
@@ -363,6 +367,14 @@ end
 function Runs.PerHour(amount, seconds)
     if seconds <= 0 then return 0 end
     return math.floor(amount * HOUR / seconds)
+end
+
+function Runs.Price(link, id)
+    return Price(link, id)
+end
+
+function Runs.Worth(run)
+    return run.copper + (run.worth or 0)
 end
 
 function Runs.Split(run, boss)

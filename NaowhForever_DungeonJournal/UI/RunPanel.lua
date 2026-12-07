@@ -1,4 +1,4 @@
--- RunPanel.lua: Run Panel: the run you are in, live: time, gold, XP, trash, each boss's split against your best, and its summary at the end (J.RunPanel).
+-- RunPanel.lua: Run Panel: the run you are in, live: time, loot value, XP, trash, each boss's split against your best, and its summary at the end (J.RunPanel).
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -56,7 +56,6 @@ local TEXT_FULL = ns.L("Full panel")
 local TEXT_LOCKOUTS = ns.L("%d of %d instances this hour")
 local TEXT_NEXT_FREE = ns.L("next in %dm")
 local TEXT_TIME = ns.L("TIME")
-local TEXT_GOLD = ns.L("GOLD")
 local TEXT_LOOT = ns.L("LOOT VALUE")
 local TEXT_XP = ns.L("XP")
 local TEXT_DEATHS = ns.L("DEATHS")
@@ -238,8 +237,10 @@ end
 local function LootNote(item)
     local bis = Loot.BisOn() and Loot.Rank(item.id) == BIS_PICK and TEXT_BIS or nil
     local roll = item.rolls and RollNote(item)
-    if bis and roll then return TEXT_AND:format(bis, roll) end
-    return bis or roll or ""
+    local note = bis and roll and TEXT_AND:format(bis, roll) or bis or roll
+    local price = Runs.Price(item.link, item.id)
+    if price == 0 then return note or "" end
+    return note and TEXT_AND:format(note, Money(price)) or Money(price)
 end
 
 local function Cell(i)
@@ -516,13 +517,14 @@ end
 local function LiveStats(run)
     local elapsed = Runs.Elapsed(run)
     TimeCell(run, elapsed)
-    SetCell(2, TEXT_GOLD, Money(run.copper), Rate(run.copper, elapsed))
+    local worth = Runs.Worth(run)
+    SetCell(2, TEXT_LOOT, Money(worth), Rate(worth, elapsed))
     SetCell(3, TEXT_XP, BreakUpLargeNumbers(run.xp), Rate(run.xp, elapsed, true))
 end
 
 local function CompactStats(run)
     local elapsed = Runs.Elapsed(run)
-    local worth = run.copper + (run.worth or 0)
+    local worth = Runs.Worth(run)
     TimeCell(run, elapsed)
     SetCell(2, TEXT_LOOT, Money(worth), Rate(worth, elapsed))
 end
@@ -731,7 +733,7 @@ local function DrawDone(run)
     pill:SetShown(was ~= nil or not run.partial)
     local y = BIG_SIZE + PILL_SIZE + LINE_GAP * 4 + BLOCK_GAP
     y = PlaceCells(y, 3) + BLOCK_GAP
-    SetCell(1, TEXT_GOLD, Money(run.copper), Rate(run.copper, run.done))
+    SetCell(1, TEXT_LOOT, Money(Runs.Worth(run)), Rate(Runs.Worth(run), run.done))
     SetCell(2, TEXT_XP, BreakUpLargeNumbers(run.xp), Rate(run.xp, run.done, true))
     SetCell(3, TEXT_DEATHS, tostring(run.deaths), TEXT_OUTSIDE:format(VP.FightLength(run.out)))
     y = Heading(panel.splitsHead, TEXT_SPLITS, y)

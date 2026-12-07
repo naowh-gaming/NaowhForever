@@ -316,6 +316,22 @@ Case("loot value takes the higher of vendor and auction price, times the stack",
     assert(w.Runs.Open().worth == 1200 + 300 + 140, "own loot only, best price each, stacks counted")
 end)
 
+Case("each looted item is priced at the higher of vendor and auction, and the run's value adds its gold", function()
+    local w = Fixture()
+    w.Enter()
+    local function Link(id) return "|cff1eff00|Hitem:" .. id .. "::::::::|h[Item]|h|r" end
+    w.vendor[20], w.auction[20] = 50, 900
+    w.vendor[21], w.auction[21] = 600, 200
+    w.vendor[22] = 80
+    assert(w.Runs.Price(Link(20), 20) == 900, "auction above vendor")
+    assert(w.Runs.Price(Link(21), 21) == 600, "vendor above auction")
+    assert(w.Runs.Price(Link(22), 22) == 80, "no auction price")
+    assert(w.Runs.Price(Link(23), 23) == 0, "no price at all")
+    w.Fire("CHAT_MSG_MONEY", "You loot 5 Silver")
+    w.Fire("CHAT_MSG_LOOT", "You receive loot: " .. Link(20) .. ".")
+    assert(w.Runs.Worth(w.Runs.Open()) == 500 + 900, "gold and items together")
+end)
+
 Case("a finished run teaches the dungeon's trash count", function()
     local w = Fixture()
     w.Enter()

@@ -1033,7 +1033,10 @@ in the pull request it opens.
   (`isSelf`) if it was a Need, won or lost. Greed, transmog and passes are not counted.
 - The lockout pips are the Instance Tracker's count (`ns.InstanceTracker.Hour`), shown only while
   that module is on: it is the one keeping the account's entries.
-- Gold and XP per hour wait for `RATE_AFTER` (2 minutes), or the first minute's loot makes the
+- The Run Panel's loot value is the gold looted plus every item you loot at the higher of its vendor
+  and auction price (`Runs.Price`), times the stack. Each item in the summary's YOU GOT list shows
+  that price for one, read when the list is drawn.
+- Loot value and XP per hour wait for `RATE_AFTER` (2 minutes), or the first minute's loot makes the
   rate meaningless. The panel's time and rates tick once a second (`TICK_SECONDS`) while a run is
   open and not finished; everything else redraws on an event, at most once every `REDRAW_DELAY`
   (0.2 seconds), since a trash pull fires several kill, XP and money events together.
