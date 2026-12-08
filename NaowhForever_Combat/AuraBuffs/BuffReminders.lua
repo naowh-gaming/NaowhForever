@@ -370,7 +370,7 @@ end
 
 local function Picked(family)
     local on = S.Get("raidBuffPicks")[family.key]
-    if on == nil then return family.class ~= "PALADIN" end
+    if on == nil then return family.class ~= "PALADIN" and not family.off end
     return on
 end
 
@@ -423,7 +423,8 @@ local function Missing(family, units, spell)
     for m = 1, memberCount do
         local member = members[m]
         if not (family.skip and family.skip[member.class]) and not (family.skipTanks and IsTank(member.unit))
-            and not Find(member.buffs, family.spells) and not (stronger and Find(member.buffs, stronger)) then
+            and not Find(member.buffs, family.spells) and not (family.camp and member.buffs[family.camp])
+            and not (stronger and Find(member.buffs, stronger)) then
             missing = missing + 1
             first = first or member.unit
             if units then units[missing] = member.unit end
