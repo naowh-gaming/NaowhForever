@@ -1458,6 +1458,21 @@ do
     Check("own and not picked: nothing", t.Shown(), "")
 end
 
+-- Shadow Protection is off until picked, and either the spell or its Prayer covers a member.
+do
+    local t = Fixture({ settings = { raidBuffs = true, raidBuffsOwn = true },
+        group = "party", units = { player = "PRIEST", party1 = "WARRIOR" },
+        known = { [976] = true, [27683] = true }, auras = { player = {}, party1 = {} } })
+    t.Login()
+    Check("off by default", t.Shown(), "")
+    t.Set("raidBuffPicks", { shadow = true })
+    Check("picked: both members missing it", t.Shown(), "spell:10958x2")
+    t.state.auras.player = { { 27683, 3000, 3600 } }
+    t.state.auras.party1 = { { 10958, 3000, 3600 } }
+    t.Fire("UNIT_AURA", "player"); t.Fire("UNIT_AURA", "party1"); t.Advance(0.5)
+    Check("the Prayer or any rank covers a member", t.Shown(), "")
+end
+
 -- Salvation left the game with the 30 October 2026 hotfix, so it is no raid buff to remind of, even for a
 -- player whose saved picks still have it on.
 do
@@ -1964,6 +1979,34 @@ do
     Check("back to Mage Armor once it was up", t.Shown(), "spell:22783")
 end
 
+-- Hovering the armor reminder offers the best known spell of each armor, as secure spell buttons.
+do
+    local t = Fixture({ units = { player = "MAGE" }, known = { [22783] = true, [10219] = true, [10220] = true } })
+    t.Login()
+    local cell
+    for _, f in ipairs(t.frames) do if rawget(f, "spells") then cell = f end end
+    Check("the armor reminder offers both armors", table.concat(cell.spells, " "), "22783 10220")
+    cell.scripts.OnEnter(cell)
+    local popup
+    for _, f in ipairs(t.frames) do if rawget(f, "owner") == cell then popup = f end end
+    Check("the menu opens", popup.shown, true)
+    Check("one button for each armor", #popup.buttons, 2)
+    Check("a button casts its armor on you", popup.buttons[2].attributes.type1 .. " "
+        .. popup.buttons[2].attributes.spell1 .. " " .. popup.buttons[2].attributes.unit1, "spell 10220 player")
+    Check("with the armor's icon", popup.buttons[2].icon.texture, "spell:10220")
+    popup.buttons[2].scripts.PostClick(popup.buttons[2], "LeftButton", false)
+    Check("picking one closes the menu", popup.shown, false)
+end
+
+-- A mage who knows one armor gets no menu.
+do
+    local t = Fixture({ units = { player = "MAGE" }, known = { [168] = true } })
+    t.Login()
+    local offered = false
+    for _, f in ipairs(t.frames) do if rawget(f, "spells") then offered = true end end
+    Check("no armor menu with one armor known", offered, false)
+end
+
 -- Frost Armor gives way to Ice Armor once it is trained, and Ice Armor stays ahead of Mage Armor.
 do
     local t = Fixture({ units = { player = "MAGE" }, known = { [7301] = true },
@@ -2155,21 +2198,26 @@ do
     Check("dropped: Retribution again, at the best rank known", t.Shown(), "spell:10298")
 end
 
--- Shadow Protection: a priest raid buff, off until picked; Prayer of Shadow Protection counts too.
+-- Hovering Paladin Aura offers the best known rank of each aura, all seven, as secure spell buttons.
 do
-    local t = Fixture({ settings = { raidBuffs = true, personalBuffs = false },
-        group = "party", units = { player = "PRIEST", party1 = "WARRIOR" },
-        known = { [976] = true, [10957] = true },
-        auras = { player = { { 10938, 3000, 3600 } }, party1 = { { 10938, 3000, 3600 } } } })
+    local known = {}
+    for _, id in ipairs({ 10293, 10301, 19746, 19896, 19898, 19900, 20218, 465, 7294 }) do known[id] = true end
+    local t = Fixture({ units = { player = "PALADIN" }, known = known,
+        settings = { personalBuffPicks = { paladinAura = true } } })
     t.Login()
-    Check("off until picked", t.Shown(), "")
-    t.Set("raidBuffPicks", { intellect = true, stamina = true, spirit = true, wild = true, blessing = false,
-        shadowProt = true })
-    Check("picked: both are missing it", t.Shown(), "spell:10958x2")
-    t.state.auras.party1 = { { 10938, 3000, 3600 }, { 27683, 1000, 1200 } }
-    t.Fire("UNIT_AURA", "party1")
-    t.Advance(0.5)
-    Check("the Prayer counts", t.Shown(), "spell:10958x1")
+    local cell
+    for _, f in ipairs(t.frames) do if rawget(f, "spells") then cell = f end end
+    Check("the aura reminder offers each aura's best rank", table.concat(cell.spells, " "),
+        "10293 10301 19746 19896 19898 19900 20218")
+    cell.scripts.OnEnter(cell)
+    local popup
+    for _, f in ipairs(t.frames) do if rawget(f, "owner") == cell then popup = f end end
+    Check("the menu opens", popup.shown, true)
+    local shown = 0
+    for _, button in ipairs(popup.buttons) do if button.shown then shown = shown + 1 end end
+    Check("one button for each aura", shown, 7)
+    Check("a button casts its aura", popup.buttons[7].attributes.type1 .. " "
+        .. popup.buttons[7].attributes.spell1, "spell 20218")
 end
 
 -- The card lists every class's personal buffs, the player's first and the rest in grey.

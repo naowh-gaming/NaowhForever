@@ -128,7 +128,8 @@ NaowhForever_Combat/AuraBuffs/
 - Paladin Aura (`paladinAura`, off until picked) asks for any aura you cast yourself (`own`): another paladin's
   aura reaches you too, and the group wants one from each. The Blessings bar's aura button only greys out. A
   click casts the aura last seen up at the best rank you know, through the same `lines` as Mage Armor, and
-  Devotion Aura before one has been seen. The ranks are the Training data's (Blessings' `B.AURAS` holds the
+  Devotion Aura before one has been seen. Hovering it lists the best known rank of each aura (up to seven) in
+  the same spell menu as Mage Armor's. The ranks are the Training data's (Blessings' `B.AURAS` holds the
   same IDs; AuraBuffs does not need the Blessings module loaded). An aura never runs out, so only its absence
   reminds.
 - Righteous Fury (`righteousFury`, Celiby's ask, off until picked) reminds a paladin only with Redoubt learned
@@ -220,21 +221,22 @@ NaowhForever_Combat/AuraBuffs/
   raid reminder families while the player is a grouped paladin, since
   the Blessings tab already covers them. It keeps the saved picks and does not hide the Blessing bar.
   Leaving the group, turning the option off, or playing another class restores the selected reminders.
-- Shadow Protection (`shadowProt`) is a raid buff off until picked (`off` on its `D.RAID` family): it is worth
-  casting only where shadow damage is coming. Its ranks are 976, 10957 and 10958 (the Training data) and Prayer
-  of Shadow Protection 27683 counts too; the single target spell comes first, so a click casts that.
 - Paladin blessings start off in the raid buff picks: the Blessings module covers them. Salvation is a raid
   buff of its own, since it stacks with the other blessings: a member with only Salvation still lacks a blessing,
   and one with only a blessing still lacks Salvation. It skips members whose assigned role is Tank (a secret
   role counts as not a tank), and is off until picked like the rest. A talent
   buff (Divine Spirit) only counts when you can cast it, since another player's talents cannot be
   seen. A camp buff standing in for a class buff is not seen, so it still counts as missing.
+- Shadow Protection (`shadow`, off until picked, `off` on its `D.RAID` entry) is for fights where shadow
+  resistance matters: any rank or Prayer of Shadow Protection covers a member.
 - Personal buffs (`D.PERSONAL`) fire only for the player's class and once a spell of the family is
   known, so a talent buff (Shadowform, Trueshot Aura, Water Shield) waits for the talent. Any spell
   of a family counts as up: Frost, Ice or Mage Armor all satisfy the mage. The icon is the first
   known spell, so families list the best first. Mage Armor instead asks for the armor last seen up
   (`lastArmor`, this session only) at the best known spell of its line (`lines`); Frost Armor is
-  the low-level Ice Armor, so they share a line. Forever adds its own IDs: Trueshot Aura 1299346 and
+  the low-level Ice Armor, so they share a line. With more than one armor known, hovering it lists the
+  best known spell of each line (`spells`) as secure spell buttons in the hover menu, as food lists its
+  items; the one cast is then the armor last up. Forever adds its own IDs: Trueshot Aura 1299346 and
   1299348, Water Shield 408510 (the TBC IDs do not exist), Fel Armor 403619 (Wowhead dataEnv=16,
   2026-10-11; not yet checked in the client).
 - Spell IDs (`personalBuffExtra`, empty by default) is ian's ask: Soul Link and Burning Shadow had no
