@@ -866,7 +866,13 @@ end
 
 function Q.XP(quest, level)
     local logged = LoggedID(quest)
-    if logged then return GetRewardXP(logged) or 0 end
+    if logged then
+        local previous = C_QuestLog.GetSelectedQuest()
+        C_QuestLog.SetSelectedQuest(logged)
+        local xp = GetRewardXP() or 0
+        if previous and previous ~= logged then C_QuestLog.SetSelectedQuest(previous) end
+        return xp
+    end
     local row = J.QuestXP[quest[ID]]
     if not row then return 0 end
     local over = level - row[2] - XP_FULL_OVER

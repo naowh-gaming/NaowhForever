@@ -87,6 +87,8 @@ local function Fixture(opts)
         wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
         C_QuestLog = {
             IsOnQuest = function(id) return on[id] == true end,
+            GetSelectedQuest = function() return seen.selected end,
+            SetSelectedQuest = function(id) seen.selected = id end,
             IsComplete = function(id) return complete[id] == true end,
             IsQuestFlaggedCompleted = function(id) return done[id] == true end,
             GetTitleForQuestID = function() return nil end,
@@ -107,7 +109,7 @@ local function Fixture(opts)
         UnitRace = function() return "Human", "Human", opts.race or 1 end,
         UnitFactionGroup = function() return opts.faction or "Alliance" end,
         QuestDifficultyColors = COLORS,
-        GetQuestLogRewardXP = function(id) return opts.logXP and opts.logXP[id] or 0 end,
+        GetQuestLogRewardXP = function() return opts.logXP and opts.logXP[seen.selected] or 0 end,
         UnitXP = function() return opts.xp or 0 end,
         UnitXPMax = function() return opts.xpMax or 1000 end,
         GetMaxLevelForPlayerExpansion = function() return 60 end,
@@ -1090,9 +1092,12 @@ Case("a quest gives its full XP up to five levels over it, then a fifth less a l
     assert(Q.XP(quest, 26) == 1240 and Q.XP(quest, 29) == 310, "a fifth less each level")
     assert(Q.XP(quest, 30) == 155 and Q.XP(quest, 45) == 155, "never under a tenth")
     assert(Q.XP(byID[500], 20) == 0, "no XP known")
-    Q, byID, _, J = Fixture({ on = { 600 }, logXP = { [600] = 777 } })
+    local seen
+    Q, byID, seen, J = Fixture({ on = { 600 }, logXP = { [600] = 777, [214] = 50 } })
     J.QuestXP = { [600] = { 1550, 20 } }
-    assert(Q.XP(byID[600], 20) == 777, "in your log, the game's own number")
+    seen.selected = 214
+    assert(Q.XP(byID[600], 20) == 777, "in your log, the game's own number for that quest")
+    assert(seen.selected == 214, "the log's selection is put back")
 end)
 
 Case("a dungeon's quest XP counts what you can pick up or have in your log, and the level it takes you to", function()

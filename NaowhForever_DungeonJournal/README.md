@@ -856,11 +856,14 @@ in the pull request it opens.
 - Forever gives a quest link (`GetQuestLink`) only for a quest in your log, even after
   `C_QuestLog.RequestLoadQuestByID`, so Link in Chat and Shift-click work only for those.
 - A quest's experience on its hover card and with its rewards is the game's own (`GetQuestLogRewardXP`)
-  while it is in your log. Before that it is `J.QuestXP`'s full reward (Wowhead Forever's quest page) at
-  your level, as the game scales it: whole up to five levels over the quest's own level, a fifth less for
-  each level past that, and never under a tenth (Wowhead Forever's experience calculator: quests give
-  less once you are six or more levels above them). Rested XP does not touch quests. Nothing shows at
-  the level cap or with experience turned off.
+  while it is in your log. Forever's generated API takes no quest ID there, so the quest is selected for
+  the read and the log's own selection put back, as the quest panel does. Before that it is
+  `J.QuestXP`'s full reward (Wowhead Forever's quest page) at your level, as the game scales it: whole
+  up to five levels over the quest's own level, a fifth less for each level past that, and never under a
+  tenth (Wowhead Forever's experience calculator: quests give less once you are six or more levels above
+  them). The scaled reward is rounded half up; no source we can use says how the server rounds, so it
+  may be one off. Rested XP does not touch quests. Nothing shows at the level cap or with experience
+  turned off.
 - Under a dungeon's quests, the level you would reach is your level and experience now plus every quest
   listed for you to pick up or in your log, each at your level now, carried over the levels with
   `J.LevelXP` (the experience each level takes, the original game's curve, which Forever keeps). It is
