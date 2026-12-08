@@ -7,16 +7,20 @@ local function check(label, ok) assert(ok, label); checks = checks + 1 end
 
 local SECRET = setmetatable({}, { __tostring = function() return "secret" end })
 
+local function Protected(r, call)
+    assert(not (r.locked and r.locked()), call .. " on a protected frame in combat")
+end
+
 local function Region()
     local r = { points = {}, shown = true }
-    function r:ClearAllPoints() self.points = {} end
-    function r:SetPoint(...) self.points[#self.points + 1] = { ... } end
+    function r:ClearAllPoints() Protected(self, "ClearAllPoints"); self.points = {} end
+    function r:SetPoint(...) Protected(self, "SetPoint"); self.points[#self.points + 1] = { ... } end
     function r:SetAllPoints() end
-    function r:SetSize(w, h) self.w, self.h = w, h end
+    function r:SetSize(w, h) Protected(self, "SetSize"); self.w, self.h = w, h end
     function r:SetWidth(w) self.w = w end
-    function r:Show() self.shown = true end
-    function r:Hide() self.shown = false end
-    function r:SetShown(v) self.shown = v and true or false end
+    function r:Show() Protected(self, "Show"); self.shown = true end
+    function r:Hide() Protected(self, "Hide"); self.shown = false end
+    function r:SetShown(v) Protected(self, "SetShown"); self.shown = v and true or false end
     function r:IsShown() return self.shown end
     function r:SetTexture(t) self.texture = t end
     function r:SetTexCoord() end
@@ -36,14 +40,14 @@ local function Frame(template)
     function f:UnregisterAllEvents() self.events = {} end
     function f:CreateTexture() return Region() end
     function f:RegisterForClicks() end
-    function f:SetAttribute(k, v) self.attrs[k] = v end
+    function f:SetAttribute(k, v) Protected(self, "SetAttribute"); self.attrs[k] = v end
     return f
 end
 
 local function Load(opts)
     opts = opts or {}
     local settings = { enabled = false, bgFlags = false, bgFlagsPos = false, bgEnemies = false, bgEnemiesPos = false }
-    local s = { built = {}, movers = {}, settings = settings, now = 100, combat = false, tickers = {},
+    local s = { built = {}, movers = {}, settings = settings, now = 100, combat = false, tickers = {}, timers = {},
         instance = opts.instance or "none", instanceID = opts.instanceID or 0, locale = opts.locale or "enUS",
         faction = "Alliance", group = {}, scores = {}, requests = 0 }
     local S = { Get = function(k) return settings[k] end }
@@ -86,7 +90,12 @@ local function Load(opts)
         GetNumBattlefieldScores = function() return #s.scores end,
         RequestBattlefieldScoreData = function() s.requests = s.requests + 1 end,
         C_PvP = { GetScoreInfo = function(i) return s.scores[i] end },
-        C_Timer = { NewTicker = function(every, fn)
+        C_Timer = { NewTimer = function(after, fn)
+            local t = { after = after, fn = fn }
+            function t.Cancel() t.cancelled = true end
+            s.timers[#s.timers + 1] = t
+            return t
+        end, NewTicker = function(every, fn)
             local t = { every = every, fn = fn }
             function t.Cancel() t.cancelled = true end
             s.tickers[#s.tickers + 1] = t
@@ -95,6 +104,10 @@ local function Load(opts)
         CreateFrame = function(_, _, parent, template)
             local f = Frame(template)
             f.parent = parent
+            if template == "SecureActionButtonTemplate" then
+                f.locked = function() return s.combat end
+                if parent then parent.locked = f.locked end
+            end
             s.built[#s.built + 1] = f
             return f
         end,
@@ -182,6 +195,22 @@ do -- Flag Carriers in Warsong Gulch
     check("after combat: the row targets the new carrier", alliance.attrs.macrotext1 == "/targetexact Gruk"
         and alliance.text.color.r == 1 and not s.flagEvents.events.PLAYER_REGEN_ENABLED)
 
+    s.combat = true
+    s.ns.ShowUnlockMode()
+    s.S.Set("bgFlagsPos", { point = "CENTER", relPoint = "CENTER", x = 1, y = 2 })
+    s.Flag("CHAT_MSG_BG_SYSTEM_HORDE", "The Alliance Flag was dropped by Gruk!")
+    check("a drop in combat keeps a tooltip naming the one a click still targets",
+        alliance.text.text == "No carrier" and alliance.tipTitle == "Gruk"
+        and alliance.tipBody:find("Leave combat", 1, true) and alliance.attrs.macrotext1 == "/targetexact Gruk")
+    check("the HUD Editor and a move in combat touch nothing protected", not s.movers["Flag Carriers"].shown
+        and #Holder(alliance).points == 1 and s.flagEvents.events.PLAYER_REGEN_ENABLED)
+    s.combat = false
+    s.Flag("PLAYER_REGEN_ENABLED")
+    check("after combat: moved, the mover shown, the row cleared", Holder(alliance).points[1][4] == 1
+        and s.movers["Flag Carriers"].shown and alliance.attrs.macrotext1 == nil and alliance.tipTitle == nil)
+    s.ns.HideUnlockMode()
+    s.S.Set("bgFlagsPos", false)
+
     s.instance, s.instanceID = "none", 0
     s.Flag("PLAYER_ENTERING_WORLD")
     check("leaving: hidden, carriers cleared, announcements dropped", not Holder(alliance):IsShown()
@@ -241,10 +270,16 @@ do -- Enemy Team
     s.scores[5] = Score("Bob", 0, "MAGE")
     s.now = 101
     s.Team("UPDATE_BATTLEFIELD_SCORE")
-    check("read at most every two seconds", rows[2].text.text == "Odd")
+    s.Team("UPDATE_BATTLEFIELD_SCORE")
+    local catchUp = s.timers[#s.timers]
+    check("read at most every two seconds, one catch-up read queued", rows[2].text.text == "Odd"
+        and #s.timers == 1 and catchUp.after == 1)
+    s.now = 102
+    catchUp.fn()
+    check("the catch-up read lists the newcomer", rows[2].text.text == "Bob" and rows[4].text.text == "Zed")
     s.now = 103
     s.Team("UPDATE_BATTLEFIELD_SCORE")
-    check("then the newcomer is listed", rows[2].text.text == "Bob" and rows[4].text.text == "Zed")
+    check("throttled again: another catch-up", #s.timers == 2)
 
     s.combat = true
     s.scores[6] = Score("Cal", 0, "MAGE")
@@ -262,9 +297,17 @@ do -- Enemy Team
     check("secret names: one line saying so, no macros", rows[1].text.text == "Names hidden by the game until the match ends"
         and rows[1].attrs.macrotext1 == nil and not rows[2]:IsShown())
 
+    s.combat = true
+    s.S.Set("bgEnemiesPos", { point = "CENTER", relPoint = "CENTER", x = 3, y = 4 })
+    check("a move in combat waits", #Holder(rows[1]).points == 1)
+    s.combat = false
+    s.Team("PLAYER_REGEN_ENABLED")
+    check("and lands after it", Holder(rows[1]).points[1][4] == 3)
+
     s.instance = "none"
     s.Team("PLAYER_ENTERING_WORLD")
     check("leaving: hidden, requests stop", not Holder(rows[1]):IsShown() and s.tickers[1].cancelled
+        and s.timers[2].cancelled
         and not s.teamEvents.events.UPDATE_BATTLEFIELD_SCORE)
     s.S.Set("bgEnemies", false)
     check("off: every event dropped", next(s.teamEvents.events) == nil)

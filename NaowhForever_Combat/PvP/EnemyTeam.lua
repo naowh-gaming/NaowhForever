@@ -24,7 +24,7 @@ local TEXT_HIDDEN = ns.L("Names hidden by the game until the match ends")
 
 local Readable = P.Readable
 
-local holder, moving, inBattleground, hidden, ticker
+local holder, moving, inBattleground, hidden, ticker, catchUp
 local lastRead, shown = 0, ""
 local rows, found, names = {}, {}, {}
 local events = CreateFrame("Frame")
@@ -88,9 +88,20 @@ local function Refresh()
     Render()
 end
 
-local function OnScores()
+local OnScores
+
+local function OnCatchUp()
+    catchUp = nil
+    OnScores()
+end
+
+function OnScores()
     local now = GetTime()
-    if now - lastRead < READ_GAP then return end
+    local wait = lastRead + READ_GAP - now
+    if wait > 0 then
+        catchUp = catchUp or C_Timer.NewTimer(wait, OnCatchUp)
+        return
+    end
     lastRead = now
     ReadScores()
     Refresh()
@@ -123,7 +134,8 @@ end
 
 local function StopRequests()
     if ticker then ticker:Cancel() end
-    ticker = nil
+    if catchUp then catchUp:Cancel() end
+    ticker, catchUp = nil, nil
 end
 
 local function OnZone()

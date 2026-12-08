@@ -52,7 +52,7 @@ local function Paint()
         local stale = combat and row.aimed ~= name
         local color = T.muted
         if name then color = side ~= mine and GroupClass(name) or T.fg end
-        TargetRow.Paint(row, name or TEXT_AT_BASE, color, name, stale)
+        TargetRow.Paint(row, name or TEXT_AT_BASE, color, name or (stale and row.aimed) or nil, stale)
         if not combat and row.aimed ~= name then
             TargetRow.Aim(row, name)
             row.aimed = name
