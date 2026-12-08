@@ -360,6 +360,7 @@ function Q.InLog(id)
 end
 
 function Q.Mine(id) return mine[id] == true end
+function Q.Listed(id) return D.Quests[id] ~= nil end
 function Q.Name(id) return D.Quests[id][NAME] end
 function Q.Level(id) return QuestLevel(id) end
 

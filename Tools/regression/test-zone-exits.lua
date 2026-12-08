@@ -34,10 +34,18 @@ local function Leads(from, to)
     end
 end
 for _, pair in ipairs({ { 1413, 1411 }, { 1429, 1436 }, { 1429, 1431 }, { 1440, 1413 }, { 1420, 1421 },
-    { 2548, 1433 }, { 2652, 1443 }, { 1442, 1412 } }) do
+    { 2548, 1433 }, { 2652, 1443 }, { 1442, 1412 }, { 1433, 1431 } }) do
     Check(Leads(pair[1], pair[2]) and Leads(pair[2], pair[1]), ("both ways: %d and %d"):format(pair[1], pair[2]))
 end
 Check(Leads(1411, 1454) and Leads(1429, 1453), "city gates: Orgrimmar, Stormwind")
+local function At(from, to)
+    for _, exit in ipairs(ns.ZoneExits[from]) do
+        if exit[4] == to then return exit[1], exit[2] end
+    end
+end
+local _, toElwynn = At(1433, 1429)
+local _, toDuskwood = At(1433, 1431)
+Check(toElwynn < 80 and toDuskwood > 85, "Redridge: the west road to Elwynn, the south road to Duskwood")
 
 local map = Read("NaowhForever_QoL/Interface/TownMap.lua")
 Check(map:find("ns.ZoneExits[mapID]", 1, true) and not map:find("GetMapLinksForMap(mapID)", 1, true),
