@@ -103,7 +103,7 @@ NaowhForever_Professions/
     LearnableWindow.lua the Recipes to Learn window and its To Learn title bar button (ns.ToggleLearnable)
     Alts.lua           the Alts title bar button and its menu of your other characters' professions
     AltRecipeTooltip.lua Alts on Recipe Tooltips: which alts know a recipe item's recipe, or can learn it
-    Link.lua           the Link title bar button: your profession's trade link into an open chat box, or a menu that posts it
+    Link.lua           the Link title bar button: your profession's trade link into an open chat box, or your last chat opened with it
     GuildCrafters.lua  the Guild Crafters window, its Guild title bar button and the guild crafters tooltip line
     Tsm.lua            the TSM title bar button, shown with TradeSkillMaster loaded, that switches to TSM's crafting window
     CraftGather.lua    the Crafting Queue's Gather tab: a step per missing material, with Take, a vendor pin and
