@@ -130,7 +130,8 @@ StatWeights/
 - A druid's Feral tree is weighed for damage; a bear picks Feral Tank by hand. Forever keeps one spec
   per class and its three classic trees as the talent tree's groups, which its own talent frame reads
   the same way (`C_Traits`' group display and currency info); read once, and again after a talent
-  change.
+  change or a dual spec switch (`ACTIVE_TALENT_GROUP_CHANGED`, which Forever's own paper doll refreshes
+  on). A different spec redraws everything weighed by it.
 - The spec you weigh by: the one picked on the page, else your talents' (Automatic), else your BiS
   list's, else your class's first.
 - Your changes are kept only where they differ from the default (closer than `SAME` is the default).
@@ -169,7 +170,7 @@ StatWeights/
   adds up whole-character gains (`B.Upgrades.Read`'s second table), never percents of different items.
 - The Gear Score card's hit and spell hit rating are counted with `SW.CountHit`: a caster's hit rating
   first, then spell hit rating in what is left under the 17% cap, so the two never count the same
-  headroom twice. The BiS List (and the card with it) redraws on `TRAIT_CONFIG_UPDATED`, since talent hit
+  headroom twice. The BiS List (and the card with it) redraws on `TRAIT_CONFIG_UPDATED` and `ACTIVE_TALENT_GROUP_CHANGED`, since talent hit
   moves the cap's headroom; the card is repainted on every redraw, and the model dressed again only
   when your gear or picks change.
 - A spec with a gear set (picked in the Gear Sets window's More menu) is weighed against that set on the

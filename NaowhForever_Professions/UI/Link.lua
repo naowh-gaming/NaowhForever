@@ -1,4 +1,4 @@
--- Link.lua: the Link button on the profession window's title bar, with a menu that posts your profession's trade link in chat.
+-- Link.lua: the Link button on the profession window's title bar: puts your profession's trade link in an open chat box, or opens a menu that posts it in chat.
 local ns = _G.NaowhForever
 
 local P = ns.Professions
@@ -13,6 +13,7 @@ local TEXT_OPEN = ns.L("Link")
 local opener
 
 local function OpenMenu()
+    if ChatFrameUtil.InsertLink(C_TradeSkillUI.GetTradeSkillListLink()) then return end
     Parts.ShareMenu(opener, TRADESKILL_POST, C_TradeSkillUI.GetTradeSkillListLink, nil, nil, true)
 end
 
