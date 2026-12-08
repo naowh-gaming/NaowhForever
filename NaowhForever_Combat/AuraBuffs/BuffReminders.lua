@@ -370,7 +370,7 @@ end
 
 local function Picked(family)
     local on = S.Get("raidBuffPicks")[family.key]
-    if on == nil then return family.class ~= "PALADIN" end
+    if on == nil then return family.class ~= "PALADIN" and not family.off end
     return on
 end
 
@@ -423,7 +423,8 @@ local function Missing(family, units, spell)
     for m = 1, memberCount do
         local member = members[m]
         if not (family.skip and family.skip[member.class]) and not (family.skipTanks and IsTank(member.unit))
-            and not Find(member.buffs, family.spells) and not (stronger and Find(member.buffs, stronger)) then
+            and not Find(member.buffs, family.spells) and not (family.camp and member.buffs[family.camp])
+            and not (stronger and Find(member.buffs, stronger)) then
             missing = missing + 1
             first = first or member.unit
             if units then units[missing] = member.unit end
@@ -790,14 +791,19 @@ local function PersonalBuffs(list, buffs)
             local has, aura = Has(family, buffs, family.seconds and S.Get(family.seconds) or warn)
             if family.lines and aura then lastArmor = aura.spellId end
             if not has then
-                if family.lines and lastArmor then
+                local choices
+                if family.lines then
+                    choices = {}
                     for _, line in ipairs(family.lines) do
+                        local best = Knows(line)
+                        choices[#choices + 1] = best
                         for _, id in ipairs(line) do
-                            if id == lastArmor then spell = Knows(line) or spell end
+                            if id == lastArmor then spell = best or spell end
                         end
                     end
                 end
                 local entry = { icon = C_Spell.GetSpellTexture(spell), aura = aura, key = family }
+                if choices and #choices > 1 then entry.spells = choices end
                 if family.items then
                     entry.items, entry.item = family.items, FirstCarried(family.items)
                     entry.slot = MissingSlot(family.weapons, warn, IMBUE)
