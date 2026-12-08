@@ -9610,3 +9610,4 @@ L["your bracket %d-%d"] = true
 L["from level %d"] = true
 L["PvP Guide"] = true
 L["Adds Premier gear, Field of Honor, Legacy Points and battleground levels to the PvP tab."] = true
+L["Made from the rare piece above with its slot's seal; not sold on its own."] = true

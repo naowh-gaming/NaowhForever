@@ -241,7 +241,9 @@ end
 local function PriceEnter(row)
     local muted = T.muted
     GameTooltip:SetText(TEXT_PRICE, 1, 1, 1)
-    if row.price then
+    if row.priceTip then
+        GameTooltip:AddLine(row.priceTip, 1, 1, 1, true)
+    elseif row.price then
         GameTooltip:AddLine(PriceString(row.price) .. TEXT_AT_QUARTERMASTER, 1, 1, 1, true)
     else
         GameTooltip:AddLine(TEXT_NO_GOLD, muted.r, muted.g, muted.b, true)
@@ -509,6 +511,7 @@ Kinds.item = {
         row.itemID, row.where = itemID, where
         row.boss, row.dungeon = nil, nil
         row.needs, row.toGo, row.exact = nil, nil, nil
+        row.priceTip = nil
         row.hover:Hide()
         row.stripe:SetShown(view.striped)
         local notYet = J.NotYet[itemID]

@@ -19,6 +19,7 @@ local CARD_GAP = 4
 local PRICE_COLUMN = "price"
 local PRICE_ROOM = 50
 local PREMIER_LEVEL = 60
+local CLOAK, ANY_ARMOR = "INVTYPE_CLOAK", 0
 local SLOT_NAMES = { [1] = "INVTYPE_HEAD", [3] = "INVTYPE_SHOULDER", [5] = "INVTYPE_CHEST", [6] = "INVTYPE_WAIST",
     [7] = "INVTYPE_LEGS", [8] = "INVTYPE_FEET", [9] = "INVTYPE_WRIST", [10] = "INVTYPE_HAND" }
 local SLOT_ORDER = { 1, 3, 5, 6, 7, 8, 9, 10 }
@@ -29,6 +30,7 @@ local TEXT_PREMIER = ns.L("Premier PvP Gear")
 local TEXT_PREMIER_NOTE = ns.L("Buy a rare piece with Honor and Marks, then make it epic with its slot's seal.")
 local TEXT_SEAL_RANK = ns.L("Seal at rank %d")
 local TEXT_WITH_SEAL = ns.L("+ seal")
+local TEXT_SEAL_TIP = ns.L("Made from the rare piece above with its slot's seal; not sold on its own.")
 local TEXT_RANK_CARD = ns.L("Rank %d")
 local TEXT_COST = "%s %s"
 local TEXT_FIELD = ns.L("Field of Honor")
@@ -55,8 +57,9 @@ end
 
 local function Usable(piece, class)
     if piece.classes then return (" " .. piece.classes .. " "):find(" " .. class .. " ", 1, true) ~= nil end
-    local _, _, _, _, _, classID, subclassID = GetItemInfoInstant(piece.item)
+    local _, _, _, equipLoc, _, classID, subclassID = GetItemInfoInstant(piece.item)
     if not classID then return true end
+    if equipLoc == CLOAK then subclassID = ANY_ARMOR end
     probe[FACT.CLASS], probe[FACT.SUBCLASS], probe[FACT.REQUIRED] = classID, subclassID, PREMIER_LEVEL
     return ClassCanUse(class, probe)
 end
@@ -93,9 +96,9 @@ local function BuildCards()
     for _, card in ipairs(others) do cards[#cards + 1] = card end
 end
 
-function ViewMixin:AddPremier(itemID, price)
+function ViewMixin:AddPremier(itemID, price, tip)
     local item = self:Add("item", itemID, nil, self:ItemRank(itemID), self:ItemUpgrade(itemID), price)
-    item.boss = nil
+    item.boss, item.priceTip = nil, tip
 end
 
 function ViewMixin:DrawPremierCard(card, x, w)
@@ -111,7 +114,7 @@ function ViewMixin:DrawPremierCard(card, x, w)
     if seal then self:AddPremier(seal.item, Cost(seal.honor)) end
     for _, piece in ipairs(card.pieces) do
         self:AddPremier(piece.item, Cost(piece.honor, piece.mark, piece.marks))
-        if piece.epic then self:AddPremier(piece.epic, TEXT_WITH_SEAL) end
+        if piece.epic then self:AddPremier(piece.epic, TEXT_WITH_SEAL, TEXT_SEAL_TIP) end
     end
     self.column, self.itemRoom = nil, nil
     return self:CloseCard(box, top)

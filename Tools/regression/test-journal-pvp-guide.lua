@@ -17,7 +17,12 @@ local J = {
 ns.Journal = J
 ns.L = function(s) return s end
 ns.Color = function(_, text) return "muted:" .. text end
-ns.Shared = { Items = { ClassCanUse = function(class, facts) return class == "WARRIOR" or facts[1] ~= 2 end } }
+local ARMOR_OF = { MAGE = 1, WARRIOR = 4 }
+ns.Shared = { Items = { ClassCanUse = function(class, facts)
+    if facts[1] == 2 then return class == "WARRIOR" end
+    return facts[2] == 0 or facts[2] == ARMOR_OF[class]
+end } }
+local slotOf = {}
 
 local achievements = {
     [15597] = { { 1, "Rank 3", 25, false }, { 2, "Hidden: Rank 1", 0, false } },
@@ -34,7 +39,12 @@ local env = setmetatable({
     GetRealZoneText = function(map) return "map" .. map end,
     Constants = { LegacyConsts = { LEGACY_POINTS_TRAIT_CURRENCY_ID = 4225 } },
     C_Item = { GetItemIconByID = function() return 7 end,
-        GetItemInfoInstant = function() return nil, nil, nil, nil, nil, 2, 7 end },
+        GetItemInfoInstant = function(id)
+            local slot = slotOf[id]
+            if slot == 16 then return nil, nil, nil, "INVTYPE_CLOAK", nil, 4, 1 end
+            if slot == 2 then return nil, nil, nil, "INVTYPE_NECK", nil, 4, 0 end
+            return nil, nil, nil, "INVTYPE_WEAPON", nil, 2, 7
+        end },
     C_Traits = { GetTraitCurrencyForAchievement = function(currency, id)
         for _, list in pairs(achievements) do
             for _, a in ipairs(list) do if a[1] == id and currency == 4225 then return a[3] end end
@@ -59,6 +69,9 @@ check("the PvP Guide starts off", ns.FEATURES.journal.pvpGuide == false)
 
 Load("NaowhForever_DungeonJournal/Data/PremierGear.lua")
 local Gear = J.PremierGear
+for _, side in ipairs({ "Alliance", "Horde" }) do
+    for _, piece in ipairs(Gear[side]) do slotOf[piece.item] = piece.slot end
+end
 local ARMOR = { 1, 3, 5, 6, 7, 8, 9, 10 }
 for _, slot in ipairs(ARMOR) do
     local seal = Gear.seals[slot]
@@ -127,10 +140,10 @@ for _, card in ipairs(view.gathered) do
     for _, piece in ipairs(card.pieces) do
         mage[#mage + 1] = piece
         check("a mage sees no other class's armor", piece.classes == nil or piece.classes == "MAGE")
-        check("nor weapons it cannot use", piece.classes ~= nil)
+        check("nor weapons it cannot use", piece.classes ~= nil or piece.slot == 16 or piece.slot == 2)
     end
 end
-check("a mage sees its eight armor slots", #view.gathered == #ARMOR and #mage >= #ARMOR)
+check("a mage sees its eight armor slots and the cloaks and insignia", #view.gathered > #ARMOR and #mage >= #ARMOR)
 
 local legacy = {}
 for _, row in ipairs(Rows(view, "line")) do legacy[row[2]] = row[3] end
@@ -156,5 +169,20 @@ check("a slot's card starts with its seal at its Honor price", items[1][1] == Ge
 check("then each piece with its cost, then its epic", items[3][1] == head.pieces[1].epic and items[3][5] == "+ seal")
 local tier = Rows(drawn, "tier")[1]
 check("its header is unticked below the seal's rank", tier[3] == false and Gear.seals[1].rank > 10)
+
+saved.class = "WARRIOR"
+local warrior = NewView()
+warrior:DrawPvPGuide()
+local cloaks, weapons = 0, 0
+for _, card in ipairs(warrior.gathered) do
+    for _, piece in ipairs(card.pieces) do
+        if piece.slot == 16 then cloaks = cloaks + 1 end
+        if piece.slot == 13 then weapons = weapons + 1 end
+        check("a warrior sees no cloth armor", piece.classes == nil or piece.classes == "WARRIOR")
+    end
+end
+check("a warrior still sees the cloaks, which the game files under cloth", cloaks > 0)
+check("and the weapons it can use", weapons > 0)
+check("an epic row's price tooltip says it is made, not sold", items[3].priceTip ~= nil and items[2].priceTip == nil)
 
 print(("test-journal-pvp-guide: %d checks passed"):format(checks))
