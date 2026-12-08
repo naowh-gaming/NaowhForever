@@ -35,7 +35,6 @@ local function NewFrame()
 end
 
 local tickers = {}
-local account = {}
 local now = 1000
 local money, xp, xpMax, level = 12345678, 100, 1000, 20
 local bags = { [0] = { 4, 0, 16 }, { 2, 0, 10 }, { 20, 1, 20 } }
@@ -46,19 +45,14 @@ local ns = {
     QoLConstants = { PERCENT = 100, ROUND = 0.5, SECONDS_PER_MINUTE = 60, SECONDS_PER_HOUR = 3600, THOUSAND = 1000,
         MILLION = 1000000, PLAIN_BAG = 0, WHITE_RGB = { r = 1, g = 1, b = 1 } },
     DataTexts = {},
-    AccountSettings = function() return account end,
     RealmName = function() return "Realm" end,
     OnApply = function() end,
     TopBar = { Settings = S, LDB = function() return ldb end },
 }
 function ns.RegisterDataText(text) ns.DataTexts[#ns.DataTexts + 1] = text end
 ns.TopBar.On = function() return S.Get("enabled") end
-ns.Shared = { CharacterData = function(key, create)
-    account[key] = account[key] or (create and {} or nil)
-    if not account[key] then return end
-    account[key].me = account[key].me or {}
-    return account[key].me
-end }
+local characters = {}
+ns.Characters = { List = function() return characters end }
 
 local env = setmetatable({
     NaowhForever = ns,
@@ -81,6 +75,8 @@ local env = setmetatable({
     GetInventoryItemLink = function(_, slot) return "item" .. slot end,
     GetMoney = function() return money end,
     UnitName = function() return "Me" end,
+    UnitGUID = function() return "me" end,
+    UnitFactionGroup = function() return "Horde" end,
     UnitXP = function() return xp end,
     UnitXPMax = function() return xpMax end,
     UnitLevel = function() return level end,
@@ -125,15 +121,21 @@ check("it listens for money", frames[1].events.PLAYER_MONEY)
 check("and the bar hears of it", changed[#changed] == "ldb:NaowhForeverGold")
 check("its text is offered", Texts.Text("ldb:NaowhForeverGold") == "c12340000" and not Texts.Off("ldb:NaowhForeverGold"))
 
-account.topBarGold.alt = { name = "Alt", realm = "Other", money = 50000 }
+characters = {
+    { guid = "me", name = "Me", realm = "Realm", faction = "Horde", money = 1 },
+    { guid = "alt", name = "Alt", realm = "Realm", faction = "Horde", money = 50000 },
+    { guid = "far", name = "Far", realm = "Other", faction = "Horde", money = 70000 },
+    { guid = "ally", name = "Ally", realm = "Realm", faction = "Alliance", money = 90000 },
+}
 money = 20000
 frames[1].onEvent(frames[1], "PLAYER_MONEY")
-check("gold adds up every character", gold.text == "c70000")
+check("gold adds up the characters on this realm and faction, yours read live", gold.text == "c70000")
 check("its tooltip lists each, richest first, and the total",
-    Tip("NaowhForeverGold") == "Gold|Alt - Other=c50000|Me=c20000|Total=c70000")
+    Tip("NaowhForeverGold") == "Gold|Alt=c50000|Me=c20000|Total=c70000")
 
 S.Set("textGold", false)
 check("Gold off: it stops listening", next(frames[1].events) == nil)
+check("and blanks its broker for other displays", gold.text == "")
 check("and leaves the bar", Right() == "hearth")
 check("and is not offered", Texts.Off("ldb:NaowhForeverGold") and Texts.Text("ldb:NaowhForeverGold") == nil)
 S.Set("textGold", true)
@@ -167,10 +169,13 @@ check("on again: a fresh session", xpText.text == "0 xp/hr" and #tickers == 2)
 level = 60
 tickers[2].fn()
 check("at the level cap, a dash", xpText.text == "--")
+check("and its ticker stops", tickers[2].cancelled)
+S.Set("textXP", false)
+S.Set("textXP", true)
+check("switched on at the cap: no ticker", #tickers == 2)
 
 S.Set("enabled", false)
-check("Top Bar off: every text stops", next(frames[1].events) == nil and next(frames[2].events) == nil
-    and tickers[2].cancelled)
+check("Top Bar off: every text stops", next(frames[1].events) == nil and next(frames[2].events) == nil)
 check("and none is offered", Texts.Text("ldb:NaowhForeverBags") == nil)
 
 print(("PASS top bar texts: %d checks"):format(checks))

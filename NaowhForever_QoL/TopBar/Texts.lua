@@ -33,6 +33,17 @@ local function Refresh(text)
     if Texts.onText then Texts.onText(KeyOf(text)) end
 end
 
+local function StopTicker(text)
+    if not tickers[text.id] then return end
+    tickers[text.id]:Cancel()
+    tickers[text.id] = nil
+end
+
+local function Tick(text)
+    Refresh(text)
+    if text.idle and text.idle() then StopTicker(text) end
+end
+
 local function OnEvent(self)
     Refresh(self.text)
 end
@@ -65,7 +76,9 @@ local function Start(text)
     watcher.on = true
     for _, event in ipairs(text.events) do watcher:RegisterEvent(event) end
     if text.start then text.start() end
-    if text.every then tickers[text.id] = C_Timer.NewTicker(text.every, function() Refresh(text) end) end
+    if text.every and not (text.idle and text.idle()) then
+        tickers[text.id] = C_Timer.NewTicker(text.every, function() Tick(text) end)
+    end
     Refresh(text)
 end
 
@@ -74,10 +87,8 @@ local function Stop(text)
     if not (watcher and watcher.on) then return end
     watcher.on = false
     watcher:UnregisterAllEvents()
-    if tickers[text.id] then
-        tickers[text.id]:Cancel()
-        tickers[text.id] = nil
-    end
+    StopTicker(text)
+    objects[text.id].text = ""
 end
 
 local function Apply()

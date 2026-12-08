@@ -96,21 +96,23 @@ Each layer uses only the ones above it. The bar hands its buttons the function t
 - `GetSavedInstanceInfo`'s reset counts down from the last `UPDATE_INSTANCE_INFO`, not from now.
 - A data text is a table given to `ns.RegisterDataText` (in the core, so a module that loads before QoL
   can register one): `id`, `name`, `icon`, `events`, `text()` and optionally `lines(tooltip)`, `every`
-  (seconds between refreshes), `start()` (when it is switched on) and `help`. Its switch is `text<id>` in
+  (seconds between refreshes), `idle()` (true stops that ticker), `start()` (when it is switched on) and `help`. Its switch is `text<id>` in
   the Top Bar's settings, with its default in `Core/Features.lua` and `TopBar.lua`; the card lists a
   toggle for each. A data text is a LibDataBroker data source named `NaowhForever<id>`, made the first
   time it is switched on, so other broker displays can show it too. It reads and listens only while its
   switch and the Top Bar are on. Switching it on adds it to the right side of the bar, off takes it away.
-- Broker objects cannot be removed, so a data text switched off keeps its broker until a reload: the
-  bar and the preview's + leave it out while it is off (`Texts.Off`).
+- Broker objects cannot be removed, so a data text switched off keeps its broker until a reload, its
+  text blanked so other broker displays show no stale value; the bar and the preview's + leave it out
+  while it is off (`Texts.Off`).
 - Only our own data texts show their text on the bar; another addon's broker stays an icon, as before.
 - A data text whose width changes moves the buttons beside it, which are secure, so in combat the text
   changes at once and the bar is laid out again when combat ends.
-- Gold across your characters is kept in `topBarGold` (by character GUID) only while Gold is on, so it
-  knows a character once it has been logged in with Gold on. Bag slots count plain bags only, not
+- Gold adds up your characters on this realm and faction: yours from `GetMoney`, the others from the
+  Characters record (`ns.Characters.List()`, read when the text is drawn), so alts count only with
+  Characters on, and a character forgotten there drops out. Bag slots count plain bags only, not
   quivers, ammo pouches or profession bags.
 - XP per Hour counts from when it is switched on or from login, and refreshes every `XP_EVERY` (5)
-  seconds so the rate falls while you earn nothing.
+  seconds so the rate falls while you earn nothing; at the level cap it shows a dash and the ticker stops.
 - `ROSTER_CAP` (40) keeps a big guild's tooltip on the screen.
 - Professions is a registered launcher (`ns.RegisterMinimapFeature`), so it is on the bar only once added
   with a side's +, like the Shopping List. Its cooldowns come from Buff Reminders' own list and saved

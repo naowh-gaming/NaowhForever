@@ -8,7 +8,6 @@ local GetCoinTextureString = C_CurrencyInfo.GetCoinTextureString
 local Q = ns.QoLConstants
 local WHITE = Q.WHITE_RGB
 
-local STORE = "topBarGold"
 local COPPER_PER_GOLD = 10000
 local PERCENT, PLAIN_BAG, ROUND = Q.PERCENT, Q.PLAIN_BAG, Q.ROUND
 local MINUTE, HOUR = Q.SECONDS_PER_MINUTE, Q.SECONDS_PER_HOUR
@@ -20,7 +19,6 @@ local ICON = {
     durability = "Interface\\Icons\\INV_Hammer_20",
     xp = "Interface\\Icons\\INV_Misc_Book_11",
 }
-local NAME_REALM = "%s - %s"
 local FORMAT_MILLIONS, FORMAT_THOUSANDS = "%.1fm", "%.1fk"
 local NONE = "--"
 local TEXT_PERCENT = "%d%%"
@@ -36,6 +34,7 @@ local TEXT_MINUTES = ns.L("%d min")
 local TEXT_HOURS = ns.L("%.1f h")
 
 local characters = {}
+local me = {}
 local sessionStart, gained, lastXP, lastXPMax = 0, 0, nil, nil
 
 local function Line(tooltip, left, right)
@@ -54,15 +53,24 @@ local function Coins(copper)
     return GetCoinTextureString(copper)
 end
 
-local function SaveMoney()
-    local mine = ns.Shared.CharacterData(STORE, true)
-    if not mine then return end
-    mine.name, mine.realm, mine.money = UnitName("player"), ns.RealmName(), GetMoney()
+local function Characters()
+    wipe(characters)
+    me.name, me.money = UnitName("player"), GetMoney()
+    characters[1] = me
+    local list = ns.Characters and ns.Characters.List()
+    if not list then return characters end
+    local guid, realm, faction = UnitGUID("player"), ns.RealmName(), UnitFactionGroup("player")
+    for _, c in ipairs(list) do
+        if c.guid ~= guid and c.money and c.realm == realm and c.faction == faction then
+            characters[#characters + 1] = c
+        end
+    end
+    return characters
 end
 
 local function AllGold()
     local total = 0
-    for _, c in pairs(ns.AccountSettings()[STORE] or {}) do total = total + (c.money or 0) end
+    for _, c in ipairs(Characters()) do total = total + c.money end
     return total
 end
 
@@ -71,22 +79,14 @@ local function ByMoney(a, b)
 end
 
 local function GoldText()
-    SaveMoney()
     return Coins(AllGold())
 end
 
 local function GoldLines(tooltip)
-    wipe(characters)
-    for _, c in pairs(ns.AccountSettings()[STORE] or {}) do
-        if c.money and c.name then characters[#characters + 1] = c end
-    end
+    local total = AllGold()
     table.sort(characters, ByMoney)
-    local realm = ns.RealmName()
-    for _, c in ipairs(characters) do
-        local name = c.realm == realm and c.name or NAME_REALM:format(c.name, c.realm or "")
-        Line(tooltip, name, GetCoinTextureString(c.money))
-    end
-    Line(tooltip, TEXT_TOTAL, GetCoinTextureString(AllGold()))
+    for _, c in ipairs(characters) do Line(tooltip, c.name, GetCoinTextureString(c.money)) end
+    Line(tooltip, TEXT_TOTAL, GetCoinTextureString(total))
 end
 
 local function BagSlots()
@@ -175,12 +175,12 @@ local function XPLines(tooltip)
 end
 
 ns.RegisterDataText({ id = "Gold", name = "Gold", icon = ICON.gold, events = { "PLAYER_MONEY" },
-    text = GoldText, lines = GoldLines, help = "The gold on all your characters added up." })
+    text = GoldText, lines = GoldLines, help = "The gold on your characters on this realm and faction added up." })
 ns.RegisterDataText({ id = "Bags", name = "Bag Slots", icon = ICON.bags, events = { "BAG_UPDATE_DELAYED" },
     text = BagsText, lines = BagsLines, help = "How many free slots are left in your bags." })
 ns.RegisterDataText({ id = "Durability", name = "Durability", icon = ICON.durability,
     events = { "UPDATE_INVENTORY_DURABILITY", "PLAYER_EQUIPMENT_CHANGED" },
     text = DurabilityText, lines = DurabilityLines, help = "Your most worn item's durability." })
 ns.RegisterDataText({ id = "XP", name = "XP per Hour", icon = ICON.xp, events = { "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP" },
-    every = XP_EVERY, start = StartXP, text = XPText, lines = XPLines,
+    every = XP_EVERY, idle = MaxLevel, start = StartXP, text = XPText, lines = XPLines,
     help = "Experience per hour since you turned it on or logged in." })
