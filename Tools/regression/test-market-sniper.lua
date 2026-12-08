@@ -3,8 +3,9 @@
 -- Vendor Flips, under what a vendor pays), optionally only Watch List items, checks each one's live listings for the
 -- cheapest others are selling, and reads it all again after a pause. A find stays while its lowest price is the same.
 -- Buying is one press through Purchase: an auction at its buyout, a commodity at the game's quote when it is no dearer.
--- It waits while a purchase is out, stops when another search takes its place, when it is turned off or the auction
--- house closes.
+-- It waits while a purchase is out or Blizzard's own buy frame is up, stops when another search takes its place, when
+-- it is turned off or the auction house closes. A listing search that found nothing to buy is not sent again until
+-- the price changes, it sends no more than 60 listing searches a minute, and a failed read keeps its finds.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
 
@@ -16,6 +17,8 @@ local medians, sells, watched, keyInfo, commodities, items = {}, {}, {}, {}, {},
 local browse, full = {}, true
 local sent, calls, timers, sounds = {}, {}, {}, 0
 local ready, money = true, 100000
+local displayModes = { Buy = {}, ItemBuy = {}, CommoditiesBuy = {} }
+local ahMode, ahAlpha = displayModes.Buy, 1
 local registry = {}
 local settingListeners = {}
 
@@ -62,7 +65,7 @@ end
 local ns = {
     AuctionMedianList = function() return medians end,
     Market = {
-        C = { SEARCH_TIMEOUT = 5, BUY_TIMEOUT = 15, MAX_ROWS = 50 },
+        C = { SEARCH_TIMEOUT = 5, SEARCH_RETRY = 1, BUY_TIMEOUT = 15, MAX_ROWS = 50 },
         Settings = {
             Get = function(key) return settings[key] end,
             OnChange = function(fn) settingListeners[#settingListeners + 1] = fn end,
@@ -102,6 +105,12 @@ local env = setmetatable({
             EpicQuality = 5, LegendaryQuality = 6 },
     },
     CreateFrame = Frame,
+    AuctionHouseFrameDisplayMode = displayModes,
+    AuctionHouseFrame = {
+        IsVisible = function() return true end,
+        GetAlpha = function() return ahAlpha end,
+        GetDisplayMode = function() return ahMode end,
+    },
     C_Timer = { After = function(delay, fn) timers[#timers + 1] = { delay = delay, fn = fn } end },
     GetMoney = function() return money end,
     C_AuctionHouse = AH,
@@ -286,5 +295,99 @@ Sniper.hits[1] = herb
 Fire("AUCTION_HOUSE_CLOSED")
 check("leaving the auction house stops it and forgets its finds", not Sniper.Running() and #Sniper.hits == 0)
 check("it told its view each time", changes > 0)
+
+local function Searches(list, from)
+    local n = 0
+    for i = from + 1, #list do
+        if list[i].item then n = n + 1 end
+    end
+    return n
+end
+
+local function Answered()
+    while Sniper.State() == "checking" do Fire("COMMODITY_SEARCH_RESULTS_UPDATED", Last(sent).item) end
+end
+
+RunTimers(60)
+Set("sniperWatchOnly", false)
+medians[110], keyInfo[110] = 100, { isCommodity = true }
+commodities[110] = { Commodity(10, 5, 5) }
+browse, full = { Row(110, 10) }, true
+Sniper.Start()
+Fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+check("a cheap item whose lowest price is your own is searched", Last(sent).item == 110)
+Answered()
+check("and found nothing", #Sniper.hits == 0 and Sniper.State() == "resting")
+RunTimers(2)
+local again = #sent
+Fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+check("at the same price it is not searched again", Searches(sent, again) == 0 and Sniper.State() == "resting")
+RunTimers(2)
+browse = { Row(110, 9) }
+again = #sent
+Fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+check("at a new price it is", Searches(sent, again) == 1 and Last(sent).item == 110)
+Answered()
+
+local function Batch(price)
+    RunTimers(2)
+    browse = {}
+    for id = 200, 209 do
+        medians[id], keyInfo[id] = 100, { isCommodity = true }
+        browse[#browse + 1] = Row(id, price)
+    end
+    local from = #sent
+    Fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+    Answered()
+    return Searches(sent, from)
+end
+
+RunTimers(60)
+local spent = 0
+for price = 1, 6 do spent = spent + Batch(price) end
+check("short rounds of new finds search up to the budget", spent == 60)
+check("then the next round sends no listing search and rests", Batch(7) == 0 and Sniper.State() == "resting")
+RunTimers(60)
+check("a minute on, it searches again", Batch(8) == 10)
+
+RunTimers(2)
+Fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+Answered()
+ns.Market.Purchase.Item(9100, 50, 300)
+RunTimers(2)
+local busy = #sent
+check("a purchase from elsewhere holds the round", #sent == busy and Sniper.State() == "buying")
+Fire("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
+check("the system ready while it is out sends nothing", #sent == busy)
+Fire("AUCTION_HOUSE_PURCHASE_COMPLETED", 9100)
+check("that purchase done, the Sniper is not told", #sent == busy)
+RunTimers(1)
+check("but tries again by itself and reads", #sent == busy + 1 and Last(sent).browse)
+Answered()
+
+commodities[104] = { Commodity(40, 5) }
+browse = { Row(104, 40) }
+RunTimers(2)
+Fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+Answered()
+check("a find to keep", #Sniper.hits == 1)
+RunTimers(2)
+Fire("AUCTION_HOUSE_BROWSE_FAILURE")
+check("a failed read keeps the finds and rests", #Sniper.hits == 1 and Sniper.State() == "resting")
+RunTimers(2)
+RunTimers(5)
+check("a read with no answer keeps them too", #Sniper.hits == 1 and Sniper.State() == "resting")
+
+ahMode = displayModes.ItemBuy
+local blizzard = #sent
+RunTimers(2)
+check("in Blizzard's own buy frame it sends nothing", #sent == blizzard)
+RunTimers(1)
+check("and keeps waiting while it is up", #sent == blizzard)
+ahAlpha = 0
+RunTimers(1)
+check("but not behind the full window", #sent == blizzard + 1 and Last(sent).browse)
+ahMode, ahAlpha = displayModes.Buy, 1
+Sniper.Stop(true)
 
 print(("test-market-sniper: %d checks passed"):format(checks))
