@@ -399,6 +399,7 @@ function ns.MarketRefresh()
         Market.BagWorth.Changed()
         Market.Crafts.Changed()
         Market.Farm.Changed()
+        Market.Sell.PricesChanged()
     end
     Window.Refresh()
     if not covering then Market.Dock.Refresh() end

@@ -214,6 +214,12 @@ Check("picked again, its reason gives the age and Post stays off", Reason("Marke
     and not t.post.enabled)
 Ore({})
 Check("with nobody selling too", select(2, Sell.Price(ore)) == "stale")
+t.scanAt = t.now
+Sell.PricesChanged()
+t.page.Refresh()
+t.RunTimers()
+Check("a scan that brings a new Market Value lets it go back to Up Next", Sell.Held(ore) == nil
+    and t.Rows()[1].entry.itemID == ORE)
 
 local function Key(itemID) return { itemID = itemID, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 } end
 local w = World.Setup({

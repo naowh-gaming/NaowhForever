@@ -475,6 +475,12 @@ function Sell.Hold(key, why)
     if focusKey == key then Sell.Pick(nil) end
 end
 
+function Sell.PricesChanged()
+    for key, why in pairs(held) do
+        if why == "stale" or why == "unpriced" then held[key] = nil end
+    end
+end
+
 function Sell.Reset()
     wipe(posted)
     wipe(postedOrder)

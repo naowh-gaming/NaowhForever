@@ -393,5 +393,11 @@ watched[2589] = 100
 ns.MarketPricesSeen({ 7909, 2589 }, 2)
 check("a new price for a watched item redraws the panel, so the Watch List shows it",
     table.concat(told, ", ") == "bags, crafts, farm, dock")
+told = {}
+M.History = { Record = function() told[#told + 1] = "history" end }
+M.Watch.Scanned = function() told[#told + 1] = "watch" end
+M.Sell = { PricesChanged = function() told[#told + 1] = "sell" end }
+ns.MarketRefresh()
+check("a finished scan lets Sell release what it held for want of a fresh Market Value", table.concat(told, ", "):find("sell", 1, true))
 
 print(("test-market-window: %d checks passed"):format(checks))
