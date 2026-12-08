@@ -18,7 +18,7 @@ local TEXT_EDIT_MACROS = ns.L("Macros keep the rank they name: edit them to cast
 local TEXT_NOTICE = ns.L("Spells you know that are on no bar: %s. /nf bars lists them.")
 local TEXT_MORE_NAMES = ns.L(", and %d more")
 
-local notice, noticed, noticeQueued
+local notice, noticed, noticeTimer
 
 local function AddMacro(slot, ranks, kept, seen, list)
     local macro = C_ActionBar.GetActionText(slot)
@@ -131,7 +131,7 @@ local function NoticeOn()
 end
 
 local function Notice()
-    noticeQueued = false
+    noticeTimer = nil
     if not NoticeOn() then return end
     if InCombatLockdown() then
         notice:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -150,9 +150,8 @@ local function Notice()
 end
 
 local function QueueNotice()
-    if noticeQueued then return end
-    noticeQueued = true
-    C_Timer.After(NOTICE_DELAY, Notice)
+    if noticeTimer then noticeTimer:Cancel() end
+    noticeTimer = C_Timer.NewTimer(NOTICE_DELAY, Notice)
 end
 
 local function Watch()
@@ -163,13 +162,18 @@ local function Watch()
     end
     if not notice then return end
     notice:UnregisterAllEvents()
+    if noticeTimer then
+        noticeTimer:Cancel()
+        noticeTimer = nil
+    end
     if not on then return end
     for _, event in ipairs(NOTICE_EVENTS) do notice:RegisterEvent(event) end
-    QueueNotice()
 end
 
 S.OnChange(function(key)
-    if key == "enabled" or key == "barCheckNotice" then Watch() end
+    if key ~= "enabled" and key ~= "barCheckNotice" then return end
+    Watch()
+    if NoticeOn() then QueueNotice() end
 end)
 
 A.Check = { Upgrades = Upgrades, Upgrade = Upgrade, Keep = Keep, Missing = Missing, Hide = Hide, Watch = Watch }

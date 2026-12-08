@@ -198,8 +198,10 @@ table (the frame, `Show` and `Redraw`) when it builds them.
   so without it loaded the check lists ranks only.
 - Spells on No Bar (`barCheckNotice`, off) prints the bar check's "on no bar" list in one chat line, once a
   login, and then stops listening. Until it has something to say it waits on PLAYER_ENTERING_WORLD,
-  SPELLS_CHANGED and ACTIONBAR_SLOT_CHANGED, and a burst of them costs one check `NOTICE_DELAY` (2 s) later,
-  after the login burst of slot events settles. It waits for combat to end. Hide These and the Training
+  SPELLS_CHANGED and ACTIONBAR_SLOT_CHANGED. Each event restarts a `NOTICE_DELAY` (2 s) timer, so the check
+  runs once, 2 s after the last event of a burst: slots and stance forms fill in over the first seconds after
+  login, and a list read before they settle would be wrong for the whole session. Login itself starts no
+  timer; PLAYER_ENTERING_WORLD does. It waits for combat to end. Hide These and the Training
   Planner's class spells decide what it names, as on the card.
 - Spells on the stance bar (forms, stances, Stealth) and in a flyout on the bars count
   as on the bars: the game puts them there itself.
