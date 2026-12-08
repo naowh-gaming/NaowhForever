@@ -346,8 +346,14 @@ do
     check("read once until your talents change", SW.ActiveSpec() == "combat-rogue")
     local watcher = state.watchers[1]
     check("watching the game's talent change", watcher and watcher.events.TRAIT_CONFIG_UPDATED)
+    check("and a dual spec switch", watcher.events.ACTIVE_TALENT_GROUP_CHANGED)
+    local told = 0
+    SW.OnChange(function() told = told + 1 end)
     watcher.onEvent()
     check("then read again", SW.ActiveSpec() == "subtlety-rogue")
+    check("and everything weighed by spec is told", told == 1)
+    watcher.onEvent()
+    check("the same spec again tells no one", told == 1)
     SW.PickSpec("assassination-rogue")
     check("a spec picked by hand wins", SW.ActiveSpec() == "assassination-rogue")
     SW.PickSpec(nil)
@@ -686,6 +692,7 @@ do
     local view = io.open("NaowhForever_BiS/BiS/View/View.lua"):read("*a")
     check("the BiS List and its Gear Score card redraw on a talent change",
         view:match("local EVENTS = {[^}]-\"TRAIT_CONFIG_UPDATED\"") ~= nil)
+    check("and on a dual spec switch", view:match("local EVENTS = {[^}]-\"ACTIVE_TALENT_GROUP_CHANGED\"") ~= nil)
 end
 do
     local ns, state = Fixture("HUNTER")

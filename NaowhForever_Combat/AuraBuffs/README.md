@@ -219,13 +219,23 @@ NaowhForever_Combat/AuraBuffs/
   and one with only a blessing still lacks Salvation. It skips members whose assigned role is Tank (a secret
   role counts as not a tank), and is off until picked like the rest. A talent
   buff (Divine Spirit) only counts when you can cast it, since another player's talents cannot be
-  seen. A camp buff standing in for a class buff is not seen, so it still counts as missing.
+  seen.
+- Shadow Protection (`shadow`, off until picked, `off` on its `D.RAID` entry) is for fights where shadow
+  resistance matters: any rank or Prayer of Shadow Protection covers a member.
+- A camp buff stands in for the class buff of its stat (`camp` on the `D.RAID` family), so a member wearing it
+  is not missing that buff: First Aid Kit (1230124) for Fortitude, Incense Candle (1229513) for Arcane
+  Intellect, Faction Banner (1229718) for Divine Spirit and Enchanted Lute (1230653) for Mark of the Wild.
+  These are the hidden auras the Campfire reads (`A.CampData.FEATURES`); each raises the same stat as its
+  class buff (SpellEffect, wago.tools build 1.60.1.71309; the Lute is armor, all stats and resistances, as
+  the Mark is). It counts whatever its amount, even under the rank you know.
 - Personal buffs (`D.PERSONAL`) fire only for the player's class and once a spell of the family is
   known, so a talent buff (Shadowform, Trueshot Aura, Water Shield) waits for the talent. Any spell
   of a family counts as up: Frost, Ice or Mage Armor all satisfy the mage. The icon is the first
   known spell, so families list the best first. Mage Armor instead asks for the armor last seen up
   (`lastArmor`, this session only) at the best known spell of its line (`lines`); Frost Armor is
-  the low-level Ice Armor, so they share a line. Forever adds its own IDs: Trueshot Aura 1299346 and
+  the low-level Ice Armor, so they share a line. With more than one armor known, hovering it lists the
+  best known spell of each line (`spells`) as secure spell buttons in the hover menu, as food lists its
+  items; the one cast is then the armor last up. Forever adds its own IDs: Trueshot Aura 1299346 and
   1299348, Water Shield 408510 (the TBC IDs do not exist), Fel Armor 403619 (Wowhead dataEnv=16,
   2026-10-11; not yet checked in the client).
 - Spell IDs (`personalBuffExtra`, empty by default) is ian's ask: Soul Link and Burning Shadow had no
