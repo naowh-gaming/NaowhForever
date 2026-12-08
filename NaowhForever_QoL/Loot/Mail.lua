@@ -59,6 +59,7 @@ local qBag, qSlot, qItem = {}, {}, {}
 local qHead, qCount = 1, 0
 local pendingSlot, pendingItem, pendingBag, pendingBagSlot
 local clicking = false
+local onDone
 local counts, labels, order = {}, {}, {}
 local events = CreateFrame("Frame")
 
@@ -167,6 +168,7 @@ local function StopAttaching()
     qHead, qCount = 1, 0
     pendingSlot, pendingItem, pendingBag, pendingBagSlot = nil, nil, nil, nil
     clicking = false
+    onDone = nil
     events:UnregisterEvent("MAIL_SEND_INFO_UPDATE")
     events:UnregisterEvent("MAIL_SEND_SUCCESS")
 end
@@ -247,7 +249,9 @@ local function AttachNext()
     while true do
         if pendingSlot and StillPending() then return end
         if qHead > qCount or GetCursorInfo() then
+            local done = qHead > qCount and not GetCursorInfo() and onDone
             StopAttaching()
+            if done then done() end
             return
         end
         local slot = FreeSlot()
@@ -275,6 +279,15 @@ local function Attach(key)
     end
     if n == 0 then return end
     qHead, qCount = 1, n
+    events:RegisterEvent("MAIL_SEND_INFO_UPDATE")
+    events:RegisterEvent("MAIL_SEND_SUCCESS")
+    AttachNext()
+end
+
+function ns.MailAttach(bags, slots, items, n, done)
+    StopAttaching()
+    for i = 1, n do qBag[i], qSlot[i], qItem[i] = bags[i], slots[i], items[i] end
+    qHead, qCount, onDone = 1, n, done
     events:RegisterEvent("MAIL_SEND_INFO_UPDATE")
     events:RegisterEvent("MAIL_SEND_SUCCESS")
     AttachNext()
@@ -415,6 +428,10 @@ local function OnLogin()
     if On("mailExpiry") then events:RegisterEvent("PLAYER_ENTERING_WORLD") end
 end
 
+local function OpenGroupRules()
+    ns.OpenMailGroupRules(UIParent)
+end
+
 local function ForgetCharacter()
     ns.OpenForgetAltMenu(UIParent)
 end
@@ -450,6 +467,11 @@ ns.Shared.Settings.Page("QoL/Loot & Items", S):Card({
           help = "The Junk Marker's modifier-click on a bag item also cycles through Mail, after Junk and Bank. "
               .. "Items marked for the mail are attached when you open the mailbox's Send tab. Marks are kept "
               .. "for this character until you clear them." },
+        { key = "mailGroups", label = "Mail by Group", toggle = true,
+          needs = ns.GamepadFree, why = ns.GamepadWhy,
+          help = "A Send Groups button beside the mailbox's Send tab mails your Market item groups to your alts." },
+        { label = "Group Rules", button = OpenGroupRules, buttonText = "Rules", needs = "mailGroups",
+          help = "Pick which alt each item group goes to and how many of each item to keep." },
         { key = "mailExpiry", label = "Mail Expiry Warning", toggle = true,
           help = "At login, names any of your characters with mail that expires within three days. "
               .. "It knows each character's mail from the last time it opened a mailbox." },
