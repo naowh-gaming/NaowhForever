@@ -397,6 +397,10 @@ function Q.MinLevel(quest)
     return J.QuestMinLevel[quest[ID]]
 end
 
+function Q.Text(quest)
+    return J.QuestText[quest[ID]]
+end
+
 function Q.MinRep(quest)
     return J.QuestMinRep[quest[ID]]
 end
@@ -473,6 +477,13 @@ end
 function Q.ForMe(quest)
     local _, class = UnitClass("player")
     return ForMe(quest, class, UnitFactionGroup("player"))
+end
+
+function Q.Rewards(quest)
+    local known = J.QuestRewards[quest[ID]]
+    if known or not quest.steps then return known end
+    local last = quest.steps[#quest.steps]
+    return J.QuestRewards[type(last) == "table" and last[1] or last]
 end
 
 function Q.ForUnit(quest, unit)
