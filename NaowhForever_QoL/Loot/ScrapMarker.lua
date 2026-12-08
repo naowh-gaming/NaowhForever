@@ -213,11 +213,11 @@ end
 local function RuleMatch(id)
     local wear, old, grey = S.Get("scrapRuleWear"), S.Get("scrapRuleOld"), S.Get("scrapRuleGrey")
     if not (wear or old or grey) or Kept()[id] or QUEST_GEAR[id] or BankMarked(id) or MailMarked(id) then return nil end
-    if grey then
+    local _, _, _, equipLoc, _, classID, sub = GetItemInfoInstant(id)
+    if grey and classID ~= QUEST_CLASS and classID ~= KEY_CLASS then
         local name, _, quality, _, _, _, _, _, _, _, price = GetItemInfo(id)
         if name and quality == POOR and price and price > 0 and not Protection(id) then return RULE_GREY end
     end
-    local _, _, _, equipLoc, _, classID, sub = GetItemInfoInstant(id)
     if (classID ~= WEAPON and classID ~= ARMOR) or NEVER_RULED[equipLoc or ""] then return nil end
     local name, _, quality, itemLevel, minLevel, _, _, _, _, _, price = GetItemInfo(id)
     if not name or not price or price == 0 or Protection(id) then return nil end

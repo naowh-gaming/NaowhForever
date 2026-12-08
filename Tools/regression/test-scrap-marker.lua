@@ -96,6 +96,7 @@ local ITEMS = {
     [212] = { "Silver Bar", 7, 0, "", 2, 0, 15000 },
     [213] = { "Copper Ore", 7, 0, "", 1, 0, 1 },
     [214] = { "Broken Fang", 15, 0, "", 0, 0, 3 },
+    [215] = { "Torn Letter", 12, 0, "", 0, 0, 4 },
 }
 local LINKS = {}
 for id, item in pairs(ITEMS) do LINKS[id] = "[" .. item[1] .. "]" end
@@ -686,7 +687,7 @@ check("unmarked and unsellable items stay", state.bags[0][2] == 202 and state.ba
 
 -- Grey Items: an unmarked grey with a sell price sells; one on the keep list stays.
 wipe(state.sold)
-state.bags[0] = { 214, 205, 202, 204 }
+state.bags[0] = { 214, 205, 202, 204, 215 }
 state.bags[1] = {}
 Fire("MERCHANT_SHOW")
 RunTimers()
@@ -697,6 +698,7 @@ RunTimers()
 RunTimers()
 check("Grey Items on: the unmarked grey sells, and only it", #state.sold == 1 and state.sold[1] == 214
     and state.bags[0][2] == 205 and state.bags[0][3] == 202 and state.bags[0][4] == 204)
+check("a grey quest item with a sell price stays", state.bags[0][5] == 215)
 wipe(state.sold)
 state.bags[0] = { 214 }
 state.account.scrapKeep = { [214] = true }
