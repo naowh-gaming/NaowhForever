@@ -3,7 +3,7 @@
 -- List's own data for each faction, the step you are on from the quest log, where a quest starts, and a
 -- key whose quest Forever does not offer yet left out.
 -- Then its tracker on the shared tracker window (a row for each key you can work on) and its map
--- pins (each key's next quest, on its giver's map, only while on).
+-- pins (each key's next quest, on its giver's map, only while on, and none without the Quest List's data).
 --   lua5.1 Tools/regression/test-attunements.lua
 
 local checks = 0
@@ -40,6 +40,7 @@ function Q.Mine(id)
     return quest ~= nil and (quest[SIDE] == BOTH or quest[SIDE] == SIDES[side])
 end
 function Q.Requires(id) return D.Requires[id] or {} end
+function Q.Listed(id) return D.Quests[id] ~= nil end
 function Q.Name(id) return D.Quests[id][NAME] end
 function Q.Giver(id) return D.Quests[id][GIVER] end
 function Q.RequiredLevel(id) return D.Quests[id][REQ_LEVEL] end
@@ -433,6 +434,15 @@ pins = {}
 events.onEvent(events, "QUEST_LOG_UPDATE")
 Check(redraws == was + 1 and not events.events.QUEST_LOG_UPDATE and #pins == 2 and pins[1].quest == 3802,
     "then redraws once, the key's pin now its next quest")
+local quests, requires = D.Quests, D.Requires
+D.Quests, D.Requires = {}, {}
+pins = {}
+events.onEvent(events, "QUEST_LOG_UPDATE")
+Check(#pins == 0, "the Quest List's data addon turned off: no pins, and no error")
+local fresh = Rules()
+for _, key in ipairs(list) do Check(fresh.Next(key) == nil, key.dungeon .. ": nothing next without the quest data") end
+D.Quests, D.Requires = quests, requires
+Rules()
 pins = {}
 S.Set("attuneMapPins", false)
 Check(#pins == 0 and next(events.events) == nil, "off: no pins, nothing listening")
