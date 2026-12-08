@@ -26,18 +26,20 @@ local function NewFrame(_, _, parent)
     local f = { scripts = {}, events = {}, shown = true, scale = 1, left = 100, top = 700, parent = parent }
     function f:SetPoint(point, rel, _, x, y)
         if rel == UIParent and point == "TOPLEFT" then self.left, self.top = x, y end
+        if point == "TOPLEFT" and rel ~= UIParent then self.inset = rel end
     end
     function f:ClearAllPoints() end
     function f:SetHeight() end
     function f:SetFrameLevel() end
     function f:GetFrameLevel() return 1 end
     function f:EnableMouse() end
-    function f:EnableMouseWheel() end
+    function f:EnableMouseWheel(on) self.wheel = on end
     function f:RegisterForDrag() end
     function f:SetScript(name, fn) self.scripts[name] = fn end
     function f:SetShown(on) self.shown = on and true or false end
     function f:IsShown() return self.shown end
     function f:RegisterEvent(e) self.events[e] = true end
+    function f:UnregisterEvent(e) self.events[e] = nil end
     function f:UnregisterAllEvents() self.events = {} end
     function f:IsProtected() return self.protected == true end
     function f:SetScale(s) self.scale = s end
@@ -63,7 +65,7 @@ env.IsControlKeyDown = function() return ctrl end
 env.hooksecurefunc = function(name, fn) hooks[name] = fn end
 env.ShowUIPanel, env.HideUIPanel, env.UpdateUIPanelPositions, env.UpdateContainerFrameAnchors = true, true, true, true
 env.C_AddOns = { IsAddOnLoaded = function() return false end }
-for _, name in ipairs({ "CharacterFrame", "MerchantFrame", "MailFrame", "FriendsFrame" }) do env[name] = NewFrame() end
+for _, name in ipairs({ "CharacterFrame", "MerchantFrame", "MailFrame", "FriendsFrame", "ContainerFrameCombinedBags" }) do env[name] = NewFrame() end
 env.FriendsFrame.protected = true
 env.NaowhForever = {
     QoLSettings = S,
@@ -112,7 +114,13 @@ check("after the game lays its panels out, the spot comes back", merchant.left =
 
 strip.scripts.OnMouseWheel(strip, 1)
 check("the wheel alone does nothing", merchant.scale == 1)
+strip.scripts.OnEnter(strip)
+check("without Ctrl the strip leaves the wheel to the window", not strip.wheel)
 ctrl = true
+strip.scripts.OnEvent(strip, "MODIFIER_STATE_CHANGED")
+check("holding Ctrl over it takes the wheel", strip.wheel)
+strip.scripts.OnLeave(strip)
+check("leaving lets it go and stops listening", not strip.wheel and next(strip.events) == nil)
 strip.scripts.OnMouseWheel(strip, 1)
 check("Ctrl and the wheel size it", math.abs(merchant.scale - 1.05) < 1e-9)
 check("keeping its top left corner on screen", math.abs(merchant.left * merchant.scale - 300) < 1e-6
@@ -144,7 +152,13 @@ env.EllesmereUIDB = nil
 Apply()
 check("Shifter off again: ours is back", strip.shown and merchant.scale == 1.5)
 
+local bags = env.ContainerFrameCombinedBags
+check("the bags strip starts after the portrait button", StripOf(bags).inset > 0)
+bags.scale = 0.8
+account.blizzardWindows.ContainerFrameCombinedBags = { x = 1, y = 2, scale = 0.8 }
+
 S.Set("moveWindows", false)
+check("off leaves the bags' size to the game", bags.scale == 0.8)
 check("off: strips hide, sizes go back, nothing listens", not strip.shown and merchant.scale == 1
     and next(events.events) == nil)
 merchant.left = 5

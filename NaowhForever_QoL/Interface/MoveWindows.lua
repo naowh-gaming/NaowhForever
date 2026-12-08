@@ -7,6 +7,7 @@ local STORE = "blizzardWindows"
 local DRAG_BUTTON = "LeftButton"
 local STRIP_H = 24
 local CLOSE_ROOM = 28
+local PORTRAIT_ROOM = 56
 local STRIP_LEVEL = 40
 local CARD_ORDER = 75
 local SCALE_STEP, MIN_SCALE, MAX_SCALE = 0.05, 0.5, 1.5
@@ -21,7 +22,7 @@ local WINDOWS = {
     { name = "CharacterFrame", panel = "CharacterPanel" },
     { name = "PlayerSpellsFrame", addon = "Blizzard_PlayerSpells", room = 52 },
     { name = "MerchantFrame" },
-    { name = "ContainerFrameCombinedBags" },
+    { name = "ContainerFrameCombinedBags", left = PORTRAIT_ROOM, ownScale = true },
     { name = "MailFrame" },
     { name = "ClassTrainerFrame", addon = "Blizzard_TrainerUI" },
     { name = "QuestFrame" },
@@ -125,20 +126,37 @@ local function Wheel(strip, delta)
     Save(w)
 end
 
+local function WheelWithCtrl(strip)
+    strip:EnableMouseWheel(IsControlKeyDown())
+end
+
+local function StripEnter(strip)
+    strip:RegisterEvent("MODIFIER_STATE_CHANGED")
+    WheelWithCtrl(strip)
+end
+
+local function StripLeave(strip)
+    strip:UnregisterEvent("MODIFIER_STATE_CHANGED")
+    strip:EnableMouseWheel(false)
+end
+
 local function Strip(w)
     local frame = w.frame
     local strip = CreateFrame("Frame", nil, frame)
-    strip:SetPoint("TOPLEFT")
+    strip:SetPoint("TOPLEFT", w.left or 0, 0)
     strip:SetPoint("TOPRIGHT", -(w.room or CLOSE_ROOM), 0)
     strip:SetHeight(STRIP_H)
     strip:SetFrameLevel(frame:GetFrameLevel() + STRIP_LEVEL)
     strip:EnableMouse(true)
-    strip:EnableMouseWheel(true)
+    strip:EnableMouseWheel(false)
     strip:RegisterForDrag(DRAG_BUTTON)
     strip:SetScript("OnDragStart", DragStart)
     strip:SetScript("OnDragStop", DragStop)
     strip:SetScript("OnHide", DragStop)
     strip:SetScript("OnMouseWheel", Wheel)
+    strip:SetScript("OnEnter", StripEnter)
+    strip:SetScript("OnLeave", StripLeave)
+    strip:SetScript("OnEvent", WheelWithCtrl)
     strip.w = w
     return strip
 end
@@ -176,7 +194,7 @@ end
 
 local function UnScale()
     for _, w in ipairs(attached) do
-        if Saved()[w.name] then w.frame:SetScale(1) end
+        if Saved()[w.name] and not w.ownScale then w.frame:SetScale(1) end
     end
 end
 
