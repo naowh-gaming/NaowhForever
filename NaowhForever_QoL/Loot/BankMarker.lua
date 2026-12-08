@@ -182,7 +182,8 @@ end
 
 local function Deposit()
     if panel then panel:Hide() end
-    if not AtBank() or Move.Busy() then return end
+    if not AtBank() then return end
+    if Move.Busy() then return Move.Wait(Deposit) end
     wipe(remaining)
     for i = 1, #ids do remaining[ids[i]] = counts[ids[i]] end
     Move.Run(remaining, nil, Allowed, Deposited)
