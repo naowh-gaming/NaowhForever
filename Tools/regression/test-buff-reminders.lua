@@ -1964,6 +1964,34 @@ do
     Check("back to Mage Armor once it was up", t.Shown(), "spell:22783")
 end
 
+-- Hovering the armor reminder offers the best known spell of each armor, as secure spell buttons.
+do
+    local t = Fixture({ units = { player = "MAGE" }, known = { [22783] = true, [10219] = true, [10220] = true } })
+    t.Login()
+    local cell
+    for _, f in ipairs(t.frames) do if rawget(f, "spells") then cell = f end end
+    Check("the armor reminder offers both armors", table.concat(cell.spells, " "), "22783 10220")
+    cell.scripts.OnEnter(cell)
+    local popup
+    for _, f in ipairs(t.frames) do if rawget(f, "owner") == cell then popup = f end end
+    Check("the menu opens", popup.shown, true)
+    Check("one button for each armor", #popup.buttons, 2)
+    Check("a button casts its armor on you", popup.buttons[2].attributes.type1 .. " "
+        .. popup.buttons[2].attributes.spell1 .. " " .. popup.buttons[2].attributes.unit1, "spell 10220 player")
+    Check("with the armor's icon", popup.buttons[2].icon.texture, "spell:10220")
+    popup.buttons[2].scripts.PostClick(popup.buttons[2], "LeftButton", false)
+    Check("picking one closes the menu", popup.shown, false)
+end
+
+-- A mage who knows one armor gets no menu.
+do
+    local t = Fixture({ units = { player = "MAGE" }, known = { [168] = true } })
+    t.Login()
+    local offered = false
+    for _, f in ipairs(t.frames) do if rawget(f, "spells") then offered = true end end
+    Check("no armor menu with one armor known", offered, false)
+end
+
 -- Frost Armor gives way to Ice Armor once it is trained, and Ice Armor stays ahead of Mage Armor.
 do
     local t = Fixture({ units = { player = "MAGE" }, known = { [7301] = true },
