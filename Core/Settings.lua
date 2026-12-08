@@ -212,7 +212,6 @@ local S = UI.ModuleSettings("qol", {
     zoneInfoPos = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -24, y = -220 },
     mapSkyborne = F.mapSkyborne, mapSkyborneSize = 20,
     mapQuestTint = F.mapQuestTint, mapQuestTintColor = "blue", mapQuestTintFill = 0.4,
-    mapCoords = F.mapCoords, minimapCoords = F.minimapCoords,
     mapSizePercent = 100, mapSizePos = false,
     gearSets = F.gearSets, gearBarVisible = F.gearBarVisible, trinketBar = F.trinketBar, trinketSize = 36, trinketSpacing = 4, trinketGrow = "RIGHT", trinketCooldown = true, trinketCountdown = true, trinketSquare = false, trinketSlots = "trinkets", trinketPickerSide = "above", gearBarSize = 32, gearBarGrow = "RIGHT", gearMounted = "", gearResting = "",
     gearDrinking = "", gearDungeon = "", gearRaid = "", gearBattleground = "", gearForms = {}, gearLooks = {},

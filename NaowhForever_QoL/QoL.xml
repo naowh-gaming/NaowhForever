@@ -111,7 +111,6 @@
     <Script file="Interface\ZoneLevelsData.lua"/>
     <Script file="Interface\FishingLevelsData.lua"/>
     <Script file="Interface\ZoneLevels.lua"/>
-    <Script file="Interface\MapCoords.lua"/>
     <Include file="Interface\ZoneInfo\ZoneInfo.xml"/>
     <Script file="Interface\Find.lua"/>
     <Script file="Interface\SkyborneData.lua"/>
