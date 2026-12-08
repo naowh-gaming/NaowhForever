@@ -116,7 +116,8 @@ local function Label(step)
     if kind == "vendor" then return TEXT_VENDOR:format(step.count, name) end
     if kind == "auction" then return TEXT_AUCTION:format(step.count, name) end
     if step.mine then return TEXT_MAILBOX:format(step.count, name) end
-    return TEXT_ALT:format(step.count, name, ns.ClassColoredName(step.who, step.class), Places(step))
+    local who = ns.ClassColoredName and ns.ClassColoredName(step.who, step.class) or step.who
+    return TEXT_ALT:format(step.count, name, who, Places(step))
 end
 
 local function Fill(row, step, atBank)

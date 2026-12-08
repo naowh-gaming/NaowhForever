@@ -47,8 +47,8 @@ end
 
 local function Owners(itemID)
     wipe(owners)
-    local me = ns.AltName()
-    for name, c in pairs(ns.AltRealm()) do
+    local realm, me = ns.AltRealm and ns.AltRealm(), ns.AltName and ns.AltName()
+    for name, c in pairs(realm or EMPTY) do
         local mine = name == me
         local bags = not mine and c.bags and c.bags[itemID] or 0
         local bank = not mine and c.bank and c.bank[itemID] or 0
