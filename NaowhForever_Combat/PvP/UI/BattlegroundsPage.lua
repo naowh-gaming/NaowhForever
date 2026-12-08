@@ -135,7 +135,7 @@ Settings.Page("PvP/Battlegrounds", S):Card({
     id = "history", name = "Battleground History", order = 30, switch = "bgHistory",
     help = "Keeps each battleground you finish, with your scores and your win rate in each.",
     rows = {
-        { label = "Clear History", buttonText = "Clear", button = AskClear, needs = HasHistory, why = TEXT_NO_HISTORY,
+        { label = "Clear History", buttonText = "Clear", button = AskClear, always = true, needs = HasHistory, why = TEXT_NO_HISTORY,
           help = "Forgets every battleground this character has recorded." },
     },
 })

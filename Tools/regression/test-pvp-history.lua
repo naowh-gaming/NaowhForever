@@ -211,6 +211,7 @@ do -- the settings cards and the list
     local lines = s.Lines()
     check("empty: one line says so", #lines == 1 and lines[1].text:find("No battlegrounds recorded yet", 1, true))
     check("Clear needs something to clear", not card.rows[1].needs())
+    check("Clear works with the feature off, so saved matches can be deleted", card.rows[1].always == true)
 
     s.On()
     s.score = Score()
