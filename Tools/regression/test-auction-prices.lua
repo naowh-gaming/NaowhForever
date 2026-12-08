@@ -943,9 +943,12 @@ Check("on, an item Auctionator prices is its price, with no age", atrPrice == 44
 Check("an item Auctionator has no price for keeps the scan's", t.ns.AuctionPrice(20) == 70)
 Check("the first price asked registers once for Auctionator's database updates", #atrUpdates == 1
     and atrUpdates[1][1] == "NaowhForever")
+local mediansChanged = 0
+t.ns.MarketMediansChanged = function() mediansChanged = mediansChanged + 1 end
 marketRefreshes, profRefreshes = 0, 0
 atrUpdates[1][2]()
 Check("an Auctionator update refreshes The Market and Professions", marketRefreshes == 1 and profRefreshes == 1)
+Check("but tells it of no new medians, so Sell's holds stay", mediansChanged == 0)
 lines = t.Tooltip(10)
 Check("its tooltip line says Auctionator in place of an age", #lines == 1
     and lines[1].right == "444c |cff808080each, Auctionator|r")
@@ -1128,9 +1131,12 @@ t.Listing(2, 10, 3, 210)
 t.Listing(3, 10, 1, 900)
 t.Listing(4, 20, 2, 60)
 t.Listing(5, 20, 2, 80)
+local newMedians = 0
+t.ns.MarketMediansChanged = function() newMedians = newMedians + 1 end
 t.Button().click()
 t.Fire("REPLICATE_ITEM_LIST_UPDATE")
 t.Flush()
+Check("a finished fast scan tells The Market its medians are new", newMedians == 1)
 local medians, mediansAt = t.ns.AuctionMedianList()
 Check("a fast scan keeps each item's median, by quantity, past one cheap single", t.ns.AuctionPrice(10) == 20
     and medians[10] == 70 and mediansAt == t.Now())
@@ -1140,7 +1146,8 @@ t.Button().click()
 t.Page({ Row(10, 5, 1) }, true)
 t.Flush()
 Check("a page by page scan, which has only the lowest, leaves the medians", t.ns.AuctionPrice(10) == 5
-    and t.ns.AuctionMedianList()[10] == 70 and select(2, t.ns.AuctionMedianList()) == mediansAt)
+    and t.ns.AuctionMedianList()[10] == 70 and select(2, t.ns.AuctionMedianList()) == mediansAt
+    and newMedians == 1)
 
 local MEDIAN_FEED = { time = FEED_TIME, regions = { [1] = { [110] = { faction = "Alliance", prices = "a:z::1e,1:7:3" } } },
     middles = { [1] = { Alliance = "a:z::1e,1:7:3" } } }

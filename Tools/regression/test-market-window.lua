@@ -398,6 +398,12 @@ M.History = { Record = function() told[#told + 1] = "history" end }
 M.Watch.Scanned = function() told[#told + 1] = "watch" end
 M.Sell = { PricesChanged = function() told[#told + 1] = "sell" end }
 ns.MarketRefresh()
-check("a finished scan lets Sell release what it held for want of a fresh Market Value", table.concat(told, ", "):find("sell", 1, true))
+check("a refresh alone leaves Sell's holds", not table.concat(told, ", "):find("sell", 1, true))
+ns.MarketMediansChanged()
+check("new medians let Sell release what it held for want of a fresh Market Value", told[#told] == "sell")
+on = false
+told = {}
+ns.MarketMediansChanged()
+check("and reach nothing with The Market off", #told == 0)
 
 print(("test-market-window: %d checks passed"):format(checks))

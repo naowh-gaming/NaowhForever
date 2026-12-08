@@ -453,8 +453,10 @@ NaowhForever_Market/
   searches. An item its floor says not to post is held the moment its listings come back and Up Next moves
   on; held items list under Held by Group Rules, and one picked from there stays, with Post off, until a price
   is typed by hand. The group and what it held last until you leave the auction house (`Sell.Reset`), except
-  holds for a missing or stale Market Value, which a finished scan releases (`Sell.PricesChanged`, from
-  `ns.MarketRefresh`). Releasing them in `Sell.Read` would run on every bag update and hold them again.
+  holds for a missing or stale Market Value, which a fast scan that writes new medians releases
+  (`Sell.PricesChanged`, through `ns.MarketMediansChanged`). Not in `Sell.Read` or `ns.MarketRefresh`: those run
+  on every bag update and every update of another price source, which Sell's own searches can cause, so the
+  item would be released, searched and held again, spending the auction house's search budget.
 - My Auctions shows a grouped auction that is undercut or Matched as Below floor, and leaves it out of Cancel
   Undercut, when the price Sell would repost it at (`Sell.Repost`, the cheapest that is not yours less your
   Undercut) is under the group's floor: cancelling it would only post it lower than you allow. A floor with no
