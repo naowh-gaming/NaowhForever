@@ -250,6 +250,7 @@ ns.FEATURES = {
         skillThresholds = false,
         skillUpChances = false,
         skillUpPlan = false,
+        skillUpPlanFull = false,
         recipeFinder = false,
         learnedRecipeVendors = false,
         learnList = false,
@@ -346,6 +347,7 @@ ns.FEATURES = {
         focus = true,
         flagButton = false,
         nearbyEnemies = false,
+        bgTimers = false,
     },
     instanceTracker = {
         enabled = false,
