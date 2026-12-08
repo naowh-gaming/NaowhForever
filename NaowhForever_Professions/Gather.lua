@@ -144,7 +144,11 @@ function Gather.Plan()
     local entries = Queue.Ordered()
     for _, entry in ipairs(entries) do crafts[entry] = tonumber(entry.count) or 1 end
     local alts = AltsKnown()
-    repeat AddUp(entries) until not Trim(entries, alts)
+    AddUp(entries)
+    for _ = 1, #entries do
+        if not Trim(entries, alts) then break end
+        AddUp(entries)
+    end
     for itemID, want in pairs(need) do
         local rest = want - (made[itemID] or 0)
         if rest > 0 then Allocate(itemID, rest, alts) end
@@ -190,6 +194,7 @@ local function Apply()
         events = CreateFrame("Frame")
         events:SetScript("OnEvent", OnEvent)
     end
+    bankOpen = bankOpen or BankFrame:IsShown()
     for _, event in ipairs(BANK_EVENTS) do events:RegisterEvent(event) end
 end
 

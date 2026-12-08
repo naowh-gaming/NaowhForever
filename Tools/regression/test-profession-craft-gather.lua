@@ -11,6 +11,8 @@ local auctionCheaper = {}
 local unnamed = {}
 local bankEvents = { events = {} }
 local settingChanged
+local bankShown = false
+local bankReads = 0
 
 local function Wipe(t) for key in pairs(t) do t[key] = nil end return t end
 local function Noop() end
@@ -53,7 +55,7 @@ ns.Professions = {
         Reagents = function(id) return reagents[id] or {} end,
         OutputItem = function(id) return outputs[id], 1 end,
         ItemCount = function(id) return inventory[id] or 0 end,
-        BankCount = function(id) return bank[id] or 0 end,
+        BankCount = function(id) bankReads = bankReads + 1 return bank[id] or 0 end,
         ItemName = function(id) return not unnamed[id] and "Item " .. id or nil end,
         Owned = function() return {} end,
     },
@@ -91,6 +93,7 @@ local env = setmetatable({
         BagIndex = { CharacterBankTab_1 = 6, CharacterBankTab_9 = 14, AccountBankTab_1 = 15, AccountBankTab_9 = 23 },
     },
     ProfessionsFrame = { IsShown = function() return true end },
+    BankFrame = { IsShown = function() return bankShown end },
     CreateFrame = function()
         function bankEvents.RegisterEvent(self, event) self.events[event] = true end
         function bankEvents.UnregisterAllEvents(self) Wipe(self.events) end
@@ -219,9 +222,48 @@ assert(#used == 0, "Take moved items after the bank closed")
 settings.craftGather = false
 settingChanged("craftGather")
 assert(not next(bankEvents.events), "turning Gathering Plan off left the bank events registered")
+bankShown = true
 settings.craftGather = true
+settingChanged("craftGather")
+Wipe(used)
+gather.Take(5000, 5)
+assert(#used > 0, "turning Gathering Plan on with the bank already open did not show Take")
+bankEvents.onEvent(bankEvents, "BANKFRAME_CLOSED")
+bankShown = false
 
 queue.Clear()
 assert(#gather.Plan() == 0, "an empty queue still had gathering steps")
+
+local function Inject(bucket, recipeID, output, need, count)
+    queue.List()[bucket][recipeID] = { recipeID = recipeID, name = "Recipe " .. recipeID, output = output,
+        made = 1, need = need, count = count }
+end
+
+Wipe(inventory)
+Wipe(bank)
+Wipe(account.alts)
+Inject("crafts", 900, 9000, { [8002] = 2 }, 1)
+Inject("prerequisites", 902, 8002, { [8001] = 1 }, 2)
+Inject("prerequisites", 901, 8001, { [8000] = 1 }, 2)
+plan = Steps()
+assert(plan == "auction:8000x2", "a three-level chain did not gather its raw material: " .. plan)
+bank[8002] = 1
+plan = Steps()
+assert(plan:find("bank:8002x1", 1, true) and plan:find("auction:8000x1", 1, true) and not plan:find(":8001x", 1, true),
+    "a top intermediate in the bank did not save the crafts below it: " .. plan)
+bank[8001] = 1
+plan = Steps()
+assert(plan:find("bank:8002x1", 1, true) and plan:find("bank:8001x1", 1, true) and not plan:find(":8000x", 1, true),
+    "a middle intermediate in the bank did not save the raw material under it: " .. plan)
+queue.Clear()
+
+Wipe(bank)
+bank[7000] = 1
+Inject("prerequisites", 700, 7000, { [7001] = 1 }, 999)
+Inject("prerequisites", 701, 7001, { [7000] = 1 }, 999)
+bankReads = 0
+gather.Plan()
+assert(bankReads < 20, "a cyclic prerequisite pair was worked out again without a limit: " .. bankReads .. " bank reads")
+queue.Clear()
 
 print("Crafting queue gathering plan regression test: PASS")

@@ -737,7 +737,8 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   the intermediate's bank and alt stock taken off first (`Trim`), and only those crafts' materials are
   gathered. Four bars in the bank are "Take 4 bars", not their ore. A craft queued on its own (`standalone`)
   is always kept. Fewer crafts of one intermediate can need fewer of another, so it repeats until nothing
-  changes; the counts only fall, so it ends. The Crafting Queue itself still crafts what it planned.
+  changes, at most once per queued entry: the counts only fall, but two intermediates that make each other
+  would fall one at a time from 999, with bank reads on every bag change. The Crafting Queue itself still crafts what it planned.
 - The Shopping List buys the queue's shortfall after your bags only (`SyncShopping`); a craft needs its
   materials in your bags, and the list buys at the auction house without anyone looking. So it can list
   more than the Gather tab's auction rows, which also take off the bank and your characters. When the plan
@@ -759,7 +760,7 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   would need the cursor. Locked slots are skipped; full bags are left to the game's own error.
 - Take shows only while the bank is open and does nothing in combat. The bank being open is a flag from
   `BANKFRAME_OPENED` and `BANKFRAME_CLOSED`, registered while Gathering Plan is on, as the QoL bank features
-  do. It used to ask whether you were talking to a `Banker`, but Forever opens the bank for three interaction
+  do. Turning it on with the bank already open starts the flag from `BankFrame:IsShown()`. It used to ask whether you were talking to a `Banker`, but Forever opens the bank for three interaction
   types (`Banker`, `CharacterBanker`, `AccountBanker`), so at the other two Take never showed.
 - Character profession state uses `Shared.CharacterData`: Forever surnames let two characters share a
   first name, so name and realm are not unique. A former name-and-realm table moves to the first GUID
