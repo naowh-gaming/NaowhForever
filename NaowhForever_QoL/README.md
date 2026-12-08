@@ -102,6 +102,7 @@ NaowhForever_QoL/
                         ns.InviteAll, ns.ShowInviteEditor)
     GroupButtons.lua    On-Screen Buttons (Invite, your invite buttons, Invite All, Disband)
     FreeForAll.lua      Always Free for All, the party loot method while you lead
+    DeclineRequests.lua Decline Requests, duels and party invites turned down before their popup
     LayerSwap.lua       Auto-Accept Layer Swap, confirming the game's layer swap prompt on joining a group
     WhisperInvite.lua   Whisper Invite, inviting players who whisper you one of your words
     AutoAccept.lua      Auto Accept: summons and resurrections accepted for you, and releasing in battlegrounds
@@ -216,8 +217,8 @@ NaowhForever_QoL/
 
 - Under Forever's Gamepad interface style (`ns.GamepadStandDown()`) the features that hook, move or
   add to the game's own windows stay off and their settings say why: Zone Info and the Town Pins
-  button on the world map, the Map Window, Type DELETE For You, Auto-Accept Layer Swap, Accept
-  Summons, Saved Quest Rewards, Hide Blizzard Loot Window, the Alts and Quick Attach buttons on the
+  button on the world map, the Map Window, Type DELETE For You, Auto-Accept Layer Swap, Decline Requests,
+  Accept Summons, Saved Quest Rewards, Hide Blizzard Loot Window, the Alts and Quick Attach buttons on the
   mailbox, the Scan Prices button, Group Finder Roles, Zones in Group Finder, Land Early Button, Glow New
   Abilities and the Click Casting Button. That
   style opens and navigates those windows, popups and action bars from secure code, and our work on
@@ -507,6 +508,9 @@ NaowhForever_QoL/
   own, and the Mouse Ring's melee check uses the same (`ns.MeleeRangeSpell`).
 - The Crosshair's out-of-range sound plays on leaving range, not on picking a target already out
   of it. Range is read every 0.05s (`TICK`) only while there is an attackable target.
+- Only Out of Melee Range shows the Crosshair only once a range read says out of range, so with no
+  target, or with no melee ability to check (casters, shamans without Stormstrike, a druid out of
+  Cat and Bear Form, no Melee Spell ID), it stays hidden.
 - The crosshair ring texture is 512 texels wide; its coordinates are inset half a texel so the
   edge does not bleed, and its position is rounded to whole pixels at the UI scale.
 - `ns.BestFoodAndDrink` (the bar's buttons and the Macros module's NF Food) and `ns.HEALTHSTONES`
