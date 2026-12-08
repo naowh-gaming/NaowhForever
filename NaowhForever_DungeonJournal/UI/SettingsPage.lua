@@ -278,6 +278,10 @@ local function DeclareJournal()
                 "set tier bonus pieces armor pvp"),
             Toggle("questHelp", "Quest Help", "Warns before a quest is lost, and shows what quests and summons need."),
             Toggle("showBreadcrumbs", "Breadcrumb Quests", "Lists the optional quests that lead you to a dungeon's quests."),
+            Toggle("undermineReals", "Undermine Reals", "Marks bosses that still drop a Real today and lists what Reals buy.",
+                "real undermine trader currency booty bay"),
+            Toggle("pvpGuide", "PvP Guide", "Adds Premier gear, Field of Honor, Legacy Points and battleground levels to the PvP tab.",
+                "pvp honor marks premier seal field arena legacy battleground bracket"),
         },
     })
     page:Card({
@@ -315,10 +319,13 @@ local function DeclareJournal()
         summary = OpacitySummary("runAlpha"),
         rows = {
             { key = "runCompact", label = "Compact", toggle = true, help = "Shows the run on one line." },
+            { key = "runLocked", label = "Lock Window", toggle = true, help = "The Run Panel cannot be dragged." },
             { key = "runAlpha", label = "Opacity", slider = OPACITY_RANGE, unit = "%", scale = TO_FRACTION,
               help = "How solid the Run Panel is." },
             { key = "runScale", label = "Window Scale", slider = SCALE_RANGE, unit = "%",
               scale = TO_FRACTION, help = "How big the Run Panel is." },
+            { label = "Show or Hide Run Panel", binding = "NAOWHFOREVER_RUNPANEL",
+              help = "Press it to show or hide the Run Panel in a dungeon." },
         },
     })
     page:Card({
