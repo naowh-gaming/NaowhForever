@@ -1792,8 +1792,9 @@ NaowhForever_QoL/
   bank stops the session with a chat message before calling the move API. Specialty bag families count
   only for matching items. The result separates source stacks from the individual items they contain.
 - Deposits go through `BankMove.lua`, which Bank by Group shares. Only one move is in flight; a deposit that finds a
-  Bank by Group run moving waits for it (`Move.Wait`) instead of being lost for the visit, without a chat line
-  under Move Automatically, and counts the marked items in your bags again when it runs. Inventory and
+  Bank by Group run moving waits for it (`Move.Wait`) instead of being lost for the visit. Under Move
+  Automatically it waits without a chat line and counts the marked items in your bags again when it runs; an
+  Ask First confirmation that waits keeps the counts its panel showed. Inventory and
   lock events advance it after both carried count decreases and character bank count increases.
   `MOVE_TIMEOUT` stops a stalled operation, including a full bank or a rejected item, without removing the
   remaining marks. The timeout is a watchdog, not a polling loop. Bank Marker never splits a stack: a stack

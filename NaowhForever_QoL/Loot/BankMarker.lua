@@ -188,7 +188,10 @@ end
 function Deposit()
     if panel then panel:Hide() end
     if not AtBank() then return end
-    if Move.Busy() then return Move.Wait(Resume, S.Get("bankMarkerMode") == "move") end
+    if Move.Busy() then
+        if S.Get("bankMarkerMode") == "move" then return Move.Wait(Resume, true) end
+        return Move.Wait(Deposit)
+    end
     wipe(remaining)
     for i = 1, #ids do remaining[ids[i]] = counts[ids[i]] end
     Move.Run(remaining, nil, Allowed, Deposited)

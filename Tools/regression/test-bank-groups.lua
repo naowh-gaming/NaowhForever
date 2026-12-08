@@ -20,6 +20,7 @@ local function Frame()
     function f:UnregisterAllEvents() Wipe(self.events) end
     function f:Hide() self.shown = false end
     function f:IsShown() return self.shown end
+    function f:HookScript() end
     frames[#frames + 1] = f
     return f
 end
@@ -361,7 +362,32 @@ assert(pending, "the waiting deposit counts what you hold when it runs")
 Settle()
 assert(Banked(MARKED) == 6 and Carried(MARKED) == 0, "the waiting deposit counts what you hold when it runs")
 assert(Carried(101) == 3, "both runs finished in one bank visit")
+
+local groupsPanel = panel
+Set("bankMarkerMode", "ask")
+Fire("BANKFRAME_CLOSED")
+Fire("BANKFRAME_OPENED")
+Place(0, MARKED, 3)
+ns.BankMarker.Mark(MARKED)
+Place(TAB, 101, 2)
+Advance(1)
+local ask = panel
+assert(ask ~= groupsPanel and ask.shown, "Ask First offers the marked items")
+panel = groupsPanel
+Wipe(messages)
+Button(1)
+restock = #requests
+ask.actions[1][2]()
+assert(#requests == restock and Said("Another bank move is running"), "a confirmed deposit waits and says so")
+Place(0, MARKED, 2)
+Settle()
+assert(requests[#requests].id == MARKED, "the confirmed deposit runs once Restock ends")
+Settle()
+assert(not pending and Banked(MARKED) == 9 and Carried(MARKED) == 2,
+    "a confirmation that waits deposits only the count it showed")
 Set("bankMarker", false)
+Fire("BANKFRAME_CLOSED")
+Fire("BANKFRAME_OPENED")
 
 Wipe(messages)
 Place(TAB, 101, 3)
