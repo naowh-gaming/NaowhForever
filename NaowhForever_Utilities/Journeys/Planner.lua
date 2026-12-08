@@ -78,7 +78,7 @@ local function Nodes(ctx, net)
     return nodes, fixed.flights, fixed.docks
 end
 
-local function TaxiGraph(net, flights)
+local function TaxiGraph(ctx, net, flights)
     local graph = {}
     for _, hop in ipairs(net.hops) do
         local a, b = hop[1], hop[2]
@@ -86,7 +86,9 @@ local function TaxiGraph(net, flights)
             graph[a] = graph[a] or {}
             local key = a * C.ROUTE_KEY + b
             local speed = C.HYJAL_FLIGHTS[key] and C.HYJAL_SPEED or C.FLIGHT_SPEED
-            graph[a][#graph[a] + 1] = { b, C.TIMED_FLIGHTS[key] or hop[3] / speed }
+            local estimate = C.TIMED_FLIGHTS[key] or hop[3] / speed
+            local learned = ctx.flightTime and ctx.flightTime(flights[a].name, flights[b].name, estimate, key)
+            graph[a][#graph[a] + 1] = { b, learned or estimate }
         end
     end
     return graph
@@ -111,13 +113,20 @@ end
 local cache = { key = nil, from = {}, prev = {} }
 
 local function FlightTimes(ctx, net, flights, from)
-    local key = ctx.faction .. ":" .. (ctx.knownVersion or "")
+    local key = ctx.faction .. ":" .. (ctx.knownVersion or "") .. ":" .. (ctx.flightVersion or "")
     if cache.key ~= key or not ctx.knownVersion then
-        cache.key, cache.from, cache.prev, cache.graph = key, {}, {}, TaxiGraph(net, flights)
+        cache.key, cache.from, cache.prev, cache.graph = key, {}, {}, TaxiGraph(ctx, net, flights)
     end
     local times = cache.from[from]
     if not times then
         times, cache.prev[from] = FlightsFrom(cache.graph, from)
+        if ctx.flightTime then
+            for id, t in pairs(times) do
+                if id ~= from then
+                    times[id] = ctx.flightTime(flights[from].name, flights[id].name, t, from * C.ROUTE_KEY + id) or t
+                end
+            end
+        end
         cache.from[from] = times
     end
     return times, cache.prev[from]
@@ -184,13 +193,14 @@ local function RelaxShip(ctx, state, nodes, u, net)
     local a = nodes[u]
     local ship = net.ships[a.ship]
     local arrive = ctx.now + state.time[u]
-    local wait = ctx.shipWait and ctx.shipWait(a.ship, a.dock, arrive) or ExpectedWait(net, ship)
+    local timed = ctx.shipWait and ctx.shipWait(a.ship, a.dock, arrive)
+    local wait = timed or ExpectedWait(net, ship)
     for j, b in ipairs(state.docks[a.ship]) do
         if j ~= a.dock and not state.done[b.index] then
             local ride = Sail(net, ship, a.dock, j) + C.BOARD + C.TRANSFER
             if b.c ~= a.c then ride = ride + C.LOADING end
             if Relax(state, u, b.index, wait + ride) then
-                state.leg[b.index] = { mode = "ship", seconds = wait + ride, wait = wait }
+                state.leg[b.index] = { mode = "ship", seconds = wait + ride, wait = wait, departs = timed and arrive + timed }
             end
         end
     end

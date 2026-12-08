@@ -1,4 +1,4 @@
--- Buy.lua: the Buy page: your watch list with any item in your scans to add to it, your saved searches, the gear in your scans that beats yours, or what each Waylaid Crate and Craftsman's Writ costs to fill and per Favor or reputation with a plan to earn an amount, its shopping list bought from one button, and its runs, and in the full window the auction house's own search beside them.
+-- Buy.lua: the Buy page: your watch list with any item in your scans to add to it, your saved searches, the gear in your scans that beats yours, or what each Waylaid Crate and Craftsman's Writ costs to fill and per Favor or reputation with a plan to earn an amount, its shopping list bought from one button, and its runs, the Sniper's cheap listings as they are listed, and in the full window the auction house's own search beside them.
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -7,7 +7,7 @@ local St = Market.Style
 local Parts = ns.Shared.Parts
 local Items = ns.Shared.Items
 local Finder, Watch, Upgrades, Columns, Orders = Market.Finder, Market.Watch, Market.Upgrades, Market.Columns, Market.Orders
-local Plan, Route, Shopper = Market.Plan, Market.Route, Market.Shopper
+local Plan, Route, Shopper, Sniper = Market.Plan, Market.Route, Market.Shopper, Market.Sniper
 
 local HEAD_H, HEAD_ICON, NAME_SIZE, NAME_GAP, SUB_GAP, GAP = 40, 32, 15, 8, 3, 10
 local BUTTON_W, BUTTON_H = 86, 24
@@ -60,6 +60,8 @@ local TEXT_CHECKING = ns.L("checking")
 local TEXT_NONE_LISTED = ns.L("none listed")
 local TEXT_STACKS = ns.L("only in bigger stacks")
 local TEXT_UNSURE = ns.L("not confirmed: check your mail")
+local TEXT_WAITS_WRIT = ns.L("waits for its writ")
+local TEXT_WAITS_GOODS = ns.L("waits for its goods")
 local TEXT_SHOP_CHECK = ns.L("Check Prices (%d)")
 local TEXT_SHOP_BUY = ns.L("Buy %s x%d for %s")
 local TEXT_SHOP_CONFIRM = ns.L("Confirm: %s x%d for %s")
@@ -93,6 +95,8 @@ local UPGRADES_VIEW = { key = "upgrades", label = "Upgrades",
     tip = "Gear in your scans that beats what you wear, at or under your price." }
 local ORDERS_VIEW = { key = "orders", label = "Orders",
     tip = "Waylaid Crates and Craftsman's Writs, best value first, from your scans." }
+local SNIPER_VIEW = { key = "sniper", label = "Sniper",
+    tip = "Listings well under their usual price, or under what a vendor pays, as they are listed." }
 local KINDS = {
     { key = "crates", label = "Waylaid Crates" },
     { key = "writs", label = "Craftsman's Writs" },
@@ -102,7 +106,7 @@ local MODES = {
     { key = "fastest", label = "Fastest", tip = "Fewer zones to visit, without paying much more." },
 }
 
-local page, column, views, head, watch, finder, searches, upgrades, gear, sorter, orders, kinds, bags, orderSorter
+local page, column, views, head, watch, finder, searches, upgrades, gear, sorter, orders, kinds, bags, orderSorter, sniper
 local modes, planButton, runsButton, routeButton, showRuns, noPlan, shop
 local view = "watch"
 local kind = "crates"
@@ -240,13 +244,18 @@ local function Spot(order)
     return who and Market.ORDER_NPCS[who]
 end
 
-local function LiveNote(item, left)
-    local state, _, _, all, total = Shopper.State(item, left)
+local function LiveNote(plan, item, left)
+    local held = Shopper.Held(plan, item)
+    local state, _, _, all, total = Shopper.State(item, held < left and left - held or left)
     if state == "checking" then return TEXT_LEFT_NOTE:format(left, TEXT_CHECKING) end
     if state == "unsure" then return TEXT_LEFT_NOTE:format(left, TEXT_UNSURE) end
     if state == "none" then return TEXT_LEFT_NOTE:format(left, TEXT_NONE_LISTED) end
     if state == "stacks" then return TEXT_LEFT_NOTE:format(left, TEXT_STACKS) end
     if state ~= "ready" then return end
+    if held >= left then
+        return TEXT_LEFT_NOTE:format(left, Market.WRIT_REP[item] and TEXT_WAITS_GOODS or TEXT_WAITS_WRIT)
+    end
+    left = left - held
     local coins = Parts.Coins(total)
     local code = total > GetMoney() and St.RED_CODE or Shopper.Risk(item, left) and St.WARN_CODE
     if code then coins = code .. coins .. COLOR_END end
@@ -261,7 +270,7 @@ local function PlanNote(plan, i)
         return spot and spot[4] or ""
     end
     local item = orders.found[i]
-    local live = LiveNote(item, Plan.Left(plan, item))
+    local live = LiveNote(plan, item, Plan.Left(plan, item))
     if live then return live end
     local now, against = Plan.Against(plan, item)
     local price = TEXT_NO_SCAN_SUB
@@ -344,6 +353,7 @@ function Page.Draw()
         Finder.Draw(orders)
         return DrawShop()
     end
+    if view == "sniper" then return Market.SniperView.Draw() end
     if view ~= "watch" then return Market.SearchView.Draw() end
     Finder.Draw(finder)
     DrawHead(finder.picked)
@@ -574,6 +584,12 @@ local function ShowView(key)
         searches:SetPoint("BOTTOMRIGHT")
     end
     if searches then searches:SetShown(key == "searches") end
+    if key == "sniper" and not sniper then
+        sniper = Market.SniperView.Build(column, WIDTH)
+        sniper:SetPoint("TOPLEFT", views, "BOTTOMLEFT", 0, -GAP)
+        sniper:SetPoint("BOTTOMRIGHT")
+    end
+    if sniper then sniper:SetShown(key == "sniper") end
     if upgrading and not upgrades then BuildUpgrades() end
     if upgrades then
         upgrades.box:SetShown(upgrading)
@@ -607,11 +623,12 @@ local function ViewList()
     shownViews[1], shownViews[2] = VIEWS[1], VIEWS[2]
     if Upgrades.On() then shownViews[#shownViews + 1] = UPGRADES_VIEW end
     if Orders.On() then shownViews[#shownViews + 1] = ORDERS_VIEW end
+    if Sniper.On() then shownViews[#shownViews + 1] = SNIPER_VIEW end
     return shownViews
 end
 
 local function ViewsKey()
-    return (Upgrades.On() and "u" or "") .. (Orders.On() and "o" or "")
+    return (Upgrades.On() and "u" or "") .. (Orders.On() and "o" or "") .. (Sniper.On() and "s" or "")
 end
 
 local function SyncViews()
@@ -619,7 +636,8 @@ local function SyncViews()
     if key == tabsShown then return end
     tabsShown = key
     Parts.SetTabs(views, ViewList())
-    if (view == "upgrades" and not Upgrades.On()) or (view == "orders" and not Orders.On()) then ShowView("watch") end
+    if (view == "upgrades" and not Upgrades.On()) or (view == "orders" and not Orders.On())
+        or (view == "sniper" and not Sniper.On()) then ShowView("watch") end
 end
 
 function Page.Build(parent)
