@@ -738,7 +738,7 @@ end
 local function Board(route)
     flight = { from = route and route.from, to = route and route.to, start = route and route.start or GetTime(),
         points = route and route.points, known = route and route.known, estimate = route and route.estimate,
-        route = route and route.route, restored = route and route.restored }
+        route = route and route.route, restored = route and route.restored, early = route and route.early }
     pending = nil
     if route and not route.restored then
         local all = Flying()
@@ -761,6 +761,9 @@ local function Retarget()
             break
         end
     end
+    local all = ns.AccountSettings().flightNow
+    local saved = all and all[ns.CharKey(all)]
+    if saved then saved.points, saved.known, saved.early = flight.points, flight.known, true end
     if bar and bar:IsShown() then Show() end
 end
 
@@ -838,7 +841,7 @@ local function Resumed()
     local elapsed = GetServerTime() - saved.at
     if elapsed < 0 or saved.known and elapsed >= saved.known then return nil end
     return { from = saved.from, to = saved.to, points = saved.points, known = saved.known, estimate = saved.estimate,
-        route = saved.route, start = GetTime() - elapsed, restored = true }
+        route = saved.route, start = GetTime() - elapsed, restored = true, early = saved.early }
 end
 
 local function OnEvent(self, event)

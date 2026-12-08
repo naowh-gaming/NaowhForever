@@ -290,6 +290,32 @@ do
     ground.ns.AccountSettings = function() return account end
     ground.fire('PLAYER_ENTERING_WORLD')
     check('logging in on the ground forgets it', account.flightNow['Glyadin-Forever'] == nil)
+
+    s.taxi = false
+    local early = fixture()
+    early.ns.AccountSettings = function() return account end
+    early.ns.CharKey = s.ns.CharKey
+    for k, v in pairs({ GetTaxiMapID = env.GetTaxiMapID, C_TaxiMap = env.C_TaxiMap, C_Traits = env.C_Traits,
+        GetNumRoutes = env.GetNumRoutes, TaxiGetNodeSlot = env.TaxiGetNodeSlot, TaxiNodeName = env.TaxiNodeName,
+        NumTaxiNodes = env.NumTaxiNodes, TaxiNodeGetType = env.TaxiNodeGetType }) do early.env[k] = v end
+    early.ns.FLIGHT_ROUTES[10002] = 30.4 * 50
+    early.ns.FLIGHT_ROUTES[20003] = 30.4 * 50
+    early.env.TakeTaxiNode(3)
+    early.taxi = true
+    for _, t in ipairs(early.tickers) do if not t.cancelled then t.fn() end end
+    early.now = 20
+    early.env.TaxiRequestEarlyLanding()
+    local kept = account.flightNow['Glyadin-Forever']
+    check('Request Stop keeps the nearer stop for a reload', kept and kept.known == 50 and kept.early
+        and kept.points[#kept.points].name == 'Refuge Pointe')
+
+    local reloaded = fixture()
+    reloaded.ns.AccountSettings = function() return account end
+    reloaded.ns.CharKey = s.ns.CharKey
+    reloaded.now = 30
+    reloaded.board()
+    check('after a reload the flight still ends at the stop asked for', reloaded.text('Refuge Pointe') ~= nil
+        and reloaded.text('0:20') ~= nil and reloaded.text('Menethil Harbor') == nil)
 end
 -- Hyjal's paths fly faster, for the whole flight; a learned time far under the route data is junk.
 local function route(nodes, names, account)
