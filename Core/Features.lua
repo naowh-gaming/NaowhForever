@@ -253,6 +253,7 @@ ns.FEATURES = {
         skillThresholds = false,
         skillUpChances = false,
         skillUpPlan = false,
+        skillUpPlanFull = false,
         recipeFinder = false,
         learnedRecipeVendors = false,
         learnList = false,
