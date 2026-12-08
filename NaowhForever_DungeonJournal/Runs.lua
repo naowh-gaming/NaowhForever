@@ -492,7 +492,7 @@ function Runs.Dungeon(run)
 end
 
 function Runs.End()
-    if not (open and not open.ended) then return end
+    if not Runs.Inside() then return end
     local now = time()
     pulled = nil
     Kills.NewRun(now)

@@ -1056,6 +1056,8 @@ in the pull request it opens.
 - End This Run (the full panel only, after a confirm) closes the run as leaving it for good would: its time
   stops at its last kill, and one with nothing in it is dropped. A new run starts at once from that moment
   (`Kills.NewRun`), waiting for its own first pull, so the bosses killed before it show alive again.
+  A confirm accepted after you have left the dungeon does nothing: a new run outside would mark you as
+  inside one.
 - Lock Window (`runLocked`) only stops the panel being dragged; it is not in Unlock Mode, so nothing else moves it.
 - Loot is read from the game's own "You receive loot" line; its text can be secret in an
   encounter, and that item is not kept. The rolls may come just before the line or just after

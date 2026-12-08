@@ -569,6 +569,19 @@ Case("End This Run stops the run at its last kill; the next pull starts a new on
     assert(#w.Runs.List() == 3, "ending a run with nothing in it does not keep it")
 end)
 
+Case("End This Run confirmed after leaving the dungeon does nothing", function()
+    local w = Fixture()
+    w.Enter()
+    w.Kill(1, 60)
+    local run = w.Runs.Open()
+    w.Leave()
+    w.now = w.now + 30
+    local before = w.account.journalRun.left
+    w.Runs.End()
+    assert(w.Runs.Open() == run and not run.ended and #w.Runs.List() == 1, "the run is left as it was")
+    assert(w.account.journalRun.left == before and before ~= nil, "and the kill log still says you are outside")
+end)
+
 Case("nothing is kept or listened to while the Run Panel is off", function()
     local w = Fixture({ on = false })
     w.Enter()
