@@ -50,6 +50,7 @@ local function RunTimers()
 end
 
 local rxpPin = false
+local arriveYards = 5
 local ns = {
     RestedXPPin = function() return rxpPin end,
     JourneyQuestSpots = {
@@ -70,6 +71,7 @@ local ns = {
     L = dofile("Tools/regression/locale_stub.lua").L,
     Print = function(msg) printed[#printed + 1] = msg end,
     WaypointPinOn = function() return true end,
+    QoLSettings = { Get = function(key) return key == "waypointArrive" and arriveYards or nil end },
     AccountSettings = function() return account end,
     CharKey = function() return "Glyadin-Forever" end,
     FEATURES = { journeys = { enabled = false, card = true } },
@@ -511,6 +513,32 @@ Check(ns.PlaceWaypoint(unpack(DESTINATION)) and Jy.Guide.Current() and current, 
 here = { x = 9945.0, y = 2490.0, c = 1 }
 Tick()
 Check(not Jy.Guide.Current() and current == nil, "arriving, found by the ticker, ends it and clears the pin")
+arriveYards = 100
+here = { x = -4821.8, y = -1155.4, c = 0 }
+Check(ns.PlaceWaypoint(unpack(DESTINATION)) and Jy.Guide.Current(), "a journey with an Arrival Distance of 100 yards")
+here = { x = 9945.0 + 60, y = 2490.0, c = 1 }
+Tick()
+Check(not Jy.Guide.Current() and current == nil, "60 yards out counts as there: the journey ends and the pin clears")
+Check(ns.PlaceWaypoint(unpack(DESTINATION)) and Jy.Guide.Current(), "a journey put down 60 yards from its spot")
+Tick()
+Check(Jy.Guide.Current() and current, "is not over before it starts")
+here = { x = 9945.0 + 101, y = 2490.0, c = 1 }
+Tick()
+here = { x = 9945.0 + 60, y = 2490.0, c = 1 }
+Tick()
+Check(Jy.Guide.Current() and current, "a step past 100 yards, within the 2 yard margin, is not far enough to count")
+here = { x = 9945.0 + 10, y = 2490.0, c = 1 }
+Tick()
+Check(not Jy.Guide.Current() and current == nil, "and ends once you are on top of it")
+ns.WaypointPinOn = function() return false end
+here = { x = -4821.8, y = -1155.4, c = 0 }
+Check(ns.PlaceWaypoint(unpack(DESTINATION)) and Jy.Guide.Current(), "with the Waypoint Pin off")
+here = { x = 9945.0 + 60, y = 2490.0, c = 1 }
+Tick()
+Check(Jy.Guide.Current() ~= nil, "its Arrival Distance does not apply")
+Jy.Guide.Cancel()
+ns.WaypointPinOn = function() return true end
+arriveYards = 5
 here = { x = -4821.8, y = -1155.4, c = 0 }
 Tick()
 
@@ -777,6 +805,36 @@ env.C_Item.GetItemCooldown = function() return 0, 0 end
 env.C_Spell.GetSpellCooldown = function() return { startTime = 0, duration = 0 } end
 local jumps = Jy.World.Jumps("A")
 Check(#jumps > 1 and jumps[1].mode == "hearth" and jumps[2].mode == "teleport", "readable cooldowns: hearth and teleports again")
+
+-- A ship's wait comes from its timer when it is timed: each Journeys dock is the timer's stop named for
+-- the next dock, and a ship still at sea waits out its stay at the dock too.
+ns.QoLConstants = { SECONDS_PER_DAY = 86400 }
+for _, path in ipairs({ "NaowhForever_QoL/Travel/TransportRoutes.lua", "NaowhForever_QoL/Travel/TransportTimes.lua" }) do
+    local chunk = assert(loadstring(Read(path), path))
+    setfenv(chunk, env)
+    chunk()
+end
+Check(Jy.Guide.ShipWait(1, 1, 0) == nil, "with the transport timers not loaded, no ship is timed")
+local asked, answer = {}, { 40, nil, "departure" }
+ns.TransportTimer = function(key, when)
+    asked[#asked + 1] = { key = key, at = when }
+    return answer[1], answer[2], answer[3]
+end
+for s, ship in ipairs(ns.JourneyNetwork.ships) do
+    for d = 1, #ship - 2 do
+        Jy.Guide.ShipWait(s, d, 0)
+        local key = asked[#asked].key
+        Check(ns.TransportTimes.RouteAt(key), "ship " .. s .. " dock " .. d .. " is a timed stop: " .. key)
+    end
+end
+Check(Jy.Guide.ShipWait(1, 1, 500) == 40 and asked[#asked].at == 500 and asked[#asked].key == "1413:Boat to Booty Bay",
+    "docked, it waits until the ship leaves, timed from when you reach the dock")
+answer = { 100, nil, "arrival" }
+Check(Jy.Guide.ShipWait(1, 1, 0) == 100 + ns.JourneyNetwork.ships[1][3][6],
+    "at sea, it waits for the ship and its stay at the dock")
+answer = { false, nil, "new" }
+Check(Jy.Guide.ShipWait(1, 1, 0) == nil, "an untimed ship has no wait of its own")
+ns.TransportTimer = nil
 
 -- The Flight Timer's learned flight times reach the planner, with the version that says when they change.
 local learnedFn = function() end

@@ -22,8 +22,10 @@
     <Script file="Questing\Invites.lua"/>
     <Script file="Questing\GroupButtons.lua"/>
     <Script file="Questing\FreeForAll.lua"/>
+    <Script file="Questing\DeclineRequests.lua"/>
     <Script file="Questing\LayerSwap.lua"/>
     <Script file="Questing\WhisperInvite.lua"/>
+    <Script file="Questing\AutoAccept.lua"/>
     <Script file="Questing\QuestProgress.lua"/>
     <Script file="Questing\QuestLinks.lua"/>
     <Script file="Questing\QuestItems.lua"/>
@@ -49,6 +51,8 @@
     <Script file="Interface\WhoZonesData.lua"/>
     <Script file="Interface\WhoZones.lua"/>
     <Script file="Interface\TradeFilter.lua"/>
+    <Script file="Interface\MuteSoundsData.lua"/>
+    <Script file="Interface\MuteSounds.lua"/>
     <Script file="Combat\GcdTracker.lua"/>
     <Script file="Combat\FocusCastBar.lua"/>
     <Script file="Combat\DamageMeterLayout.lua"/>
