@@ -840,10 +840,25 @@ do
     -- read there named North.
     state.instance, state.subzone, state.standingOn = { id = 429, name = "Dire Maul" }, "", 235
     check("Dire Maul by the map alone: North", J.Current()[1].key == "DireMaulNorth")
-    check("a West mob met by its door names West", J.SawNpc(11458) and J.Current()[1].key == "DireMaulWest")
-    check("an East one East", J.SawNpc(13022) and J.Current()[1].key == "DireMaulEast")
-    check("a North one North", J.SawNpc(11448) and J.Current()[1].key == "DireMaulNorth")
+    check("a West boss names West", J.SawNpc(11489) and J.Current()[1].key == "DireMaulWest")
+    check("an East one East", J.SawNpc(11492) and J.Current()[1].key == "DireMaulEast")
+    check("a North one North", J.SawNpc(11501) and J.Current()[1].key == "DireMaulNorth")
     check("a Scarlet Monastery mob names no Dire Maul wing", not J.SawNpc(4287))
+    local listed, matched = 0, true
+    for _, key in ipairs({ "DireMaulEast", "DireMaulWest", "DireMaulNorth" }) do
+        for _, wing in ipairs(J.Get(key).wings) do
+            for _, boss in ipairs(wing.bosses) do
+                if boss.npc then
+                    listed = listed + 1
+                    matched = matched and J.WingNpcs[boss.npc] == key
+                end
+            end
+        end
+    end
+    for _, key in pairs(J.WingNpcs) do
+        if key:find("^DireMaul") then listed = listed - 1 end
+    end
+    check("Dire Maul's wing mobs are the Journal's bosses, each in its wing", matched and listed == 0)
     state.instance = nil
     J.Current()
     state.subzone, state.standingOn = nil, nil
@@ -1339,11 +1354,11 @@ do
         and not wings.events.PARTY_KILL)
     state.instance = { id = 429, name = "Dire Maul" }
     wings.scripts.OnEvent(wings, "PLAYER_ENTERING_WORLD")
-    Killed(11458)
-    check("in Dire Maul a West mob names West", ns.Journal.Current()[1].key == "DireMaulWest")
+    Killed(11489)
+    check("in Dire Maul a West boss names West", ns.Journal.Current()[1].key == "DireMaulWest")
     check("and it keeps watching, as the wings join up", wings.events.PARTY_KILL)
-    Killed(11448)
-    check("so walking on into North and meeting its mobs names North", ns.Journal.Current()[1].key == "DireMaulNorth")
+    Killed(11501)
+    check("so walking on into North and meeting its boss names North", ns.Journal.Current()[1].key == "DireMaulNorth")
     state.instance = nil
     wings.scripts.OnEvent(wings, "PLAYER_ENTERING_WORLD")
     -- A loading screen into a dungeon the Journal has: the game's quest log beside the map
