@@ -372,11 +372,11 @@ NaowhForever_Combat/AuraBuffs/
   `SecretWhenAurasRestricted` (unit and update info), `GetAuraDataByAuraInstanceID`, `GetAuraDataByIndex` and the
   duration and caster calls are `RequiresUnitAuraAccess` and `SecretWhenUnitAuraRestricted`, and
   `GetPlayerAuraBySpellID` is `RequiresNonSecretAura`. So each icon stays in the row while its buff is up, under the
-  same aura display filtered to the family's IDs (`auras` or `spells`; an `own` family such as Aspect adds
-  `isFromPlayerOrPlayerPet`). The client draws the buff and its time over the icon in combat; when the buff drops,
+  same aura display filtered to the family's IDs (`auras` or `spells`). The client draws the buff and its time over the icon in combat; when the buff drops,
   the icon under it shows, and a buff put on mid-fight covers it again. No secure cell is shown, hidden, moved or
   given new attributes in combat: the cell keeps its cast (`spell1`) while the buff is up, so a click after it drops
-  recasts it, and a click while it is up recasts it early. The addon never learns of the drop, so no glow comes on
+  recasts it, and a click while it is up casts it again. A
+  toggle (`toggle`: Shadowform, Aspect, Trueshot Aura) is left out, since a stray click mid-fight would turn it off. The addon never learns of the drop, so no glow comes on
   until the next refresh out of combat, and a watched cell is not faded on a cast (the display covers it). Weapon
   reminders (`weapons`) and Hunter's Mark (`target`) are not auras on you and keep their old behaviour, as do
   Thorns on tanks and typed Spell IDs (matched by name too, which a display cannot do).

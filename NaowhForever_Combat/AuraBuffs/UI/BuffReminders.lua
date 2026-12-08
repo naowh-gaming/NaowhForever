@@ -134,7 +134,7 @@ local function NewWatch(cell)
     return c
 end
 
-local function SetWatch(cell, ids, own)
+local function SetWatch(cell, ids)
     if not cell.watch then
         if not ids or watchUnavailable then return end
         local ok, c = pcall(NewWatch, cell)
@@ -147,11 +147,9 @@ local function SetWatch(cell, ids, own)
     if cell.watchText and cell.watchText:CanBeAccessedInContext() then
         Parts.HudFont(cell.watchText, S.Get("buffsFont"), S.Get("buffsFontSize"), S.Get("buffsOutline"))
     end
-    if cell.watchIDs == ids and cell.watchOwn == own then return end
-    cell.watchIDs, cell.watchOwn = ids, own
-    if ids then
-        cell.watch:SetAuraSlotCandidateFilters(WATCH_SLOT, { includeSpellIDs = ids, isFromPlayerOrPlayerPet = own })
-    end
+    if cell.watchIDs == ids then return end
+    cell.watchIDs = ids
+    if ids then cell.watch:SetAuraSlotCandidateFilters(WATCH_SLOT, { includeSpellIDs = ids }) end
     cell.watch:SetEnabled(ids ~= nil)
 end
 
@@ -233,7 +231,7 @@ local function Show(list)
             SetAction(cell, entry)
             cell.stock = entry.items and not entry.up and Stock(entry.items) or nil
             ShowTimer(cell, entry.aura)
-            SetWatch(cell, entry.watch, entry.watchOwn)
+            SetWatch(cell, entry.watch)
             cell:SetAlpha(1)
             cell:Show()
             PaintRange(cell, entry, inRange)

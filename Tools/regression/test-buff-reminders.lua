@@ -108,9 +108,7 @@ local function Fixture(opts)
             function f:SetCooldown(start, duration) f.cooldown = { start, duration } end
         end
         if template == "CustomAuraContainerTemplate" then
-            function f:SetAuraSlotCandidateFilters(_, filters)
-                f.ids, f.own = filters.includeSpellIDs, filters.isFromPlayerOrPlayerPet
-            end
+            function f:SetAuraSlotCandidateFilters(_, filters) f.ids = filters.includeSpellIDs end
             function f:SetEnabled(on) f.enabled = on end
         end
         frames[#frames + 1] = f
@@ -2533,7 +2531,6 @@ do
     local cell = CellOf(t, "spell:325")
     local watch = Watch(t, "spell:325")
     Check("it watches every shield rank", Ids(watch), "324,325,905,945,8134,10431,10432,408510")
-    Check("from anyone", watch.own, nil)
     Check("an icon whose buff is up does not glow", t.state.glows[cell] ~= nil, false)
     Check("its click still casts the shield, for after it drops", cell.attributes.spell1, 325)
 
@@ -2561,22 +2558,22 @@ do
         "spell:325|false")
 end
 
--- Personal Buff Timers: an aspect is watched only when the hunter cast it; weapon and target reminders get no display.
+-- Personal Buff Timers leave toggles out (a click while up would turn them off), and weapon reminders.
 do
-    local function Watch(t, texture)
-        for _, f in ipairs(t.frames) do
-            if f.template == "CustomAuraContainerTemplate" and f.enabled and f.parent.shown
-                and f.parent.icon.texture == texture then
-                return f
-            end
-        end
-    end
-    local t = Fixture({ units = { player = "HUNTER" }, known = { [13165] = true },
+    local t = Fixture({ units = { player = "HUNTER" }, known = { [13165] = true, [19506] = true },
         settings = { personalBuffTimers = true } })
-    t.state.auras.player = { { 13165 } }
+    t.state.auras.player = { { 13165 }, { 19506 } }
     t.Login()
-    Check("own aspect up: shown, untimed", t.Shown(), "spell:13165")
-    Check("watched from you only", Watch(t, "spell:13165").own, true)
+    Check("an aspect and Trueshot Aura up stay hidden", t.Shown(), "")
+    t.state.auras.player = {}
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("missing, they remind as before", t.Shown(), "spell:13165 spell:19506")
+
+    t = Fixture({ units = { player = "PRIEST" }, known = { [588] = true, [15473] = true },
+        settings = { personalBuffTimers = true } })
+    t.state.auras.player = { { 588, 500, 600 }, { 15473 } }
+    t.Login()
+    Check("Shadowform up stays hidden, Inner Fire keeps its icon", t.Shown(), "spell:588(t)")
 
     t = Fixture({ units = { player = "SHAMAN" }, known = { [8017] = true }, settings = { personalBuffTimers = true } })
     t.state.weapons = { [16] = 1800 }

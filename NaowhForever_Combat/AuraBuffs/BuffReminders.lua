@@ -789,7 +789,7 @@ local function PersonalBuffs(list, buffs)
             end
             local has, aura = Has(family, buffs, family.seconds and S.Get(family.seconds) or warn)
             if family.lines and aura then lastArmor = aura.spellId end
-            local timed = S.Get("personalBuffTimers") and not (family.weapons or family.target)
+            local timed = S.Get("personalBuffTimers") and not (family.weapons or family.target or family.toggle)
             if not has or timed then
                 local choices
                 if family.lines then
@@ -805,7 +805,6 @@ local function PersonalBuffs(list, buffs)
                 local entry = { icon = C_Spell.GetSpellTexture(spell), aura = aura, key = family }
                 if timed then
                     entry.up, entry.watch = has or nil, WatchSet(family.auras or family.spells)
-                    entry.watchOwn = family.own
                 end
                 if choices and #choices > 1 then entry.spells = choices end
                 if family.items then
