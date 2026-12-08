@@ -64,12 +64,13 @@ NaowhForever_DungeonJournal/
     BossInfo.lua       each boss's level, kind and title, generated
     BossQuests.lua     the dungeon quests that need each boss, generated
     Keys.lua           the keys each dungeon needs or opens doors and shortcuts with, and what calls a boss, by hand
-    WingNpcs.lua       the bosses and trash that live in only one wing of Scarlet Monastery, by hand
+    WingNpcs.lua       the bosses and trash that live in only one wing of Scarlet Monastery, and Dire Maul's bosses by wing, by hand
     Art.lua            each dungeon's loading screen from the game's files, for Dungeon Art, by hand
     Paintings.lua      each classic dungeon's painting and each boss's face from the game's files, for New Layout, generated
     QuestHelp.lua      which quests close another for good, the items each quest asks for, and the breadcrumbs to each dungeon's quests, generated
     QuestTips.lua      what to know before a dungeon quest or a step of its chain, by quest ID, by hand
     QuestRewards.lua   the items each quest rewards, to choose from and to get, generated
+    Aliases.lua        the short names players call each dungeon by (bfd, sm cath, ubrs), for the search and /nfdj, by hand
     ItemSets.lua       every item set in Forever, its pieces, where each comes from and its bonuses, generated
     Reals.lua          what the Undermine Trader sells for Tarnished Undermine Reals, and the faction page he is shown on, generated
   View/                drawing a page on the shared row engine; used by the window, the map panel and the popups
@@ -79,7 +80,7 @@ NaowhForever_DungeonJournal/
     DungeonPage.lua    a dungeon's page: header, quests (handed in of all of them), each wing's boss cards, trash, the folded bosses
     BossPage.lua       a boss's own page: stacked (Boss Loot at Cursor) or compact (the dungeon map)
     FactionPage.lua    a faction's page and the PvP rank's, with the Marks of Honor
-    SearchPage.lua     a search over every boss, item and faction reward
+    SearchPage.lua     a search over every dungeon, boss, item, quest reward and faction reward
     FinderPage.lua     the Loot Finder: its picks, then the loot that fits, each with its boss and dungeon
     CraftingPage.lua   the Crafting page: its picks, then the recipes that fit, each with its slot, skill and source
     SetsPage.lua       the Item Sets page: its picks, then the sets that fit, each opening to its pieces and bonuses
@@ -181,7 +182,7 @@ calls are on `ns`.
 | The Loot Finder's picks, what each matches, its order | `Finder.lua`; an item's slot and stats are the game's ItemSparse, written by `python Tools/build/journal.py` |
 | A quest's state, the list's order, where its waypoint goes | `Quests.lua` |
 | Which Group Finder search Find Group opens | `ActivityOf` in `View/DungeonHeader.lua`; activities are matched to dungeons in `NaowhForever_Utilities/GroupFinder/Listings.lua` |
-| A dungeon quest | `Data/Quests.lua`, then `python Tools/build/quest_chains.py` for its chain, `python Tools/build/quest_help.py` for what closes it and the items it asks for, and `python Tools/build/quest_rewards.py` for its rewards |
+| A dungeon quest | `Data/Quests.lua`, then `python Tools/build/quest_chains.py` for its chain, `python Tools/build/quest_help.py` for what closes it and the items it asks for, `python Tools/build/quest_rewards.py` for its rewards, and `python Tools/build/quest_text.py` for its objective |
 | What calls a boss (Quest Help) | `J.Summons` in `Data/Keys.lua`, keyed by the boss's NPC ID |
 | A faction, its zone or the dungeons it is earned in | `Tools/data/journal_factions.json`, then `python Tools/build/factions.py` |
 | What a standing means, prices in short, the PvP rank | `Reputation.lua` |
@@ -801,20 +802,27 @@ in the pull request it opens.
   both offer the same switches in the same words, and either changes the other.
 - Dungeons sharing one instance (Scarlet Monastery's wings, Lower and Upper Blackrock Spire, Dire
   Maul's East, West and North) are told apart first by a mob you have met there (`Wings.lua`: a
-  Scarlet Monastery boss or trash in `Data/WingNpcs.lua`, seen on a nameplate, targeted or killed),
-  then by the map you stand on (`WING_MAPS`, Scarlet
-  Monastery's 302 to 305, Dire Maul's floors 235 to 240 by UiMapGroupMember), else by the subzone
-  (`SUBZONES`), else by the one last told apart in that instance, forgotten when you leave; before any, the data's order, the first first. Many rooms have no subzone in
-  WMOAreaTable, so the subzone alone put the Cathedral on the Graveyard. Blackrock Spire's halves
-  share one map, so only subzones tell them apart: Hordemar City and Hall of Blackhand are left
-  out, as the way into Upper runs through them. The subzone may only be known after the loading
-  screen, so the quest tracker also listens for `ZONE_CHANGED` and `ZONE_CHANGED_INDOORS`.
-  Inside Scarlet Monastery every wing used to show the Graveyard: the rooms by each door have no
-  subzone, and Forever's map IDs there were never confirmed. A mob comes first because it cannot be
-  wrong about its wing. Only Scarlet Monastery's wings are copies of their own: Blackrock Spire's
-  halves and Dire Maul's wings join up, so a nameplate seen through a wall could name the wrong one,
-  and they keep to maps and rooms. When the wing changes, `Wings.lua` calls `Kills.NoteRun`, so the map panel
-  and the quest tracker redraw and an open run with no boss dead yet moves to that wing.
+  Scarlet Monastery boss or trash, or a Dire Maul boss, in `Data/WingNpcs.lua`, seen on a
+  nameplate, targeted or killed), then by the map you stand on (`WING_MAPS`, Scarlet Monastery's 302 to 305,
+  Dire Maul's floors 235 to 240 by UiMapGroupMember), else by the subzone (`SUBZONES`), else by
+  the one last told apart in that instance, forgotten when you leave; before any, the data's
+  order, the first first. Many rooms have no subzone in WMOAreaTable, so the subzone alone put the
+  Cathedral on the Graveyard. Blackrock Spire's halves share one map, so only subzones tell them
+  apart: Hordemar City and Hall of Blackhand are left out, as the way into Upper runs through
+  them. The subzone may only be known after the loading screen, so the quest tracker also listens
+  for `ZONE_CHANGED` and `ZONE_CHANGED_INDOORS`. Inside Scarlet Monastery every wing used to show
+  the Graveyard: the rooms by each door have no subzone, and Forever's map IDs there were never
+  confirmed. A mob comes first because it cannot be wrong about its wing. Dire Maul - West showed
+  North: Forever's WMOAreaTable names no room inside it (only Dire Maul, The Maul, Broken Commons
+  and Eldreth Row, none in `SUBZONES`), and the floor map read there named North, so its bosses
+  come first there too: only bosses, each under the wing the Journal's own boss list puts it in
+  (rares and optional bosses too), and a test keeps the two the same. Before your first boss, the
+  map and room order still applies. Scarlet Monastery's first mob settles the wing until the next
+  loading screen; in Dire Maul a later boss from another wing changes it, as you can walk from one
+  wing into the next. Blackrock
+  Spire's halves still keep to rooms. When the wing changes, `Wings.lua` calls `Kills.NoteRun`, so
+  the map panel and the quest tracker redraw and an open run with no boss dead yet moves to that
+  wing.
 - Dire Maul's three wings are three dungeons (`DireMaulEast`, `DireMaulWest`, `DireMaulNorth`), as
   the game's Group Finder and players treat them: each has its own entrance in Feralas, bosses
   and quests, and they share one lockout. They share one instance and one map picture, so `Data/Maps.lua` builds
@@ -871,6 +879,9 @@ in the pull request it opens.
   chain menu, Shift-click still links the key. The step you are on is the one after the last handed in, as for prerequisites.
 - Forever gives a quest link (`GetQuestLink`) only for a quest in your log, even after
   `C_QuestLog.RequestLoadQuestByID`, so Link in Chat and Shift-click work only for those.
+- A quest not in your log shows its objective on its hover card and in its details, from
+  `J.QuestText` (`NaowhForever_DungeonJournalText`, loaded the first time one is read), in the
+  language Naowh Forever is using: the client has no text for a quest it has not been sent.
 - The quest panel's item counts are your bags' (`C_Item.GetItemCount`) against the page's count.
 - The next prerequisite is the one after the last step done: a later step done means the ones
   before it are, even a lead-in the game never flags as completed. Wowhead's Series often starts
@@ -1103,6 +1114,13 @@ in the pull request it opens.
   redraws nothing.
 - A recipe you know is read from its tooltip's "Already known" line, once per draw: learning
   it uses the item up, and the bags' update redraws.
+- A search lists a whole dungeon, every boss and its loot, when its name has the words typed or they are
+  one of its short names (`Data/Aliases.lua`). A short name has to be typed whole, so "bf" is not Blackfathom
+  Deeps; "sm" is all four Scarlet Monastery wings, "dm" the Deadmines and every Dire Maul wing. A dungeon quest's
+  reward is found by the item's name, under the quest's dungeon with "Quest:" and its name, if the quest is
+  for you; its rewards are `Quests.Rewards`, as the quest's panel shows them.
+- `/nfdj <name>` opens the first dungeon whose short name it is, else the first whose name has it, in the
+  data's order; with none, it opens the window searching for it.
 - An item name not loaded yet does not match a search: the view waits for it and draws again;
   an item the server would not send is remembered and not asked for again.
 - The drop chance bar grows with the square root of the chance, so 2% and 15% still look apart,
