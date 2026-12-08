@@ -138,7 +138,8 @@ Each crowd control ability and each debuff in the spell data has its own switch:
   and `RequestBattlefieldScoreData` are undocumented globals on Forever.
 - The scoreboard is asked for every `SCORE_REQUEST` (ten seconds) in a battleground only, and read on
   `UPDATE_BATTLEFIELD_SCORE` at most every `READ_GAP` (two seconds): the game's own scoreboard asks
-  every frame while it is open. The rows are redrawn only when the names change. The game's scoreboard
+  every frame while it is open; an update inside the gap is read once when it ends. The rows are
+  redrawn only when the names change. The game's scoreboard
   tabs filter the same list, so with its own faction's tab picked the enemies drop out until another
   tab is.
 - Enemy Team shows `MAX_ROWS` (15), Arathi Basin's team size; in Alterac Valley it lists the first 15 by
