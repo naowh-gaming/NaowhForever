@@ -52,9 +52,14 @@ end
 local function DefaultRank(ability)
     local level, pick = UnitLevel("player"), nil
     for i, rank in ipairs(ability) do
-        local beast = rank[FIRST_BEAST]
-        if beast and beast[LOW] <= level then pick = i end
-        if not pick and beast then pick = i end
+        for b = FIRST_BEAST, #rank do
+            local low = rank[b][LOW]
+            if low > 0 then
+                if low <= level then pick = i end
+                break
+            end
+        end
+        if not pick and rank[FIRST_BEAST] then pick = i end
     end
     return pick or 1
 end

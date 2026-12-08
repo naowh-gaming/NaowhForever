@@ -250,7 +250,8 @@ view files and the window share.
   `C_Map.GetMapInfo`'s, in the client's language.
 - The rank your pet knows is read when the tab draws, from the Pet spell bank (`C_SpellBook.IsSpellKnown`), so it
   is the pet that is out now; with none out, no rank shows. The tab opens on the highest rank a beast at your
-  level teaches, else the lowest rank a beast teaches; a beast above your level has its level in the warning
+  level teaches (a beast of unknown level, 0, sorts first and is passed over), else the lowest rank a beast
+  teaches; a beast above your level has its level in the warning
   colour, as you cannot tame it yet.
 - The Talent Overlay is off by default, and nothing of it is made while it is off: no frame, event or hook until it
   is first turned on. Turning it off again unregisters its events and hides what it drew.

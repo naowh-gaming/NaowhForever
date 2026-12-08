@@ -632,13 +632,10 @@ check("the Beasts tab hides the next visit, the road and the builds' controls", 
     and not window.road:IsShown() and not window.import:IsShown() and not window.search:IsShown())
 check("it lists every ability, the first picked", #Shown("index") == #abilities and Shown("index")[1].picked)
 local firstAbility = abilities[1]
-local pick
-for i, rank in ipairs(firstAbility) do
-    if rank[3] and (rank[3][3] <= 20 or not pick) then pick = i end
-end
 local function BeastRows() return Shown("beast") end
-check("it opens on the highest rank a beast at your level teaches", #BeastRows() == #firstAbility[pick] - 2
-    and BeastRows()[1].spell == firstAbility[pick][1])
+check("it opens on the highest rank a beast at your level teaches, past a beast of unknown level (0)",
+    firstAbility[7][3][3] == 0 and firstAbility[3][2] == 3 and firstAbility[4][3][3] > 20
+    and #BeastRows() == #firstAbility[3] - 2 and BeastRows()[1].spell == firstAbility[3][1])
 local target
 for a, ability in ipairs(abilities) do
     for r, rank in ipairs(ability) do
