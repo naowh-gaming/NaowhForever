@@ -79,6 +79,7 @@ ns.FEATURES = {
         mailQuickAttach = false,
         mailExpiry = false,
         characters = false,
+        taskList = false,
         xpTicker = true,
         groupXP = false,
         watchList = false,
@@ -196,6 +197,7 @@ ns.FEATURES = {
         runPanel = true,
         newLayout = true,
         showBreadcrumbs = false,
+        undermineReals = false,
     },
     statWeights = {
         enabled = false,
