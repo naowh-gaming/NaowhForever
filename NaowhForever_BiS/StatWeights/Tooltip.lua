@@ -43,9 +43,9 @@ end
 local function SpecLine(tooltip, id, link, spec, gear, setName)
     local weights = SW.For(spec.key)
     local power = SW.Power(weights)
-    if gear then Items.PlanFor(gear) end
+    if gear then SW.WeighAgainst(gear) end
     local best, partner, inBank = SW.BestGain(id, link, weights, power)
-    if gear then Items.PlanFor(nil) end
+    if gear then SW.WeighAgainst(nil) end
     if best then tooltip:AddLine(UpgradeLine(best, SpecName(spec, setName), nil, partner, inBank)) end
 end
 

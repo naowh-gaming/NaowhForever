@@ -177,7 +177,8 @@ StatWeights/
   tooltip, not against what you wear: "+12% upgrade (dot) Holy against Healing". The set's line shows even
   with All Specs on Tooltips off. A set you wear is what you wear, so it changes nothing. The set's
   items stand in for what you wear only while that line is worked out (`Items.PlanFor`, as Plan for Other
-  Characters does), and only for your own character; your power is still read from what you wear. The set
+  Characters does), and only for your own character; your power is still read from what you wear. Your hit for
+  the cap moves by the set's hit less what you wear (`SW.WeighAgainst`). The set
   keeps item IDs, so an item of it that is not worn is weighed without its random suffix. Upgrade Marks and
   the BiS List stay on what you wear. Needs Gear & Trinkets on.
 - The comparison tooltips beside an item's (what you wear) have no `GetItem` on this client: those go

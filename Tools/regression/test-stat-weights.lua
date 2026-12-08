@@ -668,6 +668,15 @@ do
     check("a caster's hit and spell hit share what is left under the cap",
         card.ITEM_MOD_HIT_RATING_SHORT == 100 and math.abs(card.ITEM_MOD_HIT_SPELL_RATING_SHORT - 10) < 1e-9)
     state.talentSpellHit = nil
+    -- A gear set standing in for what you wear: hit counts from the set's, not yours.
+    state.worn = { [6] = 32 }
+    power = SW.Power(w)
+    check("4% hit worn and 6% from talents: more hit is worth nothing", Expect(30, 10, 0))
+    SW.WeighAgainst({ [6] = "item:33" })
+    local against = SW.Gain(30, 10, w, power)
+    SW.WeighAgainst(nil)
+    check("against a set without that hit: 2% of 3% counts", math.abs(against - 100 * 2 * w.hit / power) < 1e-6)
+    check("then hit counts from what you wear again", math.abs(SW.Gain(30, 10, w, power)) < 1e-6)
     -- Holding a two-hander, a one-hander and the bag partner beside it fill one hit cap.
     state.worn = { [16] = 35 }
     state.bags = { 37 }
