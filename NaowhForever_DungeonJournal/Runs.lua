@@ -491,6 +491,15 @@ function Runs.Dungeon(run)
     return J.Get(run.dungeon)
 end
 
+function Runs.End()
+    if not Runs.Inside() then return end
+    local now = time()
+    pulled = nil
+    Kills.NewRun(now)
+    Begin(J.Get(open.dungeon), now, nil, true)
+    Changed("run")
+end
+
 function Runs.FollowPull(dungeonKey, at)
     if not open or open.ended or open.done or open.dungeon ~= dungeonKey or next(open.kills) then return false end
     if not open.waiting and at >= open.pulled then return false end
