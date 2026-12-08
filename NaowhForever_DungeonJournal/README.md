@@ -37,6 +37,7 @@ NaowhForever_DungeonJournal/
   Reputation.lua       your standing, rewards reached, prices, your PvP rank (J.Reputation)
   Team.lua             who was in your group and how they rolled, as short lines of text (J.Team)
   Kills.lua            this character's kills of each boss: when, how long, with whom, this run (J.Kills)
+  Reals.lua            Undermine Reals: which bosses still drop one today, the trader's prices by cost, your count (J.Reals)
   Looted.lua           what this character has looted in the Journal's dungeons, with whom, the rolls (J.Looted)
   Runs.lua             this character's runs: time, splits, gold, XP, trash, deaths, loot and Need rolls, and the bests they set (J.Runs)
   Favourites.lua       this character's favourite items, where each drops, and the line naming them in a dungeon (J.Favourites)
@@ -71,6 +72,7 @@ NaowhForever_DungeonJournal/
     QuestRewards.lua   the items each quest rewards, to choose from and to get, generated
     Aliases.lua        the short names players call each dungeon by (bfd, sm cath, ubrs), for the search and /nfdj, by hand
     ItemSets.lua       every item set in Forever, its pieces, where each comes from and its bonuses, generated
+    Reals.lua          what the Undermine Trader sells for Tarnished Undermine Reals, and the faction page he is shown on, generated
   View/                drawing a page on the shared row engine; used by the window, the map panel and the popups
     Style.lua          what only the Journal draws: colors, icons, sizes (J.Style, over Shared/Style.lua)
     View.lua           the view: per-draw answers, its events and redraws (J.View)
@@ -172,7 +174,7 @@ calls are on `ns`.
 | A quest giver, hand-in or quest object inside a dungeon | `quests` in `Data/Maps.lua` (see Data formats), then place it like a boss |
 | Where a boss or quest pin stands on its dungeon's map | `/nf mappins` in game, drag the pins (one on another floor waits along the top, a right-click takes one off its floor), Copy, and paste the line into `Data/Maps.lua`. `/nf mapcheck` says which map art and floors the client has |
 | A dungeon's map | `Data/Maps.lua`: its art folder (`Interface\WorldMap\<art>`) and floor count, as `/nf mapcheck` finds them, the order you walk its floors in, and the addon's own picture of a floor the art lacks (`Media/Maps`, a TGA or PNG turned into BLP by `Tools/media/compress_maps.py`); with none, Map says "Coming soon" |
-| A key binding | `Bindings.xml` and its `BINDING_NAME_...` line (Open Dungeon Journal is in `UI/Window.lua`, Boss Loot at Cursor in `UI/Popup.lua`) |
+| A key binding | `Bindings.xml` and its `BINDING_NAME_...` line (Open Dungeon Journal is in `UI/Window.lua`, Boss Loot at Cursor in `UI/Popup.lua`, Show or Hide Run Panel in `UI/RunPanel.lua`) |
 | An icon's drawing | its function in `Tools/media/make_media.py`, then run it (writes `Core/Media/*.tga`) |
 | What counts as usable, BiS, an upgrade, a new look | `Loot.lua` |
 | Favourites: where each is found, the line in a dungeon | `Favourites.lua`; its mark is `FAVOURITE` in `View/Style.lua`, drawn by `star_outline` in `Tools/media/make_media.py`; its list is `UI/FavouritesPanel.lua` |
@@ -180,18 +182,19 @@ calls are on `ns`.
 | The Loot Finder's picks, what each matches, its order | `Finder.lua`; an item's slot and stats are the game's ItemSparse, written by `python Tools/build/journal.py` |
 | A quest's state, the list's order, where its waypoint goes | `Quests.lua` |
 | Which Group Finder search Find Group opens | `ActivityOf` in `View/DungeonHeader.lua`; activities are matched to dungeons in `NaowhForever_Utilities/GroupFinder/Listings.lua` |
-| A dungeon quest | `Data/Quests.lua`, then `python Tools/build/quest_chains.py` for its chain, `python Tools/build/quest_help.py` for what closes it and the items it asks for, and `python Tools/build/quest_rewards.py` for its rewards |
+| A dungeon quest | `Data/Quests.lua`, then `python Tools/build/quest_chains.py` for its chain, `python Tools/build/quest_help.py` for what closes it and the items it asks for, `python Tools/build/quest_rewards.py` for its rewards, and `python Tools/build/quest_text.py` for its objective |
 | What calls a boss (Quest Help) | `J.Summons` in `Data/Keys.lua`, keyed by the boss's NPC ID |
 | A faction, its zone or the dungeons it is earned in | `Tools/data/journal_factions.json`, then `python Tools/build/factions.py` |
 | What a standing means, prices in short, the PvP rank | `Reputation.lua` |
 | The game build the faction data is read from | `BUILD` in `Tools/sources/wago.py`; the daily build watcher (`.github/workflows/daily-watch.yml`) opens a pull request when a newer one is out (or, where the organization does not let workflows open one, an issue with a one-click link to it). Items a new build lacks because wago.tools has not recorded its hotfixes yet are carried over from the build before (`CARRY_FROM`), and the pull request lists them |
 | A setting or its default | `DungeonJournal.lua` (`UI.ModuleSettings("journal", ...)`; an on/off switch's default is in `Core/Features.lua`, `ns.FEATURES.journal`) and its card in `UI/SettingsPage.lua` |
 | The line a rank vendor shows for each rank, after a new build | `python Tools/build/rank_requirements.py` |
+| What the Undermine Trader sells for Reals | `python Tools/build/reals.py` |
 | A boss's, chest's, faction's or place's name in other languages, after a new one | `python Tools/build/game_names.py`, after `journal.py`, `factions.py` or the BiS List's data |
 
 `Data/Dungeons/*.lua`, `Data/Factions/*.lua`, `Data/Names/*.lua`, `Data/Items.lua`, `Data/ItemStats.lua`, Shared's `Data/ItemFacts.lua` and
 `Data/FactionItems.lua`, `Data/Build.lua`, `Data/QuestChains.lua`, `Data/BiSQuests.lua`, `Data/RankRequirements.lua`,
-`Data/Abilities.lua`, `Data/BossInfo.lua`, `Data/BossQuests.lua`, `Data/QuestRewards.lua` and `Data/ItemSets.lua` are generated: change their
+`Data/Abilities.lua`, `Data/BossInfo.lua`, `Data/BossQuests.lua`, `Data/QuestRewards.lua`, `Data/ItemSets.lua` and `Data/Reals.lua` are generated: change their
 source and rebuild rather than editing them, or the next build undoes the edit. Their builders
 write the one-line header and nothing else as comments.
 
@@ -658,6 +661,19 @@ in the pull request it opens.
 
 ## Why
 
+- Undermine Reals (`undermineReals`, off) reads its boss list from the Undermine Real Reminder's data
+  (`ns.UndermineReal.BOSSES`, in the Utilities addon), so it marks nothing while that addon is not
+  loaded. A boss still drops its Real today when neither the Journal's kill record (`Kills.Record`) nor
+  the reminder's (`UR.KilledToday`) has a kill since the last daily reset
+  (`C_DateAndTime.GetSecondsUntilDailyReset`): the Journal's is kept whenever the Journal is on, the
+  reminder's only while the reminder is.
+- Reals are a currency on Forever (3469, capped at 165), not an item in the bags, so the count and
+  each price card's tick read `C_CurrencyInfo.GetCurrencyInfo`, and the page redraws on
+  `CURRENCY_DISPLAY_UPDATE` only while the Reals section is drawn.
+- The Undermine Trader stands in Booty Bay, so his stock is a section on Booty Bay's page, one card per
+  price; Where It Drops adds his price to an item's tooltip while Undermine Reals is on. `REAL_RGB` is
+  the Real coin's brass.
+
 - New Layout is on by default (`newLayout` in `Core/Features.lua`); a player who turned it off
   keeps it off. Nothing it adds is built while it is off, and the window then draws the old lists.
 - Map Size (`mapSize`) grows the window wider by that share of the dungeon page's width, never
@@ -863,6 +879,9 @@ in the pull request it opens.
   chain menu, Shift-click still links the key. The step you are on is the one after the last handed in, as for prerequisites.
 - Forever gives a quest link (`GetQuestLink`) only for a quest in your log, even after
   `C_QuestLog.RequestLoadQuestByID`, so Link in Chat and Shift-click work only for those.
+- A quest not in your log shows its objective on its hover card and in its details, from
+  `J.QuestText` (`NaowhForever_DungeonJournalText`, loaded the first time one is read), in the
+  language Naowh Forever is using: the client has no text for a quest it has not been sent.
 - The quest panel's item counts are your bags' (`C_Item.GetItemCount`) against the page's count.
 - The next prerequisite is the one after the last step done: a later step done means the ones
   before it are, even a lead-in the game never flags as completed. Wowhead's Series often starts
@@ -1060,7 +1079,13 @@ in the pull request it opens.
   (0.2 seconds), since a trash pull fires several kill, XP and money events together.
 - The Runs tab's totals add up every kept run, so they cover the last `KEEP` (50) runs, not the
   character's whole life. Gold is the coin looted only: a run keeps no vendor price for its loot.
-- Closing the panel keeps it closed for that run; the run's summary or `/nf run` opens it again.
+- Closing the panel keeps it closed for that run; the run's summary, `/nf run` or its key binding opens it again.
+- End This Run (the full panel only, after a confirm) closes the run as leaving it for good would: its time
+  stops at its last kill, and one with nothing in it is dropped. A new run starts at once from that moment
+  (`Kills.NewRun`), waiting for its own first pull, so the bosses killed before it show alive again.
+  A confirm accepted after you have left the dungeon does nothing: a new run outside would mark you as
+  inside one.
+- Lock Window (`runLocked`) only stops the panel being dragged; it is not in Unlock Mode, so nothing else moves it.
 - Loot is read from the game's own "You receive loot" line; its text can be secret in an
   encounter, and that item is not kept. The rolls may come just before the line or just after
   it (`LATE`, 120 seconds). Anything no boss there drops is kept only at Uncommon or better.
