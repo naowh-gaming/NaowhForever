@@ -64,6 +64,7 @@ NaowhForever_QoL/
     TownMap.lua         the town pins on the world map and minimap, and the Map Options and Map Pins cards on the Map & Pins tab, /naowh townaudit (ns.TownAudit)
     MapPinsPanel.lua    the Town Pins button on the world map and its drawer of which town pins show
     MapSize.lua         Map Window: the windowed world map scaled by a corner grip, moved by its title bar
+    MoveWindows.lua     Game Windows: the game's windows dragged by their title bar and sized with Ctrl and the wheel
     MapOverlays.lua     each zone map's explorable areas (ns.MapOverlays), generated
     Unexplored.xml      the unexplored pin template, then Unexplored.lua
     Unexplored.lua      Unexplored Areas on the world map
@@ -158,7 +159,7 @@ NaowhForever_QoL/
     Restock.lua         the Restock Reminder, Auto Repair and Auto Sell Junk
     RestockItems.lua    the Restock Reminder's own item list window (ns.ShowRestockItems)
     BulkBuy.lua         Bulk Buy: a Shift-click on a vendor item asks how many to buy, past one stack
-    GearReminders.lua   Gear Reminders: an icon while you wear Cloak of Hermitic Bliss in Wailing Caverns or a fishing pole, and the Argent Dawn Commission swap
+    GearReminders.lua   Gear Reminders: an icon while you wear Cloak of Hermitic Bliss in Wailing Caverns or a fishing pole, the Argent Dawn Commission swap, and a missing weapon
     FishingData.lua     the Fishing spells by rank and the lures by the skill they add (ns.FishingData)
     FishingGear.lua     the fishing gear One-Key Fishing puts on first, and putting back what it replaced (ns.FishingGear)
     Fishing.lua         One-Key Fishing: the key, double right-click, the lure and gear steps
@@ -587,17 +588,21 @@ NaowhForever_QoL/
   to show; their cards still show their own switches. Characters and the mail scan call
   `ns.TaskListRefresh` after they write, which waits a frame and does nothing while the Task List is off.
 - A cooldown is listed once it is ready, judged from the time its character last had its profession window
-  open. Cooldowns that share a timer, such as the transmutes, were read together and so have the same ready
-  time: they are one row, the first name and how many more, with every name in its tooltip. One timer runs
-  to the next cooldown due, and none while the window is off or in combat.
-- Mail is the letter count each character had the last time it opened a mailbox. The roster keeps no gold
-  amount, and NF keeps no per-character auctions with their time left (Professions keeps only active
-  counts, The Market reads your auctions only while the auction house is open, and its sales are per
-  realm, not per character), so expiring auctions and gold waiting in the mail are not listed.
+  open. Characters keeps when each cooldown was read (`read`) beside its ready time. Cooldowns that share a
+  timer, such as the transmutes, were still counting down when read and come due at the same second: they are
+  one row, the first name and how many more, with every name in its tooltip. A cooldown already ready when
+  read has the read time as its ready time, as does every other one ready then, so those are a row each. One
+  timer runs to the next cooldown due, and none while the window is off or in combat.
+- Mail is how many letters each character had unread or with items or money attached the last time it
+  opened a mailbox (`mailWaiting`). `mailCount` stays every letter, as the expiring mail warning needs a
+  letter of any kind to warn about. The roster keeps no gold amount, and NF keeps no per-character auctions
+  with their time left (Professions keeps only active counts, The Market reads your auctions only while the
+  auction house is open, and its sales are per realm, not per character), so expiring auctions and gold
+  waiting in the mail are not listed.
 - The window never shows in combat (`PLAYER_REGEN_DISABLED` to `PLAYER_REGEN_ENABLED`, the only events it
   registers), hides when nothing is waiting unless Show When Empty is on, and shows in Unlock Mode to be
-  moved. A row opens an NF window: Characters, Find for your own mail (its nearest mailbox is a click from
-  a waypoint), or the Shopping List; it never opens the game's own windows.
+  moved. A row opens an NF window: Characters, Find searching for mailboxes for your own mail (the nearest
+  first, a click from a waypoint), or the Shopping List; it never opens the game's own windows.
 - Alt Item Counts are added to a tooltip only when some of the item is somewhere other than the
   bags you are looking at.
 - Auction Prices keeps one price table per auction house (realm and faction), as prices differ;
@@ -1058,7 +1063,10 @@ NaowhForever_QoL/
   learned time that short is ignored for the route data's: a player had Ironforge to Southshore
   saved as 22 seconds.
 - Learned times (`flightBaseTimes`) are saved without Frequent Flier, so characters with and
-  without it share them. The older `flightTimes` had it mixed in and is dropped.
+  without it share them. The older `flightTimes` had it mixed in and is dropped. Each is saved under
+  its flight points' names and under their numbers (`from * 10000 + to`, as the route data), so
+  Journeys (`ns.FlightLearnedTimes`) finds it in any client language; the names stay for times
+  learned before.
 - The flight master's map shows the same time the timer starts from: the learned time, else the
   route data's, only for a destination you can fly to. It is hooked the first time the setting
   is on, never before. The classic flight map's buttons share one global OnEnter; the newer
@@ -1068,8 +1076,11 @@ NaowhForever_QoL/
   go bright, so they read over the world. Background Opacity fades only the card's and its
   buttons' backgrounds and edges, never the route, the track or the text.
 - The client has no landing event and boarding lags the purchase by a moment, so a 0.5s poll runs
-  only between buying a flight and landing; the card itself redraws smoothly while shown. A
-  reload mid-flight does not know the route, so it only counts up and is not learned.
+  only between buying a flight and landing; the card itself redraws smoothly while shown.
+- The flight you board is kept per character (`flightNow`, with its start on the server clock) until
+  you land, so a reload or relog mid-flight picks its route up where it is. It is not learned: whether
+  a flight goes on while you are logged out is not known. One past its known time, or with no saved
+  flight, only counts up, as before. Logging in on the ground forgets it.
 - Landing early (ours or Blizzard's own leave button) comes down at the first stop still ahead,
   so the flight then ends there.
 - Blizzard's Request Stop is its vehicle leave button. It sits in the action bar's protected
@@ -1370,6 +1381,7 @@ NaowhForever_QoL/
 - Paging and slot events arrive before the buttons pick up their new action, so the glow waits a frame, and a burst of events costs one pass.
 - An uncached spell has no subtext yet; read as rank 0 it would pass for a downrank, so it is skipped.
 - A lower rank beside the highest one on your bars stays, for downranking (a healer's Rank 1 heal next to the main one); only the highest copy is swapped. Kept spells are still listed, flagged.
+- A macro on the bars that names a lower rank, `Heal(Rank 1)`, is listed under the spells by the macro's name and never swapped: placing the spell would replace the macro. Only spells in bar slots set the highest copy, so a macro below one of them is a downrank and stays, and the bar slots are judged as before. A macro that also casts the spell with no rank casts the best one, so it is never listed; only cast lines are read (the game's localized /cast, /use, /castsequence and /castrandom), so #showtooltip and chat lines do not count.
 - New abilities stay lit per character in the account store, so a reload does not drop the glow. Forever
   reports "Unknown" for the player's name early in loading; until the name is known, new abilities are
   kept in a table that is never saved, since an `Unknown-<realm>` entry would be shared by every character.
@@ -1381,7 +1393,7 @@ NaowhForever_QoL/
 ### Quest Automation
 - Saved rewards live in the profile, kept per class (`questRewards[CLASS]`, quest ID to item ID), so a shared profile carries its picks and characters of different classes on one profile never take each other's reward. The Saved Quest Rewards window shows and clears only the current class's list, and redraws on a profile switch.
 - Picks from before they were kept per class sit at the top of `questRewards` with no class. The first class to read the picks takes them all, once; nothing is deleted, and a class's own pick wins over an old one for the same quest.
-- An old pick may be another class's, so it is taken as the negative item ID: not confirmed. It shows in the Saved Quest Rewards window as Not confirmed and is never selected or handed in for you; Alt-clicking that reward again confirms it.
+- An old pick may be another class's, so it is taken as the negative item ID: not confirmed. It shows in the Saved Quest Rewards window as Not confirmed and is never selected or handed in for you; Alt-clicking that reward again confirms it. The window's Confirm All, shown only while the class has a pick not confirmed, asks first and then confirms every one of them for this class at once, for players who know the old picks are theirs.
 - The Saved Quest Rewards window is `WIDTH` 620 wide so its English subtitle, with the Alt-click hint, fits on
   its one line before the close button; it ran out of the window at 460. A longer translation is cut short.
 - A reward's item ID comes with it before the item is cached; its link may not.
@@ -1404,6 +1416,11 @@ NaowhForever_QoL/
 - The sacrifice aura is read out of combat only: in combat the client hides the player's own auras from addons, so the last answer from before the fight stands.
 - A pet can take a few seconds to come back after dismounting: `DISMOUNT_DELAY` (5 s) keeps the warning away meanwhile.
 - The warning is fitted to its text only with a background, so elements anchored to it keep their spot.
+- Warn While Unhappy (`petUnhappy`, off) reads `C_PetInfo.GetPetHappiness`, refreshed on the pet's `UNIT_HAPPINESS`
+  (registered only for a hunter with it on). `UNHAPPY` (1) is the lowest of its three levels, as the game's own
+  happiness icon reads them (`PetHappiness.lua`); content (2) does not warn. Its docs mark no secret return, so it
+  is read in combat too. It sits after the passive warning and before low health, whose warning is always
+  returned and left to its alpha curve.
 
 ### Scout
 - The game gives addons no list of what a creature casts or how it is built, so Scout's data is
@@ -1896,6 +1913,16 @@ NaowhForever_QoL/
 - Works in combat: Forever's world map has no secure frames (nothing in Blizzard_WorldMap or Blizzard_MapCanvas inherits a secure template, and the game itself resizes it in combat), so a full screen map opened in a fight is drawn at the game's size straight away.
 - Stands down while `ns.GamepadOwnsPanels()`: the map is left where the game puts it and the grip and handle are hidden. The gamepad UI focuses the map inside `ShowUIPanel`, after its OnShow, and builds its footer bindings from there; our scale and anchor in that OnShow tainted that path, which tainted Blizzard's binding-group counter (`nextBindingGroupId`) for the rest of the session, so every gamepad binding change was blocked in combat.
 
+### Game Windows
+- Off by default (`moveWindows`). Character, Spellbook & Talents (`PlayerSpellsFrame`), Merchant, combined Bags, Mail, Trainer, the quest and gossip dialogs, Friends, Bank, Dressing Room and Macros (`WINDOWS`). The world map and its quest log are the Map Window's, the Professions window the Professions module's and the auction house the Market's, so they are left out.
+- A strip of ours over each title bar, short of the close button (`CLOSE_ROOM`; `room` for the spellbook's maximize button) and, on the bags, after the portrait button (`PORTRAIT_ROOM`) so its settings dropdown stays clickable, takes the drag and, with Ctrl held, the mouse wheel. The strip only takes the wheel while Ctrl is down over it (`MODIFIER_STATE_CHANGED` while hovered), so a wheel without Ctrl still reaches the window. The game's frames get no scripts: they are moved with `StartMoving`, sized with `SetScale`, and `SetUserPlaced(false)` keeps the game's layout cache out of it, as the Character Panel's mover does.
+- The spot is kept per account (`blizzardWindows`: the top left corner in UIParent units and the scale), as the game puts its panels back on every show and whenever another opens or closes: the spot is put back after `ShowUIPanel`, `HideUIPanel`, `UpdateUIPanelPositions`, and `UpdateContainerFrameAnchors` for the bags, which also set their own scale. Sizing keeps the top left corner where it was.
+- A window the game marks protected is left alone, never given a strip, so nothing here moves or sizes a secure frame, in combat or out. Load-on-demand windows (spellbook, trainer, macros) get their strip when their addon loads.
+- The character window is the Character Panel's to move while that panel is on, so its strip is hidden then.
+- EllesmereUI's Shifter moves and sizes every one of these windows. While it is on (`EllesmereUIDB.shifterEnabled`, as the Map Window checks) this stands down entirely, so the two never fight over a window.
+- Stands down while `ns.GamepadOwnsPanels()`, for the reason the Map Window does.
+- Turned off, the hooks stay (they cannot be removed) but return at once, the strips hide and moved windows go back to their usual size, except the bags (`ownScale`), whose size the game's container layout sets again next time it runs; each goes back to its usual place the next time the game lays it out. `/nf windows reset` and the card's Reset forget every spot.
+
 ### Restock
 - `FAMILIES` are the class spells that use a vendor reagent on Forever, from its SpellReagents data (build 1.60.1.69913). Each family lists its ranks from lowest; the highest rank you know sets the reagent, so a rank 2 Prayer of Fortitude asks for Sacred Candles, not Holy Candles.
 - `TARGETS` is how many of each reagent to carry unless the player sets their own.
@@ -1907,6 +1934,12 @@ NaowhForever_QoL/
 - Forever files some of its own cooking under Consumable: Other (`OTHER_SUBCLASS`): Prowler Steak, Sunrise Omelette, Darkclaw Bisque and Smoked Redgill among them (Item table, build 1.60.1.70862). An Other item counts only when its spell is the localized Food (`FOOD_SPELL`, 433) or Drink spell, so the rest of Other stays out.
 - Items that restore health and mana in one (`ns.IsFoodAndDrink`, the Enriched Manna Biscuit among them) count as food and as drink, by ID: their spell name says at most one of the two.
 - The Installer's Naowh profile shipped Food Maximum Required Level at 0 until November 2026. No food or drink passes that, so the reminder said Food 0 left in every rested area. `MigrateFoodLevel` puts a saved 0 back to the default once per profile (`restockFoodLevelMigrated`); a 0 chosen after that stays.
+- Away from a rested area (out in the world or in an instance) and out of combat, the reminder lists only what
+  matters there (`FieldLines`): the hunter's equipped ammo at its own amount with Also Outside Towns on
+  (`restockHunterAmmoAnywhere`, off), and a warlock's Soul Shards (item 6265) at or below Remind Me When Shards
+  Fall To with Soul Shard Reminder on (`restockSoulShards`, off). Soul Shards are made in the field, not bought,
+  so they remind everywhere. The shard's item data is asked for on Apply while that is on, so its line is named. Ammo and shards are spent in combat, where the alert is hidden;
+  `PLAYER_REGEN_ENABLED` checks again. With neither on, nothing shows away from towns, as before.
 - Quivers, ammo pouches and soul bags do not count as room: only plain bags (`PLAIN_BAG`) add free slots.
 - The bag scan runs after every bag change while resting, so it reads each slot's item ID and, through one reused item location, its count and quality, not `C_Container.GetContainerItemInfo`, which builds a new table per slot: about 66 KB of garbage per scan with 96 full slots. A grey counts as junk by its sell price (`C_Item.GetItemInfo`); only a grey whose item data is not loaded yet reads that table, for `hasNoValue`. With Junk & Full Bags off, greys are not looked at.
 - The reminder pulses `FLASH_LOOPS` times when it appears, then stays solid until it is dealt with; refreshed as bags change, only a new appearance pulses.
@@ -2012,6 +2045,10 @@ NaowhForever_QoL/
 - It reads on `PLAYER_EQUIPMENT_CHANGED`, `ZONE_CHANGED_NEW_AREA` and `PLAYER_ENTERING_WORLD`, registered only
   while a switch is on. Unlock Mode shows a sample of each reminder that is on (the cloak, and a Fishing Pole,
   6256).
+- Missing Weapon Reminder (`missingWeaponReminder`, off) shows the empty slot's own art
+  (`C_PaperDollInfo.GetInventorySlotInfo`) while the main hand is empty, and for a hunter the ranged slot too.
+  An empty slot counts whether it reads nil or 0, since Forever reports an empty ammo slot as 0. Equipment
+  reads are not secret, so it follows `PLAYER_EQUIPMENT_CHANGED` in combat too.
 - Argent Dawn Commission (12846, Robin asked for it) gathers Scourgestones only in Western and Eastern
   Plaguelands (maps 1422, 1423, from `C_Map.GetBestMapForUnit`) and Scholomance and Stratholme (instances 289,
   329). There it shows while the trinket is in your bags, elsewhere while you wear it. Its switch also adds
