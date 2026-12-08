@@ -157,6 +157,14 @@ do
     check("/nf ab on its own passes no name", s.abArgs[2] == "")
     list.NAOWHFOREVERJOURNAL("")
     check("a module command opens its module", s.opened[3] == "journal")
+    list.NAOWHFOREVERJOURNAL("brd")
+    check("/nfdj brd without the Dungeon Journal loaded opens the module", s.opened[4] == "journal")
+    local asked
+    s.ns.JournalCommand = function(text) asked = text end
+    list.NAOWHFOREVERJOURNAL(" sm cath ")
+    check("/nfdj sm cath hands the Journal its words", asked == "sm cath" and #s.opened == 4)
+    nf("help")
+    check("/nf help names /nfdj with a dungeon", Printed(s, "/nfdj <name>"))
 end
 
 local bindings = Read("Bindings.xml")
@@ -164,6 +172,15 @@ check("a key binding for the HUD Editor",
     bindings:find('<Binding name="NAOWHFOREVER_HUD" category="BINDING_HEADER_NAOWHFOREVER">'
         .. "NaowhForever_ToggleHudEditor()</Binding>", 1, true))
 check("with its name", Fixture(0).env.BINDING_NAME_NAOWHFOREVER_HUD ~= nil)
+check("a key binding for the Run Panel",
+    bindings:find('<Binding name="NAOWHFOREVER_RUNPANEL" category="BINDING_HEADER_NAOWHFOREVER">'
+        .. "NaowhForever_ToggleRunPanel()</Binding>", 1, true))
+do
+    local t = Fixture(0)
+    check("with its name", t.env.BINDING_NAME_NAOWHFOREVER_RUNPANEL ~= nil)
+    t.env.NaowhForever_ToggleRunPanel()
+    check("which says so while the Dungeon Journal is not loaded", t.printed[#t.printed]:find("Dungeon Journal", 1, true))
+end
 check("a key binding for the Training Planner",
     bindings:find('<Binding name="NAOWHFOREVER_TRAINING" category="BINDING_HEADER_NAOWHFOREVER">'
         .. "NaowhForever_ToggleTraining()</Binding>", 1, true))

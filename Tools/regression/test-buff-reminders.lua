@@ -1239,6 +1239,23 @@ do
     Check("Fortitude rank 6 (+70) beats the scroll: everyone counts", Shown(FORTITUDE_VI), "spell:10938x3")
 end
 
+-- A camp buff stands in for the class buff of its stat, so its wearer is not missing that buff.
+do
+    local FIRST_AID_KIT, INCENSE_CANDLE, FACTION_BANNER, ENCHANTED_LUTE = 1230124, 1229513, 1229718, 1230653
+    local t = Fixture({ settings = { raidBuffs = true, raidBuffsOwn = false },
+        group = "party", units = { player = "PRIEST", party1 = "MAGE", party2 = "DRUID" },
+        known = { [10938] = true, [27841] = true },
+        auras = { player = {}, party1 = {}, party2 = {} } })
+    t.Login()
+    Check("nobody buffed", t.Shown(), "spell:10157x3 spell:10938x3 spell:27841x3 spell:9885x3")
+    t.state.auras.player = { { FIRST_AID_KIT, 1700, 1800 }, { INCENSE_CANDLE, 1700, 1800 } }
+    t.state.auras.party1 = { { FACTION_BANNER, 1700, 1800 }, { ENCHANTED_LUTE, 1700, 1800 } }
+    t.Fire("UNIT_AURA", "player")
+    t.Fire("UNIT_AURA", "party1")
+    t.Advance(0.5)
+    Check("each camp buff covers its class buff", t.Shown(), "spell:10157x2 spell:10938x2 spell:27841x2 spell:9885x2")
+end
+
 -- Middle-click hides one elixir, scroll or Other Buffs group, and leaves the rest of its kind.
 do
     local t = Fixture({ settings = { personalBuffs = false, otherBuffs = true }, instance = "raid",
@@ -2717,6 +2734,13 @@ do
     t.state.bags = { CENSER }
     t.Fire("BAG_UPDATE_DELAYED"); t.Advance(0.5)
     Check("the Arcane Censer reminds too", t.Shown(), "item:" .. CENSER)
+    Check("listens for dying and coming back", t.Listening("PLAYER_DEAD") and t.Listening("PLAYER_UNGHOST"), true)
+    t.state.dead = true
+    t.Fire("PLAYER_DEAD"); t.Advance(0.5)
+    Check("not while dead or a ghost", t.Shown(), "")
+    t.state.dead = false
+    t.Fire("PLAYER_UNGHOST"); t.Advance(0.5)
+    Check("back after coming back", t.Shown(), "item:" .. CENSER)
     t.state.instance = "party"
     t.Fire("PLAYER_ENTERING_WORLD"); t.Advance(0.5)
     Check("in a dungeon", t.Shown(), "item:" .. CENSER)
