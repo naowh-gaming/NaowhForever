@@ -54,6 +54,8 @@ NaowhForever_Professions/
   ShoppingPlan.lua     the shopping list's store (crafts and other items) and make-or-buy plan (P.Shopping)
   ReagentUses.lua      what each reagent goes into, who knows each recipe, what crafting gains over selling
                        (P.ReagentUses)
+  GuildCrafters.lua    Guild Crafters: your recipes shared with your guild, and the guildmates' lists kept per
+                       guild (P.GuildCrafters)
   Consumables.lua      the consumables that suit you, by class, mana and level, the best marked, and every enchant by slot (P.Consumables)
   CraftQueue.lua       queued crafts, prerequisites, missing materials and click-driven execution (P.CraftQueue)
   Gather.lua           the queue's gathering plan: each missing material from bags, bank, alts, a vendor or the
@@ -100,7 +102,9 @@ NaowhForever_Professions/
     ReagentsWindow.lua the Reagents window and its title bar button (ns.ToggleReagents)
     LearnableWindow.lua the Recipes to Learn window and its To Learn title bar button (ns.ToggleLearnable)
     Alts.lua           the Alts title bar button and its menu of your other characters' professions
+    AltRecipeTooltip.lua Alts on Recipe Tooltips: which alts know a recipe item's recipe, or can learn it
     Link.lua           the Link title bar button: your profession's trade link into an open chat box, or a menu that posts it
+    GuildCrafters.lua  the Guild Crafters window, its Guild title bar button and the guild crafters tooltip line
     Tsm.lua            the TSM title bar button, shown with TradeSkillMaster loaded, that switches to TSM's crafting window
     CraftGather.lua    the Crafting Queue's Gather tab: a step per missing material, with Take, a vendor pin and
                        the Shopping List (P.CraftGatherView)
@@ -520,6 +524,17 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   and Add to List, which puts them on this character's Shopping List, never the Crafting Queue (that
   crafts here), and no profit line, as the recipe list shows none for a linked view. A stranger's link
   is unchanged.
+- Alts on Recipe Tooltips (`altRecipeTooltip`) is off by default and needs Your Alts' Professions. On, a
+  character saving its own profession also saves its skill line, skill, cap and learned recipe IDs beside the
+  link (`line`, `skill`, `max`, `known`). The link alone says nothing readable about either. A link saved
+  before, or while the option was off, is filled in on the next list update; a list not ready yet
+  (`IsTradeSkillReady`) saves no recipes and is tried again. Off, only the link is saved, as before.
+- The tooltip hook is installed the first time the option is on. It reads only items the game classes as
+  recipes, so the recipe data loads on the first recipe hovered, and indexes recipe items to their recipe once.
+  Each alt on your realm and faction with that profession is listed: Known, Can learn, the skill it needs
+  within its cap, or the next rank first. The skill is the rank without its bonus, as trainers and recipes
+  check it, as of the last time that alt opened the profession. Your own character is left out: the game's
+  tooltip already says whether you know it.
 - Forever answers `numAvailable` with 0, so how many you can make is worked out from the reagents.
 - The recipe schematic is the current API; the reagent-info calls are kept as a fallback. A recipe's
   reagents and output never change, so each is read once and shared read-only; only a schematic that
@@ -727,10 +742,22 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
 - Gathering Plan (`craftGather`) is off by default and needs the Crafting Queue. Off, the queue window has no
   tabs and registers nothing more. On, it gets Queue and Gather tabs; the Gather list is built the first time
   that tab is picked, and is worked out again only while it shows, on the window's own bag and profession
-  events plus `BANKFRAME_OPENED` and `BANKFRAME_CLOSED`.
+  events, the bank opening and closing, and `ITEM_DATA_LOAD_RESULT`. That last one is registered only while
+  the Gather tab shows, and redraws only for an item a step is still waiting to name (`Gather.Waiting`):
+  without it a name not yet loaded stayed "Item 12345" until the next bag change.
 - The plan adds up every queued entry's reagents and takes off what queued entries make, so an intermediate
   the queue already crafts (a bar for a later craft) is not gathered, and a material two crafts use is counted
   once for both. It never reads the queue's order: the totals are the same whichever runs first.
+- The queue sizes its prerequisite crafts from your bags alone, so the plan works out each one again with
+  the intermediate's bank and alt stock taken off first (`Trim`), and only those crafts' materials are
+  gathered. Four bars in the bank are "Take 4 bars", not their ore. A craft queued on its own (`standalone`)
+  is always kept. Fewer crafts of one intermediate can need fewer of another, so it repeats until nothing
+  changes, at most once per queued entry: the counts only fall, but two intermediates that make each other
+  would fall one at a time from 999, with bank reads on every bag change. The Crafting Queue itself still crafts what it planned.
+- The Shopping List buys the queue's shortfall after your bags only (`SyncShopping`); a craft needs its
+  materials in your bags, and the list buys at the auction house without anyone looking. So it can list
+  more than the Gather tab's auction rows, which also take off the bank and your characters. When the plan
+  has a bank or character step, a line under the auction house heading says to take those first.
 - Each material is taken from your bags, then your bank (`R.BankCount`), then your characters, then a vendor
   or the auction house. A vendor material goes to a vendor unless Vendor Items on Shopping List is on and the
   last scan has it cheaper on the auction house, as the Shopping List routes it; with that setting off the
@@ -740,11 +767,16 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   Item Counts is on, which is what keeps all three up to date; otherwise the list says to turn it on. Your
   own bags and bank are read live, and your own mailbox from that store, so they are never counted twice.
   An alt with the most comes first.
-- Take moves whole stacks from the character bank (`CharacterBankTab_1` to `_9`) with
-  `C_Container.UseContainerItem`, as the game's own bank slot click does, until the count is covered, so it
-  can take a little more than the step asks; splitting a stack would need the cursor. It shows only while
-  you are at a banker (`C_PlayerInteractionManager.IsInteractingWithNpcOfType`) and does nothing in combat.
-  Locked slots are skipped; full bags are left to the game's own error.
+- `R.BankCount` includes the warband bank (`includeAccountBank`): Forever's client has its tabs
+  (`AccountBankTab_1` to `_9`), and a realm without one simply counts nothing there.
+- Take moves whole stacks from the character bank, then the warband bank (`CharacterBankTab_1` through
+  `AccountBankTab_9`, one run of bag IDs) with `C_Container.UseContainerItem`, as the game's own bank slot
+  click does, until the count is covered, so it can take a little more than the step asks; splitting a stack
+  would need the cursor. Locked slots are skipped; full bags are left to the game's own error.
+- Take shows only while the bank is open and does nothing in combat. The bank being open is a flag from
+  `BANKFRAME_OPENED` and `BANKFRAME_CLOSED`, registered while Gathering Plan is on, as the QoL bank features
+  do. Turning it on with the bank already open starts the flag from `BankFrame:IsShown()`. It used to ask whether you were talking to a `Banker`, but Forever opens the bank for three interaction
+  types (`Banker`, `CharacterBanker`, `AccountBanker`), so at the other two Take never showed.
 - Character profession state uses `Shared.CharacterData`: Forever surnames let two characters share a
   first name, so name and realm are not unique. A former name-and-realm table moves to the first GUID
   that uses it. It used to stay, and every later character with that first name started with a copy.
@@ -1051,6 +1083,35 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   not The Market's verdict, which Professions could read only while The Market is loaded. Holding Shift
   shows it anyway; the game's bag buttons rebuild their tooltip while hovered (`UpdateTooltip`), so
   pressing Shift there needs no new hover.
+- Guild Crafters (`guildCrafters`) is off by default; off, no prefix, event, frame or tooltip hook is made. On,
+  it says your recipes under the `NaowhCraft` prefix on the guild channel `SETTLE_DELAY` (10) seconds after
+  login, then asks the guild once (`1 ? <GUID>`); each guildmate answers by whisper after a random 0.1 to 3
+  seconds, at most once a minute per asker (`ANSWER_GAP`). A learned recipe (`NEW_RECIPE_LEARNED`) says the
+  list again `LEARN_DELAY` (5) seconds later, only when it changed. Nothing else sends.
+- Version 1: `1 L <GUID> <stamp> <part> <parts> <id>,<id>,...`, each recipe spell ID in base 36 (four
+  characters at most for Forever's IDs), split under `MESSAGE_MAX` (250) bytes. The stamp is a hash of the
+  sorted list, so a list already kept is not decoded again and parts of two lists never mix. A list is kept
+  only once every part is in; one past `MAX_PARTS` (60) parts, `MAX_IDS` (2000) IDs or with an ID past six
+  characters is dropped whole. At most `PENDING_MAX` (60) lists are half-received at once; past it the
+  oldest is dropped, not the rest. A sender is taken only when its name and GUID match the guild roster
+  (`ns.SenderIs` asked as the guild channel, whispered answers too: for a whisper it would also take a
+  friend or group member, who could then fill your guild's lists). The guild channel brings your own
+  messages back, so your own GUID is skipped.
+- The list is spell IDs rather than positions in `Data/RecipeData`, so players on different Naowh Forever
+  versions still read each other; an ID our data does not know is kept and simply never shown.
+- Sending goes one message a second through a queue of at most `QUEUE_MAX` (200), as there is no throttle
+  library in Libs and a whole list at once would hit the game's addon message throttle. A throttled or
+  locked-down send is retried; in combat the queue waits for `PLAYER_REGEN_ENABLED`.
+- Your own list is the recipes of `Data/RecipeData` in your professions that `RecipeFinder.Learned` says you
+  know (`C_SpellBook.IsSpellKnown` with the window shut, as Recipes to Learn reads it), so it is known at
+  login without opening a profession.
+- Lists are kept per guild (`profGuildCrafters`, account-wide, keyed `<guild>-<realm>`, then by GUID). On
+  `GUILD_ROSTER_UPDATE` (read `ROSTER_DELAY` (5) seconds later), a member no longer on the roster is
+  forgotten, but only when every roster line read back with a GUID: an empty or half-loaded roster prunes
+  nobody. The roster also gives each crafter's class and whether they are online; names show online first,
+  offline in grey, and uncoloured until the roster is read.
+- The tooltip line covers both the item a recipe makes and the recipe item that teaches it, from its own item
+  post-call, made the first time Guild Crafters is on.
 
 ## Checking
 
@@ -1105,6 +1166,10 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   click To Learn: each profession's unlearned recipes show under their group, a recipe's tooltip says where
   it comes from, and learning one at a trainer takes it off the open list.
 - Trade Enchants: `test-profession-trade-enchants.lua`; its recipe data is current: `Tools/tests/test_enchant_slots.py`.
+- Guild Crafters: `test-profession-guild-crafters.lua` (off is free, paced parts, keeping a list once every part
+  is in, forged and malformed messages, answers by whisper, throttle and combat, pruning, the tooltip). In game,
+  two guildmates turn it on: after a few seconds each one's crafted items say the other under Guild crafters,
+  and the Guild button on the profession window lists them.
 - Disenchant Deals and Only When Worth Disenchanting: `test-profession-disenchant-deals.lua`. In game, with
   Detailed Deal Tooltips and Only When Worth Disenchanting on, a green whose scan price after the cut
   beats its disenchant value shows no breakdown until Shift is held; one worth disenchanting shows it.
