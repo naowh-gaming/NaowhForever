@@ -1,14 +1,19 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
     <!-- PvP.xml: the PvP module's files, in load order. -->
     <Script file="Data\Spells.lua"/>
+    <Script file="Data\Battlegrounds.lua"/>
     <Script file="PvP.lua"/>
     <Script file="AuraRows.lua"/>
     <Script file="View\Style.lua"/>
     <Script file="View\Icon.lua"/>
     <Script file="View\AuraPanel.lua"/>
+    <Script file="View\TargetRow.lua"/>
     <Script file="Auras.lua"/>
     <Script file="Displays.lua"/>
     <Script file="Timers.lua"/>
+    <Script file="History.lua"/>
+    <Script file="Carriers.lua"/>
+    <Script file="EnemyTeam.lua"/>
     <Script file="FlagButton.lua"/>
     <Script file="Enemies.lua"/>
     <Script file="UI\AurasPreview.lua"/>
