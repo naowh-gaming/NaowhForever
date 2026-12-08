@@ -17,7 +17,7 @@ local PRIMARY_STATS = 5
 local SETTLE = 1
 local WORN = "worn"
 local EVENTS = { "PLAYER_ENTERING_WORLD", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP", "TRAIT_CONFIG_UPDATED",
-    "PLAYER_LOGOUT" }
+    "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_LOGOUT" }
 local TEXT_PLAN_FOR = ns.L("Plan Gear For")
 local TEXT_YOU = ns.L("%s (you)")
 local TEXT_LEVEL = ns.L("%s, level %d")

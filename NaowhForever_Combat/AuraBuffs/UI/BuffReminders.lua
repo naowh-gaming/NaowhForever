@@ -226,7 +226,7 @@ local function Show(list)
             local cell = GetCell(shown)
             Cell.Place(cell, frame, shown, size, entry.icon, entry.count)
             cell.rangeIn, cell.rangeMissing = nil, nil
-            cell.items, cell.key, cell.tip = entry.items, entry.key, entry.tip
+            cell.items, cell.spells, cell.key, cell.tip = entry.items, entry.spells, entry.key, entry.tip
             cell.spell, cell.single, cell.solo = entry.spell, entry.single, entry.solo
             SetAction(cell, entry)
             cell.stock = entry.items and not entry.up and Stock(entry.items) or nil
@@ -253,7 +253,7 @@ local function Show(list)
     end
     local owner = Menu.Owner()
     if not owner then return end
-    if owner:IsShown() and owner.items then Menu.Open(owner) else Menu.Hide() end
+    if owner:IsShown() and (owner.items or owner.spells) then Menu.Open(owner) else Menu.Hide() end
 end
 
 local function PreviewList()
@@ -439,8 +439,8 @@ local function Listen()
     events:RegisterEvent("BAG_UPDATE_DELAYED")
     events:RegisterEvent("PLAYER_REGEN_DISABLED")
     events:RegisterEvent("ITEM_DATA_LOAD_RESULT")
-    if S.Get("sleepingBag") then
-        events:RegisterEvent("BAG_UPDATE_COOLDOWN")
+    if S.Get("sleepingBag") then events:RegisterEvent("BAG_UPDATE_COOLDOWN") end
+    if S.Get("sleepingBag") or S.Get("elementalAttractor") then
         events:RegisterEvent("PLAYER_DEAD")
         events:RegisterEvent("PLAYER_ALIVE")
         events:RegisterEvent("PLAYER_UNGHOST")

@@ -160,8 +160,9 @@ function Attune.Next(entry)
     local list = Attune.Steps(entry)
     local at = Attune.At(entry)
     if at > #list or Attune.Have(entry) or Attune.Unavailable(entry) then return nil end
-    if Attune.Ahead(list[1], at) then return nil end
-    return Current(list[at]), at
+    local quest = Current(list[at])
+    if not ns.Completo.Quests.Listed(quest) or Attune.Ahead(list[1], at) then return nil end
+    return quest, at
 end
 
 function Attune.Open()
