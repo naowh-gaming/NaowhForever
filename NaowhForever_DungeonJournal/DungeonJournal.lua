@@ -65,6 +65,7 @@ local RECORD_STORES = { "journalRuns", "journalLoot" }
 local TRASH_KEY, PINS_KEY, BIS_KEY = "journalTrash", "journalMapPins", "bisLists"
 local ENTRANCE_KEY = "entrance"
 local MOVED_WING = 1
+local TEXT_ADDON = "NaowhForever_DungeonJournalText"
 
 local TEXT_TURNED_ON = ns.L("Dungeon Journal turned on. Turn it off in its settings page.")
 local TEXT_ENTRANCE = ns.L(" (entrance)")
@@ -141,6 +142,7 @@ ns.JournalSettings = S
 
 local J = { Settings = S }
 ns.Journal = J
+ns.LoadOnFirstUse(J, "QuestText", TEXT_ADDON, {})
 
 J.OPTION_GROUPS = {
     { title = ns.L("What it lists"), options = {
@@ -198,6 +200,7 @@ local lastWing = {}
 local seenWing = {}
 local EMPTY = {}
 local zoneNamed = {}
+local lowerNames = {}
 
 local function Localize(dungeon)
     local name = ns.L(dungeon.name)
@@ -388,6 +391,24 @@ end
 function J.Get(key)
     Joined()
     return byKey[key]
+end
+
+function J.IsAlias(dungeon, query)
+    local aliases = J.Aliases[dungeon.key] or EMPTY
+    for i = 1, #aliases do
+        if aliases[i] == query then return true end
+    end
+    return false
+end
+
+function J.NameMatches(dungeon, query)
+    if J.IsAlias(dungeon, query) then return true end
+    local lower = lowerNames[dungeon]
+    if not lower then
+        lower = dungeon.name:lower()
+        lowerNames[dungeon] = lower
+    end
+    return lower:find(query, 1, true) ~= nil
 end
 
 function J.PlaceName(english)

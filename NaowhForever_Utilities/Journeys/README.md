@@ -47,6 +47,9 @@ NaowhForever_Utilities/Journeys/
   cleared in the same frame as `NAVIGATION_DESTINATION_REACHED` means arrived (or off the continents,
   where the journey holds). Any other clear is you removing the pin, and ends the journey; so does a
   waypoint set anywhere else, as clearing it from the navigator does.
+- A plain waypoint's stop also counts as reached at the Waypoint Pin's Arrival Distance once you have
+  been farther than that plus `LEAVE_MARGIN` yards, as the pin itself waits before it clears; without
+  the margin a stop placed just past the distance ended after a single step.
 - A waypoint a RestedXP `.ingamewaypoint` step puts down itself (`ns.RestedXPPin`) is the guide's to
   place and clear, not yours, so Journeys to Map Pins leaves it alone. A journey to it outlived the
   step, as RestedXP only clears its waypoint where it put it; Follow RestedXP routes the guide's arrow.
@@ -149,6 +152,12 @@ NaowhForever_Utilities/Journeys/
   one of Hyjal's; the planner times each hop on its own, so a hop past Hyjal is at the usual speed here.
 - `SHIP_SPEED` and the tram's 150 seconds are estimates until they are timed in game. A ship's
   expected wait is half its period until its departures are known.
+- A ship's departures are the Boat and Zeppelin Timers' (`ns.TransportTimer`, in QoL), read at the time
+  you reach its dock: a ship timed there (a ride, a shared timing or the shipped schedule) waits until it
+  leaves, plus its stay at the dock when it is still at sea. Each Journeys dock is the timer's stop named
+  for the next dock (`1413:Boat to Booty Bay`). With the timers off or QoL not loaded, or a ship not
+  timed, the wait is half its period. The card shows a timed ship's departure as a clock time, which
+  stays right while the card is not redrawn.
 - Flight points come from the flight master's map (`TAXIMAP_OPENED`): `C_TaxiMap.GetAllTaxiNodes` only
   answers there. They are kept per character in the account store, like the Action Bars' last set, and
   a new one plans the journey you follow again, so it can take that flight.
