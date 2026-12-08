@@ -7,7 +7,8 @@ local S = SW.Settings
 local PER_FIVE = 5
 local REGEN_KNEE, REGEN_LOW, REGEN_HIGH = 50, 0.25, 0.125
 local DERIVED = { int = true, spi = true }
-local EVENTS = { "PLAYER_LEVEL_UP", "PLAYER_EQUIPMENT_CHANGED", "TRAIT_CONFIG_UPDATED" }
+local EVENTS = { "PLAYER_LEVEL_UP", "PLAYER_EQUIPMENT_CHANGED", "TRAIT_CONFIG_UPDATED",
+    "ACTIVE_TALENT_GROUP_CHANGED" }
 local SETTINGS = { healerMana = true, manaUpgrades = true, fightLength = true }
 
 local derived = {}
