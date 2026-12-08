@@ -65,6 +65,7 @@ local RECORD_STORES = { "journalRuns", "journalLoot" }
 local TRASH_KEY, PINS_KEY, BIS_KEY = "journalTrash", "journalMapPins", "bisLists"
 local ENTRANCE_KEY = "entrance"
 local MOVED_WING = 1
+local TEXT_ADDON = "NaowhForever_DungeonJournalText"
 
 local TEXT_TURNED_ON = ns.L("Dungeon Journal turned on. Turn it off in its settings page.")
 local TEXT_ENTRANCE = ns.L(" (entrance)")
@@ -84,6 +85,7 @@ local S = ns.UI.ModuleSettings("journal", {
     itemSets = F.itemSets,
     newLayout = F.newLayout,
     runPanel = F.runPanel,
+    undermineReals = F.undermineReals,
     runCompact = false,
     runAlpha = 1,
     runScale = 1,
@@ -140,6 +142,7 @@ ns.JournalSettings = S
 
 local J = { Settings = S }
 ns.Journal = J
+ns.LoadOnFirstUse(J, "QuestText", TEXT_ADDON, {})
 
 J.OPTION_GROUPS = {
     { title = ns.L("What it lists"), options = {

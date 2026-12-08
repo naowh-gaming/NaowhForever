@@ -131,6 +131,7 @@ end
 
 function ViewMixin:DrawCard(entry, number, shown, query, x, w)
     if entry.standing then return self:DrawTier(entry, shown, query, x, w) end
+    if entry.reals then return self:DrawRealsCard(entry, shown, x, w) end
     if entry.rewards then return self:DrawRankCard(entry, x, w) end
     if entry.trash and self.trashColumns then return self:DrawTrash(entry, shown, query, x, w) end
     return self:DrawBoss(entry, number, shown, query, x, w)
@@ -191,7 +192,7 @@ function ViewMixin:Begin(dungeon, boss, query, page)
     self.showChance, self.showTips, self.showKills = true, true, true
     self.bare, self.striped, self.tight, self.column = false, false, false, nil
     self.dense, self.tightTitles = false, false
-    self.factionLinks, self.watchMoney, self.watchLockouts = false, false, false
+    self.factionLinks, self.watchMoney, self.watchLockouts, self.watchReals = false, false, false, false
     self.watchQuestLog = false
     self.inside, self.nextBoss = false, nil
     self.folded = nil
@@ -236,6 +237,8 @@ function ViewMixin:Finish()
     if self.watchLockouts then self:RegisterEvent("UPDATE_INSTANCE_INFO") end
     if page and page.rank then
         for i = 1, #RANK_EVENTS do self:RegisterEvent(RANK_EVENTS[i]) end
+    elseif self.watchReals then
+        self:RegisterEvent("CURRENCY_DISPLAY_UPDATE")
     end
     self:ApplyPin()
     if self.onResize then self.onResize(self.cursor) end
