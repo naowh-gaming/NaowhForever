@@ -2191,6 +2191,52 @@ do
     Check("another class never gets it", m.Shown(), "")
 end
 
+-- Paladin Aura: off until picked; any aura the paladin cast counts, another paladin's does not, and a click
+-- casts the aura last seen up at the best rank known.
+do
+    local t = Fixture({ units = { player = "PALADIN" }, known = { [465] = true, [10290] = true, [7294] = true } })
+    t.Login()
+    Check("off until picked", t.Shown(), "")
+    t.Set("personalBuffPicks", { paladinAura = true })
+    Check("picked: the best Devotion Aura known", t.Shown(), "spell:10290")
+    t.state.auras.player = { { 7294, nil, nil, "party1" } }
+    t.Fire("UNIT_AURA", "player")
+    t.Advance(0.5)
+    Check("another paladin's aura does not count", t.Shown(), "spell:10290")
+    t.state.auras.player = { { 7294 } }
+    t.Fire("UNIT_AURA", "player")
+    t.Advance(0.5)
+    Check("own Retribution Aura counts", t.Shown(), "")
+    t.state.known[10298] = true
+    t.state.auras.player = {}
+    t.Fire("SPELLS_CHANGED")
+    t.Fire("UNIT_AURA", "player")
+    t.Advance(0.5)
+    Check("dropped: Retribution again, at the best rank known", t.Shown(), "spell:10298")
+end
+
+-- Hovering Paladin Aura offers the best known rank of each aura, all seven, as secure spell buttons.
+do
+    local known = {}
+    for _, id in ipairs({ 10293, 10301, 19746, 19896, 19898, 19900, 20218, 465, 7294 }) do known[id] = true end
+    local t = Fixture({ units = { player = "PALADIN" }, known = known,
+        settings = { personalBuffPicks = { paladinAura = true } } })
+    t.Login()
+    local cell
+    for _, f in ipairs(t.frames) do if rawget(f, "spells") then cell = f end end
+    Check("the aura reminder offers each aura's best rank", table.concat(cell.spells, " "),
+        "10293 10301 19746 19896 19898 19900 20218")
+    cell.scripts.OnEnter(cell)
+    local popup
+    for _, f in ipairs(t.frames) do if rawget(f, "owner") == cell then popup = f end end
+    Check("the menu opens", popup.shown, true)
+    local shown = 0
+    for _, button in ipairs(popup.buttons) do if button.shown then shown = shown + 1 end end
+    Check("one button for each aura", shown, 7)
+    Check("a button casts its aura", popup.buttons[7].attributes.type1 .. " "
+        .. popup.buttons[7].attributes.spell1, "spell 20218")
+end
+
 -- The card lists every class's personal buffs, the player's first and the rest in grey.
 do
     local t = Fixture({ page = true, units = { player = "SHAMAN" } })
@@ -2200,7 +2246,7 @@ do
         if row.key == "personalBuffPicks" then fields[#fields + 1] = row.field end
     end
     Check("shaman picks come first, then every other class", table.concat(fields, " "),
-        "imbue shield demonArmor demonicSacrifice firestone spellstone mageArmor poisons battleShout innerFire shadowform aspect trueshot huntersMark thorns righteousFury")
+        "imbue shield demonArmor demonicSacrifice firestone spellstone mageArmor poisons battleShout innerFire shadowform aspect trueshot huntersMark thorns righteousFury paladinAura")
     local extra
     for _, row in ipairs(card.rows) do
         if row.key == "personalBuffExtra" then extra = row end
@@ -2495,6 +2541,90 @@ local function CellOf(t, texture)
             return f
         end
     end
+end
+
+-- Personal Buff Timers: a class buff that is up stays in the row under the game's own aura display, so one that
+-- drops in combat shows again with nothing read; a recast mid-fight does not fade it.
+do
+    local function Watch(t, texture)
+        for _, f in ipairs(t.frames) do
+            if f.template == "CustomAuraContainerTemplate" and f.enabled and f.parent.shown
+                and f.parent.icon.texture == texture then
+                return f
+            end
+        end
+    end
+    local function Ids(watch)
+        local ids = {}
+        for id in pairs(watch.ids) do ids[#ids + 1] = id end
+        table.sort(ids)
+        return table.concat(ids, ",")
+    end
+    local function Built(t)
+        local n = 0
+        for _, f in ipairs(t.frames) do
+            if f.template == "CustomAuraContainerTemplate" then n = n + 1 end
+        end
+        return n
+    end
+    local t = Fixture({ units = { player = "SHAMAN" }, known = { [325] = true }, settings = { buffGlow = true } })
+    t.state.auras.player = { { 325, 500, 600 } }
+    t.Login()
+    Check("off: Lightning Shield up, nothing shows", t.Shown(), "")
+    Check("off: no aura display is built", Built(t), 0)
+    t.Set("personalBuffTimers", true)
+    Check("on: the shield stays, with its time", t.Shown(), "spell:325(t)")
+    local cell = CellOf(t, "spell:325")
+    local watch = Watch(t, "spell:325")
+    Check("it watches every shield rank", Ids(watch), "324,325,905,945,8134,10431,10432,408510")
+    Check("an icon whose buff is up does not glow", t.state.glows[cell] ~= nil, false)
+    Check("its click still casts the shield, for after it drops", cell.attributes.spell1, 325)
+
+    local reads = t.state.reads
+    t.state.combat = true
+    t.state.secret = true
+    t.Fire("PLAYER_REGEN_DISABLED")
+    t.state.auras.player = {}
+    t.Fire("UNIT_AURA", SECRET, SECRET)
+    t.Advance(0.5)
+    Check("secret: no aura read", t.state.reads, reads)
+    Check("secret: the row holds and the display stays on", t.Shown() .. "|" .. tostring(watch.enabled),
+        "spell:325(t)|true")
+    t.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast1", SECRET)
+    t.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast2", 325)
+    Check("a recast mid-fight leaves it to the display", t.Faded(), "")
+    t.state.combat = false
+    t.state.secret = false
+    t.Fire("PLAYER_REGEN_ENABLED")
+    t.Advance(0.5)
+    Check("after combat the shield is missing", t.Shown(), "spell:325")
+    Check("and glows, still watched", t.state.glows[cell] ~= nil and Watch(t, "spell:325") ~= nil, true)
+    t.Set("personalBuffTimers", false)
+    Check("off again: the reminder alone", t.Shown() .. "|" .. tostring(Watch(t, "spell:325") ~= nil),
+        "spell:325|false")
+end
+
+-- Personal Buff Timers leave toggles out (a click while up would turn them off), and weapon reminders.
+do
+    local t = Fixture({ units = { player = "HUNTER" }, known = { [13165] = true, [19506] = true },
+        settings = { personalBuffTimers = true } })
+    t.state.auras.player = { { 13165 }, { 19506 } }
+    t.Login()
+    Check("an aspect and Trueshot Aura up stay hidden", t.Shown(), "")
+    t.state.auras.player = {}
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("missing, they remind as before", t.Shown(), "spell:13165 spell:19506")
+
+    t = Fixture({ units = { player = "PRIEST" }, known = { [588] = true, [15473] = true },
+        settings = { personalBuffTimers = true } })
+    t.state.auras.player = { { 588, 500, 600 }, { 15473 } }
+    t.Login()
+    Check("Shadowform up stays hidden, Inner Fire keeps its icon", t.Shown(), "spell:588(t)")
+
+    t = Fixture({ units = { player = "SHAMAN" }, known = { [8017] = true }, settings = { personalBuffTimers = true } })
+    t.state.weapons = { [16] = 1800 }
+    t.Login()
+    Check("an imbued weapon still hides its reminder", t.Shown(), "")
 end
 
 -- Only If I Carry One off for food: a carried buff food is offered and eaten, as with it on.
