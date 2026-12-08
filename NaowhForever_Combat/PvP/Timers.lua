@@ -25,6 +25,7 @@ local CAPTURE_WIDGETS = { [1891] = "Alliance", [1892] = "Horde" }
 local FLAG_ICONS = { Alliance = 132486, Horde = 132485 }
 local REZ_ICON, QUEUE_ICON, START_ICON = 135955, 132147, 134376
 local POI_ICONS = "Interface/Minimap/POIIcons"
+local CAPTURE_RANGES = { base = { 10, 180 }, tower = { 60, 600 }, graveyard = { 60, 600 } }
 local KEYS = { enabled = true, bgTimers = true, bgTimersPos = true,
     bgTimerRez = true, bgTimerFlags = true, bgTimerQueue = true, bgTimerStart = true,
     bgTimerCaptures = true, bgTimerWin = true }
@@ -161,16 +162,27 @@ local function OnTick(side, value)
     local seen = last[side]
     if seen.value == value then return end
     local now, bases = GetTime(), held[side]
-    if seen.time and seen.bases == bases and bases > 0 and value > seen.value then
-        rates[bases] = (value - seen.value) / (now - seen.time)
+    if seen.pending then rates[bases] = seen.pending end
+    seen.pending = nil
+    if seen.time and bases > 0 and value > seen.value then
+        seen.pending = (value - seen.value) / (now - seen.time)
     end
     seen.time = seen.value and now or nil
-    seen.value, seen.bases = value, bases
+    seen.value = value
+end
+
+local function OnHeld(side, count)
+    if held[side] == count then return end
+    held[side] = count
+    last[side].time, last[side].pending = nil, nil
 end
 
 local function Eta(side, value, max)
+    if held[side] == 0 then return false end
     local rate = rates[held[side]]
-    if rate then return (max - value) / rate end
+    if not rate then return end
+    local since = last[side].time
+    return (max - value) / rate - (since and GetTime() - since or 0)
 end
 
 local function OnResources()
@@ -181,13 +193,13 @@ local function OnResources()
     if not (Readable(alliance) and Readable(horde) and Readable(max)) then return end
     OnTick("Alliance", alliance)
     OnTick("Horde", horde)
-    local side, eta = "Alliance", Eta("Alliance", alliance, max)
-    local hordeEta = Eta("Horde", horde, max)
-    if hordeEta and (not eta or hordeEta < eta) then side, eta = "Horde", hordeEta end
-    if not eta then
+    local allianceEta, hordeEta = Eta("Alliance", alliance, max), Eta("Horde", horde, max)
+    if allianceEta == nil or hordeEta == nil or not (allianceEta or hordeEta) then
         winSide = nil
         return Stop(win)
     end
+    local side, eta = "Alliance", allianceEta
+    if hordeEta and (not eta or hordeEta < eta) then side, eta = "Horde", hordeEta end
     local now = GetTime()
     if side ~= winSide then winSide, winFrom = side, now end
     Run(win, winFrom, now + eta - winFrom, TEXT_WINS[side], FLAG_ICONS[side])
@@ -225,34 +237,41 @@ local function OnNode(name, index)
         nodes[name] = { index = index }
         return
     end
-    if node.index == index then return end
-    local was = node.index
-    node.index = index
+    if node.index == index then
+        node.confirmed = true
+        return
+    end
+    local was, confirmed = node.index, node.confirmed
+    node.index, node.confirmed = index, false
     local kind = D.contested[index]
     if kind then
         if not D.contested[was] then node.prior = was end
-        node.kind, node.from = kind, GetTime()
+        node.kind, node.from, node.learn = kind, GetTime(), confirmed
         return StartCapture(name, node)
     end
-    if node.from and index ~= node.prior then
-        Durations()[node.kind] = math.floor(GetTime() - node.from + 0.5)
+    local took = node.from and math.floor(GetTime() - node.from + 0.5)
+    local range = took and CAPTURE_RANGES[node.kind]
+    if node.learn and index ~= node.prior and took >= range[1] and took <= range[2] then
+        Durations()[node.kind] = took
     end
-    node.from = nil
+    node.from, node.learn = nil, nil
     if captureBars[name] then Stop(captureBars[name]) end
 end
 
 local function OnPois()
     if not map or not (S.Get("bgTimerCaptures") or S.Get("bgTimerWin")) then return end
-    held.Alliance, held.Horde = 0, 0
+    local alliance, horde = 0, 0
     for _, id in ipairs(C_AreaPoiInfo.GetAreaPOIForMap(map.uiMap)) do
         local poi = C_AreaPoiInfo.GetAreaPOIInfo(map.uiMap, id)
         local index = poi and poi.textureIndex
         if Readable(index) and Readable(poi.name) then
             OnNode(poi.name, index)
             local side = D.held[index]
-            if side then held[side] = held[side] + 1 end
+            if side == "Alliance" then alliance = alliance + 1 elseif side == "Horde" then horde = horde + 1 end
         end
     end
+    OnHeld("Alliance", alliance)
+    OnHeld("Horde", horde)
     if map.resources then OnResources() end
 end
 
@@ -294,6 +313,7 @@ local function OnZone()
     wipe(rates)
     wipe(last.Alliance)
     wipe(last.Horde)
+    held.Alliance, held.Horde = 0, 0
     winSide = nil
     Stop(rez)
     Stop(flags)
@@ -343,6 +363,7 @@ local function Apply()
     for _, b in ipairs(BARS) do
         if not S.Get(b.setting) then Stop(b) end
     end
+    if not (S.Get("bgTimerCaptures") or S.Get("bgTimerWin")) then wipe(nodes) end
     Place()
     holder.mover:SetShown(moving == true)
     holder:Show()

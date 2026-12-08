@@ -127,16 +127,25 @@ Each crowd control ability and each debuff in the spell data has its own switch:
   is saved account-wide (`pvpCaptureTimes` in the account settings, by battleground and by kind: base,
   tower, graveyard), rounded to the second. One defended goes back to the icon it had before the attack
   and teaches nothing. Until a battleground's first capture has been seen, its attacks show no bar.
-- An attack already running when you arrive (joining mid-match, a reload) starts nothing and teaches
-  nothing: when it began is not known.
+- Only an attack that starts from a state seen unchanged in an earlier look at the map teaches a time.
+  The first look after entering or a reload, and whatever an objective shows first, can be a state the
+  game has not caught up on yet, so an attack already running would teach a part of its time. Such an
+  attack still gets a bar.
+- `CAPTURE_RANGES` (bases 10 to 180 seconds, towers and graveyards 60 to 600) drops a learned time no
+  capture could take, such as one spanning a missed update, so it cannot spoil every later bar.
+- While Captures and Win Estimate are both off the map is not read, so what each objective showed is
+  forgotten then: a start from before would be stale.
 - Win Estimate reads Arathi Basin's score bar, widget 7467 (`UiWidget`, a double status bar fed by
   world states 1776 and 1777, the Alliance's and Horde's resources, the Alliance on the left; 1780 the
   goal). How fast a number of bases scores is not in the game's tables either, so it is learned from the
   score: the time between two ticks of one side with the same bases held. The first tick after entering
-  or after a side's bases change only sets the clock, since the time before it is a partial tick. Each
-  side's time to the goal is what it lacks over its pace; the sooner one wins. The bar keeps its start
-  while the winner stays the same, so it runs down instead of refilling on every tick. The paces are
-  forgotten on leaving the battleground.
+  or after a side's bases change only sets the clock, since the time before it is a partial tick. A gap
+  is kept only once the next tick comes with the bases unchanged: the score can tick at a new pace
+  before the map shows the new base, and that gap is dropped when it does.
+- Each side's time to the goal is what it lacks over its pace, less the time since its last tick; the
+  sooner one wins. While a side holding a base has no known pace there is no bar, since it could be the
+  winner. The bar keeps its start while the winner stays the same, so it runs down instead of refilling
+  on every tick. The paces are forgotten on leaving the battleground.
 - The Darkspear Islands have the same score bar, but a flag brought to a base scores outside the ticks,
   so a pace learned there would be wrong; it has Captures only.
 

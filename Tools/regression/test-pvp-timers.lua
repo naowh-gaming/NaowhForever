@@ -299,6 +299,7 @@ do -- captures: a full capture teaches the battleground its time, then attacks c
     s.S.Set("bgTimerCaptures", true)
     s.On()
     check("Arathi Basin's map is read", s.poiMap == 1461)
+    s.Fire("AREA_POIS_UPDATED")
     s.pois[1609], s.pois[1612] = nil, Poi("Stables", 37)
     s.Fire("AREA_POIS_UPDATED")
     check("no time known yet: no capture bar", #s.lines == 5)
@@ -371,55 +372,136 @@ do -- joining mid-attack starts nothing, and towers and graveyards keep their ow
     check("an unreadable objective is passed over", #s.lines == 6)
 end
 
+do -- the first look at the map is not an attack's start, so a running attack teaches nothing
+    local s = Load({ instance = "pvp", instanceID = 529, pois = { [1609] = Poi("Stables", 36) } })
+    s.S.Set("bgTimerCaptures", true)
+    s.On()
+    s.pois[1609], s.pois[1612] = nil, Poi("Stables", 37)
+    s.Fire("AREA_POIS_UPDATED")
+    s.now = 120
+    s.pois[1612], s.pois[1610] = nil, Poi("Stables", 38)
+    s.Fire("AREA_POIS_UPDATED")
+    check("an attack seen from the first look on: no time learned", s.account.pvpCaptureTimes == nil
+        or s.account.pvpCaptureTimes[529].base == nil)
+end
+
+do -- an attack's start goes stale while both rows are off, and an impossible time is not kept
+    local s = Load({ instance = "pvp", instanceID = 529, pois = { [1609] = Poi("Stables", 36) } })
+    s.S.Set("bgTimerCaptures", true)
+    s.On()
+    s.Fire("AREA_POIS_UPDATED")
+    s.pois[1609], s.pois[1612] = nil, Poi("Stables", 37)
+    s.Fire("AREA_POIS_UPDATED")
+    s.S.Set("bgTimerCaptures", false)
+    s.now = 400
+    s.pois[1612], s.pois[1610] = nil, Poi("Stables", 38)
+    s.Fire("AREA_POIS_UPDATED")
+    s.S.Set("bgTimerCaptures", true)
+    s.Fire("AREA_POIS_UPDATED")
+    check("both rows off mid-attack: its start is forgotten, nothing learned", s.account.pvpCaptureTimes == nil
+        or s.account.pvpCaptureTimes[529].base == nil)
+
+    s.Fire("AREA_POIS_UPDATED")
+    s.pois[1610], s.pois[1613] = nil, Poi("Stables", 39)
+    s.Fire("AREA_POIS_UPDATED")
+    s.now = 700
+    s.pois[1613], s.pois[1611] = nil, Poi("Stables", 40)
+    s.Fire("AREA_POIS_UPDATED")
+    check("a base taking five minutes is out of range: not saved", s.account.pvpCaptureTimes == nil
+        or s.account.pvpCaptureTimes[529].base == nil)
+end
+
 do -- the win estimate: the pace each number of bases scores at, learned from the score
     local s = Load({ instance = "pvp", instanceID = 529,
         pois = { [1630] = Poi("Farm", 33), [1610] = Poi("Stables", 38), [1626] = Poi("Gold Mine", 20) } })
-    s.bars[7467] = { leftBarValue = 100, rightBarValue = 50, leftBarMax = 2000 }
+    s.bars[7467] = { leftBarValue = 100, rightBarValue = 1900, leftBarMax = 2000 }
     s.S.Set("bgTimerWin", true)
     s.On()
     check("no pace known yet: no win bar", not Row(s.win):IsShown())
     s.now = 103
     s.bars[7467].leftBarValue = 110
     s.Fire("UPDATE_UI_WIDGET", { widgetID = 7467 })
-    check("one tick is not a pace: the first read came mid-tick", not Row(s.win):IsShown())
     s.now = 106
     s.bars[7467].leftBarValue = 120
     s.Fire("UPDATE_UI_WIDGET", { widgetID = 7467 })
-    check("two bases at 10 every 3 seconds: the Alliance wins in 564 seconds", Row(s.win):IsShown()
-        and s.win.from == 106 and math.abs(s.win.duration - 564) < 0.01)
-    local icon = s.win.parent.textures[1]
-    check("flagged for the Alliance", icon.texture == 132486)
+    check("a gap is kept only once the next tick shows the bases held still", not Row(s.win):IsShown())
+    s.now = 109
+    s.bars[7467].leftBarValue = 130
+    s.Fire("UPDATE_UI_WIDGET", { widgetID = 7467 })
+    check("the Alliance's pace is known, but the Horde holds a base at no known pace: no bar",
+        not Row(s.win):IsShown())
 
     s.now = 110
-    s.bars[7467].rightBarValue = 60
+    s.bars[7467].rightBarValue = 1910
     s.Fire("UPDATE_UI_WIDGET", { widgetID = 7467 })
     s.now = 122
-    s.bars[7467].rightBarValue = 70
+    s.bars[7467].rightBarValue = 1920
     s.Fire("UPDATE_UI_WIDGET", { widgetID = 7467 })
-    check("the Horde's one base is slower: the Alliance still wins, the bar keeps its start",
-        s.win.from == 106 and math.abs(s.win.duration - (122 + 564 - 106)) < 0.01)
+    s.now = 134
+    s.bars[7467].rightBarValue = 1930
+    s.Fire("UPDATE_UI_WIDGET", { widgetID = 7467 })
+    check("one base at 10 every 12 seconds, 70 short: the Horde wins in 84 seconds", Row(s.win):IsShown()
+        and s.win.from == 134 and math.abs(s.win.duration - 84) < 0.01)
+    check("flagged for the Horde", s.win.parent.textures[1].texture == 132485)
+    s.now = 137
+    s.bars[7467].leftBarValue = 140
+    s.Fire("UPDATE_UI_WIDGET", { widgetID = 7467 })
+    check("the winner stays: the bar keeps its start", s.win.from == 134
+        and math.abs(s.win.duration - 84) < 0.01)
 
-    s.now = 130
+    s.now = 140
     s.pois[1630], s.pois[1610] = Poi("Farm", 35), Poi("Stables", 40)
     s.Fire("AREA_POIS_UPDATED")
-    check("the Alliance loses every base: the Horde wins at three bases' pace once known", not Row(s.win):IsShown())
-    s.now = 131
-    s.bars[7467].rightBarValue = 80
+    check("the Horde now holds three bases at no known pace: no bar", not Row(s.win):IsShown())
+    s.now = 141
+    s.bars[7467].rightBarValue = 1940
     s.Fire("UPDATE_UI_WIDGET", { widgetID = 7467 })
-    s.now = 132
-    s.bars[7467].rightBarValue = 90
+    s.now = 142
+    s.bars[7467].rightBarValue = 1950
     s.Fire("UPDATE_UI_WIDGET", { widgetID = 7467 })
-    check("the Horde wins", Row(s.win):IsShown() and s.win.from == 132
-        and math.abs(s.win.duration - 191) < 0.01)
+    s.now = 143
+    s.bars[7467].rightBarValue = 1960
+    s.Fire("UPDATE_UI_WIDGET", { widgetID = 7467 })
+    check("the Alliance holds nothing, so the Horde wins at three bases' pace", Row(s.win):IsShown()
+        and s.win.from == 143 and math.abs(s.win.duration - 4) < 0.01)
 
     s.bars[7467].rightBarValue = nil
     s.Fire("UPDATE_UI_WIDGET", { widgetID = 7467 })
-    check("an unreadable score is passed over", s.win.from == 132)
+    check("an unreadable score is passed over", s.win.from == 143)
     s.S.Set("bgTimerWin", false)
     check("Win Estimate off: the bar goes", not Row(s.win):IsShown())
     local reads = s.barReads
     s.Fire("UPDATE_UI_WIDGET", { widgetID = 7467 })
     check("and the score is not read", s.barReads == reads)
+end
+
+do -- a tick at a new pace that comes before the map shows the new base is not kept as the old pace
+    local s = Load({ instance = "pvp", instanceID = 529, pois = { [1630] = Poi("Farm", 33) } })
+    s.bars[7467] = { leftBarValue = 100, rightBarValue = 0, leftBarMax = 2000 }
+    s.S.Set("bgTimerWin", true)
+    s.On()
+    local function Tick(at, value)
+        s.now = at
+        s.bars[7467].leftBarValue = value
+        s.Fire("UPDATE_UI_WIDGET", { widgetID = 7467 })
+    end
+    Tick(112, 110)
+    Tick(124, 120)
+    Tick(136, 130)
+    check("one base at 10 every 12 seconds", Row(s.win):IsShown()
+        and math.abs(s.win.from + s.win.duration - (136 + 1870 * 1.2)) < 0.01)
+    Tick(139, 140)
+    s.pois[1610] = Poi("Stables", 38)
+    s.Fire("AREA_POIS_UPDATED")
+    check("two bases at no known pace: no bar", not Row(s.win):IsShown())
+    Tick(142, 150)
+    Tick(145, 160)
+    Tick(148, 170)
+    s.now = 150
+    s.pois[1610] = nil
+    s.Fire("AREA_POIS_UPDATED")
+    check("back to one base: its pace is still 10 every 12 seconds", Row(s.win):IsShown()
+        and math.abs(s.win.from + s.win.duration - (150 + 1830 * 1.2)) < 0.01)
 end
 
 do -- the win estimate is Arathi Basin's only, and nothing is scanned while both are off
