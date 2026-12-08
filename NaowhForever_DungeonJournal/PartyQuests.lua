@@ -13,7 +13,8 @@ local ASK_FORMAT = "P A %s %s"
 local STATE_FORMAT = "P S %s %s %d "
 local STATE_PARTS = 6
 local CODE_FORMAT = "%s%d"
-local EACH_CODE = "(%u)(%d+)"
+local EACH_CODE = "^(%u)(%d+)$"
+local EACH_PIECE = "([^,]*),"
 local NONE_CODE = "-"
 local CODE_JOIN = ","
 local GUID_PATTERN = "^Player%-%d+%-%x+$"
@@ -124,9 +125,11 @@ local function OnAsk(from, key)
 end
 
 local function Read(state, body)
+    if body == NONE_CODE then return true end
     local n = 0
     for _ in pairs(state.codes) do n = n + 1 end
-    for code, id in body:gmatch(EACH_CODE) do
+    for piece in (body .. CODE_JOIN):gmatch(EACH_PIECE) do
+        local code, id = piece:match(EACH_CODE)
         if not STATE_OF[code] then return false end
         id = tonumber(id)
         if not state.codes[id] then n = n + 1 end
