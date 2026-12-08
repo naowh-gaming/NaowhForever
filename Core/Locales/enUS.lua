@@ -9613,3 +9613,5 @@ L["Mechanostrider"] = true
 L["Silences the mechanostrider's clanking and whirring."] = true
 L["Chicken Emote"] = true
 L["Silences every race's /chicken voice line."] = true
+L["Forget a character you deleted or no longer play, and everything saved for it."] = true
+L["Forget %s on %s? Its profile choice and everything saved for it are removed."] = true
