@@ -6,7 +6,7 @@ local MODULES, OpenModule, DisplayName = O.MODULES, O.OpenModule, O.DisplayName
 
 local COMMAND_PREFIX = "/nf"
 local SLASH_KEY = "NAOWHFOREVER"
-local MODULE_ARGS = { bars = "ActionBarsCommand", gear = "GearSetsCommand" }
+local MODULE_ARGS = { bars = "ActionBarsCommand", gear = "GearSetsCommand", journal = "JournalCommand" }
 local MODULE_KEYS = { instance = true, discovery = true, gear = true, bless = true, macros = true, bars = true,
     buffs = true, threat = true, pvp = true, market = true, lfg = true }
 local NAMED_KEYS = { Journeys = "JOURNEYS", Professions = "PROFESSIONS", ["Consumable Bar"] = "CONSUMABLEBAR",
@@ -52,7 +52,9 @@ local HELP_LINES = {
     ns.L("/nf characters: every character on your account"),
     ns.L("/nf efficiency: Mana Efficiency, every rank of your mana spells"),
     ns.L("/nf shopping: the Professions Shopping List"),
+    ns.L("/nf skillup <profession>: the Skill-up Plan to 300"),
     ns.L("/nf sets: the Dungeon Journal's Item Sets"),
+    ns.L("/nfdj <name>: opens that dungeon (short names such as brd work too), or searches the Dungeon Journal for it"),
     ns.L("/nf quiz: the WoW quiz"),
     ns.L("/nf word: the Daily Word"),
     ns.L("/nf blocks: Block Drop"),
@@ -105,6 +107,7 @@ end
 BINDING_HEADER_NAOWHFOREVER = "Naowh Forever"
 BINDING_NAME_NAOWHFOREVER_JOURNAL = ns.L("Open Dungeon Journal")
 BINDING_NAME_NAOWHFOREVER_BOSSLOOT = ns.L("Boss Loot at Cursor")
+BINDING_NAME_NAOWHFOREVER_RUNPANEL = ns.L("Show or Hide Run Panel")
 BINDING_NAME_NAOWHFOREVER_BIS = ns.L("Open BiS List")
 BINDING_NAME_NAOWHFOREVER_GROUPINSPECT = ns.L("Open Group Inspect")
 BINDING_NAME_NAOWHFOREVER_COMPLETO = ns.L("Open Quest List")
@@ -137,6 +140,7 @@ local function SwitchedOff(name)
 end
 NaowhForever_ToggleJournal = SwitchedOff("Dungeon Journal")
 NaowhForever_BossLoot = SwitchedOff("Dungeon Journal")
+NaowhForever_ToggleRunPanel = SwitchedOff("Dungeon Journal")
 NaowhForever_ToggleBis = SwitchedOff("BiS List")
 NaowhForever_ToggleGroupInspect = SwitchedOff("Group Inspect")
 NaowhForever_ToggleCompleto = SwitchedOff("Discovery")
@@ -212,6 +216,8 @@ SlashCmdList["NAOWHFOREVER"] = function(msg)
         ns.ToggleSpellEfficiencyReport()
     elseif cmd == "shopping" and ns.ToggleShoppingList then
         ns.ToggleShoppingList()
+    elseif cmd == "skillup" and ns.ToggleSkillUpPlan then
+        ns.ToggleSkillUpPlan(arg)
     elseif cmd == "sets" and ns.OpenItemSets then
         ns.OpenItemSets()
     elseif (cmd == "setup" or cmd == "welcome") and ns.ShowSetup then
