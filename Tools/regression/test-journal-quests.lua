@@ -105,6 +105,7 @@ local function Fixture(opts)
         C_Map = { OpenWorldMap = function(map) seen.mapOpened = map end },
         -- opts.party: one set of quest IDs per group member, party1 first.
         GetNumSubgroupMembers = function() return opts.party and #opts.party or 0 end,
+        UnitName = function() return "Jaina" end,
         UnitClass = function() return "Mage", opts.class or "MAGE" end,
         UnitRace = function() return "Human", "Human", opts.race or 1 end,
         UnitFactionGroup = function() return opts.faction or "Alliance" end,
@@ -1118,6 +1119,8 @@ Case("a quest's objective is its shipped text, and a quest with none has none", 
     J.QuestText = { [600] = "Bring 5 things to someone." }
     assert(Q.Text(byID[600]) == "Bring 5 things to someone.", "shipped objective")
     assert(Q.Text(byID[500]) == nil, "no objective shipped")
+    J.QuestText[600] = "<Name>, brave <class>, you look like the <race> I slew. <o/a>"
+    assert(Q.Text(byID[600]) == "Jaina, brave Mage, you look like the Human I slew. <o/a>", "the player's own name, class and race")
 end)
 
 Case("the shipped quest objectives cover every listed quest, each language replacing English only when picked", function()

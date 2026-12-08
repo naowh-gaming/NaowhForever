@@ -865,7 +865,8 @@ in the pull request it opens.
   `C_QuestLog.RequestLoadQuestByID`, so Link in Chat and Shift-click work only for those.
 - A quest not in your log shows its objective on its hover card and in its details, from
   `J.QuestText` (`NaowhForever_DungeonJournalText`, loaded the first time one is read), in the
-  language Naowh Forever is using: the client has no text for a quest it has not been sent.
+  language Naowh Forever is using: the client has no text for a quest it has not been sent. Its
+  `<name>`, `<race>` and `<class>` stand-ins (and their translations) become yours.
 - A quest's experience on its hover card and with its rewards is the game's own (`GetQuestLogRewardXP`)
   while it is in your log. Forever's generated API takes no quest ID there, so the quest is selected for
   the read and the log's own selection put back, as the quest panel does. Before that it is

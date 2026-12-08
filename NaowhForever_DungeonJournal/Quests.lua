@@ -28,6 +28,9 @@ local BOTH = "B"
 local FOLLOW_UP = "^Follow%-up from (.+)$"
 local ZONE_BEFORE = "^%s*(.-)%s*[,%-]%s"
 local SIDE_OF = { A = "Alliance", H = "Horde" }
+-- The objective text keeps the server's <name>/<race>/<class> stand-ins, translated in some languages.
+local STAND_IN = { name = UnitName, nombre = UnitName, nom = UnitName, race = UnitRace, raza = UnitRace,
+    volk = UnitRace, class = UnitClass, clase = UnitClass, classe = UnitClass, klasse = UnitClass }
 local PARTY = { "party1", "party2", "party3", "party4" }
 local RACE_ID = 3
 local RACE_BITS = { [1] = 0, [2] = 1, [3] = 2, [4] = 3, [5] = 4, [6] = 5, [7] = 6, [8] = 7, [95] = 32, [96] = 33 }
@@ -401,7 +404,11 @@ function Q.MinLevel(quest)
 end
 
 function Q.Text(quest)
-    return J.QuestText[quest[ID]]
+    local text = J.QuestText[quest[ID]]
+    return text and (text:gsub("<(%a+)>", function(word)
+        local Get = STAND_IN[word:lower()]
+        return Get and (Get("player"))
+    end))
 end
 
 function Q.MinRep(quest)
