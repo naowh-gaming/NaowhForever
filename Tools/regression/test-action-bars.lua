@@ -3,7 +3,7 @@
 -- The module's rules as ActionBars.xml lists them, and the saved sets' menu; not its window
 -- (test-action-bars-window.lua draws that).
 rawset(_G, "C_AddOns", { DoesAddOnExist = function() return false end, GetAddOnEnableState = function() return 0 end })
-local FILES = { "Core/Features.lua", "Shared/Style.lua" }
+local FILES = { "Core/Features.lua", "Shared/Style.lua", "Shared/Game/MacroRanks.lua" }
 for _, path in ipairs(dofile("Tools/regression/toc_files.lua")("^NaowhForever_Utilities/ActionBars/.*%.lua$")) do
     if not path:find("/UI/") or path:find("/UI/SetsPage%.lua$") then
         FILES[#FILES + 1] = path
@@ -25,7 +25,7 @@ end
 
 local function World(known)
     local w = { bars = {}, macros = {}, charMacros = {}, binds = {}, cursor = nil, opts = {}, account = {},
-        printed = {}, combat = false, level = 1, guid = "Player-1", timers = {} }
+        printed = {}, combat = false, level = 1, guid = "Player-1", timers = {}, clocked = {}, now = 0 }
     local book = {}
     for _, id in ipairs(known) do
         book[#book + 1] = { name = SPELLS[id][1], subName = SubName(id), actionID = id,
@@ -180,6 +180,7 @@ local function World(known)
         GetCurrentBindingSet = function() return 2 end,
         SaveBindings = function(set) w.savedBindings = set end,
         InCombatLockdown = function() return w.combat end,
+        GetNumShapeshiftForms = function() return 0 end,
         UnitClass = function() return "Priest", "PRIEST" end,
         UnitName = function() return w.name or "Preview" end,
         UnitLevel = function() return w.level end,
@@ -195,15 +196,22 @@ local function World(known)
             -- Sets.lua's frame first, then AutoLoad.lua's.
             f.SetScript = function(self, _, fn)
                 self.handler = fn
+                w.lastFrame = self
                 if w.events then w.autoEvents = self else w.events = self end
             end
             return f
         end,
         strtrim = function(s) return s:match("^%s*(.-)%s*$") end,
-        C_Timer = { After = function(_, fn) w.timers[#w.timers + 1] = fn end },
+        C_Timer = { After = function(_, fn) w.timers[#w.timers + 1] = fn end,
+            NewTimer = function(seconds, fn)
+                local timer = { at = w.now + seconds, fn = fn }
+                timer.Cancel = function() timer.cancelled = true end
+                w.clocked[#w.clocked + 1] = timer
+                return timer
+            end },
         time = os.time, date = os.date,
         print = function(m) w.printed[#w.printed + 1] = m end,
-        _G = { NaowhForever = ns },
+        _G = { NaowhForever = ns, SLASH_CAST1 = "/cast", SLASH_CAST2 = "/spell", SLASH_USE1 = "/use", SLASH_CASTSEQUENCE1 = "/castsequence", SLASH_CASTRANDOM1 = "/castrandom" },
     }
     env._G.NaowhForever = ns
     setmetatable(env, { __index = _G })
@@ -1051,6 +1059,105 @@ Case("the bar check upgrades a spell below the best rank, or leaves it once aske
     assert(Bars(w) == "1=spell2055 2=spell2054", Bars(w))
     w.ns.ActionBars.Check.Keep(w.ns.ActionBars.Check.Upgrades())
     assert(#w.ns.ActionBars.Check.Upgrades() == 0, "kept for downranking")
+end)
+Case("the bar check lists a macro naming a lower rank once, never swaps it, and leaves it once asked", function()
+    local w = World({ 2054, 6064 })
+    w.macros = { { name = "Big", icon = 1, body = "#showtooltip Heal(Rank 1)\n/cast [@mouseover,help] Heal(Rank 1); Heal(Rank 1)" } }
+    w.bars = { [1] = Macro("Big"), [2] = Spell(2054), [3] = Macro("Big") }
+    local list = w.ns.ActionBars.Check.Upgrades()
+    assert(#list == 2 and list[1].slot == 2 and list[2].macro == "Big" and list[2].name == "Heal", #list)
+    w.ns.ActionBars.Check.Upgrade(list)
+    assert(Bars(w) == "1=Big 2=spell6064 3=Big", Bars(w))
+    assert(w.printed[#w.printed] == "Macros keep the rank they name: edit them to cast your best rank.")
+    w.ns.ActionBars.Check.Keep(w.ns.ActionBars.Check.Upgrades())
+    assert(#w.ns.ActionBars.Check.Upgrades() == 0, "kept for downranking")
+end)
+Case("a macro that also casts the best rank, or only tells chat a rank, is not listed", function()
+    local w = World({ 2054, 6064 })
+    w.macros = { { name = "Mod", icon = 1, body = "/cast [mod:shift] Heal(Rank 1); heal" },
+        { name = "Say", icon = 1, body = "#showtooltip Heal(Rank 1)\n/s Heal(Rank 1), incoming\n/cast Heal" } }
+    w.bars = { [1] = Macro("Mod"), [2] = Macro("Say") }
+    assert(#w.ns.ActionBars.Check.Upgrades() == 0)
+end)
+Case("a macro naming the best rank, or no rank, is not listed", function()
+    local w = World({ 2054, 6064 })
+    w.macros = { { name = "Top", icon = 1, body = "/cast Heal(Rank 4)" }, { name = "Plain", icon = 1, body = "/cast Heal" } }
+    w.bars = { [1] = Macro("Top"), [2] = Macro("Plain") }
+    assert(#w.ns.ActionBars.Check.Upgrades() == 0)
+end)
+local function Advance(w, seconds)
+    w.now = w.now + seconds
+    local due = {}
+    for i = #w.clocked, 1, -1 do
+        local timer = w.clocked[i]
+        if timer.cancelled or timer.at <= w.now then table.remove(w.clocked, i) end
+        if not timer.cancelled and timer.at <= w.now then due[#due + 1] = timer end
+    end
+    for _, timer in ipairs(due) do timer.fn() end
+end
+local function RunTimers(w) Advance(w, 2) end
+local NOTICE = "Spells you know that are on no bar: Smite. /nf bars lists them."
+Case("Spells on No Bar is silent while off and names the missing spells once a login, out of combat", function()
+    local w = World({ 585, 2054 })
+    w.ns.TrainingData = { [5] = { { 1, 585, 10 }, { 16, 2054, 100 } } }
+    w.bars = { [1] = Spell(2054) }
+    w.events.handler(w.events, "PLAYER_LOGIN")
+    RunTimers(w)
+    assert(#w.printed == 0, "off by default")
+    w.combat = true
+    w.ns.ActionBarSettings.Set("barCheckNotice", true)
+    local frame = w.lastFrame
+    assert(frame.registered.ACTIONBAR_SLOT_CHANGED and frame.registered.SPELLS_CHANGED, "listens while on")
+    RunTimers(w)
+    assert(#w.printed == 0 and frame.registered.PLAYER_REGEN_ENABLED, "waits for combat to end")
+    w.combat = false
+    frame.handler(frame, "PLAYER_REGEN_ENABLED")
+    frame.handler(frame, "ACTIONBAR_SLOT_CHANGED")
+    RunTimers(w)
+    assert(#w.printed == 1 and w.printed[1] == NOTICE, tostring(w.printed[1]))
+    assert(next(frame.registered) == nil, "one notice a login, then it stops listening")
+    frame.handler(frame, "ACTIONBAR_SLOT_CHANGED")
+    RunTimers(w)
+    assert(#w.printed == 1)
+end)
+Case("Spells on No Bar waits while every spell is on a bar, and leaves hidden spells out", function()
+    local w = World({ 585, 2054 })
+    w.ns.TrainingData = { [5] = { { 1, 585, 10 }, { 16, 2054, 100 } } }
+    w.bars = { [1] = Spell(585), [2] = Spell(2054) }
+    w.ns.ActionBarSettings.Set("barCheckNotice", true)
+    local frame = w.lastFrame
+    RunTimers(w)
+    assert(#w.printed == 0 and frame.registered.ACTIONBAR_SLOT_CHANGED, "still listening")
+    w.ns.ActionBars.Check.Hide({ { name = "Smite" } })
+    w.bars[1] = nil
+    frame.handler(frame, "ACTIONBAR_SLOT_CHANGED")
+    RunTimers(w)
+    assert(#w.printed == 0, "hidden spells are not named")
+    w.ns.ActionBarSettings.Set("barCheckNotice", false)
+    assert(next(frame.registered) == nil, "turning it off stops listening")
+end)
+Case("Spells on No Bar checks once, 2 s after the last event of a burst, not the first, and not at login", function()
+    local w = World({ 585, 2054 })
+    w.ns.TrainingData = { [5] = { { 1, 585, 10 }, { 16, 2054, 100 } } }
+    w.opts.barCheckNotice = true
+    w.events.handler(w.events, "PLAYER_LOGIN")
+    local frame = w.lastFrame
+    assert(frame.registered.PLAYER_ENTERING_WORLD and #w.clocked == 0, "login starts no timer")
+    w.bars = { [1] = Spell(585) }
+    frame.handler(frame, "PLAYER_ENTERING_WORLD")
+    Advance(w, 1.5)
+    frame.handler(frame, "ACTIONBAR_SLOT_CHANGED")
+    Advance(w, 1.5)
+    assert(#w.printed == 0, "no check while the burst goes on")
+    w.bars[2] = Spell(2054)
+    frame.handler(frame, "ACTIONBAR_SLOT_CHANGED")
+    w.bars[1] = nil
+    Advance(w, 1.9)
+    assert(#w.printed == 0)
+    Advance(w, 0.2)
+    assert(#w.printed == 1 and w.printed[1] == NOTICE, tostring(w.printed[1]))
+    Advance(w, 10)
+    assert(#w.printed == 1, "once")
 end)
 
 local function Zone(w, kind)
