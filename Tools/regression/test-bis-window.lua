@@ -260,7 +260,10 @@ local function Fixture()
                 local kind = ITEM_CLASS[loc] or ARMOR
                 return id, "", "", loc, 134400, kind[1], kind[2]
             end,
-            GetItemInfo = function(id) return names[id], links[id], 3, 25, state.itemLevel or 60 end,
+            GetItemInfo = function(id)
+                if state.unloaded then return nil end
+                return names[id], links[id], 3, 25, state.itemLevel or 60
+            end,
             GetDetailedItemLevelInfo = function() return 20 end,
             -- Every item gives 5 Agility and 5 Intellect, and a point of fire resistance; what
             -- you wear gives 2 and 2.
@@ -690,6 +693,26 @@ E.PlanBest()
 check("Best in Every Slot forgets every pick", list.enchants == nil and E.Planned(list, 9) == E.Advise(9).now)
 E.Plan(9, 7745)
 check("an enchant that does not fit the pick falls back to the best", E.Planned(list, 9) == E.Advise(9).now)
+E.PlanBest()
+local HEALING = "ITEM_MOD_SPELL_HEALING_DONE_SHORT"
+local healer
+for _, spell in ipairs(choices) do
+    local stats = ns.BiSEnchants[spell].stats or {}
+    if stats.heal and stats.spell and stats.heal > stats.spell then healer = spell end
+end
+E.Plan(9, false)
+local healWithout = Planned9(HEALING)
+E.Plan(9, healer)
+check("an enchant with healing and spell damage: spell damage counts once, for both",
+    healer == 1248459 and Planned9() - without == 3 and Planned9(HEALING) - healWithout == 5)
+E.PlanBest()
+state.enchants = { [9] = ns.BiSEnchants[E.Advise(9).now].enchant }
+state.unloaded = true
+E.PlanBest()
+local read = B.Gains.Read(list, { stats = {} })
+check("the pick's data not in yet: the card waits and the enchant worn stays",
+    read.waiting and read.stats[SPELL_POWER] == nil)
+state.unloaded, state.enchants = nil, nil
 E.PlanBest()
 S.Set("bisPlannedEnchants", false)
 end

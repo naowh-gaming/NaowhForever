@@ -141,7 +141,7 @@ local function Best(id, slot)
     if not weights then return nil end
     scratch.now = nil
     wipe(scratch.specials)
-    if not Read(scratch, ITEM_LINK:format(id), weights, slot) then return nil end
+    if not Read(scratch, ITEM_LINK:format(id), weights, slot) then return nil, true end
     bestOf[slot] = bestOf[slot] or {}
     bestOf[slot][id] = scratch.now or false
     return scratch.now
@@ -223,7 +223,8 @@ function E.Planned(list, slot)
     local chosen = list.enchants and list.enchants[slot]
     if chosen == false then return nil, true end
     if chosen and FitsItem(chosen, id) then return chosen, true end
-    return Best(id, slot), false
+    local best, pending = Best(id, slot)
+    return best, false, pending
 end
 
 function E.Choices(id, out)

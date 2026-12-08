@@ -48,7 +48,8 @@ local function AddEnchant(into, spell, sign)
     if not stats then return end
     for stat, value in pairs(stats) do
         local key = ENCHANT_KEYS[stat]
-        if key and not (stat == "scrit" and stats.crit) then
+        if stat == "heal" and stats.spell then value = value - stats.spell end
+        if key and value ~= 0 and not (stat == "scrit" and stats.crit) then
             into[key] = (into[key] or 0) + value * (PER_PERCENT[key] or 1) * sign
         end
     end
@@ -56,17 +57,21 @@ end
 
 local function AddEnchants(stats, list, idle)
     local E = B.Enchants
+    local waiting = false
     for slot in pairs(E.SLOTS) do
         if list.slots[slot] and not (slot == OFF_HAND and idle) then
-            local spell = E.Planned(list, slot)
+            local spell, _, pending = E.Planned(list, slot)
             local link = Items.WornLink(slot)
             local worn = link and E.On(link)
-            if spell ~= worn then
+            if pending then
+                waiting = true
+            elseif spell ~= worn then
                 AddEnchant(stats, spell, 1)
                 AddEnchant(stats, worn, -1)
             end
         end
     end
+    return waiting
 end
 
 local function AddSlot(stats, slot, id)
@@ -91,7 +96,7 @@ function G.Read(list, out)
             waiting = AddSlot(stats, slot, id) or waiting
         end
     end
-    if B.Settings.Get("bisPlannedEnchants") then AddEnchants(stats, list, idle) end
+    if B.Settings.Get("bisPlannedEnchants") then waiting = AddEnchants(stats, list, idle) or waiting end
     local planned = ns.StatWeights.Planned()
     local now, nowDone
     if planned then
