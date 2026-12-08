@@ -12,7 +12,9 @@ local NAME = "^[^-]+"
 local REALM_JOIN = "-"
 local CLICK = "LeftButton"
 local LIST_UPDATE = "TRADE_SKILL_LIST_UPDATE"
-local EVENTS = { "TRADE_SKILL_SHOW", "TRADE_SKILL_DATA_SOURCE_CHANGED", LIST_UPDATE }
+local EVENTS = { "TRADE_SKILL_SHOW", "TRADE_SKILL_DATA_SOURCE_CHANGED", LIST_UPDATE, "NEW_RECIPE_LEARNED" }
+-- The trade link carries no skill or recipes, so these re-read the learned list.
+local REREAD = { TRADE_SKILL_SHOW = true, NEW_RECIPE_LEARNED = true }
 local TEXT_NOT_OPENED = ns.L("%s's %s did not open.")
 
 local list, rows, pool, EMPTY = {}, {}, {}, {}
@@ -61,7 +63,7 @@ local function Known()
     return known
 end
 
-local function Save()
+local function Save(event)
     if not OwnList() then return end
     local base = C_TradeSkillUI.GetBaseProfessionInfo()
     local id = base and base.professionID
@@ -74,11 +76,16 @@ local function Save()
     mine.links = mine.links or {}
     local saved = mine.links[id]
     local tip = TooltipOn()
-    if saved and saved.link == link and (saved.known or not tip) then return end
+    local line, skill, max
+    if tip then line, skill, max = ns.RecipeFinder.Current() end
+    if saved and saved.link == link and (not tip or saved.known and saved.skill == skill and saved.max == max
+        and not REREAD[event]) then
+        return
+    end
     saved = { link = link, name = base.professionName }
     if tip then
-        saved.line, saved.skill, saved.max = ns.RecipeFinder.Current()
-        saved.known = saved.line and Known()
+        saved.line, saved.skill, saved.max = line, skill, max
+        saved.known = line and Known()
     end
     mine.links[id] = saved
     Forget(mine.links)
@@ -86,7 +93,7 @@ end
 
 local function OnEvent(_, event)
     if event ~= LIST_UPDATE and waiting and C_TradeSkillUI.IsTradeSkillLinked() then waiting = nil end
-    Save()
+    Save(event)
 end
 
 local function Theirs(guid, alt, me, realm, faction)
@@ -159,8 +166,9 @@ end
 
 local function Status(saved, r)
     if saved.known[r.spell] then return "known" end
-    if saved.skill >= r.skill then return "ready" end
-    if saved.max >= r.skill then return "later" end
+    local need = ns.RecipeFinder.Skill(r)
+    if saved.skill >= need then return "ready" end
+    if saved.max >= need then return "later" end
     return "rank"
 end
 
@@ -183,7 +191,7 @@ function Alts.ForRecipe(itemID)
                     local row = pool[n] or {}
                     pool[n], rows[n] = row, row
                     row.who, row.class, row.status = alt.name, alt.class, Status(saved, r)
-                    row.need, row.skill = r.skill, saved.skill
+                    row.need, row.skill = ns.RecipeFinder.Skill(r), saved.skill
                 end
             end
         end

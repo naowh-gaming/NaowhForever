@@ -52,10 +52,13 @@ local ns = {
         } },
         [ALCHEMY] = { recipes = { { spell = 201, recipe = ELIXIR, skill = 50 } } },
     },
-    RecipeFinder = { Current = function()
-        finderCalls = finderCalls + 1
-        return TAILORING, view.skill, view.max
-    end },
+    RecipeFinder = {
+        Current = function()
+            finderCalls = finderCalls + 1
+            return TAILORING, view.skill, view.max
+        end,
+        Skill = function(r) return r.skill end,
+    },
     Professions = {
         Settings = S,
         C = { SKILL_LINE_INDEX = 7 },
@@ -157,9 +160,23 @@ Fire("TRADE_SKILL_LIST_UPDATE")
 saved = account.profLinks[me.guid].links[TAILORING]
 check("a saved link without recipes is filled in", saved.known and saved.known[101] and not saved.known[102])
 check("with its skill line, skill and cap", saved.line == TAILORING and saved.skill == 120 and saved.max == 150)
-local calls = finderCalls
 Fire("TRADE_SKILL_LIST_UPDATE")
-check("an unchanged link is not read again", finderCalls == calls)
+check("an unchanged update keeps the saved recipes", account.profLinks[me.guid].links[TAILORING] == saved)
+
+-- The link never changes, so a skill-up or a learned recipe still updates the save.
+view.skill = 125
+Fire("TRADE_SKILL_LIST_UPDATE")
+saved = account.profLinks[me.guid].links[TAILORING]
+check("a skill-up is saved on the same link", saved.skill == 125 and saved.known[101])
+learned[102] = true
+Fire("NEW_RECIPE_LEARNED")
+saved = account.profLinks[me.guid].links[TAILORING]
+check("a learned recipe is saved on the same link", saved.known[102])
+learned[103] = true
+Fire("TRADE_SKILL_SHOW")
+check("opening the profession re-reads its recipes", account.profLinks[me.guid].links[TAILORING].known[103])
+learned[102], learned[103], view.skill = false, false, 120
+Fire("TRADE_SKILL_SHOW")
 
 -- Your own character is not listed on its own tooltip.
 check("your own recipes add nothing", #Tooltip(BOLT) == 0)
