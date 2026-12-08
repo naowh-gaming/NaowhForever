@@ -370,6 +370,8 @@ local function Build()
         opacity = Opacity,
     })
     panel:HookScript("OnEnter", HoverStart)
+    panel.titleButton:HookScript("OnEnter", HoverStart)
+    panel.close:HookScript("OnEnter", HoverStart)
     panel:SetScale(S.Get("watchListScale"))
     panel:Place()
     panel:Paint()

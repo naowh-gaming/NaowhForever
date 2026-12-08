@@ -25,6 +25,7 @@ local function NewPanel(_, opts)
     panel = Frame()
     panel.opts, panel.rows = opts, {}
     panel.titleButton = Frame()
+    panel.close = Frame()
     panel.mover = Frame()
     function panel:Paint() painted[#painted + 1] = opts.opacity() end
     function panel:IsMouseOver() return mouseOver end
@@ -94,5 +95,16 @@ panel.hooks.OnEnter(panel)
 check("hovering the window itself paints it solid", painted[#painted] == 1)
 S.Set("watchListHoverSolid", false)
 check("turning Solid on Hover off goes back to Opacity at once", painted[#painted] == 0.4)
+S.Set("watchListHoverSolid", true)
+mouseOver = false
+panel.scripts.OnUpdate(panel)
+mouseOver = true
+panel.titleButton.hooks.OnEnter(panel.titleButton)
+check("hovering the title paints it solid", painted[#painted] == 1)
+mouseOver = false
+panel.scripts.OnUpdate(panel)
+mouseOver = true
+panel.close.hooks.OnEnter(panel.close)
+check("hovering the close button paints it solid", painted[#painted] == 1)
 
 print(("test-watch-list-opacity: %d checks passed"):format(checks))
