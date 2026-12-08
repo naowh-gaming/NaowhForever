@@ -243,15 +243,17 @@ local function Spot(order)
 end
 
 local function LiveNote(plan, item, left)
-    local state, _, _, all, total = Shopper.State(item, left)
+    local held = Shopper.Held(plan, item)
+    local state, _, _, all, total = Shopper.State(item, held < left and left - held or left)
     if state == "checking" then return TEXT_LEFT_NOTE:format(left, TEXT_CHECKING) end
     if state == "unsure" then return TEXT_LEFT_NOTE:format(left, TEXT_UNSURE) end
     if state == "none" then return TEXT_LEFT_NOTE:format(left, TEXT_NONE_LISTED) end
     if state == "stacks" then return TEXT_LEFT_NOTE:format(left, TEXT_STACKS) end
     if state ~= "ready" then return end
-    if Shopper.Held(plan, item) >= left then
+    if held >= left then
         return TEXT_LEFT_NOTE:format(left, Market.WRIT_REP[item] and TEXT_WAITS_GOODS or TEXT_WAITS_WRIT)
     end
+    left = left - held
     local coins = Parts.Coins(total)
     local code = total > GetMoney() and St.RED_CODE or Shopper.Risk(item, left) and St.WARN_CODE
     if code then coins = code .. coins .. COLOR_END end

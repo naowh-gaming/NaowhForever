@@ -293,5 +293,17 @@ check("with the goods in hand the writ is bought", Shopper.Held(plan, 603) == 0 
 plan.kind = "crates"
 plan.left[602] = 4
 check("crates are never held", Shopper.Held(plan, 603) == 0)
+plan.kind, plan.left[602], plan.buy[602] = "writs", 2, 2
+plan.orders[1].buyGoods, plan.orders[2].buyGoods = 0, 2
+Shopper.Recheck(602)
+commodities[602] = { Commodity(50, 10) }
+Fire("COMMODITY_SEARCH_RESULTS_UPDATED", 602)
+step, item, many = Shopper.Step(plan)
+check("goods in your bags cover the writ that waits, so the other writ's are still bought",
+    Shopper.Held(plan, 602) == 0 and step == "buy" and item == 602 and many == 2)
+plan.orders[1].buyGoods, plan.orders[2].buyGoods = 1, 1
+local cost3, missing3 = Shopper.Totals(plan)
+check("goods only partly held are priced for the rest", Shopper.Held(plan, 602) == 1 and cost3 == 50 + 400
+    and missing3 == 1)
 
 print(("test-market-shopper: %d checks passed"):format(checks))

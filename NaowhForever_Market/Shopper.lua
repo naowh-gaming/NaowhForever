@@ -247,9 +247,9 @@ function Shopper.Held(plan, item)
     local held = 0
     for _, order in ipairs(plan.orders) do
         if order.id == item and not Listed(plan, order.goods) then
-            held = held + 1
+            held = held + (order.buyID or 1)
         elseif order.goods == item and not Listed(plan, order.id) then
-            held = held + order.count
+            held = held + (order.buyGoods or order.count)
         end
     end
     return held
@@ -291,8 +291,11 @@ function Shopper.Totals(plan)
     Plan.ToBuy(plan, list)
     local cost, missing = 0, 0
     for _, item in ipairs(list) do
-        local state, _, _, _, total = Shopper.State(item, Plan.Left(plan, item))
-        if state == "ready" then cost = cost + total elseif state == "none" then missing = missing + 1 end
+        local need = Plan.Left(plan, item) - Shopper.Held(plan, item)
+        if need > 0 then
+            local state, _, _, _, total = Shopper.State(item, need)
+            if state == "ready" then cost = cost + total elseif state == "none" then missing = missing + 1 end
+        end
     end
     return cost, missing
 end
