@@ -94,6 +94,7 @@ read_globals = {
     "GetFileIDFromPath", "GetFonts", "GetFramerate", "GetGameMessageInfo", "GetGuildInfo", "GetGuildRosterInfo",
     "GetInstanceInfo", "GetInventoryItemDurability",
     "GetAreaSpiritHealerTime", "GetBattlefieldStatus", "GetBattlefieldPortExpiration", "GetMaxBattlefieldID",
+    "GetNumBattlefieldScores", "RequestBattlefieldScoreData",
     "C_UIWidgetManager", "GetInventoryItemID",
     "GetInventoryItemCooldown", "GetInventoryItemLink", "GetInventoryItemQuality", "GetInventoryItemTexture",
     "GetLootRollItemInfo", "GetLootRollItemLink", "GroupLootContainer", "GroupLootFrameIconFrame_OnEnter", "ResetCursor",

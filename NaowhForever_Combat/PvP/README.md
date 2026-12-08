@@ -7,7 +7,9 @@ their name and class above it, so a Sap or Polymorph on one enemy keeps counting
 fight another. **Battleground Displays** puts the game's battleground scores and start
 countdown in the HUD Editor. **Battleground Timers** (`bgTimers`, off) is a small stack of bars: the
 spirit healer's next wave while you wait as a spirit, the flags coming back after a capture in Warsong
-Gulch, the time left to enter a battleground once it is ready, and the time until the gates open. **Nearby Enemies** is a small list of the enemy players seen around
+Gulch, the time left to enter a battleground once it is ready, and the time until the gates open. **Flag Carriers**
+(`bgFlags`, off) names who holds each flag in Warsong Gulch, and **Enemy Team** (`bgEnemies`, off) lists the
+other side from the scoreboard; a click on a name in either targets that player. **Nearby Enemies** is a small list of the enemy players seen around
 you in the open world: name in class colour, level, guild and how long ago, with a Kill on Sight
 list and its stronger alert (`nearbyEnemies`, off). Off by default (`enabled` in the `pvp` store,
 from `ns.FEATURES.pvp`).
@@ -28,10 +30,13 @@ NaowhForever_Combat/PvP/
     Icon.lua                 an aura icon and its time left, on an aura button or the preview (P.Icon)
     AuraPanel.lua            a PvP Auras panel on Blizzard's AuraContainer: its rows, the absorb and
                              the focus's name (P.Panel)
+    TargetRow.lua            a battleground row that targets a player by name when clicked (P.TargetRow)
   Auras.lua                  PvP Auras shown, hidden and kept up to date: events, combat, Unlock Mode
   Displays.lua               the battleground scores and countdown, movable in the HUD Editor
   Timers.lua                 Battleground Timers: the spirit healer, flags, enter and start bars, movable
                              in the HUD Editor
+  Carriers.lua               Flag Carriers: who holds each flag, from the battleground's announcements
+  EnemyTeam.lua              Enemy Team: the other side's players, from the battleground scoreboard
   FlagButton.lua             PvP Flag, a button that flags or unflags you, movable in the HUD Editor
   Enemies.lua                Nearby Enemies' list: who is seen, from which events, kept how long, and
                              the Kill on Sight list (P.Enemies)
@@ -41,7 +46,8 @@ NaowhForever_Combat/PvP/
     EnemyList.lua            Nearby Enemies on screen: the list, its alerts and Kill on Sight menu,
                              movable in the HUD Editor
     AurasPage.lua            the PvP/Auras settings page, declared as cards
-    BattlegroundsPage.lua    the PvP/Battlegrounds settings page: Battleground Displays and Timers
+    BattlegroundsPage.lua    the PvP/Battlegrounds settings page: Battleground Displays, Timers, Flag
+                             Carriers and Enemy Team
     FlagPage.lua             the PvP/Flag settings page
     EnemiesPage.lua          the PvP/Nearby Enemies settings page
   README.md                  this file
@@ -110,6 +116,34 @@ Each crowd control ability and each debuff in the spell data has its own switch:
   nothing; the bar then runs `FLAG_RESPAWN` (23 seconds), how long both flags stay off
   their bases after a capture, with the scoring side's banner as its icon.
 
+- Flag Carriers and Enemy Team target by name: targeting is protected, so each row is a secure
+  button running `/targetexact` and the player's first name (`UnitName` gives only the first name on
+  Forever; a surname or realm in the announced name is cut off). A secure button's attributes cannot
+  change in combat, so a carrier or enemy that changes then is painted at once but the row's macro
+  waits for `PLAYER_REGEN_ENABLED`: until then a click targets the player the row named before, the
+  new name is greyed and its tooltip says so. Nothing is shown, hidden or moved in combat either.
+- Flag Carriers reads `CHAT_MSG_BG_SYSTEM_ALLIANCE`, `_HORDE` and `_NEUTRAL`. Their text has no secret
+  predicate in Forever's API docs (unlike most chat events, which are secret in a PvP match), but it
+  is checked with `P.Readable` before it is matched. The text is the server's own and is not in the
+  client's tables, so only the English wording is known: on other client languages the frame stays
+  hidden. "picked up by" sets a flag's carrier; any other line naming that flag (dropped, captured,
+  returned) clears it, and "flags are now placed" clears both.
+- It shows in Warsong Gulch (489, and its winter copy, 2996) and the Darkspear Islands (2997); the
+  Darkspear Islands' announcements are assumed to read like Warsong Gulch's.
+- A friendly carrier's name is in class colour, found in your raid by first name; an enemy carrier's
+  class is not known to it.
+- Enemy Team reads `C_PvP.GetScoreInfo`, which is `SecretInActivePvPMatch`: while the game's PvP match
+  restrictions are on, every field is secret. A secret name or faction cannot be compared or put in a
+  macro, so the list then says the game hides the names instead of guessing. `GetNumBattlefieldScores`
+  and `RequestBattlefieldScoreData` are undocumented globals on Forever.
+- The scoreboard is asked for every `SCORE_REQUEST` (ten seconds) in a battleground only, and read on
+  `UPDATE_BATTLEFIELD_SCORE` at most every `READ_GAP` (two seconds): the game's own scoreboard asks
+  every frame while it is open. The rows are redrawn only when the names change. The game's scoreboard
+  tabs filter the same list, so with its own faction's tab picked the enemies drop out until another
+  tab is.
+- Enemy Team shows `MAX_ROWS` (15), Arathi Basin's team size; in Alterac Valley it lists the first 15 by
+  name. Health is not shown: no unit token reaches an enemy listed from the scoreboard.
+
 - PvP Flag is a secure button running `/pvp`: `C_PvP.TogglePVP` and `SetPVP` are restricted.
   The art is the game's War Mode ring and swords (their `-disabled` atlases while unflagged) over
   the faction crest. Forever has no API that says a realm is on the PvP ruleset, so the button is
@@ -164,6 +198,9 @@ Each crowd control ability and each debuff in the spell data has its own switch:
 - `lua Tools/regression/test-pvp-timers.lua`: Battleground Timers off and on, the events it listens
   to in and out of a battleground, each bar's start, length and end, a capture counted only when the
   count goes up, the enter bar's queue, a bar switched off, and the settings card.
+- `lua Tools/regression/test-pvp-bg-frames.lua`: Flag Carriers and Enemy Team off and on, the
+  announcements, the scoreboard read and its secret case, the throttle, and changes in combat waiting
+  for its end.
 - `lua Tools/regression/test-pvp-enemies.lua`: Nearby Enemies off and on, who is listed and how
   they are keyed, secret values left out, in range and seen ago, expiry, the cap, Kill on Sight
   and its alerts, instances, the HUD Editor and the ticker.

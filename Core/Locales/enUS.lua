@@ -9623,3 +9623,15 @@ L["When your battleground is ready, the time left to enter it."] = true
 L["The time until the gates open."] = true
 L["Forget a character you deleted or no longer play, and everything saved for it."] = true
 L["Forget %s on %s? Its profile choice and everything saved for it are removed."] = true
+
+L["Flag Carriers"] = true
+L["Enemy Team"] = true
+L["No carrier"] = true
+L["Click to target them."] = true
+L["Leave combat to target them: until then a click targets the one shown before."] = true
+L["Waiting for the scoreboard"] = true
+L["Names hidden by the game until the match ends"] = true
+L["Who carries each flag in Warsong Gulch; click a name to target them."] = true
+L["The enemy team from the battleground scoreboard; click a name to target them."] = true
+L["Puts the flag carriers back in their first spot."] = true
+L["Puts the enemy team list back in its first spot."] = true
