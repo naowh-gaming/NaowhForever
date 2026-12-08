@@ -423,7 +423,8 @@ local function Missing(family, units, spell)
     for m = 1, memberCount do
         local member = members[m]
         if not (family.skip and family.skip[member.class]) and not (family.skipTanks and IsTank(member.unit))
-            and not Find(member.buffs, family.spells) and not (stronger and Find(member.buffs, stronger)) then
+            and not Find(member.buffs, family.spells) and not (family.camp and member.buffs[family.camp])
+            and not (stronger and Find(member.buffs, stronger)) then
             missing = missing + 1
             first = first or member.unit
             if units then units[missing] = member.unit end
@@ -511,7 +512,7 @@ local function SleepingBag(list, buffs, zone)
 end
 
 local function Attractor(list, buffs, zone)
-    if not ATTRACTOR_ZONES[zone] or S.Get("hideResting") and IsResting() then return end
+    if not ATTRACTOR_ZONES[zone] or UnitIsDeadOrGhost("player") or S.Get("hideResting") and IsResting() then return end
     local item = FirstCarried(D.ATTRACTOR.items)
     if not item then return end
     local before = #list
