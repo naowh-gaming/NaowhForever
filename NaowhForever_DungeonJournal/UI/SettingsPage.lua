@@ -278,6 +278,8 @@ local function DeclareJournal()
                 "set tier bonus pieces armor pvp"),
             Toggle("questHelp", "Quest Help", "Warns before a quest is lost, and shows what quests and summons need."),
             Toggle("showBreadcrumbs", "Breadcrumb Quests", "Lists the optional quests that lead you to a dungeon's quests."),
+            Toggle("pvpGuide", "PvP Guide", "Adds Premier gear, Field of Honor, Legacy Points and battleground levels to the PvP tab.",
+                "pvp honor marks premier seal field arena legacy battleground bracket"),
         },
     })
     page:Card({

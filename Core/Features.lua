@@ -188,6 +188,7 @@ ns.FEATURES = {
         runPanel = true,
         newLayout = true,
         showBreadcrumbs = false,
+        pvpGuide = false,
     },
     statWeights = {
         enabled = false,
