@@ -96,7 +96,7 @@ NaowhForever_Professions/
     ReagentsWindow.lua the Reagents window and its title bar button (ns.ToggleReagents)
     LearnableWindow.lua the Recipes to Learn window and its To Learn title bar button (ns.ToggleLearnable)
     Alts.lua           the Alts title bar button and its menu of your other characters' professions
-    Link.lua           the Link title bar button and its menu that posts your profession's trade link in chat
+    Link.lua           the Link title bar button: your profession's trade link into an open chat box, or a menu that posts it
     Tsm.lua            the TSM title bar button, shown with TradeSkillMaster loaded, that switches to TSM's crafting window
     CraftQueue.lua     the standalone Crafting Queue window (ns.ToggleCraftQueue)
     TrainFavorites.lua Train Favorites beside the trainer
@@ -576,6 +576,9 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   edge (`P.AH.Edge`): Blizzard's window, or The Market's panel or window docked to its right while one
   shows (`ns.MarketAuctionWindow`), so panels on Blizzard's edge do not sit on top of it. The Market calls
   `ns.AuctionWindowChanged` when either shows or hides.
+- Shift- and Ctrl-click on an item row of a `Popup` window (Disenchant Deals, Search Favorites AH) go to
+  `P.AH.ModifiedClick`, as in the Professions window. The rows are Frames, so `OnMouseUp` checks the mouse
+  is still over the row.
 - At a merchant only plain gold purchases are bought, never extended costs; items sold several to a
   purchase round up to whole purchases, and limited stock caps the amount.
 - Walking up to an anvil changes whether a recipe's requirements are met: SPELL_UPDATE_USABLE is
