@@ -346,6 +346,7 @@ ns.FEATURES = {
         focus = true,
         flagButton = false,
         nearbyEnemies = false,
+        bgTimers = false,
     },
     instanceTracker = {
         enabled = false,
