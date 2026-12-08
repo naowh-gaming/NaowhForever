@@ -35,6 +35,9 @@ ns.FEATURES = {
         freeForAll = false,
         layerSwap = false,
         whisperInvite = false,
+        acceptSummons = false,
+        acceptResurrects = false,
+        battlegroundRelease = false,
         muteAuctionHouse = false,
         muteFizzle = false,
         muteMechanostrider = false,
@@ -342,6 +345,7 @@ ns.FEATURES = {
         focus = true,
         flagButton = false,
         nearbyEnemies = false,
+        bgTimers = false,
     },
     instanceTracker = {
         enabled = false,
