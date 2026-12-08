@@ -509,6 +509,9 @@ local function Apply()
     for itemID in pairs(Kept()) do
         if not C_Item.IsItemDataCachedByID(itemID) then RequestItem(itemID) end
     end
+    if PLAYER_CLASS == "WARLOCK" and S.Get("restockSoulShards") and not C_Item.IsItemDataCachedByID(SOUL_SHARD) then
+        RequestItem(SOUL_SHARD)
+    end
     pendingItems[DRINK_ITEM] = true
     events:RegisterEvent("GET_ITEM_INFO_RECEIVED")
     C_Item.RequestLoadItemDataByID(DRINK_ITEM)

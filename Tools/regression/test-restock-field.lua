@@ -92,4 +92,6 @@ Case("Soul Shards never remind another class", function()
     assert(shown == nil)
 end)
 assert(source:find("local SOUL_SHARD = 6265", 1, true), "Soul Shard is item 6265")
+assert(Slice("local function Apply()", "\nlocal function ShowSample("):find("RequestItem(SOUL_SHARD)", 1, true),
+    "the Soul Shard's name is asked for while its reminder is on, so the first line is not item 6265")
 print(count .. " total restock field regressions passed")
