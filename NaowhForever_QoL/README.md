@@ -507,6 +507,9 @@ NaowhForever_QoL/
   own, and the Mouse Ring's melee check uses the same (`ns.MeleeRangeSpell`).
 - The Crosshair's out-of-range sound plays on leaving range, not on picking a target already out
   of it. Range is read every 0.05s (`TICK`) only while there is an attackable target.
+- Only Out of Melee Range shows the Crosshair only once a range read says out of range, so with no
+  target, or with no melee ability to check (casters, shamans without Stormstrike, a druid out of
+  Cat and Bear Form, no Melee Spell ID), it stays hidden.
 - The crosshair ring texture is 512 texels wide; its coordinates are inset half a texel so the
   edge does not bleed, and its position is rounded to whole pixels at the UI scale.
 - `ns.BestFoodAndDrink` (the bar's buttons and the Macros module's NF Food) and `ns.HEALTHSTONES`
@@ -830,6 +833,9 @@ NaowhForever_QoL/
 - Tooltip IDs are classified (`issecretvalue`, `canaccessvalue`, `issecrettable`) before any value
   is read, compared, formatted or parsed; an ID the game keeps hidden shows as Hidden or not at
   all. NPC IDs come only from Creature and Vehicle GUIDs, never players'.
+- A macro on an action bar shows the ID of what it casts or uses right now. When the action names
+  no spell or item, its ID is the macro's index (as the game's own action buttons read it), never
+  looked up by name: a general and a character macro can share one.
 - The copy card links Wowhead's Forever database, built from the game's own client, classic
   items and all; its Classic link is for the odd page Forever's has not got yet (the game cannot
   ask Wowhead which). The card is `Shared/UI/CopyCard.lua`: `ns.ShowCopyCard` is the same card for an
