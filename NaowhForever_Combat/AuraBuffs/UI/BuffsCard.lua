@@ -272,8 +272,8 @@ rows[#rows + 1] = CarriedRow("weapon", TEXT_WEAPON, WeaponOn, NEEDS_WEAPON)
 rows[#rows + 1] = Group("Raid Buffs", true)
 rows[#rows + 1] = { key = "raidBuffs", label = "Raid Buff Reminders", toggle = true, needs = Enabled, why = OFF,
     help = "Missing class buffs in your group, out of combat, with how many are missing them. A camp "
-        .. "buff standing in for one, the Incense Candle for Arcane Intellect for example, is not seen, "
-        .. "so it still counts as missing." }
+        .. "buff standing in for one, the Incense Candle for Arcane Intellect for example, counts as "
+        .. "that buff." }
 rows[#rows + 1] = { key = "raidBuffsWorld", label = "Show in the World", toggle = true, needs = RaidBuffsOn,
     why = NEEDS_RAID }
 rows[#rows + 1] = { key = "raidBuffsDungeon", label = "Show in Dungeons", toggle = true, needs = RaidBuffsOn,

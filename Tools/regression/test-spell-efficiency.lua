@@ -183,6 +183,7 @@ check("seals and Judgement are left out", Data[21084] == nil and Data[20271] == 
 check("percent of power and over time triggers are left out (Healing Rain, Penance, Light's Vigil, Starfall)",
     Data[415236] == nil and Data[402174] == nil and Data[1310911] == nil and Data[439748] == nil)
 check("Swiftmend's scripted heal is left out", Data[18562] == nil)
+check("Power Word: Shield's absorb is in as a heal", Data[17] and Data[10901] and Data[10901]:match("^%d+,%d+,%d+,%d,(%d)") == "1")
 local function Area(id) return tonumber(Data[id]:match("^%d+,%d+,%d+,(%d)")) end
 check("area spells are flagged (Frost Nova, Arcane Explosion, Prayer of Healing, Tranquility, Wild Growth, Mind Sear)",
     Area(122) == 1 and Area(1449) == 1 and Area(596) == 1 and Area(740) == 1 and Area(408120) == 1 and Area(15237) == 1)
@@ -263,6 +264,11 @@ check("Lesser Heal 3 with 100 healing", Show(2053)[1][1] == "2.85 healing per ma
 check("Regrowth 1, hybrid, cast time counts", Show(8936)[1][1] == "3.45 healing per mana  ||  121 per second")
 power.heal = 0
 check("Regrowth 1 base", Show(8936)[1][1] == "2.67 healing per mana  ||  94 per second")
+costs[10901], casts[10901] = { { type = 0, cost = 500 } }, 0
+check("Power Word: Shield 10, an instant absorb: healing per mana only", Show(10901)[1][1] == "1.86 healing per mana")
+power.heal = 100
+check("Power Word: Shield 10 with 100 healing, its 0.1 coefficient", Show(10901)[1][1] == "1.88 healing per mana")
+power.heal = 0
 
 level = 2
 check("the per-level growth stops at the player's level", Show(2050)[1][1] == "1.71 healing per mana  ||  34 per second")
