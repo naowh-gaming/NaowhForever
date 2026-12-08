@@ -1434,11 +1434,46 @@ local function ByName(a, b) return a:lower() < b:lower() end
 function ns.KnownCharacters()
     local sv = DB()
     local out = {}
+    local guids = type(sv.charGuid) == "table" and sv.charGuid or {}
     for char, profile in pairs(sv.charActive) do
-        out[#out + 1] = { char = char, profile = profile }
+        out[#out + 1] = { char = char, profile = profile, guid = guids[char] }
     end
     table.sort(out, ByCharacter)
     return out
+end
+
+-- Account stores key a character by "Name-Realm" or GUID; the Alts roster by realm-faction, then name.
+-- A rename or faction change leaves the old name's record with the live character's GUID, so that GUID's data stays.
+function ns.ForgetCharacter(char)
+    local sv = DB()
+    local guid = type(sv.charGuid) == "table" and sv.charGuid[char]
+    local shared = guid == UnitGUID("player")
+    if guid and not shared then
+        for other, otherGuid in pairs(sv.charGuid) do
+            if other ~= char and otherGuid == guid then shared = true end
+        end
+    end
+    for _, key in ipairs({ "charActive", "charSeen", "charGuid", "charAsk" }) do
+        if type(sv[key]) == "table" then sv[key][char] = nil end
+    end
+    local account = ns.AccountSettings()
+    for _, store in pairs(account) do
+        if type(store) == "table" then
+            store[char] = nil
+            if guid and not shared then store[guid] = nil end
+        end
+    end
+    local name, realm = char:match("^([^-]+)%-(.+)$")
+    if name and type(account.alts) == "table" then
+        for _, faction in ipairs({ "Horde", "Alliance" }) do
+            local chars = account.alts[realm .. "-" .. faction]
+            if type(chars) == "table" then
+                chars[name] = nil
+                if not next(chars) then account.alts[realm .. "-" .. faction] = nil end
+            end
+        end
+    end
+    if ns.Characters and ns.Characters.onChange then ns.Characters.onChange() end
 end
 
 function ns.MarkSeen()
