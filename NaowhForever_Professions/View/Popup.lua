@@ -39,6 +39,14 @@ local function OnRowEnter(self)
     GameTooltip:Show()
 end
 
+local function OnRowClick(self, button)
+    if button ~= "LeftButton" or not self.item or not self:IsMouseOver() then return end
+    if IsModifiedClick("CHATLINK") or IsModifiedClick("DRESSUP") then
+        local _, link = C_Item.GetItemInfo(self.item)
+        P.AH.ModifiedClick(self.item, link)
+    end
+end
+
 function Popup.New(title)
     local p = CreateFrame("Frame", nil, UIParent)
     p:SetSize(Style.POPUP_W, START_H)
@@ -85,6 +93,7 @@ function Popup.Row(p, i, label, onClick, top, template)
     row.name:SetWordWrap(false)
     row:SetScript("OnEnter", OnRowEnter)
     row:SetScript("OnLeave", GameTooltip_Hide)
+    row:SetScript("OnMouseUp", OnRowClick)
     p.rows[i] = row
     return row
 end
