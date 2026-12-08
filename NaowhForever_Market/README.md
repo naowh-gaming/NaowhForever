@@ -15,7 +15,10 @@ against the plan's, then who takes each one, marked on your map by a click; Runs
 in, what it cost and what each Coin Pouch paid; Route sets off round who takes them, nearest first, and names the
 flight paths near them you have not learned. Under the plan, Buy checks the live price of everything left to buy and
 buys it one press at a time; a price well over its usual one, or up since you first saw it, takes a second press,
-and a right click checks an item's price again. Accept and Hand In accepts a writ when you open it and hands writs and
+and a right click checks an item's price again. With Sniper on, its Sniper view reads the whole auction house again
+and again while it runs and lists what is listed at or under a share of its median price you set, or with Vendor
+Flips for less than a vendor pays, in the order found; Buy buys the picked one, one press a
+purchase. Accept and Hand In accepts a writ when you open it and hands writs and
 sealed crates in when you talk to who takes them. Writs to Hand In, once on, is a small panel while you carry writs:
 what each still needs and where its goods are, its quest's time left, your trade reputation with what they add and
 the rank that brings, Open
@@ -25,7 +28,11 @@ compares, and posts it with the Post button, or with Space (post), S (skip) and 
 price step) once Post With Keys is on. Under the form it lists the item's listings, cheapest first, with where
 your price lands among them: a click takes a listing's price, and a row's Buy or Cancel buys it or takes
 yours down. My Auctions checks each of your auctions against the listings,
-undercut ones first, filtered by name, and cancels them one press at a time, of its button or of a key you bind. Shopping List, with Professions loaded, lists
+undercut ones first, filtered by name, and cancels them one press at a time, of its button or of a key you bind. Groups,
+a tab with Farm's, keeps named groups of items, each with a floor, normal and ceiling price (in gold or a share of
+the market value or the two-week average), how many to keep in your bags, how many to post at most and what to do
+when the cheapest listing is under the floor; Post Group puts a group's items first in Sell's Up Next at those
+prices, and My Auctions offers a grouped auction for cancel only when its repost would stay at or over the floor. Shopping List, with Professions loaded, lists
 what your Shopping List and your alts' still need; a row clicked there shows its listings with Buy, and what you
 buy there or in Blizzard's window counts on that character's list. Farm, Price Graph, Reagents and Ledger tabs, after Blizzard's Auctions tab and drawn like it,
 dock The Market's own window in the panel's place; the same tab again or the window's X brings the panel
@@ -66,6 +73,7 @@ NaowhForever_Market/
   Listings.lua       one item's live listings, cheapest first (Market.Listings)
   Post.lua           posting from a click or key press, and the game's answer (Market.Post)
   Purchase.lua       buying a listing from a click: an item at its buyout, a commodity at the game's quote (Market.Purchase)
+  Groups.lua         your groups of items and each one's posting rules, for the account (Market.Groups)
   Sell.lua           the sell queue, each item's price from its listings, what you posted (Market.Sell)
   Sales.lua          what you sold, from your sold auctions, per realm and faction (Market.Sales)
   Ledger.lua         what each character earns and spends, and its gold over time, from every change in its gold, and how much of each item it posts (Market.Ledger)
@@ -74,6 +82,7 @@ NaowhForever_Market/
   History.lua        each item's median price per day and how many were listed, from your fast scans and the release's prices, two weeks of them, and the items whose price moved most (Market.History)
   Watch.lua          the items you watch for a price, and the chat line when one is at or under it (Market.Watch)
   Results.lua        what the auction house's last browse search found, however it was sent bar a price scan's, and more as you scroll (Market.Results)
+  Sniper.lua         the whole auction house read again and again while Sniper runs, what is listed under your share of its median price or a vendor's price, and buying one with a press (Market.Sniper)
   Searches.lua       your searches in named lists and the last ones you ran, run in Blizzard's Buy tab, and a list as a string to share (Market.Searches)
   Upgrades.lua       the gear in your scans that would make you stronger than what you wear, at or under your price (Market.Upgrades)
   Orders.lua         the Waylaid Crates and Craftsman's Writs, each with what it still costs to buy and fill from your scans, what you hold, and its gold per Favor or reputation (Market.Orders)
@@ -110,6 +119,8 @@ NaowhForever_Market/
     Reagents.lua     the Reagents page: Professions' Reagents list under a search
     Prices.lua       the Price Graph page: any item in your scans by name, from your bags, a writ filter, the movers or your watch list, and its price chart
     Ledger.lua       the Ledger page: gold over time and what was earned and spent, the sales, purchases, other gold and failed auctions as lists, and Items: each auction house item's prices, profit and sell rate
+    Sniper.lua       the Buy page's Sniper view: Start and Stop, the listings found with their share or vendor profit, and Buy for the picked one (Market.SniperView)
+    Groups.lua       the Groups page: your groups, the picked one's rules and items, items to add from your bags, your scans or a link, and Post Group
     Searches.lua     the Buy page's Searches view: a saved list or Recent, run with a click, kept and edited from menus (Market.SearchView)
     Buy.lua          the Buy page: your Watch List with any item in your scans to add to it, your saved searches, Cheap Upgrades' gear, or Crates & Writs' Orders with its plan and runs, and in the full window Browse beside them
     Shopping.lua     the Shopping List page: yours and your alts' materials still to buy, counted when bought, and the picked one's listings with Buy
@@ -405,6 +416,35 @@ NaowhForever_Market/
   A check's answer is kept under the item it was asked for, since the auctions are read again (and
   their tables reused) whenever the game sends them. Cancelled items come
   back by mail, so a cancelled auction cannot be posted again from here.
+- Groups are the account's, in two tables of `ns.AccountSettings()`, so mailing and banking by group can
+  read the same ones later. `marketGroups` is keyed by group name, each a rule:
+  `{ floor, floorFrom, normal, normalFrom, ceiling, ceilingFrom, keep, most, under }`. A price's `From` is
+  `"gold"` (the price is copper) or `"market"` or `"average"` (the price is a percent of QoL's market value,
+  `ns.AuctionPrice`, or of `History.Average` over `HISTORY_DAYS`); 0, or a source with no price yet, is no
+  price. `keep` and `most` are counts, 0 for none; `under` is `"skip"`, `"floor"` or `"normal"`.
+  `marketGroupItems` maps item ID to group name, so an item is in one group at most and a rename moves
+  every item with it. Names are the keys.
+- Other files use `Market.Groups`: `List()` (a new array of names, sorted as the page lists them), `Of(itemID)`
+  (its group name or nil), `Items(name)` (a new array of item IDs, empty for none; a table passed second is
+  wiped and filled instead), `Get(name)` (the rule table), and `OnChange(fn)`, The Market's own listener list
+  as `Plan.OnChange` and `Shopper.OnChange` have it, called when a group is made, renamed or deleted or an
+  item is added or removed. Rule edits do not call it: they change no membership.
+- A grouped item on Sell is priced as any other (one step under the cheapest that is not yours, or matching
+  it), then held to its rules: under the floor it posts at the floor, at the normal price or not at all, as
+  `under` says; over the ceiling at the normal price, or the ceiling with none; with nobody selling, at the
+  normal price. The floor rounds up to the next price that can post, so it is never undercut. Keep in Bags and
+  Post at Most cap its quantity, Post at Most counting what this visit already posted (`Sell.Posted`); an item
+  with nothing left to post is held. The rules apply whenever a grouped item is posted, not only from Post Group.
+- Post Group checks a group's items one at a time as Up Next reaches them, through Sell's own listings search,
+  rather than searching them all first: Sell already searches one item at a time and Blizzard throttles
+  searches. An item its floor says not to post is held the moment its listings come back and Up Next moves
+  on; held items list under Held by Group Rules, and one picked from there stays, with Post off, until a price
+  is typed by hand. The group and what it held last until you leave the auction house (`Sell.Reset`).
+- My Auctions shows a grouped auction that is undercut or Matched as Below floor, and leaves it out of Cancel
+  Undercut, when the price Sell would repost it at (`Sell.Repost`, the cheapest that is not yours less your
+  Undercut) is under the group's floor: cancelling it would only post it lower than you allow.
+- The Groups page adds an item by link through a post-hook on `ChatFrameUtil.InsertLink`, as Professions'
+  shopping window does, installed the first time the page shows: a shift-click while its box has focus fills it.
 - An owned auction's item key info (`GetItemKeyInfo`) can be missing until
   `ITEM_KEY_ITEM_INFO_RECEIVED`; until then it shows as Checking and is checked when it arrives.
 - Price history keeps each item's median price per day from QoL's medians (`ns.AuctionMedianList`), for
@@ -733,6 +773,48 @@ NaowhForever_Market/
 - A click on a Watch List row searches for it as an Upgrades row does: a name search in Blizzard's Buy tab in the
   panel, its listings with Buy in the full window. Without it the panel's list could only be bought from by typing
   the name into Blizzard's search box.
+- Sniper (`sniper`, off by default) is a view of the Buy page, as Upgrades and Orders are, shown only while it is on.
+  It reads only after Start is pressed and stops on Stop, on leaving the view, the panel or the auction house, and when
+  it is turned off: nothing is registered, hooked or built before the first Start. Stop keeps what it found to buy
+  from; leaving the view or the auction house forgets it, since those listings may be gone by the next look.
+- Forever's auction house has no way to ask for the newest listings: a browse query sorts by price, name, level, bid,
+  buyout or time left (`Enum.AuctionHouseSortOrder`), and a browse result is one row per item with its lowest price
+  (`minPrice`), not one per auction. `ReplicateItems` gives every auction but only once every 15 minutes. So Sniper
+  sends the same browse as QoL's page by page scan (every item, every quality), asks for each page until
+  `HasFullBrowseResults`, then checks what it found and starts over after `ROUND_DELAY` (2 seconds). A cheap listing
+  is seen once the round reaches it, not the moment it is posted: a round takes as many queries as the house has
+  pages, so a big house takes longer. Unverified in game: how long a round takes on a real realm, and how often
+  Forever's server lets the browse be sent again.
+- Every query waits for `IsThrottledMessageSystemReady` and goes on `AUCTION_HOUSE_THROTTLED_SYSTEM_READY`, and none
+  is sent while a purchase is out (`Purchase.Busy`), so a buy never queues behind a search. A query with no answer in
+  `SEARCH_TIMEOUT` seconds moves on: a page ends the round's reading, a check is given up until the next round.
+- The share is of the item's median price (`ns.AuctionMedianList`, from the fast scan or the release's prices), not
+  the lowest price tooltips show (`ns.AuctionPrice`): every browse result, the Sniper's too, is written into the
+  lowest prices as it arrives (QoL's `AuctionSeen.lua`), so a cheap listing would read as 100% of itself. An item with
+  no median is only found by Vendor Flips. Without QoL there are no medians.
+- Vendor Flips compares the price for one with the item's vendor sell price (`GetItemInfo`'s eleventh return), and
+  the profit shown is that price less what you pay. Buying to sell to a vendor pays no deposit and no cut; those are
+  only paid when you post. An item the client has not loaded has no sell price until it has, so it can be missed on
+  the first round.
+- An item found by the browse is then searched for its listings (`SendSearchQuery`, your own apart), since a browse
+  row has no auction to buy and its lowest price may be yours: for a commodity every unit others sell at or under
+  the limit, for anything else the auction with the lowest price for one, a stack's buyout over its quantity. At most
+  `MAX_CHECKS` (10) items are searched a round and `MAX_HITS` (50) are kept. An item whose kind
+  (`GetItemKeyInfo`) is not known yet waits for the next round.
+- A find stays while the next round's browse shows the same lowest price for it; a different price searches it again
+  and no longer listed drops it. The browse is per item key, so gear of two item levels are two finds.
+- Buy buys the picked find through `Market.Purchase`, one press a purchase: an auction at its buyout (`PlaceBid`),
+  a commodity at the game's quote for all of it, confirmed at once when it is no dearer than found, as the plan's Buy
+  does; a dearer quote is let go and the find dropped. A bought, failed or let go find leaves the list, and comes back
+  next round if it is still there. Unverified in game: that Forever lets a quote be confirmed from the price event,
+  which the plan's Buy relies on too.
+- Another browse (Blizzard's Search, a saved search, the price scan, Favorites) stops the Sniper and says so: it pages
+  the game's one browse list, so it cannot share it. While the Sniper runs, Blizzard's Buy tab shows its pages, and
+  Browse in the full window and Results leave them out (`Sniper.Running`), as they do the price scan's. Its own
+  browse stops a page by page price scan already running.
+- Watch List Only (`sniperWatchOnly`) still reads the whole house and keeps only watched items: a browse of only some
+  items (`SearchForItemKeys`) takes item keys, and a watched item is an item ID with no item level.
+- Sound on a Find (`sniperSound`, off) plays the raid warning sound on the Master channel for each new find.
 - Cheap Upgrades (`cheapUpgrades`, off by default) reads your scans (`ns.AuctionPriceList`), not the auction
   house: it sends no searches, so the query throttle never comes into it, and it works before a scan from the price
   feed. Each piece is weighed by Stat Weights' `SW.BestGain`, the same gain as the upgrade line on tooltips, against
@@ -1157,7 +1239,8 @@ runs, `test-market-extras.lua` sales, `test-market-ledger.lua` the Ledger's reco
 those tabs' look, `test-market-window.lua` the window free and docked, `test-market-move.lua` Shift + drag
 and the spot kept, `test-market-shopping.lua` the
 Shopping List page, `test-market-tabs.lua` the tab bars, `test-market-searches.lua` the saved searches, running them
-and their share string, and `test-market-search-view.lua` Buy's Watch List and Searches views.
+and their share string, `test-market-search-view.lua` Buy's Watch List and Searches views, and
+`test-market-sniper.lua` the Sniper's rounds, finds and buying.
 `test-market-sell-listings.lua` covers the listings under Sell's form, buying and cancelling from them,
 `test-market-favourite.lua` the Favorites star on their head, and
 `test-market-sell-quantity.lua` the quantity chips and each type's default.

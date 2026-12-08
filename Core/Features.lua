@@ -267,6 +267,7 @@ ns.FEATURES = {
         shoppingList = false,
         shoppingListDock = false,
         craftQueue = false,
+        craftGather = false,
         shoppingVendor = false,
         shoppingVendorAuto = false,
         makeReagents = false,
@@ -298,6 +299,7 @@ ns.FEATURES = {
         cheapUpgrades = false,
         cratesWrits = false,
         mailCollect = false,
+        sniper = false,
     },
     macros = {
         enabled = true,
