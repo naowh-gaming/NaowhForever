@@ -33,6 +33,7 @@ ns.FEATURES = {
         gossipAuto = false,
         groupButtons = false,
         freeForAll = false,
+        declineRequests = false,
         layerSwap = false,
         whisperInvite = false,
         acceptSummons = false,
@@ -195,6 +196,7 @@ ns.FEATURES = {
         runPanel = true,
         newLayout = true,
         showBreadcrumbs = false,
+        undermineReals = false,
     },
     statWeights = {
         enabled = false,
