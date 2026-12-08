@@ -9,7 +9,8 @@ countdown in the HUD Editor. **Battleground Timers** (`bgTimers`, off) is a smal
 spirit healer's next wave while you wait as a spirit, the flags coming back after a capture in Warsong
 Gulch, the time left to enter a battleground once it is ready, the time until the gates open, each base,
 tower or graveyard under attack until it is taken (Captures, off), and in Arathi Basin which side wins and
-how soon (Win Estimate, off). **Nearby Enemies** is a small list of the enemy players seen around
+how soon (Win Estimate, off). **Battleground History** (`bgHistory`, off) keeps each battleground you
+finish, with your final scores, and shows your win rate and honor an hour in each. **Nearby Enemies** is a small list of the enemy players seen around
 you in the open world: name in class colour, level, guild and how long ago, with a Kill on Sight
 list and its stronger alert (`nearbyEnemies`, off). Off by default (`enabled` in the `pvp` store,
 from `ns.FEATURES.pvp`).
@@ -36,6 +37,8 @@ NaowhForever_Combat/PvP/
   Displays.lua               the battleground scores and countdown, movable in the HUD Editor
   Timers.lua                 Battleground Timers: the spirit healer, flags, enter, start, capture and win
                              bars, movable in the HUD Editor
+  History.lua                Battleground History: each finished battleground and your final scores,
+                             saved per character (P.History)
   FlagButton.lua             PvP Flag, a button that flags or unflags you, movable in the HUD Editor
   Enemies.lua                Nearby Enemies' list: who is seen, from which events, kept how long, and
                              the Kill on Sight list (P.Enemies)
@@ -45,7 +48,8 @@ NaowhForever_Combat/PvP/
     EnemyList.lua            Nearby Enemies on screen: the list, its alerts and Kill on Sight menu,
                              movable in the HUD Editor
     AurasPage.lua            the PvP/Auras settings page, declared as cards
-    BattlegroundsPage.lua    the PvP/Battlegrounds settings page: Battleground Displays and Timers
+    BattlegroundsPage.lua    the PvP/Battlegrounds settings page: Battleground Displays, Timers and
+                             History, and the history's win rates and recent matches
     FlagPage.lua             the PvP/Flag settings page
     EnemiesPage.lua          the PvP/Nearby Enemies settings page
   README.md                  this file
@@ -149,6 +153,26 @@ Each crowd control ability and each debuff in the spell data has its own switch:
 - The Darkspear Islands have the same score bar, but a flag brought to a base scores outside the ticks,
   so a pace learned there would be wrong; it has Captures only.
 
+- Battleground History records on `PVP_MATCH_COMPLETE`, the event Forever's own end-of-match scoreboard
+  opens on. Its payload gives the winning side (0 Horde, 1 Alliance, anything else a draw) and the length in
+  seconds; your side is the `faction` of your own score, so a win or loss needs no faction lookup.
+- Your scores come from `C_PvP.GetScoreInfoByPlayerGuid` with your own GUID. It is `SecretInActivePvPMatch`:
+  killing blows, honorable kills, deaths, honor, damage, healing and each battleground stat are secret while
+  the match runs, so nothing is read before it ends. After the end every value is checked with `P.Readable`;
+  if any is still secret the match is retried on `ADDON_RESTRICTION_STATE_CHANGED` (the PvP match
+  restriction going inactive) and on `UPDATE_BATTLEFIELD_SCORE`, and never saved half read.
+- The match is saved once, on the first full read; later scoreboard updates before the loading screen refresh
+  the same record, so honor that arrives late still counts and nothing is saved twice. A reload after the end
+  does not record it again: the event does not fire twice.
+- The battleground stats (flag captures, bases assaulted) are the game's own columns, by their game names, in
+  the scoreboard's order. `GetBattlefieldScore` and `GetBattlefieldStatData` are not used: they are retail
+  shims Forever does not load.
+- Each character keeps its last `KEEP` (200) matches in the account settings (`pvpHistory`, by
+  `ns.CharKey`), so a profile switch never loses them. Only `PVP_MATCH_COMPLETE` and `PLAYER_ENTERING_WORLD`
+  are listened to while it is on; the other two only from a match's end to the next loading screen.
+- The list is built only when its card is opened: win rate and honor an hour (from the matches with a length)
+  for each battleground, all of them together when there are two or more, then the last `SHOWN` (ten) matches.
+
 - PvP Flag is a secure button running `/pvp`: `C_PvP.TogglePVP` and `SetPVP` are restricted.
   The art is the game's War Mode ring and swords (their `-disabled` atlases while unflagged) over
   the faction crest. Forever has no API that says a realm is on the PvP ruleset, so the button is
@@ -204,6 +228,9 @@ Each crowd control ability and each debuff in the spell data has its own switch:
   to in and out of a battleground, each bar's start, length and end, a capture counted only when the
   count goes up, the enter bar's queue, captures learned and counted down by objective kind, joining
   mid-attack, the win estimate's paces and winner, a bar switched off, and the settings card.
+- `lua Tools/regression/test-pvp-history.lua`: Battleground History off and on, a match saved only once
+  its scores are readable, won, lost and draw, one record per match, the cap, per character, clearing, and
+  the win rates and recent matches on the page.
 - `lua Tools/regression/test-pvp-enemies.lua`: Nearby Enemies off and on, who is listed and how
   they are keyed, secret values left out, in range and seen ago, expiry, the cap, Kill on Sight
   and its alerts, instances, the HUD Editor and the ticker.
