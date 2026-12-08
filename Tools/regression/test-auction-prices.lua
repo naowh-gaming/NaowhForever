@@ -1149,6 +1149,14 @@ medians, mediansAt = t.ns.AuctionMedianList()
 Check("the release's prices carry a median after an empty count", medians[10] == 50 and mediansAt == FEED_TIME
     and t.ns.AuctionPrice(10) == 35 and t.ns.AuctionListed(10) == nil)
 Check("and a count with no median as before", medians[11] == nil and t.ns.AuctionListed(11) == 3)
+t.ns.Market = {}
+Load({ "NaowhForever_Market/Constants.lua", "NaowhForever_Market/Groups.lua" }, t.env)
+local Groups = t.ns.Market.Groups
+Groups.Create("Herbs")
+Check("a group's Market Value is as old as the release's prices", Groups.MarketAge("Herbs", 10) == t.Now() - FEED_TIME
+    and Groups.Stale("Herbs", 10) == nil)
+t.Advance(8 * 86400)
+Check("and grows stale with them", Groups.Stale("Herbs", 10) == math.floor((t.Now() - FEED_TIME) / 86400))
 t.Priced({ [10] = 40 }, 7200)
 t.House("Realm-Alliance").medians, t.House("Realm-Alliance").medianTime = { [10] = 45 }, t.Now() - 7200
 Check("your own fast scan's medians come first, as its prices do", t.ns.AuctionMedianList()[10] == 45)
