@@ -105,6 +105,7 @@ NaowhForever_QoL/
     DeclineRequests.lua Decline Requests, duels and party invites turned down before their popup
     LayerSwap.lua       Auto-Accept Layer Swap, confirming the game's layer swap prompt on joining a group
     WhisperInvite.lua   Whisper Invite, inviting players who whisper you one of your words
+    AutoAccept.lua      Auto Accept: summons and resurrections accepted for you, and releasing in battlegrounds
     QuestProgress.lua   Announce Quest Progress, your quest objective updates said in party chat
     QuestLinks.lua      Quest Levels in Chat, the level on quest links said in chat
     QuestItems.lua      Quest Item Info, the quests an item is for on its tooltip, learned from your quest log
@@ -216,10 +217,10 @@ NaowhForever_QoL/
 
 - Under Forever's Gamepad interface style (`ns.GamepadStandDown()`) the features that hook, move or
   add to the game's own windows stay off and their settings say why: Zone Info and the Town Pins
-  button on the world map, the Map Window, Type DELETE For You, Auto-Accept Layer Swap, Decline Requests, Saved Quest
-  Rewards, Hide Blizzard Loot Window, the Alts and Quick Attach buttons on the mailbox, the Scan Prices
-  button, Group Finder Roles, Zones in Group Finder, Land Early Button, Glow New Abilities and the
-  Click Casting Button. That
+  button on the world map, the Map Window, Type DELETE For You, Auto-Accept Layer Swap, Decline Requests,
+  Accept Summons, Saved Quest Rewards, Hide Blizzard Loot Window, the Alts and Quick Attach buttons on the
+  mailbox, the Scan Prices button, Group Finder Roles, Zones in Group Finder, Land Early Button, Glow New
+  Abilities and the Click Casting Button. That
   style opens and navigates those windows, popups and action bars from secure code, and our work on
   them would taint it, blocking its gamepad bindings in combat. EllesmereUI's matching features
   stand down the same way.
@@ -457,6 +458,19 @@ NaowhForever_QoL/
   the release, and a click on Yes that the cover missed says to try again.
 - Because Invite is secure, the bar is built, shown, hidden and laid out only out of combat; a
   change in combat waits for `PLAYER_REGEN_ENABLED`.
+- Auto Accept answers with the same calls the game's popups make (`C_SummonInfo.ConfirmSummon`,
+  `AcceptResurrect`, `RepopMe`) and hides the summon popup after.
+  The resurrection and release popups are hidden by the game itself on `PLAYER_ALIVE`.
+- A summon is accepted only when the game's own Accept would be enabled: out of combat and while
+  `PlayerCanTeleport()`. One that arrives in combat is accepted on `PLAYER_REGEN_ENABLED` if it is still
+  pending (`GetSummonConfirmTimeLeft() > 0`). A summon that skips the starting area is left to you.
+- A resurrection waits out `GetCorpseRecoveryDelay()`, the delay that greys the game's Accept, then reads
+  `ResurrectGetOfferer()` again, so an offer declined or expired meanwhile is not taken. A group member
+  still in combat, or whose combat state comes back secret, is left to you: the resurrection would put
+  you back in the fight. Players outside the group cannot be checked for combat, so From Anyone takes
+  theirs as they come.
+- Release in Battlegrounds holds while `HasNoReleaseAura()` or while a self-resurrection (a soulstone,
+  Reincarnation) is on offer from `C_DeathInfo.GetSelfResurrectOptions()`.
 - Combat Timer's Card background is the panel the old Show Background toggle drew (black, or
   the theme's Background); the old on and off are saved as Card and None.
 - Combat Timer shows while fighting, while unlocked, and after a fight when Keep After the Fight
@@ -817,6 +831,9 @@ NaowhForever_QoL/
 - Tooltip IDs are classified (`issecretvalue`, `canaccessvalue`, `issecrettable`) before any value
   is read, compared, formatted or parsed; an ID the game keeps hidden shows as Hidden or not at
   all. NPC IDs come only from Creature and Vehicle GUIDs, never players'.
+- A macro on an action bar shows the ID of what it casts or uses right now. When the action names
+  no spell or item, its ID is the macro's index (as the game's own action buttons read it), never
+  looked up by name: a general and a character macro can share one.
 - The copy card links Wowhead's Forever database, built from the game's own client, classic
   items and all; its Classic link is for the odd page Forever's has not got yet (the game cannot
   ask Wowhead which). The card is `Shared/UI/CopyCard.lua`: `ns.ShowCopyCard` is the same card for an

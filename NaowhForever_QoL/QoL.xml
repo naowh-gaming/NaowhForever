@@ -25,6 +25,7 @@
     <Script file="Questing\DeclineRequests.lua"/>
     <Script file="Questing\LayerSwap.lua"/>
     <Script file="Questing\WhisperInvite.lua"/>
+    <Script file="Questing\AutoAccept.lua"/>
     <Script file="Questing\QuestProgress.lua"/>
     <Script file="Questing\QuestLinks.lua"/>
     <Script file="Questing\QuestItems.lua"/>
