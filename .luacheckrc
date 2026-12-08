@@ -92,13 +92,15 @@ read_globals = {
     "GetChannelName", "GetEvictionTimeRemaining", "JoinTemporaryChannel", "LeaveChannelByName",
     "PVP_RANK_0_NAME", "PVP_RANK_REWARDS_VENDOR_ALLIANCE", "ITEM_SPELL_KNOWN", "ITEM_SPELL_CHARGES", "ITEM_MIN_SKILL",
     "GetFileIDFromPath", "GetFonts", "GetFramerate", "GetGameMessageInfo", "GetGuildInfo", "GetGuildRosterInfo",
-    "GetInstanceInfo", "GetInventoryItemDurability", "GetInventoryItemID",
+    "GetInstanceInfo", "GetInventoryItemDurability",
+    "GetAreaSpiritHealerTime", "GetBattlefieldStatus", "GetBattlefieldPortExpiration", "GetMaxBattlefieldID",
+    "C_UIWidgetManager", "GetInventoryItemID",
     "GetInventoryItemCooldown", "GetInventoryItemLink", "GetInventoryItemQuality", "GetInventoryItemTexture",
     "GetLootRollItemInfo", "GetLootRollItemLink", "GroupLootContainer", "GroupLootFrameIconFrame_OnEnter", "ResetCursor",
     "CursorUpdate", "NEED", "GREED", "PASS", "LOOT_ITEM", "LOOT_ITEM_MULTIPLE",
     "TRANSMOGRIFICATION", "HIGHLIGHT_FONT_COLOR", "RED_FONT_COLOR", "NumberFontNormal",
     "GetLootSlotInfo", "GetLootSlotLink", "GetLootSlotType", "GetLootSourceInfo", "GetLootThreshold",
-    "GetMacroBody", "GetMacroInfo", "GetMacroIndexByName", "GetMacroSpell", "GetMaxLevelForPlayerExpansion",
+    "GetMacroBody", "GetMacroInfo", "GetMacroIndexByName", "GetMacroItem", "GetMacroSpell", "GetMaxLevelForPlayerExpansion",
     "GetMerchantItemCostInfo", "GetMerchantItemCostItem", "GetMerchantItemID", "GetMerchantItemInfo",
     "GetMerchantItemLink",
     "GetMaxPlayerLevel", "GetMerchantItemMaxStack", "GetMerchantNumItems", "GetMoney", "GetMoneyString",
@@ -169,6 +171,9 @@ read_globals = {
     "GetSendMailItem", "TakeInboxMoney", "TakeInboxItem", "InboxFrame", "C_Mail",
     "GetLooseMacroIcons", "GetLooseMacroItemIcons", "GetMacroIcons", "GetMacroItemIcons",
     "HasSendMailItem", "MailFrame", "SendMailFrame", "SendMailNameEditBox", "SendMailSubjectEditBox",
+    "AcceptResurrect", "C_DeathInfo", "C_SummonInfo", "GetCorpseRecoveryDelay",
+    "HasNoReleaseAura", "PlayerCanTeleport", "RepopMe", "ResurrectGetOfferer",
+    "MuteSoundFile", "UnmuteSoundFile",
 }
 
 -- The offline tests run on plain Lua 5.1 and stub the game themselves.
