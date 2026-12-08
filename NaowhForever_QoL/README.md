@@ -165,10 +165,13 @@ NaowhForever_QoL/
     FishingSounds.lua   Louder Splash
     FishingLoot.lua     Auto Loot While Fishing
     ScrapMarker.lua     the Junk Marker (ns.ScrapMarker), read by Bag Space and the Junk List
+    BankMove.lua        moving items between your bags and the character bank, one move at a time (ns.BankMove)
     BankMarker.lua      bank marks, selective grey selling and character bank deposits (ns.BankMarker)
+    BankGroups.lua      Bank by Group: rules per Market group, Restock, Empty and Restore Bags at the bank (ns.BankGroups)
     BagCleanup.lua      Bag Clean-up, the everyday Bags & Junk settings on one card, and the value cap Bag Space and Destroy Cheapest read
     ScrapList.lua       the Junk List window (ns.OpenScrapList, /nf junk)
     Mail.lua            Alts and Attach buttons at the mailbox, the expiring mail warning
+    MailGroups.lua      Mail by Group: each Market item group's alt, and the Send Groups button at the mailbox
     Characters.lua      what each character was like when last played (ns.Characters), for the Characters window
     CharactersWindow.lua the Characters window (ns.OpenCharacters, /nf characters) and its two cards
     TaskList.lua        Task List: ready profession cooldowns, mail and the Shopping List across your characters, in a small window (ns.TaskListRefresh)
@@ -219,7 +222,7 @@ NaowhForever_QoL/
 - Under Forever's Gamepad interface style (`ns.GamepadStandDown()`) the features that hook, move or
   add to the game's own windows stay off and their settings say why: Zone Info and the Town Pins
   button on the world map, the Map Window, Type DELETE For You, Auto-Accept Layer Swap, Decline Requests,
-  Accept Summons, Saved Quest Rewards, Hide Blizzard Loot Window, the Alts and Quick Attach buttons on the
+  Accept Summons, Saved Quest Rewards, Hide Blizzard Loot Window, the Alts, Quick Attach and Send Groups buttons on the
   mailbox, the Scan Prices button, Group Finder Roles, Zones in Group Finder, Land Early Button, Glow New
   Abilities and the Click Casting Button. That
   style opens and navigates those windows, popups and action bars from secure code, and our work on
@@ -1732,6 +1735,13 @@ NaowhForever_QoL/
 ### Mail
 - Quick Attach puts in one stack at a time, from a scan made at the click: each is checked in its bag slot and on the cursor before it goes in, and the next goes only once the last has landed (MAIL_SEND_INFO_UPDATE).
 - Its one `C_Container.PickupContainerItem` runs only from a click at the open mailbox, which is why the taint scan allows it.
+- Mail by Group reads The Market's item groups (`ns.Market.Groups`) only when it runs, so with The Market off it says to make groups there and sends nothing.
+- Its rules (`account.mailGroups`) are kept per realm and faction, as the alts are: a name is a different character on another realm, and the items would go to them.
+- A rule is keyed by the group's name, and `Groups.OnChange` does not say which group was renamed, so a renamed group needs its rule set again. While the mailbox is open, that callback redraws the summary.
+- A press fills one letter from a scan made at the click, for the first recipient by name, through Quick Attach's chain (`ns.MailAttach`), and `SendMail` goes once the last stack has landed. `SendMail` is not hardware-protected (only blocked from /run), so it can go from that event. One press is one letter, so the player chooses each one.
+- C.O.D. and gold are set to 0 before each send, whatever the Send tab's money box holds.
+- Stacks are never split, so Keep keeps whole stacks: at least that many of each item, the first stacks in bag order.
+- A letter is sent only into empty attachment slots, so nothing the player put there goes with it, and never to the character you are on, whatever a rule set on another character says.
 
 ### Junk Marker and Junk List
 - Players see Junk Marker and Junk List; the code, setting keys (`scrap*`), saved marks, the `NFSCRAP:1:` share
@@ -1776,9 +1786,11 @@ NaowhForever_QoL/
 - Each deposit checks for a compatible empty slot or enough unlocked matching stack space first. A full
   bank stops the session with a chat message before calling the move API. Specialty bag families count
   only for matching items. The result separates source stacks from the individual items they contain.
-- Only one deposit is in flight. Inventory and lock events advance it after both carried count decreases
-  and character bank count increases. `MOVE_TIMEOUT` stops a stalled operation, including a full bank or
-  a rejected item, without removing the remaining marks. The timeout is a watchdog, not a polling loop.
+- Deposits go through `BankMove.lua`, which Bank by Group shares. Only one move is in flight. Inventory and
+  lock events advance it after both carried count decreases and character bank count increases.
+  `MOVE_TIMEOUT` stops a stalled operation, including a full bank or a rejected item, without removing the
+  remaining marks. The timeout is a watchdog, not a polling loop. Bank Marker never splits a stack: a stack
+  that grew past the approved count ends the deposit.
 - A bank visit starts one session. Inventory changes alone never start another, so withdrawing a saved
   bank item does not immediately put it back. Closing the bank, combat, a mode change or disabling ends it.
 - While Bank Marker is enabled, Restock delegates grey selling to a selective pass that skips bank marks;
@@ -1786,6 +1798,36 @@ NaowhForever_QoL/
   Disabling Bank Marker makes its marks inactive and restores the existing bulk grey selling behavior.
 - Bank API arguments follow the generated Container and Bank documentation. The Forever client remains
   the runtime authority; offline tests do not establish absence of taint or successful server transfers.
+
+### Bank by Group
+- Bank by Group starts off. At the bank a side panel lists The Market's item groups (`ns.Market.Groups`, read
+  only when The Market is loaded) with each group's rule, and Restock Bags, Empty Bags and Restore Bags. With
+  The Market off the panel says so and Empty and Restore still work. It follows `Groups.OnChange` once it has
+  seen The Market, so a group made or renamed while the panel is open shows at once.
+- A rule is Keep N (withdraw up to N of each item in the group) and Store (deposit everything of it past N).
+  Rules are QoL's own, not The Market's posting rules: they live in `bankGroupRules` (the account's default,
+  by group name) and `bankGroupChars[guid]` (this character's own), because each character's bank holds
+  different things. A character's own rule wins. Rule Changes (`bankGroupsScope`) picks where an edit goes;
+  an Every Character edit also drops this character's own rule for that group, so the default shows.
+- Restock deposits first, then withdraws, so the deposits free the bag space the withdrawals need. What the
+  bank does not have is listed in chat after the counts of what moved.
+- Empty Bags deposits every bag item but soulbound equipment and adds what moved to `bankEmptied[guid]`;
+  Restore Bags withdraws those counts and forgets what came back or is no longer in the bank. What a full bag
+  left behind stays listed for the next Restore.
+- It moves through `BankMove.lua`, one move at a time, as Bank Marker does: the first move runs from the
+  button's click and the rest from `BAG_UPDATE_DELAYED` and `ITEM_LOCK_CHANGED`. When only part of a stack is
+  wanted it splits that part (`SplitContainerItem`) straight onto an empty slot or a matching stack with room
+  (`PickupContainerItem`) in the same call; if the cursor still holds anything it is put back with
+  `ClearCursor` and the run stops, so nothing is left on the cursor or locked. A whole stack goes by
+  `UseContainerItem`: with `Enum.BankType.Character` into the bank, with no bank type out of it, as
+  Blizzard's own bank buttons do.
+- Room is checked before each move, and a full bank or full bags stops the run with a chat line. Withdrawals
+  count only the backpack and bags up to `NUM_BAG_SLOTS` as room: the reagent bag takes only reagents, and
+  what its family reports on Forever is unverified.
+- Forever's character bank is `Enum.BagIndex.CharacterBankTab_1` to `_9`; it has no reagent bank or bank bag
+  slots. An item the server refuses (one that cannot be banked) stops the run by `MOVE_TIMEOUT`.
+- Bank Marker's Ask First panel and this one are both side panels, and showing one hides the other; when Ask
+  First closes at the bank, this panel comes back.
 
 ### Skyborne Spots
 - The game marks neither ley lines nor Elemental Convergences, so the spots come from two places: the list every player starts with (`SkyborneData.lua`, tr0tsky's data under its MIT licence, whose notice stays in that file) and the ones this account finds. Casting the racial on a spot gives its buff, and where it was cast is saved.
