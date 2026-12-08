@@ -7,7 +7,8 @@ it stands, in a window of its own or filling the world map inside the dungeon. I
 tab has each faction's rewards by standing, with their prices; its PvP tab your rank this
 season, what each rank gives, what the Marks of Honor buy, and the battleground factions:
 Warsong Gulch's, Arathi Basin's, Alterac Valley's (with its insignia and Hero quests) and the
-Darkspear Islands'. Its Crafting page lists every
+Darkspear Islands'; with PvP Guide on, also the Premier PvP gear with its costs and upgrades,
+Field of Honor, Legacy Points from PvP, Gurubashi Arena and each battleground's levels. Its Crafting page lists every
 profession's recipes (gear, consumables, enchants), each with its skill and source; its Item Sets page every
 item set in Forever, with its pieces, where each comes from and its bonuses. Its Run Panel shows the run you are
 in (time, gold, XP, trash and each boss against your best run), and its Runs tab every run you
@@ -33,7 +34,7 @@ NaowhForever_DungeonJournal/
   Finder.lua           the Loot Finder's rules: its picks, which loot fits them, in what order (J.Finder)
   Crafting.lua         the Crafting page's rules: each profession's recipes from the Professions module, its picks, what fits them (J.Crafting)
   Sets.lua             the Item Sets page's rules: its picks, the sets that fit them, your pieces, where each comes from (J.Sets)
-  Quests.lua           the quest rules: where each quest stands, its chain, its waypoint (J.Quests)
+  Quests.lua           the quest rules: where each quest stands, its chain, its waypoint, Pick Up All's route (J.Quests)
   Reputation.lua       your standing, rewards reached, prices, your PvP rank (J.Reputation)
   Team.lua             who was in your group and how they rolled, as short lines of text (J.Team)
   Kills.lua            this character's kills of each boss: when, how long, with whom, this run (J.Kills)
@@ -44,6 +45,7 @@ NaowhForever_DungeonJournal/
   Sharing.lua          asking a group member with Naowh Forever to share a quest, and answering (J.Sharing)
   ShareQuests.lua      Share All: a dungeon's quests in your log shared, one at a time, with the members who need them
   AcceptShared.lua     Accept Shared Dungeon Quests
+  PartyQuests.lua      Party Quest Grid's rules: where each group member stands on a dungeon's quests, from the game and from members with Naowh Forever (J.PartyQuests)
   Quartermasters.lua   where each faction's quartermaster and your rank vendor stand, and what the rank vendors sell at each rank, learned at the vendor
   ItemProbe.lua        /nf itemprobe: asks the server for every item listed, for Tools/sources/items_in_game.py
   Wings.lua            which wing of a shared instance you are in, from the mobs you meet and the rooms you walk into
@@ -69,17 +71,20 @@ NaowhForever_DungeonJournal/
     Paintings.lua      each classic dungeon's painting and each boss's face from the game's files, for New Layout, generated
     QuestHelp.lua      which quests close another for good, the items each quest asks for, and the breadcrumbs to each dungeon's quests, generated
     QuestTips.lua      what to know before a dungeon quest or a step of its chain, by quest ID, by hand
-    QuestRewards.lua   the items each quest rewards, to choose from and to get, generated
+    QuestRewards.lua   the items each quest rewards, to choose from and to get, its experience, and the experience each level takes, generated
     Aliases.lua        the short names players call each dungeon by (bfd, sm cath, ubrs), for the search and /nfdj, by hand
     ItemSets.lua       every item set in Forever, its pieces, where each comes from and its bonuses, generated
     Reals.lua          what the Undermine Trader sells for Tarnished Undermine Reals, and the faction page he is shown on, generated
+    PremierGear.lua    the Premier PvP gear each side's quartermasters sell, its Honor and Mark costs and ranks, and each rare armor piece's epic and seal, generated
+    PvP.lua            the PvP Guide's Field of Honor and Gurubashi Arena quests, Legacy challenge categories and battleground brackets, by hand
   View/                drawing a page on the shared row engine; used by the window, the map panel and the popups
     Style.lua          what only the Journal draws: colors, icons, sizes (J.Style, over Shared/Style.lua)
     View.lua           the view: per-draw answers, its events and redraws (J.View)
     Parts.lua          a fight's length, a boss's level and portrait, a row's band to its card's edges, side panels
-    DungeonPage.lua    a dungeon's page: header, quests (handed in of all of them), each wing's boss cards, trash, the folded bosses
+    DungeonPage.lua    a dungeon's page: header, quests (handed in of all of them), each wing's boss cards, shared loot, trash, the folded bosses
     BossPage.lua       a boss's own page: stacked (Boss Loot at Cursor) or compact (the dungeon map)
     FactionPage.lua    a faction's page and the PvP rank's, with the Marks of Honor
+    PvPGuide.lua       PvP Guide on the PvP rank's page: Premier gear by slot with costs and upgrades, Field of Honor, Legacy Points, Gurubashi Arena, battleground levels
     SearchPage.lua     a search over every dungeon, boss, item, quest reward and faction reward
     FinderPage.lua     the Loot Finder: its picks, then the loot that fits, each with its boss and dungeon
     CraftingPage.lua   the Crafting page: its picks, then the recipes that fit, each with its slot, skill and source
@@ -111,6 +116,7 @@ NaowhForever_DungeonJournal/
     QuestPanel.lua     a quest in your log, in the side panel
     HistoryRows.lua    a boss history's kill header and its GROUP and LOOT labels
     TeamRow.lua        your group as it stood for a kill
+    PartyGrid.lua      Party Quest Grid: a dungeon's quests down the side, your group across the top
     RollRows.lua       everyone's roll for an item
     BossPanel.lua      a boss's history: each kill, who was with you, what you looted and the rolls
   UI/                  where it shows
@@ -174,7 +180,7 @@ calls are on `ns`.
 | A quest giver, hand-in or quest object inside a dungeon | `quests` in `Data/Maps.lua` (see Data formats), then place it like a boss |
 | Where a boss or quest pin stands on its dungeon's map | `/nf mappins` in game, drag the pins (one on another floor waits along the top, a right-click takes one off its floor), Copy, and paste the line into `Data/Maps.lua`. `/nf mapcheck` says which map art and floors the client has |
 | A dungeon's map | `Data/Maps.lua`: its art folder (`Interface\WorldMap\<art>`) and floor count, as `/nf mapcheck` finds them, the order you walk its floors in, and the addon's own picture of a floor the art lacks (`Media/Maps`, a TGA or PNG turned into BLP by `Tools/media/compress_maps.py`); with none, Map says "Coming soon" |
-| A key binding | `Bindings.xml` and its `BINDING_NAME_...` line (Open Dungeon Journal is in `UI/Window.lua`, Boss Loot at Cursor in `UI/Popup.lua`) |
+| A key binding | `Bindings.xml` and its `BINDING_NAME_...` line (Open Dungeon Journal is in `UI/Window.lua`, Boss Loot at Cursor in `UI/Popup.lua`, Show or Hide Run Panel in `UI/RunPanel.lua`) |
 | An icon's drawing | its function in `Tools/media/make_media.py`, then run it (writes `Core/Media/*.tga`) |
 | What counts as usable, BiS, an upgrade, a new look | `Loot.lua` |
 | Favourites: where each is found, the line in a dungeon | `Favourites.lua`; its mark is `FAVOURITE` in `View/Style.lua`, drawn by `star_outline` in `Tools/media/make_media.py`; its list is `UI/FavouritesPanel.lua` |
@@ -190,11 +196,12 @@ calls are on `ns`.
 | A setting or its default | `DungeonJournal.lua` (`UI.ModuleSettings("journal", ...)`; an on/off switch's default is in `Core/Features.lua`, `ns.FEATURES.journal`) and its card in `UI/SettingsPage.lua` |
 | The line a rank vendor shows for each rank, after a new build | `python Tools/build/rank_requirements.py` |
 | What the Undermine Trader sells for Reals | `python Tools/build/reals.py` |
+| The Premier PvP gear, its costs and upgrades, after a new build or a quartermaster change | `python Tools/build/premier_gear.py` |
 | A boss's, chest's, faction's or place's name in other languages, after a new one | `python Tools/build/game_names.py`, after `journal.py`, `factions.py` or the BiS List's data |
 
 `Data/Dungeons/*.lua`, `Data/Factions/*.lua`, `Data/Names/*.lua`, `Data/Items.lua`, `Data/ItemStats.lua`, Shared's `Data/ItemFacts.lua` and
 `Data/FactionItems.lua`, `Data/Build.lua`, `Data/QuestChains.lua`, `Data/BiSQuests.lua`, `Data/RankRequirements.lua`,
-`Data/Abilities.lua`, `Data/BossInfo.lua`, `Data/BossQuests.lua`, `Data/QuestRewards.lua`, `Data/ItemSets.lua` and `Data/Reals.lua` are generated: change their
+`Data/Abilities.lua`, `Data/BossInfo.lua`, `Data/BossQuests.lua`, `Data/QuestRewards.lua`, `Data/ItemSets.lua`, `Data/PremierGear.lua` and `Data/Reals.lua` are generated: change their
 source and rebuild rather than editing them, or the next build undoes the edit. Their builders
 write the one-line header and nothing else as comments.
 
@@ -235,6 +242,9 @@ The rules, in plain words:
   chances are real. Under 10 kills, no chance is shown, and a full build reads its page
   again. A new item Wowhead finds on three or more bosses is a random drop, not any one boss's,
   and is left out unless wowsrc or a hand list places it; placed, it comes after the boss's own.
+  A new item that three or more of the Journal's bosses drop, none of them in 10% of its kills or
+  more, is shared loot: a dungeon two or more of whose bosses drop it lists it in its `shared`
+  (the leather helms and their patterns, Linken's Boots of Iron), for Fold Shared Loot.
 - **wowsrc.com** lists what each boss drops in Forever (they gave us permission to use
   their site). It wins where it disagrees: its items go in, its chance is used, and an old
   item it lists somewhere else is taken off the boss. It's also where each Trash card comes
@@ -653,6 +663,8 @@ in the pull request it opens.
   the loot records above, `entered` when you last came in and `copy` the instance copy. Kept per
   character, `journalCleared`: dungeon key -> wing index -> `true` once a run of that wing is finished. Kept for the account, `journalTrash`: dungeon key -> the most trash a
   finished run there killed; and `journalRunPanel`, the panel's position.
+- A dungeon's `shared` (from `Tools/build/journal.py`) is the item IDs Fold Shared Loot lists once
+  for it; they stay in each boss's `loot` too.
 - Kept per character too, `journalFavourites`: item ID -> `true` for each favourite; taking one off
   removes its key.
 - Quest sharing messages, prefix `NaowhJournal`, version first: `1 A <theirs> <yours> <quest
@@ -674,6 +686,23 @@ in the pull request it opens.
   price; Where It Drops adds his price to an item's tooltip while Undermine Reals is on. `REAL_RGB` is
   the Real coin's brass.
 
+- PvP Guide (`pvpGuide`, off) adds its sections under the PvP rank's rewards and builds nothing while off.
+  The Premier armor is locked to one class, so My Class Only keeps your class's; the weapons and
+  accessories carry no class and are checked against what your class can use.
+- A Premier rare armor piece becomes its epic with its slot's Premier Emboldened Seal. Wowhead lists no
+  source for the epics, so `premier_gear.py` pairs them by name: the family word before the last
+  and the slot, which pairs every piece one to one (the build stops when one does not).
+- The seals' rank is not in the game's item table (its `RequiredPVPRank` is 0); it is the rank line
+  the quartermaster's Wowhead page shows, read with the prices.
+- Premier prices are Honor and Marks, not gold, so those rows pass the price column a ready-made
+  text and give it `PRICE_ROOM` more width.
+- Legacy Points from PvP are read live: the PvP Legacy challenges are the achievements in the game's
+  Ranks, Reputations and Season Journey categories (15597, 15598, 15620), and each one's points
+  come from `C_Traits.GetTraitCurrencyForAchievement`. Hidden ones are worth none and are left out.
+- Field of Honor lists weeks 1 to 5, the ones Wowhead Forever has; the Legacy challenges name
+  weeks up to 10, which join the list once their quests are known.
+- The battleground brackets and sizes are the game's `PVPDifficulty` and `BattlemasterList` rows for
+  the four battlegrounds the Journal has factions for.
 - New Layout is on by default (`newLayout` in `Core/Features.lua`); a player who turned it off
   keeps it off. Nothing it adds is built while it is off, and the window then draws the old lists.
 - Map Size (`mapSize`) grows the window wider by that share of the dungeon page's width, never
@@ -795,6 +824,13 @@ in the pull request it opens.
 - The opacity was one setting (`windowAlpha`) before the tracker had its own: a player who set it
   keeps it on the tracker, copied once on the first login with it; the tracker's own setting, once
   set, is never written over. The Journal's windows have no opacity setting: they are always solid.
+- Fold Shared Loot (`foldSharedLoot`, off by default) lists a dungeon's `shared` items once, in a
+  Shared Loot card after its bosses, folded shut until opened (`sharedLootOpen`), instead of under
+  each boss that drops them: Forever's leather helms were six of every card in four dungeons. A
+  row there names the bosses here that drop it on its tooltip and shows no chance, as most have
+  none. A boss's own page (picked, Boss Loot at Cursor, the map), the search and the Loot Finder
+  still list them under each boss. A jump to one opens its boss's page in New Layout, else opens
+  Shared Loot at it.
 - Where It Drops lists an item's three likeliest sources and counts the rest; the Journal's own item rows
   (`journalItem`) skip it, as they already say where the item drops. The tooltip hook cannot be removed,
   so it is added the first time the setting is on and checks the setting on every tooltip.
@@ -881,7 +917,21 @@ in the pull request it opens.
   `C_QuestLog.RequestLoadQuestByID`, so Link in Chat and Shift-click work only for those.
 - A quest not in your log shows its objective on its hover card and in its details, from
   `J.QuestText` (`NaowhForever_DungeonJournalText`, loaded the first time one is read), in the
-  language Naowh Forever is using: the client has no text for a quest it has not been sent.
+  language Naowh Forever is using: the client has no text for a quest it has not been sent. Its
+  `<name>`, `<race>` and `<class>` stand-ins (and their translations) become yours.
+- A quest's experience on its hover card and with its rewards is the game's own (`GetQuestLogRewardXP`)
+  while it is in your log. Forever's generated API takes no quest ID there, so the quest is selected for
+  the read and the log's own selection put back, as the quest panel does. Before that it is
+  `J.QuestXP`'s full reward (Wowhead Forever's quest page) at your level, as the game scales it: whole
+  up to five levels over the quest's own level, a fifth less for each level past that, and never under a
+  tenth (Wowhead Forever's experience calculator: quests give less once you are six or more levels above
+  them). The scaled reward is rounded half up; no source we can use says how the server rounds, so it
+  may be one off. Rested XP does not touch quests. Nothing shows at the level cap or with experience
+  turned off.
+- Under a dungeon's quests, the level you would reach is your level and experience now plus every quest
+  listed for you to pick up or in your log, each at your level now, carried over the levels with
+  `J.LevelXP` (the experience each level takes, the original game's curve, which Forever keeps). It is
+  drawn with the list, so it moves on with the next quest change, not with each kill.
 - The quest panel's item counts are your bags' (`C_Item.GetItemCount`) against the page's count.
 - The next prerequisite is the one after the last step done: a later step done means the ones
   before it are, even a lead-in the game never flags as completed. Wowhead's Series often starts
@@ -1079,7 +1129,13 @@ in the pull request it opens.
   (0.2 seconds), since a trash pull fires several kill, XP and money events together.
 - The Runs tab's totals add up every kept run, so they cover the last `KEEP` (50) runs, not the
   character's whole life. Gold is the coin looted only: a run keeps no vendor price for its loot.
-- Closing the panel keeps it closed for that run; the run's summary or `/nf run` opens it again.
+- Closing the panel keeps it closed for that run; the run's summary, `/nf run` or its key binding opens it again.
+- End This Run (the full panel only, after a confirm) closes the run as leaving it for good would: its time
+  stops at its last kill, and one with nothing in it is dropped. A new run starts at once from that moment
+  (`Kills.NewRun`), waiting for its own first pull, so the bosses killed before it show alive again.
+  A confirm accepted after you have left the dungeon does nothing: a new run outside would mark you as
+  inside one.
+- Lock Window (`runLocked`) only stops the panel being dragged; it is not in Unlock Mode, so nothing else moves it.
 - Loot is read from the game's own "You receive loot" line; its text can be secret in an
   encounter, and that item is not kept. The rolls may come just before the line or just after
   it (`LATE`, 120 seconds). Anything no boss there drops is kept only at Uncommon or better.
@@ -1104,6 +1160,21 @@ in the pull request it opens.
   faction, class, race and the level it needs, read out of combat only, so in combat every quest
   is queued and checked when sharing carries on). The game cannot say who has handed a quest in,
   so a member it answers "has completed that quest" for is remembered for the session.
+- Party Quest Grid (`partyQuests`, off by default) asks the group for the dungeon on the page when it is
+  drawn, and again `ASK_DELAY` (1 second) after a member's quest log changes (`UNIT_QUEST_LOG_CHANGED`),
+  while the grid has been drawn in the last `WATCH` (5 minutes). Each member with it on answers with a
+  letter and quest ID for every quest of that dungeon they have (H), have finished (R), handed in (D)
+  or can pick up (P), split into parts under `MESSAGE_MAX` (250); part 1 replaces what was known. An
+  answer is read only from a member of your party (`ns.SenderIs`, the party's GUIDs), and one with a
+  letter it does not know, past `MAX_CODES` (200) quests or past `MAX_PARTS` (8) is dropped. The game
+  only says whether a member is on a quest (`C_QuestLog.IsUnitOnQuest`), so a member without the addon
+  shows "?" for the rest, and that live answer wins over a stale "can pick up". It uses the
+  `NaowhJournal` prefix with its own version letter, `P`, which Quest Share Requests' messages never
+  start with.
+- Pick Up All (`pickUpRoute`, off by default) is a waypoint route through the givers of the quests you
+  can pick up or carry on, one stop per giver, nearest first from where you stand (each next stop the
+  nearest to the one before), through `ns.PlaceWaypointRoute`, so Journeys plans the way when it is on.
+  A quest that starts inside the dungeon has no giver to walk to and is left out.
 - Accept Shared Dungeon Quests counts every ID the data knows (a quest, its versions, its
   chain's steps, its lead-in); QoL's skip key leaves one open to look at, and with QoL's Accept
   Quests on, that takes every quest already.
