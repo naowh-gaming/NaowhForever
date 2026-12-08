@@ -23,6 +23,7 @@ local DEFAULTS = {
     nearbyEnemies = F.nearbyEnemies, enemiesAlert = false, enemiesKillAlert = true, enemiesPos = false,
     bgTimers = F.bgTimers, bgTimersPos = false,
     bgTimerRez = true, bgTimerFlags = true, bgTimerQueue = true, bgTimerStart = true,
+    bgTimerCaptures = false, bgTimerWin = false,
 }
 for _, entry in ipairs(SPELLS.crowdControl) do DEFAULTS[CC_PREFIX .. entry.key] = true end
 for _, entry in ipairs(SPELLS.debuffs) do DEFAULTS[DEBUFF_PREFIX .. entry.key] = false end

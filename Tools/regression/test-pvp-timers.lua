@@ -1,5 +1,5 @@
--- PvP Battleground Timers: the spirit healer, flags, enter and start bars. Loads
--- NaowhForever_Combat/PvP/Timers.lua and its settings card on stub frames; does not emulate taint, secret values or rendering.
+-- PvP Battleground Timers: the spirit healer, flags, enter, start, capture and win bars. Loads
+-- NaowhForever_Combat/PvP/Timers.lua, its battleground data and its settings card on stub frames; does not emulate taint, secret values or rendering.
 -- From the repo root: lua5.1 Tools/regression/test-pvp-timers.lua
 local checks = 0
 local function check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -17,7 +17,7 @@ local function Region()
     function r:SetShown(v) self.shown = v and true or false end
     function r:IsShown() return self.shown end
     function r:SetTexture(t) self.texture = t end
-    function r:SetTexCoord() end
+    function r:SetTexCoord(...) self.coords = { ... } end
     function r:SetText(t) self.text = t end
     function r:SetJustifyH() end
     function r:SetWordWrap() end
@@ -31,7 +31,12 @@ local function Frame()
     function f:RegisterEvent(e) self.events[e] = true end
     function f:UnregisterEvent(e) self.events[e] = nil end
     function f:UnregisterAllEvents() self.events = {} end
-    function f:CreateTexture() return Region() end
+    function f:CreateTexture()
+        local t = Region()
+        self.textures = self.textures or {}
+        self.textures[#self.textures + 1] = t
+        return t
+    end
     function f:SetFrameLevel(n) self.level = n end
     function f:GetFrameLevel() return self.level or 1 end
     return f
@@ -42,9 +47,11 @@ local PVP_BEGIN = 0
 local function Load(opts)
     opts = opts or {}
     local settings = { enabled = false, bgTimers = false, bgTimersPos = false,
-        bgTimerRez = true, bgTimerFlags = true, bgTimerQueue = true, bgTimerStart = true }
+        bgTimerRez = true, bgTimerFlags = true, bgTimerQueue = true, bgTimerStart = true,
+        bgTimerCaptures = false, bgTimerWin = false }
     local s = { built = {}, timers = {}, lines = {}, now = 100, settings = settings,
-        instance = opts.instance or "none", rezTime = 0, queues = {}, widgets = {} }
+        instance = opts.instance or "none", instanceID = opts.instanceID or 0, rezTime = 0, queues = {},
+        widgets = {}, pois = opts.pois or {}, bars = {}, account = {}, barReads = 0 }
     local S = { Get = function(k) return settings[k] end }
     function S.Set(k, v) settings[k] = v end
     local P = { Settings = S, Style = { BORDER = 1, OUTLINE = "OUTLINE", HUD_CARD_ALPHA = 0.85,
@@ -53,7 +60,7 @@ local function Load(opts)
     function P.Readable(v) return v ~= nil end
     function P.Needs(key) return function() return settings.enabled and settings[key] end end
     local ns = { L = dofile("Tools/regression/locale_stub.lua").L, PvP = P, PvPSettings = S, THEME = { bg = {} },
-        Apply = function() end, ShowUnlockMode = function() end, HideUnlockMode = function() end,
+        Apply = function() end, AccountSettings = function() return s.account end, ShowUnlockMode = function() end, HideUnlockMode = function() end,
         Solid = function() return Region() end, Border = function() end,
         PixelInset = function(f) return f end, Font = function() return Region() end,
         UI = { AttachMover = function(holder, label, save, page, feature)
@@ -86,9 +93,24 @@ local function Load(opts)
         GetMaxBattlefieldID = function() return #s.queues end,
         GetBattlefieldStatus = function(i) return s.queues[i].status, s.queues[i].name end,
         GetBattlefieldPortExpiration = function(i) return s.queues[i].left end,
+        GetInstanceInfo = function() return "", s.instance, 0, "", 0, 0, false, s.instanceID end,
         C_UIWidgetManager = { GetIconAndTextWidgetVisualizationInfo = function(id)
             return s.widgets[id] and { text = s.widgets[id] }
+        end, GetDoubleStatusBarWidgetVisualizationInfo = function(id)
+            s.barReads = s.barReads + 1
+            return s.bars[id]
         end },
+        C_AreaPoiInfo = {
+            GetAreaPOIForMap = function(uiMap)
+                s.poiMap = uiMap
+                local ids = {}
+                for id in pairs(s.pois) do ids[#ids + 1] = id end
+                table.sort(ids)
+                return ids
+            end,
+            GetAreaPOIInfo = function(_, id) return s.pois[id] end,
+        },
+        C_Minimap = { GetPOITextureCoords = function(index) return index, 0, 0, 1 end },
         Enum = { StartTimerType = { PvPBeginTimer = PVP_BEGIN, PlayerCountdown = 2 } },
         C_Timer = { NewTimer = function(after, fn)
             local t = { after = after, fn = fn }
@@ -106,7 +128,7 @@ local function Load(opts)
             local old = t[k]
             t[k] = function(...) local r = old(...); fn(...); return r end
         end }, { __index = _G })
-    for _, path in ipairs({ "NaowhForever_Combat/PvP/Timers.lua", "NaowhForever_Combat/PvP/UI/BattlegroundsPage.lua" }) do
+    for _, path in ipairs({ "NaowhForever_Combat/PvP/Data/Battlegrounds.lua", "NaowhForever_Combat/PvP/Timers.lua", "NaowhForever_Combat/PvP/UI/BattlegroundsPage.lua" }) do
         local chunk = assert(loadfile(path))
         setfenv(chunk, env)
         chunk()
@@ -118,7 +140,7 @@ local function Load(opts)
     function s.On()
         S.Set("enabled", true)
         S.Set("bgTimers", true)
-        s.rez, s.flags, s.queue, s.start = s.lines[1], s.lines[2], s.lines[3], s.lines[4]
+        s.rez, s.flags, s.queue, s.start, s.win = s.lines[1], s.lines[2], s.lines[3], s.lines[4], s.lines[5]
     end
     return s
 end
@@ -138,7 +160,7 @@ end
 do -- on outside a battleground: the queue only
     local s = Load()
     s.On()
-    check("on: four bars and a mover on the Battlegrounds page", #s.lines == 4
+    check("on: five bars and a mover on the Battlegrounds page", #s.lines == 5
         and s.mover.page == "PvP/Battlegrounds" and s.mover.feature == "PvP/Battlegrounds:timers")
     check("outside: the queue and loading screens only", s.events.events.UPDATE_BATTLEFIELD_STATUS
         and s.events.events.PLAYER_ENTERING_WORLD and not s.events.events.START_TIMER
@@ -172,7 +194,8 @@ do -- in a battleground
     local s = Load({ instance = "pvp" })
     s.On()
     check("inside: the battleground events", s.events.events.START_TIMER and s.events.events.STOP_TIMER_OF_TYPE
-        and s.events.events.AREA_SPIRIT_HEALER_IN_RANGE and s.events.events.UPDATE_UI_WIDGET)
+        and s.events.events.AREA_SPIRIT_HEALER_IN_RANGE and s.events.events.UPDATE_UI_WIDGET
+        and s.events.events.AREA_POIS_UPDATED)
 
     s.Fire("START_TIMER", 2, 10, 10)
     check("a player countdown is not the battle's start", not Row(s.start):IsShown())
@@ -266,10 +289,164 @@ do -- a bar switched off, and the feature off while running
         next(s.events.events) == nil and not Row(s.rez):IsShown() and timer.cancelled)
 end
 
+local function Poi(name, index) return { name = name, textureIndex = index } end
+
+local function CaptureLine(s, n) return s.lines[5 + n] end
+
+do -- captures: a full capture teaches the battleground its time, then attacks count down
+    local s = Load({ instance = "pvp", instanceID = 529,
+        pois = { [1609] = Poi("Stables", 36), [1630] = Poi("Farm", 33) } })
+    s.S.Set("bgTimerCaptures", true)
+    s.On()
+    check("Arathi Basin's map is read", s.poiMap == 1461)
+    s.pois[1609], s.pois[1612] = nil, Poi("Stables", 37)
+    s.Fire("AREA_POIS_UPDATED")
+    check("no time known yet: no capture bar", #s.lines == 5)
+    s.now = 161
+    s.pois[1612], s.pois[1610] = nil, Poi("Stables", 38)
+    s.Fire("AREA_POIS_UPDATED")
+    check("the attacker took it: its time is saved account-wide, rounded",
+        s.account.pvpCaptureTimes[529].base == 61 and #s.lines == 5)
+
+    s.now = 200
+    s.pois[1610], s.pois[1613] = nil, Poi("Stables", 39)
+    s.Fire("AREA_POIS_UPDATED")
+    local line = CaptureLine(s, 1)
+    check("the next attack: a bar named for the base, over the saved time", line and Row(line):IsShown()
+        and line.from == 200 and line.duration == 61 and LastTimer(s).after == 61)
+    local icon = line.parent.textures[1]
+    check("its icon is the map's own", icon.texture == "Interface/Minimap/POIIcons" and icon.coords[1] == 39)
+    check("capture bars stack under the others", Row(line).points[1][5] == 0)
+
+    s.now = 230
+    s.pois[1613], s.pois[1610] = nil, Poi("Stables", 38)
+    s.Fire("AREA_POIS_UPDATED")
+    check("defended: the bar goes and the time is not relearned", not Row(line):IsShown()
+        and s.account.pvpCaptureTimes[529].base == 61)
+
+    s.pois[1630], s.pois[1634] = nil, Poi("Farm", 34)
+    s.Fire("AREA_POIS_UPDATED")
+    check("one bar per base", Row(CaptureLine(s, 2)):IsShown() and #s.lines == 7)
+    s.now = 240
+    s.pois[1634] = Poi("Farm", 32)
+    s.Fire("AREA_POIS_UPDATED")
+    check("attacked again by the other side: the bar starts over", CaptureLine(s, 2).from == 240)
+    s.Fire("AREA_POIS_UPDATED")
+    check("an unchanged map restarts nothing", CaptureLine(s, 2).from == 240)
+
+    s.S.Set("bgTimerCaptures", false)
+    check("Captures off: the bar goes", not Row(CaptureLine(s, 2)):IsShown())
+    s.S.Set("bgTimerCaptures", true)
+
+    s.instance = "none"
+    s.Fire("PLAYER_ENTERING_WORLD")
+    check("leaving: no map events", not s.events.events.AREA_POIS_UPDATED)
+end
+
+do -- joining mid-attack starts nothing, and towers and graveyards keep their own times
+    local s = Load({ instance = "pvp", instanceID = 30,
+        pois = { [1252] = Poi("Iceblood Tower", 10), [1375] = Poi("Iceblood Graveyard", 4) } })
+    s.account.pvpCaptureTimes = { [30] = { tower = 240 } }
+    s.S.Set("bgTimerCaptures", true)
+    s.On()
+    check("Alterac Valley's map is read", s.poiMap == 1459)
+    s.now = 400
+    s.pois[1375], s.pois[1349] = nil, Poi("Iceblood Graveyard", 13)
+    s.Fire("AREA_POIS_UPDATED")
+    check("an attack already running when we came: nothing learned",
+        s.account.pvpCaptureTimes[30].graveyard == nil and #s.lines == 5)
+    s.pois[1349], s.pois[1376] = nil, Poi("Iceblood Graveyard", 14)
+    s.Fire("AREA_POIS_UPDATED")
+    check("a graveyard has no time yet: no bar", #s.lines == 5)
+    s.pois[1252], s.pois[1378] = nil, Poi("Iceblood Tower", 12)
+    s.Fire("AREA_POIS_UPDATED")
+    check("a tower uses the tower time", CaptureLine(s, 1).duration == 240)
+    s.now = 640
+    s.pois[1378], s.pois[1377] = nil, Poi("Iceblood Tower", 55)
+    s.Fire("AREA_POIS_UPDATED")
+    check("destroyed: the bar goes and the tower time holds", not Row(CaptureLine(s, 1)):IsShown()
+        and s.account.pvpCaptureTimes[30].tower == 240)
+    s.pois[1376].name = nil
+    s.Fire("AREA_POIS_UPDATED")
+    check("an unreadable objective is passed over", #s.lines == 6)
+end
+
+do -- the win estimate: the pace each number of bases scores at, learned from the score
+    local s = Load({ instance = "pvp", instanceID = 529,
+        pois = { [1630] = Poi("Farm", 33), [1610] = Poi("Stables", 38), [1626] = Poi("Gold Mine", 20) } })
+    s.bars[7467] = { leftBarValue = 100, rightBarValue = 50, leftBarMax = 2000 }
+    s.S.Set("bgTimerWin", true)
+    s.On()
+    check("no pace known yet: no win bar", not Row(s.win):IsShown())
+    s.now = 103
+    s.bars[7467].leftBarValue = 110
+    s.Fire("UPDATE_UI_WIDGET", { widgetID = 7467 })
+    check("one tick is not a pace: the first read came mid-tick", not Row(s.win):IsShown())
+    s.now = 106
+    s.bars[7467].leftBarValue = 120
+    s.Fire("UPDATE_UI_WIDGET", { widgetID = 7467 })
+    check("two bases at 10 every 3 seconds: the Alliance wins in 564 seconds", Row(s.win):IsShown()
+        and s.win.from == 106 and math.abs(s.win.duration - 564) < 0.01)
+    local icon = s.win.parent.textures[1]
+    check("flagged for the Alliance", icon.texture == 132486)
+
+    s.now = 110
+    s.bars[7467].rightBarValue = 60
+    s.Fire("UPDATE_UI_WIDGET", { widgetID = 7467 })
+    s.now = 122
+    s.bars[7467].rightBarValue = 70
+    s.Fire("UPDATE_UI_WIDGET", { widgetID = 7467 })
+    check("the Horde's one base is slower: the Alliance still wins, the bar keeps its start",
+        s.win.from == 106 and math.abs(s.win.duration - (122 + 564 - 106)) < 0.01)
+
+    s.now = 130
+    s.pois[1630], s.pois[1610] = Poi("Farm", 35), Poi("Stables", 40)
+    s.Fire("AREA_POIS_UPDATED")
+    check("the Alliance loses every base: the Horde wins at three bases' pace once known", not Row(s.win):IsShown())
+    s.now = 131
+    s.bars[7467].rightBarValue = 80
+    s.Fire("UPDATE_UI_WIDGET", { widgetID = 7467 })
+    s.now = 132
+    s.bars[7467].rightBarValue = 90
+    s.Fire("UPDATE_UI_WIDGET", { widgetID = 7467 })
+    check("the Horde wins", Row(s.win):IsShown() and s.win.from == 132
+        and math.abs(s.win.duration - 191) < 0.01)
+
+    s.bars[7467].rightBarValue = nil
+    s.Fire("UPDATE_UI_WIDGET", { widgetID = 7467 })
+    check("an unreadable score is passed over", s.win.from == 132)
+    s.S.Set("bgTimerWin", false)
+    check("Win Estimate off: the bar goes", not Row(s.win):IsShown())
+    local reads = s.barReads
+    s.Fire("UPDATE_UI_WIDGET", { widgetID = 7467 })
+    check("and the score is not read", s.barReads == reads)
+end
+
+do -- the win estimate is Arathi Basin's only, and nothing is scanned while both are off
+    local s = Load({ instance = "pvp", instanceID = 2997, pois = { [8768] = Poi("Camp", 31) } })
+    s.S.Set("bgTimerWin", true)
+    s.On()
+    s.Fire("UPDATE_UI_WIDGET", { widgetID = 7467 })
+    check("the Darkspear Islands: no score read", s.barReads == 0 and s.poiMap == 2524)
+    local t = Load({ instance = "pvp", instanceID = 529, pois = { [1630] = Poi("Farm", 33) } })
+    t.On()
+    t.Fire("AREA_POIS_UPDATED")
+    check("captures and win off: the map is not read", t.poiMap == nil)
+    t.account.pvpCaptureTimes = { [529] = { base = 60 } }
+    t.S.Set("bgTimerWin", true)
+    t.Fire("AREA_POIS_UPDATED")
+    t.pois[1630] = Poi("Farm", 34)
+    t.Fire("AREA_POIS_UPDATED")
+    check("Win Estimate on, Captures off: the map is read but no capture bar is built", t.poiMap == 1461
+        and #t.lines == 5)
+end
+
 do -- the settings card
     local s = Load()
     local card = s.cards.timers
-    check("the card's switch is bgTimers", card.switch == "bgTimers" and #card.rows == 4)
+    check("the card's switch is bgTimers", card.switch == "bgTimers" and #card.rows == 6)
+    check("the capture and win rows", card.rows[5].key == "bgTimerCaptures" and card.rows[6].key == "bgTimerWin")
+    check("both start off", s.settings.bgTimerCaptures == false and s.settings.bgTimerWin == false)
     check("its rows need the timers on", not card.rows[1].needs())
     s.On()
     check("and are live once on", card.rows[1].needs())
