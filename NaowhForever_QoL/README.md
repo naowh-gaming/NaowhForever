@@ -171,7 +171,7 @@ NaowhForever_QoL/
     BankGroups.lua      Bank by Group: rules per Market group, Restock, Empty and Restore Bags at the bank (ns.BankGroups)
     BagCleanup.lua      Bag Clean-up, the everyday Bags & Junk settings on one card, and the value cap Bag Space and Destroy Cheapest read
     ScrapList.lua       the Junk List window (ns.OpenScrapList, /nf junk)
-    Mail.lua            Alts and Attach buttons at the mailbox, the expiring mail warning
+    Mail.lua            Alts and Attach buttons at the mailbox, mail marks (ns.MailMarker), the expiring mail warning
     MailGroups.lua      Mail by Group: each Market item group's alt, and the Send Groups button at the mailbox
     Characters.lua      what each character was like when last played (ns.Characters), for the Characters window
     CharactersWindow.lua the Characters window (ns.OpenCharacters, /nf characters) and its two cards
@@ -588,17 +588,21 @@ NaowhForever_QoL/
   to show; their cards still show their own switches. Characters and the mail scan call
   `ns.TaskListRefresh` after they write, which waits a frame and does nothing while the Task List is off.
 - A cooldown is listed once it is ready, judged from the time its character last had its profession window
-  open. Cooldowns that share a timer, such as the transmutes, were read together and so have the same ready
-  time: they are one row, the first name and how many more, with every name in its tooltip. One timer runs
-  to the next cooldown due, and none while the window is off or in combat.
-- Mail is the letter count each character had the last time it opened a mailbox. The roster keeps no gold
-  amount, and NF keeps no per-character auctions with their time left (Professions keeps only active
-  counts, The Market reads your auctions only while the auction house is open, and its sales are per
-  realm, not per character), so expiring auctions and gold waiting in the mail are not listed.
+  open. Characters keeps when each cooldown was read (`read`) beside its ready time. Cooldowns that share a
+  timer, such as the transmutes, were still counting down when read and come due at the same second: they are
+  one row, the first name and how many more, with every name in its tooltip. A cooldown already ready when
+  read has the read time as its ready time, as does every other one ready then, so those are a row each. One
+  timer runs to the next cooldown due, and none while the window is off or in combat.
+- Mail is how many letters each character had unread or with items or money attached the last time it
+  opened a mailbox (`mailWaiting`). `mailCount` stays every letter, as the expiring mail warning needs a
+  letter of any kind to warn about. The roster keeps no gold amount, and NF keeps no per-character auctions
+  with their time left (Professions keeps only active counts, The Market reads your auctions only while the
+  auction house is open, and its sales are per realm, not per character), so expiring auctions and gold
+  waiting in the mail are not listed.
 - The window never shows in combat (`PLAYER_REGEN_DISABLED` to `PLAYER_REGEN_ENABLED`, the only events it
   registers), hides when nothing is waiting unless Show When Empty is on, and shows in Unlock Mode to be
-  moved. A row opens an NF window: Characters, Find for your own mail (its nearest mailbox is a click from
-  a waypoint), or the Shopping List; it never opens the game's own windows.
+  moved. A row opens an NF window: Characters, Find searching for mailboxes for your own mail (the nearest
+  first, a click from a waypoint), or the Shopping List; it never opens the game's own windows.
 - Alt Item Counts are added to a tooltip only when some of the item is somewhere other than the
   bags you are looking at.
 - Auction Prices keeps one price table per auction house (realm and faction), as prices differ;
@@ -1747,7 +1751,14 @@ NaowhForever_QoL/
 
 ### Mail
 - Quick Attach puts in one stack at a time, from a scan made at the click: each is checked in its bag slot and on the cursor before it goes in, and the next goes only once the last has landed (MAIL_SEND_INFO_UPDATE).
-- Its one `C_Container.PickupContainerItem` runs only from a click at the open mailbox, which is why the taint scan allows it.
+- Its one `C_Container.PickupContainerItem` runs only from a click at the open mailbox (an Attach menu row, a Send Groups press, or the Send tab for mail marks), which is why the taint scan allows it.
+- Mark Items for the Mail (`mailMarker`, off) adds Mail to the Junk Marker's modifier-click cycle: Unmarked, Junk,
+  Bank, Mail, Unmarked, skipping whichever of the three is off. Marks are item IDs for this character only, by GUID
+  (`mailMarks`), so a bank alt that receives them never attaches them back; they stay until cleared. A soulbound item
+  can't be marked. Marking Mail removes junk and bank marks the way Bank does, and marking Junk or Bank removes it.
+- A click on the Send tab (a post-hook on `MailFrameTab_OnClick` with a tab and tab 2) runs Quick Attach's queue on the
+  marked stacks of any kind, and the Attach menu offers them again as Marked for the mail. Not `SendMailFrame`'s
+  OnShow: the mailbox reopens on the last tab before switching to Inbox, and Reply opens the Send tab with no tab.
 - Mail by Group reads The Market's item groups (`ns.Market.Groups`) only when it runs, so with The Market off it says to make groups there and sends nothing.
 - Its rules (`account.mailGroups`) are kept per realm and faction, as the alts are: a name is a different character on another realm, and the items would go to them.
 - A rule is keyed by the group's name, and `Groups.OnChange` does not say which group was renamed, so a renamed group needs its rule set again. While the mailbox is open, that callback redraws the summary.
@@ -1799,7 +1810,10 @@ NaowhForever_QoL/
 - Each deposit checks for a compatible empty slot or enough unlocked matching stack space first. A full
   bank stops the session with a chat message before calling the move API. Specialty bag families count
   only for matching items. The result separates source stacks from the individual items they contain.
-- Deposits go through `BankMove.lua`, which Bank by Group shares. Only one move is in flight. Inventory and
+- Deposits go through `BankMove.lua`, which Bank by Group shares. Only one move is in flight; a deposit that finds a
+  Bank by Group run moving waits for it (`Move.Wait`) instead of being lost for the visit. Under Move
+  Automatically it waits without a chat line and counts the marked items in your bags again when it runs; an
+  Ask First confirmation that waits keeps the counts its panel showed. Inventory and
   lock events advance it after both carried count decreases and character bank count increases.
   `MOVE_TIMEOUT` stops a stalled operation, including a full bank or a rejected item, without removing the
   remaining marks. The timeout is a watchdog, not a polling loop. Bank Marker never splits a stack: a stack
@@ -1824,9 +1838,12 @@ NaowhForever_QoL/
   an Every Character edit also drops this character's own rule for that group, so the default shows.
 - Restock deposits first, then withdraws, so the deposits free the bag space the withdrawals need. What the
   bank does not have is listed in chat after the counts of what moved.
-- Empty Bags deposits every bag item but soulbound equipment and adds what moved to `bankEmptied[guid]`;
-  Restore Bags withdraws those counts and forgets what came back or is no longer in the bank. What a full bag
-  left behind stays listed for the next Restore.
+- Empty Bags deposits every bag item but bound items (the Hearthstone among them), ammo
+  (`Enum.ItemClass.Projectile`) and profession tools, and adds what moved to `bankEmptied[guid]`. On Forever the
+  unbound tools are weapons of the Generic subclass (Mining Pick, Blacksmith Hammer, Skinning Knife, Arclight
+  Spanner) or Fishing Poles, read with `GetItemInfoInstant`; enchanting rods are bound. Restore Bags withdraws
+  those counts and forgets what came back or is no longer in the bank. What a full bag left behind stays listed
+  for the next Restore.
 - It moves through `BankMove.lua`, one move at a time, as Bank Marker does: the first move runs from the
   button's click and the rest from `BAG_UPDATE_DELAYED` and `ITEM_LOCK_CHANGED`. When only part of a stack is
   wanted it splits that part (`SplitContainerItem`) straight onto an empty slot or a matching stack with room
@@ -1834,6 +1851,10 @@ NaowhForever_QoL/
   `ClearCursor` and the run stops, so nothing is left on the cursor or locked. A whole stack goes by
   `UseContainerItem`: with `Enum.BankType.Character` into the bank, with no bank type out of it, as
   Blizzard's own bank buttons do.
+- One run moves at a time. A press while Bank Marker or another button's run is moving says so in chat and starts
+  when that run ends, planned then, so a Restore pressed during an Empty brings back what the Empty just stored.
+  Closing the bank, combat, or a run ending because the bank can no longer be used drops what waits. A start
+  the mover refuses says why: combat, an item on the cursor, or a bank that cannot be used.
 - Room is checked before each move, and a full bank or full bags stops the run with a chat line. Withdrawals
   count only the backpack and bags up to `NUM_BAG_SLOTS` as room: the reagent bag takes only reagents, and
   what its family reports on Forever is unverified.

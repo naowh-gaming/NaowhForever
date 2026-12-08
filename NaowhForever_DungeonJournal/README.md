@@ -73,7 +73,7 @@ NaowhForever_DungeonJournal/
     Paintings.lua      each classic dungeon's painting and each boss's face from the game's files, for New Layout, generated
     QuestHelp.lua      which quests close another for good, the items each quest asks for, and the breadcrumbs to each dungeon's quests, generated
     QuestTips.lua      what to know before a dungeon quest or a step of its chain, by quest ID, by hand
-    QuestRewards.lua   the items each quest rewards, to choose from and to get, generated
+    QuestRewards.lua   the items each quest rewards, to choose from and to get, its experience, and the experience each level takes, generated
     Aliases.lua        the short names players call each dungeon by (bfd, sm cath, ubrs), for the search and /nfdj, by hand
     ItemSets.lua       every item set in Forever, its pieces, where each comes from and its bonuses, generated
     Reals.lua          what the Undermine Trader sells for Tarnished Undermine Reals, and the faction page he is shown on, generated
@@ -83,7 +83,7 @@ NaowhForever_DungeonJournal/
     Style.lua          what only the Journal draws: colors, icons, sizes (J.Style, over Shared/Style.lua)
     View.lua           the view: per-draw answers, its events and redraws (J.View)
     Parts.lua          a fight's length, a boss's level and portrait, a row's band to its card's edges, side panels
-    DungeonPage.lua    a dungeon's page: header, quests (handed in of all of them), each wing's boss cards, trash, the folded bosses
+    DungeonPage.lua    a dungeon's page: header, quests (handed in of all of them), each wing's boss cards, shared loot, trash, the folded bosses
     BossPage.lua       a boss's own page: stacked (Boss Loot at Cursor) or compact (the dungeon map)
     FactionPage.lua    a faction's page and the PvP rank's, with the Marks of Honor
     PvPGuide.lua       PvP Guide on the PvP rank's page: Premier gear by slot with costs and upgrades, Field of Honor, Legacy Points, Gurubashi Arena, battleground levels
@@ -244,6 +244,9 @@ The rules, in plain words:
   chances are real. Under 10 kills, no chance is shown, and a full build reads its page
   again. A new item Wowhead finds on three or more bosses is a random drop, not any one boss's,
   and is left out unless wowsrc or a hand list places it; placed, it comes after the boss's own.
+  A new item that three or more of the Journal's bosses drop, none of them in 10% of its kills or
+  more, is shared loot: a dungeon two or more of whose bosses drop it lists it in its `shared`
+  (the leather helms and their patterns, Linken's Boots of Iron), for Fold Shared Loot.
 - **wowsrc.com** lists what each boss drops in Forever (they gave us permission to use
   their site). It wins where it disagrees: its items go in, its chance is used, and an old
   item it lists somewhere else is taken off the boss. It's also where each Trash card comes
@@ -662,6 +665,8 @@ in the pull request it opens.
   the loot records above, `entered` when you last came in and `copy` the instance copy. Kept per
   character, `journalCleared`: dungeon key -> wing index -> `true` once a run of that wing is finished. Kept for the account, `journalTrash`: dungeon key -> the most trash a
   finished run there killed; and `journalRunPanel`, the panel's position.
+- A dungeon's `shared` (from `Tools/build/journal.py`) is the item IDs Fold Shared Loot lists once
+  for it; they stay in each boss's `loot` too.
 - Kept per character too, `journalFavourites`: item ID -> `true` for each favourite; taking one off
   removes its key.
 - Quest sharing messages, prefix `NaowhJournal`, version first: `1 A <theirs> <yours> <quest
@@ -821,6 +826,13 @@ in the pull request it opens.
 - The opacity was one setting (`windowAlpha`) before the tracker had its own: a player who set it
   keeps it on the tracker, copied once on the first login with it; the tracker's own setting, once
   set, is never written over. The Journal's windows have no opacity setting: they are always solid.
+- Fold Shared Loot (`foldSharedLoot`, off by default) lists a dungeon's `shared` items once, in a
+  Shared Loot card after its bosses, folded shut until opened (`sharedLootOpen`), instead of under
+  each boss that drops them: Forever's leather helms were six of every card in four dungeons. A
+  row there names the bosses here that drop it on its tooltip and shows no chance, as most have
+  none. A boss's own page (picked, Boss Loot at Cursor, the map), the search and the Loot Finder
+  still list them under each boss. A jump to one opens its boss's page in New Layout, else opens
+  Shared Loot at it.
 - Where It Drops lists an item's three likeliest sources and counts the rest; the Journal's own item rows
   (`journalItem`) skip it, as they already say where the item drops. The tooltip hook cannot be removed,
   so it is added the first time the setting is on and checks the setting on every tooltip.
@@ -907,7 +919,21 @@ in the pull request it opens.
   `C_QuestLog.RequestLoadQuestByID`, so Link in Chat and Shift-click work only for those.
 - A quest not in your log shows its objective on its hover card and in its details, from
   `J.QuestText` (`NaowhForever_DungeonJournalText`, loaded the first time one is read), in the
-  language Naowh Forever is using: the client has no text for a quest it has not been sent.
+  language Naowh Forever is using: the client has no text for a quest it has not been sent. Its
+  `<name>`, `<race>` and `<class>` stand-ins (and their translations) become yours.
+- A quest's experience on its hover card and with its rewards is the game's own (`GetQuestLogRewardXP`)
+  while it is in your log. Forever's generated API takes no quest ID there, so the quest is selected for
+  the read and the log's own selection put back, as the quest panel does. Before that it is
+  `J.QuestXP`'s full reward (Wowhead Forever's quest page) at your level, as the game scales it: whole
+  up to five levels over the quest's own level, a fifth less for each level past that, and never under a
+  tenth (Wowhead Forever's experience calculator: quests give less once you are six or more levels above
+  them). The scaled reward is rounded half up; no source we can use says how the server rounds, so it
+  may be one off. Rested XP does not touch quests. Nothing shows at the level cap or with experience
+  turned off.
+- Under a dungeon's quests, the level you would reach is your level and experience now plus every quest
+  listed for you to pick up or in your log, each at your level now, carried over the levels with
+  `J.LevelXP` (the experience each level takes, the original game's curve, which Forever keeps). It is
+  drawn with the list, so it moves on with the next quest change, not with each kill.
 - The quest panel's item counts are your bags' (`C_Item.GetItemCount`) against the page's count.
 - The next prerequisite is the one after the last step done: a later step done means the ones
   before it are, even a lead-in the game never flags as completed. Wowhead's Series often starts
@@ -1274,6 +1300,8 @@ in the pull request it opens.
   first: a set made for classes is theirs, any other is for the classes whose armor at 60 it is. A
   kind no listed set has gets no pick (no raid's set is listed yet).
   A set's name is the client's (`C_Item.GetItemSetInfo`), the data's English one only if that is empty.
+  Forever remade the Tier 0.5 sets as one set ID with a block of pieces per role; each block is listed
+  as its own set, named with its role (tank, healer, caster or melee: the stat every piece of it has).
 - Beside the world map, inside a dungeon, the game's quest log folds away through its own
   setting (`questLogOpen`, which the map reads each time it opens): set on entering and put back
   on leaving, kept for the account meanwhile so a logout inside keeps it, never in combat. The

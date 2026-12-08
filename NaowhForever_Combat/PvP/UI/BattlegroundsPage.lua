@@ -1,4 +1,4 @@
--- BattlegroundsPage.lua: the Battleground Displays, Battleground Timers and Battleground History cards on the PvP/Battlegrounds settings page.
+-- BattlegroundsPage.lua: the Battleground Displays, Battleground Timers, Battleground History, Flag Carriers and Enemy Team cards on the PvP/Battlegrounds settings page.
 local ns = _G.NaowhForever
 
 local S = ns.PvPSettings
@@ -105,6 +105,14 @@ local function HistoryLines()
     return lines
 end
 
+local function ResetFlags()
+    S.Set("bgFlagsPos", false)
+end
+
+local function ResetEnemies()
+    S.Set("bgEnemiesPos", false)
+end
+
 if ns.PvP.OLD_COPY then return end
 
 Settings.Page("PvP/Battlegrounds", S):Card({
@@ -118,7 +126,7 @@ Settings.Page("PvP/Battlegrounds", S):Card({
 
 Settings.Page("PvP/Battlegrounds", S):Card({
     id = "timers", name = "Battleground Timers", order = 20, switch = "bgTimers",
-    help = "Bars counting down the spirit healer, the flags, entering a battleground and the battle's start.",
+    help = "Bars counting down the spirit healer, flags, captures, entering a battleground and the start.",
     rows = {
         { key = "bgTimerRez", label = "Spirit Healer", toggle = true, needs = timersOn, why = NEEDS_TIMERS,
           help = "While you wait as a spirit, the time to the spirit healer's next resurrection." },
@@ -128,6 +136,10 @@ Settings.Page("PvP/Battlegrounds", S):Card({
           help = "When your battleground is ready, the time left to enter it." },
         { key = "bgTimerStart", label = "Battle Begins", toggle = true, needs = timersOn, why = NEEDS_TIMERS,
           help = "The time until the gates open." },
+        { key = "bgTimerCaptures", label = "Captures", toggle = true, needs = timersOn, why = NEEDS_TIMERS,
+          help = "The time until a base, tower or graveyard under attack is taken." },
+        { key = "bgTimerWin", label = "Win Estimate", toggle = true, needs = timersOn, why = NEEDS_TIMERS,
+          help = "In Arathi Basin, which side wins and how soon at the current pace." },
     },
 })
 
@@ -142,4 +154,22 @@ Settings.Page("PvP/Battlegrounds", S):Card({
 
 Settings.Page("PvP/Battlegrounds", S):Info({
     id = "historyList", name = "Your Battlegrounds", order = 40, lines = HistoryLines,
+})
+
+Settings.Page("PvP/Battlegrounds", S):Card({
+    id = "flagCarriers", name = "Flag Carriers", order = 50, switch = "bgFlags",
+    help = "Who carries each flag in Warsong Gulch; click a name to target them.",
+    rows = {
+        { key = "bgFlagsPos", label = "Reset Position", buttonText = "Reset", button = ResetFlags,
+          help = "Puts the flag carriers back in their first spot." },
+    },
+})
+
+Settings.Page("PvP/Battlegrounds", S):Card({
+    id = "enemyTeam", name = "Enemy Team", order = 60, switch = "bgEnemies",
+    help = "The enemy team from the battleground scoreboard; click a name to target them.",
+    rows = {
+        { key = "bgEnemiesPos", label = "Reset Position", buttonText = "Reset", button = ResetEnemies,
+          help = "Puts the enemy team list back in its first spot." },
+    },
 })

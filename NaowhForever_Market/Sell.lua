@@ -99,20 +99,28 @@ local function Limit(entry)
     return Groups.Limit(entry.group, entry.count, done and done.quantity or 0)
 end
 
+local function Raise(entry, price, why, floor)
+    if floor and price < floor then return Ceil(entry, floor), "raised" end
+    return price, why
+end
+
 local function Ruled(entry, price)
     local group, itemID = entry.group, entry.itemID
     if not group then return end
-    local floor, normal = Groups.Price(group, "floor", itemID), Groups.Price(group, "normal", itemID)
+    local floor, unknown = Groups.Price(group, "floor", itemID)
+    if unknown then return price, "unpriced" end
+    if Groups.Stale(group, itemID) then return price, "stale" end
+    local normal = Groups.Price(group, "normal", itemID)
     if floor and price < floor then
         local under = Groups.Get(group).under
         if under == "floor" then return Ceil(entry, floor), "floor" end
-        if under == "normal" and normal then return Floor(entry, normal), "belowNormal" end
+        if under == "normal" and normal then return Raise(entry, Floor(entry, normal), "belowNormal", floor) end
         return Ceil(entry, floor), "held"
     end
     local ceiling = Groups.Price(group, "ceiling", itemID)
     if not (ceiling and price > ceiling) then return end
-    if normal then return Floor(entry, normal), "overCeiling" end
-    return Floor(entry, ceiling), "ceiling"
+    if normal then return Raise(entry, Floor(entry, normal), "overCeiling", floor) end
+    return Raise(entry, Floor(entry, ceiling), "ceiling", floor)
 end
 
 local function Undercut(entry, price)
@@ -191,6 +199,10 @@ end
 
 local function Default(entry)
     return Floor(entry, entry.vendor * DEFAULT_MULTIPLIER)
+end
+
+local function OnGroupChange(old, new)
+    if old == posting then posting = new end
 end
 
 function Sell.Copper(entry)
@@ -279,10 +291,20 @@ function Sell.Suggest(entry)
         return price, price < other and "under" or "match", other, passed
     end
     if own then return own, "yours", own end
-    local normal = entry.group and Groups.Price(entry.group, "normal", entry.itemID)
-    if normal then return Floor(entry, normal), "normal", normal end
-    if entry.scan then return Floor(entry, entry.scan), "scan", entry.scan end
-    return Default(entry), "vendor", entry.vendor
+    local floor, unknown = Groups.Price(entry.group, "floor", entry.itemID)
+    if unknown then return Default(entry), "unpriced" end
+    if Groups.Stale(entry.group, entry.itemID) then return Default(entry), "stale" end
+    local normal = Groups.Price(entry.group, "normal", entry.itemID)
+    local price, why, ref
+    if normal then
+        price, why, ref = Floor(entry, normal), "normal", normal
+    elseif entry.scan then
+        price, why, ref = Floor(entry, entry.scan), "scan", entry.scan
+    else
+        price, why, ref = Default(entry), "vendor", entry.vendor
+    end
+    price, why = Raise(entry, price, why, floor)
+    return price, why, ref
 end
 
 function Sell.Price(entry)
@@ -442,15 +464,21 @@ end
 
 function Sell.Held(entry)
     if not entry.held then return end
-    return held[entry.key] and "floor" or "keep"
+    return held[entry.key] or "keep"
 end
 
-function Sell.Hold(key)
-    held[key] = true
+function Sell.Hold(key, why)
+    held[key] = (why == "unpriced" or why == "stale") and why or "floor"
     local entry = Bags.Get(key)
     if entry then entry.held = true end
     Sell.Next()
     if focusKey == key then Sell.Pick(nil) end
+end
+
+function Sell.PricesChanged()
+    for key, why in pairs(held) do
+        if why == "stale" or why == "unpriced" then held[key] = nil end
+    end
 end
 
 function Sell.Reset()
@@ -462,3 +490,5 @@ function Sell.Reset()
     wipe(held)
     postedTotal, focusKey, posting = 0, nil, nil
 end
+
+Groups.OnChange(OnGroupChange)

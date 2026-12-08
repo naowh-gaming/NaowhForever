@@ -175,7 +175,7 @@ function ns.Lower(text)
     return (text:lower():gsub(LATIN_CAPITAL, LatinLower))
 end
 
-ns.CODE_BUILD = "1.8.3"
+ns.CODE_BUILD = "1.9.0"
 
 ns.THEME = {
     bg     = { r = 0x19 / 255, g = 0x1b / 255, b = 0x1d / 255 },
@@ -1474,6 +1474,8 @@ function ns.ForgetCharacter(char)
         end
     end
     if ns.Characters and ns.Characters.onChange then ns.Characters.onChange() end
+    local ledger = ns.Market and ns.Market.Ledger
+    if ledger then ledger.version = ledger.version + 1 end
 end
 
 function ns.MarkSeen()

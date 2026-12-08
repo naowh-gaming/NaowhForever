@@ -923,15 +923,11 @@ function NaowhForever_ToggleRunPanel()
     ns.ToggleRunPanel()
 end
 
-local function FavouritesChanged()
-    if panel and panel:IsShown() and shown then Draw(shown) end
-end
-
-local function ComparisonChanged()
+local function PanelChanged()
     if panel and panel:IsShown() and shown then Draw(shown) end
 end
 
 Runs.OnChange(OnRuns)
-RunShare.OnChange(ComparisonChanged)
+RunShare.OnChange(PanelChanged)
 S.OnChange(OnSettingChanged)
-hooksecurefunc(Favourites, "Toggle", FavouritesChanged)
+hooksecurefunc(Favourites, "Toggle", PanelChanged)
