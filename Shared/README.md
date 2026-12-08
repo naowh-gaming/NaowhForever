@@ -137,7 +137,7 @@ Shared/
                    frame under the cursor, and the editor beside the bar
   View/View.lua    the row engine: pooled rows, cards, the card grid, one redraw per burst
   View/Kinds.lua   the rows every page has: section title (shorter with view.tightTitles; a link at its right,
-                   and an optional second beside it), note, card, and
+                   and up to two more beside it), note, card, and
                    an item in a list you keep (icon, name in its quality color, a line under it, a tag, a
                    value, an X)
   Settings/
@@ -168,6 +168,8 @@ Each file uses only the ones above it in `Shared.xml`. Every part sits on `ns.Sh
   `ns.Shared.Settings.Page("QoL/General", S):Card({ id, name, help, switch, summary, order,
   studio, rows = { ... } })`, rows like `{ key = "iconSize", label = "Icon Size", slider = { 12,
   32, 1 } }` and `Settings.Group("Clock")` between them (see `Settings/Settings.lua`).
+  `Page:Info({ id, name, lines })` is a card of text lines; `lines` may be a function, called each time the
+  open card is drawn (Battleground History's matches).
   `Settings.Group(title, true)` folds the rows up to the next group under a chevron, shut until
   clicked, for this session; a search hit or a jump to one of its rows opens it (AuraBuffs' raid and
   personal buffs). A

@@ -6,6 +6,8 @@ local C = Market.C
 
 local GROUPS, ITEMS = "marketGroups", "marketGroupItems"
 local PERCENT = 100
+local STALE_DAYS = 7
+local PRICES = { "floor", "normal", "ceiling" }
 local NONE = {}
 local NEW_RULE = { floor = 50, floorFrom = "market", normal = 100, normalFrom = "market", ceiling = 200,
     ceilingFrom = "market", keep = 0, most = 0, under = "skip" }
@@ -15,8 +17,8 @@ local listeners = {}
 local Groups = {}
 Market.Groups = Groups
 
-local function Changed()
-    for _, fn in ipairs(listeners) do fn() end
+local function Changed(old, new)
+    for _, fn in ipairs(listeners) do fn(old, new) end
 end
 
 local function Store(key, create)
@@ -26,7 +28,10 @@ local function Store(key, create)
 end
 
 local function Source(from, itemID)
-    if from == "market" then return ns.AuctionPrice and ns.AuctionPrice(itemID) end
+    if from == "market" then
+        local medians = ns.AuctionMedianList and ns.AuctionMedianList()
+        return medians and medians[itemID]
+    end
     if from == "average" then return Market.History.Average(itemID, C.HISTORY_DAYS) end
 end
 
@@ -78,7 +83,7 @@ function Groups.Rename(old, new)
     for itemID, group in pairs(items) do
         if group == old then items[itemID] = new end
     end
-    Changed()
+    Changed(old, new)
     return true
 end
 
@@ -88,7 +93,7 @@ function Groups.Delete(name)
     for itemID, group in pairs(items) do
         if group == name then items[itemID] = nil end
     end
-    Changed()
+    Changed(name)
 end
 
 function Groups.Add(itemID, name)
@@ -119,7 +124,26 @@ function Groups.Price(name, key, itemID)
     local from = rule[key .. "From"]
     if from == "gold" then return value end
     local base = Source(from, itemID)
-    return base and math.floor(base * value / PERCENT)
+    if not base then return nil, true end
+    return math.floor(base * value / PERCENT)
+end
+
+function Groups.MarketAge(name, itemID)
+    local rule = Groups.Get(name)
+    if not rule then return end
+    if not ns.AuctionMedianList then return end
+    for _, key in ipairs(PRICES) do
+        if rule[key .. "From"] == "market" and rule[key] > 0 then
+            local medians, at = ns.AuctionMedianList()
+            if medians and (not itemID or medians[itemID]) then return GetServerTime() - at end
+            return
+        end
+    end
+end
+
+function Groups.Stale(name, itemID)
+    local age = Groups.MarketAge(name, itemID)
+    if age and age > STALE_DAYS * C.SECONDS_PER_DAY then return math.floor(age / C.SECONDS_PER_DAY) end
 end
 
 function Groups.Limit(name, count, posted)
