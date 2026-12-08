@@ -159,6 +159,7 @@ ns.Market = {
         ByLevel = function(a, b) return upgradeLevels[a] > upgradeLevels[b] end,
         Price = function(id) return prices[id] end,
         Find = function() finds = finds + 1 return upgradesWhy end },
+    Sniper = { On = function() return false end },
     Orders = { costs = orderCosts, goods = orderGoods, have = orderHave, need = orderNeed, rewards = orderRewards,
         each = orderEach,
         On = function() return ordersOn end,
@@ -209,6 +210,7 @@ ns.Market = {
             if risk then return risk[1], risk[2] end
         end,
         Armed = function(item) return shop.armed == item end,
+        Held = function(_, item) return shop.held and shop.held[item] or 0 end,
         Ready = function() return shop.ready end,
         Step = function() return shop.step, shop.a, shop.b, shop.c end,
         Totals = function() return shop.totals[1], shop.totals[2] end,
@@ -232,6 +234,7 @@ ns.Market = {
     },
     Pages = {},
     WRITS = { [ALCHEMY] = { 201, 203, 204 }, [TAILORING] = { 202, 203 } },
+    WRIT_REP = { [201] = 100 },
     Dock = { Refresh = function() refreshed = refreshed + 1 end },
     Window = { Covering = function() return browse.covering end },
     Browse = {
@@ -719,6 +722,11 @@ Buy.Draw()
 rows = RowsOf(orderFrame)
 check("fewer listed than needed, or more than your gold, says so", rows[1].price.text == "x5/7  <over>150|r"
     and rows[2].price.text == "x1  only in bigger stacks" and shopNote.text:find("110 short", 1, true))
+shop.held = { [104] = 7 }
+Buy.Draw()
+rows = RowsOf(orderFrame)
+check("goods held back for their writ say so", rows[1].price.text == "x7  waits for its writ")
+shop.held = nil
 money = 1000
 shop.risk, shop.armed, shop.ready = { [104] = { "usual", 20 } }, 104, false
 Buy.Draw()
