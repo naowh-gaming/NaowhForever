@@ -790,10 +790,10 @@ NaowhForever_Market/
   the full window does not tell the Sniper when it ends, and the system can say it is ready before it does, so a
   query held for a purchase is tried again after `SEARCH_RETRY` (1 second) until it goes, and a newer send or Stop
   drops the retry (`gen`). A query with no answer in `SEARCH_TIMEOUT` seconds moves on: a check is given up until the
-  next round, and a page rests the round.
-- A browse that fails (`AUCTION_HOUSE_BROWSE_FAILURE`) or times out rests the round without checking: the finds are
-  only compared with a whole read (`HasFullBrowseResults`), since a part read would drop every find it had not reached
-  yet.
+  next round, and a page ends the round's reading.
+- A browse that fails (`AUCTION_HOUSE_BROWSE_FAILURE`) or times out checks what it read so far, so a house too big to
+  read in one go still gets checked, but keeps every find: finds are only compared with a whole read
+  (`HasFullBrowseResults`), since a part read would drop every find it had not reached yet.
 - While Blizzard's own item or commodity buy frame is up (`AuctionHouseFrame:GetDisplayMode()` is `ItemBuy` or
   `CommoditiesBuy`), the Sniper holds its queries as it does for a purchase, so its listing searches do not replace the
   ones that frame is showing. Behind the full window Blizzard's frame is shown at alpha 0 and can still be in a buy
@@ -812,9 +812,10 @@ NaowhForever_Market/
   `MAX_CHECKS` (10) items are searched a round and `MAX_HITS` (50) are kept. An item whose kind
   (`GetItemKeyInfo`) is not known yet waits for the next round.
 - `SendSearchQuery` is limited to 100 calls a minute (its API documentation on Forever), and a round with nothing new
-  to read is short. A search that found nothing to buy (the cheapest is yours, or everything under the limit is) and
-  a find left out once `MAX_HITS` are kept are remembered at their browse price (`skip`) and not searched again until
-  that price changes. On top of that the Sniper sends at most `SEARCH_BUDGET` (60) listing searches in any
+  to read is short. A search that found nothing to buy (the cheapest is yours, or everything under the limit is) is
+  remembered at its browse price (`skip`) and not searched again until that price changes or a setting does, since
+  the limit may have moved. A find left out once `MAX_HITS` are kept is not remembered, so it is found once a place
+  frees. On top of that the Sniper sends at most `SEARCH_BUDGET` (60) listing searches in any
   `SEARCH_WINDOW` (60 seconds), each counted back down by a timer a window after it was sent, and rests the round when
   they are spent: well under the limit, leaving room for the panel's own listing searches.
 - A find stays while the next round's browse shows the same lowest price for it; a different price searches it again

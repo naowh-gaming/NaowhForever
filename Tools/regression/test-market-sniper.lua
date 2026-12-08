@@ -388,6 +388,78 @@ ahAlpha = 0
 RunTimers(1)
 check("but not behind the full window", #sent == blizzard + 1 and Last(sent).browse)
 ahMode, ahAlpha = displayModes.Buy, 1
+Fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+Answered()
+
+medians[120], keyInfo[120], commodities[120] = 100, { isCommodity = true }, { Commodity(10, 1) }
+medians[121], keyInfo[121], commodities[121] = 100, { isCommodity = true }, { Commodity(10, 1) }
+RunTimers(60)
+RunTimers(2)
+browse, full = { Row(104, 40), Row(120, 10) }, false
+Fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+check("a big house asks for the next page", Last(sent).more)
+RunTimers(5)
+check("a page with no answer still checks what was read", Last(sent).item == 120 and #Sniper.hits == 1)
+Answered()
+check("and keeps what it finds", #Sniper.hits == 2 and Sniper.State() == "resting")
+RunTimers(2)
+browse = { Row(104, 40), Row(120, 10), Row(121, 10) }
+Fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+Fire("AUCTION_HOUSE_BROWSE_FAILURE")
+check("a failed page checks what was read too", Last(sent).item == 121 and #Sniper.hits == 2)
+Answered()
+check("and keeps the finds", #Sniper.hits == 3 and Sniper.State() == "resting")
+
+medians[130], keyInfo[130], commodities[130] = 100, { isCommodity = true }, { Commodity(10, 1, 1) }
+full = true
+RunTimers(2)
+browse = { Row(104, 40), Row(130, 10) }
+Fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+check("a miss is searched once", Last(sent).item == 130)
+Answered()
+RunTimers(2)
+local changed = #sent
+Fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+check("and not at the same price", Searches(sent, changed) == 0)
+Set("sniperPercent", 60)
+RunTimers(2)
+changed = #sent
+Fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+check("a changed setting searches it again", Searches(sent, changed) == 1 and Last(sent).item == 130)
+Answered()
+Set("sniperPercent", 50)
+
+Sniper.Stop(true)
+browse = {}
+for id = 300, 350 do
+    medians[id], keyInfo[id], commodities[id] = 100, { isCommodity = true }, { Commodity(10, 1) }
+    browse[#browse + 1] = Row(id, 10)
+end
+RunTimers(60)
+Sniper.Start()
+for _ = 1, 6 do
+    Fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+    Answered()
+    RunTimers(60)
+    RunTimers(2)
+end
+check("the list holds at most 50 finds", #Sniper.hits == 50)
+local held = {}
+for _, hit in ipairs(Sniper.hits) do held[hit.itemID] = true end
+local left
+for id = 300, 350 do
+    if not held[id] then left = id end
+end
+local gone = Sniper.hits[1].itemID
+for i, row in ipairs(browse) do
+    if row.itemKey.itemID == gone then table.remove(browse, i) break end
+end
+Fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+Answered()
+held = {}
+for _, hit in ipairs(Sniper.hits) do held[hit.itemID] = true end
+check("a find left out at the cap is found once a place frees", held[left] and not held[gone]
+    and #Sniper.hits == 50)
 Sniper.Stop(true)
 
 print(("test-market-sniper: %d checks passed"):format(checks))

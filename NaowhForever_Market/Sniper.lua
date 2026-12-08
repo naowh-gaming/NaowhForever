@@ -85,12 +85,11 @@ local function Read(rows)
     read = read + #rows
 end
 
-local Send, Next, Rest
+local Send, Next
 
 local function TimedOut(sendGen)
     if sendGen ~= gen or not step or step == "rest" then return end
-    if step ~= "check" then return Rest() end
-    table.remove(checks, 1)
+    if step == "check" then table.remove(checks, 1) end
     Next()
 end
 
@@ -146,7 +145,7 @@ local function Round(roundGen)
     Changed()
 end
 
-function Rest()
+local function Rest()
     step = "rest"
     gen = gen + 1
     local roundGen = gen
@@ -253,7 +252,7 @@ local function Checked(check, hit)
         hit.seen, hit.value, hit.sell = check.price, check.value, check.sell
         hits[#hits + 1] = hit
         if S.Get("sniperSound") then PlaySound(SOUNDKIT.RAID_WARNING, SOUND_CHANNEL) end
-    else
+    elseif not hit then
         skip[check.id] = check.price
     end
     Next()
@@ -276,7 +275,7 @@ local function OnEvent(_, event, arg)
         return Paged()
     end
     if event == "AUCTION_HOUSE_BROWSE_FAILURE" then
-        if step == "browse" or step == "more" then Rest() end
+        if step == "browse" or step == "more" then Next() end
         return
     end
     local check = step == "check" and checks[1]
@@ -381,5 +380,6 @@ function Sniper.Buy(hit)
 end
 
 S.OnChange(function()
+    wipe(skip)
     if step and not Sniper.On() then Sniper.Stop() end
 end)
