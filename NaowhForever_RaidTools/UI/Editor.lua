@@ -279,7 +279,7 @@ end
 
 local function ClassSpecs(classID)
     local specs = {}
-    for i = 1, GetNumSpecializationsForClassID(classID) do
+    for i = 1, C_SpecializationInfo.GetNumSpecializationsForClassID(classID) do
         local id, name = GetSpecializationInfoForClassID(classID, i)
         if id then specs[#specs + 1] = { id = tostring(id), name = name } end
     end
