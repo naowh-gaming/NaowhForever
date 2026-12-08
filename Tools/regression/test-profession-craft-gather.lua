@@ -8,6 +8,9 @@ local settings = { enabled = true, shoppingList = true, craftQueue = true, craft
 local qol = { enabled = true, altCounts = true }
 local atBank, inCombat = false, false
 local auctionCheaper = {}
+local unnamed = {}
+local bankEvents = { events = {} }
+local settingChanged
 
 local function Wipe(t) for key in pairs(t) do t[key] = nil end return t end
 local function Noop() end
@@ -42,7 +45,7 @@ ns.Professions = {
         account[store] = account[store] or {}
         return account[store]
     end,
-    Settings = { Get = function(key) return settings[key] end, OnChange = Noop },
+    Settings = { Get = function(key) return settings[key] end, OnChange = function(fn) settingChanged = fn end },
     C = { MAX_CRAFTS = 999, QUEUE_DELAY = 0 },
     State = {},
     Recipes = {
@@ -51,7 +54,7 @@ ns.Professions = {
         OutputItem = function(id) return outputs[id], 1 end,
         ItemCount = function(id) return inventory[id] or 0 end,
         BankCount = function(id) return bank[id] or 0 end,
-        ItemName = function(id) return "Item " .. id end,
+        ItemName = function(id) return not unnamed[id] and "Item " .. id or nil end,
         Owned = function() return {} end,
     },
     Shopping = {
@@ -75,15 +78,25 @@ local env = setmetatable({
     C_Timer = { After = function(_, fn) fn() end },
     C_Spell = { GetSpellName = function(id) return "Recipe " .. id end, GetSpellTexture = function(id) return id end },
     C_TradeSkillUI = { GetRecipeInfo = function(id) return { recipeID = id, name = "Recipe " .. id, icon = id } end },
-    C_PlayerInteractionManager = { IsInteractingWithNpcOfType = function(kind) return kind == "Banker" and atBank end },
+    C_PlayerInteractionManager = {
+        IsInteractingWithNpcOfType = function(kind) return kind == "CharacterBanker" and atBank end,
+    },
     C_Container = {
         GetContainerNumSlots = function(bag) return bankSlots[bag] and #bankSlots[bag] or 0 end,
         GetContainerItemInfo = function(bag, slot) return bankSlots[bag] and bankSlots[bag][slot] or nil end,
         UseContainerItem = function(bag, slot) used[#used + 1] = bag .. ":" .. slot end,
     },
-    Enum = { PlayerInteractionType = { Banker = "Banker" }, BagIndex = { CharacterBankTab_1 = 6, CharacterBankTab_9 = 14 } },
+    Enum = {
+        PlayerInteractionType = { Banker = "Banker", CharacterBanker = "CharacterBanker" },
+        BagIndex = { CharacterBankTab_1 = 6, CharacterBankTab_9 = 14, AccountBankTab_1 = 15, AccountBankTab_9 = 23 },
+    },
     ProfessionsFrame = { IsShown = function() return true end },
-    CreateFrame = function() return { RegisterEvent = Noop, UnregisterAllEvents = Noop, SetScript = Noop } end,
+    CreateFrame = function()
+        function bankEvents.RegisterEvent(self, event) self.events[event] = true end
+        function bankEvents.UnregisterAllEvents(self) Wipe(self.events) end
+        function bankEvents.SetScript(self, _, fn) self.onEvent = fn end
+        return bankEvents
+    end,
     UnitGUID = function() return "Player-Me" end,
     InCombatLockdown = function() return inCombat end,
     hooksecurefunc = Noop,
@@ -150,6 +163,28 @@ plan = Steps()
 assert(plan:find("auction:4000x2", 1, true), "a vendor material the Shopping List buys on the auction house was sent to a vendor")
 auctionCheaper[4000] = nil
 
+bank[2000] = 2
+plan = Steps()
+assert(plan:find("bank:2000x2", 1, true) and not plan:find(":5000x", 1, true),
+    "an intermediate in the bank was still crafted from gathered materials: " .. plan)
+bank[2000] = 1
+plan = Steps()
+assert(plan:find("bank:2000x1", 1, true) and plan:find("bags:5000x1", 1, true) and plan:find("bank:5000x1", 1, true)
+    and not plan:find("alt:5000", 1, true), "one intermediate in the bank did not save one craft's materials: " .. plan)
+bank[2000] = nil
+account.alts.Alt.bags[2000] = 2
+plan = Steps()
+assert(plan:find("alt:2000x2@Alt", 1, true) and not plan:find(":5000x", 1, true),
+    "an intermediate on an alt was still crafted from gathered materials: " .. plan)
+account.alts.Alt.bags[2000] = nil
+
+unnamed[3000] = true
+gather.Plan()
+assert(gather.Waiting(3000) and not gather.Waiting(4000), "a step without its item name was not waiting for it")
+unnamed[3000] = nil
+gather.Plan()
+assert(not gather.Waiting(3000), "a step kept waiting after its item name loaded")
+
 inventory[3000], inventory[4000], inventory[5000] = 9, 2, 4
 local bagSteps
 plan, alts, bagSteps = Steps()
@@ -161,15 +196,30 @@ end
 bankSlots[6] = { { itemID = 5000, stackCount = 2 }, { itemID = 9999, stackCount = 5 } }
 bankSlots[7] = { { itemID = 5000, stackCount = 3, isLocked = true }, { itemID = 5000, stackCount = 4 },
     { itemID = 5000, stackCount = 6 } }
+assert(bankEvents.events.BANKFRAME_OPENED and bankEvents.events.BANKFRAME_CLOSED,
+    "Gathering Plan did not watch the bank open and close")
 gather.Take(5000, 5)
 assert(#used == 0, "Take moved items while the bank was closed")
 atBank, inCombat = true, true
+bankEvents.onEvent(bankEvents, "BANKFRAME_OPENED")
 gather.Take(5000, 5)
 assert(#used == 0, "Take moved items in combat")
 inCombat = false
 gather.Take(5000, 5)
-assert(table.concat(used, ",") == "6:1,7:2", "Take did not move whole unlocked stacks until the count was covered: "
-    .. table.concat(used, ","))
+assert(table.concat(used, ",") == "6:1,7:2", "Take did not move whole unlocked stacks until the count was covered,"
+    .. " at a banker that is not the plain Banker type: " .. table.concat(used, ","))
+bankSlots[15] = { { itemID = 6000, stackCount = 1 } }
+Wipe(used)
+gather.Take(6000, 1)
+assert(table.concat(used, ",") == "15:1", "Take did not reach the warband bank")
+bankEvents.onEvent(bankEvents, "BANKFRAME_CLOSED")
+Wipe(used)
+gather.Take(5000, 5)
+assert(#used == 0, "Take moved items after the bank closed")
+settings.craftGather = false
+settingChanged("craftGather")
+assert(not next(bankEvents.events), "turning Gathering Plan off left the bank events registered")
+settings.craftGather = true
 
 queue.Clear()
 assert(#gather.Plan() == 0, "an empty queue still had gathering steps")
