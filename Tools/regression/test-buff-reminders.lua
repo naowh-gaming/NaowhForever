@@ -1239,6 +1239,23 @@ do
     Check("Fortitude rank 6 (+70) beats the scroll: everyone counts", Shown(FORTITUDE_VI), "spell:10938x3")
 end
 
+-- A camp buff stands in for the class buff of its stat, so its wearer is not missing that buff.
+do
+    local FIRST_AID_KIT, INCENSE_CANDLE, FACTION_BANNER, ENCHANTED_LUTE = 1230124, 1229513, 1229718, 1230653
+    local t = Fixture({ settings = { raidBuffs = true, raidBuffsOwn = false },
+        group = "party", units = { player = "PRIEST", party1 = "MAGE", party2 = "DRUID" },
+        known = { [10938] = true, [27841] = true },
+        auras = { player = {}, party1 = {}, party2 = {} } })
+    t.Login()
+    Check("nobody buffed", t.Shown(), "spell:10157x3 spell:10938x3 spell:27841x3 spell:9885x3")
+    t.state.auras.player = { { FIRST_AID_KIT, 1700, 1800 }, { INCENSE_CANDLE, 1700, 1800 } }
+    t.state.auras.party1 = { { FACTION_BANNER, 1700, 1800 }, { ENCHANTED_LUTE, 1700, 1800 } }
+    t.Fire("UNIT_AURA", "player")
+    t.Fire("UNIT_AURA", "party1")
+    t.Advance(0.5)
+    Check("each camp buff covers its class buff", t.Shown(), "spell:10157x2 spell:10938x2 spell:27841x2 spell:9885x2")
+end
+
 -- Middle-click hides one elixir, scroll or Other Buffs group, and leaves the rest of its kind.
 do
     local t = Fixture({ settings = { personalBuffs = false, otherBuffs = true }, instance = "raid",
@@ -2174,6 +2191,52 @@ do
     Check("another class never gets it", m.Shown(), "")
 end
 
+-- Paladin Aura: off until picked; any aura the paladin cast counts, another paladin's does not, and a click
+-- casts the aura last seen up at the best rank known.
+do
+    local t = Fixture({ units = { player = "PALADIN" }, known = { [465] = true, [10290] = true, [7294] = true } })
+    t.Login()
+    Check("off until picked", t.Shown(), "")
+    t.Set("personalBuffPicks", { paladinAura = true })
+    Check("picked: the best Devotion Aura known", t.Shown(), "spell:10290")
+    t.state.auras.player = { { 7294, nil, nil, "party1" } }
+    t.Fire("UNIT_AURA", "player")
+    t.Advance(0.5)
+    Check("another paladin's aura does not count", t.Shown(), "spell:10290")
+    t.state.auras.player = { { 7294 } }
+    t.Fire("UNIT_AURA", "player")
+    t.Advance(0.5)
+    Check("own Retribution Aura counts", t.Shown(), "")
+    t.state.known[10298] = true
+    t.state.auras.player = {}
+    t.Fire("SPELLS_CHANGED")
+    t.Fire("UNIT_AURA", "player")
+    t.Advance(0.5)
+    Check("dropped: Retribution again, at the best rank known", t.Shown(), "spell:10298")
+end
+
+-- Hovering Paladin Aura offers the best known rank of each aura, all seven, as secure spell buttons.
+do
+    local known = {}
+    for _, id in ipairs({ 10293, 10301, 19746, 19896, 19898, 19900, 20218, 465, 7294 }) do known[id] = true end
+    local t = Fixture({ units = { player = "PALADIN" }, known = known,
+        settings = { personalBuffPicks = { paladinAura = true } } })
+    t.Login()
+    local cell
+    for _, f in ipairs(t.frames) do if rawget(f, "spells") then cell = f end end
+    Check("the aura reminder offers each aura's best rank", table.concat(cell.spells, " "),
+        "10293 10301 19746 19896 19898 19900 20218")
+    cell.scripts.OnEnter(cell)
+    local popup
+    for _, f in ipairs(t.frames) do if rawget(f, "owner") == cell then popup = f end end
+    Check("the menu opens", popup.shown, true)
+    local shown = 0
+    for _, button in ipairs(popup.buttons) do if button.shown then shown = shown + 1 end end
+    Check("one button for each aura", shown, 7)
+    Check("a button casts its aura", popup.buttons[7].attributes.type1 .. " "
+        .. popup.buttons[7].attributes.spell1, "spell 20218")
+end
+
 -- The card lists every class's personal buffs, the player's first and the rest in grey.
 do
     local t = Fixture({ page = true, units = { player = "SHAMAN" } })
@@ -2183,7 +2246,7 @@ do
         if row.key == "personalBuffPicks" then fields[#fields + 1] = row.field end
     end
     Check("shaman picks come first, then every other class", table.concat(fields, " "),
-        "imbue shield demonArmor demonicSacrifice firestone spellstone mageArmor poisons battleShout innerFire shadowform aspect trueshot huntersMark thorns righteousFury")
+        "imbue shield demonArmor demonicSacrifice firestone spellstone mageArmor poisons battleShout innerFire shadowform aspect trueshot huntersMark thorns righteousFury paladinAura")
     local extra
     for _, row in ipairs(card.rows) do
         if row.key == "personalBuffExtra" then extra = row end
@@ -2671,6 +2734,13 @@ do
     t.state.bags = { CENSER }
     t.Fire("BAG_UPDATE_DELAYED"); t.Advance(0.5)
     Check("the Arcane Censer reminds too", t.Shown(), "item:" .. CENSER)
+    Check("listens for dying and coming back", t.Listening("PLAYER_DEAD") and t.Listening("PLAYER_UNGHOST"), true)
+    t.state.dead = true
+    t.Fire("PLAYER_DEAD"); t.Advance(0.5)
+    Check("not while dead or a ghost", t.Shown(), "")
+    t.state.dead = false
+    t.Fire("PLAYER_UNGHOST"); t.Advance(0.5)
+    Check("back after coming back", t.Shown(), "item:" .. CENSER)
     t.state.instance = "party"
     t.Fire("PLAYER_ENTERING_WORLD"); t.Advance(0.5)
     Check("in a dungeon", t.Shown(), "item:" .. CENSER)
