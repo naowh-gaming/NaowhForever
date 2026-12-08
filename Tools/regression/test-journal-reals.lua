@@ -77,7 +77,7 @@ check("a price is read by item", Reals.Cost(272393) == data.costs[272393])
 local have, cap, icon = Reals.Count()
 check("the count and cap come from the currency", have == 42 and cap == 165 and icon == 133799)
 
-local tiers, items, last = Reals.Tiers(), 0, 0
+local tiers, items, last = Reals.Stock().tiers, 0, 0
 for _, tier in ipairs(tiers) do
     check("tiers run from cheapest up", tier.reals > last)
     last = tier.reals
@@ -87,6 +87,6 @@ for _, tier in ipairs(tiers) do
     end
 end
 check("every item is in one tier", items == n)
-check("the tiers are made once", Reals.Tiers() == tiers)
+check("the tiers are made once", Reals.Stock().tiers == tiers)
 
 print(("test-journal-reals: %d checks passed"):format(checks))

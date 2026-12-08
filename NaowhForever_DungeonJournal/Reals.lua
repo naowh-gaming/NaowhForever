@@ -8,14 +8,15 @@ local DATA = J.REALS
 
 local SECONDS_PER_DAY = 86400
 
-local tiers
+local stock
 
 local function ByCost(a, b)
     return a.reals < b.reals
 end
 
-local function MakeTiers()
-    tiers = {}
+local function MakeStock()
+    local tiers = {}
+    stock = { tiers = tiers }
     local byCost = {}
     for itemID, cost in pairs(DATA.costs) do
         local tier = byCost[cost]
@@ -51,9 +52,9 @@ function Reals.Cost(itemID)
     return DATA.costs[itemID]
 end
 
-function Reals.Tiers()
-    if not tiers then MakeTiers() end
-    return tiers
+function Reals.Stock()
+    if not stock then MakeStock() end
+    return stock
 end
 
 function Reals.Faction()

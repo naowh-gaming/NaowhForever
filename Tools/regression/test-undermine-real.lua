@@ -20,7 +20,11 @@ local ns = {
 }
 function ns.OnApply() end
 local mine = {}
-ns.Shared.CharacterData = function() return mine end
+local stored
+ns.Shared.CharacterData = function(_, create)
+    if create then stored = mine end
+    return stored
+end
 
 local now, untilReset = 1000, 3600
 local env = setmetatable({
@@ -67,6 +71,7 @@ for encounter, npc in pairs(UR.BOSSES) do
     check("encounter " .. encounter .. " is NPC " .. npc .. " in the journal", journal[encounter] == npc)
 end
 
+check("asking about a kill saves nothing for the character", UR.KilledToday(234) == false and stored == nil)
 check("an unlisted encounter is ignored", UR.Killed(1, "Nobody") == false and UR.Name() == nil)
 
 check("a listed boss's first kill of the day starts the reminder", UR.Killed(234, "Fineous Darkvire") == true)

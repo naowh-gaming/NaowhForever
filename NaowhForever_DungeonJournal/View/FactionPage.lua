@@ -200,14 +200,7 @@ function ViewMixin:DrawRealsCard(entry, shown, x, w)
 end
 
 function ViewMixin:DrawReals(width)
-    local tiers, total = Reals.Tiers(), 0
-    for _, tier in ipairs(tiers) do
-        local shown = self:ListCount(tier.items)
-        if shown > 0 then
-            total = total + shown
-            self:Gather(tier, nil, shown)
-        end
-    end
+    local total = self:GatherTiers(Reals.Stock())
     local have, cap, icon = Reals.Count()
     self.watchReals = true
     self:Space(SECTION_SPACE)

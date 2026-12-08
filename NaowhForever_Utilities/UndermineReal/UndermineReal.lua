@@ -48,7 +48,8 @@ function UR.Killed(encounterID, name)
 end
 
 function UR.KilledToday(encounterID)
-    local expires = Got()[encounterID]
+    local mine = ns.Shared.CharacterData(STORE)
+    local expires = mine and mine.got and mine.got[encounterID]
     return expires ~= nil and expires > time()
 end
 
