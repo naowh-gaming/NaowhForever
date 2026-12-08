@@ -291,6 +291,8 @@ Check("with every list taken an import says so and adds nothing", result == nil 
 local sword = CATEGORIES[1].subCategories[2].subCategories[1]
 sword.filters, sword.implicitFilter = { { classID = 2, subClassID = 7 } }, 99
 t, S, ah = Setup()
+t.env.C_AuctionHouse.SearchForFavorites = function() end
+t.env.C_AuctionHouse.SearchForItemKeys = function() end
 local function Found(id, price, quantity)
     return { itemKey = { itemID = id, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 }, minPrice = price,
         totalQuantity = quantity }
@@ -303,6 +305,8 @@ t.ready = false
 S.RunAll(mats)
 Check("Search All waits for the throttle before its first search", #t.browses == 0 and S.All().running
     and S.All().at == 1 and t.Listening("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED"))
+t.Fire("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
+Check("a ready event while the throttle is still busy sends nothing", #t.browses == 0)
 t.ready = true
 t.Fire("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
 local query = t.lastBrowse
@@ -336,6 +340,12 @@ t.env.C_AuctionHouse.SendBrowseQuery({ searchString = "someone else" })
 Check("another browse stops it, keeping what it found", not S.All().running and #t.browses == 5)
 t.RunTimers()
 Check("and its old timer does nothing", S.All().at == 1)
+S.RunAll(mats)
+t.env.C_AuctionHouse.SearchForFavorites()
+Check("so does Blizzard's favourites search", not S.All().running)
+S.RunAll(mats)
+t.env.C_AuctionHouse.SearchForItemKeys({})
+Check("and a search for item keys", not S.All().running)
 S.RunAll(mats)
 S.Stop()
 Check("leaving the page stops it", not S.All().running)

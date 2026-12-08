@@ -883,8 +883,10 @@ NaowhForever_Market/
 - Search All (`Searches.RunAll`) sends each term with `C_AuctionHouse.SendBrowseQuery` itself, the way QoL's price scan
   does, not through Blizzard's window: driving the window once per term would flash every term's results there and
   note each in Recent. A term goes only when `IsThrottledMessageSystemReady` says so (or on
-  `AUCTION_HOUSE_THROTTLED_SYSTEM_READY`), the next only after its answer, and one unanswered in `SEARCH_TIMEOUT` is
-  passed over. The query is built as Blizzard's own `SendBrowseQueryInternal` builds it: the category node's
+  `AUCTION_HOUSE_THROTTLED_SYSTEM_READY`, checked again then), the next only after its answer, and one unanswered in
+  `SEARCH_TIMEOUT` is passed over. A browse answer carries nothing that names its query, so one that comes after its
+  timeout is read as the next term's: dropping one answer after each timeout would instead lose every answer after
+  one that never comes. The query is built as Blizzard's own `SendBrowseQueryInternal` builds it: the category node's
   `filters` as `itemClassFilters` and its `implicitFilter` added to the filters. Blizzard's results list shows each
   term's answer as it comes, as it does during a price scan.
 - Search All reads the first page of each answer (`GetBrowseResults`), not more: a broad term would otherwise take
@@ -892,8 +894,9 @@ NaowhForever_Market/
   another item level or suffix is its own row; found by two terms it is one row at the lower `minPrice` (which can be
   your own auction). The table holds at most `MAX_FOUND` (200) items: each is a row frame, and a long list of broad
   terms could find thousands. Any other browse (Blizzard's Search button, a saved search clicked, QoL's scan) stops it,
-  seen by a post-hook on `C_AuctionHouse.SendBrowseQuery`, put on at the first Search All, since its answer would
-  take the next term's place; what was found so far stays. Leaving the page stops it too; Back forgets the table.
+  seen by post-hooks on `C_AuctionHouse.SendBrowseQuery`, `SearchForFavorites` and `SearchForItemKeys` (all three
+  answer with `AUCTION_HOUSE_BROWSE_RESULTS_UPDATED`), put on at the first Search All, since its answer would take
+  the next term's place; what was found so far stays. Leaving the page stops it too; Back forgets the table.
 - A Search All row's click runs an exact-name search for the item in Blizzard's Buy tab, where it is bought, or its
   term when the item's name is not loaded yet.
 - A browse sent while the auction house is busy is dropped (Professions' Why), so a run waits for
@@ -1641,7 +1644,7 @@ Craft Costs on tooltips:
      tab's orange count include it, and a press of Cancel Undercut or the key cancels it.
 176. With chat open, shift-click a row on Items, Buy's Watch List, the full window's Buy results and the Ledger:
      each puts the item's link in chat and the row is not picked; Ctrl-click opens the Dressing Room.
-177. Make a list with a few searches, one with a max price. Search All: the button reads Stop and the note counts the
+179. Make a list with a few searches, one with a max price. Search All: the button reads Stop and the note counts the
      searches as they go, then one table lists each item found once with its price and how many are listed, none
      over its search's max price. A click on a row searches Blizzard's Buy tab for it by name. Back shows the list's
      searches. Click Blizzard's Search during a Search All: it stops, keeping what it found. No Lua error.

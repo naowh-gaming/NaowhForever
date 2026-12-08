@@ -222,7 +222,7 @@ end
 
 local function OnAllEvent(_, event)
     if event == READY then
-        if not all.waiting then SendNext() end
+        if not all.waiting and C_AuctionHouse.IsThrottledMessageSystemReady() then SendNext() end
         return
     end
     if not all.waiting then return end
@@ -412,6 +412,8 @@ function Searches.RunAll(index)
         allEvents = CreateFrame("Frame")
         allEvents:SetScript("OnEvent", OnAllEvent)
         hooksecurefunc(C_AuctionHouse, "SendBrowseQuery", OnOtherBrowse)
+        hooksecurefunc(C_AuctionHouse, "SearchForFavorites", OnOtherBrowse)
+        hooksecurefunc(C_AuctionHouse, "SearchForItemKeys", OnOtherBrowse)
     end
     for _, event in ipairs(ALL_EVENTS) do allEvents:RegisterEvent(event) end
     Advance()
