@@ -105,6 +105,9 @@
     <Script file="Data\QuestRewards.lua"/>
     <Script file="Data\Aliases.lua"/>
     <Script file="Data\ItemSets.lua"/>
+    <Script file="Data\Reals.lua"/>
+    <Script file="Data\PremierGear.lua"/>
+    <Script file="Data\PvP.lua"/>
     <Script file="Loot.lua"/>
     <Script file="Finder.lua"/>
     <Script file="Crafting.lua"/>
@@ -113,6 +116,7 @@
     <Script file="Reputation.lua"/>
     <Script file="Team.lua"/>
     <Script file="Kills.lua"/>
+    <Script file="Reals.lua"/>
     <Script file="Looted.lua"/>
     <Script file="Runs.lua"/>
     <Script file="Favourites.lua"/>
@@ -128,6 +132,7 @@
     <Script file="View\DungeonPage.lua"/>
     <Script file="View\BossPage.lua"/>
     <Script file="View\FactionPage.lua"/>
+    <Script file="View\PvPGuide.lua"/>
     <Script file="View\SearchPage.lua"/>
     <Script file="View\FinderPage.lua"/>
     <Script file="View\CraftingPage.lua"/>
