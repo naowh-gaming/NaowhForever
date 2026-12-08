@@ -42,6 +42,7 @@ local HELP_LINES = {
     ns.L("/nfgear equip, toggle or off <set>: puts a gear set on, swaps between two, or takes it off"),
     ns.L("/nf xp start, pause or reset: the XP ticker"),
     ns.L("/nf lockouts: your raid and dungeon lockouts"),
+    ns.L("/nf windows reset: the game's windows back in their usual place and size"),
     ns.L("/nf run: shows or hides the Run Panel in a dungeon"),
     ns.L("/nf ranks: higher ranks to put on your bars"),
     ns.L("/nf trainer: a waypoint to your nearest class trainer"),
@@ -107,6 +108,7 @@ end
 BINDING_HEADER_NAOWHFOREVER = "Naowh Forever"
 BINDING_NAME_NAOWHFOREVER_JOURNAL = ns.L("Open Dungeon Journal")
 BINDING_NAME_NAOWHFOREVER_BOSSLOOT = ns.L("Boss Loot at Cursor")
+BINDING_NAME_NAOWHFOREVER_RUNPANEL = ns.L("Show or Hide Run Panel")
 BINDING_NAME_NAOWHFOREVER_BIS = ns.L("Open BiS List")
 BINDING_NAME_NAOWHFOREVER_GROUPINSPECT = ns.L("Open Group Inspect")
 BINDING_NAME_NAOWHFOREVER_COMPLETO = ns.L("Open Quest List")
@@ -139,6 +141,7 @@ local function SwitchedOff(name)
 end
 NaowhForever_ToggleJournal = SwitchedOff("Dungeon Journal")
 NaowhForever_BossLoot = SwitchedOff("Dungeon Journal")
+NaowhForever_ToggleRunPanel = SwitchedOff("Dungeon Journal")
 NaowhForever_ToggleBis = SwitchedOff("BiS List")
 NaowhForever_ToggleGroupInspect = SwitchedOff("Group Inspect")
 NaowhForever_ToggleCompleto = SwitchedOff("Discovery")
@@ -180,6 +183,8 @@ SlashCmdList["NAOWHFOREVER"] = function(msg)
         ns.ActionBarsImportCommand(strtrim(msg):match("^%S+%s*(.-)$"))
     elseif cmd == "lifts" and ns.LiftsCommand then
         ns.LiftsCommand(arg)
+    elseif cmd == "windows" and ns.MoveWindowsCommand then
+        ns.MoveWindowsCommand(arg)
     elseif cmd == "lockouts" and ns.LockoutsCommand then
         ns.LockoutsCommand()
     elseif cmd == "ranks" and ns.TrainerRankCheck then

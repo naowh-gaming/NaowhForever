@@ -16,6 +16,7 @@ local TIP_RANGE, ICON_RANGE, TEXT_RANGE = { 0, 50, 1 }, { 24, 80, 1 }, ns.Shared
 local ROI_RANGE = { 0, 100, 1 }
 local ORDER_RECIPES, ORDER_ORDERS, ORDER_CRAFT_TIMER, ORDER_BUYING, ORDER_GATHER = 10, 20, 30, 40, 50
 local ORDER_DISENCHANT, ORDER_TRADE_ENCHANTS, ORDER_DISENCHANT_DEALS = 60, 65, 70
+local ORDER_GUILD_CRAFTERS = 25
 local ORDER_NODE_ICONS, ORDER_NODE_TOAST = 55, 56
 local SAMPLE_ICON = "Interface\\Icons\\INV_Ingot_02"
 local SAMPLE_NAME, SAMPLE_DONE, SAMPLE_COUNT = ns.L("Smelt Copper"), 4, 10
@@ -97,8 +98,16 @@ local function ShoppingOn()
     return On() and S.Get("shoppingList") == true
 end
 
+local function CraftQueueOn()
+    return ShoppingOn() and S.Get("craftQueue") == true
+end
+
 local function ShoppingVendorOn()
     return ShoppingOn() and S.Get("shoppingVendor") == true
+end
+
+local function AltsOn()
+    return PadFree() and S.Get("altProfessions") == true
 end
 
 local function DisenchantDealsOn()
@@ -348,6 +357,9 @@ page:Card({
         { key = "craftQueue", label = "Crafting Queue", toggle = true, needs = ShoppingOn,
           why = "Needs Shopping List",
           help = "Queues crafts and prerequisites, and adds their missing materials to the Shopping List." },
+        { key = "craftGather", label = "Gathering Plan", toggle = true, needs = CraftQueueOn,
+          why = "Needs Crafting Queue",
+          help = "A Gather tab in the Crafting Queue: where each missing material is, and how to get it." },
         { key = "shoppingVendor", label = "Vendor Items on Shopping List", toggle = true, needs = ShoppingOn,
           why = "Needs Shopping List",
           help = "Lists materials vendors sell under Buy from Vendor, with Buy buttons beside the merchant." },
@@ -362,6 +374,9 @@ page:Card({
           help = "A Reagents button beside Shopping List: what each reagent makes, and whether to craft or sell it." },
         { key = "altProfessions", label = "Your Alts' Professions", toggle = true, needs = PadFree, why = PadWhy,
           help = "An Alts button opens your other characters' professions, once each has opened them with this on." },
+        { key = "altRecipeTooltip", label = "Alts on Recipe Tooltips", toggle = true, needs = AltsOn,
+          why = "Needs Your Alts' Professions",
+          help = "Recipe tooltips say which of your alts know the recipe or could learn it." },
         Group("Vendors"),
         { key = "vendorMaterials", label = "Crafts with Vendor Buys", toggle = true, needs = On,
           why = TEXT_OFF,
@@ -374,6 +389,12 @@ page:Card({
               .. "crafts as you set beside it. The total cost shows beside the button; hover Buy for each "
               .. "reagent." },
     },
+})
+
+page:Card({
+    id = "guildCrafters", name = "Guild Crafters", order = ORDER_GUILD_CRAFTERS, switch = "guildCrafters",
+    help = "Shares your recipes with guildmates and shows who in your guild can make an item.",
+    search = "guild recipe crafter who can make tooltip share",
 })
 
 page:Card({
