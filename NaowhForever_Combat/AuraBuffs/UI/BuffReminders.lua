@@ -34,7 +34,7 @@ local KEYS = {
     buffIconMode = true, raidBuffRange = true, raidBuffRangeHide = true, hideBlessingsOnPaladin = true,
     personalBuffs = true, personalBuffPicks = true, personalBuffExtra = true, thornsTankOnly = true, weaponEnhancements = true, leftClickMainHand = true, sleepingBag = true,
     elementalAttractor = true,
-    otherBuffs = true, consumableTimers = true,
+    otherBuffs = true, consumableTimers = true, personalBuffTimers = true,
     professionCooldowns = true, professionCooldownHours = true, professionCooldownAlts = true,
     buffsFont = true, buffsFontSize = true, buffsOutline = true, buffsBorderColor = true,
     buffGlow = true, buffGlowType = true, buffGlowColor = true, buffGlowLines = true, buffGlowThickness = true,
@@ -134,7 +134,7 @@ local function NewWatch(cell)
     return c
 end
 
-local function SetWatch(cell, ids)
+local function SetWatch(cell, ids, own)
     if not cell.watch then
         if not ids or watchUnavailable then return end
         local ok, c = pcall(NewWatch, cell)
@@ -147,9 +147,11 @@ local function SetWatch(cell, ids)
     if cell.watchText and cell.watchText:CanBeAccessedInContext() then
         Parts.HudFont(cell.watchText, S.Get("buffsFont"), S.Get("buffsFontSize"), S.Get("buffsOutline"))
     end
-    if cell.watchIDs == ids then return end
-    cell.watchIDs = ids
-    if ids then cell.watch:SetAuraSlotCandidateFilters(WATCH_SLOT, { includeSpellIDs = ids }) end
+    if cell.watchIDs == ids and cell.watchOwn == own then return end
+    cell.watchIDs, cell.watchOwn = ids, own
+    if ids then
+        cell.watch:SetAuraSlotCandidateFilters(WATCH_SLOT, { includeSpellIDs = ids, isFromPlayerOrPlayerPet = own })
+    end
     cell.watch:SetEnabled(ids ~= nil)
 end
 
@@ -231,7 +233,7 @@ local function Show(list)
             SetAction(cell, entry)
             cell.stock = entry.items and not entry.up and Stock(entry.items) or nil
             ShowTimer(cell, entry.aura)
-            SetWatch(cell, entry.watch)
+            SetWatch(cell, entry.watch, entry.watchOwn)
             cell:SetAlpha(1)
             cell:Show()
             PaintRange(cell, entry, inRange)
@@ -310,11 +312,13 @@ end
 local function FadeCast(castGUID, spellID)
     local onSelf = castGUID ~= nil and castGUID == sentGUID and sentSelf
     if castGUID ~= nil and castGUID == claimGUID then
-        if claimCell:IsShown() and claimCell.single ~= false then claimCell:SetAlpha(0) end
+        if claimCell:IsShown() and claimCell.single ~= false and not claimCell.watchIDs then claimCell:SetAlpha(0) end
         claimGUID, claimCell = nil, nil
     end
     for _, cell in ipairs(cells) do
-        if cell:IsShown() and R.CastCovers(cell.key, spellID, onSelf and cell.solo ~= false) then cell:SetAlpha(0) end
+        if cell:IsShown() and not cell.watchIDs and R.CastCovers(cell.key, spellID, onSelf and cell.solo ~= false) then
+            cell:SetAlpha(0)
+        end
     end
 end
 
