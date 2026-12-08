@@ -761,7 +761,7 @@ do  -- the guild and community member list
     local badge = s.api.ListBadges[dev]
     check("a badged member's row shows the badge", badge and badge:IsShown())
     check("after the name, where Blizzard keeps the hidden rank icon", badge.point == "LEFT"
-        and badge.relativeTo == dev.NameFrame.RankIcon and badge.relativePoint == "LEFT" and badge.x > 0)
+        and badge.relativeTo == dev.NameFrame.RankIcon and badge.relativePoint == "LEFT" and badge.x == 3)
     check("no badge for anyone else", s.api.ListBadges[other] == nil)
     scroll:Fill(dev, "Player-1-NOBODY")
     check("a row reused for someone else hides its badge", not badge:IsShown())
