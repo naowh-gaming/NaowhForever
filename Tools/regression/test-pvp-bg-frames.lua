@@ -73,7 +73,7 @@ local function Load(opts)
         Shared = { Settings = { Page = function() return { Card = function(_, card)
             s.cards = s.cards or {}
             s.cards[card.id] = card
-        end } end } } }
+        end, Info = function() end } end } } }
     function ns.OnApply(fn) local was = ns.Apply ns.Apply = function(...) was(...) fn(...) end end
     local env = setmetatable({ _G = { NaowhForever = ns }, UIParent = Frame(),
         GetTime = function() return s.now end,
