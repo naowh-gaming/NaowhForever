@@ -98,6 +98,7 @@ local function Finish(full)
     local callback = done
     done = nil
     callback(full, stacks)
+    if not C_Bank.CanUseBank(Enum.BankType.Character) then wipe(queue) end
     while not running and #queue > 0 do table.remove(queue, 1)() end
 end
 
@@ -203,12 +204,12 @@ function Move.Busy()
     return running == true
 end
 
-function Move.Wait(start)
+function Move.Wait(start, quiet)
     for i = 1, #queue do
         if queue[i] == start then return end
     end
     queue[#queue + 1] = start
-    ns.Print(TEXT_WAIT)
+    if not quiet then ns.Print(TEXT_WAIT) end
 end
 
 local function Refusal()

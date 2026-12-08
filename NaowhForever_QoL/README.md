@@ -1792,7 +1792,8 @@ NaowhForever_QoL/
   bank stops the session with a chat message before calling the move API. Specialty bag families count
   only for matching items. The result separates source stacks from the individual items they contain.
 - Deposits go through `BankMove.lua`, which Bank by Group shares. Only one move is in flight; a deposit that finds a
-  Bank by Group run moving waits for it (`Move.Wait`) instead of being lost for the visit. Inventory and
+  Bank by Group run moving waits for it (`Move.Wait`) instead of being lost for the visit, without a chat line
+  under Move Automatically, and counts the marked items in your bags again when it runs. Inventory and
   lock events advance it after both carried count decreases and character bank count increases.
   `MOVE_TIMEOUT` stops a stalled operation, including a full bank or a rejected item, without removing the
   remaining marks. The timeout is a watchdog, not a polling loop. Bank Marker never splits a stack: a stack
@@ -1832,8 +1833,8 @@ NaowhForever_QoL/
   Blizzard's own bank buttons do.
 - One run moves at a time. A press while Bank Marker or another button's run is moving says so in chat and starts
   when that run ends, planned then, so a Restore pressed during an Empty brings back what the Empty just stored.
-  Closing the bank or combat drops what waits. A start the mover refuses says why: combat, an item on the
-  cursor, or a bank that cannot be used.
+  Closing the bank, combat, or a run ending because the bank can no longer be used drops what waits. A start
+  the mover refuses says why: combat, an item on the cursor, or a bank that cannot be used.
 - Room is checked before each move, and a full bank or full bags stops the run with a chat line. Withdrawals
   count only the backpack and bags up to `NUM_BAG_SLOTS` as room: the reagent bag takes only reagents, and
   what its family reports on Forever is unverified.

@@ -4,7 +4,7 @@ local listeners, frames, timers, account, messages = {}, {}, {}, {}, {}
 local BAG_SLOTS, TAB = 4, 6
 local containers = { [0] = {}, [1] = {}, [TAB] = {} }
 local slotCount = { [0] = BAG_SLOTS, [1] = BAG_SLOTS, [TAB] = 6 }
-local requests, now, combat, cursor = {}, 0, false, nil
+local requests, now, combat, cursor, usable = {}, 0, false, nil, true
 local pending, made, rows, prompt = nil, 0, {}, nil
 local MAX_STACK = 20
 local GEAR = 401
@@ -84,7 +84,7 @@ local env = setmetatable({ _G = { NaowhForever = ns }, wipe = Wipe, CreateFrame 
     BankFrame = bankFrame, BACKPACK_CONTAINER = 0, NUM_BAG_SLOTS = 1, NUM_TOTAL_EQUIPPED_BAG_SLOTS = 1,
     Enum = { BankType = { Character = 0 }, BagIndex = { CharacterBankTab_1 = TAB, CharacterBankTab_9 = TAB },
         ItemClass = { Weapon = 2, Projectile = 6 }, ItemWeaponSubclass = { Generic = 14, Fishingpole = 20 } },
-    C_Bank = { CanUseBank = function(kind) assert(kind == 0); return true end },
+    C_Bank = { CanUseBank = function(kind) assert(kind == 0); return usable end },
     C_Container = {
         GetContainerNumSlots = function(bag) return slotCount[bag] or 0 end,
         GetContainerNumFreeSlots = function() return 0, 0 end,
@@ -351,12 +351,29 @@ Button(1)
 local restock = #requests
 assert(requests[restock].id == 101, "Restock starts first")
 Advance(1)
-assert(#requests == restock and Said("Another bank move is running"), "Bank Marker's deposit waits for Restock")
+assert(#requests == restock, "Bank Marker's deposit waits for Restock")
+assert(not Said("Another bank move is running"), "an automatic deposit waits without a chat line")
+Place(0, MARKED, 2)
 Settle()
 assert(requests[#requests].id == MARKED and requests[#requests].bag == 0, "Bank Marker deposits once Restock ends")
 Settle()
-assert(Banked(MARKED) == 4 and Carried(101) == 3, "both runs finished in one bank visit")
+assert(pending, "the waiting deposit counts what you hold when it runs")
+Settle()
+assert(Banked(MARKED) == 6 and Carried(MARKED) == 0, "the waiting deposit counts what you hold when it runs")
+assert(Carried(101) == 3, "both runs finished in one bank visit")
 Set("bankMarker", false)
+
+Wipe(messages)
+Place(TAB, 101, 3)
+Button(1)
+Button(2)
+assert(Said("Another bank move is running"), "Empty waits for Restock")
+usable = false
+Fire("ITEM_LOCK_CHANGED")
+assert(not Said("Your character bank can't be used right now."), "a bank lost mid-run drops what waits")
+usable = true
+pending = nil
+for _, item in pairs(containers[TAB]) do item.locked = nil end
 
 Set("bankGroupsScope", "account")
 potions = Row("Potions")
