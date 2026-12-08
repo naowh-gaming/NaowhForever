@@ -40,6 +40,8 @@ globals = {
 read_globals = {
     "C_Bank", "C_PlayerInteractionManager", "BankFrame", "MERCHANT_HIGH_PRICE_COST",
     "GetAchievementInfo", "GetCategoryNumAchievements",
+    "SetRaidTargetIconTexture", "IsRaidMarkerActive", "DoReadyCheck",
+    "GetSpecializationInfoForClassID", "QUESTION_MARK_ICON",
     "C_PlayerInfo", "GetLocale", "Screenshot", "AbbreviateLargeNumbers", "AbbreviateNumbers",
     "SetOverrideBinding", "SetOverrideBindingClick", "ClearOverrideBindings",
     "CLASS_SORT_ORDER", "CreateAbbreviateConfig",
