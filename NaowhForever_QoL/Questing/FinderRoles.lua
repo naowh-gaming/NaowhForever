@@ -209,7 +209,6 @@ local function Visible(resultID)
     local solo = Solo(info)
     if solo == nil then return true end
     if solo ~= (tab == SOLO) then return false end
-    if C_ChatInfo.InChatMessagingLockdown() then return true end
     if solo then return ClassWanted(resultID) and (not AnyPicked(PLAYERS) or PlayerWanted(resultID)) end
     return not AnyPicked(NEEDS) or GroupWanted(resultID, info)
 end
@@ -307,7 +306,8 @@ end
 
 local function AllHidden()
     local results = finder.results
-    if finder.searching or finder.searchFailed or not results or #results == 0 then return false end
+    if finder.searching or finder.searchFailed or not results or #results == 0
+        or C_ChatInfo.InChatMessagingLockdown() then return false end
     for i = 1, #results do
         if Visible(results[i]) then return false end
     end
