@@ -40,6 +40,7 @@ local SOURCES = { { auto = "Auto", tsm = "TSM First", auctionator = "Auctionator
     { "auto", "tsm", "auctionator" } }
 local CALLER = "NaowhForever"
 local GUILD_ADDON = "GoonbergTerminal"
+local GUILD_NEUTRAL = "neutral"
 local function Tag() return ns.Color("accent", "Naowh AH") end
 local TEXT_SCAN = ns.L("Scan Prices")
 local TEXT_SCANNING = ns.L("Scanning...")
@@ -339,18 +340,24 @@ end
 
 local function GuildAddon()
     local addon = _G[GUILD_ADDON]
-    if type(addon) == "table" and type(addon.ValuePrice) == "function" then return addon end
+    if type(addon) == "table" and type(addon.ValuePrice) == "function" and type(addon.Market) == "function" then
+        return addon
+    end
 end
 
 local function GuildAvailable()
     return GuildAddon() ~= nil
 end
 
+local function GuildValue(addon, itemID)
+    return addon:ValuePrice(itemID, addon:Market(atNeutral and GUILD_NEUTRAL or nil))
+end
+
 local function GuildPrice(itemID)
     if not S.Get("ahGuild") then return end
     local addon = GuildAddon()
     if not addon then return end
-    local ok, value = pcall(addon.ValuePrice, addon, itemID)
+    local ok, value = pcall(GuildValue, addon, itemID)
     if ok and type(value) == "number" then return math.floor(value) end
 end
 

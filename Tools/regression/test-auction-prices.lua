@@ -1049,16 +1049,18 @@ Check("Guild Price Data is the card's last row and unavailable without the guild
     guildRow.key == "ahGuild" and guildRow.needs() == false)
 t.settings.Set("ahGuild", true)
 Check("a stored on without the addon falls back to the scan", t.ns.AuctionPrice(10) == 49)
-t.env.GoonbergTerminal = {}
-Check("a global without its price method is not a source", guildRow.needs() == false
+t.env.GoonbergTerminal = { ValuePrice = function() return 1 end }
+Check("a global without its price methods is not a source", guildRow.needs() == false
     and t.ns.AuctionPrice(10) == 49)
 local guildAsked = {}
-t.env.GoonbergTerminal = { ValuePrice = function(self, itemID)
-    guildAsked[#guildAsked + 1] = itemID
-    if self ~= t.env.GoonbergTerminal then return end
-    if itemID == 10 then return 333.6 end
-    if itemID == 20 then return 222 end
-end }
+local guildHome, guildNeutral = { [10] = 333.6, [20] = 222 }, { [10] = 111 }
+t.env.GoonbergTerminal = {
+    Market = function(_, which) return which == "neutral" and guildNeutral or guildHome end,
+    ValuePrice = function(self, itemID, market)
+        guildAsked[#guildAsked + 1] = itemID
+        if self == t.env.GoonbergTerminal then return market[itemID] end
+    end,
+}
 t.settings.Set("ahGuild", false)
 Check("with the addon loaded it is free, and off it asks nothing", guildRow.needs() == true
     and t.ns.AuctionPrice(10) == 49 and #guildAsked == 0)
@@ -1081,6 +1083,12 @@ t.env.TSM_API = nil
 t.Advance(-6900)
 Check("a scan of your own under an hour old comes before the guild's", t.ns.AuctionPrice(10) == 49)
 t.Advance(6900)
+t.Npc(false)
+t.Territory("contested")
+t.Fire("AUCTION_HOUSE_SHOW")
+Check("at a neutral auction house it asks for the guild's neutral prices", t.ns.AuctionPrice(10) == 111)
+t.Fire("AUCTION_HOUSE_CLOSED")
+Check("and away from it for your faction's again", t.ns.AuctionPrice(10) == 333)
 t.env.GoonbergTerminal.ValuePrice = function() return "333" end
 Check("an answer that is not a number is no price", t.ns.AuctionPrice(10) == 49)
 t.env.GoonbergTerminal.ValuePrice = function() error("guild prices failed") end
