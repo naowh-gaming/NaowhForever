@@ -504,12 +504,25 @@ local function ForEachRow(fn)
     if list then list.box:ForEachFrame(fn) end
 end
 
+local function RowMenu(entry)
+    local id = entry.resultID
+    local info = Readable(C_LFGList.GetSearchResultInfo(id))
+    local name = info and Plain(info.leaderName)
+    if not name then return end
+    local invite = Plain(info.numMembers) == 1
+        and (not IsInGroup() or UnitIsGroupLeader("player") or UnitIsGroupAssistant("player"))
+    ns.FinderRolesMenu(id)
+    ns.ContextMenu(entry, function(_, root)
+        root:CreateTitle(name)
+        root:CreateButton(GROUP_INVITE, function() C_PartyInfo.InviteUnit(name) end):SetEnabled(invite)
+    end)
+end
+
 local function OnRowClick(entry, button)
     if entry.isDelisted or entry.hasSelf then return end
     PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
     if button == "RightButton" then
-        ns.FinderRolesMenu(entry.resultID)
-        finder:CreateSearchEntryMenu(entry)
+        RowMenu(entry)
         return
     end
     selectedID = selectedID ~= entry.resultID and entry.resultID or nil
