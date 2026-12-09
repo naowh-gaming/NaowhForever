@@ -205,8 +205,8 @@ function E.Text(current)
     if enchant.text and not enchant.proc then
         local all = enchant.text:match(ALL_STATS)
         if all then return TEXT_ALL_STATS:format(all) end
-        local heal, spell = enchant.text:match(HEAL_AND_DAMAGE)
-        if heal then return (heal == spell and TEXT_SPELL_POWER or TEXT_HEALING):format(heal) end
+        local heal, damage = enchant.text:match(HEAL_AND_DAMAGE)
+        if heal then return (heal == damage and TEXT_SPELL_POWER or TEXT_HEALING):format(heal) end
         return enchant.text
     end
     -- A proc's text is a scoring average, so it shows the name instead, less "Enchant Boots - ".
