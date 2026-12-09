@@ -816,7 +816,7 @@ NaowhForever_QoL/
   A TSM price has no age, so the tooltip line reads "each, TSM". The row is unavailable without TSM loaded.
 - Auctionator Prices (`ahAuctionator`, off) does the same through Auctionator's public
   `Auctionator.API.v1.GetAuctionPriceByItemID`, asked after TSM (see Prices From) and before our scans, so a player who
-  scans with Auctionator needs no scan of ours. It asks while any addon answers that API, so Advanced Market Tool's
+  scans with Auctionator needs no scan of ours. It asks while any addon answers that API, so another addon's
   stand-in works too; only Prices for Other Addons' own stand-in is skipped (`ns.PriceShareOwned`), because it answers
   from `ns.AuctionPrice` and would repeat the scan with no age. The tooltip line reads "each, Auctionator". The first
   price asked, or the auction house opening, registers once with `RegisterForDBUpdate` when the provider offers it,
