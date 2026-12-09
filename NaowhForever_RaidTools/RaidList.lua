@@ -56,11 +56,11 @@ local WDAY = { sunday = 1, monday = 2, tuesday = 3, wednesday = 4, thursday = 5,
 local SLOT = "%s %02d:%02d"
 
 local events, ticker
-local inRaid = false
+local inRaid, resting = false, false
 
 local RaidList = {
-    OPEN = { { raid = "When I Join a Raid", time = "At a Day and Time", command = "Only with /nf raidlist" },
-        { "raid", "time", "command" } },
+    OPEN = { { raid = "When I Join a Raid", city = "When I Enter a City or Town", time = "At a Day and Time",
+        command = "Only with /nf raidlist" }, { "raid", "city", "time", "command" } },
     DAYS = { { every = "Every Day", monday = "Monday", tuesday = "Tuesday", wednesday = "Wednesday",
         thursday = "Thursday", friday = "Friday", saturday = "Saturday", sunday = "Sunday" },
         { "every", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday" } },
@@ -165,6 +165,16 @@ local function OnRoster()
     inRaid = now
 end
 
+local function OnResting()
+    local now = IsResting()
+    if now and not resting then RaidList.Show() end
+    resting = now
+end
+
+local function OnEvent(_, event)
+    if event == "GROUP_ROSTER_UPDATE" then OnRoster() else OnResting() end
+end
+
 local function Apply()
     if ticker then
         ticker:Cancel()
@@ -173,13 +183,17 @@ local function Apply()
     if events then events:UnregisterAllEvents() end
     if not RaidList.On() then return end
     local open = S.Get("raidListOpen")
+    if (open == "raid" or open == "city") and not events then
+        events = CreateFrame("Frame")
+        events:SetScript("OnEvent", OnEvent)
+    end
     if open == "raid" then
-        if not events then
-            events = CreateFrame("Frame")
-            events:SetScript("OnEvent", OnRoster)
-        end
         inRaid = IsInRaid()
         events:RegisterEvent("GROUP_ROSTER_UPDATE")
+    elseif open == "city" then
+        resting = IsResting()
+        events:RegisterEvent("PLAYER_UPDATE_RESTING")
+        events:RegisterEvent("PLAYER_ENTERING_WORLD")
     elseif open == "time" then
         ticker = C_Timer.NewTicker(CHECK_EVERY, Check)
         Check()

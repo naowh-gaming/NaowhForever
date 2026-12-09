@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+- Raid Tools: the Raid List can open each time you enter a city or town (/nf > Raiding > Raid Tools
+  > Raid List > Open It > When I Enter a City or Town).
+
 ### Fixed
 - Character panel: a spell power enchant beside a slot reads "+65 Spell Power" (a healing one, its
   healing) instead of both numbers, and long enchant text is cut short to stay inside the window.
