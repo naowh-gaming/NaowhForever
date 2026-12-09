@@ -50,20 +50,13 @@ local CASTER_SPEC = { DRUID = 1, SHAMAN = 1, PRIEST = 3 }
 local AGILITY_CLASS = { ROGUE = true, HUNTER = true, DRUID = true }
 local NO_WEAPON_BUFF = { HUNTER = true }
 local ROLE_FIELD = 5
-local CHECK_EVERY = 30
-local MINUTES = 60
-local WDAY = { sunday = 1, monday = 2, tuesday = 3, wednesday = 4, thursday = 5, friday = 6, saturday = 7 }
-local SLOT = "%s %02d:%02d"
 
-local events, ticker
+local events
 local inRaid, resting = false, false
 
 local RaidList = {
-    OPEN = { { raid = "When I Join a Raid", city = "When I Enter a City or Town", time = "At a Day and Time",
-        command = "Only with /nf raidlist" }, { "raid", "city", "time", "command" } },
-    DAYS = { { every = "Every Day", monday = "Monday", tuesday = "Tuesday", wednesday = "Wednesday",
-        thursday = "Thursday", friday = "Friday", saturday = "Saturday", sunday = "Sunday" },
-        { "every", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday" } },
+    OPEN = { { raid = "When I Join a Raid", city = "When I Enter a City or Town", command = "Only with /nf raidlist" },
+        { "raid", "city", "command" } },
 }
 RT.RaidList = RaidList
 
@@ -141,24 +134,6 @@ function RaidList.Remove(index)
     RT.Fire("RaidListChanged")
 end
 
-local function Slot()
-    return SLOT:format(date("%Y-%m-%d"), S.Get("raidListHour"), S.Get("raidListMinute"))
-end
-
-local function TimeToOpen()
-    if Char().shown == Slot() then return false end
-    local now = date("*t")
-    local day = S.Get("raidListDay")
-    if day ~= "every" and WDAY[day] ~= now.wday then return false end
-    return now.hour * MINUTES + now.min >= S.Get("raidListHour") * MINUTES + S.Get("raidListMinute")
-end
-
-local function Check()
-    if not TimeToOpen() then return end
-    Char().shown = Slot()
-    RaidList.Show()
-end
-
 local function OnRoster()
     local now = IsInRaid()
     if now and not inRaid then RaidList.Show() end
@@ -176,10 +151,7 @@ local function OnEvent(_, event)
 end
 
 local function Apply()
-    if ticker then
-        ticker:Cancel()
-        ticker = nil
-    end
+    if S.Get("raidListOpen") == "time" then return S.Set("raidListOpen", "raid") end
     if events then events:UnregisterAllEvents() end
     if not RaidList.On() then return end
     local open = S.Get("raidListOpen")
@@ -194,9 +166,6 @@ local function Apply()
         resting = IsResting()
         events:RegisterEvent("PLAYER_UPDATE_RESTING")
         events:RegisterEvent("PLAYER_ENTERING_WORLD")
-    elseif open == "time" then
-        ticker = C_Timer.NewTicker(CHECK_EVERY, Check)
-        Check()
     end
 end
 

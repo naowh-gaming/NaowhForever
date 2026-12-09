@@ -2,7 +2,7 @@
 -- Import, pasted lines are added beside the ones already there, a boss with an encounter ID matches by
 -- it, a boss without one matches by the name the fight starts under, the old addon being enabled
 -- keeps the module off, the fight probe stays off until turned on, then logs a fight timed from its pull, and the
--- Raid List stays off until turned on, starts from a preset per character and opens once per raid, city or day.
+-- Raid List stays off until turned on, starts from a preset per character and opens once per raid or city.
 -- Reminders set off by a boss cast count its casts once each and fire on the ones picked, emote reminders fire
 -- on their words, and the leader's reminders sent to the raid arrive whole, only from a leader or assistant,
 -- and again for a raider who asks.
@@ -265,8 +265,6 @@ do
     env.IsInRaid = function() return raid end
     local resting = false
     env.IsResting = function() return resting end
-    env.C_Timer = { NewTicker = function() return { Cancel = none } end }
-    env.date = function(format) return format == "*t" and { wday = 2, hour = 20, min = 0 } or "2026-12-07" end
     List.Show = function() shown = shown + 1 end
     local boot = frames[#frames]
     boot.script(boot, "PLAYER_LOGIN")
@@ -303,8 +301,8 @@ do
     events.script(events, "PLAYER_UPDATE_RESTING")
     Check(shown == 3, "and again on the next arrival")
     S.Set("raidListOpen", "time")
-    S.Set("raidListMinute", 30)
-    Check(shown == 4 and next(events.events) == nil, "at a day and time it opens once that day, without the raid event")
+    Check(S.Get("raidListOpen") == "raid" and events.events.GROUP_ROSTER_UPDATE and shown == 3,
+        "a saved day-and-time choice goes back to joining a raid")
     S.Set("raidList", false)
     Check(next(events.events) == nil, "turned off, it listens to nothing")
 end
