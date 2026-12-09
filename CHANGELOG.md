@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- Run Panel: right-click a boss to see its loot in a small panel at the mouse.
+
 ### Fixed
 - Character panel: a spell power enchant beside a slot reads "+65 Spell Power" (a healing one, its
   healing) instead of both numbers, and long enchant text is cut short to stay inside the window.

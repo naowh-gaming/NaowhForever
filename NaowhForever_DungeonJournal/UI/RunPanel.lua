@@ -89,7 +89,7 @@ local TEXT_END = ns.L("End This Run")
 local TEXT_END_CONFIRM = ns.L("End this run? Its time stops at its last kill, and your next pull starts a new run.")
 local TEXT_NEED_WON = ns.L("Need won")
 local TEXT_AND = ns.L("%s, %s")
-local TEXT_CLICK_BOSS = ns.L("Click to open it in the Journal.")
+local TEXT_CLICK_BOSS = ns.L("Click to open it in the Journal.") .. "\n" .. ns.L("Right-click to see its loot.")
 local TEXT_NOTHING = ns.L("Nothing left on your lists.")
 local TEXT_PANEL_OFF = ns.L("The Run Panel is off. Turn it on in /nf, Dungeon Journal, Journal.")
 local TEXT_NO_RUN = ns.L("No run going. The Run Panel shows inside a dungeon.")
@@ -382,7 +382,12 @@ local function BossLeave(row)
     GameTooltip:Hide()
 end
 
-local function BossClick(row)
+-- Right-click: the boss's loot in the small panel at the mouse, as Boss Loot at Cursor shows it.
+local function BossClick(row, button)
+    if button == "RightButton" then
+        GameTooltip:Hide()
+        return J.View.OpenBossLoot(row.boss, J.Get(shown.dungeon))
+    end
     J.OpenBossPage(J.Get(shown.dungeon), row.boss)
 end
 
@@ -452,6 +457,7 @@ local function Row(i)
     row.pills = {}
     row:SetScript("OnEnter", BossEnter)
     row:SetScript("OnLeave", BossLeave)
+    row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     row:SetScript("OnClick", BossClick)
     rows[i] = row
     return row

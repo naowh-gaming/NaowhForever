@@ -6291,6 +6291,21 @@ do
     check("and not while it is on", panel.opts.locked())
     S.Set("runLocked", false)
 
+    local bossRow
+    for _, frame in ipairs(state.made) do
+        if rawget(frame, "boss") and frame.scripts.OnClick and frame.scripts.OnEnter and not bossRow then bossRow = frame end
+    end
+    local openLoot, openPage = J.View.OpenBossLoot, J.OpenBossPage
+    local lootFor, pageFor
+    J.View.OpenBossLoot = function(boss, dungeon) lootFor = { boss, dungeon } end
+    J.OpenBossPage = function(dungeon, boss) pageFor = { boss, dungeon } end
+    bossRow.scripts.OnClick(bossRow, "RightButton")
+    check("right-clicking a boss shows its loot at the mouse", lootFor and lootFor[1] == bossRow.boss
+        and lootFor[2] == J.Get("Deadmines") and pageFor == nil)
+    bossRow.scripts.OnClick(bossRow, "LeftButton")
+    check("a left-click still opens it in the Journal", pageFor and pageFor[1] == bossRow.boss)
+    J.View.OpenBossLoot, J.OpenBossPage = openLoot, openPage
+
     S.Set("runCompact", true)
     check("the compact panel leaves End This Run out", not finish:IsShown())
     S.Set("runCompact", false)
