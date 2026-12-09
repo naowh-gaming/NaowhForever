@@ -530,7 +530,6 @@ end
 
 local function Draw(entry)
     if not Fill(entry) then return end
-    -- Chat Zones scales the counts block, which CompactRow positions by that scale.
     if ns.ChatZonesFinderRow then ns.ChatZonesFinderRow(entry) end
     CompactRow(entry)
     Paint(entry)
