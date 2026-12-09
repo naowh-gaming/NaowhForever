@@ -649,8 +649,9 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   (`profShopHave`) and what crafts already on it claimed (`Shopping.Uncounted`), so adding the same craft
   twice needs the second one in full. The claim is kept with the craft (`got`) when it is added, not counted
   live: a craft stays on the list after it is made, and a live count would put its materials back once it
-  used them. A craft whose materials are all in your bags is left off, quietly. Stepping a craft down trims
-  its claim to the new count and frees the rest for the next add; stepping up claims nothing more. The
+  used them. A craft whose materials are all in your bags still goes on the list, with nothing to buy and no
+  chat line, so the Consumables picker keeps its count. Stepping a craft down trims its claim to the new count
+  and frees the rest for the next add; stepping up claims nothing more. The
   Crafting Queue's re-sync does not see a claim made outside it, so with the queue on, a craft the
   Consumables picker or the Market adds can count the same bags as a queued one.
 - The Market's Shopping List tab reads another character's list (`Shopping.MaterialsOf`) and counts a purchase

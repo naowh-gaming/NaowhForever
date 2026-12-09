@@ -557,8 +557,15 @@ check("removed: nothing to buy and nothing left over", Empty(Plan()) and Empty(S
 
 SL.Clear(); Reset()
 bags[PERFECT], bags[SCALE] = BELT_EACH, BELT_EACH
-check("all in bags: nothing goes on the list", not SL.Add({ recipeID = BELT, name = "Belt" }, 1, nil, true)
-    and Empty(SL.List()))
+said = nil
+env.NaowhForever.Print = function(msg) said = msg end
+check("all in bags: the craft goes on the list with nothing to buy and no chat line",
+    SL.Add({ recipeID = BELT, name = "Belt" }, 1) and SL.List()[BELT].count == 1 and Empty(Plan()) and said == nil)
+env.NaowhForever.Print = function() end
+SL.Step(BELT, 1)
+check("all in bags, stepped up: the next craft needs all of its own", Plan()[PERFECT] == BELT_EACH
+    and Plan()[SCALE] == BELT_EACH)
+SL.Clear(); Reset()
 bags[PERFECT], bags[SCALE] = 0, 15
 SL.Add({ recipeID = BELT, name = "Belt" }, 2, nil, true)
 SL.Step(BELT, -1)

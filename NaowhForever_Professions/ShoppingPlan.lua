@@ -110,14 +110,12 @@ local function Uncounted(item)
 end
 
 local function Claim(need, crafts)
-    local got, left = {}, false
+    local got = {}
     for item, per in pairs(need) do
-        local want = per * crafts
-        local have = math.min(want, Uncounted(item))
+        local have = math.min(per * crafts, Uncounted(item))
         if have > 0 then got[item] = have end
-        left = left or have < want
     end
-    return next(got) and got or nil, left
+    return next(got) and got or nil
 end
 
 local function Changed()
@@ -486,11 +484,7 @@ end
 local function Add(info, crafts, got, quiet, fromQueue, defer)
     local need = Needs(info.recipeID, info.need)
     if next(need) == nil then return false end
-    if not got then
-        local left
-        got, left = Claim(need, crafts)
-        if not left then return false end
-    end
+    if not got then got = Claim(need, crafts) end
     local list = List()
     local craft = list[info.recipeID]
     if craft then
@@ -512,7 +506,7 @@ local function Add(info, crafts, got, quiet, fromQueue, defer)
         local qty = per * crafts - (got and got[item] or 0)
         if qty > 0 then parts[#parts + 1] = TEXT_PART:format(qty, ItemName(item) or (TEXT_ITEM .. item)) end
     end
-    if not quiet then
+    if not quiet and #parts > 0 then
         ns.Print(TEXT_ADDED:format(info.name, crafts, crafts == 1 and TEXT_CRAFT or TEXT_CRAFTS,
             table.concat(parts, ", ")))
     end
