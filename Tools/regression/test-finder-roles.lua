@@ -477,20 +477,19 @@ Case("listings outside the activity filter are dimmed, not left out", function()
 end)
 
 Case("right-click opens our menu: Group Invite for a player, never chat; your own listing takes no clicks", function()
-    local entry = RowOf(6)
+    local group = RowOf(6)
+    group.scripts.OnClick(group, "RightButton")
+    assert(#menus == 0, "a group has nothing to invite, so no menu")
+    tabBar.onPick("players")
+    local player = RowOf(2)
     local told
     local menuHook = ns.FinderRolesMenu
     ns.FinderRolesMenu = function(id) told = id end
-    entry.scripts.OnClick(entry, "RightButton")
+    player.scripts.OnClick(player, "RightButton")
     ns.FinderRolesMenu = menuHook
     local menu = menus[#menus]
-    assert(menu.owner == entry and menu.title == "Leader6" and told == 6, "the Group Finder is told which listing the menu is for")
-    assert(#menu.buttons == 1 and menu.buttons[1].text == "Invite" and not menu.buttons[1].enabled, "a group is not invited")
-    tabBar.onPick("players")
-    local player = RowOf(2)
-    player.scripts.OnClick(player, "RightButton")
-    menu = menus[#menus]
-    assert(menu.buttons[1].enabled, "a player can be invited")
+    assert(menu.owner == player and menu.title == "Leader2" and told == 2, "the Group Finder is told which listing the menu is for")
+    assert(#menu.buttons == 1 and menu.buttons[1].text == "Invite" and menu.buttons[1].enabled, "a player can be invited")
     menu.buttons[1].fn()
     assert(invited[#invited] == "Leader2")
     inGroup = true

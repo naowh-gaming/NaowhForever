@@ -986,8 +986,9 @@ NaowhForever_QoL/
   are. The template's delist button is off (`showDelistButton`): its click would run the game's
   delist and search from addon code. Left-click picks a row for the Group Finder module's Picked
   Group and Apply; the pick clears on each new result list, as the game's selection does.
-  Right-click opens our own menu with Group Invite, offered for a player when you are not in a group
-  or lead or assist it, as the game's is. The game's row menu (`LFGBrowseFrame:CreateSearchEntryMenu`)
+  Right-click on a player opens our own menu with Group Invite, offered when you are not in a group
+  or lead or assist it, as the game's is; a group has nothing to invite and opens no menu. The game's
+  row menu (`LFGBrowseFrame:CreateSearchEntryMenu`)
   is not used: built from addon code, its Send Message opens the chat box tainted, and its Report
   runs the report flow from addon code. The game's Send Message and Group Invite buttons have no
   selection while our list shows, and your own listing takes no clicks there (delist it from the

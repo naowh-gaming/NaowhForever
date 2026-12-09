@@ -508,9 +508,9 @@ local function RowMenu(entry)
     local id = entry.resultID
     local info = Readable(C_LFGList.GetSearchResultInfo(id))
     local name = info and Plain(info.leaderName)
-    if not name then return end
-    local invite = Plain(info.numMembers) == 1
-        and (not IsInGroup() or UnitIsGroupLeader("player") or UnitIsGroupAssistant("player"))
+    if not name or Plain(info.numMembers) ~= 1 then return end
+    local invite = not IsInGroup() or UnitIsGroupLeader("player") or UnitIsGroupAssistant("player")
+    PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
     ns.FinderRolesMenu(id)
     ns.ContextMenu(entry, function(_, root)
         root:CreateTitle(name)
@@ -520,11 +520,11 @@ end
 
 local function OnRowClick(entry, button)
     if entry.isDelisted or entry.hasSelf then return end
-    PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
     if button == "RightButton" then
         RowMenu(entry)
         return
     end
+    PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
     selectedID = selectedID ~= entry.resultID and entry.resultID or nil
     ForEachRow(Paint)
     ns.FinderRolesChanged()
