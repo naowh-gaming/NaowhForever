@@ -33,6 +33,7 @@ local TEXT_NO_ABILITIES = "No abilities known for this boss yet. Press + Reminde
 local TEXT_ADD, TEXT_CUSTOM = "+", "+ Reminder"
 local TEXT_ABILITY = "Spell %d"
 local TEXT_TEST_PULL, TEXT_TEST_STOP = "Test pull", "Stop test"
+local TEXT_PHASES = "phase %s: "
 local TEXT_TEST_NOTHING = "Nothing to test for this boss: it has no reminders with times yet."
 local TEXT_ADD_HELP = "+ makes a new reminder for this ability. Click a reminder under it to edit it, right-click it for more."
 local TEXT_GROUP_HELP = "Tick to turn the whole group on or off."
@@ -255,7 +256,9 @@ local function PlaceName(row, after)
 end
 
 local function TimesText(alert)
-    return "  " .. Alerts.TimesText(Alerts.TimesFor(alert, alert.phases[1]))
+    local times = Alerts.TimesText(Alerts.TimesFor(alert, alert.phases[1]))
+    if #alert.phases == 1 and alert.phases[1] == 1 then return "  " .. times end
+    return "  " .. TEXT_PHASES:format(table.concat(alert.phases, ", ")) .. times
 end
 
 local function AbilityRow(i, y, spellID)

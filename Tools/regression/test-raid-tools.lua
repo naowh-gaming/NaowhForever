@@ -120,6 +120,86 @@ do
     Check(not RT.On() and RT.STANDALONE_ON, "with the old addon enabled, it stays off")
 end
 
+-- Phases from BigWigs' stages
+do
+    local stageFn
+    local pending, shown = {}, {}
+    local RT, env, frames = Fixture(false, { "NaowhForever_RaidTools/Engine.lua" })
+    local Alerts = RT.Alerts
+    env.BigWigsLoader = { RegisterMessage = function(_, message, fn)
+        assert(message == "BigWigs_SetStage")
+        stageFn = fn
+    end }
+    env.wipe = function(t) for k in pairs(t) do t[k] = nil end end
+    env.C_Timer = { NewTimer = function(delay, fn)
+        local timer = { delay = delay, fn = fn }
+        function timer:Cancel() self.cancelled = true end
+        pending[#pending + 1] = timer
+        return timer
+    end }
+    env.GetInstanceInfo = function() return "Onyxia's Lair", "raid" end
+    env.UnitClass = function() return "Mage", "MAGE" end
+    env.UnitName = function() return "Tester" end
+    env.UnitGroupRolesAssigned = function() return "DAMAGER" end
+    env.C_SpecializationInfo = { GetSpecialization = function() return 2 end,
+        GetSpecializationInfo = function() return 64 end }
+    RT.Display = { Show = function(r) shown[#shown + 1] = r end, Clear = none, Lock = none }
+    local function Add(phases, time)
+        local alert = Alerts.New()
+        alert.boss, alert.encounterID, alert.phases, alert.times, alert.lead = "Onyxia", 1084, phases, { time }, 5
+        return Alerts.Add(alert)
+    end
+    Add({ 1 }, 30)
+    Add({ 2 }, 10)
+    Add({ 2, 3 }, 20)
+    local function Live()
+        local delays = {}
+        for _, timer in ipairs(pending) do
+            if not timer.cancelled then delays[#delays + 1] = timer.delay end
+        end
+        table.sort(delays)
+        return table.concat(delays, ",")
+    end
+    local boot = frames[#frames]
+    boot.script(boot, "PLAYER_LOGIN")
+    RT.Settings.Set("enabled", true)
+    local events = frames[#frames]
+    Check(stageFn, "with BigWigs loaded, it listens for stage changes")
+    local onyxia = { IsEncounterID = function(_, id) return id == 1084 end }
+    local other = { IsEncounterID = function() return false end }
+    stageFn("BigWigs_SetStage", onyxia, 2)
+    Check(#pending == 0, "a stage change outside a fight schedules nothing")
+    events.script(events, "ENCOUNTER_START", 1084, "Onyxia")
+    Check(Live() == "25", "the pull schedules phase 1 only")
+    stageFn("BigWigs_SetStage", onyxia, 1)
+    Check(Live() == "25", "the stage the fight is already in changes nothing")
+    stageFn("BigWigs_SetStage", other, 2)
+    Check(Live() == "25", "another boss's stage changes nothing")
+    stageFn("BigWigs_SetStage", onyxia, 2)
+    Check(Live() == "5,15,25", "stage 2 schedules phase 2 from its start, and phase 1 keeps running")
+    stageFn("BigWigs_SetStage", onyxia, 1.5)
+    Check(Live() == "25", "leaving it cancels phase 2's timers")
+    stageFn("BigWigs_SetStage", onyxia, 3)
+    Check(Live() == "15,25", "stage 3 schedules phase 3's")
+    events.script(events, "ENCOUNTER_END", 1084, "Onyxia")
+    stageFn("BigWigs_SetStage", onyxia, 2)
+    Check(Live() == "", "the fight's end cancels everything, and a stage after it schedules nothing")
+
+    for i = #pending, 1, -1 do pending[i] = nil end
+    Check(RT.Engine.TestPull({ encounter = 1084, name = "Onyxia" }), "a test pull with reminders starts")
+    Check(Live() == "25,36,46,67,73", "and plays each later phase after the one before it, then stops")
+    RT.Engine.Stop()
+
+    Check(table.concat(Alerts.Phases("2, 2, 1, x"), ",") == "1,2", "a phase typed twice counts once")
+    local own = Alerts.New()
+    own.ownTimes, own.phaseTimes = true, { [1] = { 30, 60 } }
+    Alerts.SetPhases(own, { 1, 2 })
+    Check(table.concat(own.phaseTimes[2], ",") == "30,60", "a phase added to a reminder with its own times takes phase 1's")
+    Alerts.SetTimes(own, { 45 })
+    Check(table.concat(own.phaseTimes[1], ",") == "45" and table.concat(own.phaseTimes[2], ",") == "30,60",
+        "and editing the times changes the first phase's only")
+end
+
 -- The fight probe
 do
     local RT, env, frames = Fixture(false, { "NaowhForever_RaidTools/Probe.lua" })

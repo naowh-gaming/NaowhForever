@@ -41,8 +41,10 @@ NaowhForever_RaidTools/
 ## Why
 
 - Forever closes the combat log, so a reminder fires at fixed times counted from `ENCOUNTER_START`
-  and every reminder is cancelled at `ENCOUNTER_END`. Only the first phase is timed: a phase change
-  cannot be seen.
+  and every reminder is cancelled at `ENCOUNTER_END`. The game shows no phase change, so phase 1 is
+  timed from the pull and later phases only run with BigWigs loaded: its `BigWigs_SetStage` message
+  starts that phase's reminders, and phase 1's keep running from the pull. Its loader does not load on
+  demand, so `BigWigsLoader` is there by `PLAYER_LOGIN` whichever addon loaded first.
 - A reminder matches a fight by its encounter ID, or by its boss's name when the boss has no ID yet
   (`ENCOUNTER_START` passes both). Hyjal Summit and The Barrow Deeps have no IDs or abilities in the
   Dungeon Journal's data yet; run `python Tools/build/raid_tools.py` once the journal has them.

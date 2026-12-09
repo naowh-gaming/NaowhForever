@@ -32,7 +32,7 @@ globals = {
     "NaowhForeverQuestGiverPinMixin", "NaowhForeverQuestObjectivePinMixin",
     "NaowhForeverRarePinMixin",
     "SlashCmdList", "StaticPopupDialogs",
-    "STANDARD_TEXT_FONT", "UNIT_NAME_FONT", "DAMAGE_TEXT_FONT", "RXPGuides_Themes", "Auctionator",
+    "STANDARD_TEXT_FONT", "UNIT_NAME_FONT", "DAMAGE_TEXT_FONT", "RXPGuides_Themes", "Auctionator", "BigWigsLoader",
 }
 
 -- The game's API and constants the addon reads. A name missing here is flagged, which is

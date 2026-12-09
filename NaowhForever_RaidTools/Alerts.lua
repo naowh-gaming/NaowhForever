@@ -78,10 +78,13 @@ local function PhaseTimes(text)
     return out
 end
 
-local function Phases(text)
-    local phases = {}
+function Alerts.Phases(text)
+    local phases, seen = {}, {}
     for _, n in ipairs(Alerts.Times(text)) do
-        if n >= 1 and n == math.floor(n) then phases[#phases + 1] = n end
+        if n >= 1 and n == math.floor(n) and not seen[n] then
+            seen[n] = true
+            phases[#phases + 1] = n
+        end
     end
     if #phases == 0 then phases[1] = 1 end
     return phases
@@ -111,6 +114,24 @@ end
 function Alerts.TimesFor(alert, phase)
     if alert.ownTimes then return alert.phaseTimes[phase] or {} end
     return alert.times
+end
+
+function Alerts.SetPhases(alert, phases)
+    if alert.ownTimes then
+        local times = Alerts.TimesFor(alert, alert.phases[1])
+        for _, phase in ipairs(phases) do
+            if not alert.phaseTimes[phase] then alert.phaseTimes[phase] = { unpack(times) } end
+        end
+    end
+    alert.phases = phases
+end
+
+function Alerts.SetTimes(alert, times)
+    if alert.ownTimes then
+        alert.phaseTimes[alert.phases[1]] = times
+    else
+        alert.times = times
+    end
 end
 
 local function ColourText(c)
@@ -182,7 +203,7 @@ function Alerts.Parse(line)
     alert.taunt = fields.taunt == "1"
     alert.glow = fields.glow or ""
     alert.glowColour = Colour(fields.glowcolour)
-    alert.phases = Phases(fields.ph)
+    alert.phases = Alerts.Phases(fields.ph)
     alert.times = Alerts.Times(fields.times)
     alert.ownTimes = fields.own == "1"
     alert.phaseTimes = PhaseTimes(fields.ptimes)

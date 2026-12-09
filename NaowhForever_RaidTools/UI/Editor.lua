@@ -34,7 +34,8 @@ local TEXT_NO_SOUND = "None"
 local TEXT_SUB = "%s  -  %s"
 local TEXT_BOSS_ID = "Boss %s"
 local TEXT_NO_BOSS = "No boss yet"
-local TEXT_TIMES = "TRIGGER TIMES: SECONDS FROM THE PULL"
+local TEXT_TIMES = "TRIGGER TIMES: SECONDS FROM THE PHASE'S START"
+local TEXT_PHASES_HELP = "Phase 1 starts at the pull. Later phases start when BigWigs moves the boss to that stage, so they need BigWigs."
 local TEXT_SOUND = "SOUND"
 local TEXT_SOUND_HELP = "A sound plays instead of the spoken words, at the same moment."
 local TEXT_LOAD_HELP = "Leave a row unticked or empty and it does not limit who sees the reminder."
@@ -192,9 +193,12 @@ function build.Basics(parent)
     refresh[#refresh + 1] = function(alert)
         for value, tile in pairs(tiles) do W.Choose(tile, value == alert.type) end
     end
-    TextCell(parent, 0, 1, 3, "TEXT: BLANK SHOWS THE ABILITY'S NAME",
+    TextCell(parent, 0, 1, 2, "TEXT: BLANK SHOWS THE ABILITY'S NAME",
         function(alert) return alert.text end,
         function(alert, value) alert.text = value end)
+    TextCell(parent, 2, 1, 1, "PHASES",
+        function(alert) return Alerts.TimesText(alert.phases) end,
+        function(alert, value) Alerts.SetPhases(alert, Alerts.Phases(value)) end)
     NumberCell(parent, 3, 1, "SHOW THIS EARLY (S)", "lead", 8)
 
     local top = -2 * CELL_HEIGHT
@@ -203,9 +207,10 @@ function build.Basics(parent)
     heading:SetText(TEXT_TIMES)
     local list = W.TimesList(parent, TIMES_WIDTH, TIMES_ROWS)
     list:SetPoint("TOPLEFT", 0, top - W.LABEL_HEIGHT)
+    Help(parent, 0, top - W.LABEL_HEIGHT - list:GetHeight() - W.GAP, TIMES_WIDTH, TEXT_PHASES_HELP)
     refresh[#refresh + 1] = function(alert)
         list:Edit(Alerts.TimesFor(alert, alert.phases[1]), function(new)
-            alert.times, alert.ownTimes = new, false
+            Alerts.SetTimes(alert, new)
             Changed()
         end)
     end

@@ -1,4 +1,4 @@
--- Engine.lua: schedules a boss's reminders from the encounter start, cancels them when the fight ends, and plays them through as a test pull.
+-- Engine.lua: schedules a boss's reminders from the encounter start, and later phases from BigWigs' stage changes when it is loaded; cancels them when the fight ends, and plays them through as a test pull.
 local ns = _G.NaowhForever
 
 local RT = ns.RaidTools
@@ -6,11 +6,11 @@ local S = RT.Settings
 
 local RANGED_CLASS = { HUNTER = true, MAGE = true, WARLOCK = true, PRIEST = true }
 local RANGED_SPEC = { DRUID = 1, SHAMAN = 1 }
-local FIRST_PHASE = { 0 }
 local TEST_TAIL = 1
 
-local timers = {}
+local timers, stageTimers = {}, {}
 local testing = false
+local fight, fightID, stage
 local events
 
 local Engine = {}
@@ -34,33 +34,37 @@ local function Me()
     }
 end
 
-local function After(delay, reminder, duration)
+local function Cancel(list)
+    for i = 1, #list do list[i]:Cancel() end
+    wipe(list)
+end
+
+local function After(list, delay, reminder, duration)
     if duration <= 0 then return end
     if delay <= 0 then
         RT.Display.Show(reminder, duration)
         return
     end
-    timers[#timers + 1] = C_Timer.NewTimer(delay, function() RT.Display.Show(reminder, duration) end)
+    list[#list + 1] = C_Timer.NewTimer(delay, function() RT.Display.Show(reminder, duration) end)
 end
 
-local function Schedule(reminders)
-    local count, last = 0, 0
+local function Schedule(reminders, phase, list, start)
+    local count, last = 0, start
     for i = 1, #reminders do
         local r = reminders[i]
-        local start = FIRST_PHASE[r.phase]
-        if start and r.time >= 0 then
-            local fires = start + r.time
-            local lead = math.min(r.dur, fires)
-            After(fires - lead, r, lead)
-            count, last = count + 1, math.max(last, fires)
+        if r.phase == phase and r.time >= 0 then
+            local lead = math.min(r.dur, r.time)
+            After(list, start + r.time - lead, r, lead)
+            count, last = count + 1, math.max(last, start + r.time)
         end
     end
     return count, last
 end
 
 function Engine.Stop()
-    for i = 1, #timers do timers[i]:Cancel() end
-    wipe(timers)
+    Cancel(timers)
+    Cancel(stageTimers)
+    fight = nil
     local wasTesting = testing
     testing = false
     RT.Display.Clear()
@@ -73,9 +77,23 @@ end
 
 function Engine.TestPull(boss)
     Engine.Stop()
-    local count, last = Schedule(RT.Alerts.For(boss.encounter, boss.name, Me()))
+    local reminders = RT.Alerts.For(boss.encounter, boss.name, Me())
+    local phases, seen = {}, {}
+    for i = 1, #reminders do
+        local phase = reminders[i].phase
+        if not seen[phase] then
+            seen[phase] = true
+            phases[#phases + 1] = phase
+        end
+    end
+    table.sort(phases)
+    local count, start = 0, 0
+    for _, phase in ipairs(phases) do
+        local n, last = Schedule(reminders, phase, timers, start)
+        if n > 0 then count, start = count + n, last + TEST_TAIL end
+    end
     if count == 0 then return false end
-    timers[#timers + 1] = C_Timer.NewTimer(last + TEST_TAIL, Engine.Stop)
+    timers[#timers + 1] = C_Timer.NewTimer(start, Engine.Stop)
     testing = true
     RT.Fire("TestStarted")
     return true
@@ -85,10 +103,21 @@ local function OnEvent(_, event, encounterID, encounterName)
     if event == "ENCOUNTER_START" then
         RT.Display.Lock(true)
         Engine.Stop()
-        if RT.InRaidInstance() then Schedule(RT.Alerts.For(encounterID, encounterName, Me())) end
+        if RT.InRaidInstance() then
+            fight, fightID, stage = RT.Alerts.For(encounterID, encounterName, Me()), encounterID, 1
+            Schedule(fight, 1, timers, 0)
+        end
     else
         Engine.Stop()
     end
+end
+
+local function OnStage(_, module, newStage)
+    if not fight or newStage == stage then return end
+    if fightID ~= 0 and not module:IsEncounterID(fightID) then return end
+    stage = newStage
+    Cancel(stageTimers)
+    if stage > 1 then Schedule(fight, stage, stageTimers, 0) end
 end
 
 local function Apply()
@@ -115,4 +144,7 @@ hooksecurefunc(S, "Set", OnSet)
 
 local boot = CreateFrame("Frame")
 boot:RegisterEvent("PLAYER_LOGIN")
-boot:SetScript("OnEvent", Apply)
+boot:SetScript("OnEvent", function()
+    if BigWigsLoader then BigWigsLoader.RegisterMessage(Engine, "BigWigs_SetStage", OnStage) end
+    Apply()
+end)
