@@ -221,6 +221,7 @@ local function LoopHint(item)
 end
 
 local function PinEnter(pin)
+    if drag.active then return end
     local spot = pin.spot
     GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
     GameTooltip:SetText(Farm.SpotName(spot, ""), 1, 1, 1)
@@ -261,23 +262,26 @@ local function Box(x1, y1, x2, y2)
     return { math.min(x1, x2), math.min(y1, y2), math.max(x1, x2), math.max(y1, y2) }
 end
 
-local function PlaceArea(box)
-    area:SetShown(box ~= nil)
-    if not box then return end
+local function PlaceArea(x1, y1, x2, y2)
     local width, height = canvas:GetSize()
     area:ClearAllPoints()
-    area:SetPoint("TOPLEFT", canvas, "TOPLEFT", box[1] * width, -box[2] * height)
-    area:SetSize(math.max(1, (box[3] - box[1]) * width), math.max(1, (box[4] - box[2]) * height))
+    area:SetPoint("TOPLEFT", canvas, "TOPLEFT", math.min(x1, x2) * width, -math.min(y1, y2) * height)
+    area:SetSize(math.max(1, math.abs(x2 - x1) * width), math.max(1, math.abs(y2 - y1) * height))
+    area:Show()
 end
 
-local function Dragging(self)
+local function DragCancel()
+    canvas:SetScript("OnUpdate", nil)
+    drag.active = false
+end
+
+local function Dragging()
     local x, y = CursorAt()
     if IsMouseButtonDown("LeftButton") then
-        PlaceArea(Box(drag.x, drag.y, x, y))
+        PlaceArea(drag.x, drag.y, x, y)
         return
     end
-    self:SetScript("OnUpdate", nil)
-    drag.active = false
+    DragCancel()
     local width, height = canvas:GetSize()
     if math.abs(x - drag.x) * width >= DRAG_MIN and math.abs(y - drag.y) * height >= DRAG_MIN then
         Farm.SetArea(picked.map, Box(drag.x, drag.y, x, y))
@@ -459,7 +463,7 @@ function DrawMap()
     local width, height = canvas:GetSize()
     local box = Farm.Area(picked.map)
     DrawPins(width, height, box)
-    PlaceArea(box)
+    if box then PlaceArea(box[1], box[2], box[3], box[4]) else area:Hide() end
     DrawLoop(width, height)
     local mapInfo = C_Map.GetMapInfo(picked.map)
     nameText:SetText(mapInfo and mapInfo.name or "")
@@ -689,6 +693,7 @@ local function BuildMain()
     canvas:RegisterForDrag("LeftButton")
     canvas:SetScript("OnDragStart", DragStart)
     canvas:SetScript("OnMouseUp", CanvasUp)
+    canvas:SetScript("OnHide", DragCancel)
     area = CreateFrame("Frame", nil, canvas)
     area:SetFrameLevel(canvas:GetFrameLevel())
     ns.Solid(area, "BACKGROUND", T.accent, AREA_FILL):SetAllPoints()
