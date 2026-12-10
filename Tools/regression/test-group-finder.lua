@@ -1814,8 +1814,21 @@ do
     state.S.Set("enabled", true)
     check("all languages off: no search", Search.AllLanguagesOn() == false and Search.AllLanguages() == false
         and #state.searches == 0)
+    check("all languages off: no combat or lockdown events", state.events.PLAYER_REGEN_DISABLED == nil
+        and state.events.ADDON_RESTRICTION_STATE_CHANGED == nil)
     state.S.Set("allLanguages", true)
+    check("on: combat and lockdown changes heard once", state.events.PLAYER_REGEN_DISABLED == 1
+        and state.events.PLAYER_REGEN_ENABLED == 1 and state.events.ADDON_RESTRICTION_STATE_CHANGED == 1)
+    local redrawn = 0
+    state.GF.Listen("allLanguages", function() redrawn = redrawn + 1 end)
+    state.Fire("PLAYER_REGEN_DISABLED")
+    check("and each one redraws the button", redrawn == 1)
+    state.ns.Apply()
+    check("a profile reload registers them once", state.events.PLAYER_REGEN_DISABLED == 1)
     check("on: a search is allowed", Search.AllLanguagesOn() and Search.CanSearchAll())
+    env.LFGBrowseFrame.searching = true
+    check("not while the game's own search runs", Search.CanSearchAll() == false)
+    env.LFGBrowseFrame.searching = false
     check("one search, of the category's activities", Search.AllLanguages() == true and #state.searches == 1
         and Last()[1] == 1 and table.concat(Last()[7], ",") == table.concat(CATEGORY_ACTIVITIES[1], ","))
     check("in every language the game offers", Count(Last()[4]) == 4 and Last()[4].enUS and Last()[4].deDE
@@ -1845,6 +1858,8 @@ do
     available = { "enUS" }
     state.S.Set("enabled", false)
     check("the module off: no search", Search.AllLanguagesOn() == false and Search.AllLanguages() == false)
+    check("and no combat or lockdown events", state.events.PLAYER_REGEN_DISABLED == nil
+        and state.events.ADDON_RESTRICTION_STATE_CHANGED == nil)
 end
 
 print(("Listed answer: %d bytes."):format(SIZES.listed))

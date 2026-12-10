@@ -25,6 +25,7 @@ local TEXT_REFRESH = ns.L("Search again, in every language")
 local REFRESH_ICON = "Interface\\Buttons\\UI-RefreshButton"
 local REFRESH_ICON_SIZE = 16
 local REFRESH_ICON_X = -1
+local REFRESH_ICON_PRESSED_X, REFRESH_ICON_PRESSED_Y = -2, -1
 local SQUARE_UP = "Interface\\Buttons\\UI-SquareButton-Up"
 local SQUARE_DOWN = "Interface\\Buttons\\UI-SquareButton-Down"
 local SQUARE_OFF = "Interface\\Buttons\\UI-SquareButton-Disabled"
@@ -247,7 +248,14 @@ local function BuildRefresh()
     icon:SetTexture(REFRESH_ICON)
     icon:SetSize(REFRESH_ICON_SIZE, REFRESH_ICON_SIZE)
     icon:SetPoint("CENTER", REFRESH_ICON_X, 0)
-    refreshButton:SetScript("OnClick", function() GF.Search.AllLanguages() end)
+    refreshButton:SetScript("OnClick", function()
+        PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+        GF.Search.AllLanguages()
+    end)
+    refreshButton:SetScript("OnMouseDown", function()
+        icon:SetPoint("CENTER", REFRESH_ICON_PRESSED_X, REFRESH_ICON_PRESSED_Y)
+    end)
+    refreshButton:SetScript("OnMouseUp", function() icon:SetPoint("CENTER", REFRESH_ICON_X, 0) end)
     refreshButton:SetMotionScriptsWhileDisabled(true)
     ns.Tooltip(refreshButton, TEXT_REFRESH)
 end

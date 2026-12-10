@@ -336,8 +336,14 @@ kills.
   (seen in game 2026-12-09). A click on a button of our own is where it runs, so that is the only place
   it is called. The game's own searches (picking a category, listing, delisting) stay in the client's
   language until Refresh.
-- One all-languages search at a time, `LANGUAGE_GAP` seconds apart, none in combat, and none in chat
-  messaging lockdown, where our button steps aside and the game's Refresh shows again.
+- One all-languages search at a time, `LANGUAGE_GAP` seconds apart, none while the game's own search
+  runs (`LFGBrowseFrame.searching`, as the game's Refresh is disabled then), none in combat, and none in
+  chat messaging lockdown, where our button steps aside and the game's Refresh shows again. Entering and
+  leaving combat and lockdown redraw the button (an event frame made and registered only while the
+  setting is on); the redraw waits a frame, since the lockdown check reads false during the event.
+- Our search does not set the game's `searching` flag or call its `UpdateResults`: writing into the
+  game's finder from addon code taints it (#550). So there is no spinner while ours runs, and a category
+  pick during it starts the game's own search too; whichever answer comes last fills the list.
 
 ## Settings
 

@@ -111,8 +111,10 @@ GF.Listen("listings", function(failed)
     Settle(failed and "failed" or "done")
 end)
 
+local WATCHED = { "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "ADDON_RESTRICTION_STATE_CHANGED" }
 local languages = {}
 local waiting, lastAll, allGeneration = false, nil, 0
+local watcher
 
 local function AllChanged()
     GF.Fire("allLanguages")
@@ -131,7 +133,7 @@ local function Picked()
 end
 
 function Search.CanSearchAll()
-    return Search.AllLanguagesOn() and not waiting and not InCombatLockdown()
+    return Search.AllLanguagesOn() and not waiting and not InCombatLockdown() and not LFGBrowseFrame.searching
         and (lastAll == nil or GetTime() - lastAll >= LANGUAGE_GAP) and Picked() ~= nil
 end
 
@@ -162,9 +164,23 @@ GF.Listen("listings", function()
     AllChanged()
 end)
 
+local function Watch()
+    local on = GF.On() and S.Get("allLanguages") == true
+    if not (on or watcher) then return end
+    if not watcher then
+        watcher = CreateFrame("Frame")
+        watcher:SetScript("OnEvent", AllChanged)
+    end
+    for _, event in ipairs(WATCHED) do
+        if on then watcher:RegisterEvent(event) else watcher:UnregisterEvent(event) end
+    end
+end
+
 S.OnChange(function(key)
     if key == "enabled" and not GF.On() then
         generation, allGeneration = generation + 1, allGeneration + 1
         Search.state, Search.pick, rerun, waiting = "idle", LEVEL, false, false
     end
+    if key == "enabled" or key == "allLanguages" then Watch() end
 end)
+ns.OnApply(Watch)
