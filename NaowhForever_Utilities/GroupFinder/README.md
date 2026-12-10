@@ -32,6 +32,8 @@ it is on and the game's finder has loaded.
   and note picked in the panel. It is off for a leader without Naowh Forever, a delisted group or one
   you applied to.
 - Groups your filters leave out stay in the list, dimmed.
+- With Search All Languages on, the game's Refresh button and its category pick search again for
+  listings in every language, not only the client's.
 
 ## The panel
 
@@ -82,7 +84,8 @@ NaowhForever_Utilities/GroupFinder/
   Card.lua             your card for one dungeon, and every message written and read (GF.Card)
   Comms.lua            the whispers: send queue, card requests, applications, expiry, guards (GF.Comms)
   Listings.lua         Forever's search results in pooled entries, activities to Journal keys (GF.Listings)
-  Search.lua           the activities that suit your level, as the Dungeon Journal reads them (GF.Search)
+  Search.lua           the activities that suit your level, as the Dungeon Journal reads them, and the
+                       game's searches redone in every language (GF.Search)
   Group.lua            your listed group: what Naowh Forever players are told, the spots a group of its
                        size wants, inviting as a role and declining applicants (GF.Group)
   Players.lua          players marked Liked or Avoid with a note, the players you grouped with lately,
@@ -322,6 +325,16 @@ kills.
   replying to each other stop after one reply each.
 - A reply longer than 255 letters once filled in is not sent, and chat says so once per reply text.
 - Post Loot Rules sends to raid or party chat from the link's click.
+- Forever's finder searches with no language filter (`LFGBrowse_DoSearch` passes nil), which finds only
+  listings in the client's language, and it has no language picker. Search All Languages searches again
+  right after the game's own search, with every `WowLocale` field set; the results reach the game's list
+  through `GetFilteredSearchResults` like its own.
+- `C_LFGList.Search` is protected: from addon code it works only inside a click (an addon search from
+  `LFG_LIST_ACTIVE_ENTRY_UPDATE` was blocked, #550). So the second search follows only the game's
+  searches made by a click: a HookScript on `LFGBrowseFrame.RefreshButton` and a post-hook on
+  `LFGBrowseCategoryButton_OnClick`, which only the category menu calls. The game's other searches (on
+  listing, delisting, picking a dungeon group, a search opened for you) stay in the client's language until
+  Refresh, and the activity reset button is not shown on Forever.
 
 ## Settings
 
@@ -347,6 +360,7 @@ kills.
 | `replyMessage` | `"Hi! We need %need% for %dungeon%. %loot%"` | the reply |
 | `lootRules` | `""` | your loot rules, for `%loot%` and Post Loot Rules |
 | `warnAvoided` | `false` | Warn When an Avoided Player Joins, its switch in `Core/Features.lua` |
+| `allLanguages` | `false` | Search All Languages, its switch in `Core/Features.lua` |
 
 The search text lasts until a reload; every other filter is kept. The applications tally is kept
 per character (`groupFinderTally` in the account settings, by GUID).

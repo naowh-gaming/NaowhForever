@@ -1,4 +1,4 @@
--- Search.lua: a search of Forever's group finder from the Browse screen, for the activities that suit your level, all of them or one dungeon (ns.GroupFinder.Search).
+-- Search.lua: a search of Forever's group finder from the Browse screen, for the activities that suit your level, all of them or one dungeon, and the game's own searches redone in every language (ns.GroupFinder.Search).
 local ns = _G.NaowhForever
 
 local GF = ns.GroupFinder
@@ -6,9 +6,14 @@ if not GF then return end
 local S = GF.Settings
 local Listings = GF.Listings
 
+local FINDER = "Blizzard_GroupFinder_VanillaStyle"
 local SEARCH_WAIT = 15
 local NO_FILTER, NO_PREFERRED = 0, 0
 local LEVEL, ALL = "level", "all"
+local ALL_LANGUAGES = {
+    enUS = true, koKR = true, frFR = true, deDE = true, zhCN = true, zhTW = true,
+    esES = true, esMX = true, ruRU = true, ptBR = true, itIT = true,
+}
 
 local Search = { state = "idle", pick = LEVEL, LEVEL = LEVEL, ALL = ALL, SEARCH_WAIT = SEARCH_WAIT }
 GF.Search = Search
@@ -110,9 +115,37 @@ GF.Listen("listings", function(failed)
     Settle(failed and "failed" or "done")
 end)
 
+local function AllLanguages()
+    return GF.On() and S.Get("allLanguages") == true
+end
+
+local function SearchAllLanguages()
+    if not AllLanguages() then return end
+    local category = LFGBrowseFrame.CategoryDropdown:GetValue()
+    if category <= 0 then return end
+    local activities = LFGBrowseFrame.ActivityDropdown.selectedValues
+    if #activities == 0 then activities = LFGUtil_GetFilteredActivities(category) end
+    C_LFGList.Search(category, NO_FILTER, NO_PREFERRED, ALL_LANGUAGES, false, nil, activities)
+end
+
+local hooked = false
+
+local function HookFinder()
+    if hooked then return end
+    hooked = true
+    LFGBrowseFrame.RefreshButton:HookScript("OnClick", SearchAllLanguages)
+    hooksecurefunc("LFGBrowseCategoryButton_OnClick", SearchAllLanguages)
+end
+
+local function Sync()
+    if AllLanguages() then EventUtil.ContinueOnAddOnLoaded(FINDER, HookFinder) end
+end
+
 S.OnChange(function(key)
     if key == "enabled" and not GF.On() then
         generation = generation + 1
         Search.state, Search.pick, rerun = "idle", LEVEL, false
     end
+    if key == "enabled" or key == "allLanguages" then Sync() end
 end)
+ns.OnApply(Sync)
