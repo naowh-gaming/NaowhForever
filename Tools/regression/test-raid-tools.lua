@@ -396,10 +396,10 @@ end
 
 -- Shipped presets
 do
-    local function Load(presets, account)
+    local function Seeded(presets, account)
         local RT = Fixture(false, nil, account)
         RT.Presets = presets
-        return RT, RT.Alerts
+        return RT.Alerts, RT
     end
     local function Mine(Alerts, key)
         for _, alert in ipairs(Alerts.List()) do
@@ -408,7 +408,7 @@ do
     end
 
     local robin = {}
-    local RT, Alerts = Load(nil, robin)
+    local Alerts = Seeded(nil, robin)
     local made = Alerts.New()
     made.name, made.boss, made.times = "Breath", "Onyxia", { 18, 68 }
     Alerts.Add(made)
@@ -416,40 +416,41 @@ do
     local key = made.preset
     Check(key and v1:find("pre:" .. key, 1, true), "an export gives each reminder a preset key")
     Check(Alerts.Export(Alerts.List()) == v1, "and keeps it the next time")
-    RT, Alerts = Load(v1, robin)
+    Alerts = Seeded(v1, robin)
     Check(#Alerts.List() == 1, "the account it came from does not get it twice")
 
     local player = {}
-    RT, Alerts = Load(v1, player)
+    Alerts = Seeded(v1, player)
     Check(#Alerts.List() == 1 and Mine(Alerts, key).name == "Breath", "a player gets the preset")
-    RT, Alerts = Load(v1, player)
+    Alerts = Seeded(v1, player)
     Check(#Alerts.List() == 1, "only once")
 
     Mine(Alerts, key).enabled = false
     local v2 = v1:gsub("times:18,68", "times:20,70")
-    RT, Alerts = Load(v2, player)
+    Alerts = Seeded(v2, player)
     local copy = Mine(Alerts, key)
     Check(table.concat(copy.times, ",") == "20,70", "a new version updates a copy the player left as it was")
     Check(copy.enabled == false, "and keeps it turned off")
 
     copy.text = "My words"
     local v3 = v1:gsub("times:18,68", "times:30")
-    RT, Alerts = Load(v3, player)
+    Alerts = Seeded(v3, player)
     copy = Mine(Alerts, key)
     Check(copy.text == "My words" and table.concat(copy.times, ",") == "20,70", "a changed copy is left alone")
 
     Alerts.Remove(copy)
-    RT, Alerts = Load(v3, player)
+    Alerts = Seeded(v3, player)
     Check(Mine(Alerts, key) == nil, "a deleted preset stays deleted")
     Check(Alerts.RestorePresets() == 1 and Mine(Alerts, key) and Alerts.RestorePresets() == 0,
         "until it is put back, once")
 
-    RT, Alerts = Load("", player)
-    Check(Mine(Alerts, key) == nil and next(RT.Data().presets) == nil, "an unchanged preset leaves with the file")
+    local cleared
+    Alerts, cleared = Seeded("", player)
+    Check(Mine(Alerts, key) == nil and next(cleared.Data().presets) == nil, "an unchanged preset leaves with the file")
     local kept = {}
-    RT, Alerts = Load(v1, kept)
+    Alerts = Seeded(v1, kept)
     Mine(Alerts, key).text = "Mine now"
-    RT, Alerts = Load("", kept)
+    Alerts = Seeded("", kept)
     Check(Mine(Alerts, key) ~= nil, "a changed one stays")
 
     local _, imported = Alerts.Import(v1)
