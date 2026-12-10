@@ -368,7 +368,8 @@ local function PlaceAnchor(kind)
     anchor.handle:SetWidth(math.max(width, HANDLE_MIN_WIDTH))
     anchor.handle:ClearAllPoints()
     if Grow(kind) == "up" then
-        anchor.handle:SetPoint("TOP", anchor, "BOTTOM")
+        local below = kind == "Icon" and S.Get("iconFontSize") + NAME_GAP or 0
+        anchor.handle:SetPoint("TOP", anchor, "BOTTOM", 0, -below)
     else
         anchor.handle:SetPoint("BOTTOM", anchor, "TOP")
     end

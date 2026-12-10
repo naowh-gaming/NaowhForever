@@ -17,7 +17,7 @@ local BAR_WIDTH_RANGE, BAR_HEIGHT_RANGE = { 120, 600, 1 }, { 14, 60, 1 }
 local ICON_RANGE, CIRCLE_RANGE = { 24, 128, 1 }, { 32, 160, 1 }
 local MARKER_RANGE, MARKER_SPACING_RANGE = { 16, 48, 1 }, { 0, 16, 1 }
 local PULL_RANGE = { 3, 30, 1 }
-local X_RANGE, Y_RANGE = { -1600, 1600, 1 }, { -900, 900, 1 }
+local X_RANGE, Y_RANGE = { -2600, 2600, 1 }, { -900, 900, 1 }
 local VOICE = { { naowh = "Naowh", tts = "Text-to-speech" }, { "naowh", "tts" } }
 local GROW_LIST = { { down = "Down", up = "Up" }, { "down", "up" } }
 local GROW_ICONS = { { right = "Right", left = "Left", down = "Down", up = "Up" }, { "right", "left", "down", "up" } }
