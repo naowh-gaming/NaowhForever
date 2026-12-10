@@ -4,9 +4,10 @@
 -- reaches the Group Finder's own state (writing into its data provider made the game block its
 -- C_LFGList.Search). The open tab's listings that miss the role picks or are delisted are left out.
 -- Players match any role they signed up with; groups are counted against what their size holds
--- (UBRS: 2 tanks). Rows are compact, take our clicks (select, or our invite menu on right-click),
--- and the Group Finder's other parts can read our selection. In chat messaging lockdown our list
--- goes and the game's comes back.
+-- (UBRS: 2 tanks). Rows are compact, take our clicks (select, or our whisper and invite menu on
+-- right-click), and the Group Finder's other parts can read our selection. Our own Send Message and
+-- Group Invite buttons cover the game's, which only see the game's selection. In chat messaging
+-- lockdown our list and buttons go and the game's come back.
 local NOTHING = function() end
 local frames = {}
 local lockdown = false
@@ -29,6 +30,7 @@ local function Region()
     function r:SetDesaturated(d) self.desaturated = d end
     function r:SetAlpha(a) self.alpha = a end
     function r:SetJustifyH(j) self.justify = j end
+    function r:SetEnabled(on) self.enabled = on and true or false end
     function r:Show() self.shown = true end
     function r:Hide() self.shown = false end
     function r:SetShown(s) self.shown = s and true or false end
@@ -113,6 +115,7 @@ end
 local blizzAlpha = { box = 1, bar = 1 }
 local menus = {}
 local invited = {}
+local tells = {}
 local inGroup, leading = false, false
 local blizzardRefreshes = 0
 local resultHooks = {}
@@ -130,6 +133,8 @@ finder.ScrollBox = Guarded({
     SetAlpha = function(_, a) blizzAlpha.box = a end,
 })
 finder.ScrollBar = Guarded({ SetAlpha = function(_, a) blizzAlpha.bar = a end })
+finder.SendMessageButton = Guarded({ SetAlpha = function(_, a) blizzAlpha.message = a end })
+finder.GroupInviteButton = Guarded({ SetAlpha = function(_, a) blizzAlpha.invite = a end })
 function finder:CreateSearchEntryMenu() error("the add-on opened the game's row menu") end
 local fromGame = false
 function finder.UpdateResults()
@@ -139,8 +144,14 @@ function finder.UpdateResults()
 end
 
 local box
+local covers = {}
 local function ScrollFrame(template)
     local f = Frame()
+    if template == "UIPanelButtonTemplate" then
+        function f:SetAllPoints(game) self.over = game end
+        covers[#covers + 1] = f
+        return f
+    end
     if template ~= "WowScrollBoxList" then return f end
     box = f
     f.rows, f.pool = {}, {}
@@ -266,7 +277,8 @@ local env = setmetatable({
     LIGHTGREEN_FONT_COLOR = color, LIGHTGRAY_FONT_COLOR = color, LEVEL_ABBR = "Lvl",
     GameTooltip = tooltip,
     PlaySound = NOTHING,
-    GROUP_INVITE = "Invite",
+    GROUP_INVITE = "Invite", WHISPER = "Whisper", SEND_MESSAGE = "Send Message",
+    ChatFrameUtil = { SendTell = function(name) tells[#tells + 1] = name end },
     IsInGroup = function() return inGroup end,
     UnitIsGroupLeader = function() return leading end,
     UnitIsGroupAssistant = function() return false end,
@@ -345,6 +357,8 @@ Case("the Group Finder loads: one hook on its results, our list over its list, t
     assert(#tips == 16 and tips[1].title == "Tank" and tips[1].body == "Show players who signed up as Tank.")
     assert(tabBar and #tabBar.items == 2 and tabBar.shownTab == "groups")
     assert(blizzAlpha.box == 0 and blizzAlpha.bar == 0, "the game's list is faded under ours")
+    assert(#covers == 2 and covers[1].over == finder.SendMessageButton and covers[2].over == finder.GroupInviteButton)
+    assert(blizzAlpha.message == 0 and blizzAlpha.invite == 0, "the game's buttons are faded under ours")
 end)
 
 Case("Groups tab: groups only, players and delisted groups left out, the game's list untouched", function()
@@ -476,10 +490,13 @@ Case("listings outside the activity filter are dimmed, not left out", function()
     Game()
 end)
 
-Case("right-click opens our menu: Group Invite for a player, never chat; your own listing takes no clicks", function()
+Case("right-click opens our menu: Whisper, and Group Invite for a player; your own listing takes no clicks", function()
     local group = RowOf(6)
     group.scripts.OnClick(group, "RightButton")
-    assert(#menus == 0, "a group has nothing to invite, so no menu")
+    local menu = menus[#menus]
+    assert(menu.title == "Leader6" and #menu.buttons == 1 and menu.buttons[1].text == "Whisper", "a group's leader can be whispered, not invited")
+    menu.buttons[1].fn()
+    assert(tells[#tells] == "Leader6")
     tabBar.onPick("players")
     local player = RowOf(2)
     local told
@@ -487,17 +504,17 @@ Case("right-click opens our menu: Group Invite for a player, never chat; your ow
     ns.FinderRolesMenu = function(id) told = id end
     player.scripts.OnClick(player, "RightButton")
     ns.FinderRolesMenu = menuHook
-    local menu = menus[#menus]
+    menu = menus[#menus]
     assert(menu.owner == player and menu.title == "Leader2" and told == 2, "the Group Finder is told which listing the menu is for")
-    assert(#menu.buttons == 1 and menu.buttons[1].text == "Invite" and menu.buttons[1].enabled, "a player can be invited")
-    menu.buttons[1].fn()
+    assert(#menu.buttons == 2 and menu.buttons[2].text == "Invite" and menu.buttons[2].enabled, "a player can be invited")
+    menu.buttons[2].fn()
     assert(invited[#invited] == "Leader2")
     inGroup = true
     player.scripts.OnClick(player, "RightButton")
-    assert(not menus[#menus].buttons[1].enabled, "only a leader or assistant invites")
+    assert(not menus[#menus].buttons[2].enabled, "only a leader or assistant invites")
     leading = true
     player.scripts.OnClick(player, "RightButton")
-    assert(menus[#menus].buttons[1].enabled)
+    assert(menus[#menus].buttons[2].enabled)
     inGroup, leading = false, false
     tabBar.onPick("groups")
     local opened = #menus
@@ -505,6 +522,32 @@ Case("right-click opens our menu: Group Invite for a player, never chat; your ow
     mine.scripts.OnClick(mine, "LeftButton")
     mine.scripts.OnClick(mine, "RightButton")
     assert(select(2, ns.FinderRolesSelected()) == nil and #menus == opened)
+end)
+
+Case("our Send Message and Group Invite act on our pick", function()
+    local message, invite = covers[1], covers[2]
+    assert(not message.enabled and not invite.enabled, "nothing picked, nothing to act on")
+    RowOf(6).scripts.OnClick(RowOf(6), "LeftButton")
+    assert(message.enabled and not invite.enabled, "a group can be messaged, not invited")
+    message.scripts.OnClick(message)
+    assert(tells[#tells] == "Leader6")
+    tabBar.onPick("players")
+    RowOf(3).scripts.OnClick(RowOf(3), "LeftButton")
+    assert(message.enabled and invite.enabled)
+    local told
+    local menuHook = ns.FinderRolesMenu
+    ns.FinderRolesMenu = function(id) told = id end
+    invite.scripts.OnClick(invite)
+    ns.FinderRolesMenu = menuHook
+    assert(invited[#invited] == "Leader3" and told == 3, "the Group Finder hears which listing was invited")
+    inGroup = true
+    RowOf(3).scripts.OnClick(RowOf(3), "LeftButton")
+    RowOf(3).scripts.OnClick(RowOf(3), "LeftButton")
+    assert(not invite.enabled, "only a leader or assistant invites")
+    inGroup = false
+    Game()
+    assert(not message.enabled and not invite.enabled, "new results clear the pick and the buttons")
+    tabBar.onPick("groups")
 end)
 
 Case("hover washes only the row under the mouse", function()
@@ -529,7 +572,7 @@ end)
 Case("chat lockdown: our list goes, the game's list comes back, and returns after", function()
     RowOf(4).scripts.OnClick(RowOf(4), "LeftButton")
     events.scripts.OnEvent(events, "ADDON_RESTRICTION_STATE_CHANGED", 5, 1)
-    assert(blizzAlpha.box == 1 and blizzAlpha.bar == 1)
+    assert(blizzAlpha.box == 1 and blizzAlpha.bar == 1 and blizzAlpha.message == 1 and blizzAlpha.invite == 1)
     assert(ns.FinderRolesSelected() == false and select(2, ns.FinderRolesSelected()) == nil)
     events.scripts.OnEvent(events, "ADDON_RESTRICTION_STATE_CHANGED", 5, 0)
     assert(blizzAlpha.box == 0 and ns.FinderRolesSelected())
