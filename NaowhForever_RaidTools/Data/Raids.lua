@@ -20,11 +20,11 @@ ns.RaidTools.Raids = {
     { key = "BarrowDeeps", name = "The Barrow Deeps", bosses = {
         { name = "Chillhowl", was = "Deepscar Matriarch", npc = 259867, model = nil, portrait = "Chillhowl", encounter = 3491, abilities = { 1302623, 1302987, 1302770, 1304936, 1302882, 1311628, 1305338, 1302609 } },
         { name = "Elder Tangleclaw", npc = 259904, model = nil, portrait = "ElderTangleclaw", encounter = 3486, abilities = { 1302131, 1298801, 1298962, 1299020, 1298920, 1301177, 1302496 } },
-        { name = "Khalith the Dreadspinner", npc = 259902, model = nil, portrait = "KhalithTheDreadspinner", encounter = 0, abilities = { 1308207, 1292327, 1292328, 1308194 } },
-        { name = "Well of Sorrow", npc = 259866, model = nil, portrait = "WellOfSorrow", encounter = 0, abilities = { 1293569, 1311134, 1293599, 1293400, 1311670, 1293604, 1335469 } },
-        { name = "Amethrax", npc = 259907, model = nil, portrait = "Amethrax", encounter = 3484, abilities = { 1305867, 1322304, 1304518, 1305127, 1313139, 1306262 } },
-        { name = "Del'lynar Songwood", npc = 259911, model = nil, portrait = "DellynarSongwood", encounter = 0, abilities = {} },
-        { name = "Ravus and Darlissa", npc = 259905, model = nil, portrait = "RavusAndDarlissa", encounter = 0, abilities = {} },
+        { name = "Khalith the Dreadspinner", npc = 259902, model = nil, portrait = "KhalithTheDreadspinner", encounter = 3489, abilities = { 1308207, 1292327, 1292328, 1308194 } },
+        { name = "Well of Sorrow", npc = 259866, model = nil, portrait = "WellOfSorrow", encounter = 3483, abilities = { 1293569, 1311134, 1293599, 1293400, 1311670, 1293604, 1335469 } },
+        { name = "Amethrax", npc = 259907, model = nil, portrait = "Amethrax", encounter = 3484, abilities = { 1305867, 1322304, 1304518, 1305127, 1306262 } },
+        { name = "Del'lynar Songwood", npc = 259911, model = nil, portrait = "DellynarSongwood", encounter = 3487, abilities = {} },
+        { name = "Ravus and Darlissa", npc = 259905, model = nil, portrait = "RavusAndDarlissa", encounter = 3485, abilities = {} },
         { name = "Sonya Darkhallow", npc = 259912, model = nil, portrait = "SonyaDarkhallow", encounter = 3490, abilities = {} },
     } },
     { key = "OnyxiasLair", name = "Onyxia's Lair", bosses = {
