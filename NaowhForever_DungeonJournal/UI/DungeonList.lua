@@ -66,7 +66,8 @@ local function Complete(dungeon, done, total)
 end
 
 local function Listed(dungeon)
-    return (dungeon.raid ~= nil) == J.DungeonList.raids and J.FactionShown(dungeon)
+    local raids = J.DungeonList.raids
+    return (raids == nil or (dungeon.raid ~= nil) == raids) and J.FactionShown(dungeon)
         and not (S.Get("hideCompleted") and Complete(dungeon, Quests.Progress(dungeon.quests)))
 end
 

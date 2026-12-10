@@ -4057,8 +4057,12 @@ do
     check("the first tab goes back", Click("Dungeons"))
     check("to the dungeon last shown", state.account.journalTab == "dungeons" and Said("Argent Dawn"))
     check("the Raids tab opens a raid", Click("Raids") and state.account.journalTab == "raids")
+    local List = J.DungeonList
+    check("it lists raids, not dungeons", List.Listed(J.Get("OnyxiasLair")) and not List.Listed(J.Get("Deadmines")))
+    check("Down from a raid stays among raids", List.Next(J.Get("OnyxiasLair"), 1).raid ~= nil)
     check("and Dungeons comes back from it", Click("Dungeons") and state.account.journalTab == "dungeons"
         and Said("Argent Dawn"))
+    check("Dungeons lists dungeons, not raids", List.Listed(J.Get("Deadmines")) and not List.Listed(J.Get("OnyxiasLair")))
 
     -- A search finds a faction by its name, with its rewards and a link to it.
     state.searchBox:SetText("argent dawn")

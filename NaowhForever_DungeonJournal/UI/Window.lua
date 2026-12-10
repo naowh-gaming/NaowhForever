@@ -144,8 +144,10 @@ local function ShowTab(tab)
     shownTab = tab
     ns.AccountSettings().journalTab = tab
     view.watchFactions = not Listing(tab)
-    if Listing(tab) and List.raids ~= (tab == RAIDS) then
-        List.raids = tab == RAIDS
+    local raids
+    if Listing(tab) then raids = tab == RAIDS end
+    if (Listing(tab) or tab == RUNS) and List.raids ~= raids then
+        List.raids = raids
         List.Layout()
         if homeFrame then Home.Layout() end
     end
@@ -154,12 +156,24 @@ local function ShowTab(tab)
 end
 
 local function FirstPage(tab)
-    if Listing(tab) then
-        local raids = tab == RAIDS
+    if tab == DUNGEONS then
         local page = J.Suggested()
-        if (page.raid ~= nil) == raids then return page end
+        if not page.raid then return page end
+        local level, first = UnitLevel("player"), nil
         for _, dungeon in ipairs(J.Dungeons()) do
-            if (dungeon.raid ~= nil) == raids then return dungeon end
+            if not dungeon.raid then
+                local levels = J.Levels(dungeon)
+                if levels and level >= levels[1] and level <= levels[2] then return dungeon end
+                first = first or dungeon
+            end
+        end
+        return first
+    end
+    if tab == RAIDS then
+        local page = J.Suggested()
+        if page.raid then return page end
+        for _, dungeon in ipairs(J.Dungeons()) do
+            if dungeon.raid then return dungeon end
         end
     end
     if tab == "pvp" then return J.RANK end
