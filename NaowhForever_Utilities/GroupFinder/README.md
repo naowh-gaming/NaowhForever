@@ -32,8 +32,8 @@ it is on and the game's finder has loaded.
   and note picked in the panel. It is off for a leader without Naowh Forever, a delisted group or one
   you applied to.
 - Groups your filters leave out stay in the list, dimmed.
-- With Search All Languages on, the game's Refresh button and its category pick search again for
-  listings in every language, not only the client's.
+- With Search All Languages on, the Refresh button is ours: it searches the picked category and
+  activities for listings in every language the game offers, not only the client's.
 
 ## The panel
 
@@ -85,7 +85,7 @@ NaowhForever_Utilities/GroupFinder/
   Comms.lua            the whispers: send queue, card requests, applications, expiry, guards (GF.Comms)
   Listings.lua         Forever's search results in pooled entries, activities to Journal keys (GF.Listings)
   Search.lua           the activities that suit your level, as the Dungeon Journal reads them, and the
-                       game's searches redone in every language (GF.Search)
+                       game's picked activities in every language (GF.Search)
   Group.lua            your listed group: what Naowh Forever players are told, the spots a group of its
                        size wants, inviting as a role and declining applicants (GF.Group)
   Players.lua          players marked Liked or Avoid with a note, the players you grouped with lately,
@@ -107,7 +107,8 @@ NaowhForever_Utilities/GroupFinder/
     Whispers.lua       the panel's Whispers view (GF.UI.WhispersView)
     Players.lua        the panel's Players view (GF.UI.PlayersView)
     Listing.lua        the panel beside the game's Listing screen (GF.UI.Listing)
-    Panel.lua          the panel, the Browse screen's Apply button, and when they show (GF.UI.Panel)
+    Panel.lua          the panel, the Browse screen's Apply and all-languages Refresh buttons, and when
+                       they show (GF.UI.Panel)
     SettingsPage.lua   its settings page (Group Finder/Settings)
   README.md            this file
 ```
@@ -326,15 +327,17 @@ kills.
 - A reply longer than 255 letters once filled in is not sent, and chat says so once per reply text.
 - Post Loot Rules sends to raid or party chat from the link's click.
 - Forever's finder searches with no language filter (`LFGBrowse_DoSearch` passes nil), which finds only
-  listings in the client's language, and it has no language picker. Search All Languages searches again
-  right after the game's own search, with every `WowLocale` field set; the results reach the game's list
-  through `GetFilteredSearchResults` like its own.
-- `C_LFGList.Search` is protected: from addon code it works only inside a click (an addon search from
-  `LFG_LIST_ACTIVE_ENTRY_UPDATE` was blocked, #550). So the second search follows only the game's
-  searches made by a click: a HookScript on `LFGBrowseFrame.RefreshButton` and a post-hook on
-  `LFGBrowseCategoryButton_OnClick`, which only the category menu calls. The game's other searches (on
-  listing, delisting, picking a dungeon group, a search opened for you) stay in the client's language until
-  Refresh, and the activity reset button is not shown on Forever.
+  listings in the client's language, and it has no language picker. Search All Languages lays a button
+  of ours over the game's Refresh (same place and art; the game's is faded with SetAlpha, never hidden)
+  whose click runs one `C_LFGList.Search` with every language from `GetAvailableLanguageSearchFilter`.
+  The results reach the game's list through `GetFilteredSearchResults` like its own.
+- `C_LFGList.Search` from addon code is blocked inside the game's own code paths: after the game's
+  search from `LFG_LIST_ACTIVE_ENTRY_UPDATE` (#550) and from a post-hook on the category menu's pick
+  (seen in game 2026-12-09). A click on a button of our own is where it runs, so that is the only place
+  it is called. The game's own searches (picking a category, listing, delisting) stay in the client's
+  language until Refresh.
+- One all-languages search at a time, `LANGUAGE_GAP` seconds apart, none in combat, and none in chat
+  messaging lockdown, where our button steps aside and the game's Refresh shows again.
 
 ## Settings
 

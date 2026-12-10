@@ -231,7 +231,6 @@ local function Fixture(values, region)
         wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
         strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end,
         hooksecurefunc = function(t, name, fn)
-            if type(t) == "string" then t, name, fn = state.env, t, name end
             local original = t[name]
             t[name] = function(...) original(...); fn(...) end
         end,
@@ -1802,48 +1801,50 @@ end
 do
     local state = Fixture()
     local env = state.env
-    local loaded, refreshClicks = 0, {}
-    env.EventUtil = { ContinueOnAddOnLoaded = function(_, fn) loaded = loaded + 1; fn() end }
     env.LFGUtil_GetFilteredActivities = function(category) return CATEGORY_ACTIVITIES[category] end
-    env.LFGBrowseCategoryButton_OnClick = function() end
     env.LFGBrowseFrame = {
         CategoryDropdown = { value = 1, GetValue = function(self) return self.value end },
         ActivityDropdown = { selectedValues = {} },
-        RefreshButton = { HookScript = function(_, script, fn) refreshClicks[#refreshClicks + 1] = fn end },
     }
-    local function Refresh() for _, fn in ipairs(refreshClicks) do fn() end end
+    local available = { "enUS", "deDE", "frFR", "ruRU" }
+    env.C_LFGList.GetAvailableLanguageSearchFilter = function() return available end
+    local Search = state.GF.Search
     local function Last() return state.searches[#state.searches] end
 
     state.S.Set("enabled", true)
-    check("all languages off: the game's finder is not hooked", loaded == 0 and #refreshClicks == 0)
+    check("all languages off: no search", Search.AllLanguagesOn() == false and Search.AllLanguages() == false
+        and #state.searches == 0)
     state.S.Set("allLanguages", true)
-    check("all languages on: Refresh hooked once", loaded == 1 and #refreshClicks == 1)
-    state.ns.Apply()
-    state.S.Set("enabled", false)
-    state.S.Set("enabled", true)
-    check("a reload or turning it off and on hooks nothing twice", #refreshClicks == 1)
-
-    Refresh()
-    local languages = Last()[4]
-    check("Refresh searches the category's activities again", #state.searches == 1 and Last()[1] == 1
-        and table.concat(Last()[7], ",") == table.concat(CATEGORY_ACTIVITIES[1], ","))
-    check("in all eleven languages", Count(languages) == 11 and languages.enUS and languages.deDE
-        and languages.ruRU and languages.zhCN and languages.ptBR and languages.itIT)
+    check("on: a search is allowed", Search.AllLanguagesOn() and Search.CanSearchAll())
+    check("one search, of the category's activities", Search.AllLanguages() == true and #state.searches == 1
+        and Last()[1] == 1 and table.concat(Last()[7], ",") == table.concat(CATEGORY_ACTIVITIES[1], ","))
+    check("in every language the game offers", Count(Last()[4]) == 4 and Last()[4].enUS and Last()[4].deDE
+        and Last()[4].frFR and Last()[4].ruRU)
+    check("nothing else while it waits", Search.CanSearchAll() == false and Search.AllLanguages() == false
+        and #state.searches == 1)
+    state.Fire("LFG_LIST_SEARCH_RESULTS_RECEIVED")
+    check("its results end the wait, but not the gap between searches", Search.CanSearchAll() == false)
+    state.Advance(5)
+    check("after the gap it can search again", Search.CanSearchAll())
     env.LFGBrowseFrame.ActivityDropdown.selectedValues = { 3 }
-    env.LFGBrowseCategoryButton_OnClick()
-    check("picking a category searches the picked activities", #state.searches == 2 and Last()[7][1] == 3
-        and #Last()[7] == 1)
+    check("the picked activities when there are some", Search.AllLanguages() == true and #Last()[7] == 1
+        and Last()[7][1] == 3)
+    state.Advance(15)
+    check("no answer in time ends the wait", Search.CanSearchAll())
     env.LFGBrowseFrame.CategoryDropdown.value = 0
-    Refresh()
-    check("no category: no search", #state.searches == 2)
+    check("no category: no search", Search.CanSearchAll() == false and Search.AllLanguages() == false)
     env.LFGBrowseFrame.CategoryDropdown.value = 1
-    state.S.Set("allLanguages", false)
-    Refresh()
-    check("all languages off again: the hook does nothing", #state.searches == 2)
-    state.S.Set("allLanguages", true)
+    state.combat = true
+    check("no search in combat", Search.CanSearchAll() == false)
+    state.combat = false
+    state.locked = true
+    check("chat lockdown hands the game its own Refresh", Search.AllLanguagesOn() == false)
+    state.locked = false
+    available = {}
+    check("no language offered: no search", Search.AllLanguages() == false)
+    available = { "enUS" }
     state.S.Set("enabled", false)
-    Refresh()
-    check("the module off: the hook does nothing", #state.searches == 2)
+    check("the module off: no search", Search.AllLanguagesOn() == false and Search.AllLanguages() == false)
 end
 
 print(("Listed answer: %d bytes."):format(SIZES.listed))
