@@ -3974,6 +3974,10 @@ do
     check("the Runs tab is there with the Run Panel on", Tab("Runs"))
     S.Set("runsTab", false)
     check("Runs Tab off takes it away", not Tab("Runs"))
+    J.OpenRun()
+    check("the Run Panel's Open in Journal still shows the runs page", Said("No runs yet."))
+    check("and a tab click leaves it", Click("Reputation") and not Said("No runs yet."))
+    ns.OpenJournalWindow(J.Get("Stratholme"))
     S.Set("runsTab", true)
     check("and on brings it back", Tab("Runs"))
 
