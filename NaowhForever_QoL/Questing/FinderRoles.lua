@@ -964,15 +964,9 @@ end
 hooksecurefunc(S, "Set", OnSettingChanged)
 ns.OnApply(Apply)
 
-local function OnLogin()
-    local theirs = EllesmereFinder()
-    if theirs then hooksecurefunc(theirs, "SetEnabled", Apply) end
-    Apply()
-end
-
 local boot = CreateFrame("Frame")
 boot:RegisterEvent("PLAYER_LOGIN")
-boot:SetScript("OnEvent", OnLogin)
+boot:SetScript("OnEvent", Apply)
 
 local function SwitchWhy()
     if EllesmereListOn() then return TEXT_THEIRS_IN_USE end

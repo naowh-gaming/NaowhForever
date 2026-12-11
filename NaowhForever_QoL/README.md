@@ -1003,7 +1003,9 @@ NaowhForever_QoL/
   game's too, each acting only on its own pick. With both on, a row picked in one list met the other's
   buttons, and neither Send Message nor Group Invite did anything. So while its list is on (its
   module's `Enabled()`), Group Finder Roles stands aside as if switched off, with the reason on its
-  card, and follows its `SetEnabled` to come back when it is switched off.
+  card. Its switch only changes with a reload, so it is read at login and on our own settings
+  changes. When its results go secret it shows the game's list for a while; ours stays aside then
+  too.
 - The Group Finder module reads our list through `ns.FinderRolesSelected` (shown, picked ID),
   `ns.FinderRolesEachRow`, and post-hooks on `ns.FinderRolesChanged`, `ns.FinderRolesRowDrawn` and
   `ns.FinderRolesMenu` (the listing a right-click menu was opened for, or our Group Invite invited)
