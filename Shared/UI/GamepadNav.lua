@@ -32,7 +32,7 @@ local KEY_TEXT = {
 
 local specs = setmetatable({}, { __mode = "k" })
 local stack = {}
-local held, input, ring, legend, fighting, pressing
+local held, input, ring, legend, fighting, pressing, bound
 local eaten, repeatKey, repeatWait = {}, nil, 0
 
 local function Fighting()
@@ -61,6 +61,28 @@ end
 
 local function Propagate(on)
     if input and not Fighting() then input:SetPropagateKeyboardInput(on) end
+end
+
+local function Unbind()
+    if bound and not InCombatLockdown() then
+        ClearOverrideBindings(input)
+        bound = nil
+    end
+end
+
+local function Bind(f)
+    if f == bound or Fighting() then return end
+    Unbind()
+    local keys = f and f.padSecure
+    local name = keys and f:GetName()
+    if not (keys and name) then return end
+    for key, mouse in pairs(keys) do SetOverrideBindingClick(input, true, key, name, mouse) end
+    bound = f
+end
+
+local function SecureKey(key)
+    local f = held and held.focus
+    return f ~= nil and f == bound and f.padSecure[key] ~= nil
 end
 
 local function EntryOf(frame)
@@ -356,7 +378,7 @@ local function StopRepeat()
 end
 
 local function OnButtonDown(_, key)
-    if not held or not NAV_KEYS[key] or Fighting() or GamePrompt(held) then return Propagate(true) end
+    if not held or not NAV_KEYS[key] or Fighting() or GamePrompt(held) or SecureKey(key) then return Propagate(true) end
     Propagate(false)
     eaten[key] = true
     if REPEATS[key] then
@@ -380,6 +402,7 @@ local Refresh
 
 local function OnEvent(_, event)
     fighting = event == "PLAYER_REGEN_DISABLED"
+    if fighting then Unbind() end
     Refresh()
 end
 
@@ -477,7 +500,7 @@ local function PaintLegend(e)
     legend:ClearAllPoints()
     legend:SetPoint("TOPLEFT", e.frame, "BOTTOMLEFT", 0, -LEGEND_GAP)
     local x, icons, labels = LEGEND_PAD, 0, 0
-    for _, hint in ipairs(HINTS) do
+    for _, hint in ipairs(e.focus and e.focus.padHints or e.spec.hints or HINTS) do
         for _, key in ipairs(hint.keys) do
             icons = icons + 1
             x = PlaceKey(LegendIcon(icons), key, x) + LEGEND_INNER
@@ -514,10 +537,12 @@ function Paint(e)
     else
         ring:Hide()
     end
+    Bind(f)
     PaintLegend(e)
 end
 
 local function Unpaint()
+    Unbind()
     if ring then ring:Hide() end
     if legend then legend:Hide() end
 end

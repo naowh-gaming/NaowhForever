@@ -477,4 +477,33 @@ Press("PAD1")
 check("A selects the current menu's selected choice and closes it", chosen == "C" and ns.PadFocus() == owner)
 menuWindow:Hide()
 
+-- An item button needs a real press: while it has the focus A and X are bound to click it, and let through.
+local overrides = {}
+env.SetOverrideBindingClick = function(_, _, key, name, mouse) overrides[key] = { name = name, mouse = mouse } end
+env.ClearOverrideBindings = function() for k in pairs(overrides) do overrides[k] = nil end end
+local slotWin = Frame("Frame", UIParent, 0, 0, 400, 300)
+slotWin:Hide()
+ns.PadWindow(slotWin)
+local slotPressed = 0
+local slot = Button(slotWin, 10, 200, function() slotPressed = slotPressed + 1 end)
+slot.padSecure = { PAD1 = "LeftButton", PAD3 = "RightButton" }
+function slot.GetName() return "TestSlot" end
+local slotPlain = Button(slotWin, 150, 200)
+slotWin:Show()
+check("an item button with the focus has A and X bound to click it", ns.PadFocus() == slot
+    and overrides.PAD1 and overrides.PAD1.name == "TestSlot" and overrides.PAD1.mouse == "LeftButton"
+    and overrides.PAD3.mouse == "RightButton")
+input.scripts.OnGamePadButtonDown(input, "PAD1")
+check("A goes on to that binding, not a click from Lua", input.propagate == true and slotPressed == 0)
+input.scripts.OnGamePadButtonUp(input, "PAD1")
+Press("PADDRIGHT")
+check("moving the focus off it clears the binding", ns.PadFocus() == slotPlain and next(overrides) == nil)
+Press("PADDLEFT")
+check("and moving back binds it again", overrides.PAD1 ~= nil)
+input.scripts.OnEvent(input, "PLAYER_REGEN_DISABLED")
+check("a fight clears it", next(overrides) == nil)
+input.scripts.OnEvent(input, "PLAYER_REGEN_ENABLED")
+slotWin:Hide()
+check("closing the window clears it", next(overrides) == nil)
+
 print(("test-gamepad-nav: %d checks passed"):format(checks))

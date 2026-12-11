@@ -541,8 +541,8 @@ What a comment in the code used to say, in short. The house rules behind it are 
   few media packs installed the font, texture and sound dropdowns outgrow the screen, and clamping
   cannot bring back columns past its edge. A paged list opens on the page with the picked radio.
 - Under that style our windows take the gamepad's buttons themselves (`GamepadNav.lua`). The game's
-  own gamepad navigation is the code our taint blocks, so we never call into it, set no binding and
-  no override binding: while one of our windows is the newest open, a frame of ours reads the
+  own gamepad navigation is the code our taint blocks, so we never call into it and set no binding,
+  with one exception below: while one of our windows is the newest open, a frame of ours reads the
   buttons first (`OnGamePadButtonDown`), keeps the D-pad, A, B, X, LB and RB, and lets every other
   button through (`SetPropagateKeyboardInput`). The window is told it showed or hid by a child of
   ours, so its own OnShow and OnHide stay its own. A fight hands the gamepad back on its first event,
@@ -554,7 +554,15 @@ What a comment in the code used to say, in short. The house rules behind it are 
   or B, so the D-pad never changes a value by passing over it. B goes back: out of a slider, a
   submenu, a page to the sidebar, then closes. X flips a switch (`padToggle`: its own, or the one a
   card's header carries). `padSkip` keeps a widget out (a menu's titles, the header's switch). The
-  legend is the same everywhere: every button the window reads.
+  legend is the same everywhere: every button the window reads, unless the focused widget brings its
+  own (`padHints`).
+- A widget whose click must be a real one marks itself `padSecure` (button to mouse button, such as
+  A to LeftButton) and has a global name. An item button is one: our pressing it from Lua runs the
+  game's item click code tainted, and under the Gamepad interface style that code is blocked. While
+  such a widget has the focus, out of a fight, A and X are override-bound to click it
+  (`SetOverrideBindingClick`) and let through to that binding, which is a real press; the binding
+  moves with the focus and is cleared when the focus leaves, the window closes, or a fight starts
+  (on its first event, before the lockdown).
   Menu rows are filled before the list is shown, so its first focus uses the current selection,
   not the previous menu's reused row.
 - `ns.PadWindow(frame, spec)` takes, all optional: `header` (the title bar's height, kept out of
