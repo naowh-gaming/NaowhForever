@@ -986,20 +986,22 @@ NaowhForever_QoL/
   are. The template's delist button is off (`showDelistButton`): its click would run the game's
   delist and search from addon code. Left-click picks a row for the Group Finder module's Picked
   Group and Apply; the pick clears on each new result list, as the game's selection does.
-  Right-click opens our own menu with Whisper, and for a player Group Invite, offered when you are
-  not in a group or lead or assist it, as the game's is. The game's row menu
-  (`LFGBrowseFrame:CreateSearchEntryMenu`) is not used: its Report runs the report flow from addon
-  code. The game's Send Message and Group Invite buttons act only on the game's own selection, which
-  our list never sets, so while our list shows they are faded and covered by our own two, which act
-  on our pick. Whisper and Send Message call `ChatFrameUtil.SendTell` from addon code, which opens
-  the chat box tainted, so a message typed in it can later be blocked in chat lockdown; players
-  asked for the whisper back, so it stays. The list ends `LIST_LIFT` (6) above
-  the game's list bottom, which sits 4 into the buttons below it. Your own listing takes no clicks
-  there (delist it from the Listing tab).
+  Right-click on a player opens our own menu with Group Invite, offered when you are not in a group
+  or lead or assist it, as the game's is; a group has nothing to invite and opens no menu. The game's
+  row menu (`LFGBrowseFrame:CreateSearchEntryMenu`) is not used: built from addon code, its Send
+  Message opens the chat box tainted, and its Report runs the report flow from addon code. The game's
+  Group Invite button acts only on the game's own selection, which our list never sets, so while our
+  list shows it is faded and covered by our own, which invites our pick and repaints on roster and
+  leader changes. There is no whisper of ours: `ChatFrameUtil.SendTell` from addon code opens the
+  chat box tainted and the game then blocks the next message, so the game's Send Message stays, with
+  no selection while our list shows. The list ends `LIST_LIFT` (6) above the game's list bottom,
+  which sits 4 into the buttons below it. Your own listing takes no clicks there (delist it from the
+  Listing tab).
 - The Group Finder module reads our list through `ns.FinderRolesSelected` (shown, picked ID),
   `ns.FinderRolesEachRow`, and post-hooks on `ns.FinderRolesChanged`, `ns.FinderRolesRowDrawn` and
-  `ns.FinderRolesMenu` (the listing a right-click menu was opened for), and ends a row's playstyle
-  left of the region `ns.FinderRolesStyleStop` returns (Group Finder's member squares),
+  `ns.FinderRolesMenu` (the listing a right-click menu was opened for, or our Group Invite invited),
+  and ends a row's playstyle left of the region `ns.FinderRolesStyleStop` returns (Group Finder's
+  member squares),
   so neither addon needs the other loaded.
 - Class picks are on the Players tab only, behind a button after the role buttons that opens the nine
   classes: there is no room for a second row under the tabs without moving the game's list, which

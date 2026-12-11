@@ -68,7 +68,7 @@ local function ClassKey(class)
 end
 for _, class in ipairs(CLASSES) do pickKeys[ClassKey(class)] = true end
 
-local finder, row, list, messageButton, inviteButton
+local finder, row, list, inviteButton
 local selectedID
 local chatLocked = false
 local events = CreateFrame("Frame")
@@ -529,27 +529,18 @@ end
 local function RowMenu(entry)
     local id = entry.resultID
     local name, solo = Leader(id)
-    if not name then return end
+    if not (name and solo) then return end
     PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
     ns.FinderRolesMenu(id)
     ns.ContextMenu(entry, function(_, root)
         root:CreateTitle(name)
-        root:CreateButton(WHISPER, function() ChatFrameUtil.SendTell(name) end)
-        if solo then
-            root:CreateButton(GROUP_INVITE, function() C_PartyInfo.InviteUnit(name) end):SetEnabled(CanInvite())
-        end
+        root:CreateButton(GROUP_INVITE, function() C_PartyInfo.InviteUnit(name) end):SetEnabled(CanInvite())
     end)
 end
 
-local function PaintButtons()
+local function PaintInvite()
     local name, solo = Leader(selectedID)
-    messageButton:SetEnabled(name ~= nil)
     inviteButton:SetEnabled(name ~= nil and solo and CanInvite())
-end
-
-local function OnMessageClick()
-    local name = Leader(selectedID)
-    if name then ChatFrameUtil.SendTell(name) end
 end
 
 local function OnInviteClick()
@@ -568,7 +559,7 @@ local function OnRowClick(entry, button)
     PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
     selectedID = selectedID ~= entry.resultID and entry.resultID or nil
     ForEachRow(Paint)
-    PaintButtons()
+    PaintInvite()
     ns.FinderRolesChanged()
 end
 
@@ -609,7 +600,6 @@ local function Redraw()
     local active = Active()
     finder.ScrollBox:SetAlpha(active and FADED or 1)
     finder.ScrollBar:SetAlpha(active and FADED or 1)
-    finder.SendMessageButton:SetAlpha(active and FADED or 1)
     finder.GroupInviteButton:SetAlpha(active and FADED or 1)
     list:SetShown(active)
     if not active then
@@ -632,7 +622,7 @@ local function Redraw()
     end
     if not kept then selectedID = nil end
     list.box:SetDataProvider(data, ScrollBoxConstants.RetainScrollPosition)
-    PaintButtons()
+    PaintInvite()
     row.hint:SetShown(AllHidden(data:GetSize()))
     ns.FinderRolesChanged()
 end
@@ -664,6 +654,7 @@ local function OnResultUpdated(id)
                 QueueRebuild()
             else
                 Draw(entry)
+                if id == selectedID then PaintInvite() end
             end
             return
         end
@@ -848,17 +839,11 @@ local function MakeList()
     list:Hide()
 end
 
-local function CoverButton(game, text, onClick)
-    local button = CreateFrame("Button", nil, list, "UIPanelButtonTemplate")
-    button:SetAllPoints(game)
-    button:SetText(text)
-    button:SetScript("OnClick", onClick)
-    return button
-end
-
-local function MakeButtons()
-    messageButton = CoverButton(finder.SendMessageButton, SEND_MESSAGE, OnMessageClick)
-    inviteButton = CoverButton(finder.GroupInviteButton, GROUP_INVITE, OnInviteClick)
+local function MakeInvite()
+    inviteButton = CreateFrame("Button", nil, list, "UIPanelButtonTemplate")
+    inviteButton:SetAllPoints(finder.GroupInviteButton)
+    inviteButton:SetText(GROUP_INVITE)
+    inviteButton:SetScript("OnClick", OnInviteClick)
 end
 
 local function HookFinder()
@@ -869,7 +854,7 @@ local function HookFinder()
     hooksecurefunc(finder, "UpdateResults", OnResults)
     MakeRow()
     MakeList()
-    MakeButtons()
+    MakeInvite()
     finder:HookScript("OnHide", function() row.classes:Hide() end)
 end
 
@@ -882,6 +867,8 @@ local function OnEvent(_, event, ...)
         end
     elseif event == "LFG_LIST_SEARCH_RESULT_UPDATED" then
         OnResultUpdated(...)
+    elseif event == "GROUP_ROSTER_UPDATE" or event == "PARTY_LEADER_CHANGED" then
+        if inviteButton then PaintInvite() end
     elseif event == "ADDON_RESTRICTION_STATE_CHANGED" then
         local kind, state = ...
         if kind == Enum.AddOnRestrictionType.Chat then
@@ -920,6 +907,8 @@ local function Apply()
     chatLocked = false
     events:RegisterEvent("LFG_LIST_SEARCH_RESULT_UPDATED")
     events:RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED")
+    events:RegisterEvent("GROUP_ROSTER_UPDATE")
+    events:RegisterEvent("PARTY_LEADER_CHANGED")
     HookFinder()
     if not finder then
         events:RegisterEvent("ADDON_LOADED")
