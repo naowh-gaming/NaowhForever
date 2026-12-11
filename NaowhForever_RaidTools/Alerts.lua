@@ -1,18 +1,18 @@
--- Alerts.lua: boss reminders: stored per boss (by encounter ID, or by boss name until the raid data has its encounter), turned into reminders for the players they load for, matched to BigWigs and DBM bars and messages, and read or written as text.
+-- Alerts.lua: boss reminders: stored per boss (by encounter ID, or by boss name until the raid data has its encounter), turned into reminders for the players they load for, matched to BigWigs and DBM bars and messages (custom ones also to the pull, boss casts and emotes), and read or written as text.
 local ns = _G.NaowhForever
 
 local RT = ns.RaidTools
 
 local TYPES = { text = "Text", bar = "Bar", icon = "Icon", circle = "Circle" }
-local TRIGGERS = { bar = true, message = true }
+local MOD_TRIGGERS = { bar = true, message = true }
+local TRIGGERS = { bar = true, message = true, pull = true, cast = true, emote = true, long = true }
 local NEW_NAME = "New reminder"
 local COPY_SUFFIX = " copy"
 -- The log-fitted Hyjal and Barrow presets test builds seeded.
 local OLD_PRESETS = "^Naowh#"
--- Fields of the removed pull timing, phases, boss cast and emote triggers, debuff sounds, glows, taunts,
--- list icons, presets, TTS At and Stay Up After.
-local RETIRED = { "phase", "phases", "times", "ownTimes", "phaseTimes", "castID", "emote", "castLen", "auraSound",
-    "glow", "glowColour", "taunt", "listIcon", "preset", "ttsTimer", "sticky" }
+-- Fields of the removed per-phase times, debuff sounds, glows, taunts, list icons, presets, TTS At and Stay Up After.
+local RETIRED = { "phase", "ownTimes", "phaseTimes", "auraSound", "glow", "glowColour", "taunt", "listIcon", "preset",
+    "ttsTimer", "sticky" }
 
 local encounterOf, renamed = {}, {}
 local upgraded = false
@@ -69,6 +69,18 @@ function Alerts.TimesText(times)
     return table.concat(times, ", ")
 end
 
+function Alerts.Phases(text)
+    local phases, seen = {}, {}
+    for _, n in ipairs(Alerts.Times(text)) do
+        if n >= 1 and n == math.floor(n) and not seen[n] then
+            seen[n] = true
+            phases[#phases + 1] = n
+        end
+    end
+    if #phases == 0 then phases[1] = 1 end
+    return phases
+end
+
 function Alerts.New()
     return {
         name = NEW_NAME, group = "", enabled = true, encounterID = 0, boss = "",
@@ -77,18 +89,22 @@ function Alerts.New()
         tts = true, say = "", countdown = 0, sound = "",
         roles = {}, classes = {}, specs = {}, names = "",
         trigger = "bar", casts = "", modKey = "", soundAfter = 0,
+        custom = false, phases = { 1 }, times = {}, castID = 0, emote = "", castLen = 0,
     }
 end
 
--- A reminder from before the boss mod triggers: a boss cast one fires on the spell's message, the rest on its
--- bar, and a pull one comes up as early before the ability as it used to.
+-- A reminder saved before the custom flag is custom when it has no spell. Only custom reminders keep the pull,
+-- cast, emote and long cast triggers; an ability's goes to the boss mod: a boss cast one on the spell's message,
+-- the rest on its bar, a pull one as early before the ability as it used to.
 function Alerts.Upgrade(alert)
-    if not TRIGGERS[alert.trigger or ""] then
+    if alert.custom == nil then alert.custom = alert.spellID == nil end
+    alert.trigger = alert.trigger or "pull"
+    if not (MOD_TRIGGERS[alert.trigger] or alert.custom and TRIGGERS[alert.trigger]) then
         if alert.trigger == "cast" then
             if (alert.modKey or "") == "" and (alert.castID or 0) > 0 then alert.modKey = tostring(alert.castID) end
             alert.trigger = "message"
         else
-            if (alert.trigger or "pull") == "pull" and not alert.barLeft then alert.barLeft = alert.lead end
+            if alert.trigger == "pull" and not alert.barLeft then alert.barLeft = alert.lead end
             alert.trigger = "bar"
         end
     end
@@ -133,6 +149,12 @@ function Alerts.Line(alert)
         "modkey:" .. Clean(alert.modKey),
         "barleft:" .. (alert.barLeft or ""),
         "after:" .. alert.soundAfter,
+        "custom:" .. (alert.custom and 1 or 0),
+        "ph:" .. table.concat(alert.phases, ","),
+        "times:" .. table.concat(alert.times, ","),
+        "castid:" .. alert.castID,
+        "emote:" .. Clean(alert.emote),
+        "castlen:" .. alert.castLen,
     }
     return table.concat(parts, ";") .. ";"
 end
@@ -170,11 +192,16 @@ function Alerts.Parse(line)
     alert.classes = Set(fields.classes)
     alert.names = fields.names or ""
     alert.trigger = fields.when
-    alert.castID = tonumber(fields.castid)
+    alert.castID = tonumber(fields.castid) or 0
     alert.casts = fields.casts or ""
     alert.modKey = fields.modkey or ""
     alert.barLeft = tonumber(fields.barleft)
     alert.soundAfter = tonumber(fields.after) or 0
+    if fields.custom then alert.custom = fields.custom == "1" else alert.custom = nil end
+    alert.phases = Alerts.Phases(fields.ph)
+    alert.times = Alerts.Times(fields.times)
+    alert.emote = fields.emote or ""
+    alert.castLen = tonumber(fields.castlen) or 0
     Alerts.Upgrade(alert)
     return alert
 end
@@ -206,10 +233,12 @@ function Alerts.IsFor(alert, boss)
     return boss.encounter > 0 and alert.encounterID == boss.encounter
 end
 
-function Alerts.Reminder(alert)
+function Alerts.Reminder(alert, time, phase)
     local text = alert.text ~= "" and alert.text or nil
     if not (text or alert.spellID) then text = alert.name end
     return {
+        time = time,
+        phase = phase or alert.phases[1],
         text = text,
         spellID = alert.spellID,
         dur = alert.lead,
@@ -278,21 +307,54 @@ function Alerts.ModKey(alert)
     return alert.spellID and tostring(alert.spellID) or nil
 end
 
--- A fight's reminders for this player, by boss mod key: those on its bars, and those on its messages.
-function Alerts.Watches(encounterID, name, me)
-    local bars, messages = {}, {}
+local function Fights(alert, encounterID, name, me)
+    local match = encounterID ~= 0 and Alerts.Encounter(alert) == encounterID or alert.boss == name
+    return alert.enabled and match and Alerts.Loads(alert, me)
+end
+
+local function Into(by, key, alert)
+    by[key] = by[key] or {}
+    table.insert(by[key], alert)
+end
+
+-- A fight's pull reminders for this player, one per phase and time.
+function Alerts.For(encounterID, name, me)
+    local reminders = {}
     local list = Alerts.List()
     for i = 1, #list do
         local alert = list[i]
-        local match = encounterID ~= 0 and Alerts.Encounter(alert) == encounterID or alert.boss == name
-        local key = Alerts.ModKey(alert)
-        if alert.enabled and match and key and Alerts.Loads(alert, me) then
-            local by = alert.trigger == "bar" and bars or messages
-            by[key] = by[key] or {}
-            table.insert(by[key], alert)
+        if alert.trigger == "pull" and Fights(alert, encounterID, name, me) then
+            for _, phase in ipairs(alert.phases) do
+                for _, time in ipairs(alert.times) do reminders[#reminders + 1] = Alerts.Reminder(alert, time, phase) end
+            end
         end
     end
-    return bars, messages
+    return reminders
+end
+
+-- A fight's other reminders for this player: by boss mod key those on its bars and on its messages, by spell
+-- ID those on boss casts, those on emotes, and by length those on long casts.
+function Alerts.Watches(encounterID, name, me)
+    local bars, messages, casts, emotes, longs = {}, {}, {}, {}, {}
+    local list = Alerts.List()
+    for i = 1, #list do
+        local alert = list[i]
+        if alert.trigger ~= "pull" and Fights(alert, encounterID, name, me) then
+            local key = Alerts.ModKey(alert)
+            if alert.trigger == "bar" and key then
+                Into(bars, key, alert)
+            elseif alert.trigger == "message" and key then
+                Into(messages, key, alert)
+            elseif alert.trigger == "cast" and alert.castID > 0 then
+                Into(casts, alert.castID, alert)
+            elseif alert.trigger == "emote" then
+                emotes[#emotes + 1] = alert
+            elseif alert.trigger == "long" and alert.castLen > 0 then
+                Into(longs, alert.castLen, alert)
+            end
+        end
+    end
+    return bars, messages, casts, emotes, longs
 end
 
 function Alerts.CastMatches(rule, n)

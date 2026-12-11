@@ -46,6 +46,7 @@ local function OpenPage(page, feature)
 end
 
 local function OpenSettings(item, owner)
+    if item.openSettings then return item.openSettings() end
     local choices = item.choices
     if not (choices and #choices > 1) then return OpenPage(item.page, item.feature) end
     ns.ContextMenu(owner, function(_, root)
