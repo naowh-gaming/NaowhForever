@@ -10,6 +10,7 @@ local GAP = St.BUFF_GAP
 local CROP = St.BUFF_CROP
 local COUNT_SIZE, COUNT_INSET = St.BUFF_COUNT_SIZE, St.BUFF_COUNT_INSET
 local RANGE_COUNT = "%d/%d"
+local SPLIT_LINES = 2
 
 local Cell = {}
 A.BuffCell = Cell
@@ -46,20 +47,33 @@ function Cell.Snap(region, value)
     return math.floor(value / pixel + 0.5) * pixel
 end
 
-function Cell.Place(cell, parent, i, size, icon, count)
+function Cell.Line(consumable)
+    if not S.Get("consumablesRow") then return 0 end
+    local up = S.Get("consumablesRowUp")
+    if consumable then return up and 0 or 1 end
+    return up and 1 or 0
+end
+
+function Cell.Lines()
+    return S.Get("consumablesRow") and SPLIT_LINES or 1
+end
+
+function Cell.Place(cell, parent, i, size, icon, count, line)
     size = Cell.Snap(parent, size)
+    local step = Cell.Snap(parent, size + GAP)
     cell:SetSize(size, size)
     cell:ClearAllPoints()
-    cell:SetPoint("LEFT", parent, "LEFT", (i - 1) * Cell.Snap(parent, size + GAP), 0)
+    cell:SetPoint("TOPLEFT", parent, "TOPLEFT", (i - 1) * step, -line * step)
     cell.icon:SetTexture(icon)
     Cell.PaintEdge(cell)
     Parts.HudFont(cell.count, S.Get("buffsFont"), S.Get("buffsFontSize"), S.Get("buffsOutline"))
     cell.count:SetText(count or "")
 end
 
-function Cell.Fit(parent, n, size)
+function Cell.Fit(parent, n, size, lines)
     size = Cell.Snap(parent, size)
-    parent:SetSize((math.max(n, 1) - 1) * Cell.Snap(parent, size + GAP) + size, size)
+    local step = Cell.Snap(parent, size + GAP)
+    parent:SetSize((math.max(n, 1) - 1) * step + size, (lines - 1) * step + size)
 end
 
 function Cell.Range(cell, inRange, missing)
