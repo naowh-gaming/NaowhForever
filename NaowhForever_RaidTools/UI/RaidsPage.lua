@@ -35,7 +35,7 @@ local TEXT_NO_ABILITIES = "No abilities known for this boss yet. Press + Reminde
 local TEXT_ADD, TEXT_CUSTOM = "+", "+ Reminder"
 local TEXT_ABILITY = "Spell %d"
 local TEXT_ON_BAR, TEXT_ON_MESSAGE = "  on bar %s", "  on message %s"
-local TEXT_ON = { pull = "  on pull %s", cast = "  on cast %s", emote = "  on emote", long = "  on long cast" }
+local TEXT_ON = { pull = "  on pull %s", cast = "  on cast %s", emote = "  on emote" }
 local TEXT_ADD_HELP = "+ makes a new reminder for this ability. Click a reminder under it to edit it, right-click it for more."
 local TEXT_GROUP_HELP = "Tick to turn the whole group on or off."
 local TEXT_PICK = "No boss reminders yet. Press Create to make one, or pick a raid on the left."
@@ -54,7 +54,7 @@ local MENU = {
     text = { duplicate = "Duplicate", copy = "Copy %s", paste = "Paste %s", ungroup = "Remove from group",
         delete = "Delete" },
     order = { "Trigger", "Display", "Sound", "Load" },
-    Trigger = { "trigger", "casts", "modKey", "barLeft", "lead", "phases", "times", "castID", "emote", "castLen" },
+    Trigger = { "trigger", "casts", "modKey", "barLeft", "lead", "phases", "times", "castID", "emote" },
     Display = { "type", "hideTimer", "hideSwipe", "ticks", "barIcon", "colour", "ink" },
     Sound = { "tts", "say", "soundAfter", "countdown", "sound" },
     Load = { "roles", "classes", "specs", "names" },

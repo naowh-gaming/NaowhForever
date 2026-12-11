@@ -89,10 +89,8 @@ NaowhForever_RaidTools/
   seconds after the reminder comes up.
 - Reminders made on an ability fire only on the boss mod. Ones made with + Reminder (`custom`, and any saved
   before that flag with no spell) may also fire on the pull, a boss cast (counted once from its start or, for
-  an instant one, as it succeeds), a boss emote or yell, or a long cast. Pull times count from their phase's
-  start: phase 1 is the pull, later ones start on `BigWigs_SetStage`. The others come up their times after the
-  event. Spell IDs and units can be secret, so a long cast is any hostile boss, target or focus still casting at
-  its length, whatever the spell.
+  an instant one, as it succeeds), or a boss emote or yell. Pull times count from their phase's start: phase 1
+  is the pull, later ones start on `BigWigs_SetStage`. The others come up their times after the event.
 - The game plays text-to-speech only on its Dialog channel, so speech is as loud as the Dialog volume allows;
   Speech's one Volume slider is the game's own `Sound_DialogVolume`, and speech itself is sent at full volume. Only Speech on Dialog mutes every sound file ID up
   to 9,000,000 (Forever's highest is about 8.55 million) with `MuteSoundFile`, lowest first, about a millisecond's

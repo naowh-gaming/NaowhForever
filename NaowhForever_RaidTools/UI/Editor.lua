@@ -24,7 +24,7 @@ local SOUND_WIDTH = 200
 local TABS = { "Basics", "Trigger", "Display", "Sound", "Load" }
 local TYPES = { "Text", "Bar", "Icon", "Circle" }
 local TRIGGERS = { { "bar", "BigWigs or DBM Bar" }, { "message", "BigWigs or DBM Message" }, { "pull", "Pull" },
-    { "cast", "Boss Cast" }, { "emote", "Boss Emote or Yell" }, { "long", "Boss Long Cast" } }
+    { "cast", "Boss Cast" }, { "emote", "Boss Emote or Yell" } }
 local MOD_TRIGGERS = { bar = true, message = true }
 local ROLES = { { "tank", "Tank" }, { "healer", "Healer" }, { "dps", "DPS" }, { "melee", "Melee" }, { "ranged", "Ranged" } }
 local DEFAULT_COLOUR = { r = 1, g = 0.784, b = 0.239 }
@@ -49,8 +49,6 @@ local TEXT_OWN_HELP = {
         .. "or 1,3 or 2-4 or 3+ or odd or even.",
     emote = "Comes up its times after a boss emote or yell with the words. Blank words: any boss emote or yell, "
         .. "even a hidden one, picked by Which Ones.",
-    long = "Comes up its times after the start of a cast a boss or your target is still casting after Cast At "
-        .. "Least, whatever the spell.",
 }
 local TEXT_SOUND = "SOUND"
 local TEXT_SOUND_HELP = "A sound plays instead of the spoken words, at the same moment: Play Sound After, "
@@ -257,8 +255,7 @@ function build.Trigger(parent)
         tiles[key] = tile
     end
 
-    local bodies = { mod = Body(parent), pull = Body(parent), cast = Body(parent), emote = Body(parent),
-        long = Body(parent) }
+    local bodies = { mod = Body(parent), pull = Body(parent), cast = Body(parent), emote = Body(parent) }
     local mod = bodies.mod
     TextCell(mod, 0, 0, 2, "BIGWIGS OR DBM: SPELL ID OR KEY",
         function(alert) return alert.modKey end,
@@ -282,9 +279,6 @@ function build.Trigger(parent)
         function(alert, value) alert.emote = value end)
     WhichOnes(bodies.emote, 2, 0)
     NumberCell(bodies.emote, 3, 0, "STAY UP FOR (S)", "lead", 8)
-    NumberCell(bodies.long, 0, 0, "CAST AT LEAST (S)", "castLen", 0)
-    WhichOnes(bodies.long, 1, 0)
-    NumberCell(bodies.long, 2, 0, "STAY UP FOR (S)", "lead", 8)
 
     local times = CreateFrame("Frame", nil, parent)
     times:SetSize(WIDTH, 1)

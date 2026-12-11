@@ -1,4 +1,4 @@
--- Engine.lua: fires a boss's reminders from BigWigs and DBM: on an ability's message, or when its bar has a set number of seconds left; custom ones also from the pull (later phases from BigWigs' stages), boss casts, long casts and emotes. Cancels them when the bar stops or pauses, or the fight ends.
+-- Engine.lua: fires a boss's reminders from BigWigs and DBM: on an ability's message, or when its bar has a set number of seconds left; custom ones also from the pull (later phases from BigWigs' stages), boss casts and emotes. Cancels them when the bar stops or pauses, or the fight ends.
 local ns = _G.NaowhForever
 
 local RT = ns.RaidTools
@@ -12,18 +12,12 @@ local BOSS_UNIT = "^boss%d$"
 local CAST_EVENTS = { "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_SUCCEEDED" }
 local EMOTE_EVENTS = { "CHAT_MSG_RAID_BOSS_EMOTE", "CHAT_MSG_MONSTER_YELL", "CHAT_MSG_MONSTER_EMOTE" }
 local CAST_START = { UNIT_SPELLCAST_START = true, UNIT_SPELLCAST_CHANNEL_START = true }
-local END_EVENTS = { "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_CHANNEL_STOP" }
-local CAST_END = { UNIT_SPELLCAST_STOP = true, UNIT_SPELLCAST_INTERRUPTED = true, UNIT_SPELLCAST_CHANNEL_STOP = true }
-local UNIT_CHANGED = { PLAYER_TARGET_CHANGED = "target", PLAYER_FOCUS_CHANGED = "focus" }
-local LONG_UNITS = { target = true, focus = true }
-local SAME_CAST = 0.3
 
 local fightID, stage
-local fight, bars, messages, casts, emotes, longs
+local fight, bars, messages, casts, emotes
 local counts, fired, waiting, early = {}, {}, {}, {}
 local timers, stageTimers = {}, {}
-local castSeen, startSeen, open = {}, {}, {}
-local lastCast
+local castSeen, startSeen = {}, {}
 local events
 
 local Engine = {}
@@ -67,10 +61,10 @@ local function Fire(alert, delay, list)
     list[#list + 1] = C_Timer.NewTimer(delay, function() RT.Display.Show(reminder, duration) end)
 end
 
--- A cast, emote or long cast reminder comes up at each of its times after it, or at once with none.
-local function FireTimes(alert, elapsed, list)
+-- A cast or emote reminder comes up at each of its times after it, or at once with none.
+local function FireTimes(alert)
     local times = #alert.times > 0 and alert.times or { 0 }
-    for _, time in ipairs(times) do Fire(alert, time - (elapsed or 0), list or timers) end
+    for _, time in ipairs(times) do Fire(alert, time, timers) end
 end
 
 local function Schedule(reminders, phase, list)
@@ -191,16 +185,8 @@ local function OnDBMAnnounce(_, _, _, _, spellID)
 end
 
 local function Watch(on)
-    local long = on and next(longs) ~= nil
-    local cast = long or on and next(casts) ~= nil
     for _, event in ipairs(CAST_EVENTS) do
-        if cast then events:RegisterEvent(event) else events:UnregisterEvent(event) end
-    end
-    for _, event in ipairs(END_EVENTS) do
-        if long then events:RegisterEvent(event) else events:UnregisterEvent(event) end
-    end
-    for event in pairs(UNIT_CHANGED) do
-        if long then events:RegisterEvent(event) else events:UnregisterEvent(event) end
+        if on and next(casts) then events:RegisterEvent(event) else events:UnregisterEvent(event) end
     end
     for _, event in ipairs(EMOTE_EVENTS) do
         if on and #emotes > 0 then events:RegisterEvent(event) else events:UnregisterEvent(event) end
@@ -242,59 +228,16 @@ local function OnEmote(text)
     end
 end
 
--- A long cast restarts its reminders: what is still waiting from the last one is dropped.
-local function FireLong(alert, elapsed)
-    if fired[alert] then Cancel(fired[alert]) end
-    local list = {}
-    fired[alert] = list
-    FireTimes(alert, elapsed, list)
-end
-
--- Spell IDs and units can be secret, so a long cast is any hostile boss, target or focus still casting at the
--- length; one cast seen on two units at once (boss1 and target) counts once.
-local function OnLongStart(unit)
-    if issecretvalue(unit) or not (LONG_UNITS[unit] or unit:match(BOSS_UNIT)) or not UnitCanAttack("player", unit) then
-        return
-    end
-    local now = GetTime()
-    if lastCast and now - lastCast.start < SAME_CAST and lastCast.unit ~= unit and UnitIsUnit(unit, lastCast.unit) then
-        open[unit] = lastCast
-        return
-    end
-    local cast = { unit = unit, start = now }
-    lastCast, open[unit] = cast, cast
-    for len, list in pairs(longs) do
-        timers[#timers + 1] = C_Timer.NewTimer(len, function()
-            local casting = false
-            for _, c in pairs(open) do casting = casting or c == cast end
-            if not casting then return end
-            local n = Count("long:" .. len)
-            for _, alert in ipairs(list) do
-                if RT.Alerts.CastMatches(alert.casts, n) then FireLong(alert, len) end
-            end
-        end)
-    end
-end
-
-local function OnCastEnd(unit)
-    if issecretvalue(unit) or not open[unit] then return end
-    local cast = open[unit]
-    for u, c in pairs(open) do
-        if c == cast then open[u] = nil end
-    end
-end
-
 function Engine.Stop()
     Cancel(timers)
     Cancel(stageTimers)
     for _, list in pairs(fired) do Cancel(list) end
-    fight, bars, messages, casts, emotes, longs, lastCast = nil, nil, nil, nil, nil, nil, nil
+    fight, bars, messages, casts, emotes = nil, nil, nil, nil, nil
     wipe(counts)
     wipe(fired)
     wipe(waiting)
     wipe(castSeen)
     wipe(startSeen)
-    wipe(open)
     if events then Watch(false) end
     RT.Display.Clear()
 end
@@ -308,7 +251,7 @@ local function OnEvent(_, event, ...)
             local me = Engine.Me()
             fightID, stage = encounterID, 1
             fight = RT.Alerts.For(encounterID, encounterName, me)
-            bars, messages, casts, emotes, longs = RT.Alerts.Watches(encounterID, encounterName, me)
+            bars, messages, casts, emotes = RT.Alerts.Watches(encounterID, encounterName, me)
             Schedule(fight, 1, timers)
             Watch(true)
             ReplayEarly()
@@ -317,11 +260,6 @@ local function OnEvent(_, event, ...)
         Engine.Stop()
     elseif CAST_START[event] or event == "UNIT_SPELLCAST_SUCCEEDED" then
         if casts then OnCast(event, ...) end
-        if CAST_START[event] and longs and next(longs) then OnLongStart((...)) end
-    elseif CAST_END[event] then
-        OnCastEnd((...))
-    elseif UNIT_CHANGED[event] then
-        open[UNIT_CHANGED[event]] = nil
     elseif emotes then
         OnEmote((...))
     end
