@@ -1,4 +1,4 @@
--- Editor.lua: the reminder editor beside the Raids page's lists: its name, a live preview, and the Basics, Trigger (pull, BigWigs message or bar), Display, Sound and Load tabs (ns.RaidTools.Editor).
+-- Editor.lua: the reminder editor beside the Raids page's lists: its name, a live preview, and the Basics (look, BigWigs message or bar, timing, speech), Display, Sound and Load tabs (ns.RaidTools.Editor).
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -12,23 +12,17 @@ local CELL_WIDTH = (WIDTH - W.GAP * (COLUMNS - 1)) / COLUMNS
 local CELL_HEIGHT = W.LABEL_HEIGHT + W.BUTTON_HEIGHT + W.GAP * 2
 local HEAD_TOP = W.HEAD_SIZE + W.BODY_SIZE + W.GAP * 4
 local PREVIEW_HEIGHT = 90
-local TIMES_WIDTH, TIMES_ROWS = 300, 5
 local LOAD_COLUMNS = 5
 local LOAD_WIDTH = (WIDTH - W.GAP * (LOAD_COLUMNS - 1)) / LOAD_COLUMNS
 local TOGGLE_STEP = 24
 local TOGGLE_DROP = 4
+local OFF_ALPHA = 0.4
 local CLASS_IDS = 13
 local SOUND_WIDTH = 200
-local AURA_SOUND_WIDTH = 240
 
-local TABS = { "Basics", "Trigger", "Display", "Sound", "Load" }
+local TABS = { "Basics", "Display", "Sound", "Load" }
 local TYPES = { "Text", "Bar", "Icon", "Circle" }
-local TRIGGERS = { { "pull", "Pull" }, { "bwmsg", "BigWigs Message" }, { "bwbar", "BigWigs Bar" } }
--- Triggers no longer offered for new reminders; one an older reminder still uses shows as a fourth tile.
-local OLD_TRIGGERS = { cast = "Boss Cast", emote = "Boss Emote or Yell", long = "Boss Long Cast" }
-local BOSS_MOD = { bwmsg = true, bwbar = true }
-local AURA_SOUND = { [""] = "Off", applied = "When it lands on me", removed = "When it fades from me" }
-local AURA_SOUND_ORDER = { "", "applied", "removed" }
+local TRIGGERS = { { "bwmsg", "BigWigs Message" }, { "bwbar", "BigWigs Bar" } }
 local ROLES = { { "tank", "Tank" }, { "healer", "Healer" }, { "dps", "DPS" }, { "melee", "Melee" }, { "ranged", "Ranged" } }
 local DEFAULT_COLOUR = { r = 1, g = 0.784, b = 0.239 }
 local DEFAULT_INK = { r = 0.961, g = 0.965, b = 0.973 }
@@ -40,23 +34,12 @@ local TEXT_NO_SOUND = "None"
 local TEXT_SUB = "%s  -  %s"
 local TEXT_BOSS_ID = "Boss %s"
 local TEXT_NO_BOSS = "No boss yet"
-local TEXT_TIMES = "TRIGGER TIMES: SECONDS FROM ITS PHASE OR TRIGGER"
-local TEXT_PULL_HELP = "A pull reminder comes up at the Basics tab's trigger times, counted from its phase's start."
-local TEXT_WHICH_HELP = " Which ones: blank for all, or 1,3 or 2-4 or 3+ or odd or even."
 local TEXT_KEY_HELP = " BigWigs key: blank uses the ability's spell ID; type BigWigs' own key where it uses another."
-    .. " Needs BigWigs."
+local TEXT_WHICH_HELP = " Which ones: blank for all, or 1,3 or 2-4 or 3+ or odd or even. Needs BigWigs."
 local TEXT_MESSAGE_HELP = "Comes up when BigWigs shows this ability's message, and stays up for Stays Up For."
     .. TEXT_KEY_HELP .. TEXT_WHICH_HELP
-local TEXT_BAR_HELP = "Comes up when this ability's BigWigs bar has Fire At seconds left, and stays up for Stays Up For."
-    .. " A bar that stops or restarts takes it with it." .. TEXT_KEY_HELP .. TEXT_WHICH_HELP
-local TEXT_TRIGGER_HELP = "An emote or long cast reminder comes up its trigger times after the emote or the cast's start, "
-    .. "or at once with none, and stays for Show This Early. Blank text: any boss emote or yell, even a hidden one. "
-    .. "A long cast: a boss or your target still casting after Cast At Least, whatever the spell. "
-    .. "Which ones: blank for all, or 1,3 or 2-4 or 3+ or odd or even."
-local TEXT_AURA_SOUND_HELP = "Plays the sound above when the Display tab's spell is on you, in raids, "
-    .. "even when the game hides your auras."
-local TEXT_PHASES_HELP = "Phase 1 starts at the pull. Later phases start when BigWigs moves the boss to that stage, so they need BigWigs."
-local TEXT_SOUND = "SOUND"
+local TEXT_BAR_HELP = "Comes up when this ability's BigWigs bar has Fire At seconds left, and stays up for Stays Up For;"
+    .. " a bar that stops or restarts takes it with it." .. TEXT_KEY_HELP .. TEXT_WHICH_HELP
 local TEXT_SOUND_HELP = "A sound plays instead of the spoken words, at the same moment."
 local TEXT_LOAD_HELP = "Leave a row unticked or empty and it does not limit who sees the reminder."
 local TEXT_SPECS_HELP = "Tick a class to pick its specs."
@@ -201,22 +184,16 @@ local function SoundPicker(parent, x, y)
     play:SetPoint("LEFT", dropdown, "RIGHT", W.GAP, 0)
 end
 
-local function Layer(parent)
-    local frame = CreateFrame("Frame", nil, parent)
-    frame:SetPoint("TOPLEFT")
-    frame:SetSize(WIDTH, CELL_HEIGHT * 2)
-    return frame
-end
-
 local build = {}
 
-function build.Basics(parent)
-    local _, y = Cell(parent, 0, 0, 4, "SHOW AS")
+local function Tiles(parent, line, choices, key)
+    local y = -line * CELL_HEIGHT - W.LABEL_HEIGHT
     local tiles = {}
-    for i, value in ipairs(TYPES) do
-        local tile = W.Button(parent, value, false, function()
+    for i, choice in ipairs(choices) do
+        local value, text = choice[1], choice[2]
+        local tile = W.Button(parent, text, false, function()
             E.Flush()
-            E.alert.type = value
+            E.alert[key] = value
             Changed()
         end)
         tile:SetWidth(CELL_WIDTH)
@@ -224,113 +201,62 @@ function build.Basics(parent)
         tiles[value] = tile
     end
     refresh[#refresh + 1] = function(alert)
-        for value, tile in pairs(tiles) do W.Choose(tile, value == alert.type) end
+        for value, tile in pairs(tiles) do W.Choose(tile, value == alert[key]) end
     end
-    TextCell(parent, 0, 1, 2, "TEXT: BLANK SHOWS THE ABILITY'S NAME",
-        function(alert) return alert.text end,
-        function(alert, value) alert.text = value end)
-    -- Phases and trigger times only time pull and older reminders; BigWigs ones fire on BigWigs.
-    local timed = Layer(parent)
-    refresh[#refresh + 1] = function(alert) timed:SetShown(not BOSS_MOD[alert.trigger]) end
-    TextCell(timed, 2, 1, 1, "PHASES",
-        function(alert) return Alerts.TimesText(alert.phases) end,
-        function(alert, value) Alerts.SetPhases(alert, Alerts.Phases(value)) end)
-    NumberCell(parent, 3, 1, "SHOW THIS EARLY (S)", "lead", 8)
-
-    local top = -2 * CELL_HEIGHT
-    local heading = W.Label(timed, W.SMALL_SIZE, T.muted)
-    heading:SetPoint("TOPLEFT", 0, top)
-    heading:SetText(TEXT_TIMES)
-    local list = W.TimesList(timed, TIMES_WIDTH, TIMES_ROWS)
-    list:SetPoint("TOPLEFT", 0, top - W.LABEL_HEIGHT)
-    Help(timed, 0, top - W.LABEL_HEIGHT - list:GetHeight() - W.GAP, TIMES_WIDTH, TEXT_PHASES_HELP)
-    refresh[#refresh + 1] = function(alert)
-        list:Edit(Alerts.TimesFor(alert, alert.phases[1]), function(new)
-            Alerts.SetTimes(alert, new)
-            Changed()
-        end)
-    end
-
-    local x = TIMES_WIDTH + W.GAP * 3
-    local label = W.Label(parent, W.SMALL_SIZE, T.muted)
-    label:SetPoint("TOPLEFT", x, top)
-    label:SetText(TEXT_SOUND)
-    local speak = CheckAt(parent, x, top - W.LABEL_HEIGHT - TOGGLE_DROP, WIDTH - x, "TTS",
-        function(alert) return alert.tts end,
-        function(alert, value) alert.tts = value end)
-    refresh[#refresh + 1] = speak._refreshValue
-    SoundPicker(parent, x, top - W.LABEL_HEIGHT - W.BUTTON_HEIGHT - W.GAP)
-    Help(parent, x, top - W.LABEL_HEIGHT - (W.BUTTON_HEIGHT + W.GAP) * 2 - W.GAP, WIDTH - x, TEXT_SOUND_HELP)
 end
 
-function build.Trigger(parent)
-    local _, y = Cell(parent, 0, 0, 4, "WHEN IT FIRES")
-    local tiles = {}
-    for i, trigger in ipairs(TRIGGERS) do
-        local key = trigger[1]
-        local tile = W.Button(parent, trigger[2], false, function()
-            E.Flush()
-            E.alert.trigger = key
-            Changed()
-        end)
-        tile:SetWidth(CELL_WIDTH)
-        tile:SetPoint("TOPLEFT", (i - 1) * (CELL_WIDTH + W.GAP), y)
-        tiles[key] = tile
+-- Robin's order: how it shows, what sets it off and when, how long it stays, then what it says.
+function build.Basics(parent)
+    local types = {}
+    for i, value in ipairs(TYPES) do types[i] = { value, value } end
+    Cell(parent, 0, 0, 4, "SHOW AS")
+    Tiles(parent, 0, types, "type")
+
+    Cell(parent, 0, 1, 2, "WHEN IT FIRES")
+    Tiles(parent, 1, TRIGGERS, "trigger")
+    local fireAt = NumberCell(parent, 2, 1, "FIRE AT (S LEFT ON BAR)", "barLeft", 3)
+    NumberCell(parent, 3, 1, "STAYS UP FOR (S)", "lead", 8)
+    refresh[#refresh + 1] = function(alert)
+        local bar = alert.trigger == "bwbar"
+        fireAt:EnableMouse(bar)
+        fireAt:SetAlpha(bar and 1 or OFF_ALPHA)
     end
-    local old = W.Button(parent, "", false, function() end)
-    old:SetWidth(CELL_WIDTH)
-    old:SetPoint("TOPLEFT", #TRIGGERS * (CELL_WIDTH + W.GAP), y)
 
-    local which = Layer(parent)
-    TextCell(which, 0, 1, 1, "WHICH ONES",
-        function(alert) return alert.casts end,
-        function(alert, value) alert.casts = value end)
-
-    local mod = Layer(parent)
-    TextCell(mod, 1, 1, 1, "BIGWIGS KEY",
+    TextCell(parent, 0, 2, 1, "BIGWIGS KEY",
         function(alert) return alert.bwKey end,
         function(alert, value) alert.bwKey = value end)
-    local bar = Layer(mod)
-    NumberCell(bar, 2, 1, "FIRE AT (S LEFT)", "barLeft", 3)
-    NumberCell(mod, 3, 1, "STAYS UP FOR (S)", "lead", 8)
+    TextCell(parent, 1, 2, 1, "WHICH ONES",
+        function(alert) return alert.casts end,
+        function(alert, value) alert.casts = value end)
+    TextCell(parent, 2, 2, 2, "TEXT: BLANK SHOWS THE ABILITY'S NAME",
+        function(alert) return alert.text end,
+        function(alert, value) alert.text = value end)
 
-    local older = Layer(parent)
-    NumberCell(older, 1, 1, "CAST AT LEAST (S)", "castLen", 0)
-    TextCell(older, 2, 1, 2, "EMOTE OR YELL TEXT",
-        function(alert) return alert.emote end,
-        function(alert, value) alert.emote = value end)
+    ToggleCell(parent, 0, 3, 1, "TTS",
+        function(alert) return alert.tts end,
+        function(alert, value) alert.tts = value end)
+    NumberCell(parent, 1, 3, "TTS OR SOUND AT (S LEFT)", "ttsTimer", 5)
+    local x, y = Cell(parent, 2, 3, 2, "OR PLAY A SOUND")
+    SoundPicker(parent, x, y)
 
-    local help = Help(parent, 0, -2 * CELL_HEIGHT, WIDTH, "")
+    local help = Help(parent, 0, -4 * CELL_HEIGHT, WIDTH, "")
     refresh[#refresh + 1] = function(alert)
-        local trigger = alert.trigger
-        for key, tile in pairs(tiles) do W.Choose(tile, key == trigger) end
-        old:SetShown(OLD_TRIGGERS[trigger] ~= nil)
-        old.label:SetText(OLD_TRIGGERS[trigger] or "")
-        W.Choose(old, true)
-        which:SetShown(trigger ~= "pull")
-        mod:SetShown(BOSS_MOD[trigger] == true)
-        bar:SetShown(trigger == "bwbar")
-        older:SetShown(OLD_TRIGGERS[trigger] ~= nil)
-        help:SetText(trigger == "pull" and TEXT_PULL_HELP or trigger == "bwmsg" and TEXT_MESSAGE_HELP
-            or trigger == "bwbar" and TEXT_BAR_HELP or TEXT_TRIGGER_HELP)
+        help:SetText(alert.trigger == "bwmsg" and TEXT_MESSAGE_HELP or TEXT_BAR_HELP)
     end
 end
 
 function build.Display(parent)
-    TextCell(parent, 0, 0, 3, "TEXT: USE {SKULL} OR {CROSS} FOR MARKERS",
-        function(alert) return alert.text end,
-        function(alert, value) alert.text = value end)
-    TextCell(parent, 3, 0, 1, "SPELL ID: ITS ICON AND NAME",
+    TextCell(parent, 0, 0, 1, "SPELL ID: ITS ICON AND NAME",
         function(alert) return alert.spellID end,
         function(alert, value) alert.spellID = tonumber(value) end)
-    NumberCell(parent, 0, 1, "STAY UP AFTER (S)", "sticky", 0)
-    ToggleCell(parent, 1, 1, 1, "Hide the timer",
+    NumberCell(parent, 1, 0, "STAY UP AFTER (S)", "sticky", 0)
+    ToggleCell(parent, 0, 1, 1, "Hide the timer",
         function(alert) return alert.hideTimer end,
         function(alert, value) alert.hideTimer = value end)
-    ToggleCell(parent, 2, 1, 1, "Hide the swipe",
+    ToggleCell(parent, 1, 1, 1, "Hide the swipe",
         function(alert) return alert.hideSwipe end,
         function(alert, value) alert.hideSwipe = value end)
-    ToggleCell(parent, 3, 1, 1, "Icon on bars",
+    ToggleCell(parent, 2, 1, 1, "Icon on bars",
         function(alert) return alert.barIcon end,
         function(alert, value) alert.barIcon = value end)
     OwnColour(parent, 0, 2, "Own colour", "colour", DEFAULT_COLOUR)
@@ -338,27 +264,11 @@ function build.Display(parent)
 end
 
 function build.Sound(parent)
-    ToggleCell(parent, 0, 0, 1, "TTS",
-        function(alert) return alert.tts end,
-        function(alert, value) alert.tts = value end)
-    TextCell(parent, 1, 0, 3, "TTS TEXT: BLANK READS THE DISPLAY TEXT",
+    TextCell(parent, 0, 0, 4, "TTS TEXT: BLANK READS THE DISPLAY TEXT",
         function(alert) return alert.say end,
         function(alert, value) alert.say = value end)
-    NumberCell(parent, 0, 1, "TTS AT (S LEFT)", "ttsTimer", 5)
-    NumberCell(parent, 1, 1, "COUNT DOWN THE LAST (S)", "countdown", 0)
-    local x, y = Cell(parent, 2, 1, 2, "OR PLAY A SOUND")
-    SoundPicker(parent, x, y)
+    NumberCell(parent, 0, 1, "COUNT DOWN THE LAST (S)", "countdown", 0)
     Help(parent, 0, -2 * CELL_HEIGHT, WIDTH, TEXT_SOUND_HELP)
-    x, y = Cell(parent, 0, 3, 2, "SOUND WHEN ITS DEBUFF IS ON ME")
-    local dropdown = UI.BuildDropdownControl(parent, AURA_SOUND_WIDTH, nil, AURA_SOUND, AURA_SOUND_ORDER,
-        function() return E.alert and E.alert.auraSound or "" end,
-        function(value)
-            E.alert.auraSound = value
-            Changed()
-        end)
-    dropdown:SetPoint("TOPLEFT", x, y)
-    refresh[#refresh + 1] = dropdown._refreshValue
-    Help(parent, 0, -4 * CELL_HEIGHT, WIDTH, TEXT_AURA_SOUND_HELP)
 end
 
 local function LoadCheck(parent, index, top, text, get, set)
@@ -477,7 +387,7 @@ local function BuildHead()
     delete:SetPoint("TOPRIGHT")
     local preview = W.Button(pane, TEXT_PREVIEW, false, function()
         E.Flush()
-        Display.Show(Alerts.Reminder(E.alert, E.alert.lead), math.max(1, E.alert.lead))
+        Display.Show(Alerts.Reminder(E.alert), math.max(1, E.alert.lead))
     end)
     preview:SetPoint("RIGHT", delete, "LEFT", -W.GAP, 0)
     local enabled = W.Label(pane, W.BODY_SIZE, T.fg)
@@ -552,5 +462,5 @@ function E.Show(alert)
     end
     for _, fill in ipairs(refresh) do fill(alert) end
     LayoutSpecs(alert)
-    Display.Sample(previewStrip, Alerts.Reminder(alert, alert.lead), math.max(1, alert.lead))
+    Display.Sample(previewStrip, Alerts.Reminder(alert), math.max(1, alert.lead))
 end

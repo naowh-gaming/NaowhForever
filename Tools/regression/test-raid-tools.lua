@@ -3,11 +3,8 @@
 -- it, a boss without one matches by the name the fight starts under, the old addon being enabled
 -- keeps the module off, the fight probe stays off until turned on, then logs a fight timed from its pull, and the
 -- Raid List stays off until turned on, starts from a preset per character and opens once per raid or city.
--- Reminders set off by a boss cast count its casts once each and fire on the ones picked, emote reminders fire
--- on their words, and the leader's reminders sent to the raid arrive whole, only from a leader or assistant,
--- and again for a raider who asks. Shipped presets are added once, stay deleted once deleted, update only
--- an unchanged copy, and leave with the file. Every shipped line reads back as itself and names its boss. A long cast
--- reminder fires when a hostile boss or target is still casting at its length, and a blank emote on any emote.
+-- Older reminders become BigWigs bar reminders and Naowh's seeded presets leave. A BigWigs message reminder
+-- fires on the messages picked; a bar reminder comes up at its seconds left and goes with its bar.
 
 local Load = dofile("Tools/regression/load_files.lua")
 
@@ -65,14 +62,14 @@ local function Named(raids, key)
         if raid.key == key then return raid end
     end
 end
-
 -- Export and Import
 do
     local RT = Fixture(false)
     local Alerts = RT.Alerts
     local alert = Alerts.New()
     alert.name, alert.boss, alert.type, alert.text = "Breath", "Onyxia", "Bar", "Dodge {skull}"
-    alert.times, alert.lead, alert.spellID, alert.classes = { 18, 68 }, 5, 18435, { MAGE = true }
+    alert.trigger, alert.bwKey, alert.barLeft, alert.casts = "bwmsg", "-2", 4, "2+"
+    alert.lead, alert.spellID, alert.classes, alert.barIcon = 5, 18435, { MAGE = true }, false
     Alerts.Add(alert)
     local text = Alerts.Export(Alerts.List())
     Check(text:find("^alert:"), "an exported reminder is one alert: line")
@@ -80,7 +77,8 @@ do
     Check(count == 2 and #Alerts.List() == 3, "pasted lines are added beside the ones already there; others are skipped")
     Check(last.name == "Breath" and last.boss == "Onyxia" and last.type == "Bar" and last.text == "Dodge {skull}"
         and last.lead == 5 and last.spellID == 18435 and last.classes.MAGE, "an imported reminder keeps its settings")
-    Check(table.concat(last.times, ",") == "18,68", "and its times")
+    Check(last.trigger == "bwmsg" and last.bwKey == "-2" and last.barLeft == 4 and last.casts == "2+"
+        and last.barIcon == false, "and its BigWigs trigger and bar icon")
     Check(last.id ~= alert.id, "with an id of its own")
 end
 
@@ -94,9 +92,9 @@ do
     Check(barrow[3].encounter == 3489 and barrow[4].encounter == 3483, "the Barrow Deeps bosses have their encounter IDs")
     Check(#barrow[1].abilities > 0 and #barrow[4].abilities > 0 and #barrow[6].abilities == 0,
         "the Barrow Deeps bosses with logged pulls list their abilities")
-    local function Add(boss, encounterID, time)
+    local function Add(boss, encounterID, spellID)
         local alert = Alerts.New()
-        alert.boss, alert.encounterID, alert.times = boss, encounterID, { time }
+        alert.boss, alert.encounterID, alert.spellID = boss, encounterID, spellID
         return Alerts.Add(alert)
     end
     Add(onyxia.name, 1084, 10)
@@ -104,20 +102,22 @@ do
     Add(barrow[3].name, 0, 30)
     local off = Add(barrow[4].name, 0, 40)
     off.enabled = false
-    local function Times(list)
+    Add(barrow[4].name, 0, nil)
+    local function Keys(encounterID, name, me)
+        local _, bars = Alerts.Watches(encounterID, name, me)
         local out = {}
-        for _, r in ipairs(list) do out[#out + 1] = r.time end
+        for key in pairs(bars) do out[#out + 1] = key end
         table.sort(out)
         return table.concat(out, ",")
     end
-    Check(Times(Alerts.For(1084, "Onyxia", ME)) == "10", "a boss with an encounter ID matches by it")
-    Check(Times(Alerts.For(1084, "Someone Else", ME)) == "10", "whatever name the fight starts under")
-    Check(Times(Alerts.For(9999, barrow[4].name, ME)) == "20", "a boss without one matches by name, and only its own")
-    Check(Times(Alerts.For(0, nil, ME)) == "", "an encounter with no ID or name matches nothing")
+    Check(Keys(1084, "Onyxia", ME) == "10", "a boss with an encounter ID matches by it")
+    Check(Keys(1084, "Someone Else", ME) == "10", "whatever name the fight starts under")
+    Check(Keys(9999, barrow[4].name, ME) == "20", "a boss without one matches by name, and only its own; off or keyless ones wait")
+    Check(Keys(0, nil, ME) == "", "an encounter with no ID or name matches nothing")
     local healer = { name = "tester", role = "healer", range = "ranged", class = "PRIEST" }
     local mage = Add(onyxia.name, 1084, 50)
     mage.classes = { MAGE = true }
-    Check(Times(Alerts.For(1084, "Onyxia", healer)) == "10", "a reminder for another class does not load")
+    Check(Keys(1084, "Onyxia", healer) == "10", "a reminder for another class does not load")
 end
 
 -- A boss renamed in the raid data
@@ -125,12 +125,12 @@ do
     local RT = Fixture(false)
     local Alerts = RT.Alerts
     local saved = Alerts.New()
-    saved.boss, saved.times = "Anara Chillwind", { 15 }
+    saved.boss = "Anara Chillwind"
     table.insert(RT.Data().alerts, saved)
     Alerts.List()
     Check(saved.boss == "Priestess of the Eclipse", "a saved reminder moves to the boss's new name")
     Check(Alerts.Encounter(saved) == 3341, "and fights under its encounter")
-    local _, imported = Alerts.Import("alert:Marks;boss:Elder Minderel;times:20;")
+    local _, imported = Alerts.Import("alert:Marks;boss:Elder Minderel;")
     Check(imported.boss == "The Restoration of Ala'ro", "so does one imported under the old name")
 end
 
@@ -141,83 +141,32 @@ do
     Check(not RT.On() and RT.STANDALONE_ON, "with the old addon enabled, it stays off")
 end
 
--- Phases from BigWigs' stages
+-- Older reminders, and Naowh's presets leaving
 do
-    local stageFn
-    local pending, shown = {}, {}
-    local RT, env, frames = Fixture(false, { "NaowhForever_RaidTools/Engine.lua" })
+    local RT = Fixture(false)
     local Alerts = RT.Alerts
-    env.BigWigsLoader = { RegisterMessage = function(_, message, fn)
-        if message == "BigWigs_SetStage" then stageFn = fn end
-    end }
-    env.wipe = function(t) for k in pairs(t) do t[k] = nil end end
-    env.C_Timer = { NewTimer = function(delay, fn)
-        local timer = { delay = delay, fn = fn }
-        function timer:Cancel() self.cancelled = true end
-        pending[#pending + 1] = timer
-        return timer
-    end }
-    env.GetInstanceInfo = function() return "Onyxia's Lair", "raid" end
-    env.UnitClass = function() return "Mage", "MAGE" end
-    env.UnitName = function() return "Tester" end
-    env.UnitGroupRolesAssigned = function() return "DAMAGER" end
-    env.C_SpecializationInfo = { GetSpecialization = function() return 2 end,
-        GetSpecializationInfo = function() return 64 end }
-    RT.Display = { Show = function(r) shown[#shown + 1] = r end, Clear = none, Lock = none }
-    local function Add(phases, time)
-        local alert = Alerts.New()
-        alert.boss, alert.encounterID, alert.phases, alert.times, alert.lead = "Onyxia", 1084, phases, { time }, 5
-        return Alerts.Add(alert)
-    end
-    Add({ 1 }, 30)
-    Add({ 2 }, 10)
-    Add({ 2, 3 }, 20)
-    local function Live()
-        local delays = {}
-        for _, timer in ipairs(pending) do
-            if not timer.cancelled then delays[#delays + 1] = timer.delay end
-        end
-        table.sort(delays)
-        return table.concat(delays, ",")
-    end
-    local boot = frames[#frames]
-    boot.script(boot, "PLAYER_LOGIN")
-    RT.Settings.Set("enabled", true)
-    local events = frames[#frames]
-    Check(stageFn, "with BigWigs loaded, it listens for stage changes")
-    local onyxia = { IsEncounterID = function(_, id) return id == 1084 end }
-    local other = { IsEncounterID = function() return false end }
-    stageFn("BigWigs_SetStage", onyxia, 2)
-    Check(#pending == 0, "a stage change outside a fight schedules nothing")
-    events.script(events, "ENCOUNTER_START", 1084, "Onyxia")
-    Check(Live() == "25", "the pull schedules phase 1 only")
-    stageFn("BigWigs_SetStage", onyxia, 1)
-    Check(Live() == "25", "the stage the fight is already in changes nothing")
-    stageFn("BigWigs_SetStage", other, 2)
-    Check(Live() == "25", "another boss's stage changes nothing")
-    stageFn("BigWigs_SetStage", onyxia, 2)
-    Check(Live() == "5,15,25", "stage 2 schedules phase 2 from its start, and phase 1 keeps running")
-    stageFn("BigWigs_SetStage", onyxia, 1.5)
-    Check(Live() == "25", "leaving it cancels phase 2's timers")
-    stageFn("BigWigs_SetStage", onyxia, 3)
-    Check(Live() == "15,25", "stage 3 schedules phase 3's")
-    events.script(events, "ENCOUNTER_END", 1084, "Onyxia")
-    stageFn("BigWigs_SetStage", onyxia, 2)
-    Check(Live() == "", "the fight's end cancels everything, and a stage after it schedules nothing")
-
-    for i = #pending, 1, -1 do pending[i] = nil end
-    Check(RT.Engine.TestPull({ encounter = 1084, name = "Onyxia" }), "a test pull with reminders starts")
-    Check(Live() == "25,36,46,67,73", "and plays each later phase after the one before it, then stops")
-    RT.Engine.Stop()
-
-    Check(table.concat(Alerts.Phases("2, 2, 1, x"), ",") == "1,2", "a phase typed twice counts once")
-    local own = Alerts.New()
-    own.ownTimes, own.phaseTimes = true, { [1] = { 30, 60 } }
-    Alerts.SetPhases(own, { 1, 2 })
-    Check(table.concat(own.phaseTimes[2], ",") == "30,60", "a phase added to a reminder with its own times takes phase 1's")
-    Alerts.SetTimes(own, { 45 })
-    Check(table.concat(own.phaseTimes[1], ",") == "45" and table.concat(own.phaseTimes[2], ",") == "30,60",
-        "and editing the times changes the first phase's only")
+    local db = RT.Data()
+    db.alerts = {
+        { name = "Pull", trigger = "pull", lead = 6, times = { 30 }, phases = { 1 }, spellID = 7, glow = "x",
+          auraSound = "applied", roles = {}, classes = {}, specs = {}, names = "" },
+        { name = "Yell", trigger = "emote", emote = "go", lead = 4, roles = {}, classes = {}, specs = {}, names = "" },
+        { name = "Seeded", trigger = "pull", preset = "Naowh#1", roles = {}, classes = {}, specs = {}, names = "" },
+        { name = "Seeded, changed", trigger = "pull", preset = "Naowh#2", text = "mine", roles = {}, classes = {},
+          specs = {}, names = "" },
+        { name = "My export", trigger = "pull", preset = "Tester-Realm#9", roles = {}, classes = {}, specs = {}, names = "" },
+    }
+    db.presets = { ["Naowh#1"] = "alert:Seeded;", ["Naowh#2"] = "alert:Seeded, changed;" }
+    local list = Alerts.List()
+    Check(#list == 3 and list[1].name == "Pull" and list[3].name == "My export",
+        "every reminder Naowh's presets seeded leaves; the player's own stay")
+    Check(db.presets == nil and list[3].preset == nil, "and the record of them goes")
+    Check(list[1].trigger == "bwbar" and list[1].barLeft == 6 and list[1].lead == 6,
+        "a pull reminder becomes a bar reminder for its spell, coming up as early as it did")
+    Check(list[2].trigger == "bwbar" and list[2].barLeft == 3, "an emote reminder becomes one at the usual 3s")
+    Check(list[1].times == nil and list[1].phases == nil and list[1].glow == nil and list[1].auraSound == nil
+        and list[2].emote == nil, "and their removed settings go")
+    local old = Alerts.Parse("alert:Old;when:long;lead:5;times:1,2;ph:1;glow:me;pre:Naowh#3;")
+    Check(old.trigger == "bwbar" and old.times == nil and old.preset == nil, "an old pasted line reads the same way")
 end
 
 -- The fight probe
@@ -324,178 +273,6 @@ do
     Check(next(events.events) == nil, "turned off, it listens to nothing")
 end
 
--- Boss casts and emotes
-do
-    local pending, shown = {}, {}
-    local RT, env, frames = Fixture(false, { "NaowhForever_RaidTools/Engine.lua" })
-    local Alerts = RT.Alerts
-    env.wipe = function(t) for k in pairs(t) do t[k] = nil end end
-    env.issecretvalue = function(v) return v == "secret" end
-    env.C_Timer = { NewTimer = function(delay, fn)
-        local timer = { delay = delay, fn = fn }
-        function timer:Cancel() self.cancelled = true end
-        pending[#pending + 1] = timer
-        return timer
-    end }
-    env.GetInstanceInfo = function() return "Onyxia's Lair", "raid" end
-    env.UnitClass = function() return "Mage", "MAGE" end
-    env.UnitName = function() return "Tester" end
-    env.UnitGroupRolesAssigned = function() return "DAMAGER" end
-    env.C_SpecializationInfo = { GetSpecialization = function() return 2 end,
-        GetSpecializationInfo = function() return 64 end }
-    RT.Display = { Show = function(r) shown[#shown + 1] = r end, Clear = none, Lock = none }
-
-    local alert = Alerts.New()
-    alert.boss, alert.encounterID, alert.trigger, alert.castID, alert.casts = "Onyxia", 1084, "cast", 18435, "2+"
-    alert.text, alert.times, alert.lead, alert.auraSound, alert.emote = "Dodge", { 3 }, 4, "applied", "deep breath"
-    local copy = Alerts.Parse(Alerts.Line(alert))
-    Check(copy.trigger == "cast" and copy.castID == 18435 and copy.casts == "2+" and copy.auraSound == "applied"
-        and copy.emote == "deep breath", "a cast reminder keeps its trigger, casts and debuff sound through Export")
-    Check(Alerts.Parse("alert:Old;enc:1084;").trigger == "pull", "an older line is a pull reminder")
-    Check(Alerts.CastMatches("", 5) and Alerts.CastMatches("1, 3", 3) and not Alerts.CastMatches("1,3", 2)
-        and Alerts.CastMatches("2-4", 4) and not Alerts.CastMatches("2-4", 5) and Alerts.CastMatches("3+", 7)
-        and Alerts.CastMatches("odd", 1) and not Alerts.CastMatches("even", 1), "which casts reads lists, ranges and odd or even")
-
-    Alerts.Add(alert)
-    local emote = Alerts.New()
-    emote.boss, emote.encounterID, emote.trigger, emote.emote = "Onyxia", 1084, "emote", "Deep Breath"
-    Alerts.Add(emote)
-    local pulled = Alerts.New()
-    pulled.boss, pulled.encounterID, pulled.times = "Onyxia", 1084, { 30 }
-    Alerts.Add(pulled)
-    Check(#Alerts.For(1084, "Onyxia", ME) == 1, "cast and emote reminders are not timed from the pull")
-
-    local boot = frames[#frames]
-    boot.script(boot, "PLAYER_LOGIN")
-    local events = frames[#frames]
-    local function Fire(...) events.script(events, ...) end
-    Check(not events.events.UNIT_SPELLCAST_START, "boss casts are not listened to outside a fight")
-    Fire("ENCOUNTER_START", 1084, "Onyxia")
-    Check(events.events.UNIT_SPELLCAST_START and events.events.CHAT_MSG_RAID_BOSS_EMOTE,
-        "a fight with cast and emote reminders listens for them")
-    local function Delays()
-        local out = {}
-        for _, timer in ipairs(pending) do
-            if not timer.cancelled then out[#out + 1] = timer.delay end
-        end
-        table.sort(out)
-        return table.concat(out, ",")
-    end
-    Check(Delays() == "22", "only the pull reminder is timed at the pull")
-    Fire("UNIT_SPELLCAST_START", "boss1", "cast-1", 18435)
-    Fire("UNIT_SPELLCAST_SUCCEEDED", "boss1", "cast-1", 18435)
-    Check(Delays() == "22", "the first cast, counted once, is not one picked")
-    Fire("UNIT_SPELLCAST_START", "raid4", "cast-2", 18435)
-    Fire("UNIT_SPELLCAST_START", "boss1", "secret", "secret")
-    Check(Delays() == "22", "a player's cast and a hidden one count for nothing")
-    Fire("UNIT_SPELLCAST_START", "boss1", "cast-3", 18435)
-    Check(Delays() == "3,22", "the second cast fires it, its trigger time after the cast")
-    Fire("CHAT_MSG_RAID_BOSS_EMOTE", "Onyxia takes in a DEEP BREATH...", "Onyxia")
-    Check(#shown == 1 and shown[1].text == "New reminder", "an emote with the words fires at once")
-    Fire("ENCOUNTER_END", 1084, "Onyxia")
-    Check(Delays() == "" and not events.events.UNIT_SPELLCAST_START, "the fight's end cancels them and stops listening")
-end
-
--- Long casts and any emote
-do
-    local pending, shown = {}, {}
-    local RT, env, frames = Fixture(false, { "NaowhForever_RaidTools/Engine.lua" })
-    local Alerts = RT.Alerts
-    local now = 100
-    env.wipe = function(t) for k in pairs(t) do t[k] = nil end end
-    env.issecretvalue = function(v) return v == "secret" end
-    env.GetTime = function() return now end
-    env.UnitCanAttack = function(_, unit) return unit ~= "focus" end
-    local sameMob = true
-    env.UnitIsUnit = function() return sameMob end
-    env.C_Timer = { NewTimer = function(delay, fn)
-        local timer = { delay = delay, fn = fn }
-        function timer:Cancel() self.cancelled = true end
-        pending[#pending + 1] = timer
-        return timer
-    end }
-    env.GetInstanceInfo = function() return "Hyjal Summit", "raid" end
-    env.UnitClass = function() return "Mage", "MAGE" end
-    env.UnitName = function() return "Tester" end
-    env.UnitGroupRolesAssigned = function() return "DAMAGER" end
-    env.C_SpecializationInfo = { GetSpecialization = function() return 2 end,
-        GetSpecializationInfo = function() return 64 end }
-    RT.Display = { Show = function(r, duration) shown[#shown + 1] = { r = r, duration = duration } end,
-        Clear = none, Lock = none }
-
-    local long = Alerts.New()
-    long.boss, long.encounterID, long.trigger, long.castLen = "The Wild King", 3349, "long", 10
-    long.times, long.lead, long.casts = { 7, 30 }, 5, "1"
-    local copy = Alerts.Parse(Alerts.Line(long))
-    Check(copy.trigger == "long" and copy.castLen == 10, "a long cast reminder keeps its cast length through Export")
-    Alerts.Add(long)
-    local yell = Alerts.New()
-    yell.boss, yell.encounterID, yell.trigger, yell.casts, yell.times = "The Wild King", 3349, "emote", "2", { 4 }
-    Alerts.Add(yell)
-
-    local boot = frames[#frames]
-    boot.script(boot, "PLAYER_LOGIN")
-    local events = frames[#frames]
-    local function Fire(...) events.script(events, ...) end
-    local function Due(delay)
-        for _, timer in ipairs(pending) do
-            if not timer.cancelled and timer.delay == delay then timer.cancelled = true; timer.fn() return true end
-        end
-    end
-    local function Waiting(delay)
-        for _, timer in ipairs(pending) do
-            if not timer.cancelled and timer.delay == delay then return true end
-        end
-    end
-    Fire("ENCOUNTER_START", 3349, "The Wild King")
-    Check(events.events.UNIT_SPELLCAST_START and events.events.UNIT_SPELLCAST_STOP, "a fight with long cast reminders watches casts start and stop")
-    Fire("UNIT_SPELLCAST_START", "target", "secret", "secret")
-    now = 100.1
-    Fire("UNIT_SPELLCAST_START", "boss1", "secret", "secret")
-    Fire("UNIT_SPELLCAST_STOP", "target", "secret", "secret")
-    Due(10)
-    Check(not Waiting(20), "a cast that stops before its length does not count")
-    now = 130
-    Fire("UNIT_SPELLCAST_START", "focus", "secret", "secret")
-    Check(not Waiting(10), "a friendly unit's cast is not watched")
-    Fire("UNIT_SPELLCAST_START", "target", "secret", "secret")
-    Check(Due(10), "a hostile target's cast is checked at the length")
-    Check(#shown == 1 and shown[1].duration == 2, "a reminder already due comes up at once for the time it has left")
-    Check(Waiting(20), "the rest are timed from the cast's start, whatever the spell")
-    now = 160
-    Fire("UNIT_SPELLCAST_START", "boss1", "secret", "secret")
-    Due(10)
-    Check(Waiting(20), "a cast that is not one picked leaves the last one's reminders alone")
-    long.casts = ""
-    local before = #shown
-    now = 170
-    Fire("UNIT_SPELLCAST_START", "target", "secret", "secret")
-    now = 170.1
-    Fire("UNIT_SPELLCAST_START", "boss1", "secret", "secret")
-    Fire("PLAYER_TARGET_CHANGED")
-    Fire("UNIT_SPELLCAST_STOP", "boss1", "secret", "secret")
-    Due(10)
-    Check(#shown == before, "a cast seen on two units ends when either stops, even after a target change")
-    now = 180
-    sameMob = false
-    Fire("UNIT_SPELLCAST_START", "boss1", "secret", "secret")
-    now = 180.1
-    Fire("UNIT_SPELLCAST_CHANNEL_START", "boss2", "secret", "secret")
-    Fire("UNIT_SPELLCAST_SUCCEEDED", "boss2", "secret", "secret")
-    Fire("UNIT_SPELLCAST_STOP", "boss1", "secret", "secret")
-    sameMob = true
-    Due(10)
-    Due(10)
-    Check(#shown == before + 1, "another boss's cast at the same moment counts, and a channel outlasts its succeeded event")
-
-    Fire("CHAT_MSG_MONSTER_YELL", "secret", "secret")
-    Check(not Waiting(4), "the first emote is not one picked")
-    Fire("CHAT_MSG_MONSTER_YELL", "secret", "secret")
-    Check(Waiting(4), "a blank emote text fires on any emote, even a hidden one")
-    Fire("ENCOUNTER_END", 3349, "The Wild King")
-    Check(not Waiting(20) and not events.events.UNIT_SPELLCAST_STOP, "the fight's end cancels them and stops listening")
-end
-
 -- BigWigs messages and bars
 do
     local pending, shown, handlers = {}, {}, {}
@@ -544,13 +321,13 @@ do
     local copy = Alerts.Parse(Alerts.Line(circle))
     Check(copy.trigger == "bwmsg" and copy.bwKey == "-31234" and copy.lead == 10, "a BigWigs reminder keeps its key through Export")
     local plain = Alerts.Parse(Alerts.Line(Alerts.New()))
-    Check(not Alerts.Line(plain):find("bwkey") and plain.barLeft == 3 and plain.barIcon, "an old line reads with the defaults")
+    Check(plain.trigger == "bwbar" and plain.barLeft == 3 and plain.barIcon, "a new reminder starts on a BigWigs bar at 3s left")
     local hidden = Alerts.New()
     hidden.barIcon, hidden.barLeft = false, 5
     hidden = Alerts.Parse(Alerts.Line(hidden))
     Check(not hidden.barIcon and hidden.barLeft == 5, "the bar icon toggle and seconds left survive Export")
-    Check(#Alerts.For(3491, "Chillhowl", { name = "tester", class = "MAGE" }) == 0,
-        "BigWigs reminders are not timed from the pull")
+    local msgs, bars = Alerts.Watches(3491, "Chillhowl", ME)
+    Check(msgs["-31234"] and bars["1302623"] and not bars["-31234"], "a fight watches each reminder under its BigWigs key")
 
     local boot = frames[#frames]
     boot.script(boot, "PLAYER_LOGIN")
@@ -594,123 +371,5 @@ do
     Check(#shown == 3, "and messages after it do nothing")
 end
 
--- Shipped presets
-do
-    local function Seeded(presets, account)
-        local RT = Fixture(false, nil, account)
-        RT.Presets = presets
-        return RT.Alerts, RT
-    end
-    local function Mine(Alerts, key)
-        for _, alert in ipairs(Alerts.List()) do
-            if alert.preset == key then return alert end
-        end
-    end
-
-    local robin = {}
-    local Alerts = Seeded(nil, robin)
-    local made = Alerts.New()
-    made.name, made.boss, made.times = "Breath", "Onyxia", { 18, 68 }
-    Alerts.Add(made)
-    local v1 = Alerts.Export(Alerts.List())
-    local key = made.preset
-    Check(key and v1:find("pre:" .. key, 1, true), "an export gives each reminder a preset key")
-    Check(Alerts.Export(Alerts.List()) == v1, "and keeps it the next time")
-    Alerts = Seeded(v1, robin)
-    Check(#Alerts.List() == 1, "the account it came from does not get it twice")
-
-    local player = {}
-    Alerts = Seeded(v1, player)
-    Check(#Alerts.List() == 1 and Mine(Alerts, key).name == "Breath", "a player gets the preset")
-    Alerts = Seeded(v1, player)
-    Check(#Alerts.List() == 1, "only once")
-
-    Mine(Alerts, key).enabled = false
-    local v2 = v1:gsub("times:18,68", "times:20,70")
-    Alerts = Seeded(v2, player)
-    local copy = Mine(Alerts, key)
-    Check(table.concat(copy.times, ",") == "20,70", "a new version updates a copy the player left as it was")
-    Check(copy.enabled == false, "and keeps it turned off")
-
-    copy.text = "My words"
-    local v3 = v1:gsub("times:18,68", "times:30")
-    Alerts = Seeded(v3, player)
-    copy = Mine(Alerts, key)
-    Check(copy.text == "My words" and table.concat(copy.times, ",") == "20,70", "a changed copy is left alone")
-
-    Alerts.Remove(copy)
-    Alerts = Seeded(v3, player)
-    Check(Mine(Alerts, key) == nil, "a deleted preset stays deleted")
-    Check(Alerts.RestorePresets() == 1 and Mine(Alerts, key) and Alerts.RestorePresets() == 0,
-        "until it is put back, once")
-
-    local cleared
-    Alerts, cleared = Seeded("", player)
-    Check(Mine(Alerts, key) == nil and next(cleared.Data().presets) == nil, "an unchanged preset leaves with the file")
-    local kept = {}
-    Alerts = Seeded(v1, kept)
-    Mine(Alerts, key).text = "Mine now"
-    Alerts = Seeded("", kept)
-    Check(Mine(Alerts, key) ~= nil, "a changed one stays")
-
-    local maker = {}
-    local B = Seeded(nil, maker)
-    local function Make(name, spell)
-        local alert = B.New()
-        alert.name, alert.boss, alert.encounterID, alert.spellID, alert.times = name, "Onyxia", 1084, spell, { 300 }
-        return B.Add(alert)
-    end
-    local berserk = Make("Berserk", 26662)
-    local w1 = B.Export(B.List())
-    local call, other = Make("Berserk in 30", 26662), Make("Deep Breath", 17086)
-    local w2 = B.Export(B.List())
-    local function Upgrade(change)
-        local account = {}
-        local A = Seeded(w1, account)
-        change(A, Mine(A, berserk.preset))
-        return Seeded(w2, account)
-    end
-    B = Upgrade(function() end)
-    Check(Mine(B, call.preset).enabled and Mine(B, other.preset).enabled,
-        "a new preset arrives on beside one the player kept")
-    B = Upgrade(function(_, mine) mine.enabled = false end)
-    Check(not Mine(B, call.preset).enabled, "and off when the player turned off that ability on that boss")
-    Check(Mine(B, other.preset).enabled, "another ability's new preset still arrives on")
-    B = Upgrade(function(A, mine) A.Remove(mine) end)
-    Check(not Mine(B, call.preset).enabled and Mine(B, other.preset).enabled,
-        "a deleted one counts as turned off")
-
-    local _, imported = Alerts.Import(v1)
-    Check(imported.preset == nil, "an imported reminder is the player's own, not a preset")
-    Check(Alerts.Duplicate(Mine(Alerts, key)).preset == nil, "and so is a copy")
-end
-
--- The presets in test builds (Tools/raid-presets), checked as they would ship
-do
-    local RT = Fixture(false, { "Tools/raid-presets/Presets.lua" })
-    local Alerts = RT.Alerts
-    local bosses = {}
-    for _, raid in ipairs(RT.Raids) do
-        for _, boss in ipairs(raid.bosses) do bosses[boss.name] = boss end
-    end
-    local keys, count = {}, 0
-    for line in (RT.Presets .. "\n"):gmatch("(.-)\r?\n") do
-        local alert = Alerts.Parse(line)
-        if alert then
-            count = count + 1
-            Check(Alerts.Line(alert) == line, "a shipped line reads back as itself: " .. alert.name)
-            Check(alert.preset and not keys[alert.preset], "each shipped line has a key of its own: " .. alert.name)
-            keys[alert.preset] = true
-            local boss = bosses[alert.boss]
-            Check(boss and boss.encounter == alert.encounterID, "a shipped line names its boss and encounter: " .. alert.name)
-            Check(alert.spellID and (#alert.times > 0) ~= (alert.auraSound ~= ""),
-                "a shipped line is a timer or a debuff sound: " .. alert.name)
-        end
-    end
-    Check(count > 0, "presets ship")
-    Check(#Alerts.List() == count, "every shipped preset is seeded")
-    local reminders = RT.Alerts.For(3337, "Bandalar", ME)
-    Check(#reminders > 0 and reminders[1].display == "Bar", "a Hyjal pull schedules the shipped bars")
-end
 
 print(("test-raid-tools: %d checks passed"):format(checks))

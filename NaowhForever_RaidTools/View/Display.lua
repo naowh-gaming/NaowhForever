@@ -1,4 +1,4 @@
--- Display.lua: the reminders on screen (text, bars, icons, circles), their speech, sounds and raid frame glows, and Size and Move, where they are placed apart from the HUD Editor.
+-- Display.lua: the reminders on screen (text, bars, icons, circles), their speech and sounds, and Size and Move, where they are placed apart from the HUD Editor.
 local ns = _G.NaowhForever
 
 local GetTime = GetTime
@@ -31,15 +31,11 @@ local NAME_GAP = 3
 local DECIMALS_UNDER = 3
 local GO_UNDER = 0.5
 local RING_BACK_ALPHA = 0.6
-local TICK_WIDTH, TICK_ALPHA = 2, 0.8
-local GLOW_SIZE, GLOW_LEVEL = 2, 10
-local GLOW_COLOUR = { r = 0.078, g = 0.961, b = 0.341 }
 local PREVIEW_LOOP = 8
 local HANDLE_HEIGHT, HANDLE_MIN_WIDTH, HANDLE_TEXT, HANDLE_FILL = 22, 150, 12, 0.85
 local EDIT_WIDTH, EDIT_GAP = 44, 2
 local EDIT_HEIGHT, EDIT_PANEL_GAP = 420, 8
 local TEXT_EDIT = "Edit"
-local RAID_FRAMES, RAID_GROUPS, GROUP_SIZE = 40, 8, 5
 local POWER_TEXT = "%d / %d"
 
 local KINDS = { "Text", "Bar", "Icon", "Circle" }
@@ -68,7 +64,6 @@ local SAMPLE = {
 local root
 local anchors, pools, active = {}, {}, {}
 local pages = {}
-local glows = {}
 local unlocked = false
 local previewTimer, editPanel
 local stashed = false
@@ -163,11 +158,9 @@ function build.Bar(parent)
     f.name = f.fill:CreateFontString(nil, "OVERLAY")
     f.time = f.fill:CreateFontString(nil, "OVERLAY")
     f.time:SetPoint("RIGHT", -BAR_INSET, 0)
-    f.ticks = {}
     function f:Style(style)
         local width = Get(style, "barWidth")
         self.barWidth, self.barHeight = width, Get(style, "barHeight")
-        self.fillWidth = width
         self:SetSize(width, self.barHeight)
         self.fill:SetStatusBarTexture(UI.TexturePath(Get(style, "barTexture"), BAR_TEXTURE))
         local font, size, outline = Get(style, "barFont"), Get(style, "barFontSize"), Get(style, "barOutline")
@@ -185,25 +178,6 @@ function build.Bar(parent)
             self.spell:SetWidth(iconWidth)
         end
         self.fill:SetPoint("TOPLEFT", iconWidth, 0)
-        self.fillWidth = self.barWidth - iconWidth
-        local ticks = item.ticks or {}
-        for i = 1, math.max(#ticks, #self.ticks) do
-            local tick = self.ticks[i]
-            if not tick and ticks[i] then
-                tick = self.fill:CreateTexture(nil, "OVERLAY")
-                tick:SetColorTexture(1, 1, 1, TICK_ALPHA)
-                tick:SetWidth(TICK_WIDTH)
-                self.ticks[i] = tick
-            end
-            local at = ticks[i]
-            tick:SetShown(at ~= nil and at < item.duration)
-            if at then
-                local x = self.fillWidth * at / item.duration
-                tick:ClearAllPoints()
-                tick:SetPoint("TOP", self.fill, "TOPLEFT", x, 0)
-                tick:SetPoint("BOTTOM", self.fill, "BOTTOMLEFT", x, 0)
-            end
-        end
     end
     function f:Paint(item, left, style)
         local go = left <= GO_UNDER
@@ -463,7 +437,6 @@ local function Item(reminder, duration, quiet)
         sticky = reminder.sticky or 0,
         hideTimer = reminder.hideTimer,
         hideSwipe = reminder.hideSwipe,
-        ticks = reminder.ticks,
         colour = reminder.colour,
         ink = reminder.ink,
         barIcon = reminder.barIcon,
@@ -476,65 +449,7 @@ local function Item(reminder, duration, quiet)
         item.speakAt = math.min(reminder.ttsTimer or duration, duration)
     end
     if (reminder.countdown or 0) > 0 then item.countdown = reminder.countdown end
-    if reminder.glowUnits then Display.Glow(reminder.glowUnits, reminder.glowColour, duration + item.sticky) end
     return item
-end
-
-local function GlowEdges(frame)
-    local glow = CreateFrame("Frame", nil, UIParent)
-    glow:SetAllPoints(frame)
-    glow:SetFrameStrata(frame:GetFrameStrata())
-    glow:SetFrameLevel(frame:GetFrameLevel() + GLOW_LEVEL)
-    glow.edges = {}
-    for e = 1, 4 do glow.edges[e] = glow:CreateTexture(nil, "OVERLAY") end
-    local top, bottom, left, right = unpack(glow.edges)
-    top:SetPoint("TOPLEFT")
-    top:SetPoint("TOPRIGHT")
-    top:SetHeight(GLOW_SIZE)
-    bottom:SetPoint("BOTTOMLEFT")
-    bottom:SetPoint("BOTTOMRIGHT")
-    bottom:SetHeight(GLOW_SIZE)
-    left:SetPoint("TOPLEFT")
-    left:SetPoint("BOTTOMLEFT")
-    left:SetWidth(GLOW_SIZE)
-    right:SetPoint("TOPRIGHT")
-    right:SetPoint("BOTTOMRIGHT")
-    right:SetWidth(GLOW_SIZE)
-    glows[frame] = glow
-    return glow
-end
-
-local function RaidFrames()
-    local frames = {}
-    for i = 1, RAID_FRAMES do frames[#frames + 1] = _G["CompactRaidFrame" .. i] end
-    for group = 1, RAID_GROUPS do
-        for member = 1, GROUP_SIZE do frames[#frames + 1] = _G["CompactRaidGroup" .. group .. "Member" .. member] end
-    end
-    return frames
-end
-
-local function GlowUnits(names)
-    local wanted, units = {}, {}
-    for _, name in ipairs(names) do wanted[name:lower()] = true end
-    for _, m in ipairs(RT.Roster()) do
-        if wanted[m.name] or wanted[m.first] then units["raid" .. m.index] = true end
-    end
-    return units
-end
-
-function Display.Glow(names, colour, seconds)
-    local units = GlowUnits(names)
-    if not next(units) then return end
-    local c = colour or GLOW_COLOUR
-    for _, frame in ipairs(RaidFrames()) do
-        if not frame:IsForbidden() and frame:IsVisible() and units[frame.unit] then
-            local glow = glows[frame] or GlowEdges(frame)
-            for e = 1, 4 do glow.edges[e]:SetColorTexture(c.r, c.g, c.b) end
-            glow:Show()
-            if glow.timer then glow.timer:Cancel() end
-            glow.timer = C_Timer.NewTimer(seconds, function() glow:Hide() end)
-        end
-    end
 end
 
 function Display.Show(reminder, duration, quiet)

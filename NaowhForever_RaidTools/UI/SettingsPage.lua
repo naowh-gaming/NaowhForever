@@ -1,4 +1,4 @@
--- SettingsPage.lua: Raid Tools' settings pages, declared as cards: placing the reminders, Naowh's presets, speech, the four reminder looks, the Encounter Power Bar, the Raid Role Check, sharing with the raid, the boss bars, the marker bar, the Raid List, and the boss debuff icons.
+-- SettingsPage.lua: Raid Tools' settings pages, declared as cards: placing the reminders, speech, the four reminder looks, the Encounter Power Bar, the Raid Role Check, sharing with the raid, the boss bars, the marker bar, the Raid List, and the boss debuff icons.
 local ns = _G.NaowhForever
 
 local RT = ns.RaidTools
@@ -32,18 +32,11 @@ local TEXT_PROBE_TITLE = "Fight Probe"
 local TEXT_PROBE_EMPTY = "Nothing recorded yet. Turn on the probe and pull a boss."
 local TEXT_PROBE_CLEAR = "Clear every fight the probe has recorded?"
 local NEEDS_POWER, NEEDS_ROLE = "Needs Encounter Power Bar", "Needs Raid Role Check"
-local ORDER = { move = 5, presets = 7, speech = 10, text = 20, bar = 30, icon = 40, circle = 50, power = 52,
+local ORDER = { move = 5, speech = 10, text = 20, bar = 30, icon = 40, circle = 50, power = 52,
     roleCheck = 55, probe = 60, bossBar = 10, bossEmph = 20 }
 
 local function On() return RT.On() end
 local function Needs(key) return function() return RT.On() and S.Get(key) == true end end
-local function HasPresets() return RT.On() and RT.Alerts.HasPresets() end
-
-local function RestorePresets()
-    local count = RT.Alerts.RestorePresets()
-    RT.Print(count == 0 and "Every preset is already in your reminders."
-        or ("%d preset reminder%s put back."):format(count, count == 1 and "" or "s"))
-end
 
 local function TextLook(prefix, needs, why)
     return Look(prefix, { text = true, size = SIZE_RANGE, needs = needs or On, why = why or OFF })
@@ -101,16 +94,6 @@ if not RT.STANDALONE_ON then
               needs = On, why = OFF },
             { key = "decimals", label = "Tenths of a Second", toggle = true, needs = On, why = OFF,
               help = "Countdowns under 3 seconds show tenths, like 2.4. Also used by Taunt Alerts." },
-        },
-    })
-
-    page:Card({
-        id = "presets", name = "Naowh's Presets", order = ORDER.presets,
-        help = "Naowh's boss reminders come with the addon and are added to yours. Change or delete them freely: "
-            .. "a changed one is left as you made it when a new version comes out.",
-        rows = {
-            { label = "Put Deleted Presets Back", buttonText = "Restore", button = RestorePresets,
-              needs = HasPresets, why = "No presets yet" },
         },
     })
 

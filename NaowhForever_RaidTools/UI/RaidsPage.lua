@@ -34,10 +34,7 @@ local TEXT_NO_ENCOUNTER = "No encounter ID for this boss yet: its reminders fire
 local TEXT_NO_ABILITIES = "No abilities known for this boss yet. Press + Reminder to make your own."
 local TEXT_ADD, TEXT_CUSTOM = "+", "+ Reminder"
 local TEXT_ABILITY = "Spell %d"
-local TEXT_TEST_PULL, TEXT_TEST_STOP = "Test pull", "Stop test"
-local TEXT_PHASES = "phase %s: "
-local TEXT_ON_CAST, TEXT_ON_EMOTE = "on cast %d: ", "on emote: "
-local TEXT_TEST_NOTHING = "Nothing to test for this boss: it has no reminders with times yet."
+local TEXT_ON_MESSAGE, TEXT_ON_BAR = "  on message", "  at %ss left"
 local TEXT_ADD_HELP = "+ makes a new reminder for this ability. Click a reminder under it to edit it, right-click it for more."
 local TEXT_GROUP_HELP = "Tick to turn the whole group on or off."
 local TEXT_PICK = "No boss reminders yet. Press Create to make one, or pick a raid on the left."
@@ -56,9 +53,9 @@ local MENU = {
     text = { duplicate = "Duplicate", copy = "Copy %s", paste = "Paste %s", ungroup = "Remove from group",
         delete = "Delete" },
     order = { "Trigger", "Display", "Sound", "Load" },
-    Trigger = { "trigger", "castID", "emote", "casts" },
-    Display = { "type", "lead", "sticky", "hideTimer", "hideSwipe", "ticks", "taunt", "glow", "colour", "ink", "glowColour" },
-    Sound = { "tts", "say", "ttsTimer", "countdown", "sound", "auraSound" },
+    Trigger = { "trigger", "bwKey", "barLeft", "lead", "casts" },
+    Display = { "type", "sticky", "hideTimer", "hideSwipe", "barIcon", "colour", "ink" },
+    Sound = { "tts", "say", "ttsTimer", "countdown", "sound" },
     Load = { "roles", "classes", "specs", "names" },
 }
 
@@ -73,7 +70,6 @@ local Render
 
 local function Changed()
     Render()
-    RT.AuraSounds.Refresh()
 end
 
 local function BossAlerts(b)
@@ -206,8 +202,6 @@ local function NewReminder(b, spellID)
     if spellID then
         alert.spellID = spellID
         alert.name = C_Spell.GetSpellName(spellID) or TEXT_ABILITY:format(spellID)
-        -- An ability's reminder starts on its BigWigs bar, keyed by its spell ID, the way most are set up.
-        alert.trigger = "bwbar"
     end
     selected = Alerts.Add(alert)
     Render()
@@ -262,12 +256,9 @@ local function PlaceName(row, after)
     row.name:SetPoint("RIGHT", -NAME_ROOM, 0)
 end
 
-local function TimesText(alert)
-    local times = Alerts.TimesText(Alerts.TimesFor(alert, alert.phases[1]))
-    if alert.trigger == "cast" then return "  " .. TEXT_ON_CAST:format(alert.castID) .. times end
-    if alert.trigger == "emote" then return "  " .. TEXT_ON_EMOTE .. times end
-    if #alert.phases == 1 and alert.phases[1] == 1 then return "  " .. times end
-    return "  " .. TEXT_PHASES:format(table.concat(alert.phases, ", ")) .. times
+local function TriggerText(alert)
+    if alert.trigger == "bwmsg" then return TEXT_ON_MESSAGE end
+    return TEXT_ON_BAR:format(alert.barLeft)
 end
 
 local function AbilityRow(i, y, spellID)
@@ -293,13 +284,13 @@ local function ReminderRow(i, y, alert, indent)
     row:SetPoint("TOPLEFT", indent and ROW_ICON + GAP * 2 or 0, -y)
     row.check:Show()
     row.check._refreshValue()
-    local icon = alert.listIcon and C_Spell.GetSpellTexture(alert.listIcon)
+    local icon = alert.spellID and C_Spell.GetSpellTexture(alert.spellID)
     row.icon:ClearAllPoints()
     row.icon:SetPoint("LEFT", row.check, "RIGHT", GAP, 0)
     row.icon:SetShown(icon ~= nil)
     row.icon:SetTexture(icon)
     PlaceName(row, icon and row.icon or row.check)
-    row.name:SetText(alert.name .. TimesText(alert))
+    row.name:SetText(alert.name .. TriggerText(alert))
     local ink = alert.enabled and T.fg or T.muted
     row.name:SetTextColor(ink.r, ink.g, ink.b)
     row.add:Hide()
@@ -582,14 +573,6 @@ local function BuildRaidPane()
     abilityNote:SetWidth(LIST_WIDTH)
     local custom = W.Button(abilityView, TEXT_CUSTOM, true, function() NewReminder(boss) end)
     custom:SetPoint("BOTTOMLEFT", PAD, PAD)
-    local test = W.Button(abilityView, TEXT_TEST_PULL, false, function()
-        if RT.Engine.IsTesting() then return RT.Engine.Stop() end
-        Editor.Flush()
-        if not RT.Engine.TestPull(boss) then RT.Print(TEXT_TEST_NOTHING) end
-    end)
-    test:SetPoint("LEFT", custom, "RIGHT", GAP, 0)
-    RT.Listen("TestStarted", function() ns.SetButtonText(test, TEXT_TEST_STOP) end)
-    RT.Listen("TestEnded", function() ns.SetButtonText(test, TEXT_TEST_PULL) end)
     local scroll
     scroll, abilityContent = W.Scroll(abilityView, ROW_WIDTH)
     scroll:SetPoint("TOPLEFT", abilityNote, "BOTTOMLEFT", 0, -GAP * 2)
