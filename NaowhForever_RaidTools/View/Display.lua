@@ -672,6 +672,8 @@ local function OnSet(key)
     if key == "enabled" and not RT.On() then
         Display.Lock()
         Display.Clear()
+    elseif key == "powerBar" then
+        if unlocked then ShowHandles() end
     elseif key:find("^text") or key:find("^bar") or key:find("^icon") or key:find("^circle")
         or key:find("^power") then
         Restyle()

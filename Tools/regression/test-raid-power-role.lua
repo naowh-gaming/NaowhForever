@@ -1,6 +1,7 @@
 -- Run with Lua 5.1 from the repository root: Raid Tools' Encounter Power Bar and Raid Role Check. Off, neither
 -- listens to anything; the bar shows on UNIT_POWER_BAR_SHOW in a raid, follows the power and hides on
--- UNIT_POWER_BAR_HIDE; the role check speaks once per zone-in to a raid and warns when the role is NONE.
+-- UNIT_POWER_BAR_HIDE, and its Size and Move handle follows its switch; the role check speaks once per zone-in
+-- to a raid and warns when the role is NONE.
 
 local Load = dofile("Tools/regression/load_files.lua")
 
@@ -9,19 +10,35 @@ local function Check(ok, label) assert(ok, label); checks = checks + 1 end
 
 local none = function() end
 
-local function Fixture(settings)
-    local saved, frames, printed, shown, sounds = {}, {}, {}, {}, {}
+local Widget = {}
+Widget.__index = function(_, key)
+    return Widget[key] or none
+end
+function Widget:Show() self.shown = true end
+function Widget:Hide() self.shown = false end
+function Widget:SetShown(on) self.shown = on and true or false end
+function Widget:IsShown() return self.shown == true end
+function Widget:SetText(text) self.text = text end
+function Widget:RegisterEvent(event) self.events[event] = true end
+function Widget:RegisterUnitEvent(event, unit) self.events[event] = unit end
+function Widget:UnregisterEvent(event) self.events[event] = nil end
+function Widget:UnregisterAllEvents() self.events = {} end
+function Widget:SetScript(_, fn) self.script = fn end
+
+local function NewWidget(parent)
+    return setmetatable({ events = {}, parent = parent }, Widget)
+end
+function Widget:CreateTexture() return NewWidget(self) end
+function Widget:CreateFontString() return NewWidget(self) end
+
+local function Fixture(settings, realDisplay)
+    local saved, frames, printed, shown, sounds, fonts = {}, {}, {}, {}, {}, {}
     for k, v in pairs(settings or {}) do saved[k] = v end
     local world = { instanceType = "raid", role = "DAMAGER", power = 40, max = 100 }
     local env = setmetatable({}, { __index = _G })
     env.C_AddOns = { DoesAddOnExist = function() return false end, GetAddOnEnableState = function() return 0 end }
-    env.CreateFrame = function()
-        local frame = { events = {} }
-        function frame:RegisterEvent(event) self.events[event] = true end
-        function frame:RegisterUnitEvent(event, unit) self.events[event] = unit end
-        function frame:UnregisterEvent(event) self.events[event] = nil end
-        function frame:UnregisterAllEvents() self.events = {} end
-        function frame:SetScript(_, fn) self.script = fn end
+    env.CreateFrame = function(_, _, parent)
+        local frame = NewWidget(parent)
         frames[#frames + 1] = frame
         return frame
     end
@@ -36,8 +53,9 @@ local function Fixture(settings)
     env.UnitGroupRolesAssigned = function() return world.role end
     env.SOUNDKIT = { RAID_WARNING = 8959 }
     env.PlaySound = function(id) sounds[#sounds + 1] = id end
+    local account = {}
     local ns = { Print = function(msg) printed[#printed + 1] = msg end, OnApply = none,
-        AccountSettings = function() return {} end }
+        AccountSettings = function() return account end }
     function ns.L(key, ...)
         if select("#", ...) > 0 then return key:format(...) end
         return key
@@ -65,12 +83,35 @@ local function Fixture(settings)
     function bar:Hide() self.shown = false end
     function bar:IsShown() return self.shown end
     function bar:Power(name, low, high, value) self.name, self.low, self.high, self.value = name, low, high, value end
-    RT.Display = {
-        PowerBar = function() return bar end,
-        IsUnlocked = function() return world.unlocked == true end,
-        KindShown = function() return true end,
-        Show = function(reminder, duration) shown[#shown + 1] = { text = reminder.text, duration = duration } end,
-    }
+    if realDisplay then
+        env.UIParent = NewWidget()
+        env.C_Timer = { NewTicker = function() return { Cancel = none } end }
+        ns.THEME = { bg = { r = 0, g = 0, b = 0 }, accent = { r = 0, g = 0, b = 1 } }
+        ns.MEDIA = ""
+        ns.Shared = { Parts = { HudBackdrop = function() return NewWidget() end, HudFont = none }, Settings = {} }
+        ns.UI.TexturePath = none
+        ns.UI.CenterPosition = none
+        ns.Solid = function() return NewWidget() end
+        ns.Border = none
+        ns.Font = function(parent)
+            local font = NewWidget(parent)
+            fonts[#fonts + 1] = font
+            return font
+        end
+        ns.Button = function() return NewWidget() end
+        ns.StashOptionsWindow = function() return false end
+        ns.SetAnchorGridShown = none
+        ns.IsUnlockModeActive = function() return false end
+        RT.Data().moveHidden = { Text = true, Bar = true, Icon = true, Circle = true }
+        Load({ "NaowhForever_RaidTools/View/Display.lua" }, env)
+    else
+        RT.Display = {
+            PowerBar = function() return bar end,
+            IsUnlocked = function() return world.unlocked == true end,
+            KindShown = function() return true end,
+            Show = function(reminder, duration) shown[#shown + 1] = { text = reminder.text, duration = duration } end,
+        }
+    end
     Load({ "NaowhForever_RaidTools/View/PowerBar.lua", "NaowhForever_RaidTools/RoleCheck.lua" }, env)
     for i = 1, #frames do
         local f = frames[i]
@@ -86,8 +127,13 @@ local function Fixture(settings)
             if f.events[event] and event ~= "PLAYER_LOGIN" then f.script(f, event, ...) end
         end
     end
+    local function Handle(label)
+        for _, font in ipairs(fonts) do
+            if font.text == label then return font.parent end
+        end
+    end
     return { RT = RT, world = world, bar = bar, printed = printed, shown = shown, sounds = sounds,
-        Listening = Listening, Fire = Fire }
+        Listening = Listening, Fire = Fire, Handle = Handle }
 end
 
 -- Off, nothing listens
@@ -138,6 +184,20 @@ do
     f.RT.Settings.Set("powerBar", false)
     Check(not f.bar.shown and not f.Listening("UNIT_POWER_BAR_SHOW") and not f.Listening("UNIT_POWER_UPDATE"),
         "turned off, it hides and stops listening")
+end
+
+-- Size and Move follows the switch
+do
+    local f = Fixture(nil, true)
+    f.RT.Display.Unlock()
+    local handle = f.Handle("Encounter Power Bar")
+    Check(handle and handle.shown, "placing the reminders shows the power bar's handle")
+    f.RT.Settings.Set("powerBar", false)
+    Check(not handle.shown, "turning the power bar off while placing hides its handle")
+    f.RT.Settings.Set("powerBar", true)
+    Check(handle.shown, "and turning it back on brings the handle back")
+    f.RT.Display.Lock()
+    Check(not handle.shown, "leaving Size and Move hides it")
 end
 
 -- The role check
