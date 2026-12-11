@@ -39,6 +39,8 @@ globals = {
 -- The game's API and constants the addon reads. A name missing here is flagged, which is
 -- how a misspelled global, or one Forever does not have, gets caught.
 read_globals = {
+    "ContainerFrame_AllowedToOpenBags", "C_NewItems", "SetItemButtonTexture", "SetItemButtonCount",
+    "SetItemButtonDesaturated",
     "C_InstanceEncounter", "C_RestrictedActions", "CreateTextureMarkup", "GetPhysicalScreenSize",
     "C_Bank", "C_PlayerInteractionManager", "BankFrame", "MERCHANT_HIGH_PRICE_COST",
     "GetAchievementInfo", "GetCategoryNumAchievements",

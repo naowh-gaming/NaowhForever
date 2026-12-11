@@ -37,7 +37,8 @@ Shared/
   Game/Gear.lua    gear helpers on Shared.Items: gear slots, what fits where, what you wear, weapons in
                    short ("1h Sword"), what a class can use (ns.ClassCanUse)
   Game/Bags.lua    the item buttons in your bags, the game's, EllesmereUI's, Baganator's and Bagnon's,
-                   for the marks painted on them (Bag Marks, Junk Marker)
+                   for the marks painted on them (Bag Marks, Junk Marker), and which other bag addon is
+                   loaded (Bags.OtherAddon), the one the Bags module steps aside for
   Game/Inventory.lua what each character holds in its bags, bank and mail as last seen, by GUID, kept only while
                    a reader asks for it (Shared.Inventory.Want): Alt Item Counts, the Loot Feed's bank count,
                    Bag Worth's bank and Professions' Gather; it moved them off `alts` and `marketBank`, which it

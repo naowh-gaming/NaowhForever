@@ -1,0 +1,10 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <!-- Bags.xml: the Bags module's files, in load order. -->
+    <Script file="Bags.lua"/>
+    <Script file="Constants.lua"/>
+    <Script file="View\Button.lua"/>
+    <Script file="View\Grid.lua"/>
+    <Script file="UI\Window.lua"/>
+    <Script file="Rules\Takeover.lua"/>
+    <Script file="UI\SettingsPage.lua"/>
+</Ui>

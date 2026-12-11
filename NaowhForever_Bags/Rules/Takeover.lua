@@ -1,0 +1,126 @@
+-- Takeover.lua: the game's bag keys open the Bags window, and the game's own bag frames are faded and let clicks through.
+local ns = _G.NaowhForever
+
+local B = ns.Bags
+local S = B.Settings
+local Window = B.Window
+
+local OPEN, CLOSE, TOGGLE = 1, 2, 3
+local FADED, SHOWN = 0, 1
+local PRESSES = { ToggleAllBags = TOGGLE, ToggleBackpack = TOGGLE, ToggleBag = TOGGLE, OpenBackpack = OPEN,
+    OpenBag = OPEN }
+
+local faded, muted = {}, {}
+local blizzard = {}
+local hooked, active, queued, wanted, wantedFrom, opener
+
+local Takeover = {}
+B.Takeover = Takeover
+
+local function Resolve()
+    queued = false
+    local action, from = wanted, wantedFrom
+    wanted, wantedFrom = nil, nil
+    if not active then return end
+    local shown = Window.IsShown()
+    if action == TOGGLE then action = shown and CLOSE or OPEN end
+    if action == OPEN then
+        if shown or not ContainerFrame_AllowedToOpenBags() then return end
+        opener = from
+        Window.Open()
+    elseif action == CLOSE and shown then
+        if from and from ~= opener then return end
+        opener = nil
+        Window.Close()
+    end
+end
+
+local function Ask(action, from)
+    if not active then return end
+    wanted, wantedFrom = action, from
+    if queued then return end
+    queued = true
+    C_Timer.After(0, Resolve)
+end
+
+local Mute
+
+local function MuteAll(...)
+    for i = 1, select("#", ...) do Mute((select(i, ...))) end
+end
+
+function Mute(frame)
+    if frame:IsMouseEnabled() and not frame:IsProtected() then
+        frame:EnableMouse(false)
+        muted[frame] = true
+    end
+    MuteAll(frame:GetChildren())
+end
+
+local function Fade(frame)
+    if not active then return end
+    frame:SetAlpha(FADED)
+    faded[frame] = true
+    Mute(frame)
+end
+
+local function OnBlizzardUpdate(frame)
+    if active and frame:IsShown() then Mute(frame) end
+end
+
+local function Restore()
+    for frame in pairs(faded) do frame:SetAlpha(SHOWN) end
+    for frame in pairs(muted) do frame:EnableMouse(true) end
+    wipe(faded)
+    wipe(muted)
+end
+
+local function Blizzard()
+    local list = ContainerFrameContainer and ContainerFrameContainer.ContainerFrames
+    for i = 1, list and #list or 0 do blizzard[#blizzard + 1] = list[i] end
+    if ContainerFrameCombinedBags then blizzard[#blizzard + 1] = ContainerFrameCombinedBags end
+end
+
+local function Hook()
+    hooked = true
+    for name, action in pairs(PRESSES) do
+        hooksecurefunc(name, function() Ask(action) end)
+    end
+    hooksecurefunc("OpenAllBags", function(frame) Ask(OPEN, frame) end)
+    hooksecurefunc("CloseAllBags", function(frame) Ask(CLOSE, frame) end)
+    Blizzard()
+    for _, frame in ipairs(blizzard) do
+        frame:HookScript("OnShow", Fade)
+        if frame.UpdateItems then hooksecurefunc(frame, "UpdateItems", OnBlizzardUpdate) end
+    end
+end
+
+local function Apply()
+    local on = B.On()
+    if on == active then return end
+    active = on
+    if not on then
+        Restore()
+        Window.Close()
+        return
+    end
+    if not hooked then Hook() end
+    for _, frame in ipairs(blizzard) do
+        if frame:IsShown() then Fade(frame) end
+    end
+end
+
+function Takeover.Active()
+    return active == true
+end
+
+S.OnChange(function(key)
+    if key == "enabled" then Apply() end
+end)
+
+local boot = CreateFrame("Frame")
+boot:RegisterEvent("PLAYER_LOGIN")
+boot:SetScript("OnEvent", function(self)
+    self:UnregisterAllEvents()
+    Apply()
+end)

@@ -5,6 +5,7 @@ local ELLESMERE_ADDON = "EllesmereUIBags"
 local ELLESMERE_WINDOWS = { "EUI_Bags", "EUI_BagsReagent" }
 local BAGANATOR_ADDON = "Baganator"
 local BAGNON_ADDON = "Bagnon"
+local OTHER_BAG_ADDONS = { "Baganator", "Bagnon", "EllesmereUIBags", "BetterBags", "AdiBags", "ArkInventory" }
 local UPDATE_METHOD = "UpdateItems"
 
 local frames = {}
@@ -64,6 +65,12 @@ end
 function Bags.Bagnon()
     local addon = _G.Bagnon
     return C_AddOns.IsAddOnLoaded(BAGNON_ADDON) and addon and addon.Item and addon.Item.UpdateSecondary and addon or nil
+end
+
+function Bags.OtherAddon()
+    for _, name in ipairs(OTHER_BAG_ADDONS) do
+        if C_AddOns.IsAddOnLoaded(name) then return name end
+    end
 end
 
 function Bags.RefreshEllesmere()
