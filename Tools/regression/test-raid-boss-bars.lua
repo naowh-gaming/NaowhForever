@@ -75,7 +75,8 @@ env.EncounterTimeline = {
     end,
 }
 
-local ns = { Print = function() end, THEME = { bg = { r = 0, g = 0, b = 0 } } }
+local applied
+local ns = { Print = function() end, THEME = { bg = { r = 0, g = 0, b = 0 } }, OnApply = function(fn) applied = fn end }
 local saved = {}
 ns.UI = { ModuleSettings = function(_, defaults)
     for k, v in pairs(defaults) do
@@ -186,5 +187,12 @@ S.Set("bossBarsHideGame", false)
 Check(env.EncounterTimeline.attributes.overrideViewType == nil, "with Hide the Game's Timeline off it stays")
 S.Set("bossBars", false)
 Check(next(events.events) == nil and rawget(events, "OnUpdate") == nil, "turned off, they listen to nothing again")
+
+saved.bossBars = true
+applied()
+Check(events.events.ENCOUNTER_TIMELINE_EVENT_ADDED, "a profile with them on turns them on without a setting change")
+saved.bossBars = false
+applied()
+Check(next(events.events) == nil, "and one with them off turns them off")
 
 print(("test-raid-boss-bars: %d checks passed"):format(checks))

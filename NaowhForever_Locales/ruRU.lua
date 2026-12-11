@@ -11518,3 +11518,4 @@ L["Hide the Game's Timeline"] = "Скрыть шкалу времени игры
 L["Hides the game's own boss timeline while the bars show."] = "Скрывает собственную шкалу времени босса игры, пока видны полосы."
 L["Move It At"] = "Переносить за"
 L["Needs Boss Bars"] = "Нужны полосы босса"
+L["Emphasized"] = "Выделенные"

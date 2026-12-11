@@ -213,6 +213,7 @@ local function Apply()
         end)
     end
     ReadStyles()
+    for _, f in pairs(bars) do Style(f, f.kind) end
     inRaid = RT.InRaidInstance()
     local active = inRaid or testing
     events:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -256,6 +257,7 @@ local function OnSet(key)
 end
 
 hooksecurefunc(S, "Set", OnSet)
+ns.OnApply(Apply)
 RT.Listen("Unlocked", OnUnlocked)
 
 local boot = CreateFrame("Frame")

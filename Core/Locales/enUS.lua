@@ -10122,3 +10122,4 @@ L["Hide the Game's Timeline"] = true
 L["Hides the game's own boss timeline while the bars show."] = true
 L["Move It At"] = true
 L["Needs Boss Bars"] = true
+L["Emphasized"] = true
