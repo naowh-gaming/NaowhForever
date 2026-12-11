@@ -1004,7 +1004,7 @@ NaowhForever_QoL/
   `ns.FinderRolesMenu` (the listing a right-click menu was opened for, or our Group Invite invited)
   and `ns.FinderRolesMenuItems` (the open row menu and its listing, to add Apply or Ask to Join),
   and ends a row's playstyle left of the region `ns.FinderRolesStyleStop` returns (Group Finder's
-  member squares),
+  member squares, or its pills on a row with none),
   so neither addon needs the other loaded.
 - Class picks are on the Players tab only, behind a button after the role buttons that opens the nine
   classes: there is no room for a second row under the tabs without moving the game's list, which

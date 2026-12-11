@@ -184,14 +184,10 @@ local function OnEvent(_, event, id)
         return
     end
     if stale or Secret(id) then return end
-    for i = 1, Listings.n do
-        local entry = entries[i]
-        if entry.id == id then
-            if C_ChatInfo.InChatMessagingLockdown() or not Fill(entry, id) then stale = true end
-            GF.Fire("listing", entry)
-            return
-        end
-    end
+    local entry = byId[id]
+    if not entry then return end
+    if C_ChatInfo.InChatMessagingLockdown() or not Fill(entry, id) then stale = true end
+    GF.Fire("listing", entry)
 end
 
 local function Sync()

@@ -197,33 +197,23 @@ local function Status(entry, card)
     return "", T.muted
 end
 
-local function GameLeft(display)
-    if display.RoleCount:IsShown() then return display.RoleCount.TankCount end
-    if display.PlayerCount:IsShown() then return display.PlayerCount.Count end
-    if display.Enumerate:IsShown() then
-        local icons = display.Enumerate.Icons
-        for i = #icons, 1, -1 do
-            if icons[i]:IsShown() then return icons[i] end
-        end
-    end
-end
-
-local function PlaceLine(row, decor)
-    local game = not decor.squares[SLOTS]:IsShown() and GameLeft(row.DataDisplay)
+local function PlaceLine(decor)
+    local beside = not decor.squares[SLOTS]:IsShown()
     local last
     for _, part in ipairs(decor.line) do
         if part:IsShown() then
             part:ClearAllPoints()
             if last then
                 part:SetPoint("RIGHT", last, "LEFT", -St.PILL_GAP, 0)
-            elseif game then
-                part:SetPoint("RIGHT", game, "LEFT", -St.PILL_GAP, 0)
+            elseif beside then
+                part:SetPoint("RIGHT", decor.squares[SLOTS], "RIGHT")
             else
                 part:SetPoint("TOPRIGHT", decor.squares[SLOTS], "BOTTOMRIGHT", 0, -St.ROW_LINE_GAP)
             end
             last = part
         end
     end
+    decor.lead = beside and last or nil
 end
 
 local function SetPill(pill, text, color)
@@ -293,6 +283,7 @@ local function Decorate(row)
     end
     if entry.mine then
         for _, part in ipairs(decor.line) do part:Hide() end
+        decor.lead = nil
         row:SetAlpha(1)
         return
     end
@@ -306,7 +297,7 @@ local function Decorate(row)
     SetPill(decor.status, Status(entry, card))
     Who(decor, entry)
     Range(decor, activity)
-    PlaceLine(row, decor)
+    PlaceLine(decor)
     row:SetAlpha(Filter.Pass(entry) and 1 or St.DIM_ALPHA)
 end
 
@@ -321,6 +312,7 @@ function ns.FinderRolesStyleStop(row)
     for i = 1, SLOTS do
         if decor.squares[i]:IsShown() then return decor.squares[i] end
     end
+    return decor.lead
 end
 
 function Rows.Hook()
