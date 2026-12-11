@@ -80,20 +80,16 @@ local function Apply()
     PowerBar.Refresh()
 end
 
-local function Restyle()
-    if bar and bar:IsShown() then bar:Style() end
-end
-
 hooksecurefunc(S, "Set", function(key)
     if key == "enabled" or key == "powerBar" then
         Apply()
-    elseif key:find("^bar") then
-        Restyle()
+    elseif key:find("^bar") and bar and bar:IsShown() then
+        PowerBar.Refresh()
     end
 end)
 
 RT.Listen("Unlocked", PowerBar.Refresh)
-ns.OnApply(Restyle)
+ns.OnApply(Apply)
 
 local boot = CreateFrame("Frame")
 boot:RegisterEvent("PLAYER_LOGIN")

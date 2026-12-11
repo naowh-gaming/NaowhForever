@@ -50,6 +50,7 @@ end
 hooksecurefunc(S, "Set", function(key)
     if key == "enabled" or key == "roleCheck" then Apply() end
 end)
+ns.OnApply(Apply)
 
 local boot = CreateFrame("Frame")
 boot:RegisterEvent("PLAYER_LOGIN")

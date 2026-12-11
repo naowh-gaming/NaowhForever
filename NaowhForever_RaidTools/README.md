@@ -124,8 +124,8 @@ NaowhForever_RaidTools/
   `UnitPowerMax` can return secrets when unit power is restricted, so they are never compared or added:
   they go straight to the StatusBar's `SetMinMaxValues` and `SetValue` and the text's
   `SetFormattedText`, which all accept secrets. It takes the Bar Reminders' look and has its own spot in
-  Size and Move (`powerPos`). It and the Raid Role Check are on whenever Raid Tools is, since each does
-  nothing outside a raid.
+  Size and Move (`powerPos`). It and the Raid Role Check have their own switches (`powerBar`,
+  `roleCheck`), on by default, since each does nothing outside a raid.
 - The Raid Role Check runs on `PLAYER_ENTERING_WORLD`: arriving in a raid instance from outside one is a
   zone-in, and a reload inside one is not. It skips players not in a group, and a role of `NONE`
   also shows as a text reminder for 8 seconds with the raid warning sound.
