@@ -1,10 +1,12 @@
--- Alerts.lua: boss reminders: stored per boss (by encounter ID, or by boss name until the raid data has its encounter), turned into reminders for the players they load for, matched to the boss's casts and emotes, read or written as text, and seeded from the shipped presets.
+-- Alerts.lua: boss reminders: stored per boss (by encounter ID, or by boss name until the raid data has its encounter), turned into reminders for the players they load for, matched to the boss's casts and emotes and to BigWigs' messages and bars, read or written as text, and seeded from the shipped presets.
 local ns = _G.NaowhForever
 
 local RT = ns.RaidTools
 
 local TYPES = { text = "Text", bar = "Bar", icon = "Icon", circle = "Circle" }
-local TRIGGERS = { pull = true, cast = true, emote = true, long = true }
+local TRIGGERS = { pull = true, cast = true, emote = true, long = true, bwmsg = true, bwbar = true }
+local BOSS_MOD = { bwmsg = "msgs", bwbar = "bars" }
+local BAR_LEFT = 3
 local AURA_SOUNDS = { applied = true, removed = true }
 local TAUNTS = { 355, 6795, 31789, 62124 }
 local ALERT_TAG = "alert"
@@ -102,6 +104,7 @@ function Alerts.New()
         tts = true, say = "", ttsTimer = 5, countdown = 0, sound = "",
         roles = {}, classes = {}, specs = {}, names = "",
         trigger = "pull", castID = 0, emote = "", casts = "", castLen = 0, auraSound = "",
+        bwKey = "", barLeft = BAR_LEFT, barIcon = true,
     }
 end
 
@@ -183,8 +186,12 @@ function Alerts.Line(alert)
         "casts:" .. Clean(alert.casts),
         "castlen:" .. alert.castLen,
         "dsound:" .. alert.auraSound,
-        "pre:" .. Clean(alert.preset or ""),
     }
+    -- Written only when set, so lines from before BigWigs triggers (the shipped presets) read back unchanged.
+    if Clean(alert.bwKey) ~= "" then parts[#parts + 1] = "bwkey:" .. Clean(alert.bwKey) end
+    if alert.barLeft ~= BAR_LEFT then parts[#parts + 1] = "barleft:" .. alert.barLeft end
+    if not alert.barIcon then parts[#parts + 1] = "baricon:0" end
+    parts[#parts + 1] = "pre:" .. Clean(alert.preset or "")
     return table.concat(parts, ";") .. ";"
 end
 
@@ -234,6 +241,9 @@ function Alerts.Parse(line)
     alert.casts = fields.casts or ""
     alert.castLen = tonumber(fields.castlen) or 0
     alert.auraSound = AURA_SOUNDS[fields.dsound or ""] and fields.dsound or ""
+    alert.bwKey = fields.bwkey or ""
+    alert.barLeft = tonumber(fields.barleft) or alert.barLeft
+    alert.barIcon = fields.baricon ~= "0"
     alert.preset = fields.pre ~= "" and fields.pre or nil
     return alert
 end
@@ -301,6 +311,7 @@ function Alerts.Reminder(alert, time, phase)
         colour = alert.colour,
         ink = alert.ink,
         display = alert.type,
+        barIcon = alert.barIcon,
     }
 end
 
@@ -361,8 +372,16 @@ function Alerts.For(encounterID, name, me)
     return reminders
 end
 
+-- The BigWigs option key a boss mod reminder listens for: the one typed in, else the ability's spell ID.
+function Alerts.BossModKey(alert)
+    local key = Trim(alert.bwKey or "")
+    if key ~= "" then return key end
+    return alert.spellID and tostring(alert.spellID) or nil
+end
+
 function Alerts.Watches(encounterID, name, me)
     local casts, emotes, longs = {}, {}, {}
+    local mods = { msgs = {}, bars = {} }
     local list = Alerts.List()
     for i = 1, #list do
         local alert = list[i]
@@ -375,10 +394,14 @@ function Alerts.Watches(encounterID, name, me)
             elseif alert.trigger == "long" and alert.castLen > 0 then
                 longs[alert.castLen] = longs[alert.castLen] or {}
                 table.insert(longs[alert.castLen], alert)
+            elseif BOSS_MOD[alert.trigger] and Alerts.BossModKey(alert) then
+                local byKey, key = mods[BOSS_MOD[alert.trigger]], Alerts.BossModKey(alert)
+                byKey[key] = byKey[key] or {}
+                table.insert(byKey[key], alert)
             end
         end
     end
-    return casts, emotes, longs
+    return casts, emotes, longs, mods.msgs, mods.bars
 end
 
 function Alerts.CastMatches(rule, n)

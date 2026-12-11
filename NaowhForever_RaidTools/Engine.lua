@@ -1,4 +1,4 @@
--- Engine.lua: schedules a boss's reminders from the encounter start, later phases from BigWigs' stage changes when it is loaded, and reminders set off by the boss's casts, long casts and emotes; cancels them when the fight ends, and plays them through as a test pull.
+-- Engine.lua: schedules a boss's reminders from the encounter start, later phases from BigWigs' stage changes when it is loaded, and reminders set off by the boss's casts, long casts and emotes and by BigWigs' messages and bars; cancels them when the fight ends, and plays them through as a test pull.
 local ns = _G.NaowhForever
 
 local RT = ns.RaidTools
@@ -17,11 +17,14 @@ local CAST_END = { UNIT_SPELLCAST_STOP = true, UNIT_SPELLCAST_INTERRUPTED = true
 local UNIT_CHANGED = { PLAYER_TARGET_CHANGED = "target", PLAYER_FOCUS_CHANGED = "focus" }
 local LONG_UNITS = { target = true, focus = true }
 local SAME_CAST = 0.3
+local BOSS_MOD_MESSAGES = { "BigWigs_Message", "BigWigs_Timer", "BigWigs_StopBar", "BigWigs_PauseBar", "BigWigs_StopBars",
+    "BigWigs_OnBossDisable" }
 
 local timers, stageTimers = {}, {}
 local testing = false
 local fight, fightID, stage
-local casts, emotes, longs
+local casts, emotes, longs, msgs, bars
+local modCount, barWaits = {}, {}
 local castCount, castSeen, startSeen = {}, {}, {}
 local emoteCount, longCount, open, fired = 0, {}, {}, {}
 local lastCast
@@ -179,7 +182,10 @@ function Engine.Stop()
     Cancel(timers)
     Cancel(stageTimers)
     for _, list in pairs(fired) do Cancel(list) end
-    fight, casts, emotes, longs, lastCast = nil, nil, nil, nil, nil
+    for _, list in pairs(barWaits) do Cancel(list) end
+    fight, casts, emotes, longs, msgs, bars, lastCast = nil, nil, nil, nil, nil, nil, nil
+    wipe(modCount)
+    wipe(barWaits)
     emoteCount = 0
     wipe(castCount)
     wipe(castSeen)
@@ -230,7 +236,7 @@ local function OnEvent(_, event, ...)
         if RT.InRaidInstance() then
             local me = Engine.Me()
             fight, fightID, stage = RT.Alerts.For(encounterID, encounterName, me), encounterID, 1
-            casts, emotes, longs = RT.Alerts.Watches(encounterID, encounterName, me)
+            casts, emotes, longs, msgs, bars = RT.Alerts.Watches(encounterID, encounterName, me)
             Schedule(fight, 1, timers, 0)
             Watch(true)
         end
@@ -262,6 +268,84 @@ local function OnStage(_, module, newStage)
     if stage > 1 then Schedule(fight, stage, stageTimers, 0) end
 end
 
+-- BigWigs: a message reminder fires like a cast reminder; a bar reminder comes up when the bar has its
+-- Fire At seconds left and stays up for Show This Early. A bar that is stopped, paused or restarted takes
+-- its waiting reminders with it. Keys, durations or texts the game hides are skipped, never stored.
+local function Secret(value)
+    return issecretvalue ~= nil and issecretvalue(value)
+end
+
+local function ThisFight(module)
+    if not fight then return false end
+    if fightID == 0 or type(module) ~= "table" or not module.IsEncounterID then return true end
+    return module:IsEncounterID(fightID)
+end
+
+local function ModCount(kind, key)
+    local id = kind .. ":" .. key
+    modCount[id] = (modCount[id] or 0) + 1
+    return modCount[id]
+end
+
+local function OnMessage(module, key)
+    if not msgs or Secret(key) or key == nil or not ThisFight(module) then return end
+    key = tostring(key)
+    local list = msgs[key]
+    if not list then return end
+    local n = ModCount("msg", key)
+    for _, alert in ipairs(list) do
+        if RT.Alerts.CastMatches(alert.casts, n) then Fire(alert) end
+    end
+end
+
+local function OnBar(module, key, duration, text)
+    if not bars or Secret(key) or Secret(duration) or key == nil or not ThisFight(module) then return end
+    if type(duration) ~= "number" then return end
+    key = tostring(key)
+    local list = bars[key]
+    if not list then return end
+    if Secret(text) then text = nil end
+    local n = ModCount("bar", key)
+    for _, alert in ipairs(list) do
+        if RT.Alerts.CastMatches(alert.casts, n) then
+            local waiting = fired[alert]
+            if waiting then Cancel(waiting) else waiting = {} end
+            fired[alert] = waiting
+            local reminder = RT.Alerts.Reminder(alert, 0)
+            local stay = math.max(MIN_SHOW, alert.lead)
+            local delay = duration - (alert.barLeft or 0)
+            if delay <= 0 then
+                RT.Display.Show(reminder, stay)
+            else
+                local timer = C_Timer.NewTimer(delay, function() RT.Display.Show(reminder, stay) end)
+                waiting[#waiting + 1] = timer
+                if text then
+                    barWaits[text] = barWaits[text] or {}
+                    table.insert(barWaits[text], timer)
+                end
+            end
+        end
+    end
+end
+
+local function OnBossMod(event, ...)
+    if event == "BigWigs_Message" then
+        local module, key = ...
+        OnMessage(module, key)
+    elseif event == "BigWigs_Timer" then
+        local module, key, duration, _, text = ...
+        OnBar(module, key, duration, text)
+    elseif event == "BigWigs_StopBar" or event == "BigWigs_PauseBar" then
+        local _, text = ...
+        if text == nil or Secret(text) or not barWaits[text] then return end
+        Cancel(barWaits[text])
+        barWaits[text] = nil
+    elseif event == "BigWigs_StopBars" or event == "BigWigs_OnBossDisable" then
+        for _, list in pairs(barWaits) do Cancel(list) end
+        wipe(barWaits)
+    end
+end
+
 local function Apply()
     if not RT.On() then
         if events then
@@ -287,6 +371,9 @@ hooksecurefunc(S, "Set", OnSet)
 local boot = CreateFrame("Frame")
 boot:RegisterEvent("PLAYER_LOGIN")
 boot:SetScript("OnEvent", function()
-    if BigWigsLoader then BigWigsLoader.RegisterMessage(Engine, "BigWigs_SetStage", OnStage) end
+    if BigWigsLoader then
+        BigWigsLoader.RegisterMessage(Engine, "BigWigs_SetStage", OnStage)
+        for _, message in ipairs(BOSS_MOD_MESSAGES) do BigWigsLoader.RegisterMessage(Engine, message, OnBossMod) end
+    end
     Apply()
 end)

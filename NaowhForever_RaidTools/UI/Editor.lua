@@ -1,4 +1,4 @@
--- Editor.lua: the reminder editor beside the Raids page's lists: its name, a live preview, and the Basics, Trigger, Display, Sound and Load tabs (ns.RaidTools.Editor).
+-- Editor.lua: the reminder editor beside the Raids page's lists: its name, a live preview, and the Basics, Trigger (pull, BigWigs message or bar), Display, Sound and Load tabs (ns.RaidTools.Editor).
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -23,7 +23,10 @@ local AURA_SOUND_WIDTH = 240
 
 local TABS = { "Basics", "Trigger", "Display", "Sound", "Load" }
 local TYPES = { "Text", "Bar", "Icon", "Circle" }
-local TRIGGERS = { { "pull", "Pull" }, { "emote", "Boss Emote or Yell" }, { "long", "Boss Long Cast" } }
+local TRIGGERS = { { "pull", "Pull" }, { "bwmsg", "BigWigs Message" }, { "bwbar", "BigWigs Bar" } }
+-- Triggers no longer offered for new reminders; one an older reminder still uses shows as a fourth tile.
+local OLD_TRIGGERS = { cast = "Boss Cast", emote = "Boss Emote or Yell", long = "Boss Long Cast" }
+local BOSS_MOD = { bwmsg = true, bwbar = true }
 local AURA_SOUND = { [""] = "Off", applied = "When it lands on me", removed = "When it fades from me" }
 local AURA_SOUND_ORDER = { "", "applied", "removed" }
 local ROLES = { { "tank", "Tank" }, { "healer", "Healer" }, { "dps", "DPS" }, { "melee", "Melee" }, { "ranged", "Ranged" } }
@@ -39,6 +42,14 @@ local TEXT_SUB = "%s  -  %s"
 local TEXT_BOSS_ID = "Boss %s"
 local TEXT_NO_BOSS = "No boss yet"
 local TEXT_TIMES = "TRIGGER TIMES: SECONDS FROM ITS PHASE OR TRIGGER"
+local TEXT_PULL_HELP = "A pull reminder comes up at the Basics tab's trigger times, counted from its phase's start."
+local TEXT_WHICH_HELP = " Which ones: blank for all, or 1,3 or 2-4 or 3+ or odd or even."
+local TEXT_KEY_HELP = " BigWigs key: blank uses the ability's spell ID; type BigWigs' own key where it uses another."
+    .. " Needs BigWigs."
+local TEXT_MESSAGE_HELP = "Comes up when BigWigs shows this ability's message, and stays up for Stays Up For."
+    .. TEXT_KEY_HELP .. TEXT_WHICH_HELP
+local TEXT_BAR_HELP = "Comes up when this ability's BigWigs bar has Fire At seconds left, and stays up for Stays Up For."
+    .. " A bar that stops or restarts takes it with it." .. TEXT_KEY_HELP .. TEXT_WHICH_HELP
 local TEXT_TRIGGER_HELP = "An emote or long cast reminder comes up its trigger times after the emote or the cast's start, "
     .. "or at once with none, and stays for Show This Early. Blank text: any boss emote or yell, even a hidden one. "
     .. "A long cast: a boss or your target still casting after Cast At Least, whatever the spell. "
@@ -93,7 +104,10 @@ local function TextCell(parent, column, line, span, text, get, set)
     local box = W.Field(parent, width)
     box:SetPoint("TOPLEFT", x, y)
     function box.Commit()
-        if E.alert then set(E.alert, strtrim(box:GetText())) end
+        local text = box:GetText()
+        if not E.alert or text == box.shown then return end
+        box.shown = text
+        set(E.alert, strtrim(text))
     end
     box:SetScript("OnEditFocusLost", function()
         box.Commit()
@@ -101,7 +115,10 @@ local function TextCell(parent, column, line, span, text, get, set)
     end)
     commits[#commits + 1] = box
     refresh[#refresh + 1] = function(alert)
-        if not box:HasFocus() then box:SetText(tostring(get(alert) or "")) end
+        if not box:HasFocus() then
+            box.shown = tostring(get(alert) or "")
+            box:SetText(box.shown)
+        end
     end
     return box
 end
@@ -237,6 +254,13 @@ function build.Basics(parent)
     Help(parent, x, top - W.LABEL_HEIGHT - (W.BUTTON_HEIGHT + W.GAP) * 2 - W.GAP, WIDTH - x, TEXT_SOUND_HELP)
 end
 
+local function Layer(parent)
+    local frame = CreateFrame("Frame", nil, parent)
+    frame:SetPoint("TOPLEFT")
+    frame:SetSize(WIDTH, CELL_HEIGHT * 2)
+    return frame
+end
+
 function build.Trigger(parent)
     local _, y = Cell(parent, 0, 0, 4, "WHEN IT FIRES")
     local tiles = {}
@@ -247,21 +271,47 @@ function build.Trigger(parent)
             E.alert.trigger = key
             Changed()
         end)
-        tile:SetWidth(i == #TRIGGERS and CELL_WIDTH * 2 + W.GAP or CELL_WIDTH)
+        tile:SetWidth(CELL_WIDTH)
         tile:SetPoint("TOPLEFT", (i - 1) * (CELL_WIDTH + W.GAP), y)
         tiles[key] = tile
     end
-    refresh[#refresh + 1] = function(alert)
-        for key, tile in pairs(tiles) do W.Choose(tile, key == alert.trigger) end
-    end
-    TextCell(parent, 0, 1, 1, "WHICH ONES",
+    local old = W.Button(parent, "", false, function() end)
+    old:SetWidth(CELL_WIDTH)
+    old:SetPoint("TOPLEFT", #TRIGGERS * (CELL_WIDTH + W.GAP), y)
+
+    local which = Layer(parent)
+    TextCell(which, 0, 1, 1, "WHICH ONES",
         function(alert) return alert.casts end,
         function(alert, value) alert.casts = value end)
-    NumberCell(parent, 1, 1, "CAST AT LEAST (S)", "castLen", 0)
-    TextCell(parent, 2, 1, 2, "EMOTE OR YELL TEXT",
+
+    local mod = Layer(parent)
+    TextCell(mod, 1, 1, 1, "BIGWIGS KEY",
+        function(alert) return alert.bwKey end,
+        function(alert, value) alert.bwKey = value end)
+    local bar = Layer(mod)
+    NumberCell(bar, 2, 1, "FIRE AT (S LEFT)", "barLeft", 3)
+    NumberCell(mod, 3, 1, "STAYS UP FOR (S)", "lead", 8)
+
+    local older = Layer(parent)
+    NumberCell(older, 1, 1, "CAST AT LEAST (S)", "castLen", 0)
+    TextCell(older, 2, 1, 2, "EMOTE OR YELL TEXT",
         function(alert) return alert.emote end,
         function(alert, value) alert.emote = value end)
-    Help(parent, 0, -2 * CELL_HEIGHT, WIDTH, TEXT_TRIGGER_HELP)
+
+    local help = Help(parent, 0, -2 * CELL_HEIGHT, WIDTH, "")
+    refresh[#refresh + 1] = function(alert)
+        local trigger = alert.trigger
+        for key, tile in pairs(tiles) do W.Choose(tile, key == trigger) end
+        old:SetShown(OLD_TRIGGERS[trigger] ~= nil)
+        old.label:SetText(OLD_TRIGGERS[trigger] or "")
+        W.Choose(old, true)
+        which:SetShown(trigger ~= "pull")
+        mod:SetShown(BOSS_MOD[trigger] == true)
+        bar:SetShown(trigger == "bwbar")
+        older:SetShown(OLD_TRIGGERS[trigger] ~= nil)
+        help:SetText(trigger == "pull" and TEXT_PULL_HELP or trigger == "bwmsg" and TEXT_MESSAGE_HELP
+            or trigger == "bwbar" and TEXT_BAR_HELP or TEXT_TRIGGER_HELP)
+    end
 end
 
 function build.Display(parent)
@@ -275,9 +325,12 @@ function build.Display(parent)
     ToggleCell(parent, 1, 1, 1, "Hide the timer",
         function(alert) return alert.hideTimer end,
         function(alert, value) alert.hideTimer = value end)
-    ToggleCell(parent, 2, 1, 2, "Hide the swipe (icons)",
+    ToggleCell(parent, 2, 1, 1, "Hide the swipe",
         function(alert) return alert.hideSwipe end,
         function(alert, value) alert.hideSwipe = value end)
+    ToggleCell(parent, 3, 1, 1, "Icon on bars",
+        function(alert) return alert.barIcon end,
+        function(alert, value) alert.barIcon = value end)
     OwnColour(parent, 0, 2, "Own colour", "colour", DEFAULT_COLOUR)
     OwnColour(parent, 2, 2, "Own text colour", "ink", DEFAULT_INK)
     TextCell(parent, 0, 3, 1, "BAR TICKS (S LEFT)",

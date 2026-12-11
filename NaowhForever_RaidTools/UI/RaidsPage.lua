@@ -206,6 +206,8 @@ local function NewReminder(b, spellID)
     if spellID then
         alert.spellID = spellID
         alert.name = C_Spell.GetSpellName(spellID) or TEXT_ABILITY:format(spellID)
+        -- An ability's reminder starts on its BigWigs bar, keyed by its spell ID, the way most are set up.
+        alert.trigger = "bwbar"
     end
     selected = Alerts.Add(alert)
     Render()

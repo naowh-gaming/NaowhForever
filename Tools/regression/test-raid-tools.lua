@@ -148,8 +148,7 @@ do
     local RT, env, frames = Fixture(false, { "NaowhForever_RaidTools/Engine.lua" })
     local Alerts = RT.Alerts
     env.BigWigsLoader = { RegisterMessage = function(_, message, fn)
-        assert(message == "BigWigs_SetStage")
-        stageFn = fn
+        if message == "BigWigs_SetStage" then stageFn = fn end
     end }
     env.wipe = function(t) for k in pairs(t) do t[k] = nil end end
     env.C_Timer = { NewTimer = function(delay, fn)
@@ -495,6 +494,104 @@ do
     Check(Waiting(4), "a blank emote text fires on any emote, even a hidden one")
     Fire("ENCOUNTER_END", 3349, "The Wild King")
     Check(not Waiting(20) and not events.events.UNIT_SPELLCAST_STOP, "the fight's end cancels them and stops listening")
+end
+
+-- BigWigs messages and bars
+do
+    local pending, shown, handlers = {}, {}, {}
+    local RT, env, frames = Fixture(false, { "NaowhForever_RaidTools/Engine.lua" })
+    local Alerts = RT.Alerts
+    env.BigWigsLoader = { RegisterMessage = function(_, message, fn) handlers[message] = fn end }
+    env.wipe = function(t) for k in pairs(t) do t[k] = nil end end
+    env.issecretvalue = function(v) return v == "secret" end
+    env.C_Timer = { NewTimer = function(delay, fn)
+        local timer = { delay = delay, fn = fn }
+        function timer:Cancel() self.cancelled = true end
+        pending[#pending + 1] = timer
+        return timer
+    end }
+    env.GetInstanceInfo = function() return "The Barrow Deeps", "raid" end
+    env.UnitClass = function() return "Mage", "MAGE" end
+    env.UnitName = function() return "Tester" end
+    env.UnitGroupRolesAssigned = function() return "DAMAGER" end
+    env.C_SpecializationInfo = { GetSpecialization = function() return 2 end,
+        GetSpecializationInfo = function() return 64 end }
+    RT.Display = { Show = function(r, duration) shown[#shown + 1] = { r = r, duration = duration } end,
+        Clear = none, Lock = none }
+    local function Send(message, ...) handlers[message](message, ...) end
+    local function Live()
+        local delays = {}
+        for _, timer in ipairs(pending) do
+            if not timer.cancelled then delays[#delays + 1] = timer.delay end
+        end
+        table.sort(delays)
+        return table.concat(delays, ",")
+    end
+    local function Due(delay)
+        for _, timer in ipairs(pending) do
+            if not timer.cancelled and timer.delay == delay then timer.cancelled = true; timer.fn() return true end
+        end
+    end
+
+    -- Frigid Squall pulls for 10s: text at 3s left on its bar, and a circle on its message that stays 10s.
+    local text = Alerts.New()
+    text.boss, text.encounterID, text.trigger, text.spellID, text.barLeft, text.lead = "Chillhowl", 3491, "bwbar", 1302623, 3, 3
+    Alerts.Add(text)
+    local circle = Alerts.New()
+    circle.boss, circle.encounterID, circle.trigger, circle.type = "Chillhowl", 3491, "bwmsg", "Circle"
+    circle.bwKey, circle.lead, circle.casts = "-31234", 10, "2+"
+    Alerts.Add(circle)
+    local copy = Alerts.Parse(Alerts.Line(circle))
+    Check(copy.trigger == "bwmsg" and copy.bwKey == "-31234" and copy.lead == 10, "a BigWigs reminder keeps its key through Export")
+    local plain = Alerts.Parse(Alerts.Line(Alerts.New()))
+    Check(not Alerts.Line(plain):find("bwkey") and plain.barLeft == 3 and plain.barIcon, "an old line reads with the defaults")
+    local hidden = Alerts.New()
+    hidden.barIcon, hidden.barLeft = false, 5
+    hidden = Alerts.Parse(Alerts.Line(hidden))
+    Check(not hidden.barIcon and hidden.barLeft == 5, "the bar icon toggle and seconds left survive Export")
+    Check(#Alerts.For(3491, "Chillhowl", { name = "tester", class = "MAGE" }) == 0,
+        "BigWigs reminders are not timed from the pull")
+
+    local boot = frames[#frames]
+    boot.script(boot, "PLAYER_LOGIN")
+    RT.Settings.Set("enabled", true)
+    local events = frames[#frames]
+    Check(handlers.BigWigs_Message and handlers.BigWigs_Timer and handlers.BigWigs_StopBar, "it listens to BigWigs' messages and bars")
+    local chillhowl = { IsEncounterID = function(_, id) return id == 3491 end }
+    local other = { IsEncounterID = function() return false end }
+    Send("BigWigs_Timer", chillhowl, 1302623, 30, 30, "Frigid Squall")
+    Check(Live() == "", "a bar outside a fight does nothing")
+
+    events.script(events, "ENCOUNTER_START", 3491, "Chillhowl")
+    Send("BigWigs_Timer", other, 1302623, 30, 30, "Frigid Squall")
+    Check(Live() == "", "another boss's bar does nothing")
+    Send("BigWigs_Timer", chillhowl, "secret", 30, 30, "Frigid Squall")
+    Check(Live() == "", "a hidden key is skipped")
+    Send("BigWigs_Timer", chillhowl, 1302623, 30, 30, "Frigid Squall")
+    Check(Live() == "27", "a bar reminder waits until its bar has Fire At seconds left")
+    Send("BigWigs_Timer", chillhowl, 1302623, 25, 25, "Frigid Squall")
+    Check(Live() == "22", "a restarted bar replaces the wait")
+    Send("BigWigs_StopBar", chillhowl, "Frigid Squall")
+    Check(Live() == "", "a stopped bar takes its reminder with it")
+    Send("BigWigs_Timer", chillhowl, 1302623, 20, 20, "Frigid Squall")
+    Check(Due(17) and #shown == 1 and shown[1].duration == 3 and shown[1].r.display == "Text",
+        "it comes up at 3s left and stays up for its time")
+    Send("BigWigs_Timer", chillhowl, 1302623, 2, 2, "Frigid Squall")
+    Check(#shown == 2 and Live() == "", "a bar already under Fire At shows at once")
+
+    Send("BigWigs_Message", chillhowl, -31234, "Frigid Squall")
+    Check(#shown == 2, "the first message is not one picked")
+    Send("BigWigs_Message", chillhowl, -31234, "Frigid Squall")
+    Check(#shown == 3 and shown[3].duration == 10 and shown[3].r.display == "Circle",
+        "a message reminder fires on the ones picked and stays up for its time")
+    Send("BigWigs_Message", chillhowl, "secret", "Frigid Squall")
+    Check(#shown == 3, "a hidden message key is skipped")
+
+    Send("BigWigs_Timer", chillhowl, 1302623, 30, 30, "Frigid Squall")
+    events.script(events, "ENCOUNTER_END", 3491, "Chillhowl")
+    Check(Live() == "", "the fight's end cancels waiting bar reminders")
+    Send("BigWigs_Message", chillhowl, -31234, "Frigid Squall")
+    Check(#shown == 3, "and messages after it do nothing")
 end
 
 -- Shipped presets

@@ -25,7 +25,7 @@ local ASIAN = { koKR = true, zhCN = true, zhTW = true }
 local NAOWH_COUNT_MAX = 10
 
 local TEXT_WIDTH = 400
-local BAR_EDGE, BAR_INSET, BAR_BACK_ALPHA = 6, 10, 0.9
+local BAR_INSET, BAR_BACK_ALPHA = 10, 0.9
 local ICON_CROP = 0.08
 local NAME_GAP = 3
 local DECIMALS_UNDER = 3
@@ -152,21 +152,23 @@ function build.Bar(parent)
     f.back:SetAllPoints()
     ns.Border(f, BLACK)
     f.fill = CreateFrame("StatusBar", nil, f)
-    f.fill:SetPoint("TOPLEFT", BAR_EDGE, 0)
+    f.fill:SetPoint("TOPLEFT")
     f.fill:SetPoint("BOTTOMRIGHT")
-    f.edge = f:CreateTexture(nil, "ARTWORK")
-    f.edge:SetPoint("TOPLEFT")
-    f.edge:SetPoint("BOTTOMLEFT")
-    f.edge:SetWidth(BAR_EDGE)
-    f.edge:SetColorTexture(GO.r, GO.g, GO.b)
+    -- The reminder's spell icon, square at the bar's left end; hidden when it has none or Show Icon is off.
+    f.spell = f:CreateTexture(nil, "ARTWORK")
+    f.spell:SetPoint("TOPLEFT")
+    f.spell:SetPoint("BOTTOMLEFT")
+    f.spell:SetTexCoord(ICON_CROP, 1 - ICON_CROP, ICON_CROP, 1 - ICON_CROP)
+    f.spell:Hide()
     f.name = f.fill:CreateFontString(nil, "OVERLAY")
     f.time = f.fill:CreateFontString(nil, "OVERLAY")
     f.time:SetPoint("RIGHT", -BAR_INSET, 0)
     f.ticks = {}
     function f:Style(style)
         local width = Get(style, "barWidth")
-        self.fillWidth = width - BAR_EDGE
-        self:SetSize(width, Get(style, "barHeight"))
+        self.barWidth, self.barHeight = width, Get(style, "barHeight")
+        self.fillWidth = width
+        self:SetSize(width, self.barHeight)
         self.fill:SetStatusBarTexture(UI.TexturePath(Get(style, "barTexture"), BAR_TEXTURE))
         local font, size, outline = Get(style, "barFont"), Get(style, "barFontSize"), Get(style, "barOutline")
         Parts.HudFont(self.name, font, size, outline)
@@ -176,6 +178,14 @@ function build.Bar(parent)
         self.stepY = Get(style, "barHeight") + Get(style, "barSpacing")
     end
     function f:Start(item)
+        local iconWidth = item.icon and item.barIcon ~= false and self.barHeight or 0
+        self.spell:SetShown(iconWidth > 0)
+        if iconWidth > 0 then
+            self.spell:SetTexture(item.icon)
+            self.spell:SetWidth(iconWidth)
+        end
+        self.fill:SetPoint("TOPLEFT", iconWidth, 0)
+        self.fillWidth = self.barWidth - iconWidth
         local ticks = item.ticks or {}
         for i = 1, math.max(#ticks, #self.ticks) do
             local tick = self.ticks[i]
@@ -456,6 +466,7 @@ local function Item(reminder, duration, quiet)
         ticks = reminder.ticks,
         colour = reminder.colour,
         ink = reminder.ink,
+        barIcon = reminder.barIcon,
     }
     if quiet then return item end
     local tts = reminder.tts
