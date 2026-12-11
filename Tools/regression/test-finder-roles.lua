@@ -169,7 +169,7 @@ local function ScrollFrame(template)
 end
 
 local settings = { enabled = true }
-local setHooks, applyHooks = {}, {}
+local setHooks, applyHooks, theirHooks = {}, {}, {}
 local S = { Get = function(k) return settings[k] end }
 function S.Set(k, v)
     settings[k] = v
@@ -180,7 +180,7 @@ local tips = {}
 local prompts, whispers, printed = {}, {}, {}
 local tabBar
 local zoneRows = 0
-local ns = { GamepadStandDown = function() return false end,
+local ns = { GamepadStandDown = function() return false end, GamepadWhy = NOTHING,
     QoLSettings = S,
     Apply = NOTHING,
     THEME = { muted = {}, accent = { r = 1, g = 1, b = 1 }, line = { r = 0, g = 0, b = 0 } },
@@ -292,6 +292,7 @@ local env = setmetatable({
         if t == S then setHooks[#setHooks + 1] = fn
         elseif t == ns then applyHooks[#applyHooks + 1] = fn
         elseif t == finder and name == "UpdateResults" then resultHooks[#resultHooks + 1] = fn
+        elseif name == "SetEnabled" then theirHooks[#theirHooks + 1] = fn
         else error("unexpected hook " .. tostring(name)) end
     end,
 }, { __index = _G })
@@ -605,6 +606,22 @@ Case("chat lockdown: our list goes, the game's list comes back, and returns afte
     lockdown = false
     Game()
     assert(Shown() == "1 4 5 6", "got " .. Shown())
+end)
+
+Case("EllesmereUI's Group Finder list on: ours stands aside, says why, and comes back when it goes off", function()
+    local theirs = { on = true }
+    function theirs.Enabled() return theirs.on end
+    env.EllesmereUI = { _ModuleNS = { EllesmereUIGroupFinder = theirs } }
+    boot.scripts.OnEvent(boot, "PLAYER_LOGIN")
+    assert(#theirHooks == 1, "follows its switch")
+    assert(blizzAlpha.box == 1 and blizzAlpha.bar == 1 and blizzAlpha.invite == 1)
+    assert(not ns.FinderRolesSelected() and next(events.events) == nil)
+    assert(card.switchWhy() == "EllesmereUI's Group Finder list is in use: switch it off there to use this one")
+    theirs.on = false
+    theirHooks[1](false)
+    assert(blizzAlpha.box == 0 and blizzAlpha.invite == 0 and ns.FinderRolesSelected())
+    assert(events.events.LFG_LIST_SEARCH_RESULT_UPDATED and card.switchWhy() == nil)
+    env.EllesmereUI = nil
 end)
 
 Case("switched off: our list goes, the game's list is as it was, events dropped", function()
