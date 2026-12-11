@@ -23,6 +23,7 @@ local TEXT_PAD, LINE_GAP, COUNT_GAP = 9, 3, 10
 local TAG_PAD, TAG_GAP = 6, 5
 local BUTTON_ART = { left = 10 / 256, right = 164 / 256, top = 10 / 128, bottom = 86 / 128 }
 local SCREEN_W, SCREEN_H, SCREEN_MIDDLE = 2992, 1684, 0.45
+local PORTRAIT_ASPECT = 2
 local SHADE_TOP, SHADE_BOTTOM = 0.05, 0.94
 local SHADE_REST, SHADE_HOVER = 1, 0.8
 local ORDER = { 1, 2, 3, 4 }
@@ -80,6 +81,14 @@ local function Painting(card, dungeon)
         card.screen = art
     else
         art:SetColorTexture(T.panel.r, T.panel.g, T.panel.b, 1)
+        local portrait = J.RaidArt[dungeon.key]
+        if portrait then
+            local boss = card:CreateTexture(nil, "BACKGROUND", nil, 1)
+            boss:SetTexture(portrait)
+            boss:SetPoint("TOPRIGHT")
+            boss:SetPoint("BOTTOMRIGHT")
+            boss:SetWidth(CARD_H * PORTRAIT_ASPECT)
+        end
     end
 end
 
