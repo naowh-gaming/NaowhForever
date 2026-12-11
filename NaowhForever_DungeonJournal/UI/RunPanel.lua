@@ -643,8 +643,11 @@ end
 local function Face(i)
     local face = faces[i]
     if face then return face end
-    face = CreateFrame("Frame", nil, body)
+    face = CreateFrame("Button", nil, body)
     face:SetSize(STRIP_FACE, STRIP_FACE)
+    face.hover = ns.Solid(face, "BACKGROUND", T.fg, St.ROW_HOVER)
+    face.hover:SetAllPoints()
+    face.hover:Hide()
     face.texture = VP.BossFace(face, STRIP_FACE)
     face.texture:SetPoint("CENTER")
     face.ring = Ring(face, STRIP_FACE)
@@ -653,6 +656,10 @@ local function Face(i)
     face.tick:SetTexture(St.TICK)
     face.tick:SetSize(TICK, TICK)
     face.tick:SetPoint("CENTER")
+    face:SetScript("OnEnter", BossEnter)
+    face:SetScript("OnLeave", BossLeave)
+    face:SetScript("OnClick", BossClick)
+    face:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     faces[i] = face
     return face
 end
@@ -666,6 +673,7 @@ local function DrawCompact(run)
     for i, boss in ipairs(bosses) do
         local face = Face(i)
         local killed = Runs.Split(run, boss) ~= nil
+        face.boss = boss
         VP.SetBossFace(face.texture, boss, true)
         face.texture:SetDesaturated(killed)
         local shade = killed and DIM or 1
