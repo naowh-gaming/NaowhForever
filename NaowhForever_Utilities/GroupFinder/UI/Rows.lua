@@ -197,13 +197,27 @@ local function Status(entry, card)
     return "", T.muted
 end
 
-local function PlaceLine(decor)
+local function GameLeft(display)
+    if display.RoleCount:IsShown() then return display.RoleCount.TankCount end
+    if display.PlayerCount:IsShown() then return display.PlayerCount.Count end
+    if display.Enumerate:IsShown() then
+        local icons = display.Enumerate.Icons
+        for i = #icons, 1, -1 do
+            if icons[i]:IsShown() then return icons[i] end
+        end
+    end
+end
+
+local function PlaceLine(row, decor)
+    local game = not decor.squares[SLOTS]:IsShown() and GameLeft(row.DataDisplay)
     local last
     for _, part in ipairs(decor.line) do
         if part:IsShown() then
             part:ClearAllPoints()
             if last then
                 part:SetPoint("RIGHT", last, "LEFT", -St.PILL_GAP, 0)
+            elseif game then
+                part:SetPoint("RIGHT", game, "LEFT", -St.PILL_GAP, 0)
             else
                 part:SetPoint("TOPRIGHT", decor.squares[SLOTS], "BOTTOMRIGHT", 0, -St.ROW_LINE_GAP)
             end
@@ -292,7 +306,7 @@ local function Decorate(row)
     SetPill(decor.status, Status(entry, card))
     Who(decor, entry)
     Range(decor, activity)
-    PlaceLine(decor)
+    PlaceLine(row, decor)
     row:SetAlpha(Filter.Pass(entry) and 1 or St.DIM_ALPHA)
 end
 
@@ -315,6 +329,19 @@ function Rows.Hook()
     hooksecurefunc("LFGBrowseSearchEntry_Update", Decorate)
     if ns.FinderRolesRowDrawn then hooksecurefunc(ns, "FinderRolesRowDrawn", Decorate) end
 end
+
+local updated
+
+local function DecorateUpdated(row)
+    if row.resultID == updated then Decorate(row) end
+end
+
+GF.Listen("listing", function(entry)
+    if not hooked then return end
+    updated = entry.id
+    LFGBrowseFrame.ScrollBox:ForEachFrame(DecorateUpdated)
+    if ns.FinderRolesEachRow then ns.FinderRolesEachRow(DecorateUpdated) end
+end)
 
 for _, what in ipairs({ "card", "filter", "received", "declined", "invitedAs", "applied", "group", "asked", "players" }) do
     GF.Listen(what, function()

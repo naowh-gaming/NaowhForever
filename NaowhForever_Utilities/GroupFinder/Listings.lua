@@ -9,7 +9,6 @@ local S = GF.Settings
 local lower, gsub, sub, min = string.lower, string.gsub, string.sub, math.min
 
 local MEMBERS_READ = 5
-local MAX_ENTRIES = 100
 local NAME_MIN = 4
 local RECEIVED, UPDATED, FAILED = "LFG_LIST_SEARCH_RESULTS_RECEIVED", "LFG_LIST_SEARCH_RESULT_UPDATED",
     "LFG_LIST_SEARCH_FAILED"
@@ -152,7 +151,7 @@ function Listings.Read(force)
     local _, results = C_LFGList.GetFilteredSearchResults()
     local n = 0
     wipe(byId)
-    for i = 1, min(#results, MAX_ENTRIES) do
+    for i = 1, #results do
         local entry = entries[n + 1]
         if not entry then
             entry = { members = {} }
