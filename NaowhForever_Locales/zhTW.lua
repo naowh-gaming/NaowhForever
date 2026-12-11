@@ -11492,7 +11492,7 @@ L["In raids, shows a boss fight's extra power bar as a bar you can move, in the 
 L["Place the Bar"] = "放置能量條"
 L["Needs Encounter Power Bar"] = "需要首領戰能量條"
 L["Raid Role Check"] = "團隊職責檢查"
-L["Says your raid role as you enter a raid, and warns you when you have none."] = "進入團隊副本時告訴你被指定的團隊職責，沒有職責時發出警告。"
+L["Says your raid role and shows the raid's difficulty as you enter a raid, and warns you when you have no role."] = "進入團隊副本時告訴你被指定的團隊職責並顯示團隊難度，沒有職責時發出警告。"
 L["Check Your Role"] = "檢查你的職責"
 L["Check"] = "檢查"
 L["Needs Raid Role Check"] = "需要團隊職責檢查"

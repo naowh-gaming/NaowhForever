@@ -11490,7 +11490,7 @@ L["In raids, shows a boss fight's extra power bar as a bar you can move, in the 
 L["Place the Bar"] = "Posiziona la barra"
 L["Needs Encounter Power Bar"] = "Richiede Barra di potere dello scontro"
 L["Raid Role Check"] = "Controllo del ruolo d'incursione"
-L["Says your raid role as you enter a raid, and warns you when you have none."] = "Indica il tuo ruolo d'incursione quando entri in un'incursione e ti avvisa se non ne hai uno."
+L["Says your raid role and shows the raid's difficulty as you enter a raid, and warns you when you have no role."] = "Indica il tuo ruolo d'incursione e mostra la difficoltà dell'incursione quando ci entri, e ti avvisa se non hai un ruolo."
 L["Check Your Role"] = "Controlla il tuo ruolo"
 L["Check"] = "Controlla"
 L["Needs Raid Role Check"] = "Richiede Controllo del ruolo d'incursione"

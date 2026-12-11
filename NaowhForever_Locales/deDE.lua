@@ -11490,7 +11490,7 @@ L["In raids, shows a boss fight's extra power bar as a bar you can move, in the 
 L["Place the Bar"] = "Leiste platzieren"
 L["Needs Encounter Power Bar"] = "Benötigt Begegnungs-Energieleiste"
 L["Raid Role Check"] = "Schlachtzugsrollen-Check"
-L["Says your raid role as you enter a raid, and warns you when you have none."] = "Nennt deine Schlachtzugsrolle beim Betreten eines Schlachtzugs und warnt dich, wenn du keine hast."
+L["Says your raid role and shows the raid's difficulty as you enter a raid, and warns you when you have no role."] = "Nennt beim Betreten eines Schlachtzugs deine Schlachtzugsrolle und zeigt dessen Schwierigkeit, und warnt dich, wenn du keine Rolle hast."
 L["Check Your Role"] = "Deine Rolle prüfen"
 L["Check"] = "Prüfen"
 L["Needs Raid Role Check"] = "Benötigt Schlachtzugsrollen-Check"

@@ -11490,7 +11490,7 @@ L["In raids, shows a boss fight's extra power bar as a bar you can move, in the 
 L["Place the Bar"] = "바 배치"
 L["Needs Encounter Power Bar"] = "우두머리 전투 자원 바 필요"
 L["Raid Role Check"] = "공격대 역할 확인"
-L["Says your raid role as you enter a raid, and warns you when you have none."] = "공격대에 들어갈 때 지정된 공격대 역할을 알려 주고, 역할이 없으면 경고합니다."
+L["Says your raid role and shows the raid's difficulty as you enter a raid, and warns you when you have no role."] = "공격대에 들어갈 때 지정된 공격대 역할과 공격대 난이도를 알려 주고, 역할이 없으면 경고합니다."
 L["Check Your Role"] = "역할 확인하기"
 L["Check"] = "확인"
 L["Needs Raid Role Check"] = "공격대 역할 확인 필요"
