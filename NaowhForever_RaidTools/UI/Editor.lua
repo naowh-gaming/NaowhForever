@@ -32,7 +32,6 @@ local AURA_SOUND_ORDER = { "", "applied", "removed" }
 local ROLES = { { "tank", "Tank" }, { "healer", "Healer" }, { "dps", "DPS" }, { "melee", "Melee" }, { "ranged", "Ranged" } }
 local DEFAULT_COLOUR = { r = 1, g = 0.784, b = 0.239 }
 local DEFAULT_INK = { r = 0.961, g = 0.965, b = 0.973 }
-local DEFAULT_GLOW = { r = 0.078, g = 0.961, b = 0.341 }
 local NO_SOUND = ""
 
 local TEXT_PREVIEW, TEXT_DELETE, TEXT_ENABLED, TEXT_PLAY = "Preview", "Delete", "Enabled", "Play"
@@ -202,6 +201,13 @@ local function SoundPicker(parent, x, y)
     play:SetPoint("LEFT", dropdown, "RIGHT", W.GAP, 0)
 end
 
+local function Layer(parent)
+    local frame = CreateFrame("Frame", nil, parent)
+    frame:SetPoint("TOPLEFT")
+    frame:SetSize(WIDTH, CELL_HEIGHT * 2)
+    return frame
+end
+
 local build = {}
 
 function build.Basics(parent)
@@ -223,18 +229,21 @@ function build.Basics(parent)
     TextCell(parent, 0, 1, 2, "TEXT: BLANK SHOWS THE ABILITY'S NAME",
         function(alert) return alert.text end,
         function(alert, value) alert.text = value end)
-    TextCell(parent, 2, 1, 1, "PHASES",
+    -- Phases and trigger times only time pull and older reminders; BigWigs ones fire on BigWigs.
+    local timed = Layer(parent)
+    refresh[#refresh + 1] = function(alert) timed:SetShown(not BOSS_MOD[alert.trigger]) end
+    TextCell(timed, 2, 1, 1, "PHASES",
         function(alert) return Alerts.TimesText(alert.phases) end,
         function(alert, value) Alerts.SetPhases(alert, Alerts.Phases(value)) end)
     NumberCell(parent, 3, 1, "SHOW THIS EARLY (S)", "lead", 8)
 
     local top = -2 * CELL_HEIGHT
-    local heading = W.Label(parent, W.SMALL_SIZE, T.muted)
+    local heading = W.Label(timed, W.SMALL_SIZE, T.muted)
     heading:SetPoint("TOPLEFT", 0, top)
     heading:SetText(TEXT_TIMES)
-    local list = W.TimesList(parent, TIMES_WIDTH, TIMES_ROWS)
+    local list = W.TimesList(timed, TIMES_WIDTH, TIMES_ROWS)
     list:SetPoint("TOPLEFT", 0, top - W.LABEL_HEIGHT)
-    Help(parent, 0, top - W.LABEL_HEIGHT - list:GetHeight() - W.GAP, TIMES_WIDTH, TEXT_PHASES_HELP)
+    Help(timed, 0, top - W.LABEL_HEIGHT - list:GetHeight() - W.GAP, TIMES_WIDTH, TEXT_PHASES_HELP)
     refresh[#refresh + 1] = function(alert)
         list:Edit(Alerts.TimesFor(alert, alert.phases[1]), function(new)
             Alerts.SetTimes(alert, new)
@@ -252,13 +261,6 @@ function build.Basics(parent)
     refresh[#refresh + 1] = speak._refreshValue
     SoundPicker(parent, x, top - W.LABEL_HEIGHT - W.BUTTON_HEIGHT - W.GAP)
     Help(parent, x, top - W.LABEL_HEIGHT - (W.BUTTON_HEIGHT + W.GAP) * 2 - W.GAP, WIDTH - x, TEXT_SOUND_HELP)
-end
-
-local function Layer(parent)
-    local frame = CreateFrame("Frame", nil, parent)
-    frame:SetPoint("TOPLEFT")
-    frame:SetSize(WIDTH, CELL_HEIGHT * 2)
-    return frame
 end
 
 function build.Trigger(parent)
@@ -333,19 +335,6 @@ function build.Display(parent)
         function(alert, value) alert.barIcon = value end)
     OwnColour(parent, 0, 2, "Own colour", "colour", DEFAULT_COLOUR)
     OwnColour(parent, 2, 2, "Own text colour", "ink", DEFAULT_INK)
-    TextCell(parent, 0, 3, 1, "BAR TICKS (S LEFT)",
-        function(alert) return Alerts.TimesText(alert.ticks) end,
-        function(alert, value) alert.ticks = Alerts.Times(value) end)
-    TextCell(parent, 1, 3, 1, "ICON IN THE LIST (SPELL ID)",
-        function(alert) return alert.listIcon end,
-        function(alert, value) alert.listIcon = tonumber(value) end)
-    ToggleCell(parent, 2, 3, 2, "Use my class's taunt as the spell",
-        function(alert) return alert.taunt end,
-        function(alert, value) alert.taunt = value end)
-    TextCell(parent, 0, 4, 2, "GLOW THESE PLAYERS' RAID FRAMES (NAMES)",
-        function(alert) return alert.glow end,
-        function(alert, value) alert.glow = value end)
-    OwnColour(parent, 2, 4, "Own glow colour", "glowColour", DEFAULT_GLOW)
 end
 
 function build.Sound(parent)
