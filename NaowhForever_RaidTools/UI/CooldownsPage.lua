@@ -8,7 +8,20 @@ local W = RT.UI
 local Interrupts = CD.Interrupts
 
 local Settings = ns.Shared and ns.Shared.Settings
-if not Settings or CD.STANDALONE_ON then return end
+if not Settings then return end
+
+local TEXT_OFF_NAME = "Turned Off Here"
+local TEXT_OFF = "The separate Progress Raid Tools addon is enabled, so this stays off here: the two share the same "
+    .. "messages, macros and /prt. Disable Progress Raid Tools in the AddOns list and reload to use it."
+
+if CD.STANDALONE_ON then
+    for _, page in ipairs({ { CD.COOLDOWNS_PAGE, "cds" }, { CD.REQUESTS_PAGE, "pi" }, { CD.TAUNT_PAGE, "taunt" },
+        { CD.INTERRUPT_PAGE, "interrupt" } }) do
+        Settings.Page(page[1], CD.SettingsStore(page[2])):Info({ id = "standalone", name = TEXT_OFF_NAME, open = true,
+            lines = { { text = TEXT_OFF } } })
+    end
+    return
+end
 local Group = Settings.Group
 
 local ICON_SIZE, ICON_CROP = 16, 0.08
