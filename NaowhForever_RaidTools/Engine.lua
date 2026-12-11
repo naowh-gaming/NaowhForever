@@ -72,9 +72,7 @@ local function Schedule(reminders, phase, list)
         local r = reminders[i]
         if r.phase == phase then
             local lead = math.min(r.dur, r.time)
-            if lead > 0 then
-                list[#list + 1] = C_Timer.NewTimer(r.time - lead, function() RT.Display.Show(r, lead) end)
-            end
+            list[#list + 1] = C_Timer.NewTimer(r.time - lead, function() RT.Display.Show(r, math.max(lead, MIN_SHOW)) end)
         end
     end
 end
@@ -202,7 +200,9 @@ local function Counted(event, spellID, castGUID)
         return true
     end
     if readable then return not castSeen[castGUID] end
-    return not startSeen[spellID]
+    if not startSeen[spellID] then return true end
+    startSeen[spellID] = nil
+    return false
 end
 
 local function OnCast(event, unit, castGUID, spellID)
@@ -245,7 +245,7 @@ end
 local function OnEvent(_, event, ...)
     if event == "ENCOUNTER_START" then
         local encounterID, encounterName = ...
-        RT.Display.Lock()
+        if RT.Display.IsUnlocked() then ns.HideUnlockMode() end
         Engine.Stop()
         if RT.InRaidInstance() then
             local me = Engine.Me()

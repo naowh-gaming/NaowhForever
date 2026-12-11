@@ -64,7 +64,8 @@ local function Fixture(settings, realDisplay)
         for k, v in pairs(defaults) do
             if saved[k] == nil then saved[k] = v end
         end
-        return { Get = function(k) return saved[k] end, Set = function(k, v) saved[k] = v end }
+        return { Get = function(k) return saved[k] end, Set = function(k, v) saved[k] = v end,
+            Raw = function(k) return saved[k] end, DB = function() return saved end }
     end }
     env.hooksecurefunc = function(t, key, hook)
         local original = t[key]

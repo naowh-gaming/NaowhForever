@@ -122,6 +122,9 @@ end
 
 local function OnLogin(self)
     self:UnregisterAllEvents()
+    if S.Raw("decimals") == false and S.Raw("textDecimals") == nil then
+        for _, kind in ipairs({ "text", "bar", "icon", "circle" }) do S.DB()[kind .. "Decimals"] = false end
+    end
     if STANDALONE_ON and GetSetting("enabled") then RT.Print(TEXT_STANDALONE) end
 end
 

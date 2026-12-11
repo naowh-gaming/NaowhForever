@@ -575,3 +575,10 @@ hooksecurefunc(S, "Set", OnSet)
 ns.OnApply(Restyle)
 hooksecurefunc(ns, "ShowUnlockMode", Unlock)
 hooksecurefunc(ns, "HideUnlockMode", function() Display.Lock() end)
+
+local boot = CreateFrame("Frame")
+boot:RegisterEvent("PLAYER_LOGIN")
+boot:SetScript("OnEvent", function(self)
+    self:UnregisterAllEvents()
+    if RT.On() then Build() end
+end)

@@ -170,7 +170,7 @@ do
     env.C_SpecializationInfo = { GetSpecialization = function() return 2 end,
         GetSpecializationInfo = function() return 64 end }
     RT.Display = { Show = function(r, duration) shown[#shown + 1] = { r = r, duration = duration } end,
-        Clear = none, Lock = none }
+        Clear = none, Lock = none, IsUnlocked = none }
     local function Live()
         local delays = {}
         for _, timer in ipairs(pending) do
@@ -276,7 +276,7 @@ do
     env.UnitGroupRolesAssigned = function() return "DAMAGER" end
     env.C_SpecializationInfo = { GetSpecialization = function() return 2 end,
         GetSpecializationInfo = function() return 64 end }
-    RT.Display = { Show = function(r) shown[#shown + 1] = r end, Clear = none, Lock = none }
+    RT.Display = { Show = function(r) shown[#shown + 1] = r end, Clear = none, Lock = none, IsUnlocked = none }
     local function Add(phases, time)
         local alert = Alerts.New()
         alert.boss, alert.encounterID, alert.phases, alert.times, alert.lead = "Onyxia", 1084, phases, { time }, 5
@@ -339,7 +339,7 @@ do
     env.UnitGroupRolesAssigned = function() return "DAMAGER" end
     env.C_SpecializationInfo = { GetSpecialization = function() return 2 end,
         GetSpecializationInfo = function() return 64 end }
-    RT.Display = { Show = function(r) shown[#shown + 1] = r end, Clear = none, Lock = none }
+    RT.Display = { Show = function(r) shown[#shown + 1] = r end, Clear = none, Lock = none, IsUnlocked = none }
 
     local alert = Alerts.New()
     alert.boss, alert.encounterID, alert.trigger, alert.castID, alert.casts = "Onyxia", 1084, "cast", 18435, "2+"
@@ -408,7 +408,7 @@ do
     env.UnitGroupRolesAssigned = function() return "DAMAGER" end
     env.C_SpecializationInfo = { GetSpecialization = function() return 2 end,
         GetSpecializationInfo = function() return 64 end }
-    RT.Display = { Show = none, Clear = none, Lock = none }
+    RT.Display = { Show = none, Clear = none, Lock = none, IsUnlocked = none }
 
     local long = Alerts.Parse("alert:Long;enc:3349;custom:1;when:long;castlen:10;")
     Check(long.trigger == "bar" and long.castLen == nil, "a long cast reminder, now removed, becomes a bar reminder")
