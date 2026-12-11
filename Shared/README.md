@@ -43,6 +43,8 @@ Shared/
                    a reader asks for it (Shared.Inventory.Want): Alt Item Counts, the Loot Feed's bank count,
                    Bag Worth's bank and Professions' Gather; it moved them off `alts` and `marketBank`, which it
                    copies in once and leaves in place
+  Game/Search.lua   the item search language (Shared.Search.Matcher): words, quality, flags such as boe or
+                   junk, ilvl>40, & | and !, parsed once into a test of an item's facts; the Bags window uses it
   Game/Consumables.lua your best food and drink in your bags (ns.BestFoodAndDrink), the healthstones,
                    healing and mana potions, best first (ns.HEALTHSTONES, ns.HEALING_POTIONS,
                    ns.MANA_POTIONS), the food spells and Well Fed buffs (ns.FOOD_SPELLS, ns.WELL_FED),
