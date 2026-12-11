@@ -87,7 +87,7 @@ local function Painting(card, dungeon)
             boss:SetTexture(portrait)
             boss:SetPoint("TOPRIGHT")
             boss:SetPoint("BOTTOMRIGHT")
-            boss:SetWidth(CARD_H * PORTRAIT_ASPECT)
+            card.portrait = boss
         end
     end
 end
@@ -170,6 +170,12 @@ end
 
 local function SizeCard(card, cardW)
     card:SetWidth(cardW)
+    if card.portrait then
+        local shown = math.min(cardW, CARD_H * PORTRAIT_ASPECT)
+        local cut = (1 - shown / (CARD_H * PORTRAIT_ASPECT)) / 2
+        card.portrait:SetWidth(shown)
+        card.portrait:SetTexCoord(cut, 1 - cut, 0, 1)
+    end
     if not card.screen then return end
     local half = CARD_H / cardW * SCREEN_W / SCREEN_H / 2
     card.screen:SetTexCoord(0, 1, SCREEN_MIDDLE - half, SCREEN_MIDDLE + half)
