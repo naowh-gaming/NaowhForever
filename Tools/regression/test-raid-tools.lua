@@ -6,7 +6,7 @@
 -- Reminders set off by a boss cast count its casts once each and fire on the ones picked, emote reminders fire
 -- on their words, and the leader's reminders sent to the raid arrive whole, only from a leader or assistant,
 -- and again for a raider who asks. Shipped presets are added once, stay deleted once deleted, update only
--- an unchanged copy, and leave with the file.
+-- an unchanged copy, and leave with the file. Every shipped line reads back as itself and names its boss.
 
 local Load = dofile("Tools/regression/load_files.lua")
 
@@ -458,6 +458,34 @@ do
     local _, imported = Alerts.Import(v1)
     Check(imported.preset == nil, "an imported reminder is the player's own, not a preset")
     Check(Alerts.Duplicate(Mine(Alerts, key)).preset == nil, "and so is a copy")
+end
+
+-- The shipped presets
+do
+    local RT = Fixture(false, { "NaowhForever_RaidTools/Data/Presets.lua" })
+    local Alerts = RT.Alerts
+    local bosses = {}
+    for _, raid in ipairs(RT.Raids) do
+        for _, boss in ipairs(raid.bosses) do bosses[boss.name] = boss end
+    end
+    local keys, count = {}, 0
+    for line in (RT.Presets .. "\n"):gmatch("(.-)\r?\n") do
+        local alert = Alerts.Parse(line)
+        if alert then
+            count = count + 1
+            Check(Alerts.Line(alert) == line, "a shipped line reads back as itself: " .. alert.name)
+            Check(alert.preset and not keys[alert.preset], "each shipped line has a key of its own: " .. alert.name)
+            keys[alert.preset] = true
+            local boss = bosses[alert.boss]
+            Check(boss and boss.encounter == alert.encounterID, "a shipped line names its boss and encounter: " .. alert.name)
+            Check(alert.spellID and (#alert.times > 0) ~= (alert.auraSound ~= ""),
+                "a shipped line is a timer or a debuff sound: " .. alert.name)
+        end
+    end
+    Check(count > 0, "presets ship")
+    Check(#Alerts.List() == count, "every shipped preset is seeded")
+    local reminders = RT.Alerts.For(3337, "Bandalar", ME)
+    Check(#reminders > 0 and reminders[1].display == "Bar", "a Hyjal pull schedules the shipped bars")
 end
 
 print(("test-raid-tools: %d checks passed"):format(checks))

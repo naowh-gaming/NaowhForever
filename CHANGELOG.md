@@ -10,6 +10,12 @@
   Text, Bar, Icon or Circle Reminders, Position).
 - Blessings: Hide in Combat hides the Blessing Bar while you are in combat; the Next Blessing key
   bindings still work (/nf, Blessings, Settings, Visibility).
+- Raid Tools: Hyjal Summit ships boss timers for every boss with steady timings in logged kills: whole
+  fights for Bandalar, Priestess of the Eclipse, Tracker Stillwind (with its Berserk) and Council of
+  Thorns, and each other boss's opening casts, as bars with tank hits shown only to tanks. Debuff sounds
+  say Move Out when Lunar Mark, Umbral Mark, Reeking Miasma, Fixate or Assimilation lands on you, and
+  tell tanks to use a defensive on Dire Laceration. Both are groups you can turn off (/nf raid, Raids,
+  Hyjal Summit).
 
 ### Changed
 - Dungeon Journal: raids have their own Raids tab, to the right of Dungeons, so the Dungeons tab lists
