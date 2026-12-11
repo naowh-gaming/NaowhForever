@@ -6410,8 +6410,7 @@ do
         check("right-clicking a compact boss face opens its loot", J.View.BossLootShown(face.boss))
         face.scripts.OnClick(face, "RightButton")
         check("and right-clicking it again closes it", not J.View.BossLootShown(face.boss))
-        local openPage = J.OpenBossPage
-        local pageFor
+        pageFor = nil
         J.OpenBossPage = function(_, boss) pageFor = boss end
         face.scripts.OnClick(face, "LeftButton")
         check("clicking a compact boss face opens it in the Journal", pageFor == face.boss)
