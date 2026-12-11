@@ -584,7 +584,6 @@ local function OnInviteClick()
     C_PartyInfo.InviteUnit(name)
 end
 
--- The game's Send Message reads its own list's selection, which is always empty under ours.
 local function OnMessageClick()
     local name = Leader(selectedID)
     if name then Whisper(name) end
