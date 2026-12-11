@@ -223,6 +223,8 @@ if not RT.STANDALONE_ON then
         rows = {
             { label = "Check Your Role", buttonText = "Check", button = function() RT.RoleCheck.Say() end,
               needs = Needs("roleCheck"), why = NEEDS_ROLE },
+            { key = "roleCheckDifficulty", label = "Show Raid Difficulty", toggle = true, needs = Needs("roleCheck"),
+              why = NEEDS_ROLE, help = "Shows the raid's difficulty on screen as you enter a raid." },
         },
     })
 

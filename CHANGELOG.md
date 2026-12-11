@@ -13,7 +13,7 @@
 - Blessings: Hide in Combat hides the Blessing Bar while you are in combat; the Next Blessing key
   bindings still work (/nf, Blessings, Settings, Visibility).
 - Raid Tools: Hyjal Summit ships boss timers for every boss with steady timings in logged kills: whole
-  fights for Bandalar, Priestess of the Eclipse, Tracker Stillwind (with its Berserk) and Council of
+  fights for Bandalar, Priestess of the Eclipse, Tracker Stillwind (with its Berserk, said at 30 and 10 seconds) and Council of
   Thorns, each other boss's opening casts, and the Wild King's last phase and Nythus's Unstable Dream
   timed from their long casts, as bars with tank hits shown only to tanks. Debuff sounds
   say Move Out when Lunar Mark, Umbral Mark, Reeking Miasma, Fixate or Assimilation lands on you, and
@@ -26,7 +26,8 @@
   its value and max, in raids only; place it in Size and Move (/nf raid, Reminder Options, Encounter
   Power Bar).
 - Raid Tools: the Raid Role Check says your raid role as you enter a raid, and warns you on screen when
-  you have none, so you can set it before the pull (/nf raid, Reminder Options, Raid Role Check).
+  you have none, so you can set it before the pull; it also shows the raid's difficulty on screen,
+  which Show Raid Difficulty turns off (/nf raid, Reminder Options, Raid Role Check).
 - Raid Tools: Boss Debuffs on Me shows icons for the boss debuffs on you in raids, and Tank Debuffs shows
   a tank the boss debuffs on themselves and the other tanks side by side, to see when to swap; both are
   off until turned on and placed with Size and Move (/nf raid, Raid Tools, Boss Debuffs).

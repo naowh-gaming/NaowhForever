@@ -39,8 +39,8 @@ NaowhForever_RaidTools/
                                (RT.Probe)
   AuraSounds.lua               reminders that sound when their debuff is on you, through the game's aura sounds
                                (RT.AuraSounds)
-  RoleCheck.lua                says your raid role once as you enter a raid, and warns when it is none
-                               (RT.RoleCheck)
+  RoleCheck.lua                says your raid role once as you enter a raid, warns when it is none, and
+                               shows the raid's difficulty (RT.RoleCheck)
   Markers.lua                  the marker bar (RT.Markers)
   RaidList.lua                 the Raid List: each character's consumables, counted in bags and bank, and
                                when its window opens on its own (RT.RaidList)
@@ -133,7 +133,9 @@ NaowhForever_RaidTools/
   `roleCheck`), on by default, since each does nothing outside a raid.
 - The Raid Role Check runs on `PLAYER_ENTERING_WORLD`: arriving in a raid instance from outside one is a
   zone-in, and a reload inside one is not. It skips players not in a group, and a role of `NONE`
-  also shows as a text reminder for 8 seconds with the raid warning sound.
+  also shows as a text reminder for 8 seconds with the raid warning sound. On the same zone-in, in a group
+  or not, `roleCheckDifficulty` (on by default) shows `GetInstanceInfo`'s difficulty name as a text
+  reminder for 8 seconds, without a sound.
 - The boss debuff icons are the game's `AuraContainer`, one per unit, with a `HARMFUL` group filtered by
   `isBossAura`: the game picks and draws the debuffs, so they keep working while aura data is secret and
   the addon reads no aura. Which debuffs show is the game's boss-aura flag on the spell, not a list of ours.
