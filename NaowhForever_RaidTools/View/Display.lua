@@ -355,7 +355,7 @@ local function OnUpdate()
         for i = #list, 1, -1 do
             local item = list[i]
             local left = item.expires - now
-            if left <= -item.sticky then
+            if left <= 0 then
                 Release(kind, i)
             else
                 if item.speakAt and left <= item.speakAt then
@@ -452,7 +452,6 @@ local function Item(reminder, duration, quiet)
         icon = hasSpell and C_Spell.GetSpellTexture(reminder.spellID) or nil,
         duration = duration,
         expires = GetTime() + duration,
-        sticky = reminder.sticky or 0,
         hideTimer = reminder.hideTimer,
         hideSwipe = reminder.hideSwipe,
         ticks = reminder.ticks,
@@ -531,7 +530,7 @@ function Display.Sample(holder, reminder, duration)
     holder:SetScript("OnUpdate", function()
         local item = holder.sample
         local left = item.expires - GetTime()
-        if left <= -item.sticky then return Restart() end
+        if left <= 0 then return Restart() end
         item.frame:Paint(item, math.max(left, 0), SAMPLE[item.kind])
     end)
 end

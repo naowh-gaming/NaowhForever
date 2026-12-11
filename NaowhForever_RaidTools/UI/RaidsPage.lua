@@ -54,7 +54,7 @@ local MENU = {
         delete = "Delete" },
     order = { "Trigger", "Display", "Sound", "Load" },
     Trigger = { "trigger", "casts", "modKey", "barLeft", "lead" },
-    Display = { "type", "sticky", "hideTimer", "hideSwipe", "ticks", "barIcon", "colour", "ink" },
+    Display = { "type", "hideTimer", "hideSwipe", "ticks", "barIcon", "colour", "ink" },
     Sound = { "tts", "say", "soundAfter", "countdown", "sound" },
     Load = { "roles", "classes", "specs", "names" },
 }

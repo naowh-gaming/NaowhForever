@@ -256,9 +256,9 @@ end
 do
     local RT = Fixture(false)
     local Alerts = RT.Alerts
-    local pull = Alerts.Parse("alert:Old;enc:1084;spell:17086;lead:6;ph:1;times:30;glow:Tester;taunt:1;dsound:applied;")
+    local pull = Alerts.Parse("alert:Old;enc:1084;spell:17086;lead:6;sticky:2;ph:1;times:30;glow:Tester;taunt:1;dsound:applied;")
     Check(pull.trigger == "bar" and pull.barLeft == 6 and pull.times == nil and pull.glow == nil and pull.taunt == nil
-        and pull.auraSound == nil, "an older pull line becomes a bar reminder coming up as early as it did")
+        and pull.auraSound == nil and pull.sticky == nil, "an older pull line becomes a bar reminder coming up as early as it did")
     local cast = Alerts.Parse("alert:Cast;enc:1084;when:cast;castid:18435;casts:2+;")
     Check(cast.trigger == "message" and cast.modKey == "18435" and cast.casts == "2+" and cast.castID == nil,
         "a boss cast one fires on the spell's message")

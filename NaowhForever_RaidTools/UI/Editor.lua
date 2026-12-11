@@ -248,11 +248,10 @@ function build.Display(parent)
     TextCell(parent, 3, 0, 1, "SPELL ID: ITS ICON AND NAME",
         function(alert) return alert.spellID end,
         function(alert, value) alert.spellID = tonumber(value) end)
-    NumberCell(parent, 0, 1, "STAY UP AFTER (S)", "sticky", 0)
-    ToggleCell(parent, 1, 1, 1, "Hide the timer",
+    ToggleCell(parent, 0, 1, 1, "Hide the timer",
         function(alert) return alert.hideTimer end,
         function(alert, value) alert.hideTimer = value end)
-    ToggleCell(parent, 2, 1, 2, "Hide the swipe (icons)",
+    ToggleCell(parent, 1, 1, 2, "Hide the swipe (icons)",
         function(alert) return alert.hideSwipe end,
         function(alert, value) alert.hideSwipe = value end)
     OwnColour(parent, 0, 2, "Own colour", "colour", DEFAULT_COLOUR)

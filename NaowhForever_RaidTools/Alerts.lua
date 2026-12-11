@@ -10,9 +10,9 @@ local COPY_SUFFIX = " copy"
 -- The log-fitted Hyjal and Barrow presets test builds seeded.
 local OLD_PRESETS = "^Naowh#"
 -- Fields of the removed pull timing, phases, boss cast and emote triggers, debuff sounds, glows, taunts,
--- list icons, presets and TTS At.
+-- list icons, presets, TTS At and Stay Up After.
 local RETIRED = { "phase", "phases", "times", "ownTimes", "phaseTimes", "castID", "emote", "castLen", "auraSound",
-    "glow", "glowColour", "taunt", "listIcon", "preset", "ttsTimer" }
+    "glow", "glowColour", "taunt", "listIcon", "preset", "ttsTimer", "sticky" }
 
 local encounterOf, renamed = {}, {}
 local upgraded = false
@@ -72,7 +72,7 @@ end
 function Alerts.New()
     return {
         name = NEW_NAME, group = "", enabled = true, encounterID = 0, boss = "",
-        type = "Text", text = "", lead = 8, sticky = 0, hideTimer = false, hideSwipe = false, ticks = {},
+        type = "Text", text = "", lead = 8, hideTimer = false, hideSwipe = false, ticks = {},
         barIcon = true,
         tts = true, say = "", countdown = 0, sound = "",
         roles = {}, classes = {}, specs = {}, names = "",
@@ -116,7 +116,6 @@ function Alerts.Line(alert)
         "lead:" .. alert.lead,
         "colour:" .. ColourText(alert.colour),
         "ink:" .. ColourText(alert.ink),
-        "sticky:" .. alert.sticky,
         "notimer:" .. (alert.hideTimer and 1 or 0),
         "noswipe:" .. (alert.hideSwipe and 1 or 0),
         "ticks:" .. table.concat(alert.ticks, ","),
@@ -158,7 +157,6 @@ function Alerts.Parse(line)
     alert.lead = tonumber(fields.lead) or alert.lead
     alert.colour = Colour(fields.colour)
     alert.ink = Colour(fields.ink)
-    alert.sticky = tonumber(fields.sticky) or 0
     alert.hideTimer = fields.notimer == "1"
     alert.hideSwipe = fields.noswipe == "1"
     alert.ticks = Alerts.Times(fields.ticks)
@@ -215,7 +213,6 @@ function Alerts.Reminder(alert)
         text = text,
         spellID = alert.spellID,
         dur = alert.lead,
-        sticky = alert.sticky,
         hideTimer = alert.hideTimer,
         hideSwipe = alert.hideSwipe,
         ticks = alert.type == "Bar" and #alert.ticks > 0 and alert.ticks or nil,

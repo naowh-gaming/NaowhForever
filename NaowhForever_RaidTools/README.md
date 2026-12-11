@@ -98,7 +98,7 @@ NaowhForever_RaidTools/
   or a key starting `Naowh#`, the log-fitted test-build ones) are removed once on load, changed or not.
   Older reminders become boss mod ones: a boss cast reminder fires on its spell's message, the rest on its
   bar, and a pull reminder comes up as early before the ability as it did. Their pull times, phases, emote
-  text, glows, taunt and list icons, debuff sounds and TTS At are dropped.
+  text, glows, taunt and list icons, debuff sounds, TTS At and Stay Up After are dropped.
 - The separate addon this replaces (`ForeverRaidTools`) keeps the module off while it is enabled,
   asked by enable state as it loads, since it may load before or after this one. Its saved
   reminders do not move over: Export them there and Import them here.
