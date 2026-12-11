@@ -645,8 +645,10 @@ local function Face(i)
     if face then return face end
     face = CreateFrame("Button", nil, body)
     face:SetSize(STRIP_FACE, STRIP_FACE)
-    face.hover = ns.Solid(face, "BACKGROUND", T.fg, St.ROW_HOVER)
-    face.hover:SetAllPoints()
+    face.hover = VP.BossFace(face, STRIP_FACE + STRIP_GAP)
+    face.hover:SetDrawLayer("BACKGROUND", -1)
+    face.hover:SetColorTexture(T.fg.r, T.fg.g, T.fg.b, St.ROW_HOVER)
+    face.hover:SetPoint("CENTER")
     face.hover:Hide()
     face.texture = VP.BossFace(face, STRIP_FACE)
     face.texture:SetPoint("CENTER")
@@ -660,6 +662,9 @@ local function Face(i)
     face:SetScript("OnLeave", BossLeave)
     face:SetScript("OnClick", BossClick)
     face:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    face:RegisterForDrag("LeftButton")
+    face:SetScript("OnDragStart", function() panel:GetScript("OnDragStart")(panel) end)
+    face:SetScript("OnDragStop", function() panel:GetScript("OnDragStop")(panel) end)
     faces[i] = face
     return face
 end

@@ -6405,10 +6405,25 @@ do
         end
     end
     check("the compact panel's boss faces take clicks", face ~= nil and face.scripts.OnClick ~= nil)
-    face.scripts.OnClick(face, "RightButton")
-    check("right-clicking a compact boss face opens its loot", J.View.BossLootShown(face.boss))
-    face.scripts.OnClick(face, "RightButton")
-    check("and right-clicking it again closes it", not J.View.BossLootShown(face.boss))
+    if face then
+        face.scripts.OnClick(face, "RightButton")
+        check("right-clicking a compact boss face opens its loot", J.View.BossLootShown(face.boss))
+        face.scripts.OnClick(face, "RightButton")
+        check("and right-clicking it again closes it", not J.View.BossLootShown(face.boss))
+        local openPage = J.OpenBossPage
+        local pageFor
+        J.OpenBossPage = function(_, boss) pageFor = boss end
+        face.scripts.OnClick(face, "LeftButton")
+        check("clicking a compact boss face opens it in the Journal", pageFor == face.boss)
+        J.OpenBossPage = openPage
+        local dragged
+        panel.GetScript = function(frame, script) return frame.scripts[script] end
+        local drag = panel.scripts.OnDragStart
+        panel.scripts.OnDragStart = function(frame) dragged = frame end
+        face.scripts.OnDragStart(face)
+        check("dragging a compact boss face moves the panel", dragged == panel)
+        panel.scripts.OnDragStart, panel.GetScript = drag, nil
+    end
     S.Set("runCompact", false)
 
     -- Money, XP, trash and a pull refresh its numbers alone; loot, a death or a Need roll draw it again.
