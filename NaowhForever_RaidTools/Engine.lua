@@ -13,8 +13,8 @@ local CAST_EVENTS = { "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_CHANNEL_START", "U
 local EMOTE_EVENTS = { "CHAT_MSG_RAID_BOSS_EMOTE", "CHAT_MSG_MONSTER_YELL", "CHAT_MSG_MONSTER_EMOTE" }
 local CAST_START = { UNIT_SPELLCAST_START = true, UNIT_SPELLCAST_CHANNEL_START = true }
 local END_EVENTS = { "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_CHANNEL_STOP" }
-local CAST_END = { UNIT_SPELLCAST_STOP = true, UNIT_SPELLCAST_INTERRUPTED = true, UNIT_SPELLCAST_CHANNEL_STOP = true,
-    UNIT_SPELLCAST_SUCCEEDED = true }
+local CAST_END = { UNIT_SPELLCAST_STOP = true, UNIT_SPELLCAST_INTERRUPTED = true, UNIT_SPELLCAST_CHANNEL_STOP = true }
+local UNIT_CHANGED = { PLAYER_TARGET_CHANGED = "target", PLAYER_FOCUS_CHANGED = "focus" }
 local LONG_UNITS = { target = true, focus = true }
 local SAME_CAST = 0.3
 
@@ -24,7 +24,7 @@ local fight, fightID, stage
 local casts, emotes, longs
 local castCount, castSeen, startSeen = {}, {}, {}
 local emoteCount, longCount, open, fired = 0, {}, {}, {}
-local lastStart
+local lastCast
 local events
 
 local Engine = {}
@@ -81,6 +81,9 @@ local function Watch(on)
         if long or on and casts and next(casts) then events:RegisterEvent(event) else events:UnregisterEvent(event) end
     end
     for _, event in ipairs(END_EVENTS) do
+        if long then events:RegisterEvent(event) else events:UnregisterEvent(event) end
+    end
+    for event in pairs(UNIT_CHANGED) do
         if long then events:RegisterEvent(event) else events:UnregisterEvent(event) end
     end
     for _, event in ipairs(EMOTE_EVENTS) do
@@ -152,13 +155,17 @@ local function OnLongStart(unit)
         return
     end
     local now = GetTime()
-    if lastStart and now - lastStart < SAME_CAST then return end
-    lastStart = now
-    local cast = {}
-    open[unit] = cast
+    if lastCast and now - lastCast.start < SAME_CAST and lastCast.unit ~= unit and UnitIsUnit(unit, lastCast.unit) then
+        open[unit] = lastCast
+        return
+    end
+    local cast = { unit = unit, start = now }
+    lastCast, open[unit] = cast, cast
     for len, list in pairs(longs) do
         timers[#timers + 1] = C_Timer.NewTimer(len, function()
-            if open[unit] ~= cast then return end
+            local casting = false
+            for _, c in pairs(open) do casting = casting or c == cast end
+            if not casting then return end
             local n = (longCount[len] or 0) + 1
             longCount[len] = n
             for _, alert in ipairs(list) do
@@ -172,7 +179,7 @@ function Engine.Stop()
     Cancel(timers)
     Cancel(stageTimers)
     for _, list in pairs(fired) do Cancel(list) end
-    fight, casts, emotes, longs, lastStart = nil, nil, nil, nil, nil
+    fight, casts, emotes, longs, lastCast = nil, nil, nil, nil, nil
     emoteCount = 0
     wipe(castCount)
     wipe(castSeen)
@@ -229,16 +236,19 @@ local function OnEvent(_, event, ...)
         end
     elseif event == "ENCOUNTER_END" then
         Engine.Stop()
-    elseif CAST_START[event] or CAST_END[event] then
-        if casts and (CAST_START[event] or event == "UNIT_SPELLCAST_SUCCEEDED") then OnCast(event, ...) end
-        if longs and next(longs) then
-            local unit = ...
-            if CAST_START[event] then
-                OnLongStart(unit)
-            elseif not issecretvalue(unit) then
-                open[unit] = nil
+    elseif CAST_START[event] or event == "UNIT_SPELLCAST_SUCCEEDED" then
+        if casts then OnCast(event, ...) end
+        if CAST_START[event] and longs and next(longs) then OnLongStart((...)) end
+    elseif CAST_END[event] then
+        local unit = ...
+        if not issecretvalue(unit) and open[unit] then
+            local cast = open[unit]
+            for u, c in pairs(open) do
+                if c == cast then open[u] = nil end
             end
         end
+    elseif UNIT_CHANGED[event] then
+        open[UNIT_CHANGED[event]] = nil
     elseif emotes then
         OnEmote((...))
     end

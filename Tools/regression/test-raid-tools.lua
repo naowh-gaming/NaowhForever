@@ -407,6 +407,8 @@ do
     env.issecretvalue = function(v) return v == "secret" end
     env.GetTime = function() return now end
     env.UnitCanAttack = function(_, unit) return unit ~= "focus" end
+    local sameMob = true
+    env.UnitIsUnit = function() return sameMob end
     env.C_Timer = { NewTimer = function(delay, fn)
         local timer = { delay = delay, fn = fn }
         function timer:Cancel() self.cancelled = true end
@@ -465,6 +467,27 @@ do
     Fire("UNIT_SPELLCAST_START", "boss1", "secret", "secret")
     Due(10)
     Check(Waiting(20), "a cast that is not one picked leaves the last one's reminders alone")
+    long.casts = ""
+    local before = #shown
+    now = 170
+    Fire("UNIT_SPELLCAST_START", "target", "secret", "secret")
+    now = 170.1
+    Fire("UNIT_SPELLCAST_START", "boss1", "secret", "secret")
+    Fire("PLAYER_TARGET_CHANGED")
+    Fire("UNIT_SPELLCAST_STOP", "boss1", "secret", "secret")
+    Due(10)
+    Check(#shown == before, "a cast seen on two units ends when either stops, even after a target change")
+    now = 180
+    sameMob = false
+    Fire("UNIT_SPELLCAST_START", "boss1", "secret", "secret")
+    now = 180.1
+    Fire("UNIT_SPELLCAST_CHANNEL_START", "boss2", "secret", "secret")
+    Fire("UNIT_SPELLCAST_SUCCEEDED", "boss2", "secret", "secret")
+    Fire("UNIT_SPELLCAST_STOP", "boss1", "secret", "secret")
+    sameMob = true
+    Due(10)
+    Due(10)
+    Check(#shown == before + 1, "another boss's cast at the same moment counts, and a channel outlasts its succeeded event")
 
     Fire("CHAT_MSG_MONSTER_YELL", "secret", "secret")
     Check(not Waiting(4), "the first emote is not one picked")

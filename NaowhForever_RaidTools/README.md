@@ -84,8 +84,9 @@ NaowhForever_RaidTools/
 - A long cast reminder needs no spell ID: a cast that a hostile boss unit, target or focus is still
   casting after the reminder's length is that ability, picked by a length no other cast of that boss
   reaches (the Wild King's 15 second Wild Form, Nythus's 5 second Unstable Dream). Its start and stop
-  events still arrive while the spell is hidden. One cast seen on two units within 0.3 seconds counts
-  once, and a new long cast drops what is still waiting from the last one. A blank emote text matches
+  events still arrive while the spell is hidden. One boss seen on two units (target and boss1) starting
+  a cast within 0.3 seconds counts once; the cast ends when either unit stops it or your target or focus
+  moves off it, and a new long cast drops what is still waiting from the last one. A blank emote text matches
   any boss emote or yell, so an emote reminder still fires when the words are hidden; which one is
   picked by its count.
 - Presets ship as Export all lines in `Data/Presets.lua`. Export gives each reminder a key (`pre:`, its
