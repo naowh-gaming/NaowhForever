@@ -84,6 +84,8 @@ end
 Load("NaowhForever_Bags/Bags.lua")
 Load("NaowhForever_Bags/Constants.lua")
 local B = ns.Bags
+local bankApplied
+B.BankWindow = { Apply = function(on) bankApplied = on end }
 B.Window = {
     IsShown = function() return window.shown end,
     Open = function() window.shown, window.opens = true, window.opens + 1 end,
@@ -95,6 +97,7 @@ local S = B.Settings
 
 Check("off by default", S.Get("enabled") == false and not B.On())
 boot.scripts.OnEvent(boot, "PLAYER_LOGIN")
+Check("off, the bank is left to the game", bankApplied == false)
 Press("ToggleAllBags")
 RunTimers()
 Check("off, the bag keys are left alone and nothing is hooked", not window.shown and blizzard.ToggleAllBags
@@ -113,6 +116,7 @@ S.Set("enabled", true)
 Check("turned on, the game's open bags are faded and let clicks through", combined.alpha == 0 and not combined.mouse
     and not item.mouse)
 Check("a protected frame is left as it is", locked.mouse)
+Check("on, the bank window listens for the banker", bankApplied == true)
 
 Press("ToggleAllBags")
 Check("a bag key is carried out a frame later", not window.shown and #timers == 1)

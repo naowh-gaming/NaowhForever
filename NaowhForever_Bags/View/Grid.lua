@@ -1,4 +1,4 @@
--- Grid.lua: the item buttons of a set of bags laid out as one grid, made once per slot and kept.
+-- Grid.lua: the item buttons of every bag, made once per slot and kept, and placed by the layouts.
 local ns = _G.NaowhForever
 
 local GetContainerNumSlots = C_Container.GetContainerNumSlots
@@ -11,10 +11,10 @@ local STEP = C.SLOT + C.SLOT_GAP
 
 local holders, buttons = {}, {}
 
-local Grid = {}
+local Grid = { STEP = STEP }
 B.Grid = Grid
 
-local function Holder(parent, bag)
+function Grid.Holder(parent, bag)
     local holder = holders[bag]
     if not holder then
         holder = CreateFrame("Frame", nil, parent)
@@ -23,14 +23,15 @@ local function Holder(parent, bag)
         holders[bag] = holder
         buttons[bag] = {}
     end
+    holder:Show()
     return holder
 end
 
-local function Slot(holder, bag, slot)
+function Grid.Slot(bag, slot)
     local list = buttons[bag]
     local button = list[slot]
     if not button then
-        button = Button.New(holder, slot)
+        button = Button.New(holders[bag], bag, slot)
         list[slot] = button
     end
     return button
@@ -40,26 +41,16 @@ function Grid.Size(bag)
     return GetContainerNumSlots(bag)
 end
 
-function Grid.Place(parent, bags, columns, top)
-    local n = 0
-    for _, bag in ipairs(bags) do
-        local size = Grid.Size(bag)
-        local holder = Holder(parent, bag)
-        holder:Show()
-        local list = buttons[bag]
-        for slot = 1, size do
-            local button = Slot(holder, bag, slot)
-            local col, row = n % columns, math.floor(n / columns)
-            button:ClearAllPoints()
-            button:SetPoint("TOPLEFT", parent, "TOPLEFT", C.PAD + col * STEP, -(top + row * STEP))
-            button:Show()
-            Button.Draw(button)
-            n = n + 1
-        end
-        for slot = size + 1, #list do list[slot]:Hide() end
-    end
-    local rows = math.ceil(n / columns)
-    return rows > 0 and rows * STEP - C.SLOT_GAP or 0, n
+function Grid.Put(button, parent, left, top)
+    button:ClearAllPoints()
+    button:SetPoint("TOPLEFT", parent, "TOPLEFT", left, -top)
+    button:Show()
+end
+
+function Grid.HideFrom(bag, first)
+    local list = buttons[bag]
+    if not list then return end
+    for slot = first, #list do list[slot]:Hide() end
 end
 
 function Grid.Hide(bag)
@@ -70,17 +61,19 @@ function Grid.Width(columns)
     return columns * STEP - C.SLOT_GAP
 end
 
+function Grid.Height(rows)
+    return rows > 0 and rows * STEP - C.SLOT_GAP or 0
+end
+
 function Grid.Redraw(bag)
     local list = buttons[bag]
     if not (list and holders[bag]:IsShown()) then return end
-    for slot = 1, Grid.Size(bag) do
-        if list[slot] then Button.Draw(list[slot]) end
-    end
+    for slot = 1, math.min(#list, Grid.Size(bag)) do list[slot].has = Button.Draw(list[slot]) end
 end
 
-function Grid.Each(fn)
+function Grid.Each(fn, bags)
     for bag, list in pairs(buttons) do
-        if holders[bag]:IsShown() then
+        if holders[bag]:IsShown() and (not bags or bags[bag]) then
             for slot = 1, #list do
                 if list[slot]:IsShown() then fn(list[slot], bag, slot) end
             end

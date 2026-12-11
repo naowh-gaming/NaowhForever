@@ -41,6 +41,7 @@ globals = {
 read_globals = {
     "ContainerFrame_AllowedToOpenBags", "C_NewItems", "SetItemButtonTexture", "SetItemButtonCount",
     "SetItemButtonDesaturated",
+    "PickupBagFromSlot",
     "C_InstanceEncounter", "C_RestrictedActions", "CreateTextureMarkup", "GetPhysicalScreenSize",
     "C_Bank", "C_PlayerInteractionManager", "BankFrame", "MERCHANT_HIGH_PRICE_COST",
     "GetAchievementInfo", "GetCategoryNumAchievements",

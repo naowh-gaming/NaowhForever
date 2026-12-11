@@ -13,7 +13,7 @@ local TEXT_STEPPED_DETAIL = ns.L("Turn it off to use the Bags window.")
 local TEXT_OFF = ns.L("Bags is off")
 local TEXT_OFF_DETAIL = ns.L("Turn it on to use the Bags window.")
 local TEXT_ON = ns.L("Opens on your bag keys")
-local TEXT_ON_DETAIL = ns.L("Your bags, reagent bag and keyring in one window.")
+local TEXT_ON_DETAIL = ns.L("Your bags and bank in one style, searchable and grouped by type.")
 local TEXT_COLUMNS = ns.L("%d columns")
 
 local function Enabled()
@@ -48,14 +48,18 @@ page:Window({
 
 page:Card({
     id = "window", name = "Bag Window", order = 10,
-    help = "How the bag window is laid out.",
+    help = "How the bag and bank windows are laid out.",
     summary = Summary,
     rows = {
+        { key = "categories", label = "Group by Type", toggle = true, needs = Enabled, why = OFF,
+          help = "Sorts items into sections such as Equipment, Consumables and Junk." },
         { key = "columns", label = "Columns", slider = { B.C.MIN_COLUMNS, B.C.MAX_COLUMNS, 1 }, needs = Enabled, why = OFF,
           help = "Sets how many slots fit in a row." },
         { key = "reagentSection", label = "Show Reagent Bag", toggle = true, needs = Enabled, why = OFF,
-          help = "Shows your reagent bag below your bags." },
-        { key = "keyringSection", label = "Show Keyring", toggle = true, needs = Enabled, why = OFF,
-          help = "Shows your keyring below your bags." },
+          help = "Shows your reagent bag below your bags when they are in one grid." },
+        { key = "keyringSection", label = "Show Keyring Button", toggle = true, needs = Enabled, why = OFF,
+          help = "Adds a keyring button to the bag bar that opens your keys beside the window." },
+        { key = "bank", label = "Use for the Bank", toggle = true, needs = Enabled, why = OFF,
+          help = "Shows your bank in the same style when you visit a banker." },
     },
 })

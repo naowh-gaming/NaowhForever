@@ -1,4 +1,4 @@
--- Takeover.lua: the game's bag keys open the Bags window, and the game's own bag frames are faded and let clicks through.
+-- Takeover.lua: the game's bag keys open the Bags window, and the game's own bag and bank frames are faded and let clicks through.
 local ns = _G.NaowhForever
 
 local B = ns.Bags
@@ -10,9 +10,9 @@ local FADED, SHOWN = 0, 1
 local PRESSES = { ToggleAllBags = TOGGLE, ToggleBackpack = TOGGLE, ToggleBag = TOGGLE, OpenBackpack = OPEN,
     OpenBag = OPEN }
 
-local faded, muted = {}, {}
+local faded, muted, walked = {}, {}, {}
 local blizzard = {}
-local hooked, active, queued, wanted, wantedFrom, opener
+local hooked, active, bankOn, queued, wanted, wantedFrom, opener
 
 local Takeover = {}
 B.Takeover = Takeover
@@ -50,6 +50,8 @@ local function MuteAll(...)
 end
 
 function Mute(frame)
+    if walked[frame] then return end
+    walked[frame] = true
     if frame:IsMouseEnabled() and not frame:IsProtected() then
         frame:EnableMouse(false)
         muted[frame] = true
@@ -61,11 +63,16 @@ local function Fade(frame)
     if not active then return end
     frame:SetAlpha(FADED)
     faded[frame] = true
+    walked[frame] = nil
     Mute(frame)
 end
 
+local function FadeBank(frame)
+    if bankOn then Fade(frame) end
+end
+
 local function OnBlizzardUpdate(frame)
-    if active and frame:IsShown() then Mute(frame) end
+    if active and frame:IsShown() then MuteAll(frame:GetChildren()) end
 end
 
 local function Restore()
@@ -73,6 +80,7 @@ local function Restore()
     for frame in pairs(muted) do frame:EnableMouse(true) end
     wipe(faded)
     wipe(muted)
+    wipe(walked)
 end
 
 local function Blizzard()
@@ -93,14 +101,17 @@ local function Hook()
         frame:HookScript("OnShow", Fade)
         if frame.UpdateItems then hooksecurefunc(frame, "UpdateItems", OnBlizzardUpdate) end
     end
+    if BankFrame then BankFrame:HookScript("OnShow", FadeBank) end
 end
 
 local function Apply()
     local on = B.On()
-    if on == active then return end
-    active = on
+    local bank = on and S.Get("bank") == true
+    if on == active and bank == bankOn then return end
+    active, bankOn = on, bank
+    Restore()
+    B.BankWindow.Apply(bank)
     if not on then
-        Restore()
         Window.Close()
         return
     end
@@ -108,6 +119,7 @@ local function Apply()
     for _, frame in ipairs(blizzard) do
         if frame:IsShown() then Fade(frame) end
     end
+    if BankFrame and BankFrame:IsShown() then FadeBank(BankFrame) end
 end
 
 function Takeover.Active()
@@ -115,7 +127,7 @@ function Takeover.Active()
 end
 
 S.OnChange(function(key)
-    if key == "enabled" then Apply() end
+    if key == "enabled" or key == "bank" then Apply() end
 end)
 
 local boot = CreateFrame("Frame")

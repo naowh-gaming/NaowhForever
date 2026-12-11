@@ -5,8 +5,10 @@ local F = ns.FEATURES.bags
 local S = ns.UI.ModuleSettings("bags", {
     enabled = F.enabled,
     columns = 10,
+    categories = true,
     reagentSection = true,
     keyringSection = true,
+    bank = true,
 })
 ns.BagsSettings = S
 

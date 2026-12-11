@@ -1,7 +1,8 @@
 # Bags
 
-NF's own bag window: your backpack, bags, reagent bag and keyring in one window, opened by the game's bag
-keys. Off by default, and it steps aside when another bag addon is loaded.
+NF's own bag window: your backpack, bags and reagent bag in one window, searchable, as one grid or grouped by
+type, with a bag bar and the keyring beside it, and your bank in the same style. Opened by the game's bag keys.
+Off by default, and it steps aside when another bag addon is loaded.
 
 ## Layout
 
@@ -11,14 +12,20 @@ NaowhForever_Bags/
   Bags.xml                every file, in load order
   Bags.lua                its settings (UI.ModuleSettings "bags"), the module table (ns.Bags), and whether it runs
   Constants.lua           the sizes and bag IDs its files share (Bags.C)
-  View/
-    Button.lua            one item button on the game's bag button template, and drawing it (Bags.Button)
-    Grid.lua              the buttons of a set of bags laid out as one grid, made once per slot (Bags.Grid)
-  UI/
-    Window.lua            the bag window: the grid, the reagent bag and keyring sections, Sort, gold and free slots
-    SettingsPage.lua      its settings page, declared as cards
   Rules/
-    Takeover.lua          the game's bag keys open the window; the game's bag frames are faded and let clicks through
+    Items.lua             one slot's item facts for search and categories, read once per item (Bags.Items)
+    Categories.lua        which built-in category an item lands in, and their order (Bags.Categories)
+    Takeover.lua          the game's bag keys open the window; the game's bag and bank frames are faded and let
+                          clicks through
+  View/
+    Button.lua            one item button on the game's bag button template, drawing it, its free-slots count
+    Grid.lua              every bag's buttons, made once per slot, placed by the layouts (Bags.Grid)
+    Layout.lua            a set of bags drawn as one grid or as category sections, and dimmed by search
+    BagBar.lua            the bag row: how full each bag is, hover lights it, click shows only it, drag to swap
+  UI/
+    Window.lua            the bag window: search, bag bar, the grid or categories, the keyring flyout, Sort, gold
+    BankWindow.lua        the bank window over the game's faded bank, and the account bank when it is open
+    SettingsPage.lua      its settings page, declared as cards
   README.md               Layout and Why
 ```
 
@@ -45,5 +52,18 @@ NaowhForever_Bags/
   code reads nothing this addon wrote and an item used from the window is used as from the game's own bags, in
   combat too. The module never sets `bagID` or any other field that click code reads.
 - None of the window's frames are protected, so it opens, lays out and grows in combat.
-- Sort uses the game's `C_Container.SortBags` for now, and waits out combat and an open vendor, mailbox or
-  trade window.
+- Sort uses the game's `C_Container.SortBags` (and `SortBank` in the bank) for now, and waits out combat and an
+  open vendor, mailbox or trade window.
+- Only the bags that changed are redrawn: `BAG_UPDATE` notes the bag, `BAG_UPDATE_DELAYED` redraws a frame
+  later. In categories the layout is placed again, but only changed bags' buttons are read. The game's faded
+  frames are walked for their mouse once per frame, not on every update.
+- The bank opens on `BANKFRAME_OPENED` and closes on `BANKFRAME_CLOSED`. The game's `BankFrame` must stay shown
+  or the game closes the bank (`BankFrameTemplates.lua`), so it is faded like the bags, and this window's close
+  button and Escape close the bank through `C_Bank.CloseBankFrame`. Right-click deposits and withdraws through
+  the game's own item click. The account bank button shows only while `C_Bank.CanViewBank` says it is open.
+- Bank bag slots on the bar drag and drop through the game's bank bag container
+  (`Enum.BagIndex.Characterbanktab`), as the game's bank does; unbought ones show grey and are not sold here.
+- Items get `padSecure`, so under the Gamepad interface style A picks up or places and X uses, as real presses
+  (`Shared/UI/GamepadNav.lua`).
+- Search and categories read each slot's facts once and keep them until the slot's item or count changes
+  (`Rules/Items.lua`), using `Shared.Search` for the language.
