@@ -3,7 +3,6 @@ local ns = _G.NaowhForever
 
 local T = ns.THEME
 local RT = ns.RaidTools
-local S = RT.Settings
 local W = RT.UI
 local Display = RT.Display
 
