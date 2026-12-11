@@ -38,6 +38,10 @@ Shared/
                    short ("1h Sword"), what a class can use (ns.ClassCanUse)
   Game/Bags.lua    the item buttons in your bags, the game's, EllesmereUI's, Baganator's and Bagnon's,
                    for the marks painted on them (Bag Marks, Junk Marker)
+  Game/Inventory.lua what each character holds in its bags, bank and mail as last seen, by GUID, kept only while
+                   a reader asks for it (Shared.Inventory.Want): Alt Item Counts, the Loot Feed's bank count,
+                   Bag Worth's bank and Professions' Gather; it moved them off `alts` and `marketBank`, which it
+                   copies in once and leaves in place
   Game/Consumables.lua your best food and drink in your bags (ns.BestFoodAndDrink), the healthstones,
                    healing and mana potions, best first (ns.HEALTHSTONES, ns.HEALING_POTIONS,
                    ns.MANA_POTIONS), the food spells and Well Fed buffs (ns.FOOD_SPELLS, ns.WELL_FED),
@@ -1081,6 +1085,15 @@ Edit Mode template or touches `EditModeManagerFrame`: the art goes on our own fr
   `Blizzard_EditMode/Shared/EditModeTemplates.xml`, uses the same `UI-CheckBox-*` files). Snap
   lines were already one screen pixel, so they are lighter instead: `FOREVER_GUIDE_RGB` at
   `FOREVER_GUIDE_ALPHA`, not the orange.
+- The inventory store (`Game/Inventory.lua`) is one copy of every character's bags, bank and mail, so Alt Item
+  Counts, Bag Worth and the Bags module read the same thing. It records only the places some reader has asked
+  for with `Inventory.Want`, and makes its event frame on the first ask, so with none of them on it costs nothing.
+- Records are keyed by character GUID. The old `alts` counts had only a name, so they come across as
+  `legacy:<realm>-<faction>:<name>` records, merged into the GUID record when that character logs in. The old
+  `alts` and `marketBank` keys are copied once (`version`) and left in place.
+- The bags are counted with `GetContainerItemID` and `GetStackCount`, which make no table, as they are read on
+  every bag update. The bank is read with `GetContainerItemInfo`, for its bound and no-value flags, and only
+  while it is open, a frame after a burst of changes.
 
 ## Checking
 
