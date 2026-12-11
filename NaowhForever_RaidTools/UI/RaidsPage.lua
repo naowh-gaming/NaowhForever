@@ -202,6 +202,10 @@ local function NewReminder(b, spellID)
     if spellID then
         alert.spellID = spellID
         alert.name = C_Spell.GetSpellName(spellID) or TEXT_ABILITY:format(spellID)
+        -- BigWigs only warns for some abilities and has no bar for them: those start on its message.
+        for _, id in ipairs(b.messageOnly or {}) do
+            if id == spellID then alert.trigger = "bwmsg" end
+        end
     end
     selected = Alerts.Add(alert)
     Render()

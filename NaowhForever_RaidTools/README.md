@@ -18,7 +18,8 @@ NaowhForever_RaidTools/
   RaidTools.lua                the settings (ns.RaidToolsSettings), the module table (ns.RaidTools, RT) and
                                the helpers its files share
   Data/
-    Raids.lua                  Forever's raids, bosses and abilities, written by Tools/build/raid_tools.py
+    Raids.lua                  Forever's raids, bosses and abilities: BigWigs' keys, synced by
+                               Tools/build/raid_abilities.py
   Media/
     Bosses/                    the boss cards' portraits, one per raid data portrait name
   Alerts.lua                   the reminders: their saved form, the alert: line Export and Import use, and
@@ -75,12 +76,16 @@ NaowhForever_RaidTools/
   frame glows, taunt and list icons, bar ticks and Naowh's presets were removed at Robin's ask. A saved
   or pasted reminder that used one becomes a BigWigs bar reminder for its spell (a pull one coming up as
   early as it did), and the copies the presets seeded (keys in `raidTools.presets`) are dropped once.
+- A boss's abilities are the spell keys its BigWigs_Forever module fires, so every + row can fire: its
+  options in order, then any other key it sends a bar or message for. Keys it has no bar for are
+  `messageOnly`, and a reminder made on one starts on its message. Run
+  `python Tools/build/raid_abilities.py <BigWigs_Forever checkout>` after BigWigs updates its modules
+  (`--check` reports drift). BigWigs sends `BigWigs_Timer` for every bar even when its bar is hidden, but
+  sends `BigWigs_Message` only while that warning is on in BigWigs and the player's role passes its
+  filter (Rime Slam's is tanks and healers), so bar reminders are the dependable kind.
 - A reminder matches a fight by its encounter ID, or by its boss's name when the boss has no ID yet
-  (`ENCOUNTER_START` passes both). Hyjal Summit's abilities come from BigWigs-style modules built from
-  logged pulls, since the journal lists spells the fights never cast. The Barrow Deeps' come from
-  logged pulls on Warcraft Logs Forever, and its encounter IDs from that site's list of the raid's
-  fights; Ravus and Darlissa, Del'lynar Songwood and Sonya Darkhallow had no logged pulls yet, so
-  they have no abilities.
+  (`ENCOUNTER_START` passes both), the same IDs BigWigs' modules use. Ravus and Darlissa, Del'lynar
+  Songwood and Sonya Darkhallow have empty BigWigs modules so far, so they have no abilities.
 - Forever has no Dungeon Journal art for its own bosses, so their card portraits are ours: each boss's
   model screenshotted on black and on white, its alpha taken from the pair, cropped to the card's 2:1
   slot. A boss with journal art (Onyxia) uses that instead.

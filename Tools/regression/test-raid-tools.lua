@@ -141,6 +141,23 @@ do
     Check(not RT.On() and RT.STANDALONE_ON, "with the old addon enabled, it stays off")
 end
 
+-- The raid data's abilities are BigWigs' keys
+do
+    local RT = Fixture(false)
+    local chillhowl = Named(RT.Raids, "BarrowDeeps").bosses[1]
+    Check(table.concat(chillhowl.abilities, ",") == "1302623,1302770,1302882,1304936",
+        "Chillhowl's abilities are BigWigs' Rime Slam, Snowlder Toss, Frigid Squall and Furious Smash")
+    local ok = true
+    for _, raid in ipairs(RT.Raids) do
+        for _, boss in ipairs(raid.bosses) do
+            local listed = {}
+            for _, id in ipairs(boss.abilities) do listed[id] = true end
+            for _, id in ipairs(boss.messageOnly or {}) do ok = ok and listed[id] == true end
+        end
+    end
+    Check(ok, "every message-only key is one of its boss's abilities")
+end
+
 -- Older reminders, and Naowh's presets leaving
 do
     local RT = Fixture(false)
@@ -312,14 +329,14 @@ do
 
     -- Frigid Squall pulls for 10s: text at 3s left on its bar, and a circle on its message that stays 10s.
     local text = Alerts.New()
-    text.boss, text.encounterID, text.trigger, text.spellID, text.barLeft, text.lead = "Chillhowl", 3491, "bwbar", 1302623, 3, 3
+    text.boss, text.encounterID, text.trigger, text.spellID, text.barLeft, text.lead = "Chillhowl", 3491, "bwbar", 1302882, 3, 3
     Alerts.Add(text)
     local circle = Alerts.New()
     circle.boss, circle.encounterID, circle.trigger, circle.type = "Chillhowl", 3491, "bwmsg", "Circle"
-    circle.bwKey, circle.lead, circle.casts = "-31234", 10, "2+"
+    circle.bwKey, circle.lead, circle.casts = "1302882", 10, "2+"
     Alerts.Add(circle)
     local copy = Alerts.Parse(Alerts.Line(circle))
-    Check(copy.trigger == "bwmsg" and copy.bwKey == "-31234" and copy.lead == 10, "a BigWigs reminder keeps its key through Export")
+    Check(copy.trigger == "bwmsg" and copy.bwKey == "1302882" and copy.lead == 10, "a BigWigs reminder keeps its key through Export")
     local plain = Alerts.Parse(Alerts.Line(Alerts.New()))
     Check(plain.trigger == "bwbar" and plain.barLeft == 3 and plain.barIcon, "a new reminder starts on a BigWigs bar at 3s left")
     local hidden = Alerts.New()
@@ -327,7 +344,8 @@ do
     hidden = Alerts.Parse(Alerts.Line(hidden))
     Check(not hidden.barIcon and hidden.barLeft == 5, "the bar icon toggle and seconds left survive Export")
     local msgs, bars = Alerts.Watches(3491, "Chillhowl", ME)
-    Check(msgs["-31234"] and bars["1302623"] and not bars["-31234"], "a fight watches each reminder under its BigWigs key")
+    Check(#msgs["1302882"] == 1 and #bars["1302882"] == 1 and not bars["1302623"],
+        "a fight watches each reminder under its BigWigs key, messages and bars apart")
 
     local boot = frames[#frames]
     boot.script(boot, "PLAYER_LOGIN")
@@ -336,38 +354,38 @@ do
     Check(handlers.BigWigs_Message and handlers.BigWigs_Timer and handlers.BigWigs_StopBar, "it listens to BigWigs' messages and bars")
     local chillhowl = { IsEncounterID = function(_, id) return id == 3491 end }
     local other = { IsEncounterID = function() return false end }
-    Send("BigWigs_Timer", chillhowl, 1302623, 30, 30, "Frigid Squall")
+    Send("BigWigs_Timer", chillhowl, 1302882, 30, 30, "Frigid Squall")
     Check(Live() == "", "a bar outside a fight does nothing")
 
     events.script(events, "ENCOUNTER_START", 3491, "Chillhowl")
-    Send("BigWigs_Timer", other, 1302623, 30, 30, "Frigid Squall")
+    Send("BigWigs_Timer", other, 1302882, 30, 30, "Frigid Squall")
     Check(Live() == "", "another boss's bar does nothing")
     Send("BigWigs_Timer", chillhowl, "secret", 30, 30, "Frigid Squall")
     Check(Live() == "", "a hidden key is skipped")
-    Send("BigWigs_Timer", chillhowl, 1302623, 30, 30, "Frigid Squall")
+    Send("BigWigs_Timer", chillhowl, 1302882, 30, 30, "Frigid Squall")
     Check(Live() == "27", "a bar reminder waits until its bar has Fire At seconds left")
-    Send("BigWigs_Timer", chillhowl, 1302623, 25, 25, "Frigid Squall")
+    Send("BigWigs_Timer", chillhowl, 1302882, 25, 25, "Frigid Squall")
     Check(Live() == "22", "a restarted bar replaces the wait")
     Send("BigWigs_StopBar", chillhowl, "Frigid Squall")
     Check(Live() == "", "a stopped bar takes its reminder with it")
-    Send("BigWigs_Timer", chillhowl, 1302623, 20, 20, "Frigid Squall")
+    Send("BigWigs_Timer", chillhowl, 1302882, 20, 20, "Frigid Squall")
     Check(Due(17) and #shown == 1 and shown[1].duration == 3 and shown[1].r.display == "Text",
         "it comes up at 3s left and stays up for its time")
-    Send("BigWigs_Timer", chillhowl, 1302623, 2, 2, "Frigid Squall")
+    Send("BigWigs_Timer", chillhowl, 1302882, 2, 2, "Frigid Squall")
     Check(#shown == 2 and Live() == "", "a bar already under Fire At shows at once")
 
-    Send("BigWigs_Message", chillhowl, -31234, "Frigid Squall")
+    Send("BigWigs_Message", chillhowl, 1302882, "Frigid Squall")
     Check(#shown == 2, "the first message is not one picked")
-    Send("BigWigs_Message", chillhowl, -31234, "Frigid Squall")
+    Send("BigWigs_Message", chillhowl, 1302882, "Frigid Squall")
     Check(#shown == 3 and shown[3].duration == 10 and shown[3].r.display == "Circle",
         "a message reminder fires on the ones picked and stays up for its time")
     Send("BigWigs_Message", chillhowl, "secret", "Frigid Squall")
     Check(#shown == 3, "a hidden message key is skipped")
 
-    Send("BigWigs_Timer", chillhowl, 1302623, 30, 30, "Frigid Squall")
+    Send("BigWigs_Timer", chillhowl, 1302882, 30, 30, "Frigid Squall")
     events.script(events, "ENCOUNTER_END", 3491, "Chillhowl")
     Check(Live() == "", "the fight's end cancels waiting bar reminders")
-    Send("BigWigs_Message", chillhowl, -31234, "Frigid Squall")
+    Send("BigWigs_Message", chillhowl, 1302882, "Frigid Squall")
     Check(#shown == 3, "and messages after it do nothing")
 end
 
