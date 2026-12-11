@@ -26,6 +26,8 @@ it is on and the game's finder has loaded.
   players, 2/4/14 for 20 and 4/8/28 for 40, less who is there, unless the leader sent what they need.
 - The same button says Ask to Join when the picked group's leader does not run Naowh Forever: it
   whispers them your Ask to Join message.
+- With Group Finder Roles' list showing, right-click on a group offers the same Apply or Ask to Join,
+  under that list's Whisper.
 - With Whisper on Invite on, the game's Group Invite button also whispers the player your Invite
   message, naming the dungeons you listed.
 - Apply, in the game's own button style, between the game's Send Message and Group Invite, applies to the picked group with the roles
@@ -204,7 +206,9 @@ kills.
   decorated through `ns.FinderRolesRowDrawn` and `ns.FinderRolesEachRow`; `ns.FinderRolesStyleStop` gives
   that list the leftmost member square so the row's playstyle ends before it. The invite whisper there
   follows the row menu's or our Group Invite button's invite: a post-hook on `C_PartyInfo.InviteUnit`
-  sends it when the name is the leader of the solo listing `ns.FinderRolesMenu` last named.
+  sends it when the name is the leader of the solo listing `ns.FinderRolesMenu` last named. A post-hook on
+  `ns.FinderRolesMenuItems(root, id)` adds Apply or Ask to Join to that list's row menu, on the same terms
+  as the button, and checks the listing again when clicked.
 - There is no Whisper button of ours: the game's Send Message is beside Apply, and opening chat from
   addon code would taint the chat box.
 - The game's finder is load-on-demand, so everything waits for it with `EventUtil.ContinueOnAddOnLoaded`.
