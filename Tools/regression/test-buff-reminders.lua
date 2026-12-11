@@ -3307,7 +3307,7 @@ do
     t.Set("consumablesRowUp", false)
     t.ns.ShowUnlockMode()
     Check("the HUD Editor preview splits too", Layout(), "spell:1248406@0,-40 item:13510@40,-40 item:13454@80,-40 "
-        .. "item:10306@120,-40 spell:10157@0,0 = 156x76")
+        .. "item:10306@120,-40 spell:10157@60,0 = 156x76")
     t.ns.HideUnlockMode()
     local p = Fixture({ page = true, settings = { consumablesRow = true }, units = { player = "MAGE" },
         known = { [1460] = true } })

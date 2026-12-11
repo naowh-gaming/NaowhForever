@@ -251,6 +251,7 @@ local function Show(list)
     end
     bagShown = bag
     Cell.Fit(frame, math.max(main, extra), size, Cell.Lines())
+    if split then Cell.Center(frame, { unpack(cells, 1, shown) }, size, main, extra) end
     if moving then
         rangeList = list
         rangeTicker = C_Timer.NewTicker(RANGE_INTERVAL, OnRangeTick)

@@ -121,9 +121,10 @@ local function PaintPreview(shot, state)
     local personal = state ~= "resting" and ShownIn("personalBuffs", state) and PersonalSample()
     local bag = state == "world" and S.Get("sleepingBag")
     local split = S.Get("consumablesRow")
-    local n, main, extra = 0, 0, 0
+    local n, main, extra, placed = 0, 0, 0, {}
     local function Put(cell, icon, count, consumable)
         n = n + 1
+        placed[n] = cell
         local below = split and consumable
         if below then extra = extra + 1 else main = main + 1 end
         Cell.Place(cell, shot.row, below and extra or main, size, icon, count, Cell.Line(consumable))
@@ -147,6 +148,7 @@ local function PaintPreview(shot, state)
     end
     raidCell:SetShown(raid and true or false)
     Cell.Fit(shot.row, math.max(main, extra), size, Cell.Lines())
+    if split then Cell.Center(shot.row, placed, size, main, extra) end
     Fit(shot)
     shot.note:SetText(n == 0 and TEXT_NOTHING or "")
 end

@@ -64,6 +64,7 @@ function Cell.Place(cell, parent, i, size, icon, count, line)
     cell:SetSize(size, size)
     cell:ClearAllPoints()
     cell:SetPoint("TOPLEFT", parent, "TOPLEFT", (i - 1) * step, -line * step)
+    cell.column, cell.line = i, line
     cell.icon:SetTexture(icon)
     Cell.PaintEdge(cell)
     Parts.HudFont(cell.count, S.Get("buffsFont"), S.Get("buffsFontSize"), S.Get("buffsOutline"))
@@ -74,6 +75,17 @@ function Cell.Fit(parent, n, size, lines)
     size = Cell.Snap(parent, size)
     local step = Cell.Snap(parent, size + GAP)
     parent:SetSize((math.max(n, 1) - 1) * step + size, (lines - 1) * step + size)
+end
+
+-- Split lines are centred, so the buffs keep their place as consumables come and go.
+function Cell.Center(parent, cells, size, main, extra)
+    local step = Cell.Snap(parent, Cell.Snap(parent, size) + GAP)
+    local widest, below = math.max(main, extra), Cell.Line(true)
+    for _, cell in ipairs(cells) do
+        local n = cell.line == below and extra or main
+        cell:ClearAllPoints()
+        cell:SetPoint("TOPLEFT", parent, "TOPLEFT", (cell.column - 1 + (widest - n) / 2) * step, -cell.line * step)
+    end
 end
 
 function Cell.Range(cell, inRange, missing)
