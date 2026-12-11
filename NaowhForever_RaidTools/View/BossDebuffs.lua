@@ -179,6 +179,7 @@ local function HidePreview(row)
     if not row.holder then return end
     row.holder.handle:Hide()
     for _, block in ipairs(row.blockList) do
+        block.name:SetShown(block.live)
         for _, cell in ipairs(block.cells) do cell:Hide() end
     end
 end
@@ -193,7 +194,8 @@ local function Lay(row, units, live, preview)
     local count = 0
     for i, block in ipairs(row.blockList) do
         local unit = units[i]
-        local shown = (live and unit ~= nil) or (preview and i <= PREVIEW_BLOCKS)
+        block.live = live and unit ~= nil
+        local shown = block.live or (preview and i <= PREVIEW_BLOCKS)
         local c = block.container
         c:SetUnit(unit or "player")
         c:SetAuraGroupMaxFrameCount(GROUP, max)
@@ -203,7 +205,7 @@ local function Lay(row, units, live, preview)
         c:SetFlowLayoutGrowthDirection(horizontal, vertical)
         c:ClearAllPoints()
         c:SetPoint(point, block, point, 0, 0)
-        c:SetEnabled(live and unit ~= nil)
+        c:SetEnabled(block.live)
         block:SetSize(width, height)
         block:ClearAllPoints()
         block:SetPoint("BOTTOMLEFT", row.holder, "BOTTOMLEFT", count * (width + TANK_GAP), 0)
@@ -212,6 +214,7 @@ local function Lay(row, units, live, preview)
         Parts.HudFont(block.name, S.Get("iconFont"), S.Get("iconFontSize"), S.Get("iconOutline"))
         block.name:SetTextColor(RT.INK.r, RT.INK.g, RT.INK.b)
         block.name:SetText(row.tanks and (unit and UnitName(unit) or TEXT_OTHER_TANK) or "")
+        block.name:Show()
         PlaceCells(block, point, size, spacing, max, upright, preview)
     end
     count = math.max(count, 1)

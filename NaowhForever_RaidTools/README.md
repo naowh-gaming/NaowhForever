@@ -138,7 +138,8 @@ NaowhForever_RaidTools/
   refuse addon access then; a change waits for `PLAYER_REGEN_ENABLED` or `ADDON_RESTRICTION_STATE_CHANGED`.
   The tank row loads for the tank role or the Main Tank assignment, and shows up to two other tanks, the
   first raid members with either. Size and Move shows sample icons, since the containers draw only real
-  debuffs.
+  debuffs. A pull that ends it while that wait is on hides only the samples and the names of rows with no
+  unit; the containers already set keep drawing, and the layout is put right when the wait ends.
 - The Raid List is saved per character (`raidTools.raidLists`, keyed by `ns.CharKey`); a character's
   first list is a preset for its class and role. Opened at a day and time, it opens once per day,
   checked every 30 seconds only while that option is picked.

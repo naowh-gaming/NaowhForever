@@ -222,4 +222,31 @@ do
     Check(not mover.anchor.handle.shown, "ending Size and Move drops the handle even in combat")
 end
 
+-- A pull ends Size and Move while the layout waits: the preview's names go, the live rows stay.
+do
+    local env, RT = Fixture({ tankDebuffs = true })
+    env.roster[1].role = "HEALER"
+    env.Fire("PLAYER_ROLES_ASSIGNED")
+    RT.Fire("Unlocked", true)
+    local holder = env.movers.TankDebuffs.anchor
+    env.combat, env.secret = true, true
+    RT.Fire("Unlocked", false)
+    local named = 0
+    for _, c in ipairs(env.Containers()) do
+        if c.parent.parent == holder and c.parent.name.shown then named = named + 1 end
+    end
+    Check(named == 0, "a non-tank's preview names do not stay on screen through the pull")
+    env.roster[1].role = "TANK"
+    env.combat, env.secret = false, false
+    env.Fire("PLAYER_REGEN_ENABLED")
+    RT.Fire("Unlocked", true)
+    env.combat, env.secret = true, true
+    RT.Fire("Unlocked", false)
+    named = 0
+    for _, c in ipairs(env.Containers()) do
+        if c.parent.parent == holder and c.enabled and c.parent.name.shown then named = named + 1 end
+    end
+    Check(named == 3, "a tank's live rows keep their names")
+end
+
 print(("test-raid-boss-debuffs: %d checks passed"):format(checks))
