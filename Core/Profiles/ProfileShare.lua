@@ -867,7 +867,10 @@ local function ImportRaidReminders(lines)
         end
     end
     account.raidTools.packLines = keep
-    if ns.RaidTools then ns.RaidTools.Alerts.List() end
+    if ns.RaidTools then
+        ns.RaidTools.Alerts.List()
+        ns.RaidTools.Alerts.AskUpdates()
+    end
 end
 
 local function ImportTarget(payload, name, overwrite)

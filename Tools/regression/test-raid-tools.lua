@@ -34,6 +34,7 @@ local function Fixture(standalone, extra, shared)
     end
     env.C_SpellBook = { IsSpellKnown = function() return false end }
     env.time = os.time
+    env.wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
     local ns = { Print = none, AccountSettings = function() return account end, OnApply = none,
         CharKey = function() return "Tester-Realm" end, UsesMana = function() return true end }
     ns.UI = { ModuleSettings = function(key, defaults)
@@ -480,7 +481,8 @@ do
     local lines = robin.PackLines()
     Check(#lines == 4 and lines[1]:find(";pack:%x+%-1;$"), "each shared reminder carries its key")
 
-    local player = Fixture(false).Alerts
+    local playerRT, playerEnv = Fixture(false)
+    local player = playerRT.Alerts
     local mine = player.New()
     mine.name = "My own"
     player.Add(mine)
@@ -505,6 +507,27 @@ do
     for _, alert in ipairs(db) do names[#names + 1] = alert.name end
     Check(table.concat(names, ",") == "My own,Breath,Fear,Tail",
         "one the profile dropped goes, a deleted one stays gone, a new one is added")
+
+    local data = playerRT.Data()
+    Check(data.packUpdates[db[3].pack] and not data.packUpdates[db[2].pack],
+        "an edited one with a newer version waits for the player")
+    Check(player.Restorable(db[3]) and not player.Restorable(db[2]), "an edited one can go back to the shared one")
+    local asked
+    playerEnv.NaowhForever.Confirm = function(text, yes) asked = text; yes() end
+    playerRT.Settings.Set("enabled", false)
+    player.AskUpdates()
+    Check(asked == nil, "with Raid Tools off, nobody is asked")
+    playerRT.Settings.Set("enabled", true)
+    player.AskUpdates()
+    Check(asked and asked:find("^1 boss reminders you changed") and db[3].text == "Tremor now"
+        and next(data.packUpdates) == nil, "asked, the player can take the newer version")
+    asked = nil
+    player.AskUpdates()
+    Check(asked == nil, "and is asked once")
+    Check(#player.Deleted() == 1, "the deleted one can come back")
+    local back = player.RestoreDeleted()
+    Check(back.name == "Roar" and back.text == "Ward up" and back.pack and #player.Deleted() == 0,
+        "restored, it is the latest shared version")
 
     local kept = #db
     player.Import(table.concat(robin.PackLines(), "\n"))

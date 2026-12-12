@@ -8,6 +8,9 @@ local MOD_TRIGGERS = { bar = true, message = true }
 local TRIGGERS = { bar = true, message = true, pull = true, cast = true, emote = true }
 local NEW_NAME = "New reminder"
 local COPY_SUFFIX = " copy"
+local TEXT_UPDATES = "%d boss reminders you changed have a newer version in the profile you imported. Your changes "
+    .. "were kept: use the new versions instead?"
+local TEXT_USE_NEW, TEXT_KEEP_MINE = "Use New Versions", "Keep Mine"
 -- The log-fitted Hyjal and Barrow presets test builds seeded.
 local OLD_PRESETS = "^Naowh#"
 -- Fields of the removed per-phase times, long casts, debuff sounds, glows, taunts, list icons, presets, TTS At and
@@ -415,7 +418,8 @@ local function Unchanged(alert, seen)
 end
 
 -- New ones are added and ones the player hasn't changed follow the profile, as does one it dropped; ones the player
--- changed or deleted stay that way.
+-- changed or deleted stay that way, and a changed one with a newer version waits in packUpdates for the player.
+-- packSeen keeps each one's latest version, for Restore.
 function Alerts.MergePack(lines)
     local db = RT.Data()
     local seen, incoming, byKey, sources = db.packSeen, {}, {}, {}
@@ -427,26 +431,90 @@ function Alerts.MergePack(lines)
             sources[Source(alert.pack)] = true
         end
     end
+    local mine = {}
     for i = #db.alerts, 1, -1 do
         local alert = db.alerts[i]
+        if alert.pack then mine[alert.pack] = true end
         if alert.pack and not byKey[alert.pack] and sources[Source(alert.pack)] and Unchanged(alert, seen) then
             table.remove(db.alerts, i)
             seen[alert.pack] = nil
         end
     end
-    local mine = {}
+    for key in pairs(seen) do
+        if not mine[key] and not byKey[key] and sources[Source(key)] then seen[key] = nil end
+    end
+    local at = {}
     for i, alert in ipairs(db.alerts) do
-        if alert.pack then mine[alert.pack] = i end
+        if alert.pack then at[alert.pack] = i end
     end
     for _, alert in ipairs(incoming) do
-        local i = mine[alert.pack]
+        local i, line = at[alert.pack], Alerts.Line(alert)
         if i and Unchanged(db.alerts[i], seen) then
             alert.id = db.alerts[i].id
             db.alerts[i] = alert
-            seen[alert.pack] = Alerts.Line(alert)
+        elseif i and seen[alert.pack] and seen[alert.pack] ~= line and Alerts.Line(db.alerts[i]) ~= line then
+            db.packUpdates[alert.pack] = true
         elseif not i and not seen[alert.pack] then
             Alerts.Add(alert)
-            seen[alert.pack] = Alerts.Line(alert)
         end
+        seen[alert.pack] = line
     end
+end
+
+function Alerts.Restorable(alert)
+    return alert.pack ~= nil and RT.Data().packSeen[alert.pack] ~= nil and not Unchanged(alert, RT.Data().packSeen)
+end
+
+-- Back to the latest shared version, keeping its place in the list.
+function Alerts.Restore(alert)
+    local db = RT.Data()
+    local shared = Alerts.Parse(db.packSeen[alert.pack])
+    shared.id, shared.pack = alert.id, alert.pack
+    for i, mine in ipairs(db.alerts) do
+        if mine == alert then db.alerts[i] = shared end
+    end
+    db.packUpdates[alert.pack] = nil
+    return shared
+end
+
+function Alerts.Deleted()
+    local db, have, keys = RT.Data(), {}, {}
+    for _, alert in ipairs(Alerts.List()) do
+        if alert.pack then have[alert.pack] = true end
+    end
+    for key in pairs(db.packSeen) do
+        if not have[key] then keys[#keys + 1] = key end
+    end
+    table.sort(keys)
+    return keys
+end
+
+function Alerts.RestoreDeleted()
+    local db, last = RT.Data(), nil
+    for _, key in ipairs(Alerts.Deleted()) do
+        local alert = Alerts.Parse(db.packSeen[key])
+        alert.pack = key
+        last = Alerts.Add(alert)
+    end
+    return last
+end
+
+function Alerts.UseUpdates()
+    local db = RT.Data()
+    for _, alert in ipairs(Alerts.List()) do
+        if alert.pack and db.packUpdates[alert.pack] then Alerts.Restore(alert) end
+    end
+    wipe(db.packUpdates)
+end
+
+-- Reminders the player changed that a newer shared version would have replaced: they choose which to keep.
+function Alerts.AskUpdates()
+    if not RT.On() then return end
+    local db = RT.Data()
+    Alerts.List()
+    local n = 0
+    for _ in pairs(db.packUpdates) do n = n + 1 end
+    if n == 0 then return end
+    ns.Confirm(TEXT_UPDATES:format(n), Alerts.UseUpdates, function() wipe(db.packUpdates) end,
+        TEXT_USE_NEW, TEXT_KEEP_MINE)
 end
