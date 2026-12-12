@@ -195,6 +195,12 @@ function UI.SetMoverSettings(mover, open)
     mover._placement.openSettings = open
 end
 
+function UI.SetMoverReminder(mover)
+    local item = mover._placement
+    item.reminder = true
+    Fade(item, Filtered(item))
+end
+
 function UI.SetMoverFollows(mover, follows)
     mover._placement.follows = follows
 end

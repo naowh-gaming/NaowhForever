@@ -111,6 +111,7 @@ local function Fixture(settings, realDisplay)
             return mover
         end
         ns.UI.SetMoverSettings = function(mover, open) mover.open = open end
+        ns.UI.SetMoverReminder = function(mover) mover.reminder = true end
         ns.ShowUnlockMode, ns.HideUnlockMode = none, none
         Load({ "NaowhForever_RaidTools/View/Display.lua" }, env)
     else
@@ -194,6 +195,8 @@ do
     Check(power and power.shown and text and text.shown and f.movers["Bar Reminders"].shown
         and f.movers["Icon Reminders"].shown and f.movers["Circle Reminders"].shown,
         "the HUD Editor shows a mover for each kind of reminder and the power bar")
+    Check(power.reminder and text.reminder and f.movers["Bar Reminders"].reminder and f.movers["Icon Reminders"].reminder
+        and f.movers["Circle Reminders"].reminder, "each goes in the HUD Editor's Reminders Only view, not the HUD")
     Check(f.RT.Display.IsUnlocked(), "and runs the sample reminders")
     f.RT.Settings.Set("powerBar", false)
     Check(not power.shown and text.shown, "turning the power bar off in the HUD Editor hides only its mover")

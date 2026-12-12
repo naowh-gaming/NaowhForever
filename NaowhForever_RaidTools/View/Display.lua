@@ -393,6 +393,7 @@ local function Build()
             anchor.mover = UI.AttachMover(anchor, MOVER_LABEL[kind], Save, RT.PAGE, MOVE_CARD)
             UI.SetMoverSettings(anchor.mover, function() Display.Edit(kind) end)
         end
+        UI.SetMoverReminder(anchor.mover)
         anchors[kind], pools[kind], active[kind] = anchor, {}, {}
         PlaceAnchor(kind)
     end
