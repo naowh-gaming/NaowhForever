@@ -9,7 +9,7 @@ local QUALITY = {
 }
 local FLAGS = {
     boe = "boe", soulbound = "bound", bound = "bound", quest = "quest", junk = "junk", new = "new",
-    gear = "gear", equipment = "gear",
+    gear = "gear", equipment = "gear", locked = "locked", bis = "bis", tool = "tool", tools = "tool",
 }
 local NUMBERS = { ilvl = "ilvl", level = "level", lvl = "level", count = "count" }
 local COMPARERS = {
@@ -17,7 +17,7 @@ local COMPARERS = {
     ["="] = function(a, b) return a == b end, ["=="] = function(a, b) return a == b end,
     [">="] = function(a, b) return a >= b end, ["<="] = function(a, b) return a <= b end,
 }
-local TEXT_FIELDS = { "name", "type", "subtype", "slot" }
+local TEXT_FIELDS = { "name", "type", "subtype", "slot", "category", "set" }
 
 local cache = {}
 

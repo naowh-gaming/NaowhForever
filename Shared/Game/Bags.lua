@@ -1,4 +1,4 @@
--- Bags.lua: the item buttons in your bags, the game's, EllesmereUI's, Baganator's and Bagnon's, for the marks modules paint on them (ns.Shared.Bags).
+-- Bags.lua: the item buttons in your bags, the game's, NF Bags', EllesmereUI's, Baganator's and Bagnon's, for the marks modules paint on them (ns.Shared.Bags).
 local ns = _G.NaowhForever
 
 local ELLESMERE_ADDON = "EllesmereUIBags"
@@ -44,6 +44,14 @@ function Bags.OnGameUpdate(painter)
     if ns.GamepadStandDown() then return end
     if #painters == 0 then HookGameBags() end
     painters[#painters + 1] = painter
+end
+
+function Bags.AddOwn(frame)
+    frames[#frames + 1] = frame
+end
+
+function Bags.OwnUpdated(frame)
+    if #painters > 0 then Painted(frame) end
 end
 
 function Bags.RepaintGame(painter)

@@ -36,15 +36,16 @@ Shared/
                    (ns.LibraryBookItems, ns.IsLibraryBook) Discovery fills when it loads
   Game/Gear.lua    gear helpers on Shared.Items: gear slots, what fits where, what you wear, weapons in
                    short ("1h Sword"), what a class can use (ns.ClassCanUse)
-  Game/Bags.lua    the item buttons in your bags, the game's, EllesmereUI's, Baganator's and Bagnon's,
-                   for the marks painted on them (Bag Marks, Junk Marker), and which other bag addon is
-                   loaded (Bags.OtherAddon), the one the Bags module steps aside for
+  Game/Bags.lua    the item buttons in your bags, the game's, NF Bags' (Bags.AddOwn), EllesmereUI's,
+                   Baganator's and Bagnon's, for the marks painted on them (Bag Marks, Junk Marker), and
+                   which other bag addon is loaded (Bags.OtherAddon), the one the Bags module steps aside for
   Game/Inventory.lua what each character holds in its bags, bank and mail as last seen, by GUID, kept only while
                    a reader asks for it (Shared.Inventory.Want): Alt Item Counts, the Loot Feed's bank count,
                    Bag Worth's bank and Professions' Gather; it moved them off `alts` and `marketBank`, which it
                    copies in once and leaves in place
-  Game/Search.lua   the item search language (Shared.Search.Matcher): words, quality, flags such as boe or
-                   junk, ilvl>40, & | and !, parsed once into a test of an item's facts; the Bags window uses it
+  Game/Search.lua   the item search language (Shared.Search.Matcher): words (name, type, slot, section and
+                   set names), quality, flags such as boe, junk or locked, ilvl>40, & | and !, parsed once into
+                   a test of an item's facts; the Bags windows and their own sections use it
   Game/Consumables.lua your best food and drink in your bags (ns.BestFoodAndDrink), the healthstones,
                    healing and mana potions, best first (ns.HEALTHSTONES, ns.HEALING_POTIONS,
                    ns.MANA_POTIONS), the food spells and Well Fed buffs (ns.FOOD_SPELLS, ns.WELL_FED),
@@ -507,7 +508,9 @@ What a comment in the code used to say, in short. The house rules behind it are 
 ### Bags, tooltips, maps and /played
 
 - Bag marks hook each bag frame's `UpdateItems` with `hooksecurefunc`, never `SetScript`, and
-  only once a module first asks. The game updates a bag several times in one frame while you loot,
+  only once a module first asks. NF Bags' windows join the same list (`Bags.AddOwn`, an object with
+  `IsShown` and `EnumerateValidItems` like the game's frames) and call `Bags.OwnUpdated` after they draw,
+  so Bag Marks, the Junk Marker and Bag Worth paint its buttons with no code of their own. The game updates a bag several times in one frame while you loot,
   and each update repainted every slot once per module, so the paint waits for the next frame and runs
   once for however many updates came in that frame. EllesmereUI's bags are painted through the
   `RegisterItemOverlayIcon` hook it offers other addons. `Bags.Baganator` hands back Baganator's

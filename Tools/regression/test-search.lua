@@ -1,5 +1,5 @@
 -- Loads the item search language (Shared/Game/Search.lua) and checks names, types, quality words, flags, number
--- comparisons, & and | and !, and that an empty search matches nothing to filter.
+-- comparisons, section and set names, & and | and !, and that an empty search matches nothing to filter.
 -- Run from the repo root: lua Tools/regression/test-search.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -15,7 +15,8 @@ local sword = { name = "copper shortsword", type = "weapon", subtype = "one-hand
     quality = 2, ilvl = 12, level = 7, boe = true, bound = false, gear = true, count = 1 }
 local potion = { name = "minor healing potion", type = "consumable", subtype = "potion", quality = 1, level = 1,
     bound = false, count = 5 }
-local grey = { name = "broken fang", type = "junk", quality = 0, junk = true, count = 3 }
+local grey = { name = "broken fang", type = "junk", quality = 0, junk = true, count = 3, category = "junk" }
+local herb = { name = "peacebloom", type = "trade goods", category = "my herbs", set = "tank", locked = true }
 
 local function M(text, item) return Search.Matcher(text)(item) end
 
@@ -30,6 +31,8 @@ Check("spaces and & both mean and", M("copper sword", sword) and M("copper & boe
     and not M("copper & epic", sword))
 Check("| means or", M("potion | fang", potion) and M("potion | fang", grey) and not M("potion | fang", sword))
 Check("! leaves out", M("!junk", sword) and not M("!junk", grey) and M("weapon !epic", sword))
+Check("section and set names, and the locked flag", M("herbs", herb) and M("tank", herb) and M("locked", herb)
+    and not M("locked", potion))
 Check("the same text gives the same test", Search.Matcher("boe") == Search.Matcher(" BOE "))
 
 print(("PASS search: %d checks"):format(checks))
