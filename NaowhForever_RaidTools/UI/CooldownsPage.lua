@@ -50,6 +50,9 @@ local OFF_WHY = "Turn on Raid Tools"
 local WARNING = ns.Shared.Style.RED_RGB
 local TEXT_CDS_WARNING = "Raid Cooldowns will not work in restricted content (raid boss fights and battlegrounds). "
     .. "Other players in your group need this feature turned on to work."
+local TEXT_SHARED = "Spells that buff other players, like Blessing of Protection or Innervate, can't be tied to who "
+    .. "cast them. When two players have the same one, your own casts are always yours and the rest go to whoever "
+    .. "had it ready. In a boss fight the game can hide these buffs, and then both show it as used."
 local TEXT_REQUESTS_WARNING = "In restricted areas any whisper brings up the popup, since the addon can't read the message."
 local TEXT_NOTE_TITLE = "Kick Block"
 local TEXT_NOTE_HELP = "Paste it from intstart to intend. Start a line with Boss1: to Boss5: or Focus: to say what it "
@@ -82,7 +85,7 @@ end
 local listPage = Settings.Page(CD.COOLDOWNS_PAGE, CD.SettingsStore("cds"))
 
 listPage:Info({ id = "warning", name = "Where It Works", order = 1, open = true,
-    lines = { { text = TEXT_CDS_WARNING, colour = WARNING } } })
+    lines = { { text = TEXT_CDS_WARNING, colour = WARNING }, { text = TEXT_SHARED } } })
 
 listPage:Card({
     id = "list", name = "Raid Cooldowns", order = 10, switch = "enabled", switchWhy = SwitchWhy,

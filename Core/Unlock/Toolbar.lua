@@ -6,7 +6,7 @@ local H = ns.HudEditor
 
 local placement = H.placement
 local GuidesOn, CanUndo, CanRedo, PaintMarks = H.GuidesOn, H.CanUndo, H.CanRedo, H.PaintMarks
-local Filtered = H.Filtered
+local Filtered, Fade = H.Filtered, H.Fade
 local ShowPanel, CurrentLayout, LayoutMenu, LayoutEntries = H.ShowPanel, H.CurrentLayout, H.LayoutMenu, H.LayoutEntries
 
 local C = H.C
@@ -177,20 +177,6 @@ local function GuidesRow(f, y)
     return y + math.max(rowH, SwitchRow())
 end
 
-local function Fade(item, faded)
-    if faded and not item.viewAlpha then
-        item.viewAlpha = item.frame:GetAlpha()
-        item.frame:SetAlpha(0)
-    elseif not faded and item.viewAlpha then
-        if item.frame:GetAlpha() == 0 then item.frame:SetAlpha(item.viewAlpha) end
-        item.viewAlpha = nil
-    end
-    if (item.mouseOff == true) ~= faded and not (InCombatLockdown() and item.handle:IsProtected()) then
-        item.handle:EnableMouse(not faded)
-        item.mouseOff = faded
-    end
-end
-
 local function ShowOnly(group)
     placement.only = group
     UI.ClearMoverSelection()
@@ -227,7 +213,6 @@ end
 function ns.ShowUnlockMode()
     local reopen = ns.StashOptionsWindow and ns.StashOptionsWindow() or false
     configActive = true
-    ShowOnly(nil)
     UI.BeginMoverMode()
     reopenWindowOnExit = reopen
     local f = BuildConfigToolbar()

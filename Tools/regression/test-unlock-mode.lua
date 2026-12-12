@@ -823,27 +823,34 @@ Check(not toolbar._reminders.get() and #Rows() == 4, "the HUD Editor opens on ev
 toolbar._reminders.set(true)
 Flush()
 Check(toolbar._reminders.get() and #Rows() == 1 and RowOf("Raid Cooldowns"), "Reminders Only lists only Raid Tools")
-Check(timer:GetAlpha() == 0 and not timerMover.mouse and cds:GetAlpha() == 1 and cdsMover.mouse,
-    "the other elements fade and stop taking clicks")
+Check(timer:GetAlpha() == 0 and cds:GetAlpha() == 1, "the other elements fade")
+Click(timerMover, "LeftButton")
+Fire(timerMover, "OnEnter")
+UI.StartMoverDrag(timerMover)
+Check(not timerMover._placement.selected and not timerMover._placement.hovered and not ns.HudEditor.placement.dragging,
+    "a faded plate still covers its element but cannot be hovered, picked or dragged")
+timer:SetAlpha(0.5)
+Check(timer:GetAlpha() == 0, "the module setting its own alpha does not bring a faded element back")
+local late, lateMover = Display("Late Element", 40, 40, 100, 100)
+Check(late:GetAlpha() == 0 and #Rows() == 1, "an element made while it is on is faded too")
+lateMover:Hide()
+local late2, late2Mover = Display("Late Element", 40, 40, 100, 100)
+Check(late:GetAlpha() == 1 and late2:GetAlpha() == 0, "a mover bound again under its label hands the fade over")
 toolbar._reminders.set(false)
 Flush()
-Check(#Rows() == 4 and timer:GetAlpha() == 1 and timerMover.mouse, "turned off, every element is back")
+Check(#Rows() == 5 and timer:GetAlpha() == 0.5 and late2:GetAlpha() == 1,
+    "turned off, every element is back at the alpha its module last asked for")
+timer:SetAlpha(1)
+late2Mover:Hide()
 ns.HideUnlockMode()
 ns.ShowReminderPlacement()
 Flush()
 Check(ns.IsUnlockModeActive() and toolbar._reminders.get() and #Rows() == 1 and meter:GetAlpha() == 0,
     "Place the Reminders opens the HUD Editor straight into Reminders Only")
+meter:SetAlpha(0)
 ns.HideUnlockMode()
-Check(not toolbar._reminders.get() and meter:GetAlpha() == 1 and meterMover.mouse, "leaving the HUD Editor ends it")
-ns.ShowReminderPlacement()
-meterMover.protected, combat = true, true
-ns.HideUnlockMode()
-Check(meter:GetAlpha() == 1 and meterMover.mouse == false, "in combat a protected plate keeps its mouse off")
-combat = false
-ns.ShowUnlockMode()
-Check(meterMover.mouse, "and gets it back on the next open")
-ns.HideUnlockMode()
-meterMover.protected = nil
+Check(not toolbar._reminders.get() and meter:GetAlpha() == 0, "an element its module hid while faded stays hidden")
+meter:SetAlpha(1)
 cdsMover:Hide()
 
 -- Several selected: Shift-click adds and takes away, the tag gives way to a bar over an outline
