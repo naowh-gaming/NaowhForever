@@ -14,6 +14,7 @@ ns.Bags.C = {
     KEYRING_COLUMNS = 4,
     BAR_SLOT = 30,
     BAR_GAP = 4,
+    BAR_GROUP_GAP = 12,
     TOOL_H = 30,
     TOOL_GAP = 8,
     SEARCH_MIN_W = 140,

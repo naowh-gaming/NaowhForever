@@ -26,6 +26,11 @@ local TEXT_BUY_ASK = ns.L("Buy the next bank slot for %s?")
 local TEXT_IGNORE = ns.L("Ignore in Sort")
 local TEXT_MENU_TIP = ns.L("Right-click for more.")
 local KIND_BACKPACK, KIND_BAG, KIND_BANK, KIND_KEYRING = "backpack", "bag", "bank", "keyring"
+local KIND_REAGENT = "reagent"
+local EMPTY_ALPHA = 0.35
+local REAGENT_RGB = { r = 0.35, g = 0.8, b = 0.45 }
+local TEXT_REAGENT_EMPTY = ns.L("Reagent bag slot")
+local TEXT_REAGENT_TIP = ns.L("Takes a reagent bag only.")
 local BANK_SLOTS = Enum.BagIndex.Characterbanktab
 
 local BagBar = {}
@@ -57,10 +62,14 @@ local function Holding()
     return GetCursorInfo() == "item"
 end
 
+local function Bagish(button)
+    return button.kind == KIND_BAG or button.kind == KIND_REAGENT
+end
+
 local function Put(button)
     if button.kind == KIND_BACKPACK then
         PutItemInBackpack()
-    elseif button.kind == KIND_BAG then
+    elseif Bagish(button) then
         PutItemInBag(button.inv)
     elseif button.kind == KIND_BANK and button.bankSlot then
         PickupContainerItem(BANK_SLOTS, button.bankSlot)
@@ -68,7 +77,7 @@ local function Put(button)
 end
 
 local function Pickup(button)
-    if button.kind == KIND_BAG then
+    if Bagish(button) then
         PickupBagFromSlot(button.inv)
     elseif button.kind == KIND_BANK and button.bankSlot then
         PickupContainerItem(BANK_SLOTS, button.bankSlot)
@@ -84,7 +93,7 @@ end
 
 local function OnEnter(button)
     GameTooltip:SetOwner(button, "ANCHOR_BOTTOM")
-    if button.kind == KIND_BAG and GetInventoryItemTexture("player", button.inv) then
+    if Bagish(button) and GetInventoryItemTexture("player", button.inv) then
         GameTooltip:SetInventoryItem("player", button.inv)
     elseif button.kind == KIND_BANK and button.bankSlot and GetContainerItemInfo(BANK_SLOTS, button.bankSlot) then
         GameTooltip:SetBagItem(BANK_SLOTS, button.bankSlot)
@@ -94,6 +103,9 @@ local function OnEnter(button)
         GameTooltip:SetText(TEXT_KEYRING)
     elseif button.kind == KIND_BANK then
         GameTooltip:SetText(button.bought and TEXT_BANK or TEXT_UNBOUGHT)
+    elseif button.kind == KIND_REAGENT then
+        GameTooltip:SetText(TEXT_REAGENT_EMPTY)
+        GameTooltip:AddLine(TEXT_REAGENT_TIP, 1, 1, 1, true)
     else
         GameTooltip:SetText(TEXT_EMPTY)
     end
@@ -127,6 +139,9 @@ local function New(bar)
     button.edge:SetPoint("TOPLEFT", -EDGE_OUT, EDGE_OUT)
     button.edge:SetPoint("BOTTOMRIGHT", EDGE_OUT, -EDGE_OUT)
     ns.Border(button.edge, T.accent)
+    button.reagent = CreateFrame("Frame", nil, button)
+    button.reagent:SetAllPoints()
+    ns.Border(button.reagent, REAGENT_RGB)
     button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     button:RegisterForDrag("LeftButton")
     button:SetScript("OnClick", OnClick)
@@ -147,15 +162,24 @@ end
 local function Icon(button)
     if button.kind == KIND_BACKPACK then return C.BACKPACK_ICON end
     if button.kind == KIND_KEYRING then return C.KEYRING_ICON end
-    if button.kind == KIND_BAG then return GetInventoryItemTexture("player", button.inv) or C.EMPTY_BAG_ICON end
+    if Bagish(button) then return GetInventoryItemTexture("player", button.inv) or C.EMPTY_BAG_ICON end
     local info = button.bankSlot and GetContainerItemInfo(BANK_SLOTS, button.bankSlot)
     if info then return info.iconFileID end
     return button.bankSlot and C.EMPTY_BAG_ICON or C.BANK_ICON
 end
 
 local function Paint(button)
-    button.icon:SetTexture(Icon(button))
-    button.icon:SetDesaturated(button.kind == KIND_BANK and not button.bought)
+    local icon = Icon(button)
+    local empty = icon == C.EMPTY_BAG_ICON
+    button.icon:SetTexture(icon)
+    button.icon:SetDesaturated(empty or (button.kind == KIND_BANK and not button.bought))
+    button.icon:SetAlpha(empty and EMPTY_ALPHA or 1)
+    if empty and button.kind == KIND_REAGENT then
+        button.icon:SetVertexColor(REAGENT_RGB.r, REAGENT_RGB.g, REAGENT_RGB.b)
+    else
+        button.icon:SetVertexColor(1, 1, 1)
+    end
+    button.reagent:SetShown(button.kind == KIND_REAGENT)
     local size = button.kind == KIND_KEYRING and 0 or GetContainerNumSlots(button.bag)
     button.size = size
     if size > 0 then
@@ -169,26 +193,43 @@ end
 local function Kind(bag)
     if bag == Enum.BagIndex.Backpack then return KIND_BACKPACK end
     if bag == C.KEYRING then return KIND_KEYRING end
+    if bag == C.REAGENT_BAG then return KIND_REAGENT end
     if bag >= Enum.BagIndex.CharacterBankTab_1 then return KIND_BANK end
     return KIND_BAG
 end
 
-function BagBar.Set(bar, bags, bought)
+local function Apart(bag)
+    return bag == C.REAGENT_BAG or bag == C.KEYRING
+end
+
+function BagBar.Width(bags)
+    local width = 0
     for i, bag in ipairs(bags) do
+        if i > 1 then width = width + (Apart(bag) and C.BAR_GROUP_GAP or C.BAR_GAP) end
+        width = width + C.BAR_SLOT
+    end
+    return width
+end
+
+function BagBar.Set(bar, bags, bought)
+    local left = 0
+    for i, bag in ipairs(bags) do
+        if i > 1 then left = left + (Apart(bag) and C.BAR_GROUP_GAP or C.BAR_GAP) end
         local button = bar.buttons[i] or New(bar)
         bar.buttons[i] = button
         button.bag, button.kind = bag, Kind(bag)
-        button.inv = button.kind == KIND_BAG and ContainerIDToInventoryID(bag) or nil
+        button.inv = Bagish(button) and ContainerIDToInventoryID(bag) or nil
         local bankSlot = bag - Enum.BagIndex.CharacterBankTab_1 + 1
         button.bankSlot = bag > Enum.BagIndex.CharacterBankTab_1 and bag <= Enum.BagIndex.CharacterBankTab_9
             and bankSlot or nil
         button.bought = not bought or bought[bag] == true
         button:ClearAllPoints()
-        button:SetPoint("RIGHT", bar, "RIGHT", -(#bags - i) * (C.BAR_SLOT + C.BAR_GAP), 0)
+        button:SetPoint("LEFT", bar, "LEFT", left, 0)
         button:Show()
+        left = left + C.BAR_SLOT
     end
     for i = #bags + 1, #bar.buttons do bar.buttons[i]:Hide() end
-    bar:SetWidth(#bags * (C.BAR_SLOT + C.BAR_GAP) - C.BAR_GAP)
+    bar:SetWidth(math.max(1, left))
     BagBar.Paint(bar)
 end
 
@@ -198,6 +239,3 @@ function BagBar.Paint(bar)
     end
 end
 
-function BagBar.Width(count)
-    return count * (C.BAR_SLOT + C.BAR_GAP) - C.BAR_GAP
-end

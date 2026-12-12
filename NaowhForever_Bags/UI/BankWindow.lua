@@ -107,7 +107,7 @@ local function Draw(drawn)
         top = top + Layout.Plain(view, list, columns, top, only, drawn)
     end
     Layout.Done(view)
-    local width = math.max(Grid.Width(columns), BagBar.Width(#bags), 4 * (ACTION_W + C.BAR_GAP)) + 2 * C.PAD
+    local width = math.max(Grid.Width(columns), BagBar.Width(bags), 4 * (ACTION_W + C.BAR_GAP)) + 2 * C.PAD
     content:SetSize(width, top + C.PAD)
     window:SetSize(width, HEADER + C.TOOL_H + top + C.PAD + C.TOOL_H + FOOTER)
     Layout.Dim(view)

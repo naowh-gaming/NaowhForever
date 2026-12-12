@@ -159,7 +159,7 @@ local function Draw(drawn)
         end
     end
     Layout.Done(view)
-    local width = math.max(Grid.Width(columns) + 2 * C.PAD, C.SEARCH_MIN_W + C.TOOL_GAP + BagBar.Width(#barBags)
+    local width = math.max(Grid.Width(columns) + 2 * C.PAD, C.SEARCH_MIN_W + C.TOOL_GAP + BagBar.Width(barBags)
         + 2 * C.PAD, TitleNeed())
     content:SetSize(width, top + C.PAD)
     actions.was = Actions()
