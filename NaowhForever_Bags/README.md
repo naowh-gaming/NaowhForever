@@ -1,8 +1,10 @@
 # Bags
 
-NF's own bag window: your backpack, bags and reagent bag in one window, searchable, as one grid or grouped by
-type, with a bag bar and the keyring beside it, and your bank in the same style. Opened by the game's bag keys.
-Off by default, and it steps aside when another bag addon is loaded.
+NF's own bag window: your backpack, bags and reagent bag in one window, searchable, as one grid or in sections
+you order, fold, rename, hide and pin items to, with a bag bar, the keyring beside it, its own sort with Undo,
+item marks and Lock, and Sell Junk and Move Matches at a vendor, bank or mailbox. Your bank and guild bank in
+the same style, every character's bags, bank and mail to look through offline and search, and themes. Opened by
+the game's bag keys. Off by default, and it steps aside when another bag addon is loaded.
 
 ## Layout
 
@@ -13,8 +15,14 @@ NaowhForever_Bags/
   Bags.lua                its settings (UI.ModuleSettings "bags"), the module table (ns.Bags), and whether it runs
   Constants.lua           the sizes and bag IDs its files share (Bags.C)
   Rules/
+    Lock.lua              items locked against selling, junking and deleting, account-wide (Bags.Lock,
+                          ns.ItemLocked for QoL)
     Items.lua             one slot's item facts for search and categories, read once per item (Bags.Items)
-    Categories.lua        which built-in category an item lands in, and their order (Bags.Categories)
+    Categories.lua        the sections: built-in, your own by search rule, pins; order, names, folds (Bags.Categories)
+    Sorter.lua            NF's sort: merges stacks, special bags first, ignored bags, Undo (Bags.Sorter)
+    Mover.lua             many items moved at a pace: Sell Junk, Move Matches, deposit and withdraw (Bags.Mover)
+    Saved.lua             each character's slots, gold and guild banks in the inventory store (Bags.Saved)
+    Themes.lua            the looks, NF, Blizzard-like, Flat Dark and paid ones locked (Bags.Themes)
     Takeover.lua          the game's bag keys open the window; the game's bag and bank frames are faded and let
                           clicks through
   View/
@@ -23,8 +31,13 @@ NaowhForever_Bags/
     Layout.lua            a set of bags drawn as one grid or as category sections, and dimmed by search
     BagBar.lua            the bag row: how full each bag is, hover lights it, click shows only it, drag to swap
   UI/
-    Window.lua            the bag window: search, bag bar, the grid or categories, the keyring flyout, Sort, gold
-    BankWindow.lua        the bank window over the game's faded bank, and the account bank when it is open
+    Window.lua            the bag window: search, bag bar, the grid or sections, the keyring flyout, Sort and Undo,
+                          vendor, bank and mail actions, gold
+    BankWindow.lua        the bank window over the game's faded bank, its tools, and the account bank when open
+    Menus.lua             the section menu (right-click a section's name) and item menu (Alt-right-click)
+    Dock.lua              the Junk List and Bag Space against the bag window while it is open
+    Alts.lua              the Characters window: any character or guild bank offline, search everything, gold
+    GuildBank.lua         the guild bank window over the game's faded one: tabs, search, log, paced tab sort
     SettingsPage.lua      its settings page, declared as cards
   README.md               Layout and Why
 ```
@@ -52,8 +65,43 @@ NaowhForever_Bags/
   code reads nothing this addon wrote and an item used from the window is used as from the game's own bags, in
   combat too. The module never sets `bagID` or any other field that click code reads.
 - None of the window's frames are protected, so it opens, lays out and grows in combat.
-- Sort uses the game's `C_Container.SortBags` (and `SortBank` in the bank) for now, and waits out combat and an
-  open vendor, mailbox or trade window.
+- Sort is NF's own (`Rules/Sorter.lua`): it merges part stacks, then fills each special bag with what its type
+  takes (`C_Item.GetItemFamily` against the bag's family) and the plain bags with the rest in order, swapping
+  two slots at a time and waiting until nothing is locked. It never moves an item into a bag that refuses it,
+  skips bags you set to Ignore in Sort, and stops on combat, a vendor, mailbox or trade window, or something on
+  the cursor. Before each sort it keeps where every item was, per character, and Undo moves them back; merged
+  stacks stay merged. The setting "The Game's" uses `C_Container.SortBags` and `SortBank` instead, still with
+  Undo. The account bank always uses the game's sort.
+- Sections: the order, names, folds, hidden ones, your own sections and pins are profile settings
+  (`catOrder`, `catNames`, `catFolded`, `catHidden`, `catCustom`, `catPins`, `catBreak`). A pin beats your
+  rules, your rules beat the built-ins, and a hidden section's items go to the next section that fits, so an
+  item is never out of sight. Dragging a section's name onto another moves it there; dropping an item on a
+  section's name pins it.
+- Panels are placed by three layouts, Flow, Columns and Rows, plus a per-section "Start a New Row", rather than
+  dragged and sized freely on a grid.
+- Lock is account-wide (`bagsLocked` in the account settings), so a locked item holds on every character. QoL's
+  Junk Marker, Bag Space and Destroy Cheapest read it through `ns.ItemLocked`, guarded, so they behave as before
+  when Bags isn't loaded.
+- NF's other bag marks (BiS Bag Marks, the Junk Marker, Bag Worth) paint the window's buttons through
+  `Shared.Bags.AddOwn`. The window's own item level and junk coin step back when those modules already draw
+  them. The game's own junk coin shows only at a vendor, so the window draws its own.
+- Escape: while the game's faded bag frame counts as open, the window lets Escape through, so the game closes
+  its bags and the `CloseAllBags` hook closes the window with them in one press. Otherwise the window closes
+  on its own.
+- Sell Junk, Move Matches and the bank's deposit and withdraw tools use the game's `C_Container.UseContainerItem`,
+  six items every quarter second, and stop when the vendor, bank or mailbox closes. Locked items are never
+  moved. Deposit All from the game (`C_Bank.AutoDepositItemsIntoBank`) is not used: what it moves isn't clear
+  from the game's code.
+- Saved copies (`Rules/Saved.lua`) are kept only while Bags is on, in the shared inventory store's records
+  (`slots`, `money`, `guild`) and its `guilds`, as item strings with counts. The Characters window reads them
+  with `Items.FromLink`, so offline items land in the same sections.
+- The guild bank opens on the game's guild banker interaction, fades `GuildBankFrame` like the bank, and
+  closes it through `CloseGuildBankFrame`. Its tab sort moves one item every 0.4 seconds with
+  `PickupGuildBankItem`, needs unlimited withdrawals on the tab (or guild leader), and stops on combat, a
+  tab change or the Stop button.
+- Themes only set colours and textures (`Rules/Themes.lua`), never layout. A theme with `paid = true` can't be
+  used until `ns.BagsThemeUnlocked(id)` says so; that rule is the maintainer's to write. For local testing only,
+  `bagsDevThemes = true` in the account settings opens them.
 - Only the bags that changed are redrawn: `BAG_UPDATE` notes the bag, `BAG_UPDATE_DELAYED` redraws a frame
   later. In categories the layout is placed again, but only changed bags' buttons are read. The game's faded
   frames are walked for their mouse once per frame, not on every update.

@@ -1,48 +1,127 @@
--- Layout.lua: a set of bags drawn into a window's content, as one grid or as category sections, and dimmed by search.
+-- Layout.lua: a set of bags drawn into a window's content, as one grid or as category sections you fold, move and pin to, and dimmed by search.
 local ns = _G.NaowhForever
 
 local B = ns.Bags
+local S = B.Settings
 local C = B.C
 local T = ns.THEME
 local St = ns.Shared.Style
 local Grid, Button, Items, Categories = B.Grid, B.Button, B.Items, B.Categories
 
-local STEP = Grid.STEP
 local LABEL_RISE = 2
+local FOLDED = "%s (%d)"
 local TEXT_FREE = ns.L("Empty")
+local TEXT_SECTION_TIP = ns.L("Click to fold. Drag onto another section to move it there. Drop an item here to pin it. "
+    .. "Right-click for more.")
+local KEY_FREE = "free"
 
 local views = {}
+local dragging, stale
 
 local Layout = {}
 B.Layout = Layout
 
+local function Paint(header, lit)
+    local c = lit and T.accent or B.Themes.Header()
+    header.text:SetTextColor(c.r, c.g, c.b)
+end
+
+local function Holding()
+    local kind, itemID = GetCursorInfo()
+    return kind == "item" and itemID or nil
+end
+
+local function PinHeld(header)
+    local itemID = Holding()
+    if not (itemID and header.cat) then return false end
+    Categories.Pin(itemID, header.cat)
+    ClearCursor()
+    return true
+end
+
+local function OnClick(header, mouse)
+    if not header.cat or PinHeld(header) then return end
+    if mouse == "RightButton" then
+        if B.SectionMenu then B.SectionMenu(header, header.cat) end
+        return
+    end
+    Categories.SetFolded(header.cat, not Categories.Folded(header.cat))
+end
+
+local function OnEnter(header)
+    if not header.cat then return end
+    Paint(header, true)
+    GameTooltip:SetOwner(header, "ANCHOR_TOP")
+    GameTooltip:SetText(Categories.Name(header.cat))
+    GameTooltip:AddLine(TEXT_SECTION_TIP, 1, 1, 1, true)
+    GameTooltip:Show()
+end
+
+local function OnLeave(header)
+    if dragging ~= header then Paint(header, false) end
+    GameTooltip:Hide()
+end
+
+local function OnDragStart(header)
+    if not header.cat then return end
+    dragging = header
+    Paint(header, true)
+end
+
+local function Target(v)
+    for _, header in pairs(v.headers) do
+        if header:IsShown() and header.cat and header ~= dragging and header:IsMouseOver() then return header end
+    end
+end
+
+local function OnDragStop(header)
+    if dragging ~= header then return end
+    dragging = nil
+    Paint(header, false)
+    local target = Target(header.view)
+    if target then Categories.MoveTo(header.cat, Categories.Index(target.cat)) end
+end
+
+local function NewHeader(v)
+    local header = CreateFrame("Button", nil, v.content)
+    header:SetHeight(C.LABEL_H)
+    header.view = v
+    header.text = ns.Font(header, St.SMALL_SIZE, nil, B.Themes.Header())
+    header.text:SetPoint("LEFT")
+    header.text:SetPoint("RIGHT")
+    header.text:SetJustifyH("LEFT")
+    header.text:SetWordWrap(false)
+    header:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    header:RegisterForDrag("LeftButton")
+    header:SetScript("OnClick", OnClick)
+    header:SetScript("OnEnter", OnEnter)
+    header:SetScript("OnLeave", OnLeave)
+    header:SetScript("OnDragStart", OnDragStart)
+    header:SetScript("OnDragStop", OnDragStop)
+    header:SetScript("OnReceiveDrag", PinHeld)
+    return header
+end
+
 function Layout.New(content)
-    local v = { content = content, labels = {}, used = {}, groups = {}, bags = {} }
+    local v = { content = content, headers = {}, used = {}, groups = {}, bags = {}, placed = {} }
     views[#views + 1] = v
     return v
 end
 
-local function Label(v, key, text, left, top)
-    local label = v.labels[key]
-    if not label then
-        label = ns.Font(v.content, St.SMALL_SIZE, nil, T.muted)
-        v.labels[key] = label
+local function Header(v, key, text, left, top, width, cat)
+    local header = v.headers[key]
+    if not header then
+        header = NewHeader(v)
+        v.headers[key] = header
     end
-    label:SetText(text)
-    label:ClearAllPoints()
-    label:SetPoint("TOPLEFT", v.content, "TOPLEFT", left, -(top - LABEL_RISE))
-    label:Show()
+    header.cat = cat
+    Paint(header, false)
+    header.text:SetText(text)
+    header:ClearAllPoints()
+    header:SetPoint("TOPLEFT", v.content, "TOPLEFT", left, -(top - LABEL_RISE))
+    header:SetWidth(math.max(width, header.text:GetUnboundedStringWidth()))
+    header:Show()
     v.used[key] = true
-end
-
-local function Begin(v)
-    wipe(v.used)
-end
-
-local function Finish(v)
-    for key, label in pairs(v.labels) do
-        if not v.used[key] then label:Hide() end
-    end
 end
 
 local function Track(v, bags, only)
@@ -55,42 +134,59 @@ local function Track(v, bags, only)
     end
 end
 
+local function Place(v, button, left, top)
+    Grid.Put(button, v.content, left, top)
+    button.stamp = v.stamp
+    v.placed[#v.placed + 1] = button
+end
+
 function Layout.Reset(v)
     wipe(v.bags)
-    Begin(v)
+    wipe(v.used)
+    wipe(v.placed)
+    v.stamp = (v.stamp or 0) + 1
 end
 
 function Layout.Done(v)
-    Finish(v)
+    for key, header in pairs(v.headers) do
+        if not v.used[key] then header:Hide() end
+    end
+end
+
+function Layout.Placed(v)
+    return v.placed
 end
 
 function Layout.Section(v, key, text, top)
-    Label(v, key, text, C.PAD, top)
+    Header(v, key, text, C.PAD, top, Grid.Width(C.MIN_SECTION))
     return top + C.LABEL_H
 end
 
 local function Draw(button, bag, drawn)
-    if not drawn or drawn[bag] then button.has = Button.Draw(button) end
+    if not drawn or drawn[bag] or button.has == nil then button.has = Button.Draw(button) end
     return button.has
 end
 
 function Layout.Plain(v, bags, columns, top, only, drawn)
     Track(v, bags, only)
-    local n = 0
+    local list, step = {}, Grid.Step()
     for _, bag in ipairs(bags) do
         if not only or bag == only then
             local size = Grid.Size(bag)
             Grid.Holder(v.content, bag)
             for slot = 1, size do
                 local button = Grid.Slot(bag, slot)
-                Grid.Put(button, v.content, C.PAD + (n % columns) * STEP, top + math.floor(n / columns) * STEP)
                 Draw(button, bag, drawn)
                 Button.Free(button, nil)
-                button.facts = nil
-                n = n + 1
+                list[#list + 1] = button
             end
             Grid.HideFrom(bag, size + 1)
         end
+    end
+    local n, down = #list, S.Get("fillTopDown")
+    for i, button in ipairs(list) do
+        local at = down and i - 1 or n - i
+        Place(v, button, C.PAD + (at % columns) * step, top + math.floor(at / columns) * step)
     end
     return Grid.Height(math.ceil(n / columns))
 end
@@ -113,7 +209,7 @@ end
 
 local function Gather(v, bags, only, drawn)
     for _, list in pairs(v.groups) do wipe(list) end
-    local free, firstFree, order = 0, nil, 0
+    local empty, order = Group(v, KEY_FREE), 0
     for _, bag in ipairs(bags) do
         if not only or bag == only then
             local size = Grid.Size(bag)
@@ -123,53 +219,108 @@ local function Gather(v, bags, only, drawn)
                 Button.Free(button, nil)
                 order = order + 1
                 button.order = order
-                if Draw(button, bag, drawn) then
-                    button.facts = Items.Facts(bag, slot)
-                    local list = Group(v, Categories.Of(button.facts))
+                if Draw(button, bag, drawn) and button.facts then
+                    local f = Items.Fresh(button.facts)
+                    local id = Categories.Of(f)
+                    f.category = Categories.Name(id):lower()
+                    local list = Group(v, id)
                     list[#list + 1] = button
                 else
-                    button.facts = nil
-                    free = free + 1
-                    if firstFree then button:Hide() else firstFree = button end
+                    empty[#empty + 1] = button
                 end
             end
             Grid.HideFrom(bag, size + 1)
         end
     end
-    return free, firstFree
 end
 
-local function Pack(v, key, text, list, columns, at)
-    local n = #list
-    local w = math.min(n, columns)
-    if at.x > 0 and at.x + w > columns then
-        at.top, at.x, at.lineH = at.top + at.lineH + C.SECTION_GAP, 0, 0
-    end
-    local left = C.PAD + at.x * STEP
-    Label(v, key, text, left, at.top)
-    local itemsTop = at.top + C.LABEL_H
+local function PlaceAll(v, list, w, left, top)
+    local step = Grid.Step()
     for i, button in ipairs(list) do
         local col, row = (i - 1) % w, math.floor((i - 1) / w)
-        Grid.Put(button, v.content, left + col * STEP, itemsTop + row * STEP)
+        Place(v, button, left + col * step, top + row * step)
     end
-    at.lineH = math.max(at.lineH, C.LABEL_H + Grid.Height(math.ceil(n / w)))
+end
+
+local function Box(cat, list, max)
+    if cat and Categories.Folded(cat) then return math.min(max, C.MIN_SECTION), 0 end
+    local w = math.min(#list, max)
+    return w, Grid.Height(math.ceil(#list / w))
+end
+
+local function Title(cat, text, list)
+    if cat and Categories.Folded(cat) then return FOLDED:format(text, #list) end
+    return text
+end
+
+local function Flow(v, key, cat, text, list, columns, at, newRow)
+    local w, h = Box(cat, list, columns)
+    if at.x > 0 and (newRow or at.x + w > columns) then
+        at.top, at.x, at.lineH = at.top + at.lineH + C.SECTION_GAP, 0, 0
+    end
+    local left = C.PAD + at.x * Grid.Step()
+    Header(v, key, Title(cat, text, list), left, at.top, Grid.Width(w), cat)
+    if h > 0 then PlaceAll(v, list, w, left, at.top + C.LABEL_H) end
+    at.lineH = math.max(at.lineH, C.LABEL_H + h)
     at.x = at.x + w + 1
+end
+
+local function Stack(v, key, cat, text, list, columns, cols)
+    local k = #cols.tops
+    local w = math.max(1, math.floor((columns + 1) / k) - 1)
+    local pick = 1
+    for i = 2, k do
+        if cols.tops[i] < cols.tops[pick] then pick = i end
+    end
+    local bw, h = Box(cat, list, w)
+    local left = C.PAD + (pick - 1) * (w + 1) * Grid.Step()
+    local top = cols.tops[pick]
+    Header(v, key, Title(cat, text, list), left, top, Grid.Width(bw), cat)
+    if h > 0 then PlaceAll(v, list, bw, left, top + C.LABEL_H) end
+    cols.tops[pick] = top + C.LABEL_H + h + C.SECTION_GAP
+end
+
+local function HideStale(button)
+    if button.stamp ~= stale then button:Hide() end
+end
+
+local function Free(v)
+    local empty = v.groups[KEY_FREE]
+    if #empty == 0 then return nil end
+    if S.Get("foldEmpty") then
+        Button.Free(empty[1], #empty)
+        return { empty[1] }
+    end
+    return empty
 end
 
 function Layout.Categories(v, bags, columns, top, only, drawn)
     Track(v, bags, only)
-    local free, firstFree = Gather(v, bags, only, drawn)
+    Gather(v, bags, only, drawn)
+    local mode = S.Get("layout")
     local at = { x = 0, top = top, lineH = 0 }
-    for _, cat in ipairs(Categories.LIST) do
-        local list = v.groups[cat.id]
-        if list and #list > 0 then
-            table.sort(list, ByQuality)
-            Pack(v, cat.id, cat.name, list, columns, at)
+    local cols = { tops = {} }
+    for i = 1, C.FLOW_COLUMNS do cols.tops[i] = top end
+    local function Put(key, cat, text, list)
+        if cat then table.sort(list, ByQuality) end
+        if mode == "columns" then
+            Stack(v, key, cat, text, list, columns, cols)
+        else
+            Flow(v, key, cat, text, list, columns, at, mode == "rows" or (cat and Categories.Breaks(cat)))
         end
     end
-    if firstFree then
-        Button.Free(firstFree, free)
-        Pack(v, "free", TEXT_FREE, { firstFree }, columns, at)
+    for _, cat in ipairs(Categories.Ordered()) do
+        local list = v.groups[cat.id]
+        if list and #list > 0 then Put(cat.id, cat.id, Categories.Name(cat.id), list) end
+    end
+    local free = Free(v)
+    if free then Put(KEY_FREE, nil, TEXT_FREE, free) end
+    stale = v.stamp
+    Grid.Each(HideStale, v.bags)
+    if mode == "columns" then
+        local bottom = top
+        for _, t in ipairs(cols.tops) do bottom = math.max(bottom, t - C.SECTION_GAP) end
+        return bottom - top
     end
     return at.top + at.lineH - top
 end

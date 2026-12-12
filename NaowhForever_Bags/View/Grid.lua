@@ -4,15 +4,21 @@ local ns = _G.NaowhForever
 local GetContainerNumSlots = C_Container.GetContainerNumSlots
 
 local B = ns.Bags
-local C = B.C
+local S = B.Settings
 local Button = B.Button
-
-local STEP = C.SLOT + C.SLOT_GAP
 
 local holders, buttons = {}, {}
 
-local Grid = { STEP = STEP }
+local Grid = {}
 B.Grid = Grid
+
+function Grid.Gap()
+    return S.Get("spacing")
+end
+
+function Grid.Step()
+    return S.Get("slotSize") + S.Get("spacing")
+end
 
 function Grid.Holder(parent, bag)
     local holder = holders[bag]
@@ -58,11 +64,11 @@ function Grid.Hide(bag)
 end
 
 function Grid.Width(columns)
-    return columns * STEP - C.SLOT_GAP
+    return columns > 0 and columns * Grid.Step() - Grid.Gap() or 0
 end
 
 function Grid.Height(rows)
-    return rows > 0 and rows * STEP - C.SLOT_GAP or 0
+    return rows > 0 and rows * Grid.Step() - Grid.Gap() or 0
 end
 
 function Grid.Redraw(bag)
@@ -80,6 +86,20 @@ function Grid.Each(fn, bags)
         end
     end
 end
+
+function Grid.Resize()
+    for _, list in pairs(buttons) do
+        for slot = 1, #list do Button.Size(list[slot]) end
+    end
+end
+
+function Grid.Theme()
+    for _, list in pairs(buttons) do
+        for slot = 1, #list do Button.Theme(list[slot]) end
+    end
+end
+
+B.Themes.OnChange(Grid.Theme)
 
 function Grid.At(bag, slot)
     local list = buttons[bag]

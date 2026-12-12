@@ -12,7 +12,7 @@ local PRESSES = { ToggleAllBags = TOGGLE, ToggleBackpack = TOGGLE, ToggleBag = T
 
 local faded, muted, walked = {}, {}, {}
 local blizzard = {}
-local hooked, active, bankOn, queued, wanted, wantedFrom, opener
+local hooked, active, bankOn, guildOn, queued, wanted, wantedFrom, opener
 
 local Takeover = {}
 B.Takeover = Takeover
@@ -59,7 +59,7 @@ function Mute(frame)
     MuteAll(frame:GetChildren())
 end
 
-local function Fade(frame)
+function Takeover.Fade(frame)
     if not active then return end
     frame:SetAlpha(FADED)
     faded[frame] = true
@@ -68,7 +68,7 @@ local function Fade(frame)
 end
 
 local function FadeBank(frame)
-    if bankOn then Fade(frame) end
+    if bankOn then Takeover.Fade(frame) end
 end
 
 local function OnBlizzardUpdate(frame)
@@ -98,7 +98,7 @@ local function Hook()
     hooksecurefunc("CloseAllBags", function(frame) Ask(CLOSE, frame) end)
     Blizzard()
     for _, frame in ipairs(blizzard) do
-        frame:HookScript("OnShow", Fade)
+        frame:HookScript("OnShow", Takeover.Fade)
         if frame.UpdateItems then hooksecurefunc(frame, "UpdateItems", OnBlizzardUpdate) end
     end
     if BankFrame then BankFrame:HookScript("OnShow", FadeBank) end
@@ -107,17 +107,20 @@ end
 local function Apply()
     local on = B.On()
     local bank = on and S.Get("bank") == true
-    if on == active and bank == bankOn then return end
-    active, bankOn = on, bank
+    local guild = on and S.Get("guildBank") == true
+    if on == active and bank == bankOn and guild == guildOn then return end
+    active, bankOn, guildOn = on, bank, guild
     Restore()
     B.BankWindow.Apply(bank)
+    B.Saved.Apply(on)
+    B.GuildBank.Apply(guild)
     if not on then
         Window.Close()
         return
     end
     if not hooked then Hook() end
     for _, frame in ipairs(blizzard) do
-        if frame:IsShown() then Fade(frame) end
+        if frame:IsShown() then Takeover.Fade(frame) end
     end
     if BankFrame and BankFrame:IsShown() then FadeBank(BankFrame) end
 end
@@ -126,13 +129,21 @@ function Takeover.Active()
     return active == true
 end
 
+function Takeover.GameOpen()
+    for _, frame in ipairs(blizzard) do
+        if frame:IsShown() then return true end
+    end
+    return false
+end
+
 S.OnChange(function(key)
-    if key == "enabled" or key == "bank" then Apply() end
+    if key == "enabled" or key == "bank" or key == "guildBank" then Apply() end
 end)
 
 local boot = CreateFrame("Frame")
 boot:RegisterEvent("PLAYER_LOGIN")
 boot:SetScript("OnEvent", function(self)
     self:UnregisterAllEvents()
+    if ns.ScrapMarker then ns.ScrapMarker.OnChange(Window.Refresh) end
     Apply()
 end)

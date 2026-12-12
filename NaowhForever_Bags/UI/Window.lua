@@ -1,4 +1,4 @@
--- Window.lua: the bag window: a search box and bag bar, your bags as one grid or by category, the keyring beside it, gold and free slots below.
+-- Window.lua: the bag window: a search box and bag bar, your bags as one grid or by category, the keyring beside it, vendor and bank actions, gold and free slots below.
 local ns = _G.NaowhForever
 
 local GetContainerNumFreeSlots = C_Container.GetContainerNumFreeSlots
@@ -9,31 +9,51 @@ local B = ns.Bags
 local S = B.Settings
 local C = B.C
 local Grid, Button, Layout, BagBar = B.Grid, B.Button, B.Layout, B.BagBar
+local Sorter, Mover = B.Sorter, B.Mover
 
 local PAGE = "Bags/Settings"
 local POSITION = "bagsWindow"
 local SPOT = { "BOTTOMRIGHT", -90, 110 }
 local HEADER, FOOTER = St.WINDOW_HEADER, St.WINDOW_FOOTER
 local BUTTON_W, BUTTON_H = 64, 22
+local ACTION_W = 120
 local START_W, START_H = 400, 300
 local NOTE_JOIN = "   "
 local FLYOUT_GAP = 4
+local SORT_KIND = "bags"
 local TEXT_TITLE = ns.L("Bags")
 local TEXT_SORT = ns.L("Sort")
-local TEXT_SORT_TIP = ns.L("Sorts your bags.")
-local TEXT_SORT_LATER = ns.L("Not in combat, or with a vendor, mailbox or trade open.")
+local TEXT_SORT_TIP = ns.L("Sorts your bags: stacks merge, special bags fill first.")
+local TEXT_SORT_LATER = ns.L("Not in combat, with something on your cursor, or with a vendor, mailbox or trade open.")
+local TEXT_UNDO = ns.L("Undo")
+local TEXT_UNDO_TIP = ns.L("Puts your bags back as they were before the last sort.")
 local TEXT_BY_TYPE = ns.L("By Type")
 local TEXT_BY_BAG = ns.L("By Bag")
 local TEXT_VIEW_TIP = ns.L("Switches between one grid and category sections.")
+local TEXT_JUNK_LIST = ns.L("Junk List")
+local TEXT_ALTS = ns.L("Characters")
+local TEXT_ALTS_TIP = ns.L("Every character's bags, bank, mail and gear as last seen, and your guild banks, to look through and search.")
+local TEXT_JUNK_TIP = ns.L("Opens the Junk List beside your bags.")
 local TEXT_SEARCH = ns.L("Search")
-local TEXT_SEARCH_TIP = ns.L("Names, types, quality, boe, quest, junk, ilvl>40; & and | to combine, ! to leave out.")
+local TEXT_SEARCH_TIP = ns.L("Names, types, sections, quality, boe, quest, junk, locked, bis, set, ilvl>40; & and | "
+    .. "to combine, ! to leave out.")
+local TEXT_SELL_JUNK = ns.L("Sell Junk %s")
+local TEXT_SELL = ns.L("Sell Matches")
+local TEXT_DEPOSIT = ns.L("Deposit Matches")
+local TEXT_ATTACH = ns.L("Attach Matches")
 local TEXT_REAGENT = ns.L("Reagent Bag")
 local TEXT_KEYRING = ns.L("Keyring")
 local TEXT_FREE = ns.L("%d free")
 local TEXT_STEPPED = ns.L("Bags steps aside while %s is loaded.")
 local EVENTS = { "BAG_UPDATE", "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "BAG_UPDATE_COOLDOWN", "PLAYER_MONEY",
     "MERCHANT_SHOW", "MERCHANT_CLOSED", "QUEST_ACCEPTED", "QUEST_REMOVED", "BAG_NEW_ITEMS_UPDATED",
-    "PLAYER_REGEN_ENABLED" }
+    "PLAYER_REGEN_ENABLED", "EQUIPMENT_SETS_CHANGED", "MAIL_SHOW", "MAIL_CLOSED", "BANKFRAME_OPENED",
+    "BANKFRAME_CLOSED", "GET_ITEM_INFO_RECEIVED" }
+local RELAYOUT_KEYS = { columns = true, reagentSection = true, keyringSection = true, categories = true,
+    layout = true, foldEmpty = true, fillTopDown = true, markLevel = true, markBound = true, markJunk = true,
+    markLock = true, catOrder = true, catHidden = true, catFolded = true, catNames = true, catCustom = true,
+    catPins = true, catBreak = true }
+local RESIZE_KEYS = { slotSize = true, spacing = true }
 local REAGENT_LIST, KEYRING_LIST = { C.REAGENT_BAG }, { C.KEYRING }
 local ALL_BAGS = { C.REAGENT_BAG }
 for i = #C.BAGS, 1, -1 do table.insert(ALL_BAGS, 1, C.BAGS[i]) end
@@ -41,9 +61,11 @@ local MINE = {}
 for _, bag in ipairs(ALL_BAGS) do MINE[bag] = true end
 MINE[C.KEYRING] = true
 
-local window, content, events, search, bar, viewButton, flyout, flyoutView, view
+local window, content, events, search, bar, viewButton, undoButton, flyout, flyoutView, view
+local actions, sellJunk, moveMatches
 local queued, relayout, sizes, dirty, barBags = false, false, {}, {}, {}
 local only
+local own, ownList = {}, {}
 
 local Window = {}
 B.Window = Window
@@ -64,6 +86,24 @@ local function Footer()
     note:SetWidth(math.max(1, math.ceil(note.text:GetStringWidth())))
 end
 
+local function MoveText(where)
+    if where == "vendor" then return TEXT_SELL end
+    if where == "bank" then return TEXT_DEPOSIT end
+    return TEXT_ATTACH
+end
+
+local function Actions()
+    local where = Mover.Where()
+    local junk = where == "vendor" and Mover.JunkValue(ALL_BAGS) or 0
+    sellJunk:SetShown(junk > 0)
+    if junk > 0 then sellJunk.label:SetText(TEXT_SELL_JUNK:format(Parts.Coins(junk))) end
+    moveMatches:SetShown(where ~= nil and B.matcher ~= nil)
+    if where then moveMatches.label:SetText(MoveText(where)) end
+    local shown = sellJunk:IsShown() or moveMatches:IsShown()
+    actions:SetShown(shown)
+    return shown and C.TOOL_H or 0
+end
+
 local function SizesChanged()
     local changed = false
     for bag in pairs(MINE) do
@@ -71,6 +111,10 @@ local function SizesChanged()
         if sizes[bag] ~= size then sizes[bag], changed = size, true end
     end
     return changed
+end
+
+local function Painted()
+    Shared.Bags.OwnUpdated(own)
 end
 
 local function LayoutFlyout()
@@ -106,14 +150,17 @@ local function Draw(drawn)
         end
     end
     Layout.Done(view)
-    local width = math.max(Grid.Width(columns), C.SEARCH_MIN_W + C.TOOL_GAP + BagBar.Width(#barBags))
-        + 2 * C.PAD
+    local width = math.max(Grid.Width(columns) + 2 * C.PAD, C.SEARCH_MIN_W + C.TOOL_GAP + BagBar.Width(#barBags)
+        + 2 * C.PAD, C.TITLE_MIN_W)
     content:SetSize(width, top + C.PAD)
-    window:SetSize(width, HEADER + C.TOOL_H + top + C.PAD + FOOTER)
+    actions.was = Actions()
+    window:SetSize(width, HEADER + C.TOOL_H + top + C.PAD + actions.was + FOOTER)
     Layout.Dim(view)
     BagBar.Paint(bar)
     LayoutFlyout()
     Footer()
+    undoButton:SetShown(Sorter.CanUndo(SORT_KIND))
+    Painted()
 end
 
 local function BarBags()
@@ -150,6 +197,7 @@ local function Redraw()
         end
         BagBar.Paint(bar)
         Footer()
+        if Actions() ~= actions.was then Draw() else Painted() end
     end
     wipe(dirty)
 end
@@ -160,18 +208,27 @@ local function RedrawSoon()
     C_Timer.After(0, Redraw)
 end
 
-local function SortBlocked()
-    return InCombatLockdown() or MerchantFrame:IsShown() or (MailFrame and MailFrame:IsShown())
-        or (TradeFrame and TradeFrame:IsShown())
+local function MarkAll()
+    for bag in pairs(MINE) do dirty[bag] = true end
+end
+
+local function Refresh()
+    if not Window.IsShown() then return end
+    MarkAll()
+    relayout = true
+    RedrawSoon()
+end
+
+local function Sorted()
+    Refresh()
 end
 
 local function Sort()
-    if SortBlocked() then return end
-    C_Container.SortBags()
+    Sorter.Run(SORT_KIND, ALL_BAGS, Sorted)
 end
 
-local function MarkAll()
-    for bag in pairs(MINE) do dirty[bag] = true end
+local function Undo()
+    Sorter.Undo(SORT_KIND, Sorted)
 end
 
 local function OnEvent(_, event, bag, slot)
@@ -186,9 +243,11 @@ local function OnEvent(_, event, bag, slot)
         Footer()
     elseif event == "BAG_UPDATE_DELAYED" then
         RedrawSoon()
+    elseif event == "GET_ITEM_INFO_RECEIVED" then
+        if S.Get("categories") then Refresh() end
     else
-        MarkAll()
-        RedrawSoon()
+        if event == "EQUIPMENT_SETS_CHANGED" then B.Items.SetsChanged() end
+        Refresh()
     end
 end
 
@@ -200,6 +259,7 @@ end
 local function OnShow()
     for _, name in ipairs(EVENTS) do events:RegisterEvent(name) end
     Relayout()
+    if B.Dock then B.Dock.Attach(window) end
 end
 
 local function OnHide()
@@ -210,6 +270,16 @@ local function OnHide()
         only = nil
         relayout = true
     end
+    if B.Dock then B.Dock.Detach() end
+    if S.Get("autoSort") and not Sorter.Blocked() then Sorter.Run(SORT_KIND, ALL_BAGS) end
+end
+
+local function OnKey(self, key)
+    if key == "ESCAPE" and B.Takeover.GameOpen() then
+        if not InCombatLockdown() then self:SetPropagateKeyboardInput(true) end
+        return
+    end
+    ns.UI.CloseOnEscape(self, key)
 end
 
 local function TipEnter(self)
@@ -220,11 +290,27 @@ local function TipEnter(self)
 end
 
 local function SortTip()
-    return SortBlocked() and TEXT_SORT_LATER or TEXT_SORT_TIP
+    return Sorter.Blocked() and TEXT_SORT_LATER or TEXT_SORT_TIP
+end
+
+local function UndoTip()
+    return TEXT_UNDO_TIP
 end
 
 local function ViewTip()
     return TEXT_VIEW_TIP
+end
+
+local function JunkTip()
+    return TEXT_JUNK_TIP
+end
+
+local function AltsTip()
+    return TEXT_ALTS_TIP
+end
+
+local function OpenAlts()
+    B.Alts.Toggle()
 end
 
 local function PaintViewButton()
@@ -238,6 +324,9 @@ end
 local function Searched(text)
     B.matcher = Shared.Search.Matcher(text)
     Layout.DimAll()
+    if Window.IsShown() and Actions() ~= actions.was then Draw() end
+    B.BankWindow.Searched()
+    B.GuildBank.Searched()
 end
 
 local function Picked(bag, kind)
@@ -262,33 +351,80 @@ local function SearchEnter(self)
     GameTooltip:Show()
 end
 
+local function SellJunk()
+    Mover.Run(ALL_BAGS, Mover.Junk, Refresh)
+end
+
+local function MoveMatching()
+    local matcher = B.matcher
+    if matcher then Mover.Run(ALL_BAGS, matcher, Refresh) end
+end
+
+local function OpenJunkList()
+    if B.Dock then B.Dock.JunkList(window) end
+end
+
+local function GoldEnter(self)
+    if B.Alts then B.Alts.GoldTip(self) end
+end
+
+local function TitleButton(text, anchor, onClick, tipTitle, tipText)
+    local button = ns.Button(window, text, BUTTON_W, BUTTON_H, onClick)
+    button:SetPoint("RIGHT", anchor, "LEFT", -C.BAR_GAP, 0)
+    button.tipTitle, button.tipText = tipTitle, tipText
+    button:SetScript("OnEnter", TipEnter)
+    button:SetScript("OnLeave", GameTooltip_Hide)
+    return button
+end
+
 local function BuildFlyout()
     flyout = CreateFrame("Frame", nil, window)
     flyout:SetPoint("TOPRIGHT", window, "TOPLEFT", -FLYOUT_GAP, 0)
     flyout:EnableMouse(true)
     Parts.Backdrop(flyout):Paint(1)
     ns.Border(flyout, St.BORDER_RGB)
+    B.Themes.Paint(flyout)
     flyout:Hide()
     flyoutView = Layout.New(flyout)
+end
+
+local function BuildActions()
+    actions = CreateFrame("Frame", nil, window)
+    actions:SetHeight(C.TOOL_H)
+    actions:SetPoint("BOTTOMLEFT", C.PAD, FOOTER)
+    actions:SetPoint("BOTTOMRIGHT", -C.PAD, FOOTER)
+    sellJunk = ns.Button(actions, "", ACTION_W * 2, BUTTON_H, SellJunk)
+    sellJunk:SetPoint("LEFT")
+    moveMatches = ns.Button(actions, TEXT_SELL, ACTION_W, BUTTON_H, MoveMatching)
+    moveMatches:SetPoint("RIGHT")
+    actions:Hide()
+end
+
+local function EnumerateOwn()
+    wipe(ownList)
+    for _, button in ipairs(Layout.Placed(view)) do ownList[#ownList + 1] = button end
+    if flyout:IsShown() then
+        for _, button in ipairs(Layout.Placed(flyoutView)) do ownList[#ownList + 1] = button end
+    end
+    return ipairs(ownList)
 end
 
 local function Build()
     window = Parts.Window(START_W, START_H, POSITION, SPOT)
     window.backdrop:Paint(1)
+    B.Themes.Paint(window)
+    window:SetScript("OnKeyDown", OnKey)
     local close = Parts.TitleBar(window, TEXT_TITLE, "", PAGE)
-    local sort = ns.Button(window, TEXT_SORT, BUTTON_W, BUTTON_H, Sort)
+    local sort = TitleButton(TEXT_SORT, close, Sort, TEXT_SORT, SortTip)
     sort:SetPoint("RIGHT", close, "LEFT", -St.BAR_GAP, 0)
-    sort.tipTitle, sort.tipText = TEXT_SORT, SortTip
-    sort:SetScript("OnEnter", TipEnter)
-    sort:SetScript("OnLeave", GameTooltip_Hide)
-    viewButton = ns.Button(window, TEXT_BY_TYPE, BUTTON_W, BUTTON_H, FlipView)
-    viewButton:SetPoint("RIGHT", sort, "LEFT", -C.BAR_GAP, 0)
-    viewButton.tipTitle, viewButton.tipText = TEXT_BY_TYPE, ViewTip
-    viewButton:SetScript("OnEnter", TipEnter)
-    viewButton:SetScript("OnLeave", GameTooltip_Hide)
-    window.subtitle:SetPoint("RIGHT", viewButton, "LEFT", -St.BAR_GAP, 0)
+    undoButton = TitleButton(TEXT_UNDO, sort, Undo, TEXT_UNDO, UndoTip)
+    viewButton = TitleButton(TEXT_BY_TYPE, undoButton, FlipView, TEXT_BY_TYPE, ViewTip)
+    local junk = TitleButton(TEXT_JUNK_LIST, viewButton, OpenJunkList, TEXT_JUNK_LIST, JunkTip)
+    junk:SetShown(ns.OpenScrapList ~= nil)
+    local alts = TitleButton(TEXT_ALTS, junk, OpenAlts, TEXT_ALTS, AltsTip)
+    window.subtitle:SetPoint("RIGHT", alts, "LEFT", -St.BAR_GAP, 0)
     Parts.FooterBrand(window, PAGE)
-    window.note = Parts.FooterNote(window, "")
+    window.note = Parts.FooterNote(window, "", GoldEnter)
     bar = BagBar.New(window, Picked, Hovered)
     bar:SetPoint("TOPRIGHT", window, "TOPRIGHT", -C.PAD, -(HEADER + (C.TOOL_H - C.BAR_SLOT) / 2))
     search = Parts.SearchBox(window, TEXT_SEARCH, Searched)
@@ -301,10 +437,14 @@ local function Build()
     content:SetPoint("TOPLEFT", 0, -(HEADER + C.TOOL_H))
     view = Layout.New(content)
     BuildFlyout()
+    BuildActions()
     events = CreateFrame("Frame")
     events:SetScript("OnEvent", OnEvent)
     window:HookScript("OnShow", OnShow)
     window:HookScript("OnHide", OnHide)
+    function own.IsShown() return window:IsShown() end
+    own.EnumerateValidItems = EnumerateOwn
+    Shared.Bags.AddOwn(own)
     PaintViewButton()
 end
 
@@ -314,7 +454,7 @@ end
 
 function Window.Open()
     if not window then Build() end
-    window:SetScale(ns.UIScale())
+    window:SetScale(ns.UIScale() * S.Get("scale"))
     window:Show()
 end
 
@@ -324,11 +464,15 @@ end
 
 function Window.Relayout()
     if window then PaintViewButton() end
-    if Window.IsShown() then Relayout() end
+    Refresh()
 end
 
 function Window.Frame()
     return window
+end
+
+function Window.Bags()
+    return ALL_BAGS
 end
 
 function ns.ToggleBagsWindow()
@@ -338,8 +482,16 @@ function ns.ToggleBagsWindow()
     if Window.IsShown() then Window.Close() else Window.Open() end
 end
 
+Window.Refresh = Refresh
+B.Lock.OnChange(Refresh)
+
 S.OnChange(function(key)
-    if key == "columns" or key == "reagentSection" or key == "keyringSection" or key == "categories" then
+    if RESIZE_KEYS[key] then
+        Grid.Resize()
         Window.Relayout()
+    elseif RELAYOUT_KEYS[key] then
+        Window.Relayout()
+    elseif key == "scale" and window then
+        window:SetScale(ns.UIScale() * S.Get("scale"))
     end
 end)

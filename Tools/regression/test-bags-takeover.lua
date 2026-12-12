@@ -2,7 +2,7 @@
 -- functions and frames, and checks: off, nothing is hooked or faded; with another bag addon loaded it steps aside;
 -- on, the bag keys open and close its window (the outermost of nested calls wins, a frame later, and a vendor that
 -- did not open the bags does not close them); the game's bag frames are faded and let clicks through, and put
--- back when it goes off.
+-- back when it goes off; the alts' copies and the guild bank follow the switches; Escape sees the game's bags open.
 -- Run from the repo root: lua Tools/regression/test-bags-takeover.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -84,12 +84,15 @@ end
 Load("NaowhForever_Bags/Bags.lua")
 Load("NaowhForever_Bags/Constants.lua")
 local B = ns.Bags
-local bankApplied
+local bankApplied, savedApplied, guildApplied
 B.BankWindow = { Apply = function(on) bankApplied = on end }
+B.Saved = { Apply = function(on) savedApplied = on end }
+B.GuildBank = { Apply = function(on) guildApplied = on end }
 B.Window = {
     IsShown = function() return window.shown end,
     Open = function() window.shown, window.opens = true, window.opens + 1 end,
     Close = function() window.shown = false end,
+    Refresh = function() end,
 }
 Load("NaowhForever_Bags/Rules/Takeover.lua")
 local boot = made[#made]
@@ -98,6 +101,7 @@ local S = B.Settings
 Check("off by default", S.Get("enabled") == false and not B.On())
 boot.scripts.OnEvent(boot, "PLAYER_LOGIN")
 Check("off, the bank is left to the game", bankApplied == false)
+Check("off, nothing is saved and the guild bank is left to the game", savedApplied == false and guildApplied == false)
 Press("ToggleAllBags")
 RunTimers()
 Check("off, the bag keys are left alone and nothing is hooked", not window.shown and blizzard.ToggleAllBags
@@ -117,6 +121,8 @@ Check("turned on, the game's open bags are faded and let clicks through", combin
     and not item.mouse)
 Check("a protected frame is left as it is", locked.mouse)
 Check("on, the bank window listens for the banker", bankApplied == true)
+Check("on, the alts' copies are kept and the guild bank is taken over", savedApplied == true and guildApplied == true)
+Check("the game's bags count as open for Escape", B.Takeover.GameOpen())
 
 Press("ToggleAllBags")
 Check("a bag key is carried out a frame later", not window.shown and #timers == 1)
@@ -146,6 +152,10 @@ Press("CloseAllBags", "bank")
 RunTimers()
 Check("the bank closing closes it", not window.shown)
 
+S.Set("guildBank", false)
+Check("the guild bank switch hands it back", guildApplied == false and bankApplied == true)
+S.Set("guildBank", true)
+
 single:Show()
 Check("a game bag frame shown later is faded too", single.alpha == 0 and not single.mouse)
 
@@ -153,6 +163,7 @@ window.shown = true
 S.Set("enabled", false)
 Check("turned off, the game's frames come back and the window closes", combined.alpha == 1 and combined.mouse
     and item.mouse and single.alpha == 1 and not window.shown)
+Check("and nothing more is saved", savedApplied == false and guildApplied == false)
 Press("ToggleAllBags")
 RunTimers()
 Check("and the bag keys no longer open it", not window.shown)

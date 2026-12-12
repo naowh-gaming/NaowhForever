@@ -1,4 +1,4 @@
--- BankWindow.lua: the bank in the bag window's style over the game's faded bank: bank bags on a bar, one grid or by category, the account bank when the server allows it.
+-- BankWindow.lua: the bank in the bag window's style over the game's faded bank: bank bags on a bar, one grid or by category, deposit and withdraw tools, the account bank when the server allows it.
 local ns = _G.NaowhForever
 
 local GetContainerNumFreeSlots = C_Container.GetContainerNumFreeSlots
@@ -9,19 +9,29 @@ local B = ns.Bags
 local S = B.Settings
 local C = B.C
 local Grid, Button, Layout, BagBar = B.Grid, B.Button, B.Layout, B.BagBar
+local Sorter, Mover = B.Sorter, B.Mover
 
 local PAGE = "Bags/Settings"
 local POSITION = "bagsBankWindow"
 local SPOT = { "TOPLEFT", 60, -120 }
 local HEADER, FOOTER = St.WINDOW_HEADER, St.WINDOW_FOOTER
 local BUTTON_W, BUTTON_H = 64, 22
+local ACTION_W = 118
+local SORT_KIND = "bank"
+local TRADE = { [Enum.ItemClass.Tradegoods] = true, [Enum.ItemClass.Reagent] = true }
 local START_W, START_H = 400, 300
 local CHARACTER, ACCOUNT = Enum.BankType.Character, Enum.BankType.Account
 local TEXT_TITLE = ns.L("Bank")
 local TEXT_ACCOUNT_TITLE = ns.L("Account Bank")
 local TEXT_SORT = ns.L("Sort")
-local TEXT_SORT_TIP = ns.L("Sorts your bank.")
-local TEXT_SORT_LATER = ns.L("Not in combat.")
+local TEXT_SORT_TIP = ns.L("Sorts your bank: stacks merge, special bags fill first.")
+local TEXT_SORT_LATER = ns.L("Not in combat or with something on your cursor.")
+local TEXT_UNDO = ns.L("Undo")
+local TEXT_UNDO_TIP = ns.L("Puts your bank back as it was before the last sort.")
+local TEXT_WITHDRAW = ns.L("Withdraw Matches")
+local TEXT_QUEST = ns.L("Withdraw Quest Items")
+local TEXT_TRADE = ns.L("Deposit Trade Goods")
+local TEXT_GROUPS = ns.L("Bank by Group")
 local TEXT_ACCOUNT = ns.L("Account")
 local TEXT_CHARACTER = ns.L("Bank")
 local TEXT_ACCOUNT_TIP = ns.L("Switches between your bank and the account bank.")
@@ -29,7 +39,9 @@ local TEXT_FREE = ns.L("%d free")
 local EVENTS = { "BAG_UPDATE", "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "PLAYERBANKSLOTS_CHANGED",
     "BANK_TABS_CHANGED", "BAG_UPDATE_COOLDOWN" }
 
-local window, content, events, bar, sortButton, typeButton, view, listener
+local window, content, events, bar, sortButton, undoButton, typeButton, view, listener
+local actions, withdraw, quests, trade, groups
+local own = {}
 local bankOpen, closing, bankType = false, false, CHARACTER
 local queued, relayout, only = false, false, nil
 local bags, bought, mine, dirty, filled = {}, {}, {}, {}, {}
@@ -95,12 +107,16 @@ local function Draw(drawn)
         top = top + Layout.Plain(view, list, columns, top, only, drawn)
     end
     Layout.Done(view)
-    local width = math.max(Grid.Width(columns), BagBar.Width(#bags)) + 2 * C.PAD
+    local width = math.max(Grid.Width(columns), BagBar.Width(#bags), 4 * (ACTION_W + C.BAR_GAP)) + 2 * C.PAD
     content:SetSize(width, top + C.PAD)
-    window:SetSize(width, HEADER + C.TOOL_H + top + C.PAD + FOOTER)
+    window:SetSize(width, HEADER + C.TOOL_H + top + C.PAD + C.TOOL_H + FOOTER)
     Layout.Dim(view)
     BagBar.Paint(bar)
     Footer()
+    withdraw:SetEnabled(B.matcher ~= nil)
+    undoButton:SetShown(bankType == CHARACTER and Sorter.CanUndo(SORT_KIND))
+    groups:SetShown(ns.BankGroups ~= nil and ns.BankGroups.On())
+    ns.Shared.Bags.OwnUpdated(own)
 end
 
 local function Relayout()
@@ -152,12 +168,50 @@ local function OnEvent(_, event, bag, slot)
 end
 
 local function SortBlocked()
-    return InCombatLockdown()
+    return InCombatLockdown() or GetCursorInfo() ~= nil
+end
+
+local function Refresh()
+    relayout = true
+    RedrawSoon()
 end
 
 local function Sort()
     if SortBlocked() then return end
-    C_Container.SortBank(bankType)
+    if bankType == ACCOUNT then return C_Container.SortBank(bankType) end
+    Sorter.Run(SORT_KIND, bags, Refresh)
+end
+
+local function Undo()
+    Sorter.Undo(SORT_KIND, Refresh)
+end
+
+local function UndoTip()
+    return TEXT_UNDO_TIP
+end
+
+local function Withdraw()
+    if B.matcher then Mover.Run(bags, B.matcher, Refresh) end
+end
+
+local function Quest(f)
+    return f.quest == true
+end
+
+local function WithdrawQuests()
+    Mover.Run(bags, Quest, Refresh)
+end
+
+local function Trade(f)
+    return TRADE[f.classID] == true and not f.bound
+end
+
+local function DepositTrade()
+    Mover.Run(B.Window.Bags(), Trade, Refresh)
+end
+
+local function Groups()
+    if ns.BankGroups then ns.BankGroups.Show() end
 end
 
 local function FlipType()
@@ -207,14 +261,20 @@ end
 local function Build()
     window = Parts.Window(START_W, START_H, POSITION, SPOT)
     window.backdrop:Paint(1)
+    B.Themes.Paint(window)
     local close = Parts.TitleBar(window, TEXT_TITLE, "", PAGE)
     sortButton = ns.Button(window, TEXT_SORT, BUTTON_W, BUTTON_H, Sort)
     sortButton:SetPoint("RIGHT", close, "LEFT", -St.BAR_GAP, 0)
     sortButton.tipTitle, sortButton.tipText = TEXT_SORT, SortTip
     sortButton:SetScript("OnEnter", TipEnter)
     sortButton:SetScript("OnLeave", GameTooltip_Hide)
+    undoButton = ns.Button(window, TEXT_UNDO, BUTTON_W, BUTTON_H, Undo)
+    undoButton:SetPoint("RIGHT", sortButton, "LEFT", -C.BAR_GAP, 0)
+    undoButton.tipTitle, undoButton.tipText = TEXT_UNDO, UndoTip
+    undoButton:SetScript("OnEnter", TipEnter)
+    undoButton:SetScript("OnLeave", GameTooltip_Hide)
     typeButton = ns.Button(window, TEXT_ACCOUNT, BUTTON_W, BUTTON_H, FlipType)
-    typeButton:SetPoint("RIGHT", sortButton, "LEFT", -C.BAR_GAP, 0)
+    typeButton:SetPoint("RIGHT", undoButton, "LEFT", -C.BAR_GAP, 0)
     typeButton.tipTitle, typeButton.tipText = TEXT_ACCOUNT, AccountTip
     typeButton:SetScript("OnEnter", TipEnter)
     typeButton:SetScript("OnLeave", GameTooltip_Hide)
@@ -226,6 +286,21 @@ local function Build()
     content = CreateFrame("Frame", nil, window)
     content:SetPoint("TOPLEFT", 0, -(HEADER + C.TOOL_H))
     view = Layout.New(content)
+    actions = CreateFrame("Frame", nil, window)
+    actions:SetHeight(C.TOOL_H)
+    actions:SetPoint("BOTTOMLEFT", C.PAD, FOOTER)
+    actions:SetPoint("BOTTOMRIGHT", -C.PAD, FOOTER)
+    quests = ns.Button(actions, TEXT_QUEST, ACTION_W, BUTTON_H, WithdrawQuests)
+    quests:SetPoint("LEFT")
+    withdraw = ns.Button(actions, TEXT_WITHDRAW, ACTION_W, BUTTON_H, Withdraw)
+    withdraw:SetPoint("LEFT", quests, "RIGHT", C.BAR_GAP, 0)
+    trade = ns.Button(actions, TEXT_TRADE, ACTION_W, BUTTON_H, DepositTrade)
+    trade:SetPoint("LEFT", withdraw, "RIGHT", C.BAR_GAP, 0)
+    groups = ns.Button(actions, TEXT_GROUPS, ACTION_W, BUTTON_H, Groups)
+    groups:SetPoint("LEFT", trade, "RIGHT", C.BAR_GAP, 0)
+    function own.IsShown() return window:IsShown() end
+    function own.EnumerateValidItems() return ipairs(Layout.Placed(view)) end
+    ns.Shared.Bags.AddOwn(own)
     events = CreateFrame("Frame")
     events:SetScript("OnEvent", OnEvent)
     window:HookScript("OnShow", OnShow)
@@ -235,7 +310,7 @@ end
 local function Open()
     if not window then Build() end
     bankType = CHARACTER
-    window:SetScale(ns.UIScale())
+    window:SetScale(ns.UIScale() * S.Get("scale"))
     window:Show()
 end
 
@@ -274,6 +349,16 @@ function Bank.Relayout()
     if window and window:IsShown() then Relayout() end
 end
 
+function Bank.IsOpen()
+    return bankOpen and window ~= nil and window:IsShown()
+end
+
+function Bank.Searched()
+    if window and window:IsShown() then withdraw:SetEnabled(B.matcher ~= nil) end
+end
+
 S.OnChange(function(key)
-    if key == "columns" or key == "categories" then Bank.Relayout() end
+    if key == "scale" and window then window:SetScale(ns.UIScale() * S.Get("scale")) end
+    if key ~= "enabled" and key ~= "bank" and key ~= "scale" and key ~= "dock" then Bank.Relayout() end
 end)
+B.Lock.OnChange(Bank.Relayout)
