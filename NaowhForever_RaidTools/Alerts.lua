@@ -415,13 +415,22 @@ local function Source(key)
     return key:match("^(.*)%-%d+$") or key
 end
 
+-- In place, so the editor holding this reminder keeps editing the one in the list.
+local function Replace(alert, shared)
+    local id, pack = alert.id, alert.pack
+    wipe(alert)
+    for k, v in pairs(shared) do alert[k] = v end
+    alert.id, alert.pack = id, pack
+end
+
 local function Unchanged(alert, seen)
     local line = seen[alert.pack]
     return line ~= nil and Alerts.Line(alert) == Alerts.Line(Alerts.Parse(line))
 end
 
 -- New ones are added and ones the player hasn't changed follow the profile, as does one it dropped; ones the player
--- changed or deleted stay that way, and a changed one with a newer version waits in packUpdates for the player.
+-- changed or deleted stay that way (a changed one it dropped becomes theirs), and a changed one with a newer version
+-- waits in packUpdates for the player.
 -- packSeen keeps each one's latest version, for Restore.
 function Alerts.MergePack(lines)
     local db = RT.Data()
@@ -437,10 +446,16 @@ function Alerts.MergePack(lines)
     local mine = {}
     for i = #db.alerts, 1, -1 do
         local alert = db.alerts[i]
-        if alert.pack then mine[alert.pack] = true end
-        if alert.pack and not byKey[alert.pack] and sources[Source(alert.pack)] and Unchanged(alert, seen) then
-            table.remove(db.alerts, i)
-            seen[alert.pack] = nil
+        local key = alert.pack
+        if key then mine[key] = true end
+        if key and not byKey[key] and sources[Source(key)] then
+            if Unchanged(alert, seen) then
+                table.remove(db.alerts, i)
+            else
+                alert.pack = nil
+                db.packUpdates[key] = nil
+            end
+            seen[key] = nil
         end
     end
     for key in pairs(seen) do
@@ -453,8 +468,7 @@ function Alerts.MergePack(lines)
     for _, alert in ipairs(incoming) do
         local i, line = at[alert.pack], Alerts.Line(alert)
         if i and Unchanged(db.alerts[i], seen) then
-            alert.id = db.alerts[i].id
-            db.alerts[i] = alert
+            Replace(db.alerts[i], alert)
         elseif i and seen[alert.pack] and seen[alert.pack] ~= line and Alerts.Line(db.alerts[i]) ~= line then
             db.packUpdates[alert.pack] = true
         elseif not i and not seen[alert.pack] then
@@ -471,13 +485,9 @@ end
 -- Back to the latest shared version, keeping its place in the list.
 function Alerts.Restore(alert)
     local db = RT.Data()
-    local shared = Alerts.Parse(db.packSeen[alert.pack])
-    shared.id, shared.pack = alert.id, alert.pack
-    for i, mine in ipairs(db.alerts) do
-        if mine == alert then db.alerts[i] = shared end
-    end
+    Replace(alert, Alerts.Parse(db.packSeen[alert.pack]))
     db.packUpdates[alert.pack] = nil
-    return shared
+    return alert
 end
 
 function Alerts.Deleted()

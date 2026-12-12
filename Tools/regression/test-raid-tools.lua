@@ -500,8 +500,10 @@ do
     for i, alert in ipairs(robin.List()) do
         if alert.name == "Whelps" then table.remove(robin.List(), i) end
     end
+    local breathRow, fearRow = db[2], db[3]
     player.MergePack(robin.PackLines())
-    Check(db[2].text == "Dodge left", "an unchanged one follows the newer copy")
+    Check(db[2].text == "Dodge left" and db[2] == breathRow,
+        "an unchanged one follows the newer copy, in the same table the editor may be holding")
     Check(db[3].text == "My fear note", "one the player edited keeps their edit")
     local names = {}
     for _, alert in ipairs(db) do names[#names + 1] = alert.name end
@@ -520,7 +522,7 @@ do
     playerRT.Settings.Set("enabled", true)
     player.AskUpdates()
     Check(asked and asked:find("^A boss reminder you changed has") and db[3].text == "Tremor now"
-        and next(data.packUpdates) == nil, "asked, the player can take the newer version")
+        and db[3] == fearRow and next(data.packUpdates) == nil, "asked, the player can take the newer version")
     asked = nil
     player.AskUpdates()
     Check(asked == nil, "and is asked once")
@@ -547,6 +549,16 @@ do
     Check(#partial == 1 and not partial[1]:find(partial.from, 1, true), "passing on one of Robin's, with his key")
     other.MergePack(partial)
     Check(#other.List() == fromRobin, "a profile passing on only some of Robin's reminders removes none of his")
+
+    breathRow.text, breath.text = "My dodge", "Dodge right"
+    player.MergePack(robin.PackLines())
+    Check(data.packUpdates[breathRow.pack], "an edited one waits on a newer version")
+    for i, alert in ipairs(robin.List()) do
+        if alert == breath then table.remove(robin.List(), i) end
+    end
+    player.MergePack(robin.PackLines())
+    Check(db[2] == breathRow and breathRow.text == "My dodge" and not breathRow.pack and next(data.packUpdates) == nil
+        and #player.Deleted() == 0, "when the profile then drops it, it becomes the player's own with nothing to offer")
 end
 
 -- The fight probe
