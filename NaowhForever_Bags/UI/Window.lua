@@ -62,7 +62,7 @@ for _, bag in ipairs(ALL_BAGS) do MINE[bag] = true end
 MINE[C.KEYRING] = true
 
 local window, content, events, search, bar, viewButton, undoButton, flyout, flyoutView, view
-local actions, sellJunk, moveMatches
+local actions, sellJunk, moveMatches, firstTitleButton, titleNeed
 local queued, relayout, sizes, dirty, barBags = false, false, {}, {}, {}
 local only
 local own, ownList = {}, {}
@@ -102,6 +102,15 @@ local function Actions()
     local shown = sellJunk:IsShown() or moveMatches:IsShown()
     actions:SetShown(shown)
     return shown and C.TOOL_H or 0
+end
+
+local function TitleNeed()
+    if titleNeed then return titleNeed end
+    local left, right = window:GetLeft(), window:GetRight()
+    local titleRight, buttonsLeft = window.title:GetRight(), firstTitleButton:GetLeft()
+    if not (left and right and titleRight and buttonsLeft) then return C.TITLE_MIN_W end
+    titleNeed = (titleRight - left) + C.TOOL_GAP + (right - buttonsLeft)
+    return titleNeed
 end
 
 local function SizesChanged()
@@ -151,7 +160,7 @@ local function Draw(drawn)
     end
     Layout.Done(view)
     local width = math.max(Grid.Width(columns) + 2 * C.PAD, C.SEARCH_MIN_W + C.TOOL_GAP + BagBar.Width(#barBags)
-        + 2 * C.PAD, C.TITLE_MIN_W)
+        + 2 * C.PAD, TitleNeed())
     content:SetSize(width, top + C.PAD)
     actions.was = Actions()
     window:SetSize(width, HEADER + C.TOOL_H + top + C.PAD + actions.was + FOOTER)
@@ -259,6 +268,10 @@ end
 local function OnShow()
     for _, name in ipairs(EVENTS) do events:RegisterEvent(name) end
     Relayout()
+    if not titleNeed then
+        relayout = true
+        RedrawSoon()
+    end
     if B.Dock then B.Dock.Attach(window) end
 end
 
@@ -422,6 +435,7 @@ local function Build()
     local junk = TitleButton(TEXT_JUNK_LIST, viewButton, OpenJunkList, TEXT_JUNK_LIST, JunkTip)
     junk:SetShown(ns.OpenScrapList ~= nil)
     local alts = TitleButton(TEXT_ALTS, junk, OpenAlts, TEXT_ALTS, AltsTip)
+    firstTitleButton = alts
     window.subtitle:SetPoint("RIGHT", alts, "LEFT", -St.BAR_GAP, 0)
     Parts.FooterBrand(window, PAGE)
     window.note = Parts.FooterNote(window, "", GoldEnter)
