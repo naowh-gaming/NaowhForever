@@ -90,6 +90,7 @@ function RT.Data()
     if type(data.nextID) ~= "number" then data.nextID = 1 end
     if type(data.raidLists) ~= "table" then data.raidLists = {} end
     if type(data.probe) ~= "table" then data.probe = {} end
+    if type(data.packSeen) ~= "table" then data.packSeen = {} end
     data.shared, data.moveHidden = nil, nil
     return data
 end

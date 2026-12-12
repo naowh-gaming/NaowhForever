@@ -201,6 +201,7 @@ function Alerts.Parse(line)
     alert.phases = Alerts.Phases(fields.ph)
     alert.times = Alerts.Times(fields.times)
     alert.emote = fields.emote or ""
+    alert.pack = fields.pack ~= "" and fields.pack or nil
     Alerts.Upgrade(alert)
     return alert
 end
@@ -271,6 +272,11 @@ function Alerts.List()
         upgraded = true
         DropPresets(db)
         for _, alert in ipairs(db.alerts) do Alerts.Upgrade(alert) end
+    end
+    if db.packLines then
+        local lines = db.packLines
+        db.packLines = nil
+        Alerts.MergePack(lines)
     end
     return db.alerts
 end
@@ -380,9 +386,67 @@ function Alerts.Import(text)
     for line in (text .. "\n"):gmatch("(.-)\r?\n") do
         local alert = Alerts.Parse(line)
         if alert then
+            alert.pack = nil
             last = Alerts.Add(alert)
             count = count + 1
         end
     end
     return count, last
+end
+
+-- Reminders shared in a profile carry a key, so importing a newer copy of the profile updates them in place.
+function Alerts.PackLines()
+    local db = RT.Data()
+    if not db.packID then db.packID = ("%x%x"):format(time(), math.random(0, 0xFFFFFF)) end
+    local lines = {}
+    for _, alert in ipairs(Alerts.List()) do
+        lines[#lines + 1] = Alerts.Line(alert) .. "pack:" .. (alert.pack or db.packID .. "-" .. alert.id) .. ";"
+    end
+    return lines[1] and lines or nil
+end
+
+local function Source(key)
+    return key:match("^(.*)%-%d+$") or key
+end
+
+local function Unchanged(alert, seen)
+    local line = seen[alert.pack]
+    return line ~= nil and Alerts.Line(alert) == Alerts.Line(Alerts.Parse(line))
+end
+
+-- New ones are added and ones the player hasn't changed follow the profile, as does one it dropped; ones the player
+-- changed or deleted stay that way.
+function Alerts.MergePack(lines)
+    local db = RT.Data()
+    local seen, incoming, byKey, sources = db.packSeen, {}, {}, {}
+    for _, line in ipairs(lines) do
+        local alert = type(line) == "string" and Alerts.Parse(line)
+        if alert and alert.pack and not byKey[alert.pack] then
+            incoming[#incoming + 1] = alert
+            byKey[alert.pack] = alert
+            sources[Source(alert.pack)] = true
+        end
+    end
+    for i = #db.alerts, 1, -1 do
+        local alert = db.alerts[i]
+        if alert.pack and not byKey[alert.pack] and sources[Source(alert.pack)] and Unchanged(alert, seen) then
+            table.remove(db.alerts, i)
+            seen[alert.pack] = nil
+        end
+    end
+    local mine = {}
+    for i, alert in ipairs(db.alerts) do
+        if alert.pack then mine[alert.pack] = i end
+    end
+    for _, alert in ipairs(incoming) do
+        local i = mine[alert.pack]
+        if i and Unchanged(db.alerts[i], seen) then
+            alert.id = db.alerts[i].id
+            db.alerts[i] = alert
+            seen[alert.pack] = Alerts.Line(alert)
+        elseif not i and not seen[alert.pack] then
+            Alerts.Add(alert)
+            seen[alert.pack] = Alerts.Line(alert)
+        end
+    end
 end

@@ -6,7 +6,8 @@
 -- Reminders fire on BigWigs and DBM bars and messages: a bar one when its bar has its seconds left, counted per
 -- bar and cancelled with it. Custom ones also fire from the pull (later phases on BigWigs' stages), boss casts
 -- counted once each, emotes by their words. Older ability reminders and lines become boss mod
--- ones, and Naowh's presets leave.
+-- ones, and Naowh's presets leave. Reminders shared in a profile merge into a player's own: an unchanged one
+-- follows a newer copy, an edited or deleted one stays that way.
 
 local Load = dofile("Tools/regression/load_files.lua")
 
@@ -32,6 +33,7 @@ local function Fixture(standalone, extra, shared)
         return frame
     end
     env.C_SpellBook = { IsSpellKnown = function() return false end }
+    env.time = os.time
     local ns = { Print = none, AccountSettings = function() return account end, OnApply = none,
         CharKey = function() return "Tester-Realm" end, UsesMana = function() return true end }
     ns.UI = { ModuleSettings = function(key, defaults)
@@ -462,6 +464,51 @@ do
     local list = fresh.Alerts.List()
     Check(#list == 2 and list[1] == mine and list[2] == own and data.presets == nil and mine.preset == nil,
         "every reminder a preset put in leaves, the player's own stay")
+end
+
+-- Reminders shared in a profile
+do
+    local robin = Fixture(false).Alerts
+    local function Make(name, text)
+        local alert = robin.New()
+        alert.name, alert.boss, alert.text = name, "Onyxia", text
+        return robin.Add(alert)
+    end
+    local breath, fear = Make("Breath", "Dodge"), Make("Fear", "Tremor")
+    Make("Whelps", "AoE")
+    local roar = Make("Roar", "Fear ward")
+    local lines = robin.PackLines()
+    Check(#lines == 4 and lines[1]:find(";pack:%x+%-1;$"), "each shared reminder carries its key")
+
+    local player = Fixture(false).Alerts
+    local mine = player.New()
+    mine.name = "My own"
+    player.Add(mine)
+    local db = player.List()
+    player.MergePack(lines)
+    Check(#db == 5 and db[1].name == "My own" and db[2].name == "Breath" and db[2].pack,
+        "a profile's reminders are added next to the player's own")
+    player.MergePack(lines)
+    Check(#db == 5, "importing it again adds nothing")
+    db[3].text = "My fear note"
+    table.remove(db, 5)
+
+    breath.text, fear.text, roar.text = "Dodge left", "Tremor now", "Ward up"
+    Make("Tail", "Move")
+    for i, alert in ipairs(robin.List()) do
+        if alert.name == "Whelps" then table.remove(robin.List(), i) end
+    end
+    player.MergePack(robin.PackLines())
+    Check(db[2].text == "Dodge left", "an unchanged one follows the newer copy")
+    Check(db[3].text == "My fear note", "one the player edited keeps their edit")
+    local names = {}
+    for _, alert in ipairs(db) do names[#names + 1] = alert.name end
+    Check(table.concat(names, ",") == "My own,Breath,Fear,Tail",
+        "one the profile dropped goes, a deleted one stays gone, a new one is added")
+
+    local kept = #db
+    player.Import(table.concat(robin.PackLines(), "\n"))
+    Check(#db == kept + 4 and not db[#db].pack, "pasting the lines makes the player's own copies")
 end
 
 -- The fight probe
