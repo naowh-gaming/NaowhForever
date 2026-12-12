@@ -369,6 +369,10 @@ HUD Editor
   through `UI.SetMoverFollows` while it does, and counts as following it like an anchored one: a
   drag of that element does not snap to it, and a selection of both moves it once.
 - Size and position changes are queued and handled once a frame.
+- Reminders Only (`placement.only`, a page's first part) fades every other element's frame to alpha 0
+  and turns its plate's mouse off rather than hiding it, so the modules still own showing and hiding
+  their plates; the alpha goes back on leaving it unless the module changed it meanwhile. A plate
+  anchored to a protected frame keeps its mouse in combat and gets it back on the next open.
 - Before each change by hand the editor keeps every element's spot and anchor (50 steps); a run of
   arrow nudges to one selection is one step. Loading a layout is a change like any other.
 - A module's resize grip sizes from its own corner, so the anchor leaves the frame alone until

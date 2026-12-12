@@ -3131,4 +3131,3 @@ do
 end
 
 CD.CDReset = function() ResetAll(HOLD) end
-CD.CDDoorLine = DoorLine

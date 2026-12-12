@@ -133,6 +133,7 @@ function Frame:GetStringWidth() return #(self.text_ or "") * 6 end
 function Frame:GetStringHeight() return 12 end
 function Frame:SetTextColor(r, g, b, a) self.color = { r, g, b, a } end
 function Frame:SetAlpha(a) self.alpha = a end
+function Frame:GetAlpha() return self.alpha or 1 end
 function Frame:EnableMouse(v) self.mouse = v end
 function Frame:SetTexture(t) self.texture = t end
 
@@ -238,9 +239,10 @@ function ns.OnApply(fn) local was = ns.Apply ns.Apply = function(...) was(...) f
 local UI = {}
 ns.UI = UI
 UI.SlimScroll = function(parent) return NewFrame("ScrollFrame", parent) end
-UI.BuildToggleControl = function(parent)
+UI.BuildToggleControl = function(parent, _, get, set)
     local switch = NewFrame("Button", parent)
     switch._refreshValue = NOOP
+    switch.get, switch.set = get, set
     return switch
 end
 
@@ -810,6 +812,39 @@ Fire(toolbar._elements, "OnClick")
 Check(panel:IsShown() and settings.elementsPanel == true, "and shows it again")
 ns.HideUnlockMode()
 Check(not panel:IsShown(), "leaving the HUD Editor hides the panel")
+
+-- Reminders Only: just the Raid Tools elements, the rest faded and left alone, until it is
+-- turned off or the HUD Editor closes.
+local cds, cdsMover = Display("Raid Cooldowns", 80, 80, -400, 200)
+cdsMover._placement.page = "Raid Tools/Raid Cooldowns"
+ns.ShowUnlockMode()
+Flush()
+Check(not toolbar._reminders.get() and #Rows() == 4, "the HUD Editor opens on every element")
+toolbar._reminders.set(true)
+Flush()
+Check(toolbar._reminders.get() and #Rows() == 1 and RowOf("Raid Cooldowns"), "Reminders Only lists only Raid Tools")
+Check(timer:GetAlpha() == 0 and not timerMover.mouse and cds:GetAlpha() == 1 and cdsMover.mouse,
+    "the other elements fade and stop taking clicks")
+toolbar._reminders.set(false)
+Flush()
+Check(#Rows() == 4 and timer:GetAlpha() == 1 and timerMover.mouse, "turned off, every element is back")
+ns.HideUnlockMode()
+ns.ShowReminderPlacement()
+Flush()
+Check(ns.IsUnlockModeActive() and toolbar._reminders.get() and #Rows() == 1 and meter:GetAlpha() == 0,
+    "Place the Reminders opens the HUD Editor straight into Reminders Only")
+ns.HideUnlockMode()
+Check(not toolbar._reminders.get() and meter:GetAlpha() == 1 and meterMover.mouse, "leaving the HUD Editor ends it")
+ns.ShowReminderPlacement()
+meterMover.protected, combat = true, true
+ns.HideUnlockMode()
+Check(meter:GetAlpha() == 1 and meterMover.mouse == false, "in combat a protected plate keeps its mouse off")
+combat = false
+ns.ShowUnlockMode()
+Check(meterMover.mouse, "and gets it back on the next open")
+ns.HideUnlockMode()
+meterMover.protected = nil
+cdsMover:Hide()
 
 -- Several selected: Shift-click adds and takes away, the tag gives way to a bar over an outline
 -- round them all, and they align, space out, move and lock together.

@@ -1,5 +1,6 @@
 -- Run with Lua 5.1 from the repository root: while the separate Progress Raid Tools addon is enabled, each Raid
--- Cooldowns page shows one card saying why it is off, instead of standing empty.
+-- Cooldowns page shows one card saying why it is off, instead of standing empty; turned on here, the pages'
+-- warnings and the one Cooldowns to Track card.
 
 local Load = dofile("Tools/regression/load_files.lua")
 
