@@ -817,6 +817,12 @@ Check(not panel:IsShown(), "leaving the HUD Editor hides the panel")
 -- turned off or the HUD Editor closes.
 local cds, cdsMover = Display("Raid Cooldowns", 80, 80, -400, 200)
 cdsMover._placement.page = "Raid Tools/Raid Cooldowns"
+local blink = { state = "playing" }
+function blink:IsPlaying() return self.state == "playing" end
+function blink:IsPaused() return self.state == "paused" end
+function blink:Pause() self.state = "paused" end
+function blink:Play() self.state = "playing" end
+timer.GetAnimationGroups = function() return blink end
 ns.ShowUnlockMode()
 Flush()
 Check(not toolbar._reminders.get() and #Rows() == 4, "the HUD Editor opens on every element")
@@ -824,6 +830,7 @@ toolbar._reminders.set(true)
 Flush()
 Check(toolbar._reminders.get() and #Rows() == 1 and RowOf("Raid Cooldowns"), "Reminders Only lists only Raid Tools")
 Check(timer:GetAlpha() == 0 and cds:GetAlpha() == 1, "the other elements fade")
+Check(blink.state == "paused", "and their alpha animations pause, so a blink can't show through")
 Click(timerMover, "LeftButton")
 Fire(timerMover, "OnEnter")
 UI.StartMoverDrag(timerMover)
@@ -840,6 +847,8 @@ toolbar._reminders.set(false)
 Flush()
 Check(#Rows() == 5 and timer:GetAlpha() == 0.5 and late2:GetAlpha() == 1,
     "turned off, every element is back at the alpha its module last asked for")
+Check(blink.state == "playing", "and the paused animations play on")
+timer.GetAnimationGroups = nil
 timer:SetAlpha(1)
 late2Mover:Hide()
 ns.HideUnlockMode()

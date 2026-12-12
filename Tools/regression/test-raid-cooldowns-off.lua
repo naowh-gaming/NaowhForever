@@ -82,5 +82,12 @@ local labels = {}
 for _, row in ipairs(spells[1].rows) do labels[#labels + 1] = row.group or row.key end
 Check(table.concat(labels, " ") == "Druid 1484:29166 Warrior 1491:871 1491:12975",
     "each class heads its own spells, kept on their saved keys")
+local list = Named(CD.COOLDOWNS_PAGE, "Raid Cooldowns")
+ns.RaidTools.On = function() return true end
+CD.CDUnavailable = function() return true end
+Check(list.switchWhy():find("can't read cooldown timers", 1, true),
+    "on a client that can't read the timers the switch says why the list can't run")
+CD.CDUnavailable = function() return false end
+Check(list.switchWhy() == nil, "otherwise the switch is free")
 
 print(("test-raid-cooldowns-off: %d checks passed"):format(checks))

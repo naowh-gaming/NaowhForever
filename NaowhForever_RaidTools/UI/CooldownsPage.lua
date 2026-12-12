@@ -47,6 +47,7 @@ local SIDES = Choices({ "Top", "Bottom", "Left", "Right" })
 local SOUNDS = Choices(CD.Media.SOUND_NAMES)
 
 local OFF_WHY = "Turn on Raid Tools"
+local UNAVAILABLE_WHY = "Your game client can't read cooldown timers exactly, so the list can't run"
 local WARNING = ns.Shared.Style.RED_RGB
 local TEXT_CDS_WARNING = "Raid Cooldowns will not work in restricted content (raid boss fights and battlegrounds). "
     .. "Other players in your group need this feature turned on to work."
@@ -88,7 +89,8 @@ listPage:Info({ id = "warning", name = "Where It Works", order = 1, open = true,
     lines = { { text = TEXT_CDS_WARNING, colour = WARNING }, { text = TEXT_SHARED } } })
 
 listPage:Card({
-    id = "list", name = "Raid Cooldowns", order = 10, switch = "enabled", switchWhy = SwitchWhy,
+    id = "list", name = "Raid Cooldowns", order = 10, switch = "enabled",
+    switchWhy = function() return SwitchWhy() or (CD.CDUnavailable() and UNAVAILABLE_WHY or nil) end,
     help = "Defensives, externals, taunts and interrupts for everyone in the group, with their cooldowns.",
     rows = {
         { key = "sort", label = "Sort By", choice = SORT },

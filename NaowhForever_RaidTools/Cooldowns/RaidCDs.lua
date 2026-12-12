@@ -3131,3 +3131,4 @@ do
 end
 
 CD.CDReset = function() ResetAll(HOLD) end
+CD.CDUnavailable = function() return unavailable end

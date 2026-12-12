@@ -61,6 +61,10 @@ local function Fade(item, faded)
         local alpha = item.fadeAlpha
         item.fadeAlpha = nil
         frame:SetAlpha(alpha)
+        for _, group in ipairs(item.paused) do
+            if group:IsPaused() then group:Play() end
+        end
+        item.paused = nil
         return
     end
     if not item.fadeHooked then
@@ -68,6 +72,14 @@ local function Fade(item, faded)
         hooksecurefunc(frame, "SetAlpha", function(_, alpha) HoldFade(item, frame, alpha) end)
     end
     item.fadeAlpha = frame:GetAlpha()
+    -- Alpha animations don't go through SetAlpha, so a blinking element would show through.
+    item.paused = {}
+    for _, group in ipairs({ frame:GetAnimationGroups() }) do
+        if group:IsPlaying() then
+            group:Pause()
+            item.paused[#item.paused + 1] = group
+        end
+    end
     item.fading = true
     frame:SetAlpha(0)
     item.fading = nil
