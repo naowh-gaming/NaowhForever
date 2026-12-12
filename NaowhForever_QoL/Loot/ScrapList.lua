@@ -376,6 +376,10 @@ function ns.OpenScrapList()
     view:Redraw()
 end
 
+function ns.ScrapListWindow()
+    return window
+end
+
 function ns.ToggleScrapList()
     if window and window:IsShown() then window:Hide() else ns.OpenScrapList() end
 end
