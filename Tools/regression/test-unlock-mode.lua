@@ -820,7 +820,8 @@ local cds, cdsMover = Display("Raid Cooldowns", 80, 80, -400, 200)
 cdsMover._placement.page = "Raid Tools/Raid Cooldowns"
 local bars, barsMover = Display("Bar Reminders", 80, 20, 400, 200)
 barsMover._placement.page = "Raid Tools/Settings"
-UI.SetMoverReminder(barsMover)
+local barsFaded = 0
+UI.SetMoverReminder(barsMover, function() barsFaded = barsFaded + 1 end)
 Check(bars:GetAlpha() == 1, "a reminder is not faded while the HUD Editor is closed")
 local blink = { state = "playing" }
 function blink:IsPlaying() return self.state == "playing" end
@@ -833,6 +834,7 @@ Flush()
 Check(not toolbar._reminders.get() and #Rows() == 4 and RowOf("Raid Cooldowns") and not RowOf("Bar Reminders"),
     "the HUD Editor opens on the HUD, Raid Cooldowns in it and the reminders left out")
 Check(bars:GetAlpha() == 0 and cds:GetAlpha() == 1, "the reminders fade out of the HUD")
+Check(barsFaded == 1, "and a reminder is told, so it can close its own settings")
 toolbar._reminders.set(true)
 Flush()
 Check(toolbar._reminders.get() and #Rows() == 1 and RowOf("Bar Reminders"), "Reminders Only lists only the reminders")
@@ -854,7 +856,7 @@ toolbar._reminders.set(false)
 Flush()
 Check(#Rows() == 5 and timer:GetAlpha() == 0.5 and late2:GetAlpha() == 1 and not RowOf("Bar Reminders"),
     "turned off, the HUD is back at the alpha its modules last asked for, without the reminders")
-Check(bars:GetAlpha() == 0, "and the reminders fade again")
+Check(bars:GetAlpha() == 0 and barsFaded == 2, "and the reminders fade again, told each time")
 Check(blink.state == "playing", "and the paused animations play on")
 timer.GetAnimationGroups = nil
 timer:SetAlpha(1)

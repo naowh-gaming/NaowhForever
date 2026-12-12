@@ -95,6 +95,7 @@ local function Fixture(settings, realDisplay)
         ns.Shared.Parts.SidePanel = function()
             local panel = NewWidget()
             panel.title, panel.view = NewWidget(), NewWidget()
+            env.sidePanel = panel
             return panel
         end
         ns.Shared.Settings.Render = function(_, page, _, only)
@@ -111,7 +112,7 @@ local function Fixture(settings, realDisplay)
             return mover
         end
         ns.UI.SetMoverSettings = function(mover, open) mover.open = open end
-        ns.UI.SetMoverReminder = function(mover) mover.reminder = true end
+        ns.UI.SetMoverReminder = function(mover, onFaded) mover.reminder, mover.onFaded = true, onFaded end
         ns.ShowUnlockMode, ns.HideUnlockMode = none, none
         Load({ "NaowhForever_RaidTools/View/Display.lua" }, env)
     else
@@ -138,7 +139,7 @@ local function Fixture(settings, realDisplay)
         end
     end
     return { RT = RT, ns = ns, world = world, bar = bar, printed = printed, shown = shown, sounds = sounds,
-        movers = movers, rendered = rendered, Listening = Listening, Fire = Fire }
+        movers = movers, rendered = rendered, env = env, Listening = Listening, Fire = Fire }
 end
 
 -- Off, nothing listens
@@ -208,6 +209,11 @@ do
     local r = f.rendered[#f.rendered]
     Check(text.page == f.RT.PAGE and r.page == f.RT.LOOKS_PAGE and r.only.cards[f.RT.LOOKS_PAGE .. ":text"],
         "a reminder mover's Settings opens its look card beside it")
+    local side = f.env.sidePanel
+    f.movers["Bar Reminders"].onFaded()
+    Check(side:IsShown(), "another reminder fading out of view leaves its settings open")
+    text.onFaded()
+    Check(not side:IsShown(), "its own reminder fading out of view closes them")
     text.onMoved({ point = "CENTER", relPoint = "CENTER", x = 12, y = 34 })
     Check(f.RT.Settings.Get("textPos").x == 12, "moving it saves its spot")
     f.ns.HideUnlockMode()
