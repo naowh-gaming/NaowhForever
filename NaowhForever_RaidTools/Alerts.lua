@@ -10,6 +10,8 @@ local NEW_NAME = "New reminder"
 local COPY_SUFFIX = " copy"
 local TEXT_UPDATES = "%d boss reminders you changed have a newer version in the profile you imported. Your changes "
     .. "were kept: use the new versions instead?"
+local TEXT_UPDATE = "A boss reminder you changed has a newer version in the profile you imported. Your change was "
+    .. "kept: use the new version instead?"
 local TEXT_USE_NEW, TEXT_KEEP_MINE = "Use New Versions", "Keep Mine"
 -- The log-fitted Hyjal and Barrow presets test builds seeded.
 local OLD_PRESETS = "^Naowh#"
@@ -277,9 +279,9 @@ function Alerts.List()
         for _, alert in ipairs(db.alerts) do Alerts.Upgrade(alert) end
     end
     if db.packLines then
-        local lines = db.packLines
+        local batches = db.packLines
         db.packLines = nil
-        Alerts.MergePack(lines)
+        for _, lines in ipairs(batches) do Alerts.MergePack(lines) end
     end
     return db.alerts
 end
@@ -397,11 +399,12 @@ function Alerts.Import(text)
     return count, last
 end
 
--- Reminders shared in a profile carry a key, so importing a newer copy of the profile updates them in place.
+-- Reminders shared in a profile carry a key, so importing a newer copy of the profile updates them in place. The
+-- lines name the account that made them: only that account's own reminders leave when its newer copy drops them.
 function Alerts.PackLines()
     local db = RT.Data()
     if not db.packID then db.packID = ("%x%x"):format(time(), math.random(0, 0xFFFFFF)) end
-    local lines = {}
+    local lines = { from = db.packID }
     for _, alert in ipairs(Alerts.List()) do
         lines[#lines + 1] = Alerts.Line(alert) .. "pack:" .. (alert.pack or db.packID .. "-" .. alert.id) .. ";"
     end
@@ -423,12 +426,12 @@ end
 function Alerts.MergePack(lines)
     local db = RT.Data()
     local seen, incoming, byKey, sources = db.packSeen, {}, {}, {}
+    if type(lines.from) == "string" then sources[lines.from] = true end
     for _, line in ipairs(lines) do
         local alert = type(line) == "string" and Alerts.Parse(line)
-        if alert and alert.pack and not byKey[alert.pack] then
+        if alert and alert.pack and not byKey[alert.pack] and Source(alert.pack) ~= db.packID then
             incoming[#incoming + 1] = alert
             byKey[alert.pack] = alert
-            sources[Source(alert.pack)] = true
         end
     end
     local mine = {}
@@ -510,11 +513,14 @@ end
 -- Reminders the player changed that a newer shared version would have replaced: they choose which to keep.
 function Alerts.AskUpdates()
     if not RT.On() then return end
-    local db = RT.Data()
-    Alerts.List()
-    local n = 0
-    for _ in pairs(db.packUpdates) do n = n + 1 end
+    local db, have, n = RT.Data(), {}, 0
+    for _, alert in ipairs(Alerts.List()) do
+        if alert.pack then have[alert.pack] = true end
+    end
+    for key in pairs(db.packUpdates) do
+        if have[key] then n = n + 1 else db.packUpdates[key] = nil end
+    end
     if n == 0 then return end
-    ns.Confirm(TEXT_UPDATES:format(n), Alerts.UseUpdates, function() wipe(db.packUpdates) end,
+    ns.Confirm(n == 1 and TEXT_UPDATE or TEXT_UPDATES:format(n), Alerts.UseUpdates, function() wipe(db.packUpdates) end,
         TEXT_USE_NEW, TEXT_KEEP_MINE)
 end

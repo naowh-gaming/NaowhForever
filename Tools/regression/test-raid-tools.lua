@@ -519,7 +519,7 @@ do
     Check(asked == nil, "with Raid Tools off, nobody is asked")
     playerRT.Settings.Set("enabled", true)
     player.AskUpdates()
-    Check(asked and asked:find("^1 boss reminders you changed") and db[3].text == "Tremor now"
+    Check(asked and asked:find("^A boss reminder you changed has") and db[3].text == "Tremor now"
         and next(data.packUpdates) == nil, "asked, the player can take the newer version")
     asked = nil
     player.AskUpdates()
@@ -532,6 +532,21 @@ do
     local kept = #db
     player.Import(table.concat(robin.PackLines(), "\n"))
     Check(#db == kept + 4 and not db[#db].pack, "pasting the lines makes the player's own copies")
+
+    local robinsOwn = #robin.List()
+    robin.MergePack(robin.PackLines())
+    Check(#robin.List() == robinsOwn, "importing your own profile adds nothing")
+
+    local other = Fixture(false).Alerts
+    other.MergePack(robin.PackLines())
+    local fromRobin = #other.List()
+    local partial = player.PackLines()
+    for i = #partial, 1, -1 do
+        if not partial[i]:find("^alert:Breath;") or i > 2 then table.remove(partial, i) end
+    end
+    Check(#partial == 1 and not partial[1]:find(partial.from, 1, true), "passing on one of Robin's, with his key")
+    other.MergePack(partial)
+    Check(#other.List() == fromRobin, "a profile passing on only some of Robin's reminders removes none of his")
 end
 
 -- The fight probe

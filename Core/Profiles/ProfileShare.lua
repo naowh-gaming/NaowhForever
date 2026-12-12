@@ -338,6 +338,7 @@ local function Collect(root)
     parts.questRewards = CollectQuestRewards(root, budget)
     parts.look = CollectLook(account, budget)
     parts.raidReminders = ns.RaidTools and ns.RaidTools.Alerts.PackLines()
+    if parts.raidReminders and #parts.raidReminders > MAX_RAID_REMINDERS then budget.over = true end
     return parts, budget.over
 end
 
@@ -860,13 +861,15 @@ end
 local function ImportRaidReminders(lines)
     local account = ns.AccountSettings()
     if type(account.raidTools) ~= "table" then account.raidTools = {} end
-    local keep = {}
+    local keep = { from = type(lines.from) == "string" and lines.from or nil }
     for _, line in ipairs(lines) do
         if type(line) == "string" and #line <= RAID_LINE_MAX and #keep < MAX_RAID_REMINDERS then
             keep[#keep + 1] = line
         end
     end
-    account.raidTools.packLines = keep
+    local waiting = type(account.raidTools.packLines) == "table" and account.raidTools.packLines or {}
+    waiting[#waiting + 1] = keep
+    account.raidTools.packLines = waiting
     if ns.RaidTools then
         ns.RaidTools.Alerts.List()
         ns.RaidTools.Alerts.AskUpdates()

@@ -498,7 +498,7 @@ Case("Raid reminders go out with the profile and come in through the installer f
     ns.SetAccountProfile = function() return true end
     local merged, asked = 0, false
     ns.RaidTools = { Alerts = {
-        PackLines = function() return { "alert:Breath;boss:Onyxia;pack:ab-1;", "alert:Fear;pack:ab-2;" } end,
+        PackLines = function() return { "alert:Breath;boss:Onyxia;pack:ab-1;", "alert:Fear;pack:ab-2;", from = "ab" } end,
         List = function() merged = merged + 1 end,
         AskUpdates = function() asked = true end,
     } }
@@ -510,12 +510,15 @@ Case("Raid reminders go out with the profile and come in through the installer f
     assert(list[#list].key == "raidReminders" and list[#list].detail == "2 reminders", list[#list].detail)
     w.db.account.raidTools = { alerts = {} }
     assert(API:ImportProfile(text, "Naowh"))
-    assert(#w.db.account.raidTools.packLines == 2 and merged == 1, "they wait for Raid Tools, which merges them")
+    local waiting = w.db.account.raidTools.packLines
+    assert(#waiting == 1 and #waiting[1] == 2 and waiting[1].from == "ab" and merged == 1,
+        "they wait for Raid Tools, which merges them, with the account that made them")
     assert(asked, "and asks about the ones the player changed")
     ns.RaidTools = nil
     w.db.account.raidTools = nil
     assert(API:ImportProfile(text, "Naowh"))
-    assert(#w.db.account.raidTools.packLines == 2, "with Raid Tools off they wait until it is on")
+    assert(API:ImportProfile(text, "Naowh"))
+    assert(#w.db.account.raidTools.packLines == 2, "with Raid Tools off each import waits its turn")
 end)
 
 Case("Library macros join yours; a name you have, or one that is no macro, stays out", function()
