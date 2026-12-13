@@ -2,6 +2,7 @@
 local ns = _G.NaowhForever
 
 local B = ns.Bags
+local S = B.Settings
 local Categories, Lock, Button = B.Categories, B.Lock, B.Button
 
 local NAME_LETTERS = 40
@@ -64,8 +65,10 @@ function B.SectionMenu(owner, id)
         root:CreateDivider()
         root:CreateCheckbox(TEXT_FOLD, function() return Categories.Folded(id) end,
             function() Categories.SetFolded(id, not Categories.Folded(id)) end)
-        root:CreateCheckbox(TEXT_BREAK, function() return Categories.Breaks(id) end,
-            function() Categories.SetBreak(id, not Categories.Breaks(id)) end)
+        if S.Get("layout") == "flow" then
+            root:CreateCheckbox(TEXT_BREAK, function() return Categories.Breaks(id) end,
+                function() Categories.SetBreak(id, not Categories.Breaks(id)) end)
+        end
         if id ~= "other" then root:CreateButton(TEXT_HIDE, function() Categories.SetHidden(id, true) end) end
         root:CreateButton(TEXT_RENAME, function()
             ns.PromptText(TEXT_RENAME_ASK, Categories.Name(id), NAME_LETTERS, function(name)

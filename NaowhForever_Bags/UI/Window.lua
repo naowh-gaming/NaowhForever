@@ -51,7 +51,7 @@ local EVENTS = { "BAG_UPDATE", "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "BAG_U
 local RELAYOUT_KEYS = { columns = true, reagentSection = true, keyringSection = true, categories = true,
     layout = true, foldEmpty = true, fillTopDown = true, markLevel = true, markBound = true, markJunk = true,
     markLock = true, catOrder = true, catHidden = true, catFolded = true, catNames = true, catCustom = true,
-    catPins = true, catBreak = true, catSpots = true }
+    catPins = true, catBreak = true, catSpots = true, sortOrder = true }
 local RESIZE_KEYS = { slotSize = true, spacing = true }
 local REAGENT_LIST, KEYRING_LIST = { C.REAGENT_BAG }, { C.KEYRING }
 local ALL_BAGS = { C.REAGENT_BAG }
@@ -283,6 +283,7 @@ local function OnHide()
         relayout = true
     end
     if B.Dock then B.Dock.Detach() end
+    if B.Takeover.GameOpen() then CloseAllBags() end
     if S.Get("autoSort") and not Sorter.Blocked() then Sorter.Run(SORT_KIND, ALL_BAGS) end
 end
 

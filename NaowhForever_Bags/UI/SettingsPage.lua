@@ -108,7 +108,7 @@ page:Card({
 
 page:Card({
     id = "marks", name = "Item Marks", order = 40,
-    help = "Marks on your items. Alt-right-click an item to lock it, pin it to a section or mark it as junk.",
+    help = "Marks on your items. Alt-right-click an item (Option on a Mac) to lock it, pin it to a section or mark it as junk.",
     rows = {
         { key = "markLevel", label = "Item Level", toggle = true, needs = Enabled, why = OFF,
           help = "Item level on gear, unless the BiS List's Bag Marks already show it." },

@@ -14,10 +14,18 @@ local TEXT_FREE = ns.L("Empty")
 local TEXT_SECTION_TIP = ns.L("Click to fold. Drag onto another section to move it there. Drop an item here to pin it. "
     .. "Right-click for more.")
 local KEY_FREE = "free"
+local UP, DOWN = 1, -1
+local SECTION_ORDERS = {
+    type = { { "classID", UP }, { "subclassID", UP }, { "quality", DOWN }, { "ilvl", DOWN } },
+    quality = { { "quality", DOWN } },
+    ilvl = { { "ilvl", DOWN }, { "quality", DOWN } },
+    name = { { "name", UP } },
+    value = { { "worth", DOWN } },
+}
 
 local views = {}
 local fixed = {}
-local dragging, stale
+local dragging, stale, keys
 
 local Layout = {}
 B.Layout = Layout
@@ -201,9 +209,18 @@ function Layout.Plain(v, bags, columns, top, only, drawn)
     return Grid.Height(math.ceil(n / columns))
 end
 
-local function ByQuality(a, b)
+local function InOrder(a, b)
     local fa, fb = a.facts, b.facts
-    if fa.quality ~= fb.quality then return (fa.quality or 0) > (fb.quality or 0) end
+    for i = 1, #keys do
+        local field, way = keys[i][1], keys[i][2]
+        local x, y = fa[field], fb[field]
+        if x ~= y then
+            if x == nil then return false end
+            if y == nil then return true end
+            if way == UP then return x < y end
+            return x > y
+        end
+    end
     if fa.id ~= fb.id then return fa.id < fb.id end
     return a.order < b.order
 end
@@ -233,6 +250,7 @@ local function Gather(v, bags, only, drawn)
                     local f = Items.Fresh(button.facts)
                     local id = Categories.Of(f)
                     f.category = Categories.Name(id):lower()
+                    f.worth = (f.price or 0) * (f.count or 1)
                     local list = Group(v, id)
                     list[#list + 1] = button
                 else
@@ -274,13 +292,13 @@ local function Spots(list)
 end
 
 local function Box(cat, list, max)
-    if cat and Categories.Folded(cat) then return math.min(max, C.MIN_SECTION), 0 end
+    if #list == 0 or (cat and Categories.Folded(cat)) then return math.min(max, C.MIN_SECTION), 0 end
     local w = math.min(#list, max)
     return w, Grid.Height(math.ceil(#list / w))
 end
 
 local function Title(cat, text, list)
-    if cat and Categories.Folded(cat) then return FOLDED:format(text, #list) end
+    if #list == 0 or (cat and Categories.Folded(cat)) then return FOLDED:format(text, #list) end
     return text
 end
 
@@ -329,12 +347,13 @@ function Layout.Categories(v, bags, columns, top, only, drawn)
     Track(v, bags, only)
     Gather(v, bags, only, drawn)
     local mode = S.Get("layout")
+    keys = SECTION_ORDERS[S.Get("sortOrder")] or SECTION_ORDERS.type
     local at = { x = 0, top = top, lineH = 0 }
     local cols = { tops = {} }
     for i = 1, C.FLOW_COLUMNS do cols.tops[i] = top end
     local function Put(key, cat, text, list)
         if cat then
-            table.sort(list, ByQuality)
+            table.sort(list, InOrder)
             Spots(list)
         end
         if mode == "columns" then
@@ -345,7 +364,11 @@ function Layout.Categories(v, bags, columns, top, only, drawn)
     end
     for _, cat in ipairs(Categories.Ordered()) do
         local list = v.groups[cat.id]
-        if list and #list > 0 then Put(cat.id, cat.id, Categories.Name(cat.id), list) end
+        if list and #list > 0 then
+            Put(cat.id, cat.id, Categories.Name(cat.id), list)
+        elseif Categories.IsCustom(cat.id) and not Categories.Hidden(cat.id) then
+            Put(cat.id, cat.id, Categories.Name(cat.id), Group(v, cat.id))
+        end
     end
     local free = Free(v)
     if free then Put(KEY_FREE, nil, TEXT_FREE, free) end

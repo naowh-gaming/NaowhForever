@@ -46,6 +46,8 @@ read_globals = {
     "SetCurrentGuildBankTab", "QueryGuildBankTab", "QueryGuildBankLog", "PickupGuildBankItem", "AutoStoreGuildBankItem",
     "CloseGuildBankFrame", "GetGuildBankMoney", "GetNumGuildBankMoneyTransactions", "GetGuildBankMoneyTransaction",
     "MAX_GUILDBANK_TABS", "GuildBankFrame", "IsGuildLeader",
+    "GetNumGuildBankTransactions", "GetGuildBankTransaction", "DepositGuildBankMoney", "WithdrawGuildBankMoney",
+    "CanWithdrawGuildBankMoney", "GetGuildBankWithdrawMoney", "CloseAllBags",
     "C_InstanceEncounter", "C_RestrictedActions", "CreateTextureMarkup", "GetPhysicalScreenSize",
     "C_Bank", "C_PlayerInteractionManager", "BankFrame", "MERCHANT_HIGH_PRICE_COST",
     "GetAchievementInfo", "GetCategoryNumAchievements",

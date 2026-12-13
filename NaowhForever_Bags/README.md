@@ -77,9 +77,11 @@ NaowhForever_Bags/
   (`catOrder`, `catNames`, `catFolded`, `catHidden`, `catCustom`, `catPins`, `catBreak`). A pin beats your
   rules, your rules beat the built-ins, and a hidden section's items go to the next section that fits, so an
   item is never out of sight. Dragging a section's name onto another moves it there; dropping an item on a
-  section's name pins it.
-- Panels are placed by three layouts, Flow, Columns and Rows, plus a per-section "Start a New Row", rather than
-  dragged and sized freely on a grid.
+  section's name pins it. Inside a section, items follow the Sort Order setting, as Sort does in your bags.
+  Built-in sections show only with items in them; your own show even when empty, as "Name (0)", so you can
+  still edit or delete them.
+- Panels are placed by three layouts, Flow, Columns and Rows, plus a per-section "Start a New Row" (offered in
+  Flow only, the one layout where sections share a row), rather than dragged and sized freely on a grid.
 - Lock is account-wide (`bagsLocked` in the account settings), so a locked item holds on every character. QoL's
   Junk Marker, Bag Space and Destroy Cheapest read it through `ns.ItemLocked`, guarded, so they behave as before
   when Bags isn't loaded.
@@ -92,7 +94,9 @@ NaowhForever_Bags/
   them. The game's own junk coin shows only at a vendor, so the window draws its own.
 - Escape: while the game's faded bag frame counts as open, the window lets Escape through, so the game closes
   its bags and the `CloseAllBags` hook closes the window with them in one press. Otherwise the window closes
-  on its own.
+  on its own. The close button can't let a key through, so when it closes the window while the game's faded
+  frame still counts as open, it calls the game's `CloseAllBags()` to close that frame too. This differs from
+  STYLE's "don't call Blizzard's UI functions": it only closes, and the game's bag frames aren't protected.
 - Sell Junk, Move Matches and the bank's deposit and withdraw tools use the game's `C_Container.UseContainerItem`,
   six items every quarter second, and stop when the vendor, bank or mailbox closes. Locked items are never
   moved. Deposit All from the game (`C_Bank.AutoDepositItemsIntoBank`) is not used: what it moves isn't clear
@@ -103,7 +107,10 @@ NaowhForever_Bags/
 - The guild bank opens on the game's guild banker interaction, fades `GuildBankFrame` like the bank, and
   closes it through `CloseGuildBankFrame`. Its tab sort moves one item every 0.4 seconds with
   `PickupGuildBankItem`, needs unlimited withdrawals on the tab (or guild leader), and stops on combat, a
-  tab change or the Stop button.
+  tab change or the Stop button. The title shows the tab's name and the withdrawals left today, as the game's
+  window does. Deposit and Withdraw ask for gold in NF's own prompt and call `DepositGuildBankMoney` and
+  `WithdrawGuildBankMoney`, never the game's money popups; Withdraw offers at most what `CanTake` allows (the
+  rank's daily limit and the bank's money). The Log shows the tab's item log, then the money log.
 - Themes only set colours and textures (`Rules/Themes.lua`), never layout. A theme with `paid = true` can't be
   used until `ns.BagsThemeUnlocked(id)` says so; that rule is the maintainer's to write. For local testing only,
   `bagsDevThemes = true` in the account settings opens them.

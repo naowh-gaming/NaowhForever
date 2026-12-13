@@ -210,7 +210,7 @@ local function Stop(message)
     if onDone then onDone() end
 end
 
-local function Tick()
+local function Step()
     if InCombatLockdown() then return Stop(TEXT_STOPPED) end
     Read(snapshot.bags)
     if Busy() then
@@ -228,6 +228,14 @@ local function Tick()
     end
     local moved, done = OrderRound()
     if done or not moved then Stop() end
+end
+
+local function Tick()
+    local ok, err = pcall(Step)
+    if not ok then
+        Stop()
+        geterrorhandler()(err)
+    end
 end
 
 local function Remember(kind, bags)

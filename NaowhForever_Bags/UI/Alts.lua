@@ -13,9 +13,9 @@ local PAGE = "Bags/Settings"
 local POSITION = "bagsAltsWindow"
 local SPOT = { "CENTER", 0, 0 }
 local HEADER, FOOTER = St.WINDOW_HEADER, St.WINDOW_FOOTER
-local WIDTH, HEIGHT = 520, 560
 local BUTTON_W, BUTTON_H = 70, 22
 local PICK_W = 200
+local HEIGHT = 560
 local SCROLL_GAP = 4
 local SECONDS = { 86400, 3600, 60 }
 local UNITS = { ns.L("%dd ago"), ns.L("%dh ago"), ns.L("%dm ago") }
@@ -34,6 +34,7 @@ local PLACES = {
     { key = "keyring", text = ns.L("Keyring") }, { key = "mail", text = ns.L("Mail") },
     { key = "worn", text = ns.L("Worn") },
 }
+local WIDTH = 2 * C.PAD + PICK_W + #PLACES * (BUTTON_W + C.BAR_GAP)
 
 local window, scroll, content, picker, search, empty
 local placeButtons, pool, headers = {}, {}, {}
@@ -169,7 +170,9 @@ local function Finish(top)
 end
 
 local function Label(rec)
-    return rec.name .. " - " .. (rec.realm or "")
+    local me = Inventory.Mine()
+    if not rec.realm or (me and rec.realm == me.realm) then return rec.name end
+    return rec.name .. " - " .. rec.realm
 end
 
 local function ShowOne()
@@ -253,8 +256,8 @@ local function FillPicker(root)
     end
 end
 
-local function OpenPicker(self)
-    ns.DropdownMenu(self, FillPicker)
+local function OpenPicker()
+    ns.DropdownMenu(picker, FillPicker)
 end
 
 local function Searched(text)

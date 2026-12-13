@@ -1,4 +1,4 @@
--- GuildBank.lua: the guild bank in the bag window's style over the game's faded one: tabs, search, click to deposit and withdraw, the money log, a paced tab sort you can stop, and a saved copy for offline viewing (Bags.GuildBank).
+-- GuildBank.lua: the guild bank in the bag window's style over the game's faded one: tabs with their access, search, click to deposit and withdraw, gold in and out, the tab and money log, a paced tab sort you can stop, and a saved copy for offline viewing (Bags.GuildBank).
 local ns = _G.NaowhForever
 
 local Shared = ns.Shared
@@ -22,13 +22,33 @@ local LOG_LINES = 25
 local SORT_DELAY = 0.4
 local GIVE_UP = 5
 local STACK_SIZE = 8
+local COPPER_PER_GOLD = 10000
+local GOLD_LETTERS = 9
 local GUILD_BANKER = Enum.PlayerInteractionType and Enum.PlayerInteractionType.GuildBanker
 local TEXT_TITLE = ns.L("Guild Bank")
 local TEXT_SORT = ns.L("Sort")
 local TEXT_STOP = ns.L("Stop")
 local TEXT_SORT_TIP = ns.L("Sorts this tab a slot at a time. Needs unlimited withdrawals on the tab.")
 local TEXT_LOG = ns.L("Log")
-local TEXT_LOG_TIP = ns.L("Shows who put in or took out money.")
+local TEXT_LOG_TIP = ns.L("Shows who put in or took out items on this tab, and money.")
+local TEXT_DEPOSIT = ns.L("Deposit")
+local TEXT_DEPOSIT_TIP = ns.L("Puts gold into the guild bank.")
+local TEXT_DEPOSIT_ASK = ns.L("How much gold to put in?")
+local TEXT_WITHDRAW = ns.L("Withdraw")
+local TEXT_WITHDRAW_TIP = ns.L("Takes gold out of the guild bank, up to what your rank allows today.")
+local TEXT_WITHDRAW_ASK = ns.L("How much gold to take out? You can take %s.")
+local TEXT_ITEMS = ns.L("Items on this tab")
+local TEXT_MONEY_LOG = ns.L("Money")
+local TEXT_ITEM_LINE = "%s %s %s%s  %s"
+local TEXT_COUNT = " x%d"
+local TEXT_MOVED = ns.L("moved")
+local TEXT_ACCESS = "%s  -  %s"
+local TEXT_LEFT = ns.L("%d withdrawals left today")
+local TEXT_NO_LEFT = ns.L("no withdrawals left today")
+local TEXT_UNLIMITED = ns.L("unlimited withdrawals")
+local TEXT_DEPOSIT_ONLY = ns.L("deposit only")
+local TEXT_NO_ACCESS = ns.L("You can't see this tab with your guild rank.")
+local TEXT_NO_TABS = ns.L("Your guild hasn't bought a bank tab yet.")
 local TEXT_NO_SORT = ns.L("You need unlimited withdrawals on this tab to sort it.")
 local TEXT_LOG_LINE = "%s %s %s  %s"
 local TEXT_MONEY = ns.L("%s in the bank")
@@ -41,7 +61,7 @@ local LOG_WORDS = { deposit = ns.L("put in"), withdraw = ns.L("took"), repair = 
 local EVENTS = { "GUILDBANKBAGSLOTS_CHANGED", "GUILDBANK_ITEM_LOCK_CHANGED", "GUILDBANK_UPDATE_TABS",
     "GUILDBANK_UPDATE_MONEY", "GUILDBANKLOG_UPDATE" }
 
-local window, grid, tabs, sortButton, logButton, log, listener
+local window, grid, tabs, sortButton, logButton, depositButton, withdrawButton, log, listener, note
 local buttons, tabButtons = {}, {}
 local open, closing, queued = false, false, false
 local sorting
@@ -139,12 +159,38 @@ local function DrawTabs()
     for i = n + 1, #tabButtons do tabButtons[i]:Hide() end
 end
 
+local function Access(name, canDeposit, left)
+    local access
+    if left and left > 0 then
+        access = TEXT_LEFT:format(left)
+    elseif left and left < 0 then
+        access = TEXT_UNLIMITED
+    elseif canDeposit then
+        access = TEXT_DEPOSIT_ONLY
+    else
+        access = TEXT_NO_LEFT
+    end
+    return TEXT_ACCESS:format(name or TEXT_TAB:format(Tab()), access)
+end
+
+local function CanTake()
+    local limit = GetGuildBankWithdrawMoney() or 0
+    if not CanWithdrawGuildBankMoney() then return 0 end
+    local money = GetGuildBankMoney() or 0
+    if limit < 0 then return money end
+    return math.min(limit, money)
+end
+
 function Guild.Draw()
     queued = false
     if not (window and window:IsShown()) then return end
     DrawTabs()
     local tab, step = Tab(), B.Grid.Step()
-    local name, icon, viewable = GetGuildBankTabInfo(tab)
+    local name, icon, viewable, canDeposit, _, left = GetGuildBankTabInfo(tab)
+    local bought = GetNumGuildBankTabs() or 0
+    window.subtitle:SetText(bought > 0 and viewable and Access(name, canDeposit, left) or "")
+    note:SetText(bought == 0 and TEXT_NO_TABS or not viewable and TEXT_NO_ACCESS or "")
+    withdrawButton:SetEnabled(CanTake() > 0)
     for slot = 1, SLOTS do
         local button = buttons[slot] or NewSlot(slot)
         buttons[slot] = button
@@ -291,15 +337,30 @@ local function LogWord(kind)
     return LOG_WORDS[kind] or kind or ""
 end
 
+local function Ago(years, months, days, hours)
+    local total = (days or 0) + (months or 0) * DAYS_PER_MONTH + (years or 0) * DAYS_PER_YEAR
+    return total > 0 and TEXT_DAYS:format(total) or TEXT_HOURS:format(hours or 0)
+end
+
 local function DrawLog()
     if not (log and log:IsShown()) then return end
-    local lines = {}
+    local lines = { TEXT_ITEMS }
+    local tab = Tab()
+    local items = GetNumGuildBankTransactions(tab) or 0
+    for i = items, math.max(1, items - LOG_LINES + 1), -1 do
+        local kind, name, link, count, _, _, years, months, days, hours = GetGuildBankTransaction(tab, i)
+        local word = kind == "move" and TEXT_MOVED or LogWord(kind)
+        local amount = (count or 1) > 1 and TEXT_COUNT:format(count) or ""
+        lines[#lines + 1] = TEXT_ITEM_LINE:format(name or "?", word, link or "?", amount,
+            Ago(years, months, days, hours))
+    end
+    lines[#lines + 1] = ""
+    lines[#lines + 1] = TEXT_MONEY_LOG
     local n = GetNumGuildBankMoneyTransactions() or 0
     for i = n, math.max(1, n - LOG_LINES + 1), -1 do
         local kind, name, amount, years, months, days, hours = GetGuildBankMoneyTransaction(i)
-        local total = (days or 0) + (months or 0) * DAYS_PER_MONTH + (years or 0) * DAYS_PER_YEAR
-        local ago = total > 0 and TEXT_DAYS:format(total) or TEXT_HOURS:format(hours or 0)
-        lines[#lines + 1] = TEXT_LOG_LINE:format(name or "?", LogWord(kind), Parts.Coins(amount or 0), ago)
+        lines[#lines + 1] = TEXT_LOG_LINE:format(name or "?", LogWord(kind), Parts.Coins(amount or 0),
+            Ago(years, months, days, hours))
     end
     log.text:SetText(table.concat(lines, "\n"))
     log:SetHeight(log.text:GetStringHeight() + 2 * C.PAD)
@@ -320,13 +381,36 @@ local function ToggleLog()
     end
     log:SetShown(not log:IsShown())
     if log:IsShown() then
+        QueryGuildBankLog(Tab())
         QueryGuildBankLog(MAX_GUILDBANK_TABS + 1)
         DrawLog()
     end
 end
 
+local function Gold(text)
+    local gold = tonumber((text or ""):match("[%d%.]+"))
+    return gold and math.floor(gold * COPPER_PER_GOLD) or 0
+end
+
+local function Deposit()
+    ns.PromptText(TEXT_DEPOSIT_ASK, "", GOLD_LETTERS, function(text)
+        local copper = math.min(Gold(text), GetMoney())
+        if copper > 0 then DepositGuildBankMoney(copper) end
+    end)
+end
+
+local function Withdraw()
+    local most = CanTake()
+    if most <= 0 then return end
+    ns.PromptText(TEXT_WITHDRAW_ASK:format(Parts.Coins(most)), "", GOLD_LETTERS, function(text)
+        local copper = math.min(Gold(text), CanTake())
+        if copper > 0 then WithdrawGuildBankMoney(copper) end
+    end)
+end
+
 local function OnEvent(_, event)
     if event == "GUILDBANKLOG_UPDATE" then return DrawLog() end
+    if event == "GUILDBANKBAGSLOTS_CHANGED" then DrawLog() end
     DrawSoon()
 end
 
@@ -365,7 +449,17 @@ local function Build()
     logButton.tipTitle, logButton.tipText = TEXT_LOG, TEXT_LOG_TIP
     logButton:SetScript("OnEnter", TipEnter)
     logButton:SetScript("OnLeave", GameTooltip_Hide)
-    window.subtitle:SetPoint("RIGHT", logButton, "LEFT", -St.BAR_GAP, 0)
+    withdrawButton = ns.Button(window, TEXT_WITHDRAW, BUTTON_W, BUTTON_H, Withdraw)
+    withdrawButton:SetPoint("RIGHT", logButton, "LEFT", -C.BAR_GAP, 0)
+    withdrawButton.tipTitle, withdrawButton.tipText = TEXT_WITHDRAW, TEXT_WITHDRAW_TIP
+    withdrawButton:SetScript("OnEnter", TipEnter)
+    withdrawButton:SetScript("OnLeave", GameTooltip_Hide)
+    depositButton = ns.Button(window, TEXT_DEPOSIT, BUTTON_W, BUTTON_H, Deposit)
+    depositButton:SetPoint("RIGHT", withdrawButton, "LEFT", -C.BAR_GAP, 0)
+    depositButton.tipTitle, depositButton.tipText = TEXT_DEPOSIT, TEXT_DEPOSIT_TIP
+    depositButton:SetScript("OnEnter", TipEnter)
+    depositButton:SetScript("OnLeave", GameTooltip_Hide)
+    window.subtitle:SetPoint("RIGHT", depositButton, "LEFT", -St.BAR_GAP, 0)
     Parts.FooterBrand(window, PAGE)
     window.note = Parts.FooterNote(window, "")
     tabs = CreateFrame("Frame", nil, window)
@@ -374,6 +468,8 @@ local function Build()
     tabs:SetPoint("RIGHT", window, "RIGHT", -C.PAD, 0)
     grid = CreateFrame("Frame", nil, window)
     grid:SetPoint("TOPLEFT", C.PAD, -(HEADER + C.TOOL_H + C.PAD))
+    note = ns.Font(window, St.TEXT_SIZE, nil, ns.THEME.muted)
+    note:SetPoint("CENTER", grid, "CENTER")
     window.events = CreateFrame("Frame")
     window.events:SetScript("OnEvent", OnEvent)
     window:HookScript("OnShow", OnShow)
