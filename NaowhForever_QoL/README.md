@@ -1300,7 +1300,7 @@ NaowhForever_QoL/
   are one `TEXT` table and its drawing helpers hang off `Look`.
 - An item the Bags module locks (`ns.ItemLocked`, set only when that module is loaded) is never junk,
   never offered by Bag Space and never picked by Destroy Cheapest. The read is guarded, so with Bags not
-  loaded nothing changes. `ns.ScrapListWindow` hands the Junk List's window to Bags so it can dock it.
+  loaded nothing changes.
 - Bag Space shows the cheapest things in your bags as icons on a small card under your free
   slots, to delete, sell or ignore. Its Background is the card, a soft fade or none
   (`Parts.HudBackdrop`); the icons keep their own edges in each. Its Font Size is the header's
