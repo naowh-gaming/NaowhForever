@@ -33,6 +33,8 @@ Check("| means or", M("potion | fang", potion) and M("potion | fang", grey) and 
 Check("! leaves out", M("!junk", sword) and not M("!junk", grey) and M("weapon !epic", sword))
 Check("section and set names, and the locked flag", M("herbs", herb) and M("tank", herb) and M("locked", herb)
     and not M("locked", potion))
+Check("an edit box's escaped | still means or", M("junk || sword", grey) and M("junk || sword", sword)
+    and not M("junk || sword", herb))
 Check("the same text gives the same test", Search.Matcher("boe") == Search.Matcher(" BOE "))
 
 print(("PASS search: %d checks"):format(checks))

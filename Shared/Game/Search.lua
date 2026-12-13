@@ -2,6 +2,7 @@
 local ns = _G.NaowhForever
 
 local OR, AND, NOT = "|", "&", "!"
+local ESCAPED_OR = "||"
 local COMPARE = "^(%a+)%s*([<>=]=?)%s*(%d+)$"
 local QUALITY = {
     poor = 0, grey = 0, gray = 0, common = 1, white = 1, uncommon = 2, green = 2, rare = 3, blue = 3,
@@ -80,7 +81,9 @@ end
 
 local function Parse(text)
     local groups = {}
-    for part in (text .. OR):gmatch("(.-)%" .. OR) do groups[#groups + 1] = Group(part) end
+    for part in (text .. OR):gmatch("(.-)%" .. OR) do
+        if Trim(part) ~= "" then groups[#groups + 1] = Group(part) end
+    end
     return function(f)
         for i = 1, #groups do
             if groups[i](f) then return true end
@@ -93,7 +96,7 @@ local Search = {}
 ns.Shared.Search = Search
 
 function Search.Matcher(text)
-    text = Trim((text or ""):lower())
+    text = Trim((text or ""):lower():gsub(ESCAPED_OR, OR))
     if text == "" then return nil end
     local matcher = cache[text]
     if not matcher then

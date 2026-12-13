@@ -45,7 +45,8 @@ Shared/
                    copies in once and leaves in place
   Game/Search.lua   the item search language (Shared.Search.Matcher): words (name, type, slot, section and
                    set names), quality, flags such as boe, junk or locked, ilvl>40, & | and !, parsed once into
-                   a test of an item's facts; the Bags windows and their own sections use it
+                   a test of an item's facts; the Bags windows and their own sections use it. A typed | reads
+                   back from the game's edit box as ||, so || means | too
   Game/Consumables.lua your best food and drink in your bags (ns.BestFoodAndDrink), the healthstones,
                    healing and mana potions, best first (ns.HEALTHSTONES, ns.HEALING_POTIONS,
                    ns.MANA_POTIONS), the food spells and Well Fed buffs (ns.FOOD_SPELLS, ns.WELL_FED),
