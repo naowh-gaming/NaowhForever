@@ -67,8 +67,8 @@ page:Card({
           help = "Shows your bank in the same style when you visit a banker." },
         { key = "guildBank", label = "Use for the Guild Bank", toggle = true, needs = Enabled, why = OFF,
           help = "Shows your guild bank in the same style, with search, the money log and a tab sort." },
-        { key = "dock", label = "Dock Junk List and Bag Space", toggle = true, needs = Enabled, why = OFF,
-          help = "The Junk List and Bag Space sit against the bag window while it is open." },
+        { key = "dock", label = "Dock Bag Space", toggle = true, needs = Enabled, why = OFF,
+          help = "Bag Space sits against the bag window while it is open." },
     },
 })
 
@@ -95,7 +95,7 @@ page:Card({
 
 page:Card({
     id = "sort", name = "Sorting", order = 30,
-    help = "How Sort puts your bags and bank in order. Undo puts the last sort back.",
+    help = "How Sort puts your bags and bank in order. Right-click Sort to undo the last sort.",
     rows = {
         { key = "sorter", label = "Sorter", choice = SORTERS, needs = Enabled, why = OFF,
           help = "NF's sort merges stacks and fills special bags first; the game's uses Blizzard's order." },

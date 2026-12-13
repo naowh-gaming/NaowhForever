@@ -24,10 +24,10 @@ local CHARACTER, ACCOUNT = Enum.BankType.Character, Enum.BankType.Account
 local TEXT_TITLE = ns.L("Bank")
 local TEXT_ACCOUNT_TITLE = ns.L("Account Bank")
 local TEXT_SORT = ns.L("Sort")
-local TEXT_SORT_TIP = ns.L("Sorts your bank: stacks merge, special bags fill first.")
-local TEXT_SORT_LATER = ns.L("Not in combat or with something on your cursor.")
-local TEXT_UNDO = ns.L("Undo")
-local TEXT_UNDO_TIP = ns.L("Puts your bank back as it was before the last sort.")
+local TEXT_SORT_TIP = ns.L("Merges stacks and puts your bank in order, special bags first.")
+local TEXT_SORT_GAME = ns.L("Puts your bank in the game's order.")
+local TEXT_SORT_LATER = ns.L("Can't sort in combat or with an item on your cursor.")
+local TEXT_UNDO_TIP = ns.L("Right-click to undo the last sort.")
 local TEXT_WITHDRAW = ns.L("Withdraw Matches")
 local TEXT_QUEST = ns.L("Withdraw Quest Items")
 local TEXT_TRADE = ns.L("Deposit Trade Goods")
@@ -39,7 +39,7 @@ local TEXT_FREE = ns.L("%d free")
 local EVENTS = { "BAG_UPDATE", "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "PLAYERBANKSLOTS_CHANGED",
     "BANK_TABS_CHANGED", "BAG_UPDATE_COOLDOWN" }
 
-local window, content, events, bar, sortButton, undoButton, typeButton, view, listener
+local window, content, events, bar, sortButton, typeButton, view, listener
 local actions, withdraw, quests, trade, groups
 local own = {}
 local bankOpen, closing, bankType = false, false, CHARACTER
@@ -114,7 +114,6 @@ local function Draw(drawn)
     BagBar.Paint(bar)
     Footer()
     withdraw:SetEnabled(B.matcher ~= nil)
-    undoButton:SetShown(bankType == CHARACTER and Sorter.CanUndo(SORT_KIND))
     groups:SetShown(ns.BankGroups ~= nil and ns.BankGroups.On())
     ns.Shared.Bags.OwnUpdated(own)
 end
@@ -182,12 +181,13 @@ local function Sort()
     Sorter.Run(SORT_KIND, bags, Refresh)
 end
 
-local function Undo()
-    Sorter.Undo(SORT_KIND, Refresh)
+local function CanUndo()
+    return bankType == CHARACTER and Sorter.CanUndo(SORT_KIND)
 end
 
-local function UndoTip()
-    return TEXT_UNDO_TIP
+local function SortClick(_, mouse)
+    if mouse ~= "RightButton" then return Sort() end
+    if CanUndo() then Sorter.Undo(SORT_KIND, Refresh) end
 end
 
 local function Withdraw()
@@ -227,8 +227,13 @@ local function TipEnter(self)
     GameTooltip:Show()
 end
 
-local function SortTip()
-    return SortBlocked() and TEXT_SORT_LATER or TEXT_SORT_TIP
+local function SortEnter(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(TEXT_SORT)
+    local game = bankType == ACCOUNT or S.Get("sorter") == "blizzard"
+    GameTooltip:AddLine(SortBlocked() and TEXT_SORT_LATER or game and TEXT_SORT_GAME or TEXT_SORT_TIP, 1, 1, 1, true)
+    if CanUndo() then GameTooltip:AddLine(TEXT_UNDO_TIP, 1, 1, 1, true) end
+    GameTooltip:Show()
 end
 
 local function AccountTip()
@@ -263,18 +268,14 @@ local function Build()
     window.backdrop:Paint(1)
     B.Themes.Paint(window)
     local close = Parts.TitleBar(window, TEXT_TITLE, "", PAGE)
-    sortButton = ns.Button(window, TEXT_SORT, BUTTON_W, BUTTON_H, Sort)
+    sortButton = ns.Button(window, TEXT_SORT, BUTTON_W, BUTTON_H)
     sortButton:SetPoint("RIGHT", close, "LEFT", -St.BAR_GAP, 0)
-    sortButton.tipTitle, sortButton.tipText = TEXT_SORT, SortTip
-    sortButton:SetScript("OnEnter", TipEnter)
+    sortButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    sortButton:SetScript("OnClick", SortClick)
+    sortButton:SetScript("OnEnter", SortEnter)
     sortButton:SetScript("OnLeave", GameTooltip_Hide)
-    undoButton = ns.Button(window, TEXT_UNDO, BUTTON_W, BUTTON_H, Undo)
-    undoButton:SetPoint("RIGHT", sortButton, "LEFT", -C.BAR_GAP, 0)
-    undoButton.tipTitle, undoButton.tipText = TEXT_UNDO, UndoTip
-    undoButton:SetScript("OnEnter", TipEnter)
-    undoButton:SetScript("OnLeave", GameTooltip_Hide)
     typeButton = ns.Button(window, TEXT_ACCOUNT, BUTTON_W, BUTTON_H, FlipType)
-    typeButton:SetPoint("RIGHT", undoButton, "LEFT", -C.BAR_GAP, 0)
+    typeButton:SetPoint("RIGHT", sortButton, "LEFT", -C.BAR_GAP, 0)
     typeButton.tipTitle, typeButton.tipText = TEXT_ACCOUNT, AccountTip
     typeButton:SetScript("OnEnter", TipEnter)
     typeButton:SetScript("OnLeave", GameTooltip_Hide)

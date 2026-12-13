@@ -23,17 +23,16 @@ local FLYOUT_GAP = 4
 local SORT_KIND = "bags"
 local TEXT_TITLE = ns.L("Bags")
 local TEXT_SORT = ns.L("Sort")
-local TEXT_SORT_TIP = ns.L("Sorts your bags: stacks merge, special bags fill first.")
-local TEXT_SORT_LATER = ns.L("Not in combat, with something on your cursor, or with a vendor, mailbox or trade open.")
-local TEXT_UNDO = ns.L("Undo")
-local TEXT_UNDO_TIP = ns.L("Puts your bags back as they were before the last sort.")
+local TEXT_SORT_TIP = ns.L("Merges stacks and puts your bags in order, special bags first.")
+local TEXT_SORT_GAME = ns.L("Puts your bags in the game's order.")
+local TEXT_SORT_LATER = ns.L("Can't sort in combat, with an item on your cursor, or with a vendor, mailbox or trade "
+    .. "window open.")
+local TEXT_UNDO_TIP = ns.L("Right-click to undo the last sort.")
 local TEXT_BY_TYPE = ns.L("By Type")
 local TEXT_BY_BAG = ns.L("By Bag")
 local TEXT_VIEW_TIP = ns.L("Switches between one grid and category sections.")
-local TEXT_JUNK_LIST = ns.L("Junk List")
 local TEXT_ALTS = ns.L("Characters")
 local TEXT_ALTS_TIP = ns.L("Every character's bags, bank, mail and gear as last seen, and your guild banks, to look through and search.")
-local TEXT_JUNK_TIP = ns.L("Opens the Junk List beside your bags.")
 local TEXT_SEARCH = ns.L("Search")
 local TEXT_SEARCH_TIP = ns.L("Names, types, sections, quality, boe, quest, junk, locked, bis, set, ilvl>40; & and | "
     .. "to combine, ! to leave out.")
@@ -61,7 +60,7 @@ local MINE = {}
 for _, bag in ipairs(ALL_BAGS) do MINE[bag] = true end
 MINE[C.KEYRING] = true
 
-local window, content, events, search, bar, viewButton, undoButton, flyout, flyoutView, view
+local window, content, events, search, bar, viewButton, flyout, flyoutView, view
 local actions, sellJunk, moveMatches, firstTitleButton, titleNeed
 local queued, relayout, sizes, dirty, barBags = false, false, {}, {}, {}
 local only
@@ -168,7 +167,6 @@ local function Draw(drawn)
     BagBar.Paint(bar)
     LayoutFlyout()
     Footer()
-    undoButton:SetShown(Sorter.CanUndo(SORT_KIND))
     Painted()
 end
 
@@ -236,8 +234,9 @@ local function Sort()
     Sorter.Run(SORT_KIND, ALL_BAGS, Sorted)
 end
 
-local function Undo()
-    Sorter.Undo(SORT_KIND, Sorted)
+local function SortClick(_, mouse)
+    if mouse ~= "RightButton" then return Sort() end
+    if Sorter.CanUndo(SORT_KIND) then Sorter.Undo(SORT_KIND, Sorted) end
 end
 
 local function OnEvent(_, event, bag, slot)
@@ -302,20 +301,17 @@ local function TipEnter(self)
     GameTooltip:Show()
 end
 
-local function SortTip()
-    return Sorter.Blocked() and TEXT_SORT_LATER or TEXT_SORT_TIP
-end
-
-local function UndoTip()
-    return TEXT_UNDO_TIP
+local function SortEnter(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(TEXT_SORT)
+    local tip = S.Get("sorter") == "blizzard" and TEXT_SORT_GAME or TEXT_SORT_TIP
+    GameTooltip:AddLine(Sorter.Blocked() and TEXT_SORT_LATER or tip, 1, 1, 1, true)
+    if Sorter.CanUndo(SORT_KIND) then GameTooltip:AddLine(TEXT_UNDO_TIP, 1, 1, 1, true) end
+    GameTooltip:Show()
 end
 
 local function ViewTip()
     return TEXT_VIEW_TIP
-end
-
-local function JunkTip()
-    return TEXT_JUNK_TIP
 end
 
 local function AltsTip()
@@ -373,10 +369,6 @@ local function MoveMatching()
     if matcher then Mover.Run(ALL_BAGS, matcher, Refresh) end
 end
 
-local function OpenJunkList()
-    if B.Dock then B.Dock.JunkList(window) end
-end
-
 local function GoldEnter(self)
     if B.Alts then B.Alts.GoldTip(self) end
 end
@@ -428,13 +420,13 @@ local function Build()
     B.Themes.Paint(window)
     window:SetScript("OnKeyDown", OnKey)
     local close = Parts.TitleBar(window, TEXT_TITLE, "", PAGE)
-    local sort = TitleButton(TEXT_SORT, close, Sort, TEXT_SORT, SortTip)
+    local sort = TitleButton(TEXT_SORT, close, nil, TEXT_SORT)
     sort:SetPoint("RIGHT", close, "LEFT", -St.BAR_GAP, 0)
-    undoButton = TitleButton(TEXT_UNDO, sort, Undo, TEXT_UNDO, UndoTip)
-    viewButton = TitleButton(TEXT_BY_TYPE, undoButton, FlipView, TEXT_BY_TYPE, ViewTip)
-    local junk = TitleButton(TEXT_JUNK_LIST, viewButton, OpenJunkList, TEXT_JUNK_LIST, JunkTip)
-    junk:SetShown(ns.OpenScrapList ~= nil)
-    local alts = TitleButton(TEXT_ALTS, junk, OpenAlts, TEXT_ALTS, AltsTip)
+    sort:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    sort:SetScript("OnClick", SortClick)
+    sort:SetScript("OnEnter", SortEnter)
+    viewButton = TitleButton(TEXT_BY_TYPE, sort, FlipView, TEXT_BY_TYPE, ViewTip)
+    local alts = TitleButton(TEXT_ALTS, viewButton, OpenAlts, TEXT_ALTS, AltsTip)
     firstTitleButton = alts
     window.subtitle:SetPoint("RIGHT", alts, "LEFT", -St.BAR_GAP, 0)
     Parts.FooterBrand(window, PAGE)

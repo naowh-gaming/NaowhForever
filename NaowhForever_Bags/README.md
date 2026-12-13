@@ -31,11 +31,11 @@ NaowhForever_Bags/
     Layout.lua            a set of bags drawn as one grid or as category sections, and dimmed by search
     BagBar.lua            the bag row: how full each bag is, hover lights it, click shows only it, drag to swap
   UI/
-    Window.lua            the bag window: search, bag bar, the grid or sections, the keyring flyout, Sort and Undo,
+    Window.lua            the bag window: search, bag bar, the grid or sections, the keyring flyout, Sort (right-click undoes),
                           vendor, bank and mail actions, gold
     BankWindow.lua        the bank window over the game's faded bank, its tools, and the account bank when open
     Menus.lua             the section menu (right-click a section's name) and item menu (Alt-right-click)
-    Dock.lua              the Junk List and Bag Space against the bag window while it is open
+    Dock.lua              Bag Space against the bag window while it is open
     Alts.lua              the Characters window: any character or guild bank offline, search everything, gold
     GuildBank.lua         the guild bank window over the game's faded one: tabs, search, log, paced tab sort
     SettingsPage.lua      its settings page, declared as cards
@@ -69,7 +69,7 @@ NaowhForever_Bags/
   takes (`C_Item.GetItemFamily` against the bag's family) and the plain bags with the rest in order, swapping
   two slots at a time and waiting until nothing is locked. It never moves an item into a bag that refuses it,
   skips bags you set to Ignore in Sort, and stops on combat, a vendor, mailbox or trade window, or something on
-  the cursor. Before each sort it keeps where every item was, per character, and Undo moves them back; merged
+  the cursor. Before each sort it keeps where every item was, per character, and right-clicking Sort moves them back; merged
   stacks stay merged. The setting "The Game's" uses `C_Container.SortBags` and `SortBank` instead, still with
   Undo. The account bank always uses the game's sort.
 - Sections: the order, names, folds, hidden ones, your own sections and pins are profile settings
