@@ -1,6 +1,7 @@
 -- Loads the Bags module's sorter (NaowhForever_Bags/Rules/Sorter.lua) against fake bags whose pickups move items
 -- at once, and checks: part stacks merge; a herb bag takes herbs first and never anything it refuses; the rest
--- lands in order with empty slots last; ignored bags are left alone; it refuses in combat; Undo puts it back.
+-- lands in order with empty slots last; ignored bags and locked items are left alone; it refuses in combat;
+-- Undo puts it back.
 -- Run from the repo root: lua Tools/regression/test-bags-sorter.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -13,7 +14,7 @@ local ITEMS = {
     [4865] = { name = "Ruined Pelt", stack = 10, family = 0, class = 15, quality = 0 },
 }
 local bags = { [0] = { size = 4, family = 0 }, [1] = { size = 4, family = 0 }, [2] = { size = 2, family = HERB_FAMILY } }
-local cursor, combat, charData = nil, false, {}
+local cursor, combat, charData, account = nil, false, {}, {}
 local function Link(id) return "item:" .. id end
 local function IdOf(link) return tonumber(link:match("item:(%d+)")) end
 local function Put(bag, slot, id, count) bags[bag][slot] = id and { id = id, count = count } or nil end
@@ -43,6 +44,7 @@ local ticker
 local values = {}
 local ns = {
     L = function(s) return s end,
+    AccountSettings = function() return account end,
     Print = function() end,
     UI = { ModuleSettings = function(_, defaults)
         return { Get = function(k) if values[k] == nil then return defaults[k] end return values[k] end,
@@ -88,6 +90,7 @@ local function Load(path)
     chunk()
 end
 Load("NaowhForever_Bags/Bags.lua")
+Load("NaowhForever_Bags/Rules/Lock.lua")
 local Sorter
 Load("NaowhForever_Bags/Rules/Sorter.lua")
 Sorter = ns.Bags.Sorter
@@ -141,5 +144,14 @@ Put(1, 4, 2488, 1)
 Sorter.Run("bags", { 0, 1, 2 })
 Run()
 Check("an ignored bag is left alone", At(1, 4) == 2488 and Sorter.Ignored(1))
+
+Sorter.SetIgnored(1, false)
+for bag = 0, 2 do for slot = 1, bags[bag].size do Put(bag, slot, nil) end end
+Put(0, 4, 4865, 1); Put(1, 1, 2488, 1); Put(1, 2, 118, 1)
+ns.Bags.Lock.Set(4865, true)
+Sorter.Run("bags", { 0, 1, 2 })
+Run()
+Check("a locked item is never moved, and the rest sort around it", At(0, 4) == 4865 and At(0, 1) == 118
+    and At(0, 2) == 2488 and At(1, 1) == nil)
 
 print(("PASS bags sorter: %d checks"):format(checks))

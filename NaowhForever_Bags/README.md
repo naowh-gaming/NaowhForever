@@ -15,7 +15,7 @@ NaowhForever_Bags/
   Bags.lua                its settings (UI.ModuleSettings "bags"), the module table (ns.Bags), and whether it runs
   Constants.lua           the sizes and bag IDs its files share (Bags.C)
   Rules/
-    Lock.lua              items locked against selling, junking and deleting, account-wide (Bags.Lock,
+    Lock.lua              items locked against selling, junking, sorting and deleting, account-wide (Bags.Lock,
                           ns.ItemLocked for QoL)
     Items.lua             one slot's item facts for search and categories, read once per item (Bags.Items)
     Categories.lua        the sections: built-in, your own by search rule, pins; order, names, folds (Bags.Categories)
@@ -68,10 +68,11 @@ NaowhForever_Bags/
 - Sort is NF's own (`Rules/Sorter.lua`): it merges part stacks, then fills each special bag with what its type
   takes (`C_Item.GetItemFamily` against the bag's family) and the plain bags with the rest in order, swapping
   two slots at a time and waiting until nothing is locked. It never moves an item into a bag that refuses it,
-  skips bags you set to Ignore in Sort, and stops on combat, a vendor, mailbox or trade window, or something on
-  the cursor. Before each sort it keeps where every item was, per character, and right-clicking Sort moves them back; merged
-  stacks stay merged. The setting "The Game's" uses `C_Container.SortBags` and `SortBank` instead, still with
-  Undo. The account bank always uses the game's sort.
+  never moves an item you locked (its slot is left out, like an ignored bag's), skips bags you set to Ignore in
+  Sort, and stops on combat, a vendor, mailbox or trade window, or something on the cursor. Before each sort it
+  keeps where every item was, per character and by bag and slot, and right-clicking Sort moves them back;
+  merged stacks stay merged. The setting "The Game's" uses `C_Container.SortBags` and `SortBank` instead, still
+  with undo, and the game's sort does move locked items. The account bank always uses the game's sort.
 - Sections: the order, names, folds, hidden ones, your own sections and pins are profile settings
   (`catOrder`, `catNames`, `catFolded`, `catHidden`, `catCustom`, `catPins`, `catBreak`). A pin beats your
   rules, your rules beat the built-ins, and a hidden section's items go to the next section that fits, so an
@@ -82,6 +83,10 @@ NaowhForever_Bags/
 - Lock is account-wide (`bagsLocked` in the account settings), so a locked item holds on every character. QoL's
   Junk Marker, Bag Space and Destroy Cheapest read it through `ns.ItemLocked`, guarded, so they behave as before
   when Bags isn't loaded.
+- In sections, a locked item dragged onto another item in the same section keeps that spot (`catSpots`, item ID
+  to its place in the section) as other items come and go; the rest fill around it by quality. The drag itself
+  is the game's: the two items swap slots in your bags. Which button it came from is noted by post-hooks on the
+  button's `OnClick`, `OnDragStart` and `OnReceiveDrag`. Unlocking an item forgets its spot.
 - NF's other bag marks (BiS Bag Marks, the Junk Marker, Bag Worth) paint the window's buttons through
   `Shared.Bags.AddOwn`. The window's own item level and junk coin step back when those modules already draw
   them. The game's own junk coin shows only at a vendor, so the window draws its own.

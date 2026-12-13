@@ -1,4 +1,4 @@
--- Sorter.lua: NF's own sort: merges part stacks, fills special bags with what they take, never moves an item into a bag that refuses it, and keeps the last sort to undo (Bags.Sorter).
+-- Sorter.lua: NF's own sort: merges part stacks, fills special bags with what they take, never moves an item into a bag that refuses it or a locked item, and keeps the last sort to undo (Bags.Sorter).
 local ns = _G.NaowhForever
 
 local GetContainerItemInfo = C_Container.GetContainerItemInfo
@@ -11,6 +11,7 @@ local GetItemFamily = C_Item.GetItemFamily
 
 local B = ns.Bags
 local S = B.Settings
+local Lock = B.Lock
 
 local TICK = 0.05
 local GIVE_UP = 3
@@ -21,6 +22,7 @@ local PLAIN = 0
 local CHAR_KEY = "bagsChar"
 local TEXT_STOPPED = ns.L("Sort stopped: combat, a vendor, mailbox or trade window, or something on your cursor.")
 local TEXT_NOTHING = ns.L("Nothing to undo.")
+local SLOT_KEY = "%d:%d"
 
 local running, ticker, waitedFor, onDone
 local slots, targets, phase, rounds = {}, {}, nil, 0
@@ -61,9 +63,11 @@ local function Read(bags)
             local _, family = GetContainerNumFreeSlots(bag)
             for slot = 1, GetContainerNumSlots(bag) do
                 local info = GetContainerItemInfo(bag, slot)
-                slots[#slots + 1] = { bag = bag, slot = slot, family = family or PLAIN,
-                    link = info and info.hyperlink, id = info and info.itemID, count = info and info.stackCount,
-                    locked = info and info.isLocked }
+                if not (info and Lock.Is(info.itemID)) then
+                    slots[#slots + 1] = { bag = bag, slot = slot, family = family or PLAIN,
+                        link = info and info.hyperlink, id = info and info.itemID, count = info and info.stackCount,
+                        locked = info and info.isLocked }
+                end
             end
         end
     end
@@ -229,10 +233,10 @@ end
 local function Remember(kind, bags)
     local char = Char()
     if not char then return end
-    local list = {}
-    for _, s in ipairs(slots) do list[#list + 1] = s.link or false end
+    local at = {}
+    for _, s in ipairs(slots) do at[SLOT_KEY:format(s.bag, s.slot)] = s.link or false end
     char.undo = char.undo or {}
-    char.undo[kind] = { bags = bags, links = list }
+    char.undo[kind] = { bags = bags, at = at }
 end
 
 local function Start(bags, first, done)
@@ -270,7 +274,8 @@ function Sorter.Undo(kind, done)
     char.undo[kind] = nil
     Read(record.bags)
     wipe(targets)
-    for i in ipairs(slots) do targets[i] = record.links[i] or nil end
+    local at = record.at or {}
+    for i, s in ipairs(slots) do targets[i] = at[SLOT_KEY:format(s.bag, s.slot)] or nil end
     snapshot.undoing = true
     Start(record.bags, "order", done)
 end

@@ -1,4 +1,4 @@
--- Layout.lua: a set of bags drawn into a window's content, as one grid or as category sections you fold, move and pin to, and dimmed by search.
+-- Layout.lua: a set of bags drawn into a window's content, as one grid or as category sections you fold, move and pin to, with locked items kept where you drop them, and dimmed by search.
 local ns = _G.NaowhForever
 
 local B = ns.Bags
@@ -16,6 +16,7 @@ local TEXT_SECTION_TIP = ns.L("Click to fold. Drag onto another section to move 
 local KEY_FREE = "free"
 
 local views = {}
+local fixed = {}
 local dragging, stale
 
 local Layout = {}
@@ -134,11 +135,20 @@ local function Track(v, bags, only)
     end
 end
 
-local function Place(v, button, left, top)
+local function Place(v, button, left, top, cat, spot)
     Grid.Put(button, v.content, left, top)
-    button.stamp = v.stamp
+    button.stamp, button.view, button.cat, button.spot = v.stamp, v, cat, spot
     v.placed[#v.placed + 1] = button
 end
+
+local function Dropped(from, to)
+    local f = from.facts
+    if f and f.locked and from.cat and from.cat == to.cat and from.view == to.view and to.spot then
+        Categories.SetSpot(f.id, to.spot)
+    end
+end
+
+Button.OnDrop(Dropped)
 
 function Layout.Reset(v)
     wipe(v.bags)
@@ -234,12 +244,33 @@ local function Gather(v, bags, only, drawn)
     end
 end
 
-local function PlaceAll(v, list, w, left, top)
+local function PlaceAll(v, list, w, left, top, cat)
     local step = Grid.Step()
     for i, button in ipairs(list) do
         local col, row = (i - 1) % w, math.floor((i - 1) / w)
-        Place(v, button, left + col * step, top + row * step)
+        Place(v, button, left + col * step, top + row * step, cat, cat and i)
     end
+end
+
+local function SpotOf(button)
+    local f = button.facts
+    return f.locked and Categories.Spot(f.id)
+end
+
+local function BySpot(a, b)
+    local sa, sb = SpotOf(a), SpotOf(b)
+    if sa ~= sb then return sa < sb end
+    return a.order < b.order
+end
+
+local function Spots(list)
+    for i = #list, 1, -1 do
+        if SpotOf(list[i]) then fixed[#fixed + 1] = table.remove(list, i) end
+    end
+    if #fixed == 0 then return end
+    table.sort(fixed, BySpot)
+    for _, button in ipairs(fixed) do table.insert(list, math.min(SpotOf(button), #list + 1), button) end
+    wipe(fixed)
 end
 
 local function Box(cat, list, max)
@@ -260,7 +291,7 @@ local function Flow(v, key, cat, text, list, columns, at, newRow)
     end
     local left = C.PAD + at.x * Grid.Step()
     Header(v, key, Title(cat, text, list), left, at.top, Grid.Width(w), cat)
-    if h > 0 then PlaceAll(v, list, w, left, at.top + C.LABEL_H) end
+    if h > 0 then PlaceAll(v, list, w, left, at.top + C.LABEL_H, cat) end
     at.lineH = math.max(at.lineH, C.LABEL_H + h)
     at.x = at.x + w + 1
 end
@@ -276,7 +307,7 @@ local function Stack(v, key, cat, text, list, columns, cols)
     local left = C.PAD + (pick - 1) * (w + 1) * Grid.Step()
     local top = cols.tops[pick]
     Header(v, key, Title(cat, text, list), left, top, Grid.Width(bw), cat)
-    if h > 0 then PlaceAll(v, list, bw, left, top + C.LABEL_H) end
+    if h > 0 then PlaceAll(v, list, bw, left, top + C.LABEL_H, cat) end
     cols.tops[pick] = top + C.LABEL_H + h + C.SECTION_GAP
 end
 
@@ -302,7 +333,10 @@ function Layout.Categories(v, bags, columns, top, only, drawn)
     local cols = { tops = {} }
     for i = 1, C.FLOW_COLUMNS do cols.tops[i] = top end
     local function Put(key, cat, text, list)
-        if cat then table.sort(list, ByQuality) end
+        if cat then
+            table.sort(list, ByQuality)
+            Spots(list)
+        end
         if mode == "columns" then
             Stack(v, key, cat, text, list, columns, cols)
         else

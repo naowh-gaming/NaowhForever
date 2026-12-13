@@ -1,4 +1,4 @@
--- Button.lua: one item button, made from the game's bag button so a click uses the item as the game's own would, with its marks.
+-- Button.lua: one item button, made from the game's bag button so a click uses the item as the game's own would, with its marks, and which button an item was dragged from and to.
 local ns = _G.NaowhForever
 
 local GetContainerItemInfo = C_Container.GetContainerItemInfo
@@ -25,17 +25,33 @@ local PAD_HINTS = {
     { keys = { "PAD2" }, text = ns.L("Back") },
 }
 
-local onMenu
+local onMenu, onDrop, held
 
 local Button = {}
 B.Button = Button
 
+local function Moved(button)
+    local kind, itemID = GetCursorInfo()
+    if kind == "item" then
+        held = button.facts and button.facts.id == itemID and button or nil
+        return
+    end
+    local from = held
+    held = nil
+    if from and from ~= button and onDrop and not IsModifierKeyDown() then onDrop(from, button) end
+end
+
 local function OnClick(button, mouse)
     if mouse == "RightButton" and IsAltKeyDown() and onMenu and button.facts then onMenu(button) end
+    if mouse == "LeftButton" then Moved(button) end
 end
 
 function Button.OnMenu(fn)
     onMenu = fn
+end
+
+function Button.OnDrop(fn)
+    onDrop = fn
 end
 
 local function Marks(button)
@@ -77,6 +93,8 @@ function Button.New(holder, bag, slot)
     button.padSecure, button.padHints = PAD_KEYS, PAD_HINTS
     button.marks = Marks(button)
     button:HookScript("OnClick", OnClick)
+    button:HookScript("OnDragStart", Moved)
+    button:HookScript("OnReceiveDrag", Moved)
     Button.Size(button)
     return button
 end

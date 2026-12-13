@@ -1,13 +1,14 @@
 -- Loads the Bags module's categories (NaowhForever_Bags/Rules/Categories.lua) against stubbed settings and
 -- checks: built-in sections in their first order; moving a section to the top, up, down and before another;
 -- hiding a section sends its items to the next one that fits; your own sections by search rule come first,
--- and a pinned item beats every rule; renames, folds and Reset.
+-- and a pinned item beats every rule; renames, folds and Reset; a locked item's spot, cleared when it unlocks.
 -- Run from the repo root: lua Tools/regression/test-bags-categories.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
 
-local values, listeners = {}, {}
+local values, listeners, account = {}, {}, {}
 local ns = {
+    AccountSettings = function() return account end,
     L = function(s) return s end,
     UI = { ModuleSettings = function(_, defaults)
         local S = {}
@@ -34,6 +35,7 @@ local function Load(path)
 end
 Load("Shared/Game/Search.lua")
 Load("NaowhForever_Bags/Bags.lua")
+Load("NaowhForever_Bags/Rules/Lock.lua")
 Load("NaowhForever_Bags/Rules/Categories.lua")
 local Cat = ns.Bags.Categories
 
@@ -87,5 +89,11 @@ Check("your own section can be deleted", Cat.Of(herb) == "trade" and not Cat.Exi
 Cat.Reset()
 Check("Reset puts the built-ins back", Cat.Name("trade") == "Trade Goods" and not Cat.Folded("trade")
     and Ids():find("^new,quest,") ~= nil)
+
+ns.Bags.Lock.Set(118, true)
+Cat.SetSpot(118, 3)
+Check("a locked item keeps its spot", Cat.Spot(118) == 3)
+ns.Bags.Lock.Set(118, false)
+Check("unlocking it clears the spot", Cat.Spot(118) == nil)
 
 print(("PASS bags categories: %d checks"):format(checks))

@@ -117,6 +117,6 @@ page:Card({
         { key = "markJunk", label = "Junk Coin", toggle = true, needs = Enabled, why = OFF,
           help = "A coin on junk, unless the Junk Marker already shows one." },
         { key = "markLock", label = "Padlock", toggle = true, needs = Enabled, why = OFF,
-          help = "A padlock on locked items, which are never sold, junked or offered for deletion." },
+          help = "A padlock on locked items, which are never sold, junked, moved by Sort or offered for deletion." },
     },
 })

@@ -1,12 +1,12 @@
--- Categories.lua: the sections items land in: built-in ones, your own search rules and pinned items, in the order, names and folds you set (Bags.Categories).
+-- Categories.lua: the sections items land in: built-in ones, your own search rules and pinned items, in the order, names and folds you set, and the spots of locked items (Bags.Categories).
 local ns = _G.NaowhForever
 
 local B = ns.Bags
 local S = B.Settings
 local Class = Enum.ItemClass
 
-local ORDER, HIDDEN, FOLDED, NAMES, CUSTOM, PINS, BREAKS =
-    "catOrder", "catHidden", "catFolded", "catNames", "catCustom", "catPins", "catBreak"
+local ORDER, HIDDEN, FOLDED, NAMES, CUSTOM, PINS, BREAKS, SPOTS =
+    "catOrder", "catHidden", "catFolded", "catNames", "catCustom", "catPins", "catBreak", "catSpots"
 local CUSTOM_ID = "c%d"
 local BUILT_IN = {
     { id = "new", name = ns.L("New") },
@@ -240,6 +240,19 @@ function Categories.ClearPins(id)
     end
     B.Changed(PINS)
 end
+
+function Categories.Spot(itemID)
+    local spots = Map(SPOTS)
+    return spots and spots[itemID]
+end
+
+function Categories.SetSpot(itemID, n)
+    Flag(SPOTS, itemID, n)
+end
+
+B.Lock.OnChange(function(itemID)
+    if not B.Lock.Is(itemID) and Categories.Spot(itemID) then Categories.SetSpot(itemID, nil) end
+end)
 
 function Categories.Reset()
     for _, key in ipairs({ ORDER, HIDDEN, FOLDED, NAMES, BREAKS }) do S.Set(key, nil) end
