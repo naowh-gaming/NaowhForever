@@ -129,7 +129,8 @@ NaowhForever_Bags/
 - Items get `padSecure`, so under the Gamepad interface style A picks up or places and X uses, as real presses
   (`Shared/UI/GamepadNav.lua`). Y opens the item menu (`padMenu`), and LB and RB step the window through each
   bag and back to all of them, or the guild bank through the tabs you can see (`padPage`). The search box takes
-  A to start typing. With one of the game's windows open as well (a mailbox, a vendor), LT and RT hand the
-  gamepad to it and back, so an item picked up with A in the bags can be put down in the mail.
+  A to start typing. LT and RT switch between the bank and the bags, and to one of the game's windows open as
+  well (a mailbox, a vendor), so an item picked up with A in one can be put down in another. Guild bank slots
+  get `padSecure` too and a global name, so A picks up and X takes to your bags as real presses.
 - Search and categories read each slot's facts once and keep them until the slot's item or count changes
   (`Rules/Items.lua`), using `Shared.Search` for the language.

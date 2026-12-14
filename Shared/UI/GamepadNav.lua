@@ -9,6 +9,12 @@ local NAV_KEYS = {
 }
 local REPEATS = { PADDUP = true, PADDDOWN = true, PADDLEFT = true, PADDRIGHT = true }
 local TRIGGERS = { PADLTRIGGER = true, PADRTRIGGER = true }
+local GAME_NAV = {
+    SmartNavigationBindings = true, SmartNavigationScrolling = true, FrameControlsManagerBindings = true,
+    FrameControlsManagerFallthroughCatcherBindings = true, TabIndicatorBindings = true,
+    CombinedBagsFrameNavigation = true, GamepadHudModeGeneralBindings = true, GamepadHudModeActiveFrameBindings = true,
+    GamepadHUDModifierBindings = true,
+}
 local REPEAT_WAIT, REPEAT_EVERY = 0.35, 0.08
 local OFF_LINE = 2
 local MIN_STEP = 1
@@ -29,12 +35,14 @@ local HINTS = {
 }
 local KEY_TEXT = {
     DIRPAD = "+", PAD1 = "A", PAD2 = "B", PAD3 = "X", PAD4 = "Y", PADLSHOULDER = "LB",
-    PADRSHOULDER = "RB",
+    PADRSHOULDER = "RB", PADLTRIGGER = "LT", PADRTRIGGER = "RT",
 }
+local SWITCH_HINT = { keys = { "PADLTRIGGER", "PADRTRIGGER" }, text = ns.L("Windows") }
 
 local specs = setmetatable({}, { __mode = "k" })
 local stack = {}
-local held, input, ring, legend, fighting, pressing, bound
+local opened = 0
+local held, input, ring, legend, fighting, pressing, bound, yielded
 local eaten, repeatKey, repeatWait = {}, nil, 0
 
 local function Fighting()
@@ -57,14 +65,21 @@ end
 
 local function GamePrompt(e)
     local sets = BindingSets()
-    local top = sets and sets[#sets]
-    return top ~= nil and not top.treatBindsAsCore and not e.sets[top]
+    for i = #(sets or {}), 1, -1 do
+        local set = sets[i]
+        if not GAME_NAV[set.name] then return not set.treatBindsAsCore and not e.sets[set] end
+    end
+    return false
 end
 
-local function GamePanel()
+local function GameWindow()
     local manager = GamepadMode and GamepadMode.FrameControlsManager
     local shown = manager and manager.shownFrames
-    return type(shown) == "table" and #shown > 0
+    if type(shown) ~= "table" then return false end
+    for _, f in ipairs(shown) do
+        if type(f) == "table" and f:IsVisible() and f:GetEffectiveAlpha() > MIN_ALPHA then return true end
+    end
+    return false
 end
 
 local function Arrow(alpha)
@@ -322,7 +337,7 @@ local function Activate(f)
     if f.Click then f:Click("LeftButton") end
 end
 
-local function Switch(f)
+local function Toggle(f)
     local t = f and f.padToggle
     if t and Usable(t) then return t end
 end
@@ -367,7 +382,7 @@ local function Press(key)
     elseif key == "PAD2" then
         if e.spec.nav and not e.inNav then SwitchArea(e, true) else Back(e) end
     elseif key == "PAD3" then
-        Activate(Switch(f))
+        Activate(Toggle(f))
     elseif key == "PAD4" then
         if f and f.padMenu then f.padMenu(f) end
     elseif e.frame.padPage then
@@ -395,28 +410,63 @@ local function StopRepeat()
     if input then input:SetScript("OnUpdate", nil) end
 end
 
-local Unpaint
+local Unpaint, Refresh
 
-local function Yield(e, key)
+local function Opened(a, b)
+    return a.order < b.order
+end
+
+local function Windows()
+    local list = {}
+    for _, e in ipairs(stack) do
+        if e.frame:IsVisible() then list[#list + 1] = e end
+    end
+    table.sort(list, Opened)
+    return list
+end
+
+local function Switchable()
+    return #Windows() + (GameWindow() and 1 or 0) > 1
+end
+
+local function Switch(key)
+    local list, game = Windows(), GameWindow()
+    local count = #list + (game and 1 or 0)
+    if count < 2 then return false end
     eaten[key] = true
     StopRepeat()
-    e.yielded = not e.yielded
-    if e.yielded then
-        if e.focus and e.focus:IsVisible() then Script(e.focus, "OnLeave") end
+    local at = #list + 1
+    for i, e in ipairs(list) do
+        if e == held and not yielded then at = i end
+    end
+    local pick = (at - 1 + (key == "PADLTRIGGER" and -1 or 1)) % count + 1
+    if pick > #list then
+        if held.focus and held.focus:IsVisible() then Script(held.focus, "OnLeave") end
+        yielded = true
         Unpaint()
     else
-        if e.focus and e.focus:IsVisible() then Script(e.focus, "OnEnter") end
-        Validate(e)
-        Paint(e)
+        yielded = false
+        local e = list[pick]
+        local _, i = EntryOf(e.frame)
+        table.remove(stack, i)
+        stack[#stack + 1] = e
+        Refresh()
     end
     Propagate(false)
+    return true
 end
 
 local function OnButtonDown(_, key)
-    if held and TRIGGERS[key] and not Fighting() and not GamePrompt(held) and (held.yielded or GamePanel()) then
-        return Yield(held, key)
+    if held and yielded and not GameWindow() then
+        yielded = false
+        Refresh()
     end
-    if not held or held.yielded or not NAV_KEYS[key] or Fighting() or GamePrompt(held) or SecureKey(key) then return Propagate(true) end
+    local prompt = held and GamePrompt(held)
+    if prompt then Arrow(ARROW_SHOWN) end
+    if held and TRIGGERS[key] and not Fighting() and not prompt and Switch(key) then return end
+    if not held or yielded or prompt or not NAV_KEYS[key] or Fighting() or SecureKey(key) then
+        return Propagate(true)
+    end
     Propagate(false)
     eaten[key] = true
     if REPEATS[key] then
@@ -435,8 +485,6 @@ local function OnButtonUp(_, key)
     if repeatKey == key then StopRepeat() end
     Propagate(false)
 end
-
-local Refresh
 
 local function OnEvent(_, event)
     fighting = event == "PLAYER_REGEN_DISABLED"
@@ -538,7 +586,10 @@ local function PaintLegend(e)
     legend:ClearAllPoints()
     legend:SetPoint("TOPLEFT", e.spec.legendAt and e.spec.legendAt() or e.frame, "BOTTOMLEFT", 0, -LEGEND_GAP)
     local x, icons, labels = LEGEND_PAD, 0, 0
-    for _, hint in ipairs(e.focus and e.focus.padHints or e.spec.hints or HINTS) do
+    local hints = e.focus and e.focus.padHints or e.spec.hints or HINTS
+    local extra = Switchable() and SWITCH_HINT or nil
+    for n = 1, #hints + (extra and 1 or 0) do
+        local hint = hints[n] or extra
         for _, key in ipairs(hint.keys) do
             icons = icons + 1
             x = PlaceKey(LegendIcon(icons), key, x) + LEGEND_INNER
@@ -602,6 +653,7 @@ function Refresh()
     local was = held
     held = top
     if not top then
+        yielded = nil
         StopRepeat()
         eaten = {}
         if input and input:IsShown() then
@@ -617,7 +669,7 @@ function Refresh()
         Pads(true)
         Propagate(true)
     end
-    if top.yielded then return Unpaint() end
+    if yielded then return Unpaint() end
     if was ~= top and top.focus and top.focus:IsVisible() then Script(top.focus, "OnEnter") end
     Validate(top)
     Paint(top)
@@ -628,8 +680,11 @@ local function Open(frame)
     local e, i = EntryOf(frame)
     if e then table.remove(stack, i) end
     e = e or { frame = frame, spec = specs[frame], inNav = specs[frame].nav ~= nil }
+    opened = opened + 1
+    e.order = opened
     e.sets = Snapshot()
     stack[#stack + 1] = e
+    yielded = nil
     Refresh()
 end
 

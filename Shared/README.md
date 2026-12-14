@@ -561,13 +561,15 @@ What a comment in the code used to say, in short. The house rules behind it are 
   submenu, a page to the sidebar, then closes. X flips a switch (`padToggle`: its own, or the one a
   card's header carries). Y opens the focused widget's menu (`padMenu`). LB and RB page a window that sets
   `padPage(dir)` (the bags step through their bags, the guild bank through its tabs) instead of its tabs.
-  While one of the game's own windows is open as well (`GamepadMode.FrameControlsManager.shownFrames`, only
-  read), LT and RT hand every button to the game until either is pressed again, so the game's window can be
-  used beside ours; with none open they go on to the game as before. While ours has them the game's own
-  gamepad arrow (`SmartNavigation.Pointer`) is faded with `SetAlpha`, as it otherwise points at a faded game
-  frame still open behind ours (the bank), and shown again when the gamepad goes back to the game. `padSkip` keeps a widget out (a menu's titles, the header's switch). The
-  legend is the same everywhere: every button the window reads, unless the focused widget brings its
-  own (`padHints`).
+  LT and RT switch between our open windows in the order they opened (the bank and the bags) and, after them,
+  one of the game's own windows that shows (`GamepadMode.FrameControlsManager.shownFrames`, only read; a frame
+  open but faded, like the game's bank behind ours, does not count). Handed to the game, every button goes to
+  its window until LT or RT takes it back, or that window closes. With nothing to switch to the triggers go on
+  to the game, where they may be bound to actions. While ours has the buttons the game's own gamepad arrow
+  (`SmartNavigation.Pointer`) is faded with `SetAlpha`, as it otherwise points at that faded frame, and shown
+  again when the buttons go back to the game or to one of its prompts.
+  `padSkip` keeps a widget out (a menu's titles, the header's switch). The legend is the same everywhere: every
+  button the window reads, unless the focused widget brings its own (`padHints`).
 - A widget whose click must be a real one marks itself `padSecure` (button to mouse button, such as
   A to LeftButton) and has a global name. An item button is one: our pressing it from Lua runs the
   game's item click code tainted, and under the Gamepad interface style that code is blocked. While
@@ -587,7 +589,10 @@ What a comment in the code used to say, in short. The house rules behind it are 
 - A Reload UI button is `padSkip`: it reloads through a secure cover the cursor clicks, and our
   own click on it can only say it is blocked.
 - The game's own prompts (popups, ready checks, invites) bind the gamepad's buttons through its
-  binding stack (`GamepadSharedUtility.InputBindingManager`, only read). A window notes the sets on
+  binding stack (`GamepadSharedUtility.InputBindingManager`, only read). The sets the game uses to navigate
+  its own frames (SmartNav, frame switching, tab indicators, the HUD; `GAME_NAV`) are no prompt: the game
+  pushes them for its faded bank behind our bank window, and taking them as a prompt handed that hidden frame
+  the D-pad. A window notes the sets on
   that stack when it opens, and while a newer one is on top (not `treatBindsAsCore`) the buttons go
   through to the game: the newest of ours and the game's has them, so a popup over our window takes
   A and B, while the bags opened before it do not.

@@ -427,6 +427,11 @@ input.scripts.OnGamePadButtonUp(input, "PADDDOWN")
 stack[2] = { treatBindsAsCore = true }
 Press("PADDUP")
 check("a set the game treats as core does not", ns.PadFocus() ~= at)
+stack[2] = { name = "SmartNavigationBindings" }
+at = ns.PadFocus()
+Press("PADDDOWN")
+check("nor does the game's own navigation of a frame behind ours (its faded bank)",
+    ns.PadFocus() ~= at and input.propagate == false)
 stack[2] = nil
 at = ns.PadFocus()
 Press("PADDDOWN")
@@ -522,29 +527,53 @@ check("Y opens the focused widget's menu", menuOpens == 1 and input.propagate ==
 Press("PADLSHOULDER"); Press("PADRSHOULDER")
 check("LB and RB page the window", pages[1] == -1 and pages[2] == 1)
 
--- With one of the game's windows open too (a mailbox), LT and RT hand the gamepad over to it and take it back.
+-- LT and RT switch between our open windows (the bank and the bags) and one of the game's windows that shows (a
+-- mailbox); a game frame that is open but faded (the game's bank behind ours) is no window to switch to.
 input.scripts.OnGamePadButtonDown(input, "PADRTRIGGER")
-check("without a game window open the triggers go on to the game", input.propagate == true)
+check("with one window and no game window the triggers go on to the game", input.propagate == true)
 input.scripts.OnGamePadButtonUp(input, "PADRTRIGGER")
 local pointer = { alpha = 1 }
 function pointer:SetAlpha(value) self.alpha = value end
 env.SmartNavigation = { Pointer = pointer }
 Press("PADDDOWN")
 check("while a window of ours has the gamepad the game's own arrow is faded", pointer.alpha == 0)
-env.GamepadMode = { FrameControlsManager = { shownFrames = { {} } } }
+local gameWindow = Frame("Frame", UIParent, 500, 0, 100, 100)
+function gameWindow:GetEffectiveAlpha() return self.alpha end
+gameWindow.alpha = 0
+env.GamepadMode = { FrameControlsManager = { shownFrames = { gameWindow } } }
+input.scripts.OnGamePadButtonDown(input, "PADRTRIGGER")
+check("a faded game frame is no window to switch to", input.propagate == true)
+input.scripts.OnGamePadButtonUp(input, "PADRTRIGGER")
+local otherWin = Frame("Frame", UIParent, 0, 400, 400, 300)
+otherWin:Hide()
+ns.PadWindow(otherWin)
+local otherItem = Button(otherWin, 10, 600)
+otherWin:Show()
+check("the newest window of ours has the gamepad", ns.PadFocus() == otherItem)
 Press("PADRTRIGGER")
-check("handed to the game's window, its arrow shows again", pointer.alpha == 1)
+check("RT switches to our other open window", ns.PadFocus() == item and input.propagate == false)
+Press("PADRTRIGGER")
+check("and on round to the first", ns.PadFocus() == otherItem)
+gameWindow.alpha = 1
+Press("PADLTRIGGER"); Press("PADLTRIGGER")
+check("with a game window showing too, the triggers hand it the gamepad after our windows", pointer.alpha == 1)
 input.scripts.OnGamePadButtonDown(input, "PADDDOWN")
-check("RT hands every other button to the game's window", input.propagate == true)
+check("so every other button goes to the game's window", input.propagate == true)
 input.scripts.OnGamePadButtonUp(input, "PADDDOWN")
 Press("PAD4")
-check("so Y no longer reaches the focused widget", menuOpens == 1)
-Press("PADLTRIGGER")
+check("and Y no longer reaches our focused widget", menuOpens == 1)
+Press("PADRTRIGGER")
+check("RT takes the gamepad back to the window of ours opened first", ns.PadFocus() == item and pointer.alpha == 0)
 Press("PAD4")
-check("LT takes the gamepad back", menuOpens == 2 and input.propagate == false)
+check("where Y works again", menuOpens == 2 and input.propagate == false)
+Press("PADLTRIGGER")
+gameWindow:Hide()
+Press("PAD4")
+check("once the game's window closes our window takes the gamepad back", menuOpens == 3 and input.propagate == false)
+otherWin:Hide()
 env.GamepadMode = nil
 pageWin:Hide()
-check("and when our window closes", pointer.alpha == 1)
+check("and the arrow shows again when our windows close", pointer.alpha == 1)
 env.SmartNavigation = nil
 
 print(("test-gamepad-nav: %d checks passed"):format(checks))

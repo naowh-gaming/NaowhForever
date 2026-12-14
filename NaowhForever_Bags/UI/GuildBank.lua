@@ -24,6 +24,15 @@ local GIVE_UP = 5
 local STACK_SIZE = 8
 local COPPER_PER_GOLD = 10000
 local GOLD_LETTERS = 9
+local SLOT_NAME = "NaowhForeverGuildSlot%d"
+local PAD_KEYS = { PAD1 = "LeftButton", PAD3 = "RightButton" }
+local PAD_HINTS = {
+    { keys = { "DIRPAD" }, text = ns.L("Move") },
+    { keys = { "PAD1" }, text = ns.L("Pick Up") },
+    { keys = { "PAD3" }, text = ns.L("Take") },
+    { keys = { "PADLSHOULDER", "PADRSHOULDER" }, text = ns.L("Tabs") },
+    { keys = { "PAD2" }, text = ns.L("Back") },
+}
 local GUILD_BANKER = Enum.PlayerInteractionType and Enum.PlayerInteractionType.GuildBanker
 local TEXT_TITLE = ns.L("Guild Bank")
 local TEXT_SORT = ns.L("Sort")
@@ -95,8 +104,9 @@ local function SlotDrag(button)
 end
 
 local function NewSlot(slot)
-    local button = CreateFrame("ItemButton", nil, grid)
+    local button = CreateFrame("ItemButton", SLOT_NAME:format(slot), grid)
     button:SetID(slot)
+    button.padSecure, button.padHints = PAD_KEYS, PAD_HINTS
     button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     button:RegisterForDrag("LeftButton")
     button:SetScript("OnClick", SlotClick)
