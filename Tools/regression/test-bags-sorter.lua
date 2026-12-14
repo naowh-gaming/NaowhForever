@@ -1,7 +1,7 @@
 -- Loads the Bags module's sorter (NaowhForever_Bags/Rules/Sorter.lua) against fake bags whose pickups move items
 -- at once, and checks: part stacks merge; a herb bag takes herbs first and never anything it refuses; the rest
 -- lands in order with empty slots last; the reagent bag only takes crafting reagents; ignored bags and locked items
--- are left alone; it refuses in combat; Undo puts it back.
+-- are left alone, as is an item the game holds locked; it refuses in combat; Undo puts it back.
 -- Run from the repo root: lua Tools/regression/test-bags-sorter.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -65,7 +65,8 @@ local env = setmetatable({
         GetContainerNumFreeSlots = function(bag) return 0, bags[bag].family end,
         GetContainerItemInfo = function(bag, slot)
             local item = bags[bag][slot]
-            return item and { itemID = item.id, hyperlink = Link(item.id), stackCount = item.count, isLocked = false }
+            return item and { itemID = item.id, hyperlink = Link(item.id), stackCount = item.count,
+                isLocked = item.stuck == true }
         end,
         PickupContainerItem = Pickup,
         SortBags = function() end,
@@ -172,5 +173,13 @@ for slot = 1, bags[REAGENT_BAG].size do
 end
 Check("the reagent bag only takes crafting reagents", reagentOnly and At(REAGENT_BAG, 1) == 4865 and cursor == nil
     and not Sorter.Running())
+
+for bag = 0, REAGENT_BAG do for slot = 1, bags[bag].size do Put(bag, slot, nil) end end
+Put(0, 1, 2488, 1); Put(0, 2, 118, 1); Put(0, 4, 118, 1)
+bags[0][1].stuck = true
+Sorter.Run("bags", { 0, 1 })
+Run()
+Check("an item the game holds locked is left alone, and the rest still sort", not Sorter.Running()
+    and At(0, 1) == 2488 and At(0, 2) == 118 and bags[0][2].count == 2 and At(0, 4) == nil)
 
 print(("PASS bags sorter: %d checks"):format(checks))

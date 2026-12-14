@@ -25,11 +25,13 @@ local CRAFTING_REAGENT = 17
 local CHAR_KEY = "bagsChar"
 local TEXT_STOPPED = ns.L("Sort stopped: combat, a vendor, mailbox or trade window, or something on your cursor.")
 local TEXT_NOTHING = ns.L("Nothing to undo.")
+local TEXT_STUCK = ns.L("Sort stopped: %s wouldn't move.")
+local TEXT_AN_ITEM = ns.L("an item")
 local SLOT_KEY = "%d:%d"
 
 local running, ticker, waitedFor, onDone
 local slots, targets, phase, rounds = {}, {}, nil, 0
-local snapshot = {}
+local snapshot, moving = {}, {}
 
 local Sorter = {}
 B.Sorter = Sorter
@@ -155,23 +157,37 @@ end
 
 local function Busy()
     if GetCursorInfo() then return true end
-    for _, s in ipairs(slots) do
+    for _, s in pairs(moving) do
         local info = GetContainerItemInfo(s.bag, s.slot)
         if info and info.isLocked then return true end
     end
+    wipe(moving)
     return false
+end
+
+local function Stuck()
+    local _, _, link = GetCursorInfo()
+    if not link then
+        for _, s in pairs(moving) do
+            local info = GetContainerItemInfo(s.bag, s.slot)
+            if info and info.isLocked then link = info.hyperlink end
+        end
+    end
+    return TEXT_STUCK:format(link or TEXT_AN_ITEM)
 end
 
 local function Move(from, to)
     PickupContainerItem(from.bag, from.slot)
     PickupContainerItem(to.bag, to.slot)
+    moving[SLOT_KEY:format(from.bag, from.slot)] = from
+    moving[SLOT_KEY:format(to.bag, to.slot)] = to
 end
 
 local function MergeRound()
     local busy, moved = {}, false
     local partial = {}
     for i, s in ipairs(slots) do
-        if s.link and not busy[i] then
+        if s.link and not s.locked and not busy[i] then
             local max = select(STACK_SIZE, GetItemInfo(s.link)) or 1
             if (s.count or 1) < max then
                 local first = partial[s.link]
@@ -192,9 +208,9 @@ local function OrderRound()
     for i, s in ipairs(slots) do
         if s.link ~= targets[i] then
             done = false
-            if targets[i] and not busy[i] then
+            if targets[i] and not busy[i] and not s.locked then
                 for j, other in ipairs(slots) do
-                    if j ~= i and not busy[j] and other.link == targets[i] and other.link ~= targets[j]
+                    if j ~= i and not busy[j] and not other.locked and other.link == targets[i] and other.link ~= targets[j]
                         and (not s.link or Fits(s.id, other.family)) then
                         Move(other, s)
                         busy[i], busy[j], moved = true, true, true
@@ -211,6 +227,7 @@ local function Stop(message)
     running, phase = false, nil
     if ticker then ticker:Cancel() end
     ticker = nil
+    wipe(moving)
     if GetCursorInfo() then ClearCursor() end
     if message then ns.Print(message) end
     if onDone then onDone() end
@@ -220,7 +237,7 @@ local function Step()
     if InCombatLockdown() then return Stop(TEXT_STOPPED) end
     Read(snapshot.bags)
     if Busy() then
-        if GetTime() - waitedFor > GIVE_UP then Stop(TEXT_STOPPED) end
+        if GetTime() - waitedFor > GIVE_UP then Stop(Stuck()) end
         return
     end
     waitedFor = GetTime()
