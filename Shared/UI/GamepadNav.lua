@@ -530,7 +530,7 @@ local function PaintLegend(e)
     legend:SetParent(e.frame)
     legend:SetFrameStrata(STRATA)
     legend:ClearAllPoints()
-    legend:SetPoint("TOPLEFT", e.frame, "BOTTOMLEFT", 0, -LEGEND_GAP)
+    legend:SetPoint("TOPLEFT", e.spec.legendAt and e.spec.legendAt() or e.frame, "BOTTOMLEFT", 0, -LEGEND_GAP)
     local x, icons, labels = LEGEND_PAD, 0, 0
     for _, hint in ipairs(e.focus and e.focus.padHints or e.spec.hints or HINTS) do
         for _, key in ipairs(hint.keys) do

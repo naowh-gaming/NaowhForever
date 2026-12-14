@@ -578,9 +578,10 @@ What a comment in the code used to say, in short. The house rules behind it are 
 - `ns.PadWindow(frame, spec)` takes, all optional: `header` (the title bar's height, kept out of
   the first focus), `initial(targets)` (the first focus), `back()` (B), `nav` (a side panel the focus
   starts in) with `navFocus()` (its button for the page shown), and `content` (where the first focus
-  is looked for out of the side panel). A widget the mouse cannot use (`EnableMouse(false)`, as a held
-  or dimmed control is) or a protected one (Disenchant All) is no target: `Click()` from our code would
-  change what the mouse cannot, or run a secure action tainted.
+  is looked for out of the side panel), and `legendAt()` (the frame the legend hangs under; a menu's is the
+  window it opened from, so the legend doesn't jump over that window's items). A widget the mouse cannot use
+  (`EnableMouse(false)`, as a held or dimmed control is) or a protected one (Disenchant All) is no target:
+  `Click()` from our code would change what the mouse cannot, or run a secure action tainted.
 - A Reload UI button is `padSkip`: it reloads through a secure cover the cursor clicks, and our
   own click on it can only say it is blocked.
 - The game's own prompts (popups, ready checks, invites) bind the gamepad's buttons through its

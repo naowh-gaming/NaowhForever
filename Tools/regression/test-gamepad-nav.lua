@@ -474,6 +474,7 @@ check("closing a menu restores the owning window's focus", ns.PadFocus() == owne
 OpenChoices("C", "D", "C")
 check("reopening a menu focuses the new selection, not the previous row",
     ns.PadFocus() and ns.PadFocus().element.text == "C")
+check("a menu's legend stays under the window it opened from, not the menu", legend.point[2] == menuWindow)
 Press("PAD1")
 check("A selects the current menu's selected choice and closes it", chosen == "C" and ns.PadFocus() == owner)
 menuWindow:Hide()
