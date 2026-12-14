@@ -2,7 +2,8 @@
 -- once (two part stacks too big to join trade places, as in game), and checks: part stacks merge or fill; a herb bag
 -- takes herbs first and never anything it refuses; the rest lands in order with empty slots last; the reagent bag
 -- only takes crafting reagents; ignored bags and locked items are left alone, as is an item the game holds locked;
--- a move the game keeps refusing stops it with the item named; it refuses in combat; Undo puts it back.
+-- ties in an order fall back to type then name; a move the game keeps refusing stops it with the item named; it
+-- refuses in combat; Undo puts it back.
 -- Run from the repo root: lua Tools/regression/test-bags-sorter.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -81,7 +82,7 @@ local env = setmetatable({
         GetContainerItemInfo = function(bag, slot)
             local item = bags[bag][slot]
             return item and { itemID = item.id, hyperlink = Link(item.id), stackCount = item.count,
-                isLocked = item.stuck == true }
+                quality = ITEMS[item.id].quality, itemName = ITEMS[item.id].name, isLocked = item.stuck == true }
         end,
         PickupContainerItem = Pickup,
         SplitContainerItem = Split,
@@ -94,6 +95,7 @@ local env = setmetatable({
         end,
         GetItemInfoInstant = function(id) return id, "", "", "", 0, ITEMS[id].class, 0 end,
         GetItemFamily = function(id) return ITEMS[id].family end,
+        GetDetailedItemLevelInfo = function() return 1 end,
     },
     C_Timer = { NewTicker = function(_, fn)
         ticker = { fn = fn, Cancel = function(self) self.cancelled = true end }
@@ -108,7 +110,7 @@ local env = setmetatable({
     GetCursorInfo = function() return cursor and "item" or nil end,
     ClearCursor = function() cursor = nil end,
     geterrorhandler = function() return error end,
-    Enum = { BagIndex = { ReagentBag = REAGENT_BAG } },
+    Enum = { BagIndex = { ReagentBag = REAGENT_BAG }, ItemClass = { Weapon = 2, Armor = 4 } },
     GetTime = function() return 0 end,
 }, { __index = _G })
 local function Load(path)
@@ -219,5 +221,14 @@ Run()
 bags[0].refuse = nil
 Check("a move the game keeps refusing stops the sort and names the item", not Sorter.Running() and At(1, 1) == 2488
     and printed and printed:find("item:2488", 1, true) ~= nil)
+
+for bag = 0, REAGENT_BAG do for slot = 1, bags[bag].size do Put(bag, slot, nil) end end
+Put(0, 1, 118, 5); Put(0, 3, 2447, 20); Put(1, 2, 4865, 10); Put(1, 3, 118, 5); Put(1, 4, 2488, 1)
+values.sortOrder = "quality"
+Sorter.Run("bags", { 0, 1 })
+Run()
+values.sortOrder = nil
+Check("quality ties fall back to type, so stacks of one item sit together", At(0, 1) == 2488 and At(0, 2) == 118
+    and At(0, 3) == 118 and At(0, 4) == 2447 and At(1, 1) == 4865 and At(1, 2) == nil)
 
 print(("PASS bags sorter: %d checks"):format(checks))

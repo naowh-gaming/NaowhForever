@@ -9,6 +9,7 @@ local SplitContainerItem = C_Container.SplitContainerItem
 local GetItemInfo = C_Item.GetItemInfo
 local GetItemInfoInstant = C_Item.GetItemInfoInstant
 local GetItemFamily = C_Item.GetItemFamily
+local GetDetailedItemLevelInfo = C_Item.GetDetailedItemLevelInfo
 
 local B = ns.Bags
 local S = B.Settings
@@ -26,6 +27,8 @@ local PLAIN = 0
 local REAGENTS_ONLY = -1
 local CRAFTING_REAGENT = 17
 local CHAR_KEY = "bagsChar"
+local GEAR = { [Enum.ItemClass.Weapon] = true, [Enum.ItemClass.Armor] = true }
+local NO_CLASS = 99
 local TEXT_STOPPED = ns.L("Sort stopped: combat, a vendor, mailbox or trade window, or something on your cursor.")
 local TEXT_NOTHING = ns.L("Nothing to undo.")
 local TEXT_STUCK = ns.L("Sort stopped: %s wouldn't move.")
@@ -76,7 +79,8 @@ local function Read(bags)
                 if not (info and Lock.Is(info.itemID)) then
                     slots[#slots + 1] = { bag = bag, slot = slot, family = family or PLAIN,
                         link = info and info.hyperlink, id = info and info.itemID, count = info and info.stackCount,
-                        locked = info and info.isLocked }
+                        locked = info and info.isLocked, quality = info and info.quality,
+                        name = info and info.itemName }
                 end
             end
         end
@@ -90,31 +94,38 @@ local function Fits(id, family)
     return itemFamily ~= nil and bit.band(itemFamily, family) ~= 0
 end
 
-local function Value(s)
-    return (select(SELL_PRICE, GetItemInfo(s.link)) or 0) * (s.count or 1)
+local function Price(s)
+    return select(SELL_PRICE, GetItemInfo(s.link)) or 0
+end
+
+local function Ilvl(s, classID)
+    return GEAR[classID] and GetDetailedItemLevelInfo(s.link) or 0
 end
 
 local ORDERS = {
-    quality = function(s)
-        local _, _, quality = GetItemInfo(s.link)
-        return { -(quality or 0), s.id }
+    quality = function(s, classID, subclassID)
+        return { -s.quality, classID, subclassID, s.name, s.id }
     end,
-    ilvl = function(s)
-        local _, _, _, ilvl = GetItemInfo(s.link)
-        return { -(ilvl or 0), s.id }
+    ilvl = function(s, classID, subclassID)
+        return { -Ilvl(s, classID), -s.quality, classID, subclassID, s.name, s.id }
     end,
     name = function(s)
-        return { GetItemInfo(s.link) or "", s.id }
+        return { s.name, -s.quality, s.id }
     end,
-    value = function(s)
-        return { -Value(s), s.id }
+    value = function(s, classID, subclassID)
+        return { -Price(s), classID, subclassID, s.name, s.id }
     end,
-    type = function(s)
-        local _, _, quality, ilvl = GetItemInfo(s.link)
-        local _, _, _, _, _, classID, subclassID = GetItemInfoInstant(s.id)
-        return { classID or 99, subclassID or 99, -(quality or 0), -(ilvl or 0), s.id }
+    type = function(s, classID, subclassID)
+        return { classID, subclassID, -s.quality, -Ilvl(s, classID), s.name, s.id }
     end,
 }
+
+local function Key(order, s)
+    local _, _, _, _, _, classID, subclassID = GetItemInfoInstant(s.id)
+    s.quality = s.quality or 0
+    s.name = s.name or ""
+    return order(s, classID or NO_CLASS, subclassID or NO_CLASS)
+end
 
 local function Before(a, b)
     for i = 1, math.max(#a.key, #b.key) do
@@ -133,7 +144,7 @@ local function Plan()
     local order = ORDERS[S.Get("sortOrder")] or ORDERS.type
     local items = {}
     for _, s in ipairs(slots) do
-        if s.link then items[#items + 1] = { link = s.link, id = s.id, count = s.count, key = order(s) } end
+        if s.link then items[#items + 1] = { link = s.link, id = s.id, count = s.count, key = Key(order, s) } end
     end
     table.sort(items, Before)
     local used = {}

@@ -16,11 +16,11 @@ local TEXT_SECTION_TIP = ns.L("Click to fold. Drag onto another section to move 
 local KEY_FREE = "free"
 local UP, DOWN = 1, -1
 local SECTION_ORDERS = {
-    type = { { "classID", UP }, { "subclassID", UP }, { "quality", DOWN }, { "ilvl", DOWN } },
-    quality = { { "quality", DOWN } },
-    ilvl = { { "ilvl", DOWN }, { "quality", DOWN } },
-    name = { { "name", UP } },
-    value = { { "worth", DOWN } },
+    type = { { "classID", UP }, { "subclassID", UP }, { "quality", DOWN }, { "ilvl", DOWN }, { "name", UP } },
+    quality = { { "quality", DOWN }, { "classID", UP }, { "subclassID", UP }, { "name", UP } },
+    ilvl = { { "ilvl", DOWN }, { "quality", DOWN }, { "classID", UP }, { "subclassID", UP }, { "name", UP } },
+    name = { { "name", UP }, { "quality", DOWN } },
+    value = { { "price", DOWN }, { "classID", UP }, { "subclassID", UP }, { "name", UP } },
 }
 
 local views = {}
@@ -250,7 +250,6 @@ local function Gather(v, bags, only, drawn)
                     local f = Items.Fresh(button.facts)
                     local id = Categories.Of(f)
                     f.category = Categories.Name(id):lower()
-                    f.worth = (f.price or 0) * (f.count or 1)
                     local list = Group(v, id)
                     list[#list + 1] = button
                 else
