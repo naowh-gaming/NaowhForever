@@ -2,7 +2,7 @@
 -- once (two part stacks too big to join trade places, as in game), and checks: part stacks merge or fill; a herb bag
 -- takes herbs first and never anything it refuses; the rest lands in order with empty slots last; the reagent bag
 -- only takes crafting reagents; ignored bags and locked items are left alone, as is an item the game holds locked;
--- it refuses in combat; Undo puts it back.
+-- a move the game keeps refusing stops it with the item named; it refuses in combat; Undo puts it back.
 -- Run from the repo root: lua Tools/regression/test-bags-sorter.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -25,10 +25,15 @@ local function Put(bag, slot, id, count) bags[bag][slot] = id and { id = id, cou
 local function Pickup(bag, slot)
     local here = bags[bag][slot]
     if not cursor then
-        if here then cursor, bags[bag][slot] = { id = here.id, count = here.count, bag = bag, slot = slot }, nil end
+        if here and not bags[bag].refuse then cursor, bags[bag][slot] = { id = here.id, count = here.count, bag = bag, slot = slot }, nil end
         return
     end
     local held = cursor
+    if bags[bag].refuse then
+        Put(held.bag, held.slot, held.id, held.count)
+        cursor = nil
+        return
+    end
     if here and here.id == held.id and here.count + held.count <= ITEMS[held.id].stack then
         here.count = here.count + held.count
         cursor = nil
@@ -52,12 +57,12 @@ local function Split(bag, slot, amount)
     cursor = { id = here.id, count = amount, bag = bag, slot = slot, split = true }
 end
 
-local ticker
+local ticker, printed
 local values = {}
 local ns = {
     L = function(s) return s end,
     AccountSettings = function() return account end,
-    Print = function() end,
+    Print = function(text) printed = text end,
     UI = { ModuleSettings = function(_, defaults)
         return { Get = function(k) if values[k] == nil then return defaults[k] end return values[k] end,
             Raw = function(k) return values[k] end, DB = function() return values end,
@@ -199,5 +204,14 @@ Sorter.Run("bags", { 0, 1 })
 Run()
 Check("an item the game holds locked is left alone, and the rest still sort", not Sorter.Running()
     and At(0, 1) == 2488 and At(0, 2) == 118 and bags[0][2].count == 2 and At(0, 4) == nil)
+
+for bag = 0, REAGENT_BAG do for slot = 1, bags[bag].size do Put(bag, slot, nil) end end
+bags[0].refuse = true
+Put(1, 1, 2488, 1)
+Sorter.Run("bags", { 0, 1 })
+Run()
+bags[0].refuse = nil
+Check("a move the game keeps refusing stops the sort and names the item", not Sorter.Running() and At(1, 1) == 2488
+    and printed and printed:find("item:2488", 1, true) ~= nil)
 
 print(("PASS bags sorter: %d checks"):format(checks))
