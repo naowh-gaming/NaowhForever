@@ -104,7 +104,8 @@ local function NewSlot(slot)
     button:SetScript("OnLeave", GameTooltip_Hide)
     button:SetScript("OnDragStart", SlotDrag)
     button:SetScript("OnReceiveDrag", SlotDrag)
-    ns.Solid(button, "BACKGROUND", ns.THEME.panel, 1):SetAllPoints()
+    button.bg = button:CreateTexture(nil, "BACKGROUND")
+    button.bg:SetAllPoints()
     return button
 end
 
@@ -191,10 +192,12 @@ function Guild.Draw()
     window.subtitle:SetText(bought > 0 and viewable and Access(name, canDeposit, left) or "")
     note:SetText(bought == 0 and TEXT_NO_TABS or not viewable and TEXT_NO_ACCESS or "")
     withdrawButton:SetEnabled(CanTake() > 0)
+    grid:SetShown(bought > 0 and viewable == true)
     for slot = 1, SLOTS do
         local button = buttons[slot] or NewSlot(slot)
         buttons[slot] = button
         B.Button.Size(button)
+        B.Button.Theme(button)
         local col, row = (slot - 1) % COLUMNS, math.floor((slot - 1) / COLUMNS)
         button:ClearAllPoints()
         button:SetPoint("TOPLEFT", grid, "TOPLEFT", col * step, -row * step)

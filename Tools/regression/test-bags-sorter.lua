@@ -1,7 +1,7 @@
 -- Loads the Bags module's sorter (NaowhForever_Bags/Rules/Sorter.lua) against fake bags whose pickups move items
 -- at once, and checks: part stacks merge; a herb bag takes herbs first and never anything it refuses; the rest
--- lands in order with empty slots last; ignored bags and locked items are left alone; it refuses in combat;
--- Undo puts it back.
+-- lands in order with empty slots last; the reagent bag only takes crafting reagents; ignored bags and locked items
+-- are left alone; it refuses in combat; Undo puts it back.
 -- Run from the repo root: lua Tools/regression/test-bags-sorter.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -11,9 +11,11 @@ local ITEMS = {
     [2447] = { name = "Peacebloom", stack = 20, family = HERB_FAMILY, class = 7, quality = 1 },
     [118] = { name = "Minor Healing Potion", stack = 5, family = 0, class = 0, quality = 1 },
     [2488] = { name = "Gladius", stack = 1, family = 0, class = 2, quality = 2 },
-    [4865] = { name = "Ruined Pelt", stack = 10, family = 0, class = 15, quality = 0 },
+    [4865] = { name = "Ruined Pelt", stack = 10, family = 0, class = 15, quality = 0, reagent = true },
 }
-local bags = { [0] = { size = 4, family = 0 }, [1] = { size = 4, family = 0 }, [2] = { size = 2, family = HERB_FAMILY } }
+local REAGENT_BAG = 3
+local bags = { [0] = { size = 4, family = 0 }, [1] = { size = 4, family = 0 }, [2] = { size = 2, family = HERB_FAMILY },
+    [REAGENT_BAG] = { size = 2, family = 0 } }
 local cursor, combat, charData, account = nil, false, {}, {}
 local function Link(id) return "item:" .. id end
 local function IdOf(link) return tonumber(link:match("item:(%d+)")) end
@@ -70,8 +72,8 @@ local env = setmetatable({
     },
     C_Item = {
         GetItemInfo = function(link)
-            local item = ITEMS[IdOf(link)]
-            return item.name, link, item.quality, 1, 1, "", "", item.stack, "", 0, 1
+            local item = ITEMS[tonumber(link) or IdOf(link)]
+            return item.name, link, item.quality, 1, 1, "", "", item.stack, "", 0, 1, 0, 0, 0, 0, nil, item.reagent == true
         end,
         GetItemInfoInstant = function(id) return id, "", "", "", 0, ITEMS[id].class, 0 end,
         GetItemFamily = function(id) return ITEMS[id].family end,
@@ -82,6 +84,9 @@ local env = setmetatable({
     end },
     InCombatLockdown = function() return combat end,
     GetCursorInfo = function() return cursor and "item" or nil end,
+    ClearCursor = function() cursor = nil end,
+    geterrorhandler = function() return error end,
+    Enum = { BagIndex = { ReagentBag = REAGENT_BAG } },
     GetTime = function() return 0 end,
 }, { __index = _G })
 local function Load(path)
@@ -90,6 +95,7 @@ local function Load(path)
     chunk()
 end
 Load("NaowhForever_Bags/Bags.lua")
+Load("NaowhForever_Bags/Constants.lua")
 Load("NaowhForever_Bags/Rules/Lock.lua")
 local Sorter
 Load("NaowhForever_Bags/Rules/Sorter.lua")
@@ -153,5 +159,18 @@ Sorter.Run("bags", { 0, 1, 2 })
 Run()
 Check("a locked item is never moved, and the rest sort around it", At(0, 4) == 4865 and At(0, 1) == 118
     and At(0, 2) == 2488 and At(1, 1) == nil)
+
+ns.Bags.Lock.Set(4865, false)
+for bag = 0, REAGENT_BAG do for slot = 1, bags[bag].size do Put(bag, slot, nil) end end
+for slot = 1, 4 do Put(0, slot, slot == 1 and 4865 or 118, 1); Put(1, slot, 2488, 1) end
+Sorter.Run("bags", { 0, 1, REAGENT_BAG })
+Run()
+local reagentOnly = true
+for slot = 1, bags[REAGENT_BAG].size do
+    local id = At(REAGENT_BAG, slot)
+    if id and not ITEMS[id].reagent then reagentOnly = false end
+end
+Check("the reagent bag only takes crafting reagents", reagentOnly and At(REAGENT_BAG, 1) == 4865 and cursor == nil
+    and not Sorter.Running())
 
 print(("PASS bags sorter: %d checks"):format(checks))

@@ -1,4 +1,4 @@
--- Sorter.lua: NF's own sort: merges part stacks, fills special bags with what they take, never moves an item into a bag that refuses it or a locked item, and keeps the last sort to undo (Bags.Sorter).
+-- Sorter.lua: NF's own sort: merges part stacks, fills special bags and the reagent bag with what they take, never moves an item into a bag that refuses it or a locked item, and keeps the last sort to undo (Bags.Sorter).
 local ns = _G.NaowhForever
 
 local GetContainerItemInfo = C_Container.GetContainerItemInfo
@@ -11,6 +11,7 @@ local GetItemFamily = C_Item.GetItemFamily
 
 local B = ns.Bags
 local S = B.Settings
+local C = B.C
 local Lock = B.Lock
 
 local TICK = 0.05
@@ -19,6 +20,8 @@ local MAX_ROUNDS = 60
 local STACK_SIZE = 8
 local SELL_PRICE = 11
 local PLAIN = 0
+local REAGENTS_ONLY = -1
+local CRAFTING_REAGENT = 17
 local CHAR_KEY = "bagsChar"
 local TEXT_STOPPED = ns.L("Sort stopped: combat, a vendor, mailbox or trade window, or something on your cursor.")
 local TEXT_NOTHING = ns.L("Nothing to undo.")
@@ -61,6 +64,7 @@ local function Read(bags)
     for _, bag in ipairs(bags) do
         if not Sorter.Ignored(bag) then
             local _, family = GetContainerNumFreeSlots(bag)
+            if bag == C.REAGENT_BAG then family = REAGENTS_ONLY end
             for slot = 1, GetContainerNumSlots(bag) do
                 local info = GetContainerItemInfo(bag, slot)
                 if not (info and Lock.Is(info.itemID)) then
@@ -75,6 +79,7 @@ end
 
 local function Fits(id, family)
     if family == PLAIN then return true end
+    if family == REAGENTS_ONLY then return id ~= nil and select(CRAFTING_REAGENT, GetItemInfo(id)) == true end
     local itemFamily = id and GetItemFamily(id)
     return itemFamily ~= nil and bit.band(itemFamily, family) ~= 0
 end
@@ -206,6 +211,7 @@ local function Stop(message)
     running, phase = false, nil
     if ticker then ticker:Cancel() end
     ticker = nil
+    if GetCursorInfo() then ClearCursor() end
     if message then ns.Print(message) end
     if onDone then onDone() end
 end
