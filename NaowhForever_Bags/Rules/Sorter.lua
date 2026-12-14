@@ -152,7 +152,7 @@ local function Plan()
         if s.family ~= PLAIN then
             for j, item in ipairs(items) do
                 if not used[j] and Fits(item.id, s.family) then
-                    used[j], targets[i] = true, item.link
+                    used[j], targets[i] = true, item
                     break
                 end
             end
@@ -163,7 +163,7 @@ local function Plan()
         if s.family == PLAIN then
             while used[j] do j = j + 1 end
             if items[j] then
-                used[j], targets[i] = true, items[j].link
+                used[j], targets[i] = true, items[j]
                 j = j + 1
             end
         end
@@ -242,12 +242,17 @@ local function PackAll()
     end
 end
 
+local function Has(s, want)
+    return want ~= nil and s.link == want.link and (want.count == nil or s.count == want.count)
+end
+
 local function OrderAll()
     for i, s in ipairs(slots) do
-        if targets[i] and s.link ~= targets[i] and not s.locked and not busy[s] then
+        local want = targets[i]
+        if want and not Has(s, want) and not s.locked and not busy[s] then
             for j, other in ipairs(slots) do
-                if j ~= i and not busy[other] and not other.locked and other.link == targets[i]
-                    and other.link ~= targets[j] and (not s.link or Fits(s.id, other.family)) then
+                if j ~= i and not busy[other] and not other.locked and Has(other, want) and not Has(other, targets[j])
+                    and (not s.link or Fits(s.id, other.family)) then
                     Move(other, s)
                     break
                 end
@@ -363,7 +368,10 @@ function Sorter.Undo(kind, done)
     Read(record.bags)
     wipe(targets)
     local at = record.at or {}
-    for i, s in ipairs(slots) do targets[i] = at[SLOT_KEY:format(s.bag, s.slot)] or nil end
+    for i, s in ipairs(slots) do
+        local link = at[SLOT_KEY:format(s.bag, s.slot)]
+        targets[i] = link and { link = link } or nil
+    end
     snapshot.undoing = true
     Start(record.bags, "order", done)
 end

@@ -231,4 +231,10 @@ values.sortOrder = nil
 Check("quality ties fall back to type, so stacks of one item sit together", At(0, 1) == 2488 and At(0, 2) == 118
     and At(0, 3) == 118 and At(0, 4) == 2447 and At(1, 1) == 4865 and At(1, 2) == nil)
 
+for bag = 0, REAGENT_BAG do for slot = 1, bags[bag].size do Put(bag, slot, nil) end end
+Put(0, 1, 118, 3); Put(0, 2, 118, 5)
+Sorter.Run("bags", { 0, 1 })
+Run()
+Check("stacks of one item go biggest first", select(2, At(0, 1)) == 5 and select(2, At(0, 2)) == 3)
+
 print(("PASS bags sorter: %d checks"):format(checks))
