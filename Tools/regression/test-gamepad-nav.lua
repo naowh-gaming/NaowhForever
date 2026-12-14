@@ -526,8 +526,14 @@ check("LB and RB page the window", pages[1] == -1 and pages[2] == 1)
 input.scripts.OnGamePadButtonDown(input, "PADRTRIGGER")
 check("without a game window open the triggers go on to the game", input.propagate == true)
 input.scripts.OnGamePadButtonUp(input, "PADRTRIGGER")
+local pointer = { alpha = 1 }
+function pointer:SetAlpha(value) self.alpha = value end
+env.SmartNavigation = { Pointer = pointer }
+Press("PADDDOWN")
+check("while a window of ours has the gamepad the game's own arrow is faded", pointer.alpha == 0)
 env.GamepadMode = { FrameControlsManager = { shownFrames = { {} } } }
 Press("PADRTRIGGER")
+check("handed to the game's window, its arrow shows again", pointer.alpha == 1)
 input.scripts.OnGamePadButtonDown(input, "PADDDOWN")
 check("RT hands every other button to the game's window", input.propagate == true)
 input.scripts.OnGamePadButtonUp(input, "PADDDOWN")
@@ -538,5 +544,7 @@ Press("PAD4")
 check("LT takes the gamepad back", menuOpens == 2 and input.propagate == false)
 env.GamepadMode = nil
 pageWin:Hide()
+check("and when our window closes", pointer.alpha == 1)
+env.SmartNavigation = nil
 
 print(("test-gamepad-nav: %d checks passed"):format(checks))

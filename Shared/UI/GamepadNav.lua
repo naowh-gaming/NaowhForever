@@ -13,6 +13,7 @@ local REPEAT_WAIT, REPEAT_EVERY = 0.35, 0.08
 local OFF_LINE = 2
 local MIN_STEP = 1
 local MIN_ALPHA = 0.05
+local ARROW_HIDDEN, ARROW_SHOWN = 0, 1
 local RING_OUT = 2
 local REVEAL_PAD = 8
 local LEGEND_GAP, LEGEND_PAD, LEGEND_ICON, LEGEND_SPACE, LEGEND_INNER = 6, 10, 24, 18, 6
@@ -64,6 +65,11 @@ local function GamePanel()
     local manager = GamepadMode and GamepadMode.FrameControlsManager
     local shown = manager and manager.shownFrames
     return type(shown) == "table" and #shown > 0
+end
+
+local function Arrow(alpha)
+    local pointer = SmartNavigation and SmartNavigation.Pointer
+    if pointer then pointer:SetAlpha(alpha) end
 end
 
 local function Propagate(on)
@@ -571,9 +577,11 @@ function Paint(e)
     end
     Bind(f)
     PaintLegend(e)
+    Arrow(ARROW_HIDDEN)
 end
 
 function Unpaint()
+    Arrow(ARROW_SHOWN)
     Unbind()
     if ring then ring:Hide() end
     if legend then legend:Hide() end
