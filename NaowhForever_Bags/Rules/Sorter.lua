@@ -1,4 +1,4 @@
--- Sorter.lua: NF's own sort: merges part stacks, fills special bags and the reagent bag with what they take, never moves an item into a bag that refuses it or a locked item, and keeps the last sort to undo (Bags.Sorter).
+-- Sorter.lua: NF's own sort: merges part stacks, packs everything to the front, then orders it a batch of moves at a time, fills special bags and the reagent bag with what they take, never moves an item into a bag that refuses it or a locked item, and keeps the last sort to undo (Bags.Sorter).
 local ns = _G.NaowhForever
 
 local GetContainerItemInfo = C_Container.GetContainerItemInfo
@@ -17,8 +17,8 @@ local Lock = B.Lock
 
 local TICK = 0.05
 local GIVE_UP = 3
-local MAX_MOVES = 400
-local MAX_MERGES = 100
+local SETTLE = 0.5
+local MAX_PASSES = 100
 local MAX_TRIES = 3
 local STACK_SIZE = 8
 local SELL_PRICE = 11
@@ -32,10 +32,10 @@ local TEXT_STUCK = ns.L("Sort stopped: %s wouldn't move.")
 local TEXT_AN_ITEM = ns.L("an item")
 local SLOT_KEY = "%d:%d"
 
-local running, ticker, waitedFor, onDone
-local slots, targets, phase, rounds = {}, {}, nil, 0
-local snapshot, moving = {}, {}
-local lastMove, lastLink, tries
+local running, ticker, waitedFor, onDone, events
+local slots, targets, phase, passes = {}, {}, nil, 0
+local snapshot, moving, busy = {}, {}, {}
+local settled, sentAt, lastLink, lastLayout, tries
 
 local Sorter = {}
 B.Sorter = Sorter
@@ -165,80 +165,94 @@ local function Busy()
         local info = GetContainerItemInfo(s.bag, s.slot)
         if info and info.isLocked then return true end
     end
-    wipe(moving)
-    return false
+    return not settled and GetTime() - sentAt < SETTLE
 end
 
 local function Stuck()
     local _, _, link = GetCursorInfo()
-    if not link then
-        for _, s in pairs(moving) do
-            local info = GetContainerItemInfo(s.bag, s.slot)
-            if info and info.isLocked then link = info.hyperlink end
-        end
-    end
     return TEXT_STUCK:format(link or lastLink or TEXT_AN_ITEM)
 end
 
-local function Tried(from, to)
-    local key = SLOT_KEY:format(from.bag, from.slot) .. SLOT_KEY:format(to.bag, to.slot)
-    tries = key == lastMove and tries + 1 or 1
-    lastMove, lastLink = key, from.link
-    moving[SLOT_KEY:format(from.bag, from.slot)] = from
-    moving[SLOT_KEY:format(to.bag, to.slot)] = to
+local function Layout()
+    local parts = {}
+    for i, s in ipairs(slots) do parts[i] = (s.link or "") .. (s.count or "") end
+    return table.concat(parts, ",")
+end
+
+local function Sent(from, to)
+    lastLink = lastLink or from.link
+    busy[from], busy[to] = true, true
+    moving[#moving + 1], moving[#moving + 2] = from, to
 end
 
 local function Move(from, to)
-    Tried(from, to)
+    Sent(from, to)
     PickupContainerItem(from.bag, from.slot)
     PickupContainerItem(to.bag, to.slot)
 end
 
 local function Fill(from, to, amount)
-    Tried(from, to)
+    Sent(from, to)
     SplitContainerItem(from.bag, from.slot, amount)
     PickupContainerItem(to.bag, to.slot)
 end
 
-local function MergeOne()
+local function MergeAll()
     local partial = {}
-    for i, s in ipairs(slots) do
+    for _, s in ipairs(slots) do
         if s.link and not s.locked then
             local max = select(STACK_SIZE, GetItemInfo(s.link)) or 1
             if (s.count or 1) < max then
-                local first = partial[s.link]
-                if first then
-                    local into = slots[first]
+                local into = partial[s.link]
+                if into then
                     local room = max - (into.count or 1)
                     if (s.count or 1) <= room then Move(s, into) else Fill(s, into, room) end
-                    return true
+                    partial[s.link] = nil
+                else
+                    partial[s.link] = s
                 end
-                partial[s.link] = i
             end
         end
     end
-    return false
 end
 
-local function MoveOne()
+local function PackAll()
+    local plain = {}
+    for _, s in ipairs(slots) do
+        if s.family == PLAIN and not s.locked then plain[#plain + 1] = s end
+    end
+    local front, back = 1, #plain
+    while true do
+        while plain[front] and plain[front].link do front = front + 1 end
+        while plain[back] and not plain[back].link do back = back - 1 end
+        if not (plain[front] and plain[back]) or front >= back then return end
+        Move(plain[back], plain[front])
+        front, back = front + 1, back - 1
+    end
+end
+
+local function OrderAll()
     for i, s in ipairs(slots) do
-        if targets[i] and s.link ~= targets[i] and not s.locked then
+        if targets[i] and s.link ~= targets[i] and not s.locked and not busy[s] then
             for j, other in ipairs(slots) do
-                if j ~= i and not other.locked and other.link == targets[i] and other.link ~= targets[j]
-                    and (not s.link or Fits(s.id, other.family)) then
+                if j ~= i and not busy[other] and not other.locked and other.link == targets[i]
+                    and other.link ~= targets[j] and (not s.link or Fits(s.id, other.family)) then
                     Move(other, s)
-                    return true
+                    break
                 end
             end
         end
     end
-    return false
 end
+
+local PHASES = { merge = MergeAll, pack = PackAll, order = OrderAll }
+local NEXT = { merge = "pack", pack = "order" }
 
 local function Stop(message)
     running, phase = false, nil
     if ticker then ticker:Cancel() end
     ticker = nil
+    if events then events:UnregisterAllEvents() end
     wipe(moving)
     if GetCursorInfo() then ClearCursor() end
     if message then ns.Print(message) end
@@ -247,22 +261,31 @@ end
 
 local function Step()
     if InCombatLockdown() then return Stop(TEXT_STOPPED) end
-    Read(snapshot.bags)
     if Busy() then
         if GetTime() - waitedFor > GIVE_UP then Stop(Stuck()) end
         return
     end
     waitedFor = GetTime()
-    rounds = rounds + 1
-    if rounds > MAX_MOVES then return Stop() end
-    if tries > MAX_TRIES then return Stop(Stuck()) end
-    if phase == "merge" then
-        if rounds <= MAX_MERGES and MergeOne() then return end
-        phase = "order"
-        if not snapshot.undoing then Plan() end
+    Read(snapshot.bags)
+    local layout = Layout()
+    if #moving > 0 then
+        tries = layout == lastLayout and tries + 1 or 0
+        if tries >= MAX_TRIES then return Stop(Stuck()) end
+    end
+    lastLayout = layout
+    passes = passes + 1
+    if passes > MAX_PASSES then return Stop() end
+    wipe(moving)
+    wipe(busy)
+    lastLink = nil
+    PHASES[phase]()
+    if #moving > 0 then
+        settled, sentAt = false, GetTime()
         return
     end
-    if not MoveOne() then Stop() end
+    if not NEXT[phase] then return Stop() end
+    phase = NEXT[phase]
+    if phase == "order" and not snapshot.undoing then Plan() end
 end
 
 local function Tick()
@@ -271,6 +294,10 @@ local function Tick()
         Stop()
         geterrorhandler()(err)
     end
+end
+
+local function Settled()
+    settled = true
 end
 
 local function Remember(kind, bags)
@@ -283,10 +310,16 @@ local function Remember(kind, bags)
 end
 
 local function Start(bags, first, done)
-    running, rounds, phase, onDone = true, 0, first, done
-    lastMove, lastLink, tries = nil, nil, 0
+    running, passes, phase, onDone = true, 0, first, done
+    settled, sentAt, lastLink, lastLayout, tries = true, 0, nil, nil, 0
+    wipe(moving)
     snapshot.bags = bags
     waitedFor = GetTime()
+    if not events then
+        events = CreateFrame("Frame")
+        events:SetScript("OnEvent", Settled)
+    end
+    events:RegisterEvent("BAG_UPDATE_DELAYED")
     ticker = C_Timer.NewTicker(TICK, Tick)
 end
 

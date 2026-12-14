@@ -65,9 +65,12 @@ NaowhForever_Bags/
   code reads nothing this addon wrote and an item used from the window is used as from the game's own bags, in
   combat too. The module never sets `bagID` or any other field that click code reads.
 - None of the window's frames are protected, so it opens, lays out and grows in combat.
-- Sort is NF's own (`Rules/Sorter.lua`): it merges part stacks, then fills each special bag with what its type
-  takes (`C_Item.GetItemFamily` against the bag's family) and the plain bags with the rest in order, swapping
-  two slots at a time and waiting until nothing is locked. It never moves an item into a bag that refuses it,
+- Sort is NF's own (`Rules/Sorter.lua`): it merges part stacks (splitting off just enough when two won't fit in
+  one, as the game swaps them otherwise), packs the plain bags to the front, then fills each special bag with what
+  its type takes (`C_Item.GetItemFamily` against the bag's family; the reagent bag takes crafting reagents) and the
+  plain bags with the rest in order. Each pass sends every move whose slots no other move touches, then waits for
+  `BAG_UPDATE_DELAYED` and the locks to clear before reading the bags again, as the bags still show the old
+  layout until then. A pass that changes nothing three times running stops it and names the item. It never moves an item into a bag that refuses it,
   never moves an item you locked (its slot is left out, like an ignored bag's), skips bags you set to Ignore in
   Sort, and stops on combat, a vendor, mailbox or trade window, or something on the cursor. Before each sort it
   keeps where every item was, per character and by bag and slot, and right-clicking Sort moves them back;

@@ -57,7 +57,7 @@ local function Split(bag, slot, amount)
     cursor = { id = here.id, count = amount, bag = bag, slot = slot, split = true }
 end
 
-local ticker, printed
+local ticker, printed, frame
 local values = {}
 local ns = {
     L = function(s) return s end,
@@ -99,6 +99,11 @@ local env = setmetatable({
         ticker = { fn = fn, Cancel = function(self) self.cancelled = true end }
         return ticker
     end },
+    CreateFrame = function()
+        frame = { SetScript = function(self, _, fn) self.onEvent = fn end, RegisterEvent = function() end,
+            UnregisterAllEvents = function() end }
+        return frame
+    end,
     InCombatLockdown = function() return combat end,
     GetCursorInfo = function() return cursor and "item" or nil end,
     ClearCursor = function() cursor = nil end,
@@ -122,6 +127,7 @@ local function Run()
     for _ = 1, 200 do
         if not ticker or ticker.cancelled then return end
         ticker.fn()
+        frame.onEvent(frame, "BAG_UPDATE_DELAYED")
     end
 end
 local function At(bag, slot)
