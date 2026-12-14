@@ -3,9 +3,10 @@
 -- holds the gamepad through a frame of Naowh's (the game's bindings untouched): the D-pad moves the focus to the
 -- nearest target in line (a column, a row) or else that way. A selects (presses, opens a dropdown, moves from a side
 -- panel into its page, picks a slider for left/right until A or B), B goes back or closes, X flips a switch, Y opens
--- the focused widget's menu, LB/RB switch tabs or page the window, a scrolled list follows the focus, other buttons
--- go on to the game, a fight hands the gamepad back, and a legend of every button, the same everywhere, sits under
--- the window's lower left. Actual menus share the navigation lifecycle, including initial focus and reused rows.
+-- the focused widget's menu, LB/RB switch tabs or page the window, LT/RT hand the gamepad to an open game window and
+-- back, a scrolled list follows the focus, other buttons go on to the game, a fight hands the gamepad back, and a
+-- legend of every button, the same everywhere, sits under the window's lower left. Actual menus share the navigation
+-- lifecycle, including initial focus and reused rows.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
 
@@ -519,6 +520,22 @@ Press("PAD4")
 check("Y opens the focused widget's menu", menuOpens == 1 and input.propagate == false)
 Press("PADLSHOULDER"); Press("PADRSHOULDER")
 check("LB and RB page the window", pages[1] == -1 and pages[2] == 1)
+
+-- With one of the game's windows open too (a mailbox), LT and RT hand the gamepad over to it and take it back.
+input.scripts.OnGamePadButtonDown(input, "PADRTRIGGER")
+check("without a game window open the triggers go on to the game", input.propagate == true)
+input.scripts.OnGamePadButtonUp(input, "PADRTRIGGER")
+env.GamepadMode = { FrameControlsManager = { shownFrames = { {} } } }
+Press("PADRTRIGGER")
+input.scripts.OnGamePadButtonDown(input, "PADDDOWN")
+check("RT hands every other button to the game's window", input.propagate == true)
+input.scripts.OnGamePadButtonUp(input, "PADDDOWN")
+Press("PAD4")
+check("so Y no longer reaches the focused widget", menuOpens == 1)
+Press("PADLTRIGGER")
+Press("PAD4")
+check("LT takes the gamepad back", menuOpens == 2 and input.propagate == false)
+env.GamepadMode = nil
 pageWin:Hide()
 
 print(("test-gamepad-nav: %d checks passed"):format(checks))

@@ -23,8 +23,8 @@ NaowhForever_Bags/
     Mover.lua             many items moved at a pace: Sell Junk, Move Matches, deposit and withdraw (Bags.Mover)
     Saved.lua             each character's slots, gold and guild banks in the inventory store (Bags.Saved)
     Themes.lua            the looks, NF, Blizzard-like, Flat Dark and paid ones locked (Bags.Themes)
-    Takeover.lua          the game's bag keys open the window; the game's bag and bank frames are faded and let
-                          clicks through
+    Takeover.lua          the game's bag keys open the window and the game's bags close again; its bank frames
+                          are faded and let clicks through
   View/
     Button.lua            one item button on the game's bag button template, drawing it, its free-slots count
     Grid.lua              every bag's buttons, made once per slot, placed by the layouts (Bags.Grid)
@@ -54,12 +54,13 @@ NaowhForever_Bags/
 - The window keeps its own record of which frame opened it: `CloseAllBags(frame)` from a vendor, bank or
   mailbox closes it only when that frame opened it, as the game's own bags behave. It never reads or writes the
   game's `FRAME_THAT_OPENED_BAGS`.
-- The game's bag frames are faded with `SetAlpha(0)`, never hidden (CONTRIBUTING). A faded frame still takes
-  clicks and tooltips, so its frames and buttons have their mouse turned off as they show and after each
-  `UpdateItems`, and turned back on when the module goes off. None of them are protected frames, so this works
-  in combat.
-- The window's Escape and close button close only this window. The game's faded frame may still count as open;
-  the next bag key then closes it and opens this window, which is what the key should do.
+- The game's bags are closed again with the game's own `CloseAllBags()` a frame after a bag key opens them
+  (`Takeover.CloseGame`), its hook told to ignore that close, and the window opens or closes by its own state.
+  This differs from STYLE's "fade Blizzard frames, don't hide them": a faded bag stays open to the game, so under
+  the Gamepad interface style the game's own navigation kept pointing at it (its arrow and the held item showed
+  over the faded bag, and LT/RT at a mailbox moved to it). It only closes, and the game's bag frames aren't
+  protected. For the frame they show for they are still faded with `SetAlpha(0)` and their mouse turned off.
+  The bank and guild bank frames stay open and faded, as the game closes the bank when they hide.
 - Item buttons are made from the game's `ContainerFrameItemButtonTemplate`, parented to one holder frame per
   bag. The bag is the holder's ID and the slot the button's ID, both kept on the C side, so the game's own click
   code reads nothing this addon wrote and an item used from the window is used as from the game's own bags, in
@@ -97,11 +98,8 @@ NaowhForever_Bags/
 - NF's other bag marks (BiS Bag Marks, the Junk Marker, Bag Worth) paint the window's buttons through
   `Shared.Bags.AddOwn`. The window's own item level and junk coin step back when those modules already draw
   them. The game's own junk coin shows only at a vendor, so the window draws its own.
-- Escape: while the game's faded bag frame counts as open, the window lets Escape through, so the game closes
-  its bags and the `CloseAllBags` hook closes the window with them in one press. Otherwise the window closes
-  on its own. The close button can't let a key through, so when it closes the window while the game's faded
-  frame still counts as open, it calls the game's `CloseAllBags()` to close that frame too. This differs from
-  STYLE's "don't call Blizzard's UI functions": it only closes, and the game's bag frames aren't protected.
+- Escape and the close button close the window. If a game bag is still open then, it is closed with it
+  (`Takeover.CloseGame`).
 - Sell Junk, Move Matches and the bank's deposit and withdraw tools use the game's `C_Container.UseContainerItem`,
   six items every quarter second, and stop when the vendor, bank or mailbox closes. Locked items are never
   moved. Deposit All from the game (`C_Bank.AutoDepositItemsIntoBank`) is not used: what it moves isn't clear
@@ -131,6 +129,7 @@ NaowhForever_Bags/
 - Items get `padSecure`, so under the Gamepad interface style A picks up or places and X uses, as real presses
   (`Shared/UI/GamepadNav.lua`). Y opens the item menu (`padMenu`), and LB and RB step the window through each
   bag and back to all of them, or the guild bank through the tabs you can see (`padPage`). The search box takes
-  A to start typing.
+  A to start typing. With one of the game's windows open as well (a mailbox, a vendor), LT and RT hand the
+  gamepad to it and back, so an item picked up with A in the bags can be put down in the mail.
 - Search and categories read each slot's facts once and keep them until the slot's item or count changes
   (`Rules/Items.lua`), using `Shared.Search` for the language.

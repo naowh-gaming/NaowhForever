@@ -1,8 +1,9 @@
 -- Loads the Bags module's settings and its takeover (NaowhForever_Bags/Rules/Takeover.lua) against stubbed bag
 -- functions and frames, and checks: off, nothing is hooked or faded; with another bag addon loaded it steps aside;
 -- on, the bag keys open and close its window (the outermost of nested calls wins, a frame later, and a vendor that
--- did not open the bags does not close them); the game's bag frames are faded and let clicks through, and put
--- back when it goes off; the alts' copies and the guild bank follow the switches; Escape sees the game's bags open.
+-- did not open the bags does not close them); the game's bag frames are faded and let clicks through, and put back
+-- when it goes off; the game's bags it opens close again without closing the window; the alts' copies and the guild
+-- bank follow the switches.
 -- Run from the repo root: lua Tools/regression/test-bags-takeover.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -37,13 +38,23 @@ local item, locked = Widget(), Widget(true)
 combined.kids = { item, locked }
 local single = Widget()
 
-local function Bag(name)
-    return function() hooks[#hooks + 1] = name end
+local OPENS, TOGGLES = 1, 2
+local function Bag(name, does)
+    return function()
+        hooks[#hooks + 1] = name
+        if does == TOGGLES and combined.shown then
+            combined.shown = false
+        elseif does then
+            if not combined.shown then combined:Show() end
+        else
+            combined.shown, single.shown = false, false
+        end
+    end
 end
 local blizzard = {
-    ToggleAllBags = Bag("ToggleAllBags"), ToggleBackpack = Bag("ToggleBackpack"), ToggleBag = Bag("ToggleBag"),
-    OpenBackpack = Bag("OpenBackpack"), OpenBag = Bag("OpenBag"), OpenAllBags = Bag("OpenAllBags"),
-    CloseAllBags = Bag("CloseAllBags"),
+    ToggleAllBags = Bag("ToggleAllBags", TOGGLES), ToggleBackpack = Bag("ToggleBackpack", TOGGLES),
+    ToggleBag = Bag("ToggleBag", TOGGLES), OpenBackpack = Bag("OpenBackpack", OPENS), OpenBag = Bag("OpenBag", OPENS),
+    OpenAllBags = Bag("OpenAllBags", OPENS), CloseAllBags = Bag("CloseAllBags"),
 }
 local function Press(name, ...) blizzard[name](...) end
 
@@ -75,7 +86,7 @@ local env = setmetatable({
     ContainerFrameContainer = { ContainerFrames = { single } },
     ContainerFrameCombinedBags = combined,
     wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
-}, { __index = _G })
+}, { __index = function(_, k) if blizzard[k] then return blizzard[k] end return _G[k] end })
 local function Load(path)
     local chunk = assert(loadfile(path))
     setfenv(chunk, env)
@@ -122,15 +133,15 @@ Check("turned on, the game's open bags are faded and let clicks through", combin
 Check("a protected frame is left as it is", locked.mouse)
 Check("on, the bank window listens for the banker", bankApplied == true)
 Check("on, the alts' copies are kept and the guild bank is taken over", savedApplied == true and guildApplied == true)
-Check("the game's bags count as open for Escape", B.Takeover.GameOpen())
+Check("and then closed, so only the window is open", not combined.shown and not B.Takeover.GameOpen())
 
 Press("ToggleAllBags")
 Check("a bag key is carried out a frame later", not window.shown and #timers == 1)
 RunTimers()
-Check("and opens the window", window.shown)
+Check("and opens the window, closing the game's bags it opened", window.shown and not combined.shown)
 Press("ToggleAllBags")
 RunTimers()
-Check("pressed again it closes", not window.shown)
+Check("pressed again it closes, though the game opened its bags again", not window.shown and not combined.shown)
 
 Press("OpenBackpack")
 Press("ToggleAllBags")

@@ -8,6 +8,7 @@ local NAV_KEYS = {
     PAD1 = true, PAD2 = true, PAD3 = true, PAD4 = true, PADLSHOULDER = true, PADRSHOULDER = true,
 }
 local REPEATS = { PADDUP = true, PADDDOWN = true, PADDLEFT = true, PADDRIGHT = true }
+local TRIGGERS = { PADLTRIGGER = true, PADRTRIGGER = true }
 local REPEAT_WAIT, REPEAT_EVERY = 0.35, 0.08
 local OFF_LINE = 2
 local MIN_STEP = 1
@@ -57,6 +58,12 @@ local function GamePrompt(e)
     local sets = BindingSets()
     local top = sets and sets[#sets]
     return top ~= nil and not top.treatBindsAsCore and not e.sets[top]
+end
+
+local function GamePanel()
+    local manager = GamepadMode and GamepadMode.FrameControlsManager
+    local shown = manager and manager.shownFrames
+    return type(shown) == "table" and #shown > 0
 end
 
 local function Propagate(on)
@@ -382,8 +389,28 @@ local function StopRepeat()
     if input then input:SetScript("OnUpdate", nil) end
 end
 
+local Unpaint
+
+local function Yield(e, key)
+    eaten[key] = true
+    StopRepeat()
+    e.yielded = not e.yielded
+    if e.yielded then
+        if e.focus and e.focus:IsVisible() then Script(e.focus, "OnLeave") end
+        Unpaint()
+    else
+        if e.focus and e.focus:IsVisible() then Script(e.focus, "OnEnter") end
+        Validate(e)
+        Paint(e)
+    end
+    Propagate(false)
+end
+
 local function OnButtonDown(_, key)
-    if not held or not NAV_KEYS[key] or Fighting() or GamePrompt(held) or SecureKey(key) then return Propagate(true) end
+    if held and TRIGGERS[key] and not Fighting() and not GamePrompt(held) and (held.yielded or GamePanel()) then
+        return Yield(held, key)
+    end
+    if not held or held.yielded or not NAV_KEYS[key] or Fighting() or GamePrompt(held) or SecureKey(key) then return Propagate(true) end
     Propagate(false)
     eaten[key] = true
     if REPEATS[key] then
@@ -546,7 +573,7 @@ function Paint(e)
     PaintLegend(e)
 end
 
-local function Unpaint()
+function Unpaint()
     Unbind()
     if ring then ring:Hide() end
     if legend then legend:Hide() end
@@ -582,6 +609,7 @@ function Refresh()
         Pads(true)
         Propagate(true)
     end
+    if top.yielded then return Unpaint() end
     if was ~= top and top.focus and top.focus:IsVisible() then Script(top.focus, "OnEnter") end
     Validate(top)
     Paint(top)

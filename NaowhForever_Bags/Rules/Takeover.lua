@@ -1,4 +1,4 @@
--- Takeover.lua: the game's bag keys open the Bags window, and the game's own bag and bank frames are faded and let clicks through.
+-- Takeover.lua: the game's bag keys open the Bags window and the game's own bags close again; its bank frames stay open but faded and let clicks through.
 local ns = _G.NaowhForever
 
 local B = ns.Bags
@@ -12,16 +12,31 @@ local PRESSES = { ToggleAllBags = TOGGLE, ToggleBackpack = TOGGLE, ToggleBag = T
 
 local faded, muted, walked = {}, {}, {}
 local blizzard = {}
-local hooked, active, bankOn, guildOn, queued, wanted, wantedFrom, opener
+local hooked, active, bankOn, guildOn, queued, wanted, wantedFrom, opener, closing
 
 local Takeover = {}
 B.Takeover = Takeover
+
+function Takeover.GameOpen()
+    for _, frame in ipairs(blizzard) do
+        if frame:IsShown() then return true end
+    end
+    return false
+end
+
+function Takeover.CloseGame()
+    if not Takeover.GameOpen() then return end
+    closing = true
+    CloseAllBags()
+    closing = false
+end
 
 local function Resolve()
     queued = false
     local action, from = wanted, wantedFrom
     wanted, wantedFrom = nil, nil
     if not active then return end
+    Takeover.CloseGame()
     local shown = Window.IsShown()
     if action == TOGGLE then action = shown and CLOSE or OPEN end
     if action == OPEN then
@@ -95,7 +110,9 @@ local function Hook()
         hooksecurefunc(name, function() Ask(action) end)
     end
     hooksecurefunc("OpenAllBags", function(frame) Ask(OPEN, frame) end)
-    hooksecurefunc("CloseAllBags", function(frame) Ask(CLOSE, frame) end)
+    hooksecurefunc("CloseAllBags", function(frame)
+        if not closing then Ask(CLOSE, frame) end
+    end)
     Blizzard()
     for _, frame in ipairs(blizzard) do
         frame:HookScript("OnShow", Takeover.Fade)
@@ -122,18 +139,12 @@ local function Apply()
     for _, frame in ipairs(blizzard) do
         if frame:IsShown() then Takeover.Fade(frame) end
     end
+    Takeover.CloseGame()
     if BankFrame and BankFrame:IsShown() then FadeBank(BankFrame) end
 end
 
 function Takeover.Active()
     return active == true
-end
-
-function Takeover.GameOpen()
-    for _, frame in ipairs(blizzard) do
-        if frame:IsShown() then return true end
-    end
-    return false
 end
 
 S.OnChange(function(key)

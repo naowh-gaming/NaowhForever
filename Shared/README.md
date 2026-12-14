@@ -560,7 +560,10 @@ What a comment in the code used to say, in short. The house rules behind it are 
   or B, so the D-pad never changes a value by passing over it. B goes back: out of a slider, a
   submenu, a page to the sidebar, then closes. X flips a switch (`padToggle`: its own, or the one a
   card's header carries). Y opens the focused widget's menu (`padMenu`). LB and RB page a window that sets
-  `padPage(dir)` (the bags step through their bags, the guild bank through its tabs) instead of its tabs. `padSkip` keeps a widget out (a menu's titles, the header's switch). The
+  `padPage(dir)` (the bags step through their bags, the guild bank through its tabs) instead of its tabs.
+  While one of the game's own windows is open as well (`GamepadMode.FrameControlsManager.shownFrames`, only
+  read), LT and RT hand every button to the game until either is pressed again, so the game's window can be
+  used beside ours; with none open they go on to the game as before. `padSkip` keeps a widget out (a menu's titles, the header's switch). The
   legend is the same everywhere: every button the window reads, unless the focused widget brings its
   own (`padHints`).
 - A widget whose click must be a real one marks itself `padSecure` (button to mouse button, such as

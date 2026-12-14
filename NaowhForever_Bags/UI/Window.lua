@@ -283,7 +283,7 @@ local function OnHide()
         relayout = true
     end
     if B.Dock then B.Dock.Detach() end
-    if B.Takeover.GameOpen() then CloseAllBags() end
+    B.Takeover.CloseGame()
     if S.Get("autoSort") and not Sorter.Blocked() then Sorter.Run(SORT_KIND, ALL_BAGS) end
 end
 
