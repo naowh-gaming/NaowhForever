@@ -1,7 +1,8 @@
--- Loads the Bags module's sorter (NaowhForever_Bags/Rules/Sorter.lua) against fake bags whose pickups move items
--- at once, and checks: part stacks merge; a herb bag takes herbs first and never anything it refuses; the rest
--- lands in order with empty slots last; the reagent bag only takes crafting reagents; ignored bags and locked items
--- are left alone, as is an item the game holds locked; it refuses in combat; Undo puts it back.
+-- Loads the Bags module's sorter (NaowhForever_Bags/Rules/Sorter.lua) against fake bags whose pickups move items at
+-- once (two part stacks too big to join trade places, as in game), and checks: part stacks merge or fill; a herb bag
+-- takes herbs first and never anything it refuses; the rest lands in order with empty slots last; the reagent bag
+-- only takes crafting reagents; ignored bags and locked items are left alone, as is an item the game holds locked;
+-- it refuses in combat; Undo puts it back.
 -- Run from the repo root: lua Tools/regression/test-bags-sorter.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -28,18 +29,27 @@ local function Pickup(bag, slot)
         return
     end
     local held = cursor
-    if here and here.id == held.id then
-        local room = ITEMS[held.id].stack - here.count
-        local moved = math.min(room, held.count)
-        here.count = here.count + moved
-        held.count = held.count - moved
-        if held.count > 0 then Put(held.bag, held.slot, held.id, held.count) end
+    if here and here.id == held.id and here.count + held.count <= ITEMS[held.id].stack then
+        here.count = here.count + held.count
         cursor = nil
+        return
+    end
+    if held.split then
+        cursor = nil
+        local source = bags[held.bag][held.slot]
+        source.count = source.count + held.count
         return
     end
     bags[bag][slot] = { id = held.id, count = held.count }
     if here then Put(held.bag, held.slot, here.id, here.count) end
     cursor = nil
+end
+
+local function Split(bag, slot, amount)
+    local here = bags[bag][slot]
+    if cursor or not here or amount >= here.count then return end
+    here.count = here.count - amount
+    cursor = { id = here.id, count = amount, bag = bag, slot = slot, split = true }
 end
 
 local ticker
@@ -69,6 +79,7 @@ local env = setmetatable({
                 isLocked = item.stuck == true }
         end,
         PickupContainerItem = Pickup,
+        SplitContainerItem = Split,
         SortBags = function() end,
     },
     C_Item = {
@@ -162,6 +173,13 @@ Check("a locked item is never moved, and the rest sort around it", At(0, 4) == 4
     and At(0, 2) == 2488 and At(1, 1) == nil)
 
 ns.Bags.Lock.Set(4865, false)
+for bag = 0, REAGENT_BAG do for slot = 1, bags[bag].size do Put(bag, slot, nil) end end
+Put(0, 1, 4865, 6); Put(1, 1, 4865, 8)
+Sorter.Run("bags", { 0, 1 })
+Run()
+Check("two part stacks too big to join fill one up instead of trading places", not Sorter.Running()
+    and At(0, 1) == 4865 and select(2, At(0, 1)) == 10 and At(0, 2) == 4865 and select(2, At(0, 2)) == 4)
+
 for bag = 0, REAGENT_BAG do for slot = 1, bags[bag].size do Put(bag, slot, nil) end end
 for slot = 1, 4 do Put(0, slot, slot == 1 and 4865 or 118, 1); Put(1, slot, 2488, 1) end
 Sorter.Run("bags", { 0, 1, REAGENT_BAG })

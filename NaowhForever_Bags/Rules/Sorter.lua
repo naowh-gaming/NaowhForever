@@ -5,6 +5,7 @@ local GetContainerItemInfo = C_Container.GetContainerItemInfo
 local GetContainerNumSlots = C_Container.GetContainerNumSlots
 local GetContainerNumFreeSlots = C_Container.GetContainerNumFreeSlots
 local PickupContainerItem = C_Container.PickupContainerItem
+local SplitContainerItem = C_Container.SplitContainerItem
 local GetItemInfo = C_Item.GetItemInfo
 local GetItemInfoInstant = C_Item.GetItemInfoInstant
 local GetItemFamily = C_Item.GetItemFamily
@@ -17,6 +18,7 @@ local Lock = B.Lock
 local TICK = 0.05
 local GIVE_UP = 3
 local MAX_ROUNDS = 60
+local MAX_MERGES = 20
 local STACK_SIZE = 8
 local SELL_PRICE = 11
 local PLAIN = 0
@@ -183,6 +185,13 @@ local function Move(from, to)
     moving[SLOT_KEY:format(to.bag, to.slot)] = to
 end
 
+local function Fill(from, to, amount)
+    SplitContainerItem(from.bag, from.slot, amount)
+    PickupContainerItem(to.bag, to.slot)
+    moving[SLOT_KEY:format(from.bag, from.slot)] = from
+    moving[SLOT_KEY:format(to.bag, to.slot)] = to
+end
+
 local function MergeRound()
     local busy, moved = {}, false
     local partial = {}
@@ -192,7 +201,9 @@ local function MergeRound()
             if (s.count or 1) < max then
                 local first = partial[s.link]
                 if first and not busy[first] then
-                    Move(s, slots[first])
+                    local into = slots[first]
+                    local room = max - (into.count or 1)
+                    if (s.count or 1) <= room then Move(s, into) else Fill(s, into, room) end
                     busy[i], busy[first], partial[s.link], moved = true, true, nil, true
                 elseif not first then
                     partial[s.link] = i
@@ -244,7 +255,7 @@ local function Step()
     rounds = rounds + 1
     if rounds > MAX_ROUNDS then return Stop() end
     if phase == "merge" then
-        if MergeRound() then return end
+        if rounds <= MAX_MERGES and MergeRound() then return end
         phase = "order"
         if not snapshot.undoing then Plan() end
         return
