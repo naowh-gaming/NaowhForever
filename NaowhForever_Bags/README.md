@@ -129,6 +129,8 @@ NaowhForever_Bags/
 - Bank bag slots on the bar drag and drop through the game's bank bag container
   (`Enum.BagIndex.Characterbanktab`), as the game's bank does; unbought ones show grey and are not sold here.
 - Items get `padSecure`, so under the Gamepad interface style A picks up or places and X uses, as real presses
-  (`Shared/UI/GamepadNav.lua`).
+  (`Shared/UI/GamepadNav.lua`). Y opens the item menu (`padMenu`), and LB and RB step the window through each
+  bag and back to all of them, or the guild bank through the tabs you can see (`padPage`). The search box takes
+  A to start typing.
 - Search and categories read each slot's facts once and keep them until the slot's item or count changes
   (`Rules/Items.lua`), using `Shared.Search` for the language.

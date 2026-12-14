@@ -22,6 +22,8 @@ local PAD_HINTS = {
     { keys = { "DIRPAD" }, text = ns.L("Move") },
     { keys = { "PAD1" }, text = ns.L("Pick Up") },
     { keys = { "PAD3" }, text = ns.L("Use") },
+    { keys = { "PAD4" }, text = ns.L("Menu") },
+    { keys = { "PADLSHOULDER", "PADRSHOULDER" }, text = ns.L("Bags") },
     { keys = { "PAD2" }, text = ns.L("Back") },
 }
 
@@ -44,6 +46,10 @@ end
 local function OnClick(button, mouse)
     if mouse == "RightButton" and IsAltKeyDown() and onMenu and button.facts then onMenu(button) end
     if mouse == "LeftButton" then Moved(button) end
+end
+
+local function PadMenu(button)
+    if onMenu and button.facts then onMenu(button) end
 end
 
 function Button.OnMenu(fn)
@@ -90,7 +96,7 @@ function Button.New(holder, bag, slot)
     button.bg = button:CreateTexture(nil, "BACKGROUND")
     button.bg:SetAllPoints()
     Button.Theme(button)
-    button.padSecure, button.padHints = PAD_KEYS, PAD_HINTS
+    button.padSecure, button.padHints, button.padMenu = PAD_KEYS, PAD_HINTS, PadMenu
     button.marks = Marks(button)
     button:HookScript("OnClick", OnClick)
     button:HookScript("OnDragStart", Moved)

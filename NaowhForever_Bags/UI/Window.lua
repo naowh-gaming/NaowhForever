@@ -349,6 +349,20 @@ local function Picked(bag, kind)
     Draw()
 end
 
+local function Filled()
+    local list = {}
+    for _, bag in ipairs(ALL_BAGS) do
+        if Grid.Size(bag) > 0 then list[#list + 1] = bag end
+    end
+    return list
+end
+
+local function Page(dir)
+    only = BagBar.Step(Filled(), only, dir)
+    bar.only = only
+    Draw()
+end
+
 local function Hovered(bag)
     B.focus = bag
     Layout.DimAll()
@@ -420,6 +434,7 @@ local function Build()
     window.backdrop:Paint(1)
     B.Themes.Paint(window)
     window:SetScript("OnKeyDown", OnKey)
+    window.padPage = Page
     local close = Parts.TitleBar(window, TEXT_TITLE, "", PAGE)
     local sort = TitleButton(TEXT_SORT, close, nil, TEXT_SORT)
     sort:SetPoint("RIGHT", close, "LEFT", -St.BAR_GAP, 0)
@@ -440,6 +455,7 @@ local function Build()
     search:SetPoint("RIGHT", bar, "LEFT", -C.TOOL_GAP, 0)
     search:HookScript("OnEnter", SearchEnter)
     search:HookScript("OnLeave", GameTooltip_Hide)
+    search.padClick = search.SetFocus
     content = CreateFrame("Frame", nil, window)
     content:SetPoint("TOPLEFT", 0, -(HEADER + C.TOOL_H))
     view = Layout.New(content)

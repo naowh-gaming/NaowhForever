@@ -246,6 +246,12 @@ local function Picked(bag)
     Draw()
 end
 
+local function Page(dir)
+    only = BagBar.Step(Filled(), only, dir)
+    bar.only = only
+    Draw()
+end
+
 local function Hovered(bag)
     B.focus = bag
     Layout.DimAll()
@@ -282,6 +288,7 @@ local function Build()
     window.subtitle:SetPoint("RIGHT", typeButton, "LEFT", -St.BAR_GAP, 0)
     Parts.FooterBrand(window, PAGE)
     window.note = Parts.FooterNote(window, "")
+    window.padPage = Page
     bar = BagBar.New(window, Picked, Hovered)
     bar:SetPoint("TOPRIGHT", window, "TOPRIGHT", -C.PAD, -(HEADER + (C.TOOL_H - C.BAR_SLOT) / 2))
     content = CreateFrame("Frame", nil, window)

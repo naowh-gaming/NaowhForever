@@ -5,7 +5,7 @@ local St = ns.Shared.Style
 
 local NAV_KEYS = {
     PADDUP = true, PADDDOWN = true, PADDLEFT = true, PADDRIGHT = true,
-    PAD1 = true, PAD2 = true, PAD3 = true, PADLSHOULDER = true, PADRSHOULDER = true,
+    PAD1 = true, PAD2 = true, PAD3 = true, PAD4 = true, PADLSHOULDER = true, PADRSHOULDER = true,
 }
 local REPEATS = { PADDUP = true, PADDDOWN = true, PADDLEFT = true, PADDRIGHT = true }
 local REPEAT_WAIT, REPEAT_EVERY = 0.35, 0.08
@@ -26,7 +26,7 @@ local HINTS = {
     { keys = { "PADLSHOULDER", "PADRSHOULDER" }, text = ns.L("Tabs") },
 }
 local KEY_TEXT = {
-    DIRPAD = "+", PAD1 = "A", PAD2 = "B", PAD3 = "X", PADLSHOULDER = "LB",
+    DIRPAD = "+", PAD1 = "A", PAD2 = "B", PAD3 = "X", PAD4 = "Y", PADLSHOULDER = "LB",
     PADRSHOULDER = "RB",
 }
 
@@ -355,6 +355,11 @@ local function Press(key)
         if e.spec.nav and not e.inNav then SwitchArea(e, true) else Back(e) end
     elseif key == "PAD3" then
         Activate(Switch(f))
+    elseif key == "PAD4" then
+        if f and f.padMenu then f.padMenu(f) end
+    elseif e.frame.padPage then
+        e.frame.padPage(key == "PADLSHOULDER" and -1 or 1)
+        e.focus = nil
     elseif not e.inNav then
         StepTab(e, key == "PADLSHOULDER" and -1 or 1)
     end

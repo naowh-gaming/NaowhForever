@@ -2,10 +2,10 @@
 -- on stubs. With keyboard and mouse nothing is made. Under the Gamepad interface style the newest open Naowh window
 -- holds the gamepad through a frame of Naowh's (the game's bindings untouched): the D-pad moves the focus to the
 -- nearest target in line (a column, a row) or else that way. A selects (presses, opens a dropdown, moves from a side
--- panel into its page, picks a slider for left/right until A or B), B goes back or closes, X flips a switch, LB/RB
--- switch tabs, a scrolled list follows the focus, other buttons go on to the game, a fight hands the gamepad back,
--- and a legend of every button, the same everywhere, sits under the window's lower left. Actual menus share the
--- navigation lifecycle, including initial focus and reused rows.
+-- panel into its page, picks a slider for left/right until A or B), B goes back or closes, X flips a switch, Y opens
+-- the focused widget's menu, LB/RB switch tabs or page the window, a scrolled list follows the focus, other buttons
+-- go on to the game, a fight hands the gamepad back, and a legend of every button, the same everywhere, sits under
+-- the window's lower left. Actual menus share the navigation lifecycle, including initial focus and reused rows.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
 
@@ -505,5 +505,20 @@ check("a fight clears it", next(overrides) == nil)
 input.scripts.OnEvent(input, "PLAYER_REGEN_ENABLED")
 slotWin:Hide()
 check("closing the window clears it", next(overrides) == nil)
+
+-- Y opens the focused widget's menu; a window that pages (bags, bank tabs) takes LB and RB for that.
+local pageWin = Frame("Frame", UIParent, 0, 0, 400, 300)
+pageWin:Hide()
+ns.PadWindow(pageWin)
+local menuOpens, pages = 0, {}
+local item = Button(pageWin, 10, 200)
+item.padMenu = function() menuOpens = menuOpens + 1 end
+function pageWin.padPage(dir) pages[#pages + 1] = dir end
+pageWin:Show()
+Press("PAD4")
+check("Y opens the focused widget's menu", menuOpens == 1 and input.propagate == false)
+Press("PADLSHOULDER"); Press("PADRSHOULDER")
+check("LB and RB page the window", pages[1] == -1 and pages[2] == 1)
+pageWin:Hide()
 
 print(("test-gamepad-nav: %d checks passed"):format(checks))

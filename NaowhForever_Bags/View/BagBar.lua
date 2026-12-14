@@ -202,6 +202,14 @@ local function Apart(bag)
     return bag == C.REAGENT_BAG or bag == C.KEYRING
 end
 
+function BagBar.Step(list, only, dir)
+    local at = 0
+    for i, bag in ipairs(list) do
+        if bag == only then at = i end
+    end
+    return list[(at + dir) % (#list + 1)]
+end
+
 function BagBar.Width(bags)
     local width = 0
     for i, bag in ipairs(bags) do

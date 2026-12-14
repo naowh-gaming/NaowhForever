@@ -124,6 +124,12 @@ local function Save(tab, name, icon)
     Saved.Guild(key, true).money = GetGuildBankMoney()
 end
 
+local function ShowTab(i)
+    SetCurrentGuildBankTab(i)
+    QueryGuildBankTab(i)
+    Guild.Draw()
+end
+
 local function DrawTabs()
     local n = GetNumGuildBankTabs()
     for i = 1, n do
@@ -136,11 +142,7 @@ local function DrawTabs()
             button.edge = CreateFrame("Frame", nil, button)
             button.edge:SetAllPoints()
             ns.Border(button.edge, ns.THEME.accent)
-            button:SetScript("OnClick", function()
-                SetCurrentGuildBankTab(i)
-                QueryGuildBankTab(i)
-                Guild.Draw()
-            end)
+            button:SetScript("OnClick", function() ShowTab(i) end)
             button:SetScript("OnEnter", function(self)
                 GameTooltip:SetOwner(self, "ANCHOR_TOP")
                 GameTooltip:SetText((GetGuildBankTabInfo(i)) or TEXT_TAB:format(i))
@@ -158,6 +160,15 @@ local function DrawTabs()
         button:Show()
     end
     for i = n + 1, #tabButtons do tabButtons[i]:Hide() end
+end
+
+local function Page(dir)
+    local n = GetNumGuildBankTabs() or 0
+    local i = Tab()
+    for _ = 1, n do
+        i = (i - 1 + dir) % n + 1
+        if select(3, GetGuildBankTabInfo(i)) then return ShowTab(i) end
+    end
 end
 
 local function Access(name, canDeposit, left)
@@ -465,6 +476,7 @@ local function Build()
     window.subtitle:SetPoint("RIGHT", depositButton, "LEFT", -St.BAR_GAP, 0)
     Parts.FooterBrand(window, PAGE)
     window.note = Parts.FooterNote(window, "")
+    window.padPage = Page
     tabs = CreateFrame("Frame", nil, window)
     tabs:SetHeight(TAB_SIZE)
     tabs:SetPoint("TOPLEFT", C.PAD, -(HEADER + (C.TOOL_H - TAB_SIZE) / 2))
