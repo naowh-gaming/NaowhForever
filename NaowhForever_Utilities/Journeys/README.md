@@ -105,7 +105,8 @@ NaowhForever_Utilities/Journeys/
   journey is on, so a moving player keeps it in place; with none it has no update at all.
 - Lifts are spawned by the server: neither the client's tables nor Wowhead have where they stand. The seven on
   the continents (the Great Lift, Freewind Post, two in Thunder Bluff, three in Undercity) were found in the
-  walking maps: ground a car's rise apart, side by side (`LIFTS` in `Tools/build/journeys.py`). With Learn
+  walking maps: ground a car's rise apart, side by side (`LIFTS` in `Tools/build/journeys.py`). A lift's
+  seconds are the wait for a car and the ride, so it takes no transfer on top. With Learn
   Lifts as You Ride on, standing still while your height changes by `LIFT_RISE` yards, without drifting more
   than `LIFT_DRIFT` yards sideways and not falling, flying, swimming or on a taxi, is a lift ride (a boat or a
   zeppelin drifts, so it never counts). Its two ends and its seconds are kept account-wide, the same lift

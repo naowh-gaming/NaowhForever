@@ -150,24 +150,40 @@ local roadLine = math.sqrt((ROAD.x - DRAG.x) ^ 2 + (ROAD.y - DRAG.y) ^ 2)
 Check(viaLink < roadLine * 2 and around and around > viaLink * 1.2,
     ("the west road walks to the Drag over the link: %.0f yards for %.0f, not %s round"):format(viaLink, roadLine, tostring(around)))
 
--- Thunder Bluff's mesa walks nowhere but over its lifts, whose tops walk to its flight master and whose feet
--- walk out into Mulgore; Freewind Post's lift saves a long climb round, its top beside the flight master.
-local BLOODHOOF, THUNDER_BLUFF, FREEWIND = { c = KALIMDOR, x = -2340, y = -380 }, "f22", "f30"
-local bloodhoof, bluffLifts = Walk.From(BLOODHOOF), 0
+-- Every lift's ends walk out on their own level, and never to each other short of the long way round:
+-- Thunder Bluff's mesa walks nowhere but over its lifts, Freewind Post's and the Great Lift's foot is a long
+-- climb or a continent round from the top, Undercity's top hall only joins the city through the sewers.
+local BLOODHOOF, THUNDER_BLUFF, FREEWIND, UNDERCITY = { c = KALIMDOR, x = -2340, y = -380 }, "f22", "f30", "f11"
+local bloodhoof = Walk.From(BLOODHOOF)
+Check(bloodhoof, "Bloodhoof stands on the walking map")
+local LIFTS = {
+    ["Thunder Bluff"] = { up = false, head = THUNDER_BLUFF, headNear = 800, foot = bloodhoof, footNear = 2500 },
+    ["Freewind Post"] = { up = 1000, head = FREEWIND, headNear = 150 },
+    ["The Barrens"] = { up = 5000 },
+    ["Ruins of Lordaeron"] = { up = 2000, foot = UNDERCITY, footNear = 300 },
+}
+local seen = {}
 for l, link in ipairs(ns.JourneyNetwork.links) do
-    local foot, head = "l" .. l .. ".1", "l" .. l .. ".2"
-    if link[1] == "Lift" and link[5][4] == "Thunder Bluff" then
-        bluffLifts = bluffLifts + 1
-        local up, flight, out = Walk.Cost(KALIMDOR, foot, head), Walk.Cost(KALIMDOR, head, THUNDER_BLUFF), Walk.Cost(KALIMDOR, bloodhoof, foot)
-        Check(up == false and flight and flight < 800 and out and out < 2500,
-            ("a Thunder Bluff lift's top walks to the flight master (%s), its foot to Bloodhoof (%s), never to each other"):format(tostring(flight), tostring(out)))
-    elseif link[1] == "Lift" and link[5][4] == "Freewind Post" then
-        local round, flight = Walk.Cost(KALIMDOR, foot, head), Walk.Cost(KALIMDOR, head, FREEWIND)
-        Check(round and round > 1000 and flight and flight < 150,
-            ("Freewind Post's lift top is by the flight master (%s), its foot %s yards round"):format(tostring(flight), tostring(round)))
+    local want = link[1] == "Lift" and LIFTS[link[5][4]]
+    if want then
+        local c, name = link[4][1], link[5][4]
+        local foot, head = "l" .. l .. ".1", "l" .. l .. ".2"
+        seen[name] = (seen[name] or 0) + 1
+        local up = Walk.Cost(c, foot, head)
+        Check(want.up == false and up == false or want.up and up and up > want.up,
+            ("%s's lift %d: its foot and top walk apart only the long way round (%s)"):format(name, l, tostring(up)))
+        if want.head then
+            local near = Walk.Cost(c, head, want.head)
+            Check(near and near < want.headNear, ("%s's lift %d: its top walks to the flight master (%s)"):format(name, l, tostring(near)))
+        end
+        if want.foot then
+            local near = Walk.Cost(c, foot, want.foot)
+            Check(near and near < want.footNear, ("%s's lift %d: its foot walks out below (%s)"):format(name, l, tostring(near)))
+        end
     end
 end
-Check(bluffLifts == 2, "both Thunder Bluff lifts are in the network")
+Check(seen["Thunder Bluff"] == 2 and seen["Freewind Post"] == 1 and seen["The Barrens"] == 1 and seen["Ruins of Lordaeron"] == 3,
+    "the seven lifts are in the network")
 
 -- Idle for a minute, the built tiles, crossings and walks are let go: a journey or estimate builds them again.
 local before = Walk.Tile(EK, Walk.TileOf(CITY.x, CITY.y))
