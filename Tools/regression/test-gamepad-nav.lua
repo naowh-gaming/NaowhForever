@@ -522,6 +522,11 @@ Press("PADDRIGHT")
 check("moving the focus off it clears the binding", ns.PadFocus() == slotPlain and next(overrides) == nil)
 Press("PADDLEFT")
 check("and moving back binds it again", overrides.PAD1 ~= nil)
+overrides.PAD1 = { name = "MerchantFrameFooterBuy", mouse = "LeftButton" }
+input.scripts.OnGamePadButtonDown(input, "PAD1")
+check("a game window that binds A after ours (the vendor's Buy, as its footer refreshes) is bound over again as A goes",
+    overrides.PAD1.name == "TestSlot" and input.propagate == true)
+input.scripts.OnGamePadButtonUp(input, "PAD1")
 input.scripts.OnEvent(input, "PLAYER_REGEN_DISABLED")
 check("a fight clears it", next(overrides) == nil)
 input.scripts.OnEvent(input, "PLAYER_REGEN_ENABLED")

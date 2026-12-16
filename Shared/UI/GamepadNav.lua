@@ -100,8 +100,8 @@ local function Unbind()
     end
 end
 
-local function Bind(f)
-    if f == bound or Fighting() then return end
+local function Bind(f, again)
+    if (f == bound and not again) or Fighting() then return end
     Unbind()
     local keys = f and f.padSecure
     local name = keys and f:GetName()
@@ -466,7 +466,11 @@ local function OnButtonDown(_, key)
     local prompt = held and GamePrompt(held)
     if prompt then Arrow(ARROW_SHOWN) end
     if held and TRIGGERS[key] and not Fighting() and not prompt and Switch(key) then return end
-    if not held or yielded or prompt or not NAV_KEYS[key] or Fighting() or SecureKey(key) then
+    if held and not yielded and not prompt and not Fighting() and SecureKey(key) then
+        Bind(held.focus, true)
+        return Propagate(true)
+    end
+    if not held or yielded or prompt or not NAV_KEYS[key] or Fighting() then
         return Propagate(true)
     end
     if key == "PAD2" and not held.inNav and held.frame.padPassBack and held.frame.padPassBack() then

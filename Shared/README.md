@@ -577,7 +577,9 @@ What a comment in the code used to say, in short. The house rules behind it are 
   such a widget has the focus, out of a fight, A and X are override-bound to click it
   (`SetOverrideBindingClick`) and let through to that binding, which is a real press; the binding
   moves with the focus and is cleared when the focus leaves, the window closes, or a fight starts
-  (on its first event, before the lockdown).
+  (on its first event, before the lockdown). It is set again as A or X goes through: a game window's footer
+  binds the same buttons whenever it refreshes (the vendor's Buy, when an item is picked up), and the newest
+  binding wins.
   Menu rows are filled before the list is shown, so its first focus uses the current selection,
   not the previous menu's reused row.
 - `ns.PadWindow(frame, spec)` takes, all optional: `header` (the title bar's height, kept out of
