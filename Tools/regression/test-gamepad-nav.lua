@@ -511,6 +511,14 @@ local slot = Button(slotWin, 10, 200, function() slotPressed = slotPressed + 1 e
 slot.padSecure = { PAD1 = "LeftButton", PAD3 = "RightButton" }
 function slot.GetName() return "TestSlot" end
 local slotPlain = Button(slotWin, 150, 200)
+local manager = { bindingSetStack = {} }
+function manager:AddBindingSet() overrides.PAD1 = { name = "MerchantFrameFooterBuy", mouse = "LeftButton" } end
+manager.RemoveSet = manager.AddBindingSet
+env.hooksecurefunc = function(t, name, post)
+    local pre = t[name]
+    t[name] = function(...) pre(...); post(...) end
+end
+padUtil = { InputBindingManager = manager }
 slotWin:Show()
 check("an item button with the focus has A and X bound to click it", ns.PadFocus() == slot
     and overrides.PAD1 and overrides.PAD1.name == "TestSlot" and overrides.PAD1.mouse == "LeftButton"
@@ -522,6 +530,11 @@ Press("PADDRIGHT")
 check("moving the focus off it clears the binding", ns.PadFocus() == slotPlain and next(overrides) == nil)
 Press("PADDLEFT")
 check("and moving back binds it again", overrides.PAD1 ~= nil)
+manager:AddBindingSet()
+check("a game window that binds A after ours (the vendor's footer, as it refreshes) is bound over at once",
+    overrides.PAD1.name == "TestSlot")
+manager:RemoveSet()
+check("and when one of its sets goes", overrides.PAD1.name == "TestSlot")
 overrides.PAD1 = { name = "MerchantFrameFooterBuy", mouse = "LeftButton" }
 input.scripts.OnGamePadButtonDown(input, "PAD1")
 check("a game window that binds A after ours (the vendor's Buy, as its footer refreshes) is bound over again as A goes",
@@ -532,6 +545,9 @@ check("a fight clears it", next(overrides) == nil)
 input.scripts.OnEvent(input, "PLAYER_REGEN_ENABLED")
 slotWin:Hide()
 check("closing the window clears it", next(overrides) == nil)
+manager:AddBindingSet()
+check("and the game's binding changes no longer bind it", overrides.PAD1.name == "MerchantFrameFooterBuy")
+padUtil, env.hooksecurefunc = nil, nil
 
 -- Y opens the focused widget's menu; a window that pages (bags, bank tabs) takes LB and RB for that.
 local pageWin = Frame("Frame", UIParent, 0, 0, 400, 300)

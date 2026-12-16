@@ -44,7 +44,7 @@ local SWITCH_HINT = { keys = { "PADLTRIGGER", "PADRTRIGGER" }, text = ns.L("Wind
 local specs = setmetatable({}, { __mode = "k" })
 local stack = {}
 local opened = 0
-local held, input, ring, legend, carry, fighting, pressing, bound, yielded
+local held, input, ring, legend, carry, fighting, pressing, bound, yielded, watching
 local eaten, repeatKey, repeatWait = {}, nil, 0
 
 local function Fighting()
@@ -100,12 +100,27 @@ local function Unbind()
     end
 end
 
-local function Bind(f, again)
+local Bind
+
+local function Rebind()
+    if bound then Bind(bound, true) end
+end
+
+local function Watch()
+    local manager = GamepadSharedUtility and GamepadSharedUtility.InputBindingManager
+    if watching or not manager then return end
+    watching = true
+    hooksecurefunc(manager, "AddBindingSet", Rebind)
+    hooksecurefunc(manager, "RemoveSet", Rebind)
+end
+
+function Bind(f, again)
     if (f == bound and not again) or Fighting() then return end
     Unbind()
     local keys = f and f.padSecure
     local name = keys and f:GetName()
     if not (keys and name) then return end
+    Watch()
     for key, mouse in pairs(keys) do SetOverrideBindingClick(input, true, key, name, mouse) end
     bound = f
 end
