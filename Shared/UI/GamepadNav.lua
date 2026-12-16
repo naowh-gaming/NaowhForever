@@ -15,6 +15,7 @@ local GAME_NAV = {
     CombinedBagsFrameNavigation = true, GamepadHudModeGeneralBindings = true, GamepadHudModeActiveFrameBindings = true,
     GamepadHUDModifierBindings = true,
 }
+local SET_ID = "_%d+$"
 local REPEAT_WAIT, REPEAT_EVERY = 0.35, 0.08
 local OFF_LINE = 2
 local MIN_STEP = 1
@@ -67,7 +68,7 @@ local function GamePrompt(e)
     local sets = BindingSets()
     for i = #(sets or {}), 1, -1 do
         local set = sets[i]
-        if not GAME_NAV[set.name] then return not set.treatBindsAsCore and not e.sets[set] end
+        if not GAME_NAV[(tostring(set.name):gsub(SET_ID, ""))] then return not set.treatBindsAsCore and not e.sets[set] end
     end
     return false
 end

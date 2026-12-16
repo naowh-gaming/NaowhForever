@@ -590,7 +590,8 @@ What a comment in the code used to say, in short. The house rules behind it are 
   own click on it can only say it is blocked.
 - The game's own prompts (popups, ready checks, invites) bind the gamepad's buttons through its
   binding stack (`GamepadSharedUtility.InputBindingManager`, only read). The sets the game uses to navigate
-  its own frames (SmartNav, frame switching, tab indicators, the HUD; `GAME_NAV`) are no prompt: the game
+  its own frames (SmartNav, frame switching, tab indicators, the HUD; `GAME_NAV`, matched without the number the game adds
+  to each set's name) are no prompt: the game
   pushes them for its faded bank behind our bank window, and taking them as a prompt handed that hidden frame
   the D-pad. A window notes the sets on
   that stack when it opens, and while a newer one is on top (not `treatBindsAsCore`) the buttons go

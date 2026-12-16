@@ -427,11 +427,21 @@ input.scripts.OnGamePadButtonUp(input, "PADDDOWN")
 stack[2] = { treatBindsAsCore = true }
 Press("PADDUP")
 check("a set the game treats as core does not", ns.PadFocus() ~= at)
-stack[2] = { name = "SmartNavigationBindings" }
+stack[2] = { name = "SmartNavigationBindings_7" }
 at = ns.PadFocus()
 Press("PADDDOWN")
-check("nor does the game's own navigation of a frame behind ours (its faded bank)",
+check("nor does the game's own navigation of a frame behind ours (its faded bank), named with its number",
     ns.PadFocus() ~= at and input.propagate == false)
+stack[3] = { name = "FrameControlsManagerBindings_12" }
+at = ns.PadFocus()
+Press("PADDUP")
+check("nor its LT/RT frame switching", ns.PadFocus() ~= at and input.propagate == false)
+stack[3] = { name = "GamepadPopupHandlerBindings_3" }
+at = ns.PadFocus()
+input.scripts.OnGamePadButtonDown(input, "PADDDOWN")
+check("but its popup over them is a prompt", input.propagate == true and ns.PadFocus() == at)
+input.scripts.OnGamePadButtonUp(input, "PADDDOWN")
+stack[3] = nil
 stack[2] = nil
 at = ns.PadFocus()
 Press("PADDDOWN")
