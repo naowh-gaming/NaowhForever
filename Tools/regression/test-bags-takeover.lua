@@ -2,8 +2,8 @@
 -- functions and frames, and checks: off, nothing is hooked or faded; with another bag addon loaded it steps aside;
 -- on, the bag keys open and close its window (the outermost of nested calls wins, a frame later, and a vendor that
 -- did not open the bags does not close them); the game's bag frames are faded and let clicks through, and put back
--- when it goes off; the game's bags it opens close again without closing the window; the alts' copies and the guild
--- bank follow the switches.
+-- when it goes off; it never closes the game's bags itself (that taints the game's bank); the alts' copies and the
+-- guild bank follow the switches; Escape sees the game's bags open.
 -- Run from the repo root: lua Tools/regression/test-bags-takeover.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -39,9 +39,11 @@ combined.kids = { item, locked }
 local single = Widget()
 
 local OPENS, TOGGLES = 1, 2
+local pressing, selfCloses = false, 0
 local function Bag(name, does)
     return function()
         hooks[#hooks + 1] = name
+        if name == "CloseAllBags" and not pressing then selfCloses = selfCloses + 1 end
         if does == TOGGLES and combined.shown then
             combined.shown = false
         elseif does then
@@ -56,7 +58,11 @@ local blizzard = {
     ToggleBag = Bag("ToggleBag", TOGGLES), OpenBackpack = Bag("OpenBackpack", OPENS), OpenBag = Bag("OpenBag", OPENS),
     OpenAllBags = Bag("OpenAllBags", OPENS), CloseAllBags = Bag("CloseAllBags"),
 }
-local function Press(name, ...) blizzard[name](...) end
+local function Press(name, ...)
+    pressing = true
+    blizzard[name](...)
+    pressing = false
+end
 
 local window = { shown = false, opens = 0 }
 local values = { enabled = false }
@@ -133,15 +139,15 @@ Check("turned on, the game's open bags are faded and let clicks through", combin
 Check("a protected frame is left as it is", locked.mouse)
 Check("on, the bank window listens for the banker", bankApplied == true)
 Check("on, the alts' copies are kept and the guild bank is taken over", savedApplied == true and guildApplied == true)
-Check("and then closed, so only the window is open", not combined.shown and not B.Takeover.GameOpen())
+Check("the game's bags count as open for Escape", B.Takeover.GameOpen())
 
 Press("ToggleAllBags")
 Check("a bag key is carried out a frame later", not window.shown and #timers == 1)
 RunTimers()
-Check("and opens the window, closing the game's bags it opened", window.shown and not combined.shown)
+Check("and opens the window", window.shown)
 Press("ToggleAllBags")
 RunTimers()
-Check("pressed again it closes, though the game opened its bags again", not window.shown and not combined.shown)
+Check("pressed again it closes", not window.shown)
 
 Press("OpenBackpack")
 Press("ToggleAllBags")
@@ -178,5 +184,6 @@ Check("and nothing more is saved", savedApplied == false and guildApplied == fal
 Press("ToggleAllBags")
 RunTimers()
 Check("and the bag keys no longer open it", not window.shown)
+Check("the game's bags were never closed by the takeover itself", selfCloses == 0)
 
 print(("PASS bags takeover: %d checks"):format(checks))

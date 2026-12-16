@@ -21,6 +21,8 @@ local OFF_LINE = 2
 local MIN_STEP = 1
 local MIN_ALPHA = 0.05
 local ARROW_HIDDEN, ARROW_SHOWN = 0, 1
+local CARRY_SIZE = 32
+local CARRY_STRATA = "TOOLTIP"
 local RING_OUT = 2
 local REVEAL_PAD = 8
 local LEGEND_GAP, LEGEND_PAD, LEGEND_ICON, LEGEND_SPACE, LEGEND_INNER = 6, 10, 24, 18, 6
@@ -43,7 +45,7 @@ local SWITCH_HINT = { keys = { "PADLTRIGGER", "PADRTRIGGER" }, text = ns.L("Wind
 local specs = setmetatable({}, { __mode = "k" })
 local stack = {}
 local opened = 0
-local held, input, ring, legend, fighting, pressing, bound, yielded
+local held, input, ring, legend, carry, fighting, pressing, bound, yielded
 local eaten, repeatKey, repeatWait = {}, nil, 0
 
 local function Fighting()
@@ -86,6 +88,7 @@ end
 local function Arrow(alpha)
     local pointer = SmartNavigation and SmartNavigation.Pointer
     if pointer then pointer:SetAlpha(alpha) end
+    if GamepadItemPickupCursor then GamepadItemPickupCursor:SetAlpha(alpha) end
 end
 
 local function Propagate(on)
@@ -487,7 +490,10 @@ local function OnButtonUp(_, key)
     Propagate(false)
 end
 
+local Carry
+
 local function OnEvent(_, event)
+    if event == "CURSOR_CHANGED" then return Carry(held and not yielded and held.focus) end
     fighting = event == "PLAYER_REGEN_DISABLED"
     if fighting then Unbind() end
     Refresh()
@@ -504,6 +510,7 @@ local function Input()
     input:SetScript("OnEvent", OnEvent)
     input:RegisterEvent("PLAYER_REGEN_DISABLED")
     input:RegisterEvent("PLAYER_REGEN_ENABLED")
+    input:RegisterEvent("CURSOR_CHANGED")
     input:Hide()
     return input
 end
@@ -612,6 +619,27 @@ local function PaintLegend(e)
     legend:Show()
 end
 
+function Carry(f)
+    local kind, id = GetCursorInfo()
+    local icon = f and kind == "item" and C_Item.GetItemIconByID(id)
+    if not icon then
+        if carry then carry:Hide() end
+        return
+    end
+    if not carry then
+        carry = CreateFrame("Frame")
+        carry.icon = carry:CreateTexture(nil, "ARTWORK")
+        carry.icon:SetAllPoints()
+        carry:SetSize(CARRY_SIZE, CARRY_SIZE)
+    end
+    carry:SetParent(f)
+    carry:SetFrameStrata(CARRY_STRATA)
+    carry:ClearAllPoints()
+    carry:SetPoint("TOPLEFT", f, "CENTER")
+    carry.icon:SetTexture(icon)
+    carry:Show()
+end
+
 function Paint(e)
     local f = e.focus
     Ring()
@@ -629,6 +657,7 @@ function Paint(e)
     end
     Bind(f)
     PaintLegend(e)
+    Carry(f)
     Arrow(ARROW_HIDDEN)
 end
 
@@ -637,6 +666,7 @@ function Unpaint()
     Unbind()
     if ring then ring:Hide() end
     if legend then legend:Hide() end
+    if carry then carry:Hide() end
 end
 
 local function Newest()

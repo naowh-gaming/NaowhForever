@@ -82,6 +82,7 @@ local function Region(kind)
     function r:SetText(t) self.text = t end
     function r:GetStringWidth() return #(rawget(self, "text") or "") * 6 end
     function r:SetAtlas(a) self.atlas = a end
+    function r:SetTexture(t) self.texture = t end
     function r:SetPropagateKeyboardInput(on) self.propagate = on end
     function r:EnableGamePadButton(on) self.pads = on end
     function r:RegisterEvent(e) self.events = rawget(self, "events") or {}; self.events[e] = true end
@@ -101,12 +102,14 @@ end
 local UIParent = Region("Frame")
 local lockdown = false
 local gamepad = false
-local iconSets, padUtil
+local iconSets, padUtil, cursorKind, cursorItem
 
 local env = setmetatable({
     UIParent = UIParent,
     InCombatLockdown = function() return lockdown end,
     GetCursorPosition = function() return 0, 0 end,
+    GetCursorInfo = function() return cursorKind, cursorItem end,
+    C_Item = { GetItemIconByID = function(id) return "icon" .. id end },
     CreateFrame = function(kind, _, parent)
         local f = Region(kind)
         made[#made + 1] = { frame = f, parent = parent }
@@ -545,8 +548,27 @@ input.scripts.OnGamePadButtonUp(input, "PADRTRIGGER")
 local pointer = { alpha = 1 }
 function pointer:SetAlpha(value) self.alpha = value end
 env.SmartNavigation = { Pointer = pointer }
+local pickup = { alpha = 1 }
+function pickup:SetAlpha(value) self.alpha = value end
+env.GamepadItemPickupCursor = pickup
 Press("PADDDOWN")
 check("while a window of ours has the gamepad the game's own arrow is faded", pointer.alpha == 0)
+check("and the held item it draws by that arrow", pickup.alpha == 0)
+local carried
+for _, m in ipairs(made) do
+    if m.frame.icon then carried = m.frame end
+end
+check("with nothing held no icon is drawn", carried == nil or not carried:IsShown())
+cursorKind, cursorItem = "item", 2519
+input.scripts.OnEvent(input, "CURSOR_CHANGED")
+for _, m in ipairs(made) do
+    if m.frame.icon then carried = m.frame end
+end
+check("an item picked up is drawn on our focus instead", carried and carried:IsShown()
+    and carried.parent == ns.PadFocus() and carried.icon.texture == "icon2519")
+cursorKind, cursorItem = nil, nil
+input.scripts.OnEvent(input, "CURSOR_CHANGED")
+check("and goes when it is put down", not carried:IsShown())
 local gameWindow = Frame("Frame", UIParent, 500, 0, 100, 100)
 function gameWindow:GetEffectiveAlpha() return self.alpha end
 gameWindow.alpha = 0
@@ -583,7 +605,7 @@ check("once the game's window closes our window takes the gamepad back", menuOpe
 otherWin:Hide()
 env.GamepadMode = nil
 pageWin:Hide()
-check("and the arrow shows again when our windows close", pointer.alpha == 1)
-env.SmartNavigation = nil
+check("and the arrow shows again when our windows close", pointer.alpha == 1 and pickup.alpha == 1)
+env.SmartNavigation, env.GamepadItemPickupCursor = nil, nil
 
 print(("test-gamepad-nav: %d checks passed"):format(checks))

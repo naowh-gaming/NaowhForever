@@ -566,8 +566,9 @@ What a comment in the code used to say, in short. The house rules behind it are 
   open but faded, like the game's bank behind ours, does not count). Handed to the game, every button goes to
   its window until LT or RT takes it back, or that window closes. With nothing to switch to the triggers go on
   to the game, where they may be bound to actions. While ours has the buttons the game's own gamepad arrow
-  (`SmartNavigation.Pointer`) is faded with `SetAlpha`, as it otherwise points at that faded frame, and shown
-  again when the buttons go back to the game or to one of its prompts.
+  (`SmartNavigation.Pointer`) and the held item it draws beside that arrow (`GamepadItemPickupCursor`) are faded
+  with `SetAlpha`, as they otherwise sit on that faded frame, and shown again when the buttons go back to the game
+  or to one of its prompts. An item picked up is drawn on our focus instead (`CURSOR_CHANGED`).
   `padSkip` keeps a widget out (a menu's titles, the header's switch). The legend is the same everywhere: every
   button the window reads, unless the focused widget brings its own (`padHints`).
 - A widget whose click must be a real one marks itself `padSecure` (button to mouse button, such as
