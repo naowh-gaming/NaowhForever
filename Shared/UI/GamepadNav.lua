@@ -9,11 +9,10 @@ local NAV_KEYS = {
 }
 local REPEATS = { PADDUP = true, PADDDOWN = true, PADDLEFT = true, PADDRIGHT = true }
 local TRIGGERS = { PADLTRIGGER = true, PADRTRIGGER = true }
-local GAME_NAV = {
-    SmartNavigationBindings = true, SmartNavigationScrolling = true, FrameControlsManagerBindings = true,
-    FrameControlsManagerFallthroughCatcherBindings = true, TabIndicatorBindings = true,
-    CombinedBagsFrameNavigation = true, GamepadHudModeGeneralBindings = true, GamepadHudModeActiveFrameBindings = true,
-    GamepadHUDModifierBindings = true,
+local PROMPTS = {
+    GamepadPopupHandlerBindings = true, GamepadFlyoutPopupBindings = true, StackSplitBindings = true,
+    ReadyCheckBindings = true, PVPReadyDialogBindings = true, GuildInviteBindings = true, SeceureTransferDialog = true,
+    UnitPopupVoiceLevelsBindings = true, RadialBindings = true, ColorPickerAdjustColorBindings = true,
 }
 local SET_ID = "_%d+$"
 local REPEAT_WAIT, REPEAT_EVERY = 0.35, 0.08
@@ -68,9 +67,8 @@ end
 
 local function GamePrompt(e)
     local sets = BindingSets()
-    for i = #(sets or {}), 1, -1 do
-        local set = sets[i]
-        if not GAME_NAV[(tostring(set.name):gsub(SET_ID, ""))] then return not set.treatBindsAsCore and not e.sets[set] end
+    for _, set in ipairs(sets or {}) do
+        if PROMPTS[(tostring(set.name):gsub(SET_ID, ""))] and not e.sets[set] then return true end
     end
     return false
 end
@@ -469,6 +467,10 @@ local function OnButtonDown(_, key)
     if prompt then Arrow(ARROW_SHOWN) end
     if held and TRIGGERS[key] and not Fighting() and not prompt and Switch(key) then return end
     if not held or yielded or prompt or not NAV_KEYS[key] or Fighting() or SecureKey(key) then
+        return Propagate(true)
+    end
+    if key == "PAD2" and not held.inNav and held.frame.padPassBack and held.frame.padPassBack() then
+        Back(held)
         return Propagate(true)
     end
     Propagate(false)

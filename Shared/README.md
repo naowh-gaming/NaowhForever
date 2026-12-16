@@ -590,14 +590,15 @@ What a comment in the code used to say, in short. The house rules behind it are 
 - A Reload UI button is `padSkip`: it reloads through a secure cover the cursor clicks, and our
   own click on it can only say it is blocked.
 - The game's own prompts (popups, ready checks, invites) bind the gamepad's buttons through its
-  binding stack (`GamepadSharedUtility.InputBindingManager`, only read). The sets the game uses to navigate
-  its own frames (SmartNav, frame switching, tab indicators, the HUD; `GAME_NAV`, matched without the number the game adds
-  to each set's name) are no prompt: the game
-  pushes them for its faded bank behind our bank window, and taking them as a prompt handed that hidden frame
-  the D-pad. A window notes the sets on
-  that stack when it opens, and while a newer one is on top (not `treatBindsAsCore`) the buttons go
-  through to the game: the newest of ours and the game's has them, so a popup over our window takes
-  A and B, while the bags opened before it do not.
+  binding stack (`GamepadSharedUtility.InputBindingManager`, only read). Only the sets of those prompts count
+  (`PROMPTS`, by name, without the number the game adds to each set's name): the game also pushes sets to
+  navigate its own frames, and each window's button footer makes its set again, with a new number, as it
+  refreshes, so a set merely new on the stack says nothing (taken as prompts, they handed the D-pad to the faded
+  bank behind our bank window, and kept LT and RT from coming back from a vendor). A window notes the sets on
+  that stack when it opens, and while a prompt newer than that is on it the buttons go through to the game, so a
+  popup over our window takes A and B, while the bags opened before it do not.
+- A window that sets `padPassBack()` lets B through to the game as well while it says so, after closing: the bags
+  do while the game's faded bag still counts as open, so one B closes both, as Escape does.
 - Naowh's modals (`ns.MakeModal`) register their panel, B closing them as Escape does. Their first
   focus is the No or Cancel button, so A twice never confirms a reset.
 - A right-click menu opens under the gamepad's focus only while an A press is being handled

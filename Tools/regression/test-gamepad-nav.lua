@@ -413,32 +413,34 @@ lockdown = false
 input.scripts.OnEvent(input, "PLAYER_REGEN_ENABLED")
 
 -- The game's own prompts (popups, ready checks) bind the gamepad's buttons through its binding stack: one that
--- shows after the window gets them, one that was there before it does not.
-local older, prompt = {}, {}
+-- shows after the window gets them, one that was there before it does not. The sets the game pushes to navigate
+-- its own windows (and each window's button footer, made again with a new number as it refreshes) are no prompt.
+local older, prompt = { name = "GamepadPopupHandlerBindings_1" }, { name = "StackSplitBindings_4" }
 padUtil = { InputBindingManager = { bindingSetStack = { older } } }
 win:Hide()
 win:Show()
 local stack = padUtil.InputBindingManager.bindingSetStack
 local at = ns.PadFocus()
 Press("PADDDOWN")
-check("a binding set of the game's from before the window leaves the buttons to it", ns.PadFocus() ~= at)
+check("a prompt of the game's from before the window leaves the buttons to it", ns.PadFocus() ~= at)
 stack[2] = prompt
 at = ns.PadFocus()
 input.scripts.OnGamePadButtonDown(input, "PADDDOWN")
 check("a prompt of the game's shown over the window gets the buttons", input.propagate == true and ns.PadFocus() == at)
 input.scripts.OnGamePadButtonUp(input, "PADDDOWN")
-stack[2] = { treatBindsAsCore = true }
-Press("PADDUP")
-check("a set the game treats as core does not", ns.PadFocus() ~= at)
 stack[2] = { name = "SmartNavigationBindings_7" }
 at = ns.PadFocus()
-Press("PADDDOWN")
-check("nor does the game's own navigation of a frame behind ours (its faded bank), named with its number",
+Press("PADDUP")
+check("the game's own navigation of a frame behind ours (its faded bank) is none, named with its number",
     ns.PadFocus() ~= at and input.propagate == false)
-stack[3] = { name = "FrameControlsManagerBindings_12" }
+stack[3] = { name = "MerchantFrameFooter_31" }
+at = ns.PadFocus()
+Press("PADDDOWN")
+check("nor is a window's footer (the vendor's, once it had the gamepad)", ns.PadFocus() ~= at and input.propagate == false)
+stack[3] = { name = 12 }
 at = ns.PadFocus()
 Press("PADDUP")
-check("nor its LT/RT frame switching", ns.PadFocus() ~= at and input.propagate == false)
+check("nor a set with no name", ns.PadFocus() ~= at and input.propagate == false)
 stack[3] = { name = "GamepadPopupHandlerBindings_3" }
 at = ns.PadFocus()
 input.scripts.OnGamePadButtonDown(input, "PADDDOWN")
@@ -594,8 +596,11 @@ check("so every other button goes to the game's window", input.propagate == true
 input.scripts.OnGamePadButtonUp(input, "PADDDOWN")
 Press("PAD4")
 check("and Y no longer reaches our focused widget", menuOpens == 1)
+padUtil = { InputBindingManager = { bindingSetStack = { { name = "MerchantFrameFooter_40" } } } }
 Press("PADRTRIGGER")
-check("RT takes the gamepad back to the window of ours opened first", ns.PadFocus() == item and pointer.alpha == 0)
+check("RT takes the gamepad back to the window of ours opened first, past the game window's footer",
+    ns.PadFocus() == item and pointer.alpha == 0)
+padUtil = nil
 Press("PAD4")
 check("where Y works again", menuOpens == 2 and input.propagate == false)
 Press("PADLTRIGGER")
@@ -604,6 +609,18 @@ Press("PAD4")
 check("once the game's window closes our window takes the gamepad back", menuOpens == 3 and input.propagate == false)
 otherWin:Hide()
 env.GamepadMode = nil
+local gameBags = true
+pageWin.padPassBack = function() return gameBags end
+input.scripts.OnGamePadButtonDown(input, "PAD2")
+check("B on a window whose game frame is still open behind it closes ours and goes on to the game's",
+    not pageWin:IsShown() and input.propagate == true)
+input.scripts.OnGamePadButtonUp(input, "PAD2")
+pageWin:Show()
+gameBags = false
+Press("PAD2")
+check("with that frame closed B only closes ours", not pageWin:IsShown())
+pageWin:Show()
+pageWin.padPassBack = nil
 pageWin:Hide()
 check("and the arrow shows again when our windows close", pointer.alpha == 1 and pickup.alpha == 1)
 env.SmartNavigation, env.GamepadItemPickupCursor = nil, nil

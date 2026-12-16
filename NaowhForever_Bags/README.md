@@ -100,7 +100,8 @@ NaowhForever_Bags/
 - Escape: while the game's faded bag frame counts as open, the window lets Escape through, so the game closes
   its bags and the `CloseAllBags` hook closes the window with them in one press. Otherwise the window closes
   on its own. The close button closes only the window; the game's faded frame may still count as open, and the
-  next bag key then closes it and opens the window, which is what the key should do.
+  next bag key then closes it and opens the window, which is what the key should do. On a gamepad B does as
+  Escape does (`padPassBack`).
 - Sell Junk, Move Matches and the bank's deposit and withdraw tools use the game's `C_Container.UseContainerItem`,
   six items every quarter second, and stop when the vendor, bank or mailbox closes. Locked items are never
   moved. Deposit All from the game (`C_Bank.AutoDepositItemsIntoBank`) is not used: what it moves isn't clear

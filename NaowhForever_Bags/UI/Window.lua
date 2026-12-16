@@ -434,6 +434,7 @@ local function Build()
     B.Themes.Paint(window)
     window:SetScript("OnKeyDown", OnKey)
     window.padPage = Page
+    window.padPassBack = B.Takeover.GameOpen
     local close = Parts.TitleBar(window, TEXT_TITLE, "", PAGE)
     local sort = TitleButton(TEXT_SORT, close, nil, TEXT_SORT)
     sort:SetPoint("RIGHT", close, "LEFT", -St.BAR_GAP, 0)
