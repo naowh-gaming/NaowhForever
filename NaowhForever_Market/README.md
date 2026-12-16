@@ -622,8 +622,12 @@ NaowhForever_Market/
   untangled (2-opt: a stretch is reversed when that walks at least `UNTANGLE_MIN`, a yard, shorter), 31 km. Each stop's search stops `LOOP_WALK_SEARCH` (3) zone diagonals out, which
   cut those 78 searches from 1.3 s to under half a second offline. It runs a few milliseconds a frame,
   so the straight loop shows first and the walked one replaces it; the result is kept for the same set of
-  stops. A stop or leg the walking maps cannot walk counts and draws as the straight line, as Journeys
-  then guides it. The loop's time and hour use the walked yards, so they can sit below the zone's row,
+  stops; one that cannot be worked out (a map with no world position) is not tried again on every draw.
+  Leaving the page or turning Journeys off stops it. A leg the walking maps cannot walk, or walk within
+  the search, counts and draws as the straight line, as Journeys then guides it; for ordering it costs
+  the search's reach on top, so walkable neighbours come first. Every search is kept until the paths
+  are traced, so a loop of more than `LOOP_WALK_STOPS` (150) stops stays straight: about 60 KB a stop
+  on Hyjal. The loop's time and hour use the walked yards, so they can sit below the zone's row,
   which is still rated in straight lines: walking every zone's loop would cost seconds.
 - A loop shorter than `LOOP_MIN_SECONDS` (two minutes), a zone with a stop or two, would only wait on
   respawns, so its hour is rated as if it took that long.

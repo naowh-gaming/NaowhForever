@@ -734,4 +734,5 @@ end
 function Page.Hide()
     page:Hide()
     active = false
+    Farm.StopWalk()
 end

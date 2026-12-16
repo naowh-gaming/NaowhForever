@@ -342,7 +342,13 @@ local function Search(g, seeds, into, limit)
     end
     while #heap > 0 do
         local a = Pop(heap, cost)
-        if limit and cost[a] > limit then break end
+        if limit and cost[a] > limit then
+            heap[#heap + 1] = a
+            for _, c in ipairs(heap) do
+                if not done[c] then cost[c], prev[c] = nil, nil end
+            end
+            break
+        end
         if not done[a] then
             done[a] = true
             local list = g.adj[a]

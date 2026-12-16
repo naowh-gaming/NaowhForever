@@ -139,6 +139,8 @@ local full = Walk.Cost(EK, goldshire, eastvale)
 local held = Walk.From(GOLDSHIRE, nil, full * 1.2)
 local function Count(t) local n = 0 for _ in pairs(t) do n = n + 1 end return n end
 Check(held and Walk.Cost(EK, held, eastvale) == full, "a walk inside the limit costs the same")
+Check(Walk.Cost(EK, Walk.From(GOLDSHIRE, nil, full / 2), eastvale) == false,
+    "and one past it is no walk, not a long way round")
 Check(Count(held.far) * 10 < Count(goldshire.far), ("searching %d crossings, not %d"):format(Count(held.far),
     Count(goldshire.far)))
 local own = Walk.Path(held, eastvale, Walk.Scratch())

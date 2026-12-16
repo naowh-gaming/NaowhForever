@@ -125,8 +125,9 @@ NaowhForever_Utilities/Journeys/
   place with no ground baked near it (the Stormwind Harbor dock). `Walk.From` is nil where the map
   has no walking data under a spot and false where the spot is off it; `Walk.Path` is the corners
   `{ x1, y1, x2, y2, ... }`, both ends included, or nil with no walk.
-- `Walk.From`'s optional `limit` stops its search that many walking yards out. A walk to anything
-  farther then comes out too long or not at all, so only a caller that walks within an area sets it:
+- `Walk.From`'s optional `limit` stops its search that many walking yards out, and drops what it had
+  reached but not settled, so a walk to anything farther is no walk (false) rather than a wrong long way
+  round. Only a caller that walks within an area sets it:
   Farm's loops search three zone diagonals, which cut Mount Hyjal's 78 veins from 1.3 s to under half
   a second offline.
 - Tracking a quest (`SUPER_TRACKING_CHANGED`) starts a journey to the quest itself when that is over

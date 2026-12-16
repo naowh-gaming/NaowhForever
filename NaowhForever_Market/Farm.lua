@@ -25,7 +25,7 @@ local zonePool, spotPool = {}, {}
 local hidden = EMPTY
 local cachedZones, cachedMap, looping
 local walked = {}
-local planner, plannerKey, plannerWalk, driver
+local planner, plannerKey, plannerWalk, driver, failedKey
 
 local Farm = { zones = zones, spots = spots, loop = loop, legs = legs }
 Market.Farm = Farm
@@ -214,15 +214,16 @@ local function PlanWalk(Walk, key, mapID, stops, width, height)
     if not (c and opposite) then return end
     local dx, dy = opposite.x - corner.x, opposite.y - corner.y
     local limit = math.sqrt(width * width + height * height) * C.LOOP_WALK_SEARCH
-    local n, reaches, d = #stops, {}, {}
+    local n, reaches, d, walks = #stops, {}, {}, {}
     for i, spot in ipairs(stops) do
         reaches[i] = Walk.From({ c = c, x = corner.x + dx * spot.y, y = corner.y + dy * spot.x }, nil, limit) or false
-        d[i] = { [i] = 0 }
+        d[i], walks[i] = { [i] = 0 }, {}
     end
     for i = 1, n do
         for j = i + 1, n do
             local cost = reaches[i] and reaches[j] and Walk.Cost(c, reaches[i], reaches[j])
-            cost = cost or Distance(width, height, stops[i], stops[j])
+            walks[i][j], walks[j][i] = cost and true, cost and true
+            cost = cost or limit + Distance(width, height, stops[i], stops[j])
             d[i][j], d[j][i] = cost, cost
         end
         Walk.Pause()
@@ -231,12 +232,14 @@ local function PlanWalk(Walk, key, mapID, stops, width, height)
     local scratch, paths, yards = Walk.Scratch(), {}, 0
     for k = 1, n do
         local a, b = order[k], order[k % n + 1]
-        yards = yards + d[a][b]
-        local path = reaches[a] and reaches[b] and Walk.Path(reaches[a], reaches[b], scratch)
+        local path = walks[a][b] and Walk.Path(reaches[a], reaches[b], scratch)
         if path then
             for i = 1, #path, 2 do
                 path[i], path[i + 1] = (path[i + 1] - corner.y) / dy, (path[i] - corner.x) / dx
             end
+            yards = yards + d[a][b]
+        else
+            yards = yards + Distance(width, height, stops[a], stops[b])
         end
         paths[k] = path or false
     end
@@ -248,18 +251,21 @@ local function StopWalk()
     if driver then driver:SetScript("OnUpdate", nil) end
 end
 
+Farm.StopWalk = StopWalk
+
 local function Drive()
     plannerWalk.StartBudget()
     local ok, err = coroutine.resume(planner)
     if coroutine.status(planner) ~= "dead" then return end
     local key = plannerKey
     StopWalk()
+    if walked.key ~= key then failedKey = key end
     if not ok then return geterrorhandler()(err) end
     if walked.key == key and Farm.OnWalked then Farm.OnWalked() end
 end
 
 local function StartWalk(Walk, key, mapID, list, width, height)
-    if plannerKey == key then return end
+    if plannerKey == key or failedKey == key then return end
     local stops = {}
     for i, spot in ipairs(list) do stops[i] = { x = spot.x, y = spot.y } end
     planner = coroutine.create(function() PlanWalk(Walk, key, mapID, stops, width, height) end)
@@ -486,7 +492,7 @@ local function Tour(mapID, width, height, items)
     if not S.Get("farmLoopAll") then
         for i = #left, C.LOOP_STOPS + 1, -1 do left[i] = nil end
     end
-    local Walk = #left > 1 and Walker()
+    local Walk = #left > 1 and #left <= C.LOOP_WALK_STOPS and Walker()
     local key = Walk and WalkKey(mapID, left)
     local yards, paths
     if key and walked.key == key then
@@ -494,7 +500,7 @@ local function Tour(mapID, width, height, items)
         for i, at in ipairs(walked.order) do loop[i] = left[at] end
         yards, paths = walked.yards, walked.legs
     else
-        if key and Walk.Ready() then StartWalk(Walk, key, mapID, left, width, height) end
+        if key and Walk.Ready() then StartWalk(Walk, key, mapID, left, width, height) else StopWalk() end
         yards = Route(left, width, height, loop)
     end
     local at = Here(mapID)

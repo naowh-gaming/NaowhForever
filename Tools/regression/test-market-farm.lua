@@ -435,6 +435,52 @@ Check("another set of stops is searched again", frames[1].onUpdate and not F.leg
 F.Zone(1)
 Check("going back to the last walked set stops that search and uses the walks", not frames[1].onUpdate
     and F.legs[1] and #froms == 4)
+
+local cut = true
+local cost = t.ns.Journeys.Walk.Cost
+t.ns.Journeys.Walk.Cost = function(c, a, b)
+    local ax = MapOf(a.x, a.y)
+    local bx = MapOf(b.x, b.y)
+    if cut and math.abs(ax + bx - 0.3) < 1e-9 then return false end
+    return cost(c, a, b)
+end
+t.ns.GlimmerSpots[1] = { SILVERLEAF, 100, 100, PEACEBLOOM, 200, 100, COPPER, 900, 900 }
+F.Zone(1)
+Drive()
+F.Zone(1)
+local herbLeg
+for i, spot in ipairs(F.loop) do
+    local nextSpot = F.loop[i % #F.loop + 1]
+    if math.abs(spot.x + nextSpot.x - 0.3) < 1e-9 then herbLeg = i end
+end
+Check("a leg with no walk is drawn straight", herbLeg and F.legs[herbLeg] == false and F.legs[herbLeg % 3 + 1])
+Check("and counted straight", math.abs(F.loopYards - (100 + (math.sqrt(0.7 ^ 2 + 0.8 ^ 2) + math.sqrt(0.8 ^ 2 + 0.8 ^ 2)) * 1000)) < 1e-6)
+cut = false
+
+local getWorld = t.env.C_Map.GetWorldPosFromMapPos
+t.env.C_Map.GetWorldPosFromMapPos = function() return nil end
+t.ns.GlimmerSpots[1] = { SILVERLEAF, 100, 100, PEACEBLOOM, 200, 100, COPPER, 900, 100 }
+F.Zone(1)
+Drive()
+F.Zone(1)
+Check("a loop that cannot be walked is not tried again on every draw", not frames[1].onUpdate and not F.legs[1])
+t.env.C_Map.GetWorldPosFromMapPos = getWorld
+
+t.ns.GlimmerSpots[1] = { SILVERLEAF, 100, 100, PEACEBLOOM, 200, 100, COPPER, 800, 800 }
+F.Zone(1)
+journeysOn = false
+F.Zone(1)
+Check("turning Journeys off stops a walk being worked out", not frames[1].onUpdate and not F.legs[1])
+journeysOn = true
+local walkStops = C.LOOP_WALK_STOPS
+C.LOOP_WALK_STOPS = 2
+F.Zone(1)
+Check("a loop of more stops than are walked stays straight", not frames[1].onUpdate and not F.legs[1])
+C.LOOP_WALK_STOPS = walkStops
+F.Zone(1)
+F.StopWalk()
+Check("leaving the page stops it", not frames[1].onUpdate)
+
 journeysOn = false
 t.ns.Journeys, t.playerAt = nil, nil
 t.ns.MarketSettings.Set("farmSkins", true)
