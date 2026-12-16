@@ -6,7 +6,6 @@ local S = B.Settings
 local T = ns.THEME
 
 local DEFAULT = "nf"
-local DEV_KEY = "bagsDevThemes"
 local SUBLEVEL = 7
 local TEXT_LOCKED = ns.L("%s is a paid theme and isn't unlocked, so Bags uses the NF theme.")
 local TEXT_LOCKED_NAME = ns.L("%s (locked)")
@@ -27,7 +26,6 @@ function Themes.Unlocked(id)
     local theme = themes[id]
     if not theme then return false end
     if not theme.paid then return true end
-    if ns.AccountSettings()[DEV_KEY] == true then return true end
     return ns.BagsThemeUnlocked ~= nil and ns.BagsThemeUnlocked(id) == true
 end
 

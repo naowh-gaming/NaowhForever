@@ -117,8 +117,8 @@ NaowhForever_Bags/
   `WithdrawGuildBankMoney`, never the game's money popups; Withdraw offers at most what `CanTake` allows (the
   rank's daily limit and the bank's money). The Log shows the tab's item log, then the money log.
 - Themes only set colours and textures (`Rules/Themes.lua`), never layout. A theme with `paid = true` can't be
-  used until `ns.BagsThemeUnlocked(id)` says so; that rule is the maintainer's to write. For local testing only,
-  `bagsDevThemes = true` in the account settings opens them.
+  used until `ns.BagsThemeUnlocked(id)` says so; that rule is the maintainer's to write, and until it is, paid
+  themes stay locked for everyone.
 - Only the bags that changed are redrawn: `BAG_UPDATE` notes the bag, `BAG_UPDATE_DELAYED` redraws a frame
   later. In categories the layout is placed again, but only changed bags' buttons are read. The game's faded
   frames are walked for their mouse once per frame, not on every update.
