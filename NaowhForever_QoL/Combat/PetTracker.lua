@@ -97,9 +97,9 @@ end
 
 local function CheckSacrifice()
     if class ~= "WARLOCK" then return end
-    local hidden
+    local restricted, hidden = C_Secrets.ShouldAurasBeSecret()
     for _, id in ipairs(SACRIFICE_BUFFS) do
-        if C_Secrets.ShouldAurasBeSecret() and C_Secrets.ShouldSpellAuraBeSecret(id) then
+        if restricted and C_Secrets.ShouldSpellAuraBeSecret(id) then
             hidden = true
         elseif C_UnitAuras.GetPlayerAuraBySpellID(id) then
             sacrificed = true
@@ -187,6 +187,9 @@ local function OnEvent(_, event, unit, _, spellID)
         sacrificed = true
     elseif event == "PLAYER_DEAD" then
         sacrificed = false
+    elseif event == "UNIT_PET" and UnitExists("pet") then
+        sacrificed = false
+        CheckSacrifice()
     elseif event == "UNIT_AURA" or event == "PLAYER_REGEN_ENABLED" or event == "PLAYER_ENTERING_WORLD" then
         CheckSacrifice()
     elseif event == "UNIT_HEALTH" and unit ~= "pet" then

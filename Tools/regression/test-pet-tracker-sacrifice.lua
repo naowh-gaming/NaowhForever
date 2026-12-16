@@ -26,6 +26,7 @@ local env = {
 local chunk = assert(loadstring(source:sub(first, last - 1) .. "return Warning, CheckSacrifice"))
 setfenv(chunk, env)
 local warning, check = chunk()
+env.CheckSacrifice = check
 local eventFirst = assert(source:find("local function OnEvent(", 1, true))
 local eventLast = assert(source:find("local function Apply()", eventFirst, true))
 local eventChunk = assert(loadstring(source:sub(eventFirst, eventLast - 1) .. "return OnEvent"))
@@ -57,6 +58,10 @@ assert(env.sacrificed == false, "a secret cast must change nothing")
 castSecret = false
 onEvent(nil, "UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 172)
 assert(env.sacrificed == false, "other casts must change nothing")
+env.sacrificed, hasPet = true, true
+onEvent(nil, "UNIT_PET", "player")
+hasPet = false
+assert(env.sacrificed == false and warning() == "petMissingText", "a demon summoned after the sacrifice must warn when it dies")
 env.sacrificed = true
 onEvent(nil, "PLAYER_DEAD")
 assert(env.sacrificed == false, "dying must clear the sacrifice")
@@ -69,4 +74,4 @@ assert(warning() == "petPassiveText", "Demonic Pact warlock must still get the p
 passive = false
 local key, low = warning()
 assert(key == "petLowHealthText" and low, "Demonic Pact warlock must still get the low health warning")
-print("13 pet tracker sacrifice checks passed")
+print("14 pet tracker sacrifice checks passed")
