@@ -13,7 +13,7 @@ local EVENTS = { "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "GET_ITEM_INFO_RECEIV
 local CHECK_EVENTS = { "UPDATE_INVENTORY_DURABILITY", "PLAYER_EQUIPMENT_CHANGED", "QUEST_TURNED_IN",
     "GROUP_ROSTER_UPDATE" }
 local window, summary, status, readyTab, shopTab, toList, previous, following
-local rows, requested, picks = {}, {}, {}
+local rows, requested, picks, sent = {}, {}, {}, {}
 local shopping, queued, page = false, false, 1
 
 local function ItemName(id)
@@ -182,9 +182,14 @@ local function ToShoppingList()
     for _, line in ipairs(plan.lines) do
         if line.buy > 0 then wanted[line.id] = (wanted[line.id] or 0) + line.buy end
     end
+    for id in pairs(sent) do
+        if not wanted[id] then P.Shopping.SetItem(id, 0) end
+    end
+    wipe(sent)
     local bought = P.Shopping.Have()
     for id, count in pairs(wanted) do
         P.Shopping.SetItem(id, count + (bought[id] or 0))
+        sent[id] = true
         added = added + 1
     end
     if added == 0 then return RT.Print(ns.L("Nothing to buy: everything is packed or waiting in your bank or mail.")) end

@@ -129,6 +129,11 @@ assert(listed[2] == 4 and listed[3] == 1 and listed[1] == nil and opened == 1,
 assert(said == "Put 2 items on the Shopping List.")
 toList()
 assert(listed[2] == 4 and opened == 2, "pressing it again does not double the counts")
+prices[1] = 5
+toList()
+assert(listed[1] == 3 and listed[2] == 0 and listed[3] == 1,
+    "when a cheaper item is picked, the one put on the list before is taken off")
+prices[1] = 25
 ns.Professions, ns.OpenShoppingList, rt.Print = nil, nil, nil
 local function fire(event, id) window.scripts.OnEvent(window, event, id, true) end
 local function flush() local fn = timer; timer = nil; fn() end
