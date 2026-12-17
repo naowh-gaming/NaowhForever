@@ -28,6 +28,7 @@ local TEXT_SUBTITLE = "The consumables you want for raid night."
 local TEXT_ITEM = "Item %d"
 local TEXT_EMPTY = "Nothing on the list. Type an item below or drop one here."
 local TEXT_ALL_SET = "You have everything on this list."
+local TEXT_HIDDEN = "%s is on the list, hidden because you have enough."
 local TEXT_ROW_HELP = "Click to change how many you want, right-click to remove it."
 local TEXT_COUNT = "%d/%d"
 local TEXT_STORED = "%d in your bank, %d in your mail."
@@ -50,7 +51,7 @@ local TEXT_INPUT = "Item ID or name, then Enter"
 local TEXT_NOT_FOUND = "Couldn't find an item \"%s\". Type its item ID, or carry one in your bags and type its name."
 local TEXT_OFF = "Turn on the Raid List in Raid Tools first."
 
-local window, content, rows, input, empty, picker
+local window, scroll, content, rows, input, empty, picker, shownList
 local requested, queued = {}, false
 local NewRow
 
@@ -70,6 +71,10 @@ local function Refresh()
     local lists, current = RaidList.Lists()
     picker.label:SetText(lists[current].name)
     local list, mail = lists[current].entries, RaidList.Mail()
+    if list ~= shownList then
+        shownList = list
+        scroll:SetVerticalScroll(0)
+    end
     local stored, missingOnly = S.Get("raidListStored"), S.Get("raidListMissing")
     local shown = 0
     for i, entry in ipairs(list) do
@@ -109,8 +114,21 @@ local function AskNeed(entry, need, onNeed)
     end)
 end
 
+local function SayIfHidden(entry)
+    if not S.Get("raidListMissing") then return end
+    for _, row in ipairs(rows) do
+        if row:IsShown() and row.entry == entry then return end
+    end
+    RT.Print(TEXT_HIDDEN:format(Name(entry)))
+end
+
 local function AddItem(id)
-    AskNeed({ item = id }, 1, function(need) RaidList.Add(id, need) end)
+    AskNeed({ item = id }, 1, function(need)
+        RaidList.Add(id, need)
+        for _, entry in ipairs(RaidList.Entries()) do
+            if entry.item == id then return SayIfHidden(entry) end
+        end
+    end)
 end
 
 local function AddFromCursor()
@@ -167,7 +185,10 @@ end
 local function RowClick(row, button)
     local entry = row.entry
     if button == "RightButton" then return RaidList.Remove(row.index) end
-    AskNeed(entry, RaidList.Need(entry), function(need) RaidList.SetNeed(entry, need) end)
+    AskNeed(entry, RaidList.Need(entry), function(need)
+        RaidList.SetNeed(entry, need)
+        SayIfHidden(entry)
+    end)
 end
 
 function NewRow(i)
@@ -301,7 +322,7 @@ local function Build()
     picker:HookScript("OnEnter", PickerEnter)
     picker:HookScript("OnLeave", GameTooltip_Hide)
 
-    local scroll = ns.UI.SlimScroll(window)
+    scroll = ns.UI.SlimScroll(window)
     scroll:SetPoint("TOPLEFT", INSET, -TOP)
     scroll:SetPoint("BOTTOMRIGHT", -(INSET + SCROLL_ROOM), FOOTER + PAD + INPUT_H + PAD)
     content = CreateFrame("Frame", nil, scroll)
