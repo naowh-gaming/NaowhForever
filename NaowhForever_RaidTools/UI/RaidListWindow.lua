@@ -54,7 +54,7 @@ local TEXT_OFF = "Turn on the Raid List in Raid Tools first."
 
 local window, scroll, content, rows, input, empty, picker, shownList
 local requested, queued = {}, false
-local dragged
+local dragged, draggedEntry
 local NewRow
 
 local function Name(entry)
@@ -203,18 +203,27 @@ local function RowUnderCursor()
 end
 
 local function RowDragStart(row)
-    dragged = row
+    dragged, draggedEntry = row, row.entry
     row:SetAlpha(DRAG_ALPHA)
     GameTooltip:Hide()
 end
 
+local function EndDrag()
+    if not dragged then return end
+    dragged.dropped = GetTime()
+    dragged:SetAlpha(1)
+    dragged, draggedEntry = nil, nil
+end
+
 local function RowDragStop(row)
     if dragged ~= row then return end
-    dragged = nil
-    row.dropped = GetTime()
-    row:SetAlpha(1)
+    local entry = draggedEntry
+    EndDrag()
     local target = RowUnderCursor()
-    if target then RaidList.Move(row.index, target.index) end
+    if not target then return end
+    for i, listed in ipairs(RaidList.Entries()) do
+        if listed == entry then return RaidList.Move(i, target.index) end
+    end
 end
 
 function NewRow(i)
@@ -331,6 +340,7 @@ local function OnShow(self)
 end
 
 local function OnHide(self)
+    EndDrag()
     self:UnregisterAllEvents()
 end
 
