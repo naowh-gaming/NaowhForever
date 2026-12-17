@@ -1,4 +1,4 @@
--- RaidListWindow.lua: the Raid List window (/nf raidlist): your named lists, picked from the button at its top; how many of each consumable on the list you carry against how many you want, green once you have them; type or drop an item to add it, click a row to change its count, right-click to remove it; and the list's import and export.
+-- RaidListWindow.lua: the Raid List window (/nf raidlist): your named lists, picked from the button at its top; how many of each consumable on the list you carry against how many you want, green once you have them, or only the ones you are missing; type or drop an item to add it, click a row to change its count, right-click to remove it; and the list's import and export.
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -27,6 +27,7 @@ local TEXT_TITLE = "Raid List"
 local TEXT_SUBTITLE = "The consumables you want for raid night."
 local TEXT_ITEM = "Item %d"
 local TEXT_EMPTY = "Nothing on the list. Type an item below or drop one here."
+local TEXT_ALL_SET = "You have everything on this list."
 local TEXT_ROW_HELP = "Click to change how many you want, right-click to remove it."
 local TEXT_COUNT = "%d/%d"
 local TEXT_STORED = "%d in your bank, %d in your mail."
@@ -40,6 +41,7 @@ local TEXT_LISTS = "Your Raid Lists"
 local TEXT_LIST_HELP = "Click to pick, make, rename or share a list."
 local TEXT_NEW, TEXT_RENAME, TEXT_DELETE = "New List", "Rename This List", "Delete This List"
 local TEXT_SHARE, TEXT_USE_SHARED = "Share This List", "Use a Shared List"
+local TEXT_MISSING = "Show Only Missing Items"
 local TEXT_NAME_NEW = "Name your new list"
 local TEXT_DELETE_ASK = "Delete the list %s?"
 local TEXT_TAKEN = "You already have a list called %s."
@@ -68,31 +70,36 @@ local function Refresh()
     local lists, current = RaidList.Lists()
     picker.label:SetText(lists[current].name)
     local list, mail = lists[current].entries, RaidList.Mail()
-    for i = 1, math.max(#list, #rows) do
-        local row, entry = rows[i] or NewRow(i), list[i]
-        row:SetShown(entry ~= nil)
-        if entry then
-            local bags, bank, mailed = RaidList.Count(entry, mail)
-            local need = RaidList.Need(entry)
-            local have, colour
-            if S.Get("raidListStored") then
-                have = bags
-                colour = bags >= need and GOOD or bags + bank + mailed >= need and STORED or BAD
-            else
-                have = bags + bank
-                colour = have >= need and GOOD or BAD
-            end
+    local stored, missingOnly = S.Get("raidListStored"), S.Get("raidListMissing")
+    local shown = 0
+    for i, entry in ipairs(list) do
+        local bags, bank, mailed = RaidList.Count(entry, mail)
+        local need = RaidList.Need(entry)
+        local have, colour
+        if stored then
+            have = bags
+            colour = bags >= need and GOOD or bags + bank + mailed >= need and STORED or BAD
+        else
+            have = bags + bank
+            colour = have >= need and GOOD or BAD
+        end
+        if not (missingOnly and colour == GOOD) then
+            shown = shown + 1
+            local row = rows[shown] or NewRow(shown)
             row.entry, row.index = entry, i
             row.icon:SetTexture(C_Item.GetItemIconByID(RaidList.Items(entry)[1]) or QUESTION_ICON)
             row.name:SetText(Name(entry))
             row.count:SetText(TEXT_COUNT:format(have, need))
             row.name:SetTextColor(colour.r, colour.g, colour.b)
             row.count:SetTextColor(colour.r, colour.g, colour.b)
+            row:Show()
         end
     end
-    empty:SetShown(#list == 0)
-    content:SetHeight(math.max(#list, 1) * ROW_H)
-    window:SetHeight(TOP + math.min(math.max(#list, 1), VISIBLE_ROWS) * ROW_H + PAD + INPUT_H + PAD + FOOTER)
+    for i = shown + 1, #rows do rows[i]:Hide() end
+    empty:SetText(#list == 0 and TEXT_EMPTY or TEXT_ALL_SET)
+    empty:SetShown(shown == 0)
+    content:SetHeight(math.max(shown, 1) * ROW_H)
+    window:SetHeight(TOP + math.min(math.max(shown, 1), VISIBLE_ROWS) * ROW_H + PAD + INPUT_H + PAD + FOOTER)
 end
 
 local function AskNeed(entry, need, onNeed)
@@ -216,6 +223,14 @@ local function DeleteList()
     ns.Confirm(TEXT_DELETE_ASK:format(lists[current].name), function() RaidList.Delete(current) end)
 end
 
+local function MissingOnly()
+    return S.Get("raidListMissing")
+end
+
+local function ToggleMissing()
+    S.Set("raidListMissing", not S.Get("raidListMissing"))
+end
+
 local function ListMenu()
     local lists, current = RaidList.Lists()
     ns.DropdownMenu(picker, function(root)
@@ -230,6 +245,8 @@ local function ListMenu()
         root:CreateButton(TEXT_NEW, NewList)
         root:CreateButton(TEXT_RENAME, RenameList)
         root:CreateButton(TEXT_DELETE, DeleteList):SetEnabled(#lists > 1)
+        root:CreateDivider()
+        root:CreateCheckbox(TEXT_MISSING, MissingOnly, ToggleMissing)
         root:CreateDivider()
         root:CreateButton(TEXT_SHARE, RaidList.Export)
         root:CreateButton(TEXT_USE_SHARED, RaidList.Import)
@@ -295,7 +312,6 @@ local function Build()
     empty:SetPoint("TOPLEFT", INSET, -(TOP + GAP))
     empty:SetPoint("RIGHT", -INSET, 0)
     empty:SetJustifyH("LEFT")
-    empty:SetText(TEXT_EMPTY)
 
     input = ns.NewEditBox(window)
     input:SetPoint("BOTTOMLEFT", INSET, FOOTER + PAD)
@@ -339,7 +355,7 @@ end
 
 local function OnSet(key)
     if window and (key == "enabled" or key == "raidList") and not RaidList.On() then window:Hide() end
-    if key == "raidListStored" then Refresh() end
+    if key == "raidListStored" or key == "raidListMissing" then Refresh() end
 end
 
 ns.OnApply(function()
