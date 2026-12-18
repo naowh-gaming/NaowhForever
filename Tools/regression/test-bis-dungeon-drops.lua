@@ -458,9 +458,12 @@ for _, id in ipairs({ 5821, 263435, 263436, 270039, 270046, 272996, 276727, 2772
     -- Wowhead's BiS guides of 18 Dec 2026: the same, from their new raid sets.
     278976, 278970, 266152, 274250, 280931, 280933, 9372, 278980, 279503, 284716, 280959, 278978, 278988,
     278444, 280952, 280954, 280888, 280886, 278678, 278452, 280899, 16482, 272787, 272792, 16481, 278979,
-    280905, 278506, 272789, 278915 }) do UNSOURCED[id] = true end
+    280905, 278506, 272789, 278915,
+    -- and the raid sets' picks Wowhead has no source for, met once the Raid and pre-raid lists are walked too.
+    280992, 280989, 280990, 280988, 280991, 280987, 280894, 280896, 280893, 280897, 280895, 280939, 280941,
+    280940, 280927, 280926, 280928, 280925, 280914, 280961, 280962 }) do UNSOURCED[id] = true end
 
-Case("every ranked item has a source, from the Journal's dungeons or wowsrc", function()
+Case("every ranked item, Raid and pre-raid lists included, has a source, from the Journal's dungeons or wowsrc", function()
     local dungeons = {}
     local ns = { LoadOnFirstUse = function() end, L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower, QoLSettings = {}, Shared = {},
         BiSLeveling = { specs = {}, sources = {} }, BiSCrafts = {}, BiSClassQuests = {}, BiSWorldDrops = {}, BiSQuestLevels = {}, Journal = {
@@ -480,11 +483,13 @@ Case("every ranked item has a source, from the Journal's dungeons or wowsrc", fu
     -- Each item once, in the order first met: the daily watch quotes this line.
     local missing, named = {}, {}
     for _, spec in ipairs(ns.BiSData.specs) do
-        for _, ids in pairs(spec.slots) do
-            for _, id in ipairs(ids) do
-                if not ns.BiSSource(id) and not UNSOURCED[id] and not named[id] then
-                    named[id] = true
-                    missing[#missing + 1] = id
+        for _, list in ipairs({ spec.slots, spec.preRaid or {}, spec.raid or {} }) do
+            for _, ids in pairs(list) do
+                for _, id in ipairs(ids) do
+                    if not ns.BiSSource(id) and not UNSOURCED[id] and not named[id] then
+                        named[id] = true
+                        missing[#missing + 1] = id
+                    end
                 end
             end
         end
