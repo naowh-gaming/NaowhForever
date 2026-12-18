@@ -6,6 +6,7 @@ local OPACITY_MIN, PERCENT_MAX, PERCENT_STEP = 40, 100, 5
 local MEDIA = "Interface\\AddOns\\NaowhForever\\Core\\Media\\"
 
 Shared.Style = {
+    CARD_TINT_ALPHA = 0.035,
     THRESHOLD_HEIGHT = 31,
     THRESHOLD_BAR_HEIGHT = 10,
     THRESHOLD_FONT_SIZE = 10,

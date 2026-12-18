@@ -9,7 +9,7 @@ local SS = Settings.Style
 local PAD, CONTROL_GAP, CONTROL_LEVEL, RULE_ALPHA = SS.PAD, SS.CONTROL_GAP, SS.CONTROL_LEVEL, SS.RULE_ALPHA
 local DIM_ALPHA = SS.DIM_ALPHA
 local SMALL_SIZE = SS.SMALL_SIZE
-local ROW_H = 36
+local ROW_H, CLOSED_TINT_ALPHA = 36, 0.45
 local HEAD_H, GROUP_H = SS.HEAD_H, SS.GROUP_H
 local FOOT_H = 30
 local DOT_X = 5
@@ -301,7 +301,7 @@ local function NewHead(view)
     local head = CreateFrame("Button", nil, view)
     head:SetHeight(HEAD_H)
     if not ns.foreverSkin then
-        head.tint = Parts.Band(head, nil, T.accent, 0.18)
+        head.tint = Parts.Band(head, nil, T.accent, Shared.Style.CARD_TINT_ALPHA)
         head.rail = ns.Solid(head, "ARTWORK", T.accent, 1)
         head.rail:SetPoint("TOPLEFT", 1, -1)
         head.rail:SetPoint("BOTTOMLEFT", 1, 1)
@@ -405,7 +405,7 @@ local function SetHead(head, card, isOpen, held)
     head.chevron:SetRotation(isOpen and OPEN_TURN or 0)
     head.chevron:SetShown(Settings.Openable(card) and not held)
     head.rule:SetShown(isOpen)
-    head.tint:SetAlpha(isOpen and 1 or 0.24)
+    head.tint:SetAlpha(isOpen and 1 or CLOSED_TINT_ALPHA)
     head.rail:SetShown(isOpen)
     local color = isOpen and T.accentSoft or T.fg
     head.name:SetTextColor(color.r, color.g, color.b)

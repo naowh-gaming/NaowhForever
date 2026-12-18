@@ -6,7 +6,9 @@ local NAV = ns.MEDIA .. "Navigation\\"
 local STAR = ns.MEDIA .. "star.tga"
 local OUTLINE = ns.MEDIA .. "star_outline.tga"
 local CHEVRON = ns.MEDIA .. "chevron.tga"
-local WHITE = { r = 1, g = 1, b = 1 }
+local SECTION_INSET, CLASS_GAP = 16, 24
+local TILE_ART_FRACTION, TILE_SHADE_TOP, TILE_SHADE_ALPHA = 0.78, 40, 0.5
+local PIN_SIZE, PIN_ICON = 40, 17
 local GOLD = { r = 0.96, g = 0.78, b = 0.51 }
 local MINT = { r = 0.4, g = 0.89, b = 0.78 }
 local PANEL = { r = 0.14, g = 0.18, b = 0.23 }
@@ -25,7 +27,28 @@ local EXTRA = {
 }
 
 if ns.Planning then
-    for _, mod in ipairs(ns.Planning.windows) do EXTRA[#EXTRA + 1] = mod end
+    local tools = {}
+    for _, mod in ipairs(ns.Planning.windows) do
+        EXTRA[#EXTRA + 1] = mod
+        tools[mod.name] = mod
+    end
+
+    function O.PlanningCard(page)
+        local settings = ns.Shared.Settings.Page(page.key)
+        if settings.cards.planning then return settings.cards.planning end
+        local rows, names = {}, {}
+        for i = 2, #page.tools do
+            local mod = tools[page.tools[i]]
+            names[#names + 1] = ns.L(mod.name)
+            rows[#rows + 1] = { label = mod.name, help = mod.subtitle, buttonText = "Open",
+                button = function() ns.Planning.OpenWindow(mod) end }
+        end
+        return settings:Card({
+            id = "planning", name = page.tools[1], rows = rows, summary = table.concat(names, ", "),
+            help = "Open a tool here or search for its name on Home to pin it.",
+        })
+    end
+
     ns.Planning.launchers = EXTRA
 end
 
@@ -57,10 +80,39 @@ local function Launch(button)
     OpenWindow(button.mod)
 end
 
+local CARD_COPY = {
+    ["The Market"] = "Check prices, buy supplies and sell loot.",
+    ["Dungeon Journal"] = "Browse bosses, loot and dungeon quests.",
+    ["Discovery"] = "Find books, fish, recipes and quests.",
+    ["Instance Tracker"] = "Check visits and hourly instance limits.",
+    ["BiS List"] = "Track your best gear and where it drops.",
+    ["Training Planner"] = "See new skills and training costs.",
+    ["Gear & Trinkets"] = "Manage gear sets and trinket swaps.",
+    ["Blessings"] = "Assign blessings by class.",
+    ["Bags"] = "Open your bags and keyring.",
+    ["Macros"] = "Create, check and update macros.",
+    ["Group Inspect"] = "Compare group gear, talents and stats.",
+    ["Action Bars"] = "Manage your action bar layouts.",
+    ["Checklist"] = "Track quests, lockouts and supplies.",
+    ["Session Summary"] = "Review gold, XP, reputation and loot.",
+    ["Material Finder"] = "Find materials across characters.",
+    ["Combat Prep"] = "Check raid tools and HUD positions.",
+    ["Upgrade Roadmap"] = "Find upgrade sources and requirements.",
+    ["Reputation Planner"] = "Check faction rewards and progress.",
+    ["Gear Gap Analysis"] = "Find your biggest gear upgrades.",
+    ["Universal Search"] = "Search settings, loot and recipes.",
+    ["Character Command Center"] = "Review gear, professions and reputation.",
+    ["Dungeon Optimizer"] = "Rank dungeons by potential upgrades.",
+    ["Weekly Reset Planner"] = "Check weekly lockouts and crafts.",
+    ["Gold Dashboard"] = "Review earnings and farming rates.",
+    ["Account Analytics"] = "Compare gear, gold and lockouts.",
+    ["Experience Editor"] = "Customize Home, alerts and colors.",
+}
+
 local function Summary(mod, cache)
     local _, setup = Setup(mod)
     if setup then return ns.L(setup) end
-    if not mod.tag then return ns.L(mod.subtitle or mod.name) end
+    if not mod.tag then return ns.L(CARD_COPY[mod.name] or mod.subtitle or mod.name) end
     if InCombatLockdown() then return ns.L("Refreshes after combat") end
     if mod.open == "OpenRaidReady" then
         if not ns.RaidTools then return ns.L(mod.subtitle) end
@@ -135,6 +187,22 @@ local function FinishMove(tile, first)
     UI:RefreshPage(true)
 end
 
+local function Pinned()
+    local saved = ns.AccountSettings().homeFavorites
+    return type(saved) == "table" and saved or DEFAULT
+end
+
+local function Pin(button)
+    local key = button:GetParent().mod.name
+    local nextPins = {}
+    if not button.pinned then nextPins[1] = key end
+    for _, name in ipairs(Pinned()) do
+        if name ~= key and #nextPins < MAX_PINS then nextPins[#nextPins + 1] = name end
+    end
+    ns.AccountSettings().homeFavorites = nextPins
+    UI:RefreshPage(true)
+end
+
 local function NewTile(parent)
     local b = CreateFrame("Button", nil, parent)
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -145,10 +213,18 @@ local function NewTile(parent)
     b:SetScript("OnDragStart", StartMove)
     b:SetScript("OnDragStop", FinishMove)
     b:SetScript("OnHide", function(self) self:SetAlpha(1) end)
-    ns.Solid(b, "BACKGROUND", ns.ThemeTint("panel", PANEL), ns.ThemeAlpha(T.panel)):SetAllPoints()
-    b.tint = ns.Solid(b, "BACKGROUND", WHITE, 1)
-    b.tint:SetAllPoints()
-    b.tint:SetDrawLayer("BACKGROUND", 1)
+    local panel = ns.ThemeTint("panel", PANEL)
+    ns.Solid(b, "BACKGROUND", panel, ns.ThemeAlpha(T.panel)):SetAllPoints()
+    b.art = ns.Shared.Parts.HeaderScene(b, TILE_H)
+    b.artWidth = b.art:GetWidth()
+    local shade = b:CreateTexture(nil, "BORDER")
+    shade:SetAllPoints(b.art)
+    ns.Shared.Parts.Tint(shade, panel, 1, 0)
+    local shadow = b:CreateTexture(nil, "BORDER", nil, 1)
+    shadow:SetPoint("TOPLEFT", 0, -TILE_SHADE_TOP)
+    shadow:SetPoint("BOTTOMRIGHT")
+    shadow:SetColorTexture(1, 1, 1, 1)
+    shadow:SetGradient("VERTICAL", CreateColor(0, 0, 0, TILE_SHADE_ALPHA), CreateColor(0, 0, 0, 0))
     b.edge = ns.Solid(b, "ARTWORK", T.accent, 1)
     b.edge:SetPoint("TOPLEFT")
     b.edge:SetPoint("TOPRIGHT")
@@ -160,11 +236,15 @@ local function NewTile(parent)
     b.fill = ns.Solid(b, "OVERLAY", T.accent, 1)
     b.fill:SetPoint("LEFT", b.track, "LEFT")
     b.fill:SetHeight(3)
-    b.icon = Icon(b, nil, 94)
-    b.icon:SetPoint("BOTTOMRIGHT", -6, 3)
-    b.icon:SetRotation(-0.15)
-    b.arrow = Icon(b, CHEVRON, 14)
-    b.arrow:SetPoint("TOPRIGHT", -14, -15)
+    b.pin = CreateFrame("Button", nil, b)
+    b.pin:SetPoint("TOPRIGHT")
+    b.pin:SetSize(PIN_SIZE, PIN_SIZE)
+    b.pin.pinned = true
+    b.pin.icon = Icon(b.pin, STAR, PIN_ICON)
+    b.pin.icon:SetPoint("CENTER")
+    b.pin.icon:SetVertexColor(GOLD.r, GOLD.g, GOLD.b)
+    b.pin:SetScript("OnClick", Pin)
+    ns.Shared.Parts.HoverFade(b.pin)
     b.tag = Label(b, 11, T.accent, true)
     b.tag:SetPoint("TOPLEFT", 16, -17)
     b.tag:SetPoint("RIGHT", -36, 0)
@@ -174,6 +254,7 @@ local function NewTile(parent)
     b.detail = Label(b, 12, T.muted)
     b.detail:SetPoint("TOPLEFT", 16, -70)
     b.detail:SetPoint("RIGHT", -15, 0)
+    b.detail:SetJustifyV("TOP")
     b.detail:SetWordWrap(true)
     b.detail:SetMaxLines(2)
     ns.Shared.Parts.HoverFade(b)
@@ -192,10 +273,8 @@ local function Tile(b, mod)
     b.tag:SetTextColor(c.r, c.g, c.b)
     b.edge:SetColorTexture(c.r, c.g, c.b, 1)
     b.fill:SetColorTexture(c.r, c.g, c.b, 1)
-    b.arrow:SetVertexColor(c.r, c.g, c.b, 1)
-    b.icon:SetTexture(NAV .. (mod.navIcon or "window") .. ".tga")
-    b.icon:SetVertexColor(c.r, c.g, c.b, 0.14)
-    ns.Shared.Parts.Tint(b.tint, c, 0.13, 0.01)
+    ns.Tooltip(b.pin, ns.L(mod.label or mod.name), ns.L("Remove from Quick access"))
+    ns.Shared.Parts.PaintScene(b.art, mod.navIcon, mod.name, TILE_H, 1)
     b:Show()
 end
 
@@ -216,7 +295,8 @@ local function Summaries(home)
             b.fill:SetShown(share ~= nil and share > 0)
             if share then b.fill:SetWidth(math.max(1, (b:GetWidth() - 32) * share)) end
             b.detail:SetText(text)
-            ns.Tooltip(b, ns.L(b.mod.label or b.mod.name), text)
+            local full = not b.mod.tag and b.mod.subtitle
+            ns.Tooltip(b, ns.L(b.mod.label or b.mod.name), full and ns.L(full) or text)
         end
     end
     Suggestion(home, cache)
@@ -253,22 +333,6 @@ local function Changed(home, event)
         home.pending = false
         if home:IsVisible() then Summaries(home) end
     end)
-end
-
-local function Pinned()
-    local saved = ns.AccountSettings().homeFavorites
-    return type(saved) == "table" and saved or DEFAULT
-end
-
-local function Pin(button)
-    local key = button:GetParent().mod.name
-    local nextPins = {}
-    if not button.pinned then nextPins[1] = key end
-    for _, name in ipairs(Pinned()) do
-        if name ~= key and #nextPins < MAX_PINS then nextPins[#nextPins + 1] = name end
-    end
-    ns.AccountSettings().homeFavorites = nextPins
-    UI:RefreshPage(true)
 end
 
 local function NewRow(parent)
@@ -321,7 +385,8 @@ local function FilterRows(home)
     local width = (w - GAP) / 2
     local rowH = ns.Planning and ns.Planning.On("compactHome") and 34 or ROW_H
     local count = 0
-    for _, mod in ipairs(mods) do
+    for i = query == "" and home.firstModule or 1, #mods do
+        local mod = mods[i]
         if query == "" or ns.Lower(ns.L(mod.label or mod.name)):find(query, 1, true) then
             count = count + 1
             local line = math.floor((count - 1) / 2)
@@ -349,9 +414,10 @@ local function FilterChanged(home)
     local delta = home:GetHeight() - old
     local header = parent.classHeader
     if header and header:IsShown() then
-        header:SetPoint("TOPLEFT", parent, "TOPLEFT", PAD, -home:GetHeight())
-        header:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -PAD, -home:GetHeight())
-        parent.classHost:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -home:GetHeight() - header:GetHeight())
+        local y = -home:GetHeight() - CLASS_GAP
+        header:SetPoint("TOPLEFT", parent, "TOPLEFT", PAD, y)
+        header:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -PAD, y)
+        parent.classHost:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, y - header:GetHeight())
     end
     if delta ~= 0 then
         parent:SetHeight(parent:GetHeight() + delta)
@@ -378,7 +444,7 @@ local function NewHome(parent)
     local hint = Label(home.filter, 12, T.muted)
     hint:SetPoint("LEFT", 9, 0)
     hint:SetPoint("RIGHT", -6, 0)
-    hint:SetText(ns.L("Search windows"))
+    hint:SetText(ns.L("Search all windows"))
     home.filter:SetScript("OnTextChanged", function(box)
         hint:SetShown(box:GetText() == "")
         FilterChanged(home)
@@ -452,6 +518,7 @@ local function Windows(parent, y)
     for _, mod in ipairs(EXTRA) do
         if ns[mod.open] then mods[#mods + 1] = mod end
     end
+    local firstModule = #mods + 1
     for _, mod in ipairs(O.Windows()) do mods[#mods + 1] = mod end
     for _, mod in ipairs(mods) do byName[mod.name] = mod end
     local home = parent.home or NewHome(parent)
@@ -459,8 +526,8 @@ local function Windows(parent, y)
     home:SetPoint("TOPLEFT", 0, 0)
     home:SetWidth(parent:GetWidth())
     local w = math.max(1, parent:GetWidth() - PAD * 2)
-    local _, h = UI.Widgets:SectionHeader(parent, "Quick access", y)
-    home.hint:SetPoint("TOPRIGHT", -PAD, y - 15)
+    local _, h = UI.Widgets:SectionHeader(parent, "Quick access", y, SECTION_INSET)
+    home.hint:SetPoint("TOPRIGHT", -PAD - SECTION_INSET, y - 15)
     home.hint:SetWidth(w * 0.5)
     y = y - h
     local n = 0
@@ -480,13 +547,16 @@ local function Windows(parent, y)
         for i = 1, n do
             local b = home.tiles[i]
             b:SetSize(width, TILE_H)
+            local artWidth = math.min(b.artWidth, width * TILE_ART_FRACTION)
+            b.art:SetWidth(artWidth)
+            b.art:SetTexCoord(1 - artWidth / b.artWidth, 1, 0, 1)
             b:SetPoint("TOPLEFT", PAD + (i - 1) * (width + GAP), y)
         end
         y = y - TILE_H - 6
     end
     y = HomeExtras(home, y, w, byName)
-    _, h = UI.Widgets:SectionHeader(parent, "All windows", y)
-    home.filter:SetPoint("TOPRIGHT", -PAD, y - 8)
+    _, h = UI.Widgets:SectionHeader(parent, "Module windows", y, SECTION_INSET)
+    home.filter:SetPoint("TOPRIGHT", -PAD - SECTION_INSET, y - 8)
     if ns.Planning and not home.searchAll then
         home.searchAll = ns.Button(home, "Search all", 104, 24, function()
             ns.OpenUniversalSearch(strtrim(home.filter:GetText()))
@@ -494,7 +564,7 @@ local function Windows(parent, y)
         home.searchAll:SetPoint("RIGHT", home.filter, "LEFT", -GAP, 0)
     end
     y = y - h
-    home.start, home.mods, home.pinned = y, mods, pinned
+    home.start, home.mods, home.pinned, home.firstModule = y, mods, pinned, firstModule
     y = FilterRows(home)
     if home:IsVisible() then Watch(home) end
     return y
@@ -524,10 +594,11 @@ local function ClassCards(parent, y)
     local host = ClassHost(parent)
     host:SetShown(#items > 0)
     if #items == 0 then return y end
+    y = y - CLASS_GAP
     local Settings = ns.Shared.Settings
     local name, class = UnitClass("player")
     local c = RAID_CLASS_COLORS and RAID_CLASS_COLORS[class] or T.accentSoft
-    local header, h = UI.Widgets:SectionHeader(parent, name or "Your Class", y)
+    local header, h = UI.Widgets:SectionHeader(parent, name or "Your Class", y, SECTION_INSET)
     parent.classHeader = header
     if not ns.foreverSkin then
         header._label:SetTextColor(c.r, c.g, c.b)
@@ -537,7 +608,7 @@ local function ClassCards(parent, y)
             header.rule:SetPoint("BOTTOMLEFT")
             header.rule:SetHeight(2)
             header.progress = Label(header, 12, T.muted)
-            header.progress:SetPoint("RIGHT", -12, 0)
+            header.progress:SetPoint("RIGHT", -SECTION_INSET, 0)
         end
         local done, total = 0, 0
         local B = ns.Blessings

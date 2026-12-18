@@ -403,7 +403,29 @@ do
     local window = Parts.Window(400, 300, "test")
     check("Naowh: a real window still gets no rock", window.backdrop.pattern == nil)
     window.backdrop:Paint(0.5)
-    check("Naowh: title tint follows window opacity", window.backdrop.band.alpha == 0.5)
+    check("Naowh: header art follows window opacity", window.backdrop.band.alpha == 0.5)
+end
+
+do
+    local ns = Load({}, ALL, nil, WINDOW)
+    ns.Options.Compose = function() end
+    ns.OpenOptionsWindow("Crafting & Market")
+    local main = Find(frames, function(f) return rawget(f, "scene") end)
+    main.scripts.OnShow(main)
+    local logo = Holds(main, function(x) return x.texture == ns.MEDIA .. "BrandLogo.tga" end)
+    check("larger logo centered above search", logo and logo.h == 62 and logo.points[1][1] == "TOP"
+        and logo.points[1][4] == 0 and logo.points[1][5] == -5)
+    local scene = main.scene
+    check("header dims the art without changing its fade", scene.color[1] == 0.82 and scene.color[4] == 1)
+    check("forge extends through toolbar", scene.sceneKey == "hammer" and scene.h == 212)
+    ns.OpenOptionsWindow("Profiles")
+    check("profile art distinct from raid tools", main.scene == scene and scene.sceneKey == "profiles")
+    ns.OpenOptionsWindow("Home")
+    check("Home reuses the scene inside the toolbar", main.scene == scene and scene.h == 92 and scene.w == 768 and scene.sceneKey == "home")
+    for _, cat in ipairs(ns.Options.CATEGORIES) do
+        ns.OpenOptionsWindow(cat.name)
+        check(cat.name .. " uses its scene", scene.sceneKey == cat.navIcon and scene.w == 848)
+    end
 end
 
 do
@@ -412,6 +434,10 @@ do
     for _, mod in ipairs(ns.Options.MODULES) do
         local window = parts.Window(600, 360, "test")
         parts.TitleBar(window, mod.name, "", mod.name)
+        local band = window.backdrop.band
+        local file = io.open("Core/Media/Scenes/" .. band.sceneKey .. ".tga", "rb")
+        check(mod.name .. " has artwork inside the window edge", file and band.mask == window.edge.body)
+        file:close()
         check(mod.name .. " uses its navigation icon and keeps its settings destination",
             window.logo.icon.texture == ns.MEDIA .. "Navigation\\" .. mod.navIcon .. ".tga" and window.logo.page == mod.name)
     end

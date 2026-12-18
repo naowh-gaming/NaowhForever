@@ -41,7 +41,7 @@ Core/
   Options/Categories.lua the window's categories, their pages and the cards each page shows, each
                                     module's own card, and where an old page key or card lands
   Options/Window.lua   the options window, a module's own window, ns.OpenOptionsWindow
-  Options/HomePage.lua the Home page: a button for every module window, then this class's cards
+  Options/HomePage.lua Home favorites, module windows, searchable tools and the active class's cards
   Options/PaletteSection.lua the EllesmereUI Palette fold of the Settings page
   Options/SettingsPage.lua the Settings page: modules, minimap icons, scale, fonts, colors, RestedXP
   Commands.lua         /nf and the module commands, binding names, the compartment entry
@@ -76,6 +76,7 @@ Core/
   Onboarding/Media/    the onboarding's art: its glyphs (Setup/: the profiles, the summary, the welcome's
                                     promises, Back and Next), the glow dot and the infinity track
 
+  Media/Scenes/        header and Quick access textures (see [sources](Media/Scenes/README.md))
   Media/               what every area uses: the icons Tools/media/make_media.py draws, the logos, the fonts
                                     (Fonts/), the link icons (Links/), the navigation glyphs (Navigation/)
                                     and the voice clips (Voice/, with its own README)

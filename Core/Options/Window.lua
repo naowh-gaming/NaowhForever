@@ -29,7 +29,7 @@ local MISS_ALPHA = 0.3
 local NAV_BUTTON_EXTRA, NAV_FILL_ALPHA, NAV_MARKER_W = 6, 0.16, 3
 local NAV_TEXT_SIZE, NAV_TEXT_X, NAV_TEXT_RIGHT, NAV_COUNT_RIGHT = 14, 18, 10, 14
 local FOOTER_H_SIDEBAR = 28
-local BRAND = { artW = 448, artH = 139, texW = 512, texH = 256, height = 56, inset = 8 }
+local BRAND = { artW = 448, artH = 139, texW = 512, texH = 256, height = 62, inset = 5 }
 local CONTENT_X, CONTENT_RIGHT = 26, 30
 local SCROLL_X, SCROLL_Y, SCROLL_BOTTOM, CHILD_ROOM = 6, 8, 14, 36
 local TAB_MARGIN = 28
@@ -45,6 +45,7 @@ local SIDE = { groupSize = 11, groupX = 20, groupY = 6, groupStep = 22, utilityR
     utilityRoom = 6, versionSize = 10, versionX = 20, versionY = 10, linksRight = 14, linksY = 8, linkSize = 16,
     linkGap = 10 }
 local TOP = { gap = 18, close = 28, hudW = 140, reloadW = 110, buttonH = 32 }
+local HOME_PANORAMA_W, HOME_EXTRA_H = 768, 28
 local MW = { titleSize = 20, titleX = 30, titleY = 18, subSize = 12, subX = 1, subGap = 6, close = 26,
     closeInset = 12, switchGap = 14, tabX = 30, tabDrop = 2, tabRoom = 60, scrollX = 10, scrollY = 5,
     scrollRight = 30, scrollBottom = 22, childRoom = 40, h = 560, minH = 360, switchRaise = 2 }
@@ -197,7 +198,6 @@ local function HeaderIcon(header, x, y)
     icon:SetSize(32, 32)
     icon:SetPoint("TOPLEFT", x, -y)
     header.glyph = icon
-    header.band = ns.Shared.Parts.Band(header)
 end
 
 local function PaintIcon(header, icon)
@@ -208,7 +208,6 @@ local function PaintIcon(header, icon)
     local color = ns.Shared.Parts.IconColor(icon)
     header.glyph:SetTexture(NAV_ICONS .. icon .. ".tga")
     header.glyph:SetVertexColor(color.r, color.g, color.b, 1)
-    ns.Shared.Parts.Tint(header.band, color, 0.15, 0)
 end
 
 local function LayoutHeader(page, headerH)
@@ -224,6 +223,8 @@ local function LayoutHeader(page, headerH)
     breadcrumb:SetText(cat and (ns.L(cat.name) .. " / " .. ns.L(page.name)) or TEXT_BRAND)
     headerSub:SetText(ns.L(cat and cat.subtitle or page.subtitle))
     if headerH then
+        ns.Shared.Parts.PaintScene(window.scene, icon, page.key, TOP_H + headerH)
+        if page.key == FIRST_PAGE then window.scene:SetWidth(HOME_PANORAMA_W) end
         contentHeader:ClearAllPoints()
         contentHeader:SetPoint("TOPLEFT", window, "TOPLEFT", SIDEBAR_W, -TOP_H)
         contentHeader:SetPoint("TOPRIGHT", window, "TOPRIGHT", 0, -TOP_H)
@@ -240,7 +241,7 @@ local function LayoutContent()
     window.homeTitle:SetShown(home)
     contentHeader:SetShown(not home)
     tabLine:SetShown(not home)
-    local headerH = home and 0 or PAGE_HEADER_H + (cat and TAB_H - TAB_TUCK or 0)
+    local headerH = home and HOME_EXTRA_H or PAGE_HEADER_H + (cat and TAB_H - TAB_TUCK or 0)
     LayoutHeader(page, headerH)
     for name, strip in pairs(tabStrips) do strip:SetShown(cat ~= nil and name == cat.name) end
     tabLine:ClearAllPoints()
@@ -678,7 +679,7 @@ local function Brand(top, border)
     logo:SetTexture(BRAND_LOGO, nil, nil, "TRILINEAR")
     logo:SetTexCoord(0, BRAND.artW / BRAND.texW, 0, BRAND.artH / BRAND.texH)
     logo:SetSize(BRAND.height * BRAND.artW / BRAND.artH, BRAND.height)
-    logo:SetPoint("TOPLEFT", brand, "TOPLEFT", BRAND.inset, -BRAND.inset)
+    logo:SetPoint("TOP", brand, "TOP", 0, -BRAND.inset)
     border._frame:SetFrameLevel(brand:GetFrameLevel() + 1)
 end
 
@@ -686,15 +687,11 @@ local function TopBar(border)
     local top = CreateFrame("Frame", nil, window)
     top:SetPoint("TOPLEFT"); top:SetPoint("TOPRIGHT"); top:SetHeight(TOP_H)
     DragRegion(top, window)
-    local topLine = ns.Solid(top, "ARTWORK", T.line, 1)
-    topLine:SetPoint("BOTTOMLEFT", SIDEBAR_W, 0); topLine:SetPoint("BOTTOMRIGHT"); ns.Hairline(topLine, "h")
     Brand(top, border)
-    local strip = ns.Solid(top, "BACKGROUND", T.accent, 0.05)
-    strip:SetPoint("TOPLEFT", SIDEBAR_W, 0)
-    strip:SetPoint("BOTTOMRIGHT")
-    border:Round(strip)
+    window.scene = ns.Shared.Parts.HeaderScene(window, TOP_H)
+    border:Round(window.scene)
     window.homeTitle = ns.Font(top, HEAD.titleSize, nil, T.fg, true)
-    window.homeTitle:SetPoint("LEFT", SIDEBAR_W + CONTENT_X, 0)
+    window.homeTitle:SetPoint("LEFT", SIDEBAR_W + CONTENT_X, -HOME_EXTRA_H / 2)
     window.homeTitle:SetText(ns.L("Home"))
     local close = ns.Button(top, TEXT_CLOSE, TOP.close, TOP.close, function() window:Hide() end)
     close:SetPoint("RIGHT", -TOP.gap, 0)
@@ -1015,6 +1012,8 @@ local function ModuleHeader(win, mod)
     if not ns.foreverSkin then
         HeaderIcon(header, MW.titleX, MW.titleY + 4)
         PaintIcon(header, mod.navIcon)
+        local parts = ns.Shared.Parts
+        parts.PaintScene(parts.HeaderScene(header, HEADER_H), mod.navIcon, mod.name)
     end
     local title = ns.Font(header, MW.titleSize, nil, ns.foreverSkin and T.accent or nil, true)
     title:SetPoint("TOPLEFT", header, "TOPLEFT", win.forever and ns.Shared.Style.FOREVER_PORTRAIT_ROOM or MW.titleX + 44,

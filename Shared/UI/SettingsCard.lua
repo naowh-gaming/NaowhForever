@@ -28,7 +28,7 @@ function Parts.SettingsCardFrame(parent)
     ns.Solid(card, "BACKGROUND", T.fg, St.WINDOW_CARD_FILL):SetAllPoints()
     card.edge = ns.Border(card, ns.foreverSkin and BORDER_RGB or T.line)
     if not ns.foreverSkin then
-        Parts.Band(card)
+        Parts.Band(card, nil, T.accent, St.CARD_TINT_ALPHA)
         local rail = ns.Solid(card, "ARTWORK", T.accent, 1)
         rail:SetPoint("TOPLEFT")
         rail:SetPoint("TOPRIGHT")

@@ -272,7 +272,7 @@ local function Head(name)
         if head and head.card then return head end
     end
 end
-Check(Text("Home") and Text("All windows") and Text("Dungeon Journal") and Text("Quick access"),
+Check(Text("Home") and Text("Module windows") and Text("Dungeon Journal") and Text("Quick access"),
     "opens on Home, with a row for each module's window")
 Check(Text("CHARACTER") and Text("WORLD") and Text("COMBAT & GROUPS"), "the categories, grouped in bands")
 do
@@ -306,12 +306,27 @@ do
     Check(home.tiles[1].detail.text == "3/5 packed" and home.tiles[2].detail.text == "2 upgrades on your BiS list"
         and home.tiles[3].detail.text == "Crafts ready 1    Characters 2", "three real summaries")
     local first, third = home.tiles[1], home.tiles[3]
+    local art = first.art
+    Check(art.sceneKey == "person" and home.tiles[2].art.sceneKey == "shield" and third.art.sceneKey == "profiles",
+        "quick access uses the matching raid, gear and profile header artwork")
+    Check(art:GetWidth() < first:GetWidth() and art:GetHeight() == first:GetHeight(), "art stays inside the tile")
     third.IsMouseOver = function() return true end
     first.scripts.OnDragStart(first)
     first.scripts.OnDragStop(first)
     third.IsMouseOver = nil
     Flush()
     Check(home.tiles[3].mod.name == "Raid Ready" and account.homeFavorites[1] == "Upgrade Planner", "drag to reorder tiles")
+    Check(first.art == art and art.sceneKey == "shield", "reordering updates the existing artwork")
+    account.homeFavorites = { "The Market", "Dungeon Journal", "Discovery" }
+    UI:RefreshPage(true)
+    Flush()
+    local scenes = { "market", "group", "compass" }
+    for i, name in ipairs(account.homeFavorites) do
+        local tile = home.tiles[i]
+        Check(tile.art.sceneKey == scenes[i], name .. " shows matching header art")
+        Check(tile.mod.name == name and #tile.detail.text <= 42 and tile.detail.text ~= tile.mod.subtitle,
+            name .. " uses short card copy")
+    end
     account.homeFavorites = nil
     UI:RefreshPage(true)
     Flush()
@@ -338,9 +353,11 @@ do
     for _ = 1, 30 do home.scripts.OnEvent(home, "BAG_UPDATE_DELAYED") end
     Flush()
     Check(reads == start + 1, "bag changes share one summary refresh")
-    Click(home.rows[4].pin)
+    Check(not Text("Smart Shopping") and not Text("Gold Dashboard"), "Home hides specialist rows by default")
+    home.filter:SetText("smart")
+    Click(home.rows[1].pin)
     Flush()
-    Check(home.tiles[1].mod.shop and home.tiles[1].detail.text == "1 item to buy" and not home.rows[3].pin.pinned,
+    Check(home.tiles[1].mod.shop and home.tiles[1].detail.text == "1 item to buy" and home.rows[1].pin.pinned,
         "a fourth favorite replaces the oldest one and counts purchases only")
     Check(account.homeFavorites[1] == "Smart Shopping" and #account.homeFavorites == 3, "pins persist in account settings")
     on = false
@@ -352,7 +369,10 @@ do
     Check(destination == "Reminders > Reminder Options" and ns.Options.NavPage(destination) == destination,
         "a disabled raid shortcut targets the page with the master switch")
     ns.OpenOptionsWindow = navigate
-    for _, i in ipairs({ 4, 1, 2 }) do Click(home.rows[i].pin); Flush() end
+    home.filter:SetText("Alt Dashboard")
+    Check(not home.rows[1].pin.pinned, "the oldest pin was displaced")
+    home.filter:SetText("")
+    for _ = 1, 3 do Click(home.tiles[1].pin); Flush() end
     Check(#account.homeFavorites == 0 and not home.tiles[1]:IsShown(), "can leave quick access empty")
     account.homeFavorites = nil
     ns.RaidTools, ns.BiS, ns.Characters = oldRT, oldB, oldC
@@ -605,7 +625,7 @@ Click(Button("Map & Travel")); Flush()
 Check(Text("Map & Travel / Overview") and Text("Object Highlights") and not Text("Interface / Tooltips"),
     "a category opens on its Overview, with its own tabs only")
 Click(Button("Home")); Flush()
-Check(Text("All windows") and not Text("Overview"), "Home shows no tab row")
+Check(Text("Module windows") and not Text("Overview"), "Home shows no tab row")
 Click(Button("Combat")); Flush()
 Check(Text("Combat / Tank & Healer") ~= nil, "returning to a category remembers its page")
 local count = #frames
@@ -1032,6 +1052,28 @@ ns.OpenOptionsWindow("Blessings/Settings"); Flush()
 Check(Text("Combat / Your Class") ~= nil, "existing module/tab deep links land on their category page")
 ns.OpenOptionsWindow("Combat > Tank & Healer"); Flush()
 local Settings = ns.Shared.Settings
+do
+    local reportCount, launched, original = 0, nil, ns.Planning.OpenWindow
+    ns.Planning.OpenWindow = function(mod) launched = mod.name end
+    for _, cat in ipairs(ns.Options.CATEGORIES) do
+        ns.Options.Compose(cat.overview)
+        for _, page in ipairs(cat.pages) do
+            if page.tools then
+                ns.Options.Compose(page)
+                local card = Settings.CardOf(page.key .. ":planning")
+                Check(ns.Options.NavPage(card.uid) == page.key, page.key .. " routes search jumps")
+                Check(ns.Options.PlanningCard(page) == card, page.key .. " retains its planning card")
+                for _, row in ipairs(card.rows) do
+                    row.button()
+                    Check(launched == row.label, page.key .. " opens " .. row.label)
+                    reportCount = reportCount + 1
+                end
+            end
+        end
+    end
+    ns.Planning.OpenWindow = original
+    Check(reportCount == 14, "all specialist reports are available in their categories")
+end
 local function American(text) return not (text and text:find("Colour", 1, true)) end
 for key, page in pairs(Settings.pages) do
     for _, card in ipairs(page.items) do
@@ -1097,7 +1139,7 @@ missingAddOns.NaowhForever_QoL = true
 local built = #frames
 LoadWindow()
 ns.OpenOptionsWindow(); Flush()
-Check(Text("All windows") ~= nil, "with QoL not loaded, the window still opens on Home")
+Check(Text("Module windows") ~= nil, "with QoL not loaded, the window still opens on Home")
 ns.OpenOptionsWindow("Interface > Top Bar"); Flush()
 Check(Head("Quality of Life") and ModuleSwitch("Quality of Life")._get() == false and not Head("Top Bar"),
     "and its card stands in for the Top Bar on Interface > Top Bar")

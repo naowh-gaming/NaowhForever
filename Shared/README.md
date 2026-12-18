@@ -115,7 +115,7 @@ Shared/
                    primary button (Parts.CodeModal): Action Bars' Import Website Code and Export to Website
   UI/Panels.lua    a window's backdrop and its cards (Parts.Backdrop), the panel a view sits in, and the
                    side panel that opens beside a window
-  UI/Window.lua    a window: the frame, its size grip, the title bar with its logo and icons, the link
+  UI/Window.lua    HeaderScene and PaintScene for module artwork, and a window: the frame, its size grip, the title bar with its logo and icons, the link
                    back to the window it was opened from, and the footer
   UI/Forever.lua   the Forever skin's parts, each on the game's own art with a drawn fallback: the window
                    frame with its title bar, portrait and red close (Parts.ForeverFrame), insets, buttons,

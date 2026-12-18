@@ -33,15 +33,18 @@ local CATEGORIES = {
     { name = "Character & Gear", band = "CHARACTER", navIcon = "shield",
       subtitle = "Your BiS list, your gear sets and the character panel.",
       pages = {
-          { name = "BiS List", cards = { "@BiS List", "BiS List/Settings" } },
-          { name = "Character & Inspect", cards = { "BiS List/Character" } },
+          { name = "BiS List", tools = { "Upgrade planning", "Gear Gap Analysis", "Upgrade Roadmap" },
+            cards = { "@BiS List", "BiS List/Settings" } },
+          { name = "Character & Inspect", tools = { "Character planning", "Character Command Center", "Account Analytics" },
+            cards = { "BiS List/Character" } },
           { name = "Gear Sets", cards = { "@Gear & Trinkets", "Gear & Trinkets/Settings" } },
           { name = "Upkeep", cards = { "QoL/Combat:durability", "QoL/Loot & Items:gearReminders" } },
       } },
     { name = "Leveling & Training", band = "CHARACTER", navIcon = "spark",
       subtitle = "Experience, trainers and talents on the way to 60.",
       pages = {
-          { name = "Experience", cards = { "QoL/XP:xpBar", "QoL/XP:repBar", "QoL/XP:xpTicker", "QoL/XP:groupXP",
+          { name = "Experience", tools = { "Session progress", "Session Summary" },
+            cards = { "QoL/XP:xpBar", "QoL/XP:repBar", "QoL/XP:xpTicker", "QoL/XP:groupXP",
               "QoL/XP:watchList" } },
           { name = "Spells & Talents", cards = { "@Training Planner", "Training Planner/Settings", "QoL/XP:trainer",
               "QoL/XP:talentPoints", "QoL/XP:legacyPoints", "QoL/XP:clickCastButton" } },
@@ -68,7 +71,8 @@ local CATEGORIES = {
     { name = "Quests & Exploration", band = "WORLD", navIcon = "compass",
       subtitle = "Quest help, every quest and rare by zone, and Forever's collections.",
       pages = {
-          { name = "Quest Helpers", cards = { "QoL/Questing & Group:quests", "QoL/Questing & Group:Open Saved Rewards",
+          { name = "Quest Helpers", tools = { "Quest planning", "What Should I Do Next?", "Reputation Planner", "Attunement Tracker" },
+            cards = { "QoL/Questing & Group:quests", "QoL/Questing & Group:Open Saved Rewards",
               "QoL/Questing & Group:questProgress", "QoL/Questing & Group:questLinkLevels",
               "QoL/Questing & Group:gossip" } },
           { name = "Quest List", cards = { "@Discovery", "Discovery/Quest List" } },
@@ -94,7 +98,8 @@ local CATEGORIES = {
       subtitle = "Crafting, gathering, fishing, enchanting and The Market.",
       pages = {
           { name = "Crafting", cards = { "@Professions", "Professions/Settings" } },
-          { name = "Materials & Profit", cards = { "Professions/Settings:buying" } },
+          { name = "Materials & Profit", tools = { "Materials and gold", "Material Finder", "Gold Dashboard" },
+            cards = { "Professions/Settings:buying" } },
           { name = "Gathering & Fishing", cards = { "Professions/Settings:gather", "Professions/Settings:nodeIcons",
               "Professions/Settings:nodeToast", "QoL/Loot & Items:fishingKey", "QoL/Loot & Items:fishingSounds",
               "QoL/Loot & Items:fishingAutoLoot" } },
@@ -120,7 +125,8 @@ local CATEGORIES = {
     { name = "Combat", band = "COMBAT & GROUPS", navIcon = "swords",
       subtitle = "Meters, timers and warnings for the fight.",
       pages = {
-          { name = "Meters & Alerts", cards = { "@Threat Meter", "Threat Meter/Settings", "QoL/Damage Meter",
+          { name = "Meters & Alerts", tools = { "Combat preparation", "Combat Prep" },
+            cards = { "@Threat Meter", "Threat Meter/Settings", "QoL/Damage Meter",
               "QoL/Combat:combatAlert", "QoL/Combat:combatTimer", "Dungeon Journal/Journal:speedrunSplits" } },
           { name = "Swings & Casts", cards = { "@Swing Timer", "Swing Timer/Settings", "QoL/Combat:gcdTracker",
               "QoL/Combat:focusCastBar", "QoL/Combat:spellQueue" } },
@@ -137,7 +143,8 @@ local CATEGORIES = {
     { name = "Dungeons & Groups", band = "COMBAT & GROUPS", navIcon = "group",
       subtitle = "Dungeon loot and quests, finding a group, and running one.",
       pages = {
-          { name = "Dungeon Journal", cards = { "@Dungeon Journal", "Dungeon Journal/Journal", "Dungeon Journal/Map" } },
+          { name = "Dungeon Journal", tools = { "Dungeon planning", "Dungeon Optimizer" },
+            cards = { "@Dungeon Journal", "Dungeon Journal/Journal", "Dungeon Journal/Map" } },
           { name = "Dungeon Quests", cards = { "Dungeon Journal/Quest Tracker" } },
           { name = "Instance Tracker", cards = { "@Instance Tracker", "Instance Tracker/Settings" } },
           { name = "Group Finder", cards = ns.FEATURE_GROUP_FINDER
@@ -168,7 +175,8 @@ local CATEGORIES = {
       subtitle = "A marker bar, a raid shopping list, the group's cooldowns, PI and Innervate requests, AOE taunts and the kick rotation.",
       pages = {
           { name = "Marker Bar", cards = { "Raid Tools/Marker Bar" } },
-          { name = "Raid List", cards = { "Raid Tools/Raid List" } },
+          { name = "Raid List", tools = { "Weekly planning", "Checklist", "Weekly Reset Planner" },
+            cards = { "Raid Tools/Raid List" } },
           { name = "Raid Cooldowns", cards = { "Raid Tools/Raid Cooldowns", "Raid Tools/Spells to Track" } },
           { name = "PI & Innervate", cards = { "Raid Tools/Requests" } },
           { name = "Taunt Alerts", cards = { "Raid Tools/Taunt Alerts" } },
@@ -267,6 +275,7 @@ local function AddCategory(cat)
     for _, page in ipairs(cat.tabs) do
         page.key, page.modules = PAGE_KEY:format(cat.name, page.name), {}
         PAGES[page.key] = page
+        if page.tools then placed[page.key .. ":planning"] = page.key end
         if page.overview and cat.module then Place(page, cat.module) end
         if page.tab then Place(page, page.tab) end
         for _, entry in ipairs(page.sources or NONE) do
@@ -312,6 +321,7 @@ local function PageItems(page, mineOnly)
     local items, seen, others = {}, {}, false
     local class = select(2, UnitClass("player"))
     if page.category.module then AddSource(items, seen, page.category.module) end
+    if page.tools and O.PlanningCard then Add(items, seen, O.PlanningCard(page)) end
     for _, entry in ipairs(page.sources) do
         if Mine(entry, class) then AddSource(items, seen, entry.source) else others = true end
     end

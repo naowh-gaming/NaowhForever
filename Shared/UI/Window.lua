@@ -9,6 +9,18 @@ local TipLines = Parts.TipLines
 local BORDER_RGB, HEADER, PAD, FOOTER = St.BORDER_RGB, St.WINDOW_HEADER, St.WINDOW_PAD, St.WINDOW_FOOTER
 local BAR_ICON, LOGO, LOGO_SIZE = St.BAR_ICON, St.LOGO, St.LOGO_SIZE
 local SMALL_SIZE = St.SMALL_SIZE
+local SCENE_ASPECT, SCENE_ALPHA, SCENE_LAYER = 4, 0.48, 1
+local SCENE_LIGHT = 0.82
+local SCENE_BY_NAME = {
+    Home = "home", Profiles = "profiles", ["Raid Ready"] = "person", ["Raid Tools"] = "person",
+    ["Upgrade Planner"] = "shield", ["Alt Dashboard"] = "profiles", ["Account Analytics"] = "profiles",
+    ["The Market"] = "market", ["Gold Dashboard"] = "market", ["BiS List"] = "shield", ["Training Planner"] = "spark", ["Dungeon Journal"] = "group",
+    ["Dungeon Optimizer"] = "group", ["Instance Tracker"] = "group", ["Group Finder"] = "group",
+    ["Consumable Bar"] = "aura", Blessings = "heart", ["Druid Mana"] = "aura", Journeys = "map",
+    ["Swing Timer"] = "swords", PvP = "trophy", QoL = "window", Checklist = "notes",
+    ["Attunement Tracker"] = "compass", ["Reputation Planner"] = "profiles",
+}
+local SCENE_BY_ICON = { bars = "swords", coins = "checklist", pen = "grid", infinity = "home" }
 local LOGO_REST = 0.9
 local BRAND_REST = 0.8
 local TITLE_SIZE, TITLE_GAP, TITLE_RISE = 20, 10, 1
@@ -341,6 +353,24 @@ function Parts.ZoomGrip(window, key)
     return grip
 end
 
+function Parts.HeaderScene(parent, height)
+    local scene = parent:CreateTexture(nil, "BACKGROUND", nil, SCENE_LAYER)
+    scene:SetPoint("TOPRIGHT")
+    scene:SetSize(height * SCENE_ASPECT, height)
+    return scene
+end
+
+function Parts.PaintScene(scene, icon, name, height, brightness)
+    local key = SCENE_BY_NAME[name] or SCENE_BY_ICON[icon] or icon or "window"
+    if scene.sceneKey ~= key then
+        scene.sceneKey = key
+        scene:SetTexture(ns.MEDIA .. "Scenes\\" .. key .. ".tga", nil, nil, "TRILINEAR")
+    end
+    if height then scene:SetSize(height * SCENE_ASPECT, height) end
+    local light = brightness or SCENE_LIGHT
+    scene:SetVertexColor(light, light, light, height and 1 or SCENE_ALPHA)
+end
+
 function Parts.Window(width, height, positionKey, spot, customSize)
     local window = CreateFrame("Frame", nil, UIParent)
     window:Hide()
@@ -362,7 +392,7 @@ function Parts.Window(width, height, positionKey, spot, customSize)
         Parts.ForeverFrame(window)
     else
         window.edge = Parts.WindowEdge(window, window.backdrop.gradient)
-        window.backdrop.band = Parts.Band(window, HEADER, T.accent, 0.2)
+        window.backdrop.band = Parts.HeaderScene(window, HEADER)
         window.edge:Round(window.backdrop.band)
     end
     window:SetScript("OnKeyDown", ns.UI.CloseOnEscape)
@@ -433,16 +463,16 @@ end
 local function PageIcon(page, title)
     if ns.Planning then
         for _, mod in ipairs(ns.Planning.launchers or ns.Planning.windows or {}) do
-            if mod.name == title then return mod.navIcon end
+            if mod.name == title then return mod.navIcon, mod.name end
         end
     end
     local options = ns.Options
     if not page or not options or not options.PAGES then return end
     local entry = options.PAGES[page]
     local owner = entry and (entry.module or entry.category)
-    if owner then return owner.navIcon end
+    if owner then return owner.navIcon, owner.name end
     for _, mod in ipairs(options.MODULES) do
-        if mod.name == page then return mod.navIcon end
+        if mod.name == page then return mod.navIcon, mod.name end
     end
 end
 
@@ -450,12 +480,15 @@ function Parts.TitleBar(window, title, subtitle, page, closeSize, closeText)
     local middle = -HEADER / 2
     window.launchTitle = title
     window.logo = Logo(window, page, middle)
-    local icon = not ns.foreverSkin and PageIcon(page, title)
+    local icon, owner
+    if not ns.foreverSkin then icon, owner = PageIcon(page, title) end
     if icon then
         local color = Parts.IconColor(icon)
         window.logo.icon:SetTexture(ns.MEDIA .. "Navigation\\" .. icon .. ".tga")
         window.logo.icon:SetVertexColor(color.r, color.g, color.b, 1)
-        if window.backdrop.band then Parts.Tint(window.backdrop.band, color, 0.2, 0) end
+    end
+    if ns.MEDIA and window.backdrop.band and not ns.foreverSkin then
+        Parts.PaintScene(window.backdrop.band, icon, owner or page)
     end
     window.title = ns.Font(window, TITLE_SIZE, nil, ns.foreverSkin and T.accent or T.fg, true)
     window.title:SetPoint("TOPLEFT", window.logo, "TOPRIGHT", TITLE_GAP, TITLE_RISE)

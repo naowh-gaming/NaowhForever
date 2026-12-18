@@ -32,6 +32,7 @@ local SLIDER_TRACK_W, SLIDER_TRACK_H, SLIDER_THUMB = 120, 4, 12
 local SLIDER_BOX_W, SLIDER_BOX_H, SLIDER_MAX = 40, 22, 100
 local PALETTE_SIZE, PALETTE_GAP, PALETTE_EDGE_ALPHA = 22, 4, 0.6
 local DIM_ALPHA = 0.3
+local DROPDOWN_ALPHA, SECTION_ALPHA = 0.45, 0.03
 local HIT_PAD = 4
 local RULE_ALPHA = 0.6
 local FALLBACK_ROW_W = 910
@@ -293,7 +294,7 @@ function UI.BuildDropdownControl(parent, ddW, fLevel, values, order, get, set)
     local btn = CreateFrame("Button", nil, parent)
     btn:SetSize(ddW or DROPDOWN_W, DROPDOWN_H)
     if fLevel then btn:SetFrameLevel(fLevel) end
-    local bg = ns.Solid(btn, "BACKGROUND", T.panel, 1)
+    local bg = ns.Solid(btn, "BACKGROUND", T.panel, ns.foreverSkin and 1 or DROPDOWN_ALPHA)
     bg:SetAllPoints()
     local border = ns.Border(btn, BLACK)
     local lbl = ns.Font(btn, DROPDOWN_TEXT_SIZE, nil)
@@ -926,7 +927,7 @@ function W:SectionHeader(parent, text, yOffset, inset, fold)
     ns.Hairline(sep, "h")
     sep:Hide()
     if not ns.foreverSkin then
-        local band = ns.Shared.Parts.Band(f, nil, T.accent, 0.1)
+        local band = ns.Shared.Parts.Band(f, nil, T.accent, SECTION_ALPHA)
         band:SetAlpha(fold and 0.5 or 1)
         f.band = band
     else
