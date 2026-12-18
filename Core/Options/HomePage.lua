@@ -284,9 +284,9 @@ local function Tile(b, mod)
     b:Show()
 end
 
-local function MailAvailable()
+local function MailBags()
     local bags = ns.Bags
-    return bags and bags.On() and bags.Saved and bags.Alts and bags.Alts.OpenMail
+    if bags and bags.On() and bags.Saved and bags.Saved.Split and bags.Alts and bags.Alts.OpenMail then return bags end
 end
 
 local function MailCounts(rec)
@@ -310,8 +310,8 @@ local function MailMenu(_, root)
 end
 
 local function OpenMail(button)
-    local open = MailAvailable()
-    if open then return ns.OpenFromOptions(open) end
+    local bags = MailBags()
+    if bags then return ns.OpenFromOptions(bags.Alts.OpenMail) end
     ns.ContextMenu(button, MailMenu, true)
 end
 
@@ -541,14 +541,14 @@ local function TodayUpdate(home, cache)
         raid.fill:SetWidth(math.max(1, (raid:GetWidth() - 2 * TODAY_LEFT) * math.min(1, plan.packed / plan.count)))
     end
     local count
-    local mailOpen = cells[4]:IsShown() and MailAvailable()
     if cells[4]:IsShown() then
+        local bags = MailBags()
         local rec = ns.Shared.Inventory.Mine()
-        local mail = mailOpen and rec and rec.slots and rec.slots.mail
+        local mail = bags and rec and rec.slots and rec.slots.mail
         if mail then
             count = 0
             for _, entry in ipairs(mail) do
-                local _, n = ns.Bags.Saved.Split(entry)
+                local _, n = bags.Saved.Split(entry)
                 count = count + (n or 0)
             end
         else

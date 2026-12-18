@@ -406,7 +406,13 @@ do
     ns.Shared.Inventory.Mine = function() return { counts = { mail = { [25] = 11, [41] = 8 } } } end
     home.refresh()
     Flush()
+    Check(cells[4].value.text == "19", "shared snapshot works with Bags disabled")
+    local savedBags = ns.Bags
+    ns.Bags = nil
+    home.refresh()
+    Flush()
     Check(cells[4].value.text == "19", "shared snapshot works without Bags")
+    ns.Bags = savedBags
     ns.Shared.Inventory.Mine = function() return { counts = { mail = {} } } end
     home.refresh()
     Flush()
