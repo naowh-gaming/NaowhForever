@@ -293,6 +293,7 @@ local function TabClicked(key)
     if dock then dock:Hide() end
     Market.Window.DockTo(ah, key, DOCK_GAP, WindowPicked, WindowClosed)
     Changed()
+    Dock.Place()
 end
 
 local function LastTab()
@@ -385,6 +386,29 @@ local function OnClick()
     if Ours(GetMouseFoci()[1]) then C_Timer.After(NEXT_FRAME, Lift) end
 end
 
+local function Strata()
+    return GetUIPanel("right") and blizzardStrata or AH_STRATA
+end
+
+local function Overlaps(frame, ours, scale)
+    return frame:GetLeft() < ours:GetRight() * scale and frame:GetRight() > ours:GetLeft() * scale
+        and frame:GetBottom() < ours:GetTop() * scale and frame:GetTop() > ours:GetBottom() * scale
+end
+
+local function MakeRoom(frame)
+    local ours = Market.Window.Docked() or Dock.Shown() and dock
+    if not ours or InCombatLockdown() and frame:IsProtected() then return end
+    local point, relativeTo, relativePoint, _, y = frame:GetPoint()
+    if point ~= "TOPLEFT" or relativeTo ~= UIParent or relativePoint ~= "TOPLEFT" then return end
+    local scale = ours:GetEffectiveScale() / frame:GetEffectiveScale()
+    if not Overlaps(frame, ours, scale) then return end
+    local x = ours:GetRight() * scale + DOCK_GAP
+    if x + frame:GetWidth() > UIParent:GetRight() * UIParent:GetEffectiveScale() / frame:GetEffectiveScale() then
+        return
+    end
+    frame:SetPoint(point, relativeTo, relativePoint, x, y)
+end
+
 local function Listen(on)
     if not (clicks or on) then return end
     if not clicks then
@@ -403,7 +427,7 @@ function Activate()
         ah:SetFrameStrata(blizzardStrata)
         return Cover()
     end
-    ah:SetFrameStrata(AH_STRATA)
+    ah:SetFrameStrata(Strata())
     Uncover()
     ShowRow()
     ShowBack()
@@ -461,6 +485,17 @@ end
 
 function Dock.Fit()
     if Dock.Shown() then dock:SetWidth(Width(shown)) end
+end
+
+function Dock.Place()
+    if not (Market.PanelsOn() and ah and ns.AuctionHouseShown()) or Market.Window.Covering() then return end
+    local strata = Strata()
+    ah:SetFrameStrata(strata)
+    if dock then dock:SetFrameStrata(strata) end
+    local window = Market.Window.Docked()
+    if window then window:SetFrameStrata(strata) end
+    local beside = GetUIPanel("right")
+    if beside then MakeRoom(beside) end
 end
 
 function Dock.AtAuction()
