@@ -435,11 +435,19 @@ function G.EquipPending()
 end
 
 local function PutOn(want)
+    local world = Wanted("gearWorld")
+    if want == world then
+        Forget()
+        autoSet = want
+        return Equip(want, true)
+    end
     local saved, key = Store(RETURN)
     local putOn, putOnKey = Store(PUT_ON)
     local back = saved[key]
     local owed = back and (back == pending or not Gone(back) and AutoGearOn(back))
-    if not autoSet and not owed and EquippedSet() ~= want then
+    if autoSet ~= nil and autoSet == world then
+        saved[key] = world
+    elseif not autoSet and not owed and EquippedSet() ~= want then
         saved[key] = Wearing()
     end
     if saved[key] then

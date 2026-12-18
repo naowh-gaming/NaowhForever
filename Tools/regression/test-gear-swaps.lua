@@ -172,10 +172,11 @@ do
     g.settings.gearMounted, g.settings.gearResting, g.settings.gearWorld = "Mount", "Town", "Main"
     g.equipped = SETS.Raid
     g.G.AutoSwap()
-    check("the open world set goes on outside an instance", g.equipped == SETS.Main and Saved(g) == SETS.Raid)
+    check("the open world set goes on outside an instance, with nothing kept to go back to",
+        g.equipped == SETS.Main and Saved(g) == nil)
     g.mounted = true
     g.G.AutoSwap()
-    check("mounted beats the open world", g.equipped == SETS.Mount)
+    check("mounted beats the open world, and goes back to it", g.equipped == SETS.Mount and Saved(g) == SETS.Main)
     g.mounted = false
     g.G.AutoSwap()
     check("dismounting goes to the open world set", g.equipped == SETS.Main)
@@ -196,7 +197,15 @@ do
     g.instance = "party"
     g.G.AutoSwap()
     RunTimers(g)
-    check("not in a dungeon: what you wore before goes back", g.equipped == SETS.Raid)
+    check("a dungeon without its own set keeps the open world set on", g.equipped == SETS.Main)
+    g.instance, g.mounted = "none", false
+    g.G.AutoSwap()
+    g.mounted = true
+    g.G.AutoSwap()
+    g.instance, g.mounted = "party", false
+    g.G.AutoSwap()
+    RunTimers(g)
+    check("riding into a dungeon puts the open world set back, not older gear", g.equipped == SETS.Main)
 end
 
 do

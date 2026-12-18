@@ -73,8 +73,10 @@ NaowhForever_Combat/GearSets/
   dungeon, raid or battleground, then resting, then the open world.
 - Wear in the Open World (`gearWorld`) is the set to go to when nothing else applies outside an instance,
   so a dismount, or a fight that held the swap back, ends in a set you chose rather than in what you wore
-  before the last swap. It covers most of your time, so a set put on by hand in the open world lasts only
-  until the next automatic swap ends.
+  before the last swap. It is your base set, not a swap to undo: nothing is kept to go back to when it
+  goes on, since that record could be weeks old by the time you enter an instance, so it stays on in an
+  instance without a set of its own; a swap that starts from it goes back to it. It covers most of your
+  time, so a set put on by hand in the open world lasts only until the next automatic swap ends.
 - When no set is worn as an automatic swap starts, every slot's item is kept instead (its link, or false
   for an empty slot) and put back slot by slot; an item in a slot that was empty goes into the bags.
 - Free bag slots are counted once per putting back and used up as items go in, since the bags' counts
