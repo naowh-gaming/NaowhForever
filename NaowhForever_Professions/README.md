@@ -324,6 +324,11 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
 - Blizzard's window stays open under ours at zero alpha: hiding it would close the trade skill (its
   OnHide calls CloseTradeSkill) and take the recipe data with it. Ours sits one strata higher, so
   nothing of Blizzard's can be clicked, and is never narrower or shorter than it.
+- That strata is the auction house's too while The Market is docked (it lifts the auction house to HIGH),
+  and the Bags, Crafting Queue and our other windows share it. Ours is toplevel like them, so the game
+  brings it to the front when it is clicked: `Raise()` alone left it under them. The profession tabs,
+  book cards' buttons and docked Shopping List are not its children, so a click on any of them (and only
+  on them, not on a window lying over ours) levels them again on the next frame, after the game's raise.
 - It goes to zero alpha in its own OnShow, before it is drawn: ours takes over on the next frame, and
   Blizzard's window, put back to full alpha whenever it closes, showed for that frame on every open.
 - Macros click `ProfessionsFrame.CraftingPage.CreateButton`, which crafts the recipe selected in

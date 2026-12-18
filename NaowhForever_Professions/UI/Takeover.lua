@@ -440,8 +440,17 @@ local function Lift()
     if bookDocked then DockCards(ProfessionsFrame.BookPage.ProfessionsContentFrame) end
 end
 
-local function OnMouseDown(self)
-    if self:IsMouseOver() then Lift() end
+local function Owns(frame)
+    local list = ns.DockedShoppingList()
+    while frame do
+        if frame == win or frame == list or tabLayers[frame] or docked[frame] then return true end
+        frame = frame:GetParent()
+    end
+    return false
+end
+
+local function OnMouseDown()
+    if Owns(GetMouseFoci()[1]) then C_Timer.After(0, Lift) end
 end
 
 local function FirstBuild(strata)
@@ -449,6 +458,7 @@ local function FirstBuild(strata)
     win = P.Window.Build()
     if ns.ShoppingListAttach then ns.ShoppingListAttach(win) end
     win:SetFrameStrata(NextStrata(strata))
+    win:SetToplevel(true)
     win:SetMovable(true)
     win:SetClampedToScreen(true)
     ns.AllowOffscreen(win)
