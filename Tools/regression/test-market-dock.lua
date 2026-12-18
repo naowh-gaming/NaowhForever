@@ -289,8 +289,13 @@ panel.left, panel.right, panel.top, panel.bottom = 804, 1184, 700, 100
 function panel:GetLeft() return self.left end
 function panel:GetTop() return self.top end
 function panel:GetBottom() return self.bottom end
+function ah:GetLeft() return 20 end
+function ah:GetTop() return 700 end
+function ah:GetBottom() return 100 end
 local function Beside(width, relativePoint)
-    local f = { left = 820, top = 680, bottom = 200, width = width }
+    local f = { left = 820, top = 680, bottom = 200, width = width, shown = true }
+    function f:IsShown() return self.shown end
+    function f:HookScript(name, fn) self.onHide = name == "OnHide" and fn end
     f.point = { "TOPLEFT", screen, relativePoint, 820, -104 }
     function f:GetLeft() return self.left end
     function f:GetRight() return self.left + self.width end
@@ -310,6 +315,20 @@ check("with a Blizzard window beside it, the auction house and the panel go back
     .. "whichever is clicked comes to the front", ah.strata == "MEDIUM" and panel.strata == "MEDIUM")
 check("and the window Blizzard put over the panel moves to its right, at the same height", beside.point[4] == 1188
     and beside.point[5] == -104 and beside.point[1] == "TOPLEFT" and beside.point[3] == "TOPLEFT")
+ns.AuctionSideRight = function() return 1500 end
+beside = Beside(384, "TOPLEFT")
+Dock.Place()
+check("past a Professions panel at the auction house's edge, too", beside.point[4] == 1504)
+ns.AuctionSideRight = nil
+beside.shown = false
+beside.onHide()
+check("a window hidden without the panel manager hears of it lifts them again", ah.strata == "HIGH"
+    and panel.strata == "HIGH")
+ah.right = 1300
+beside = Beside(384, "TOPLEFT")
+Dock.Place()
+check("with the auction house moved over the window's slot, the window goes past it", beside.point[4] == 1304)
+ah.right = 800
 beside = Beside(384, "BOTTOMLEFT")
 Dock.Place()
 check("one placed by the player is left where it is", beside.point[4] == 820)
