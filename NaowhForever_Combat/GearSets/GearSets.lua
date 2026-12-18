@@ -25,7 +25,7 @@ local TEXT_USAGE = ns.L("/nfgear equip <set>, /nfgear toggle <set>[, <other set>
 local TEXT_SWITCHED_OFF = ns.L("%s is switched off. Turn it on under Settings > Modules.")
 local TEXT_MODULE = ns.L("Gear & Trinkets")
 local SWAP_KEYS = { "gearMounted", "gearDrinking", "gearDungeon", "gearRaid", "gearBattleground", "gearResting",
-    "fishingGearSet" }
+    "gearWorld", "fishingGearSet" }
 local INSTANCE_KEYS = { party = "gearDungeon", raid = "gearRaid", pvp = "gearBattleground" }
 local TEXT_OPEN_BANK = ns.L("Open your bank first.")
 local TEXT_NOT_IN_BANK = ns.L("Nothing of %s is waiting in your bank.")
@@ -291,7 +291,7 @@ end
 local function WantedAuto()
     local drink = Wanted("gearDrinking")
     return IsMounted() and not UnitOnTaxi("player") and Wanted("gearMounted") or drink and Drinking() and drink or FormSet() or InstanceSet()
-        or IsResting() and Wanted("gearResting") or nil
+        or IsResting() and Wanted("gearResting") or not IsInInstance() and Wanted("gearWorld") or nil
 end
 
 local G = { SWAP_KEYS = SWAP_KEYS, OLD_COPY = OLD_COPY }
