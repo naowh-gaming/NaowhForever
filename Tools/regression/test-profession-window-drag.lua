@@ -286,20 +286,21 @@ check("a protected window is left alone in combat", #calls == 0)
 calls, liftProtected = {}, false
 Lift()
 check("an unprotected one is still raised in combat", calls[1] == "win")
-check("opening it raises it", source:find("win:Show()\n        Lift()", 1, true))
+check("opening it raises it, and again on the next frame", source:find("win:Show()\n        Lift()\n        LiftSoon()", 1, true))
+check("a press and a release both count", source:find('local CLICKS = { "GLOBAL_MOUSE_DOWN", "GLOBAL_MOUSE_UP" }', 1, true))
 check("it is toplevel, as every other window is, so a click brings it to the front",
     source:find("win:SetToplevel(true)", 1, true))
 
 -- Only a click on the window or its parts raises it, on the next frame, after the game's own raise; a
 -- click on a window lying over it (the Bags, the Crafting Queue) leaves that one in front.
 local owns = assert(source:find("local function Owns(frame)", 1, true))
-local downEnd = assert(source:find("\nend\n", assert(source:find("local function OnMouseDown()", owns, true)), true))
-local downFn = assert(loadstring(source:sub(owns, downEnd + 4) .. "return OnMouseDown"))
+local downEnd = assert(source:find("\nend\n", assert(source:find("local function OnClick()", owns, true)), true))
+local downFn = assert(loadstring(source:sub(owns, downEnd + 4) .. "return OnClick"))
 local function Child(parent) return { GetParent = function() return parent end } end
 local pwin, plist, ptab, pcard = Child(nil), Child(nil), Child(nil), Child(nil)
 local focus, later = nil, {}
 setfenv(downFn, {
-    win = pwin, tabLayers = { [ptab] = true }, docked = { [pcard] = true }, Lift = "lift",
+    win = pwin, tabLayers = { [ptab] = true }, docked = { [pcard] = true }, Lift = "lift", NEXT_FRAME = 0,
     ns = { DockedShoppingList = function() return plist end },
     GetMouseFoci = function() return { focus } end,
     C_Timer = { After = function(delay, run) later[#later + 1] = delay == 0 and run end },
