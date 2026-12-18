@@ -263,10 +263,11 @@ check("letting go clears the drag before following", source:find(
 local lift = assert(source:find("local function Lift()", 1, true))
 local liftEnd = assert(source:find("\nend\n", lift, true))
 local liftFn = assert(loadstring(source:sub(lift, liftEnd + 4) .. "return Lift"))
-local calls, liftProtected, liftCombat, booked = {}, false, false, false
+local calls, liftProtected, liftCombat, booked, liftShown = {}, false, false, false, true
 local list = { Raise = function() calls[#calls + 1] = "list" end }
 local liftEnv = {
-    win = { Raise = function() calls[#calls + 1] = "win" end, IsProtected = function() return liftProtected end },
+    win = { Raise = function() calls[#calls + 1] = "win" end, IsProtected = function() return liftProtected end,
+        IsShown = function() return liftShown end },
     ns = { DockedShoppingList = function() return list end },
     InCombatLockdown = function() return liftCombat end,
     DockTabs = function(on) if on then calls[#calls + 1] = "tabs" end end,
@@ -286,6 +287,9 @@ check("a protected window is left alone in combat", #calls == 0)
 calls, liftProtected = {}, false
 Lift()
 check("an unprotected one is still raised in combat", calls[1] == "win")
+calls, liftCombat, liftShown = {}, false, false
+Lift()
+check("a lift queued before the window closed leaves the tabs on Blizzard's window", #calls == 0)
 check("opening it raises it, and again on the next frame", source:find("win:Show()\n        Lift()\n        LiftSoon()", 1, true))
 check("a press and a release both count", source:find('local CLICKS = { "GLOBAL_MOUSE_DOWN", "GLOBAL_MOUSE_UP" }', 1, true))
 check("it is toplevel, as every other window is, so a click brings it to the front",

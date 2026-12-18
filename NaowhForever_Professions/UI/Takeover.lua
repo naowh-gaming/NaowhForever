@@ -436,7 +436,7 @@ end
 -- The auction house shares this strata and the docked tabs, cards and Shopping List are not children of
 -- the window, so they are levelled again after every raise.
 local function Lift()
-    if InCombatLockdown() and win:IsProtected() then return end
+    if not win:IsShown() or (InCombatLockdown() and win:IsProtected()) then return end
     win:Raise()
     local list = ns.DockedShoppingList()
     if list then list:Raise() end
