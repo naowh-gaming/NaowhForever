@@ -675,6 +675,10 @@ local function Sections(W, parent, y)
         local _, h = W:SectionHeader(parent, "Experience Editor", y)
         y = y - h
         _, h = W:DualRow(parent, y,
+            Preference("todayHome", "Today in Azeroth", "Show gear, raid supplies, mail, crafts and session gold on Home."),
+            Empty())
+        y = y - h
+        _, h = W:DualRow(parent, y,
             Preference("smartHome", "Smart Home", "Suggest one action based on gear, raid supplies and character progress."),
             Preference("recentWindows", "Recent windows", "Remember your last three supported windows across characters."))
         y = y - h

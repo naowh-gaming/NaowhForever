@@ -85,6 +85,26 @@ end
 local P = ns.Planning
 apply()
 assert(not listener and not tooltip and not next(events) and #timers == 0)
+do
+    local contents
+    ns.Shared.Inventory = { Put = function(place, items) assert(place == "mail"); contents = items end }
+    env.GetInboxNumItems = function() return 3 end
+    env.GetInboxHeaderInfo = function(i) return nil, nil, nil, nil, nil, nil, nil, i < 3 and 1 or 0 end
+    env.GetInboxItem = function(i, slot)
+        assert(i < 3, "mail without attachments should not scan slots")
+        if slot == 1 then return "Item", 7, nil, i end
+    end
+    P.Set("todayHome", true)
+    assert(listener.events.MAIL_INBOX_UPDATE)
+    listener.scripts.OnEvent(listener, "MAIL_INBOX_UPDATE")
+    assert(contents[7] == 3)
+    env.GetInboxNumItems = function() return 0 end
+    listener.scripts.OnEvent(listener, "MAIL_INBOX_UPDATE")
+    assert(not next(contents))
+    P.Set("todayHome", false)
+    assert(not next(listener.events))
+    ns.Shared.Inventory = nil
+end
 P.Set("smartAlerts", true)
 for _ = 1, 100 do listener.scripts.OnEvent(listener, "BAG_UPDATE_DELAYED") end
 assert(#timers == 1)

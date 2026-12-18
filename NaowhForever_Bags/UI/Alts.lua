@@ -315,6 +315,12 @@ function Alts.Open(query)
     Draw()
 end
 
+function Alts.OpenMail()
+    current, place, guildKey, matcher = Inventory.Mine(), "mail", nil, nil
+    Alts.Open()
+    search:SetText("")
+end
+
 function Alts.Toggle()
     if window and window:IsShown() then return window:Hide() end
     Alts.Open()

@@ -65,6 +65,10 @@ function P.StartSession()
     frame:RegisterEvent("QUEST_TURNED_IN")
 end
 
+function P.SessionNet()
+    if start then return GetMoney() - start end
+end
+
 local function Clock(seconds, countdown)
     if not seconds then return ns.L("Unknown") end
     local mins = (countdown and math.ceil or math.floor)(math.max(0, seconds) / 60)
@@ -82,7 +86,7 @@ end
 local function Session(view)
     view:SectionLink(restarted and "Since last reset" or "Since login or UI reload", "Gold Dashboard", ns.OpenGoldDashboard)
     if not start then return view:Note("Waiting for character data.") end
-    local net, elapsed = GetMoney() - start, math.max(0, time() - startedAt)
+    local net, elapsed = P.SessionNet(), math.max(0, time() - startedAt)
     local coins = ns.Shared.Parts.Coins
     local sign = net < 0 and "-" or "+"
     local rep = watched and watched.factionID and C_Reputation.GetFactionDataByID(watched.factionID)

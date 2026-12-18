@@ -9,6 +9,12 @@ local CHEVRON = ns.MEDIA .. "chevron.tga"
 local SECTION_INSET, CLASS_GAP = 16, 24
 local TILE_ART_FRACTION, TILE_SHADE_TOP, TILE_SHADE_ALPHA = 0.78, 40, 0.5
 local PIN_SIZE, PIN_ICON = 40, 17
+local MAIN_HAND, TODAY_RULE, TODAY_WARNING, TODAY_MAIL_HEIGHT = 16, 2, 18, 280
+local TODAY_TURN = -math.pi / 2
+local TODAY_TIP = ns.L("Right-click to customize.")
+local TODAY_H, TODAY_GAP, TODAY_MIN, TODAY_HIDE = 54, 6, 162, 30
+local TODAY_ICON, TODAY_LEFT, TODAY_TEXT, TODAY_VALUE = 19, 10, 38, 15
+local TODAY_TOP, TODAY_BOTTOM, TODAY_HINT = 8, 26, 12
 local GOLD = { r = 0.96, g = 0.78, b = 0.51 }
 local MINT = { r = 0.4, g = 0.89, b = 0.78 }
 local PANEL = { r = 0.14, g = 0.18, b = 0.23 }
@@ -26,8 +32,8 @@ local EXTRA = {
         color = MINT, subtitle = "See what to collect and what to buy." },
 }
 
+local tools = {}
 if ns.Planning then
-    local tools = {}
     for _, mod in ipairs(ns.Planning.windows) do
         EXTRA[#EXTRA + 1] = mod
         tools[mod.name] = mod
@@ -65,10 +71,10 @@ local function Setup(mod)
 end
 
 local function OpenWindow(mod)
-    local open = ns[mod.open]
-    if not open then return end
     local page = Setup(mod)
     if page then return ns.OpenOptionsWindow(page) end
+    local open = ns[mod.open]
+    if not open then return end
     if ns.Planning then ns.Planning.Record(mod.name) end
     if mod.shop then return ns.OpenFromOptions(function() open(true) end) end
     ns.OpenFromOptions(open)
@@ -278,6 +284,289 @@ local function Tile(b, mod)
     b:Show()
 end
 
+local function MailAvailable()
+    local bags = ns.Bags
+    return bags and bags.On() and bags.Saved and bags.Alts and bags.Alts.OpenMail
+end
+
+local function MailCounts(rec)
+    if rec and rec.counts and rec.counts.mail then return rec.counts.mail end
+    local rt = ns.Planning.Raid()
+    if rt and rt.RaidList.Mail then return rt.RaidList.Mail() end
+end
+
+local function MailMenu(_, root)
+    local counts = MailCounts(ns.Shared.Inventory.Mine())
+    root:CreateTitle(ns.L("Mail snapshot"))
+    if not counts or not next(counts) then
+        root:CreateTitle(ns.L(counts and "No saved attachments." or "Visit mailbox"))
+        return
+    end
+    root:SetScrollMode(TODAY_MAIL_HEIGHT)
+    for id, n in pairs(counts) do
+        local name = C_Item.GetItemInfo(id) or ns.L("Item %d"):format(id)
+        root:CreateTitle(("%s  x%d"):format(name, n))
+    end
+end
+
+local function OpenMail(button)
+    local open = MailAvailable()
+    if open then return ns.OpenFromOptions(open) end
+    ns.ContextMenu(button, MailMenu, true)
+end
+
+local TODAY = {
+    { "Gear", "shield", "Lowest durability and any missing main-hand enchant.", function() OpenWindow(tools["Character Command Center"]) end },
+    { "BiS upgrades", "trophy", "Open Upgrade Planner to compare upgrades.", function() OpenWindow(EXTRA[2]) end },
+    { "Raid supplies", "bell", "Packed items on your active Raid List.", function() OpenWindow(EXTRA[1]) end },
+    { "Mail snapshot", "checklist", "Items seen at your last mailbox visit on this character.", OpenMail },
+    { "Crafts ready", "hammer", "Ready profession cooldowns across saved characters.", function() OpenWindow(EXTRA[3]) end },
+    { "Session gold", "coins", "Net change since login, reload or the last session reset.", function() OpenWindow(tools["Session Summary"]) end },
+}
+
+local function TodayOrder()
+    local ordered, seen = {}, {}
+    local function Add(i)
+        if TODAY[i] and not seen[i] then
+            ordered[#ordered + 1] = i
+            seen[i] = true
+        end
+    end
+    local saved = ns.AccountSettings().todayOrder
+    if type(saved) == "table" then
+        for _, i in ipairs(saved) do Add(i) end
+    end
+    for i = 1, #TODAY do Add(i) end
+    return ordered
+end
+
+local function Visible(key)
+    local hidden = ns.AccountSettings().todayHidden
+    return not (hidden and hidden[key])
+end
+
+local function ToggleStat(key)
+    local account = ns.AccountSettings()
+    local hidden = account.todayHidden or {}
+    hidden[key] = not hidden[key] or nil
+    account.todayHidden = hidden
+    UI:RefreshPage(true)
+end
+
+local function RestoreToday()
+    local account = ns.AccountSettings()
+    account.todayOrder, account.todayHidden = nil, nil
+    UI:RefreshPage(true)
+end
+
+local function MoveStat(change)
+    local order = TodayOrder()
+    order[change.from], order[change.to] = order[change.to], order[change.from]
+    ns.AccountSettings().todayOrder = order
+    UI:RefreshPage(true)
+end
+
+local function TodayMenu(owner, root)
+    local order = TodayOrder()
+    if owner.key then
+        root:CreateTitle(ns.L(owner.key))
+        local previous, current
+        for i, index in ipairs(order) do
+            local key = TODAY[index][1]
+            if key == owner.key then
+                current = i
+                if previous then root:CreateButton(ns.L("Move left"), MoveStat, { from = i, to = previous }) end
+            elseif Visible(key) then
+                if current then
+                    root:CreateButton(ns.L("Move right"), MoveStat, { from = current, to = i })
+                    break
+                end
+                previous = i
+            end
+        end
+        root:CreateDivider()
+    end
+    root:CreateTitle(ns.L("Show on Home"))
+    for _, index in ipairs(order) do
+        local key = TODAY[index][1]
+        root:CreateCheckbox(ns.L(key), Visible, ToggleStat, key)
+    end
+    root:CreateDivider()
+    root:CreateButton(ns.L("Restore defaults"), RestoreToday)
+end
+
+local function TodayClick(button, mouse)
+    if InCombatLockdown() then return end
+    if mouse == "RightButton" then return ns.ContextMenu(button, TodayMenu) end
+    button.action(button)
+end
+
+local function CollapseToday()
+    local account = ns.AccountSettings()
+    account.todayCollapsed = not account.todayCollapsed or nil
+    UI:RefreshPage(true)
+end
+
+local function TodayLayout(home, parent, y, width)
+    if not (ns.Planning and ns.Planning.On("todayHome")) then
+        if home.today then home.today:Hide() end
+        return y
+    end
+    local header, h = UI.Widgets:SectionHeader(parent, "Today in Azeroth", y, SECTION_INSET)
+    local collapsed = ns.AccountSettings().todayCollapsed
+    if not header.dismiss then
+        local b = CreateFrame("Button", nil, header)
+        header.dismiss = b
+        b:SetSize(TODAY_HIDE, h)
+        b:SetPoint("RIGHT", -SECTION_INSET, 0)
+        b.arrow = Icon(b, CHEVRON, TODAY_HINT)
+        b.arrow:SetPoint("CENTER")
+        b.action = CollapseToday
+        b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        b:SetScript("OnClick", TodayClick)
+        ns.Shared.Parts.HoverFade(b)
+        ns.Tooltip(b, ns.L("Today in Azeroth"), ns.L("Click to collapse or expand.") .. "\n" .. TODAY_TIP)
+    end
+    home.todayToggle = header.dismiss
+    header.dismiss.arrow:SetRotation(collapsed and 0 or TODAY_TURN)
+    if collapsed then
+        if home.today then home.today:Hide() end
+        return y - h
+    end
+    local row = home.today
+    if not row then
+        row = CreateFrame("Frame", nil, home)
+        home.today = row
+        row.cells = {}
+        for i, spec in ipairs(TODAY) do
+            local b = ns.Button(row, "", TODAY_MIN, TODAY_H)
+            row.cells[i] = b
+            b.key, b.action = spec[1], spec[4]
+            b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+            b:SetScript("OnClick", TodayClick)
+            local icon = Icon(b, NAV .. spec[2] .. ".tga", TODAY_ICON)
+            icon:SetPoint("LEFT", TODAY_LEFT, 0)
+            icon:SetVertexColor(T.accentSoft.r, T.accentSoft.g, T.accentSoft.b)
+            local name = Label(b, TODAY_HINT, T.muted)
+            name:SetPoint("TOPLEFT", TODAY_TEXT, -TODAY_TOP)
+            name:SetPoint("RIGHT", -TODAY_LEFT, 0)
+            name:SetText(ns.L(spec[1]))
+            b.value = Label(b, TODAY_VALUE, T.fg, true)
+            b.value:SetPoint("TOPLEFT", TODAY_TEXT, -TODAY_BOTTOM)
+            b.value:SetPoint("RIGHT", -TODAY_LEFT, 0)
+            ns.Tooltip(b, ns.L(spec[1]), ns.L(spec[3]) .. "\n" .. TODAY_TIP)
+        end
+        row.cells[1].warning = Label(row.cells[1], TODAY_WARNING, GOLD, true)
+        row.cells[1].warning:SetText("!")
+        row.cells[1].warning:SetPoint("RIGHT", -TODAY_LEFT, 0)
+        local raid = row.cells[3]
+        raid.track = ns.Solid(raid, "ARTWORK", T.line, 1)
+        raid.track:SetPoint("BOTTOMLEFT", TODAY_LEFT, TODAY_GAP)
+        raid.track:SetPoint("BOTTOMRIGHT", -TODAY_LEFT, TODAY_GAP)
+        raid.track:SetHeight(TODAY_RULE)
+        raid.fill = ns.Solid(raid, "OVERLAY", T.accent, 1)
+        raid.fill:SetPoint("LEFT", raid.track, "LEFT")
+        raid.fill:SetHeight(TODAY_RULE)
+    end
+    local visible = 0
+    for _, b in ipairs(row.cells) do
+        local show = Visible(b.key)
+        b:SetShown(show)
+        if show then visible = visible + 1 end
+    end
+    if visible == 0 then
+        row:Hide()
+        return y - h
+    end
+    local columns = width >= visible * TODAY_MIN + (visible - 1) * TODAY_GAP and visible or math.ceil(visible / 2)
+    local span = (width + TODAY_GAP) / columns
+    local height = math.ceil(visible / columns) * (TODAY_H + TODAY_GAP)
+    row:SetPoint("TOPLEFT", PAD, y - h)
+    row:SetSize(width, height)
+    local index = 0
+    for _, i in ipairs(TodayOrder()) do
+        local b = row.cells[i]
+        if Visible(b.key) then
+            b:SetWidth(span - TODAY_GAP)
+            b:SetPoint("TOPLEFT", index % columns * span, -math.floor(index / columns) * (TODAY_H + TODAY_GAP))
+            index = index + 1
+        end
+    end
+    row:Show()
+    return y - h - height
+end
+
+local function Metric(b, text, color)
+    b.value:SetText(text or ns.L("Unavailable"))
+    color = color or (text and T.fg or T.muted)
+    b.value:SetTextColor(color.r, color.g, color.b)
+end
+
+local function TodayUpdate(home, cache)
+    local row = home.today
+    if not row or not row:IsShown() then return end
+    local cells = row.cells
+    cells[1].warning:Hide()
+    cells[3].track:Hide()
+    cells[3].fill:Hide()
+    ns.Tooltip(cells[1], ns.L("Gear"), ns.L(TODAY[1][3]) .. "\n" .. TODAY_TIP)
+    if InCombatLockdown() then
+        for _, b in ipairs(cells) do Metric(b, ns.L("After combat"), T.muted) end
+        return
+    end
+    local low = ns.Planning.LowestDurability(cache)
+    local bis = ns.Planning.Bis()
+    local enchants = cells[1]:IsShown() and bis and ns.BiSEnchants and bis.Enchants
+    local weapon = enchants and GetInventoryItemLink("player", MAIN_HAND)
+    local gear = low and ("%d%%"):format(math.floor(low * 100))
+    if weapon then
+        local can, current = enchants.Enchantable(weapon)
+        if can and current == 0 then
+            cells[1].warning:Show()
+            ns.Tooltip(cells[1], ns.L("Gear"), ns.L("Your main-hand weapon is missing an enchant.") .. "\n" .. TODAY_TIP)
+            cache.bareWeapon = true
+        end
+    end
+    Metric(cells[1], gear, (cache.bareWeapon or low and low <= 0.25) and GOLD)
+    if cells[2]:IsShown() and not cache.upgrades and bis then Summary(EXTRA[2], cache) end
+    Metric(cells[2], cache.upgrades and tostring(cache.upgrades), cache.upgrades and cache.upgrades > 0 and MINT)
+    if cells[3]:IsShown() and not cache.plan and ns.Planning.Raid() then Summary(EXTRA[1], cache) end
+    local plan = cache.plan
+    Metric(cells[3], plan and (plan.count > 0 and ("%d/%d"):format(plan.packed, plan.count) or ns.L("Empty list")),
+        plan and plan.packed < plan.count and GOLD)
+    if plan and plan.count > 0 then
+        local raid = cells[3]
+        raid.track:Show()
+        raid.fill:SetShown(plan.packed > 0)
+        raid.fill:SetWidth(math.max(1, (raid:GetWidth() - 2 * TODAY_LEFT) * math.min(1, plan.packed / plan.count)))
+    end
+    local count
+    local mailOpen = cells[4]:IsShown() and MailAvailable()
+    if cells[4]:IsShown() then
+        local rec = ns.Shared.Inventory.Mine()
+        local mail = mailOpen and rec and rec.slots and rec.slots.mail
+        if mail then
+            count = 0
+            for _, entry in ipairs(mail) do
+                local _, n = ns.Bags.Saved.Split(entry)
+                count = count + (n or 0)
+            end
+        else
+            local counts = MailCounts(rec)
+            if counts then
+                count = 0
+                for _, n in pairs(counts) do count = count + n end
+            end
+        end
+    end
+    Metric(cells[4], count and tostring(count) or ns.L("Visit mailbox"))
+    if cells[5]:IsShown() and not cache.crafts and ns.Characters and ns.Characters.On() then Summary(EXTRA[3], cache) end
+    Metric(cells[5], cache.crafts and tostring(cache.crafts), cache.crafts and cache.crafts > 0 and MINT)
+    local net = cells[6]:IsShown() and ns.Planning.SessionNet()
+    Metric(cells[6], net == 0 and ns.L("0g") or net and (net < 0 and "-" or "+") .. ns.Shared.Parts.Coins(math.abs(net), true),
+        net and net ~= 0 and (net < 0 and GOLD or MINT))
+end
+
 local function Suggestion(home, cache)
     local button = home.suggestion
     if not button or not button:IsShown() then return end
@@ -299,6 +588,7 @@ local function Summaries(home)
             ns.Tooltip(b, ns.L(b.mod.label or b.mod.name), full and ns.L(full) or text)
         end
     end
+    TodayUpdate(home, cache)
     Suggestion(home, cache)
 end
 
@@ -312,7 +602,12 @@ local function Watch(home)
             gear = gear or b.mod.open == "OpenUpgradePlanner"
         end
     end
-    if home.suggestion and home.suggestion:IsShown() then
+    local today = home.today and home.today:IsShown()
+    if today then
+        if home.today.cells[6]:IsShown() then home:RegisterEvent("PLAYER_MONEY") end
+        if home.today.cells[4]:IsShown() then home:RegisterEvent("MAIL_INBOX_UPDATE") end
+    end
+    if today or home.suggestion and home.suggestion:IsShown() then
         active, raid = true, true
         home:RegisterEvent("UPDATE_INVENTORY_DURABILITY")
         home:RegisterEvent("PLAYER_REGEN_DISABLED")
@@ -326,7 +621,7 @@ local function Watch(home)
 end
 
 local function Changed(home, event)
-    if event == "PLAYER_REGEN_DISABLED" then return Suggestion(home, {}) end
+    if event == "PLAYER_REGEN_DISABLED" then return Summaries(home) end
     if home.pending or not home:IsVisible() or InCombatLockdown() then return end
     home.pending = true
     C_Timer.After(0, function()
@@ -526,6 +821,7 @@ local function Windows(parent, y)
     home:SetPoint("TOPLEFT", 0, 0)
     home:SetWidth(parent:GetWidth())
     local w = math.max(1, parent:GetWidth() - PAD * 2)
+    y = TodayLayout(home, parent, y, w)
     local _, h = UI.Widgets:SectionHeader(parent, "Quick access", y, SECTION_INSET)
     home.hint:SetPoint("TOPRIGHT", -PAD - SECTION_INSET, y - 15)
     home.hint:SetWidth(w * 0.5)

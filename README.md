@@ -169,6 +169,10 @@ account preferences. Each starts off. Use the existing color controls on Setting
 the accent and the stars on Home to change your three favorites. Drag a favorite onto another to reorder them. Turning recent windows
 off clears the list.
 
+- **Today in Azeroth** adds clickable gear, upgrades, raid supplies, saved mail, ready crafts and
+  session gold to Home. Mail reflects items seen on this character at the last mailbox visit, even
+  with another bag addon. Gold is the net change since login, reload or session reset. Right-click a stat to
+  move or hide it. Right-click the chevron to restore defaults. Enable Smart Home for a suggested next step.
 - **Smart Home** prioritizes repairs, missing supplies, ready crafts and upgrades.
   Smart notifications warn about durability at 25% or less and missing supplies in a raid.
   They pause in combat. Loot Intelligence uses the active BiS and Professions modules.

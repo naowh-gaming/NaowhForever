@@ -458,6 +458,7 @@ ns.FEATURES = {
         allLanguages = false,
     },
     account = {
+        todayHome = false,
         smartHome = false,
         recentWindows = false,
         smartAlerts = false,

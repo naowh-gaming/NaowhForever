@@ -341,11 +341,112 @@ do
     Flush()
     Check(home.suggestion.open == "OpenCommandCenter" and home.rows[1]:GetHeight() == 33, "repair suggestion and compact launchers")
     Check(home.recent[1].mod.name == "Gold Dashboard" and #home.recent == 2, "recent launches are ordered and unique")
+    Check(not home.today, "dashboard is not built by default")
+    local oldNet, oldMoney = ns.Planning.SessionNet, ns.Shared.Parts.Coins
+    local oldBags, oldInventory = ns.Bags, ns.Shared.Inventory
+    local oldOpen, oldSession, oldCenter = ns.OpenFromOptions, ns.OpenSessionSummary, ns.OpenCommandCenter
+    local todayTarget
+    ns.OpenFromOptions = function(fn) fn() end
+    ns.OpenSessionSummary = function() todayTarget = "session" end
+    ns.OpenCommandCenter = function() todayTarget = "gear" end
+    ns.Planning.SessionNet = function() return -350 end
+    ns.Shared.Parts.Coins = function(n) return tostring(n) end
+    ns.Bags = { On = Enabled, Alts = { OpenMail = function() todayTarget = "mail" end },
+        Saved = { Split = function(n) return "item", n end } }
+    ns.Shared.Inventory = { Mine = function() return { slots = { mail = { 5, 7 } } } end }
+    account.todayHome = true
+    UI:RefreshPage(true)
+    Flush()
+    local cells = home.today.cells
+    Check(cells[1].value.text == "10%" and cells[2].value.text == "2" and cells[3].value.text == "3/5",
+        "personal gear and supplies")
+    Check(cells[4].value.text == "12" and cells[5].value.text == "1" and cells[6].value.text == "-350",
+        "mail quantities, ready crafts and signed session change")
+    local oldEnchant, oldLink = ns.BiSEnchants, env.GetInventoryItemLink
+    ns.BiSEnchants = {}
+    ns.BiS.Enchants = { Enchantable = function() return true, 0 end }
+    env.GetInventoryItemLink = function(_, slot) if slot == 16 then return "weapon" end end
+    home.refresh()
+    Flush()
+    Check(cells[1].value.text == "10%" and cells[1].warning:IsShown(), "gear cell flags an enchantable main hand")
+    ns.BiSEnchants, ns.BiS.Enchants, env.GetInventoryItemLink = oldEnchant, nil, oldLink
+    Click(cells[1])
+    Check(todayTarget == "gear", "gear opens character review")
+    Click(cells[4])
+    Check(todayTarget == "mail", "mail opens saved attachments")
+    Click(cells[6])
+    Check(todayTarget == "session", "money opens session report")
+    local combat = env.InCombatLockdown
+    env.InCombatLockdown = function() return true end
+    home.scripts.OnEvent(home, "PLAYER_REGEN_DISABLED")
+    Click(cells[1])
+    Check(todayTarget == "session" and cells[1].value.text == "After combat", "combat blocks dashboard actions")
+    env.InCombatLockdown = combat
+    local plans = reads
+    home.scripts.OnEvent(home, "PLAYER_REGEN_ENABLED")
+    Flush()
+    Check(reads == plans + 1 and cells[1].value.text == "10%", "dashboard and pins share one raid plan")
+    Check(not cells[1].warning:IsShown(), "main hand warning clears")
+    Check(cells[3].fill:IsShown() and math.abs(cells[3].fill:GetWidth() - (cells[3]:GetWidth() - 20) * 0.6) < 0.01,
+        "raid progress tracks packed lines")
+    local healthy = env.GetInventoryItemDurability
+    env.GetInventoryItemDurability = function() return 99, 100 end
+    ns.Planning.SessionNet = function() return 0 end
+    home.refresh()
+    Flush()
+    Check(cells[6].value.text == "0g", "zero session gold is neutral")
+    Check(home.suggestion.shop and home.suggestion.label.text == "2 raid supplies missing - Open Smart Shopping",
+        "shopping suggestion uses missing lines")
+    env.GetInventoryItemDurability = healthy
+    on = false
+    home.refresh()
+    Flush()
+    Check(cells[4].value.text == "Visit mailbox" and cells[3].value.text == "Unavailable"
+        and not cells[3].fill:IsShown(), "disabled modules show no stale data")
+    ns.Shared.Inventory.Mine = function() return { counts = { mail = { [25] = 11, [41] = 8 } } } end
+    home.refresh()
+    Flush()
+    Check(cells[4].value.text == "19", "shared snapshot works without Bags")
+    ns.Shared.Inventory.Mine = function() return { counts = { mail = {} } } end
+    home.refresh()
+    Flush()
+    Check(cells[4].value.text == "0", "a visited empty mailbox is known")
+    on = true
+    local oldMenu, actions = ns.ContextMenu, {}
+    ns.ContextMenu = function(owner, build)
+        build(owner, {
+            CreateTitle = function() end, CreateDivider = function() end,
+            CreateButton = function(_, text, fn, data) actions[text] = function() fn(data) end end,
+            CreateCheckbox = function(_, text, _, fn, data) actions[text] = function() fn(data) end end,
+        })
+    end
+    cells[4].scripts.OnClick(cells[4], "RightButton")
+    actions["Move left"]()
+    Flush()
+    Check(cells[4].points.TOPLEFT[3] < cells[3].points.TOPLEFT[3], "reordering retains the mail cell")
+    actions["Mail snapshot"]()
+    Flush()
+    Check(not cells[4]:IsShown() and cells[5]:IsShown(), "hide one dashboard item")
+    Click(home.todayToggle)
+    Flush()
+    Check(not home.today:IsShown(), "collapse without disabling")
+    Click(home.todayToggle)
+    Flush()
+    Check(home.today:IsShown() and not cells[4]:IsShown(), "expand preserves hidden stats")
+    home.todayToggle.scripts.OnClick(home.todayToggle, "RightButton")
+    actions["Restore defaults"]()
+    Flush()
+    Check(cells[4]:IsShown() and cells[4].points.TOPLEFT[3] > cells[3].points.TOPLEFT[3], "reset restores order and visibility")
+    ns.ContextMenu = oldMenu
+    ns.OpenFromOptions, ns.OpenSessionSummary, ns.OpenCommandCenter = oldOpen, oldSession, oldCenter
+    ns.Planning.SessionNet, ns.Shared.Parts.Coins = oldNet, oldMoney
+    ns.Bags, ns.Shared.Inventory = oldBags, oldInventory
+    account.todayHome = nil
     account.smartHome, account.recentWindows, account.compactHome = nil, nil, nil
     account.recentLaunches = nil
     UI:RefreshPage(true)
     Flush()
-    Check(not home.suggestion:IsShown() and not home.recent[1]:IsShown(), "disabled Home extras are hidden")
+    Check(not home.today:IsShown() and not home.suggestion:IsShown() and not home.recent[1]:IsShown(), "disabled Home extras are hidden")
     local start = reads
     home.filter:SetText("smart")
     Check(home.rows[1].mod.shop and reads == start, "filtering does not rescan gear or inventory")

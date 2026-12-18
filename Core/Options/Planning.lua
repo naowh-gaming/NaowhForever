@@ -8,6 +8,7 @@ local EMPTY = {}
 
 local defaults = ns.FEATURES.account
 local preferences = {
+    todayHome = function() return ns.AccountSettings().todayHome, defaults.todayHome end,
     smartHome = function() return ns.AccountSettings().smartHome, defaults.smartHome end,
     recentWindows = function() return ns.AccountSettings().recentWindows, defaults.recentWindows end,
     smartAlerts = function() return ns.AccountSettings().smartAlerts, defaults.smartAlerts end,
@@ -59,20 +60,35 @@ function P.Raid()
     if rt and rt.RaidList.On() then return rt end
 end
 
-function P.Suggest(notify, cache)
-    if InCombatLockdown() then return end
+function P.LowestDurability(cache, alertOnly)
+    if cache and cache.durability ~= nil then return cache.durability end
+    local low
     for slot = 1, 18 do
         local cur, max = GetInventoryItemDurability(slot)
-        if cur and max and max > 0 and cur * 4 <= max then
-            return ns.L("Repair your gear before the next pull."), "OpenCommandCenter"
+        if cur and max and max > 0 then
+            low = math.min(low or 1, cur / max)
+            if alertOnly and low <= 0.25 then return low end
         end
+    end
+    if cache then cache.durability = low or false end
+    return low
+end
+
+function P.Suggest(notify, cache)
+    if InCombatLockdown() then return end
+    local low = P.LowestDurability(cache, true)
+    if low and low <= 0.25 then
+        return ns.L("Repair your gear before the next pull."), "OpenCommandCenter"
     end
     local rt = P.Raid()
     if rt and (not notify or IsInRaid()) then
         local plan = cache and cache.plan or rt.Ready.Plan(rt.RaidList.Entries(), nil, nil, true)
         if plan.count > plan.packed then
             if not notify then
-                return ns.L("Open Smart Shopping to collect or buy missing supplies."), "OpenRaidReady", true
+                local missing = plan.count - plan.packed
+                local text = missing == 1 and "%d raid supply missing - Open Smart Shopping"
+                    or "%d raid supplies missing - Open Smart Shopping"
+                return ns.L(text):format(missing), "OpenRaidReady", true
             end
             return ns.L("Raid supplies packed: %d/%d"):format(plan.packed, plan.count), "OpenRaidReady"
         end
@@ -248,7 +264,40 @@ local function Loot(tooltip, data)
     end
 end
 
+local mailEvents
+local ATTACHMENTS = ATTACHMENTS_MAX_RECEIVE or 16
+
+local function UpdateMail()
+    if ns.Bags and ns.Bags.On() then return end
+    local shown = GetInboxNumItems()
+    if not shown then return end
+    local items = {}
+    for i = 1, shown do
+        local attachments = select(8, GetInboxHeaderInfo(i))
+        if attachments and attachments > 0 then
+            for slot = 1, ATTACHMENTS do
+                local _, id, _, count = GetInboxItem(i, slot)
+                if id then items[id] = (items[id] or 0) + (count or 1) end
+            end
+        end
+    end
+    ns.Shared.Inventory.Put("mail", items)
+end
+
+local function WatchMail()
+    if not P.On("todayHome") then
+        if mailEvents then mailEvents:UnregisterAllEvents() end
+        return
+    end
+    if not mailEvents then
+        mailEvents = CreateFrame("Frame")
+        mailEvents:SetScript("OnEvent", UpdateMail)
+    end
+    mailEvents:RegisterEvent("MAIL_INBOX_UPDATE")
+end
+
 local function Apply()
+    WatchMail()
     if P.StartSession then P.StartSession() end
     if not installed and P.On("lootInsights") then
         TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, Loot)
@@ -273,6 +322,7 @@ end
 function P.Set(key, value)
     local account = ns.AccountSettings()
     account[key] = value
+    if key == "todayHome" then WatchMail() end
     if key == "recentWindows" and not value then account.recentLaunches = nil end
     if key == "smartAlerts" or key == "lootInsights" then Apply() end
     ns.UI:RefreshPage(true)
