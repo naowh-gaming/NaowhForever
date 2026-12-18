@@ -70,7 +70,15 @@ NaowhForever_Combat/GearSets/
   over what you chose. Putting a set on or taking one off by hand drops it too.
 - Riding a flight path is not mounted for Wear While Mounted (`UnitOnTaxi`).
 - A set picked by hand is kept when the automatic swap ends. Mounted beats drinking, then a form, then a
-  dungeon, raid or battleground, then resting, then the open world.
+  dungeon, raid or battleground, your own profession window, gathering mode, resting, the active
+  talent group and finally the open world. Spec groups refer to your first and second talent slots.
+- Under Swap Exclusions, select the rule first. Each rule has independent dungeon, raid, battleground
+  and combat exclusions, off by default. An excluded rule lets the next matching rule run. Combat
+  skips last until that activity ends. Restoring prior equipment still waits for safe conditions.
+  The Preview button prints the selected rule's status and item changes. More > Preview Gear Changes
+  in the Gear Sets window shows a set's slot changes without equipping it.
+- Pick a Gathering Set and toggle Gathering Mode or use `/nfgear gather` to start and stop it.
+  This session-only mode pauses inside instances. One-Key Fishing keeps its existing gear handling.
 - Wear in the Open World (`gearWorld`) is the set to go to when nothing else applies outside an instance,
   so a dismount, or a fight that held the swap back, ends in a set you chose rather than in what you wore
   before the last swap. It is your base set, not a swap to undo: nothing is kept to go back to when it

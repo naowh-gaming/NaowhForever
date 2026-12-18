@@ -25,8 +25,7 @@ local TEXT_USAGE = ns.L("/nfgear equip <set>, /nfgear toggle <set>[, <other set>
 local TEXT_SWITCHED_OFF = ns.L("%s is switched off. Turn it on under Settings > Modules.")
 local TEXT_MODULE = ns.L("Gear & Trinkets")
 local SWAP_KEYS = { "gearMounted", "gearDrinking", "gearDungeon", "gearRaid", "gearBattleground", "gearResting",
-    "gearWorld", "fishingGearSet" }
-local INSTANCE_KEYS = { party = "gearDungeon", raid = "gearRaid", pvp = "gearBattleground" }
+    "gearWorld", "gearProfession", "gearGathering", "gearPrimary", "gearSecondary", "fishingGearSet" }
 local TEXT_OPEN_BANK = ns.L("Open your bank first.")
 local TEXT_NOT_IN_BANK = ns.L("Nothing of %s is waiting in your bank.")
 local TEXT_FROM_BANK = ns.L("Took %d of %s's items out of your bank.")
@@ -36,7 +35,10 @@ local OLD_COPY = C_AddOns.DoesAddOnExist(OLD_ADDON) and C_AddOns.GetAddOnEnableS
 local pending, sent, landTimer
 local backTimer, leftAt, sentAt, seen
 local tries = 0
-local autoSet
+local autoSet, manualPending, sentByHand
+local active, skipped = {}, {}
+local lastForm, profession, gathering
+local PRIMARY, SECONDARY = 1, 2
 local drinking = false
 local free = {}
 local macroLines = {}
@@ -162,7 +164,8 @@ local function KeepRefused()
     sent = nil
     if not target or pending or not InCombatLockdown() or Landed(target) then return end
     pending = target
-    if autoSet then return end
+    if not sentByHand then return end
+    manualPending = target
     local saved, key = Store(RETURN)
     saved[key] = target
 end
@@ -178,7 +181,7 @@ local function Equip(target, quiet)
     end
     pending = nil
     Send(target)
-    sent = target
+    sent, sentByHand = target, not quiet or manualPending == target
     if landTimer then landTimer:Cancel() end
     landTimer = C_Timer.NewTimer(LAND_TIME, KeepRefused)
 end
@@ -274,29 +277,70 @@ local function FormSpell(index)
     return (select(FORM_SPELL, GetShapeshiftFormInfo(index)))
 end
 
-local function FormSet()
-    local forms = S.Get("gearForms")
-    if not next(forms) then return end
+local function FormKey()
+    if not next(S.Get("gearForms")) then return end
     local index = GetShapeshiftForm()
-    if index == 0 then return end
-    local spellID = FormSpell(index)
-    return spellID and SetByName(forms[spellID])
+    if index > 0 then return FormSpell(index) end
 end
 
-local function InstanceSet()
-    local key = INSTANCE_KEYS[select(2, IsInInstance())]
-    return key and Wanted(key)
+local function RuleSet(key)
+    if type(key) == "number" then return SetByName(S.Get("gearForms")[key]) end
+    return Wanted(key)
+end
+
+local function Eligible(key, triggered, zone, limits)
+    local rule = limits[key]
+    if not rule and not active[key] then
+        if triggered then return RuleSet(key) end
+        return
+    end
+    if not triggered or rule and rule[zone] then
+        active[key], skipped[key] = nil, nil
+        return
+    end
+    if rule and rule.combat then
+        if not active[key] then
+            active[key] = true
+            skipped[key] = InCombatLockdown() or UnitAffectingCombat("player")
+        end
+        if skipped[key] then return end
+    else
+        active[key], skipped[key] = nil, nil
+    end
+    return RuleSet(key)
+end
+
+local function UsesGroups()
+    return (S.Get("gearPrimary") or "") ~= "" or (S.Get("gearSecondary") or "") ~= ""
 end
 
 local function WantedAuto()
-    local drink = Wanted("gearDrinking")
-    return IsMounted() and not UnitOnTaxi("player") and Wanted("gearMounted") or drink and Drinking() and drink or FormSet() or InstanceSet()
-        or IsResting() and Wanted("gearResting") or not IsInInstance() and Wanted("gearWorld") or nil
+    local inside, zone = IsInInstance()
+    local limits = S.Get("gearSwapLimits") or NONE
+    local form = FormKey()
+    if lastForm and lastForm ~= form then active[lastForm], skipped[lastForm] = nil, nil end
+    lastForm = form
+    local group
+    if UsesGroups() then group = C_SpecializationInfo.GetActiveSpecGroup() end
+    local mount = Eligible("gearMounted", IsMounted() and not UnitOnTaxi("player"), zone, limits)
+    local drink = Eligible("gearDrinking", S.Get("gearDrinking") ~= "" and Drinking(), zone, limits)
+    local stance = form and Eligible(form, true, zone, limits)
+    local instance = Eligible("gearDungeon", zone == "party", zone, limits)
+    local raid = Eligible("gearRaid", zone == "raid", zone, limits)
+    local bg = Eligible("gearBattleground", zone == "pvp", zone, limits)
+    local craft = Eligible("gearProfession", profession, zone, limits)
+    local gather = Eligible("gearGathering", gathering and not inside, zone, limits)
+    local town = Eligible("gearResting", IsResting(), zone, limits)
+    local primary = Eligible("gearPrimary", group == PRIMARY, zone, limits)
+    local secondary = Eligible("gearSecondary", group == SECONDARY, zone, limits)
+    local world = Eligible("gearWorld", not inside, zone, limits)
+    return mount or drink or stance or instance or raid or bg or craft or gather or town or primary or secondary or world
 end
 
 local G = { SWAP_KEYS = SWAP_KEYS, OLD_COPY = OLD_COPY }
 ns.GearSets = G
 
+G.UsesGroups = UsesGroups
 G.Sets = Sets
 G.FormSpell = FormSpell
 
@@ -311,6 +355,7 @@ function G.Wear(setID)
         before[beforeKey] = Wearing()
     end
     Equip(setID)
+    manualPending = pending
 end
 
 function G.TakeOff()
@@ -320,6 +365,7 @@ function G.TakeOff()
     before[key] = nil
     if not autoSet then Forget() end
     Equip(target)
+    manualPending = pending
 end
 
 function G.FromBank(setID)
@@ -428,8 +474,13 @@ end
 function G.EquipPending()
     local target = pending
     if not target then return end
+    if Gone(target) then
+        pending, manualPending = nil, nil
+        return
+    end
     Equip(target, true)
     if pending then return end
+    manualPending = nil
     local saved, key = Store(RETURN)
     if saved[key] == target then Forget() end
 end
@@ -460,12 +511,16 @@ end
 
 function G.AutoSwap()
     local want = WantedAuto()
+    if manualPending and pending == manualPending then
+        autoSet = want
+        return
+    end
     if want ~= autoSet then
         if pending == autoSet then pending = nil end
         if want then
             PutOn(want)
         else
-            if sent == autoSet and landTimer then
+            if not sentByHand and sent == autoSet and landTimer then
                 landTimer:Cancel()
                 sent = nil
             end
@@ -474,6 +529,79 @@ function G.AutoSwap()
         end
     end
     GoBack()
+end
+
+function G.Profession(open)
+    profession = open
+    G.AutoSwap()
+end
+
+function G.ClearActivities()
+    if (S.Get("gearProfession") or "") == "" then profession = nil end
+    if (S.Get("gearGathering") or "") == "" then gathering = nil end
+end
+
+function G.ResetRules()
+    wipe(active)
+    wipe(skipped)
+    profession, gathering, lastForm = nil, nil, nil
+end
+
+function G.ToggleGathering()
+    if not G.On() then return end
+    if not gathering and not Wanted("gearGathering") then
+        return ns.Print(ns.L("Choose a gathering set under Automatic Swaps first."))
+    end
+    gathering = not gathering
+    ns.Print(gathering and ns.L("Gathering mode on.") or ns.L("Gathering mode off."))
+    G.AutoSwap()
+end
+
+local function ItemText(id)
+    if not id or id <= 0 then return ns.L("Empty") end
+    return select(2, C_Item.GetItemInfo(id)) or tostring(id)
+end
+
+function G.Preview(id)
+    local name = C_EquipmentSet.GetEquipmentSetInfo(id)
+    if not name then return end
+    ns.Print(ns.L("Gear preview: %s"):format(name))
+    local ids, ignored = C_EquipmentSet.GetItemIDs(id), C_EquipmentSet.GetIgnoredSlots(id)
+    local changed = false
+    for slot = FIRST_SLOT, LAST_SLOT do
+        local current, target = GetInventoryItemID("player", slot), ids[slot]
+        if not ignored[slot] and (target or 0) ~= (current or 0) then
+            local missing = target and target > 0 and C_Item.GetItemCount(target) == 0
+            local label = ns.Shared.Items.SlotName(slot) or tostring(slot)
+            ns.Print(("%s: %s -> %s%s"):format(label, ItemText(current), ItemText(target),
+                missing and ns.L(" (missing)") or ""))
+            changed = true
+        end
+    end
+    if not changed then ns.Print(ns.L("No item changes.")) end
+end
+
+function G.Explain(key)
+    local id = RuleSet(key)
+    if not id then return ns.Print(ns.L("Choose an existing gear set for this rule.")) end
+    local _, zone = IsInInstance()
+    local rule = (S.Get("gearSwapLimits") or NONE)[key]
+    if rule and rule[zone] then
+        ns.Print(ns.L("This rule is excluded here."))
+    elseif skipped[key] then
+        ns.Print(ns.L("Skipped until this activity starts again."))
+    elseif manualPending then
+        ns.Print(ns.L("A manual gear choice is waiting."))
+    elseif pending == id then
+        ns.Print(ns.L("Waiting for combat to end or for you to revive."))
+    elseif IsWorn(id) then
+        ns.Print(ns.L("Already equipped."))
+    elseif autoSet and autoSet ~= id then
+        ns.Print(ns.L("Current automatic set: %s"):format(C_EquipmentSet.GetEquipmentSetInfo(autoSet) or "?"))
+    else
+        ns.Print(ns.L("No automatic swap is pending."))
+    end
+    G.Preview(id)
 end
 
 local function Named(name)
@@ -488,6 +616,7 @@ function ns.GearSetsCommand(msg)
     verb = verb:lower()
     local first, second = rest:match("^(.-)%s*,%s*(.+)$")
     first = first or rest
+    if verb == "gather" then return G.ToggleGathering() end
     if verb == "off" then return G.TakeOff() end
     if first == "" or not (verb == "equip" or verb == "toggle") then return ns.Print(TEXT_USAGE) end
     local id = Named(first)

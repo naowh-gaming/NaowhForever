@@ -165,6 +165,12 @@ local function OnEvent(_, event, result, setID)
         return
     end
     if event == "UNIT_AURA" and InCombatLockdown() then return end
+    if event == "TRADE_SKILL_SHOW" or event == "TRADE_SKILL_CLOSE" then
+        local trade = C_TradeSkillUI
+        return G.Profession(event == "TRADE_SKILL_SHOW" and not (trade.IsTradeSkillLinked()
+            or trade.IsTradeSkillGuild() or trade.IsTradeSkillGuildMember() or trade.IsNPCCrafting()))
+    end
+    if event == "ACTIVE_TALENT_GROUP_CHANGED" then return G.AutoSwap() end
     if QUIET_SWAP_EVENTS[event] then return G.AutoSwap() end
     if event == "EQUIPMENT_SWAP_FINISHED" and result and setID then
         G.ShowLooks(setID)
@@ -188,13 +194,20 @@ function Apply()
     end
     events:UnregisterAllEvents()
     if not G.On() then
+        G.ResetRules()
         if bar and not unlocked then bar:Hide() end
         return
     end
+    G.ClearActivities()
     if not bar then BuildBar() end
     for _, e in ipairs(EVENTS) do events:RegisterEvent(e) end
     if S.Get("gearBarShow") ~= "always" then events:RegisterEvent("PLAYER_REGEN_DISABLED") end
     if S.Get("gearDrinking") ~= "" then events:RegisterUnitEvent("UNIT_AURA", "player") end
+    if G.UsesGroups() then events:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED") end
+    if (S.Get("gearProfession") or "") ~= "" then
+        events:RegisterEvent("TRADE_SKILL_SHOW")
+        events:RegisterEvent("TRADE_SKILL_CLOSE")
+    end
     if next(S.Get("gearForms")) then events:RegisterEvent("UPDATE_SHAPESHIFT_FORM") end
     Layout()
     inCombat = InCombatLockdown()

@@ -72,6 +72,7 @@ local function MoreMenu(set, owner)
             end
         end
         root:CreateDivider()
+        root:CreateButton(ns.L("Preview Gear Changes"), function() G.Preview(set.id) end)
         root:CreateButton(TEXT_FROM_BANK, function() G.FromBank(set.id) end)
     end)
 end

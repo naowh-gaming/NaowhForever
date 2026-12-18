@@ -965,4 +965,158 @@ do
     check("a spec of another class is never picked", picked == nil)
 end
 
+do
+    for _, zone in ipairs({ "party", "raid", "pvp" }) do
+        local g = Fixture()
+        g.equipped, g.instance, g.mounted = SETS.Main, zone, true
+        g.settings.gearMounted = "Mount"
+        g.settings.gearDungeon, g.settings.gearRaid, g.settings.gearBattleground = "Dungeon", "Dungeon", "Dungeon"
+        g.settings.gearSwapLimits = { gearMounted = { [zone] = true } }
+        g.G.AutoSwap()
+        check(zone .. " falls through to instance set", g.equipped == SETS.Dungeon)
+        g.G.Explain("gearMounted")
+        check(zone .. " explains exclusion", g.printed[1] == "This rule is excluded here.")
+        g.instance = "none"
+        g.G.AutoSwap()
+        check(zone .. " allows riding again outside", g.equipped == SETS.Mount)
+        g.mounted = false
+        g.G.AutoSwap()
+        check(zone .. " restores original equipment", g.equipped == SETS.Main)
+    end
+end
+
+do
+    local g = Fixture()
+    g.settings.gearMounted, g.mounted, g.equipped = "Mount", true, SETS.Main
+    g.settings.gearSwapLimits = { gearMounted = { pvp = true } }
+    g.G.AutoSwap()
+    g.combat, g.instance = true, "pvp"
+    g.G.AutoSwap()
+    check("entering an exclusion waits for combat", g.equipped == SETS.Mount)
+    g.combat = false
+    g.G.AutoSwap()
+    g.G.EquipPending()
+    check("an excluded mount restores gear without a battleground set", g.equipped == SETS.Main)
+end
+
+do
+    local g = Fixture()
+    g.settings.gearForms = { [BEAR_FORM] = "Bear" }
+    g.settings.gearSwapLimits = { [BEAR_FORM] = { combat = true } }
+    g.combat, g.form = true, 1
+    g.G.AutoSwap()
+    g.combat = false
+    g.G.AutoSwap()
+    g.G.EquipPending()
+    check("combat skip survives the end of combat", g.asked == 0)
+    g.form = 0
+    g.G.AutoSwap()
+    g.form = 1
+    g.G.AutoSwap()
+    check("a new activation can equip", g.equipped == SETS.Bear)
+    g.combat = true
+    g.G.AutoSwap()
+    g.combat = false
+    g.G.AutoSwap()
+    check("an existing form is not skipped by a later fight", g.asked == 1)
+end
+
+do
+    local g = Fixture()
+    g.settings.gearMounted, g.settings.gearRaid = "Mount", "Raid"
+    g.combat, g.mounted = true, true
+    g.G.AutoSwap()
+    g.G.Wear(SETS.Town)
+    g.mounted, g.instance = false, "raid"
+    g.G.AutoSwap()
+    g.combat = false
+    g.G.AutoSwap()
+    g.G.EquipPending()
+    check("manual request wins over a changed automatic target", g.equipped == SETS.Town and g.asked == 1)
+end
+
+do
+    local g = Fixture()
+    g.settings.gearPrimary, g.settings.gearSecondary = "Main", "Raid"
+    g.env.C_SpecializationInfo = { GetActiveSpecGroup = function() return g.group end }
+    g.group = 1
+    g.G.AutoSwap()
+    check("first talent group", g.equipped == SETS.Main)
+    g.group = 2
+    g.G.AutoSwap()
+    check("second talent group", g.equipped == SETS.Raid)
+    g.settings.gearProfession, g.settings.gearGathering = "Town", "Bear"
+    g.G.ToggleGathering()
+    check("gathering mode", g.equipped == SETS.Bear)
+    g.G.Profession(true)
+    check("profession window", g.equipped == SETS.Town)
+    g.G.Profession(false)
+    check("closing profession resumes gathering", g.equipped == SETS.Bear)
+    g.G.ToggleGathering()
+    check("stopping gathering resumes talent gear", g.equipped == SETS.Raid)
+end
+
+do
+    local g = Fixture()
+    g.worn[13], g.worn[14] = 10, 11
+    g.setItems[SETS.Mount] = { [13] = 20, [14] = 30 }
+    g.env.C_EquipmentSet.GetIgnoredSlots = function() return { [14] = true } end
+    g.ns.Shared.Items.SlotName = function(slot) return "Slot " .. slot end
+    g.G.Preview(SETS.Mount)
+    check("preview skips ignored slots and identifies missing items", #g.printed == 2
+        and g.printed[2] == "Slot 13: 10 -> 20 (missing)")
+    check("preview never equips", g.asked == 0 and g.worn[13] == 10)
+end
+
+do
+    local g = Fixture()
+    local cards = {}
+    local page = { Window = function() end, Card = function(_, spec) cards[spec.id] = spec end }
+    g.ns.Shared.Settings = { Page = function() return page end, Group = function(label) return { group = label } end }
+    g.ns.Shared.ItemBar = { GrowChoice = function() return {} end }
+    g.ns.UI = { RefreshPage = function() end }
+    g.G.C = {}
+    g.env.GetNumShapeshiftForms = function() return 1 end
+    g.env.C_Spell = { GetSpellName = function() return "Bear Form" end }
+    g.env.CopyTable = function(src)
+        local copy = {}
+        for k, v in pairs(src) do copy[k] = type(v) == "table" and g.env.CopyTable(v) or v end
+        return copy
+    end
+    g.settings.gearSwapLimits = {}
+    local load = assert(loadfile("NaowhForever_Combat/GearSets/UI/SettingsPage.lua"))
+    setfenv(load, g.env)
+    load()
+    local rows = cards.swapLimits.rows
+    local values = rows[1].choice()
+    check("the editor includes riding and stances", values.gearMounted and values[BEAR_FORM])
+    check("defaults to riding with no exclusions", rows[1].get() == "gearMounted" and not rows[2].get())
+    rows[2].set(true)
+    rows[1].set(BEAR_FORM)
+    check("another rule keeps its own switches", not rows[2].get())
+    rows[5].set(true)
+    rows[1].set("gearMounted")
+    check("switching back keeps the selected exclusion", rows[2].get() and not rows[5].get())
+    rows[2].set(false)
+    check("last exclusion clears only its rule", not g.settings.gearSwapLimits.gearMounted
+        and g.settings.gearSwapLimits[BEAR_FORM].combat)
+end
+
+do
+    local g = Fixture()
+    g.settings.gearMounted, g.settings.gearRaid = "Mount", "Raid"
+    g.mounted = true
+    g.G.AutoSwap()
+    g.refuse = true
+    g.G.Wear(SETS.Town)
+    g.combat = true
+    RunTimers(g)
+    g.mounted, g.instance = false, "raid"
+    g.G.AutoSwap()
+    g.refuse, g.combat = false, false
+    g.G.AutoSwap()
+    g.G.EquipPending()
+    check("a manual swap refused while mounted wins over a new raid rule", g.equipped == SETS.Town)
+end
+
 print(("PASS gear swaps: %d checks"):format(checks))

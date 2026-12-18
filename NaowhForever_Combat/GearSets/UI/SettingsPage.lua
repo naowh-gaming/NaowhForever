@@ -130,7 +130,7 @@ local TEXT_WEAR_IN = ns.L("Wear in %s")
 local function SwapSummary(store)
     local n = 0
     for _, key in ipairs(G.SWAP_KEYS) do
-        if key ~= "fishingGearSet" and store.Get(key) ~= "" then n = n + 1 end
+        if key ~= "fishingGearSet" and (store.Get(key) or "") ~= "" then n = n + 1 end
     end
     for _ in pairs(store.Get("gearForms")) do n = n + 1 end
     if n == 0 then return TEXT_NONE end
@@ -149,6 +149,10 @@ local SWAP_ROWS = {
     SwapRow("gearRaid", "Wear in Raids", "Put on in a raid, and taken off when you leave it."),
     SwapRow("gearBattleground", "Wear in Battlegrounds", "Put on in a battleground, and taken off when you leave it."),
     SwapRow("gearResting", "Wear While Resting", "Put on in cities and inns, and taken off again when you leave."),
+    SwapRow("gearProfession", "Wear While Crafting", "Wear this set while your own trade skill window is open."),
+    SwapRow("gearGathering", "Gathering Set", "Wear this set in the open world while gathering mode is on."),
+    SwapRow("gearPrimary", "Primary Talent Group", "Use this set for your first talent group when no activity takes priority."),
+    SwapRow("gearSecondary", "Secondary Talent Group", "Use this set for your second talent group when no activity takes priority."),
     SwapRow("gearWorld", "Wear in the Open World",
         "Put on outside dungeons, raids and battlegrounds whenever no other swap applies, such as after you dismount."),
 }
@@ -173,12 +177,61 @@ local function FormRow(spellID)
     return row
 end
 
+local selected = "gearMounted"
+
+local function RuleChoices()
+    local values, order = {}, {}
+    for _, row in ipairs(SWAP_ROWS) do
+        values[row.key] = ns.L(row.label)
+        order[#order + 1] = row.key
+    end
+    for i = 1, GetNumShapeshiftForms() do
+        local id = G.FormSpell(i)
+        if id then
+            values[id] = FormRow(id).label
+            order[#order + 1] = id
+        end
+    end
+    if not values[selected] then selected = "gearMounted" end
+    return values, order
+end
+
+local function Limit(field, label, help)
+    return { key = "gearSwapLimits", field = field, label = label, toggle = true, needs = GearOn, why = GEAR_OFF,
+        help = help,
+        get = function()
+            local rule = S.Get("gearSwapLimits")[selected]
+            return rule and rule[field] or false
+        end,
+        set = function(value)
+            local rules = CopyTable(S.Get("gearSwapLimits"))
+            local rule = rules[selected] or {}
+            rule[field] = value or nil
+            rules[selected] = next(rule) and rule or nil
+            S.Set("gearSwapLimits", rules)
+        end }
+end
+
+local LIMIT_ROWS = {
+    { key = "gearSwapLimits", field = "rule", label = "Edit Rule", choice = RuleChoices,
+        get = function() return selected end,
+        set = function(key) selected = key; ns.UI:RefreshPage(true) end,
+        help = "Choose which automatic swap the exclusions below apply to." },
+    Limit("pvp", "Skip in Battlegrounds", "Keep this rule from replacing your battleground gear."),
+    Limit("party", "Skip in Dungeons", "Ignore this rule while inside a dungeon."),
+    Limit("raid", "Skip in Raids", "Ignore this rule while inside a raid."),
+    Limit("combat", "Skip if Triggered in Combat", "Skip this activation instead of putting the set on after combat."),
+    { label = "Check Selected Rule", buttonText = "Preview", button = function() G.Explain(selected) end,
+        needs = GearOn, why = GEAR_OFF, help = "Print the rule status and item changes in chat without equipping anything." },
+}
+
 local function SwapRows()
-    local rows = { SWAP_ROWS }
+    local rows = { SWAP_ROWS, { label = "Gathering Mode", buttonText = "Toggle", button = G.ToggleGathering,
+        needs = GearOn, why = GEAR_OFF, help = "Start or stop wearing your gathering set in the open world." } }
     for i = 1, GetNumShapeshiftForms() do
         local spellID = G.FormSpell(i)
         if spellID then
-            if #rows == 1 then rows[2] = FORMS_GROUP end
+            if #rows == 2 then rows[3] = FORMS_GROUP end
             rows[#rows + 1] = FormRow(spellID)
         end
     end
@@ -243,6 +296,12 @@ page:Card({
     help = "A set that goes on by itself, and what you had on goes back afterwards.",
     summary = SwapSummary,
     rowsFn = SwapRows,
+})
+
+page:Card({
+    id = "swapLimits", name = "Swap Exclusions", order = ORDER_SWAPS + 1,
+    help = "Choose where each automatic gear rule can run.",
+    rows = LIMIT_ROWS,
 })
 
 page:Card({
