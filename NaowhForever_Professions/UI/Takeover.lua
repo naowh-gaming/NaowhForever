@@ -98,7 +98,10 @@ local function LiftTab(tab, on)
         if not saved then tabLayers[tab] = { tab:GetFrameStrata(), tab:GetFrameLevel() } end
         tab:SetFrameStrata(win:GetFrameStrata())
         tab:SetFrameLevel(win:GetFrameLevel() + TAB_LEVEL)
+        tab:SetToplevel(true)
+        tab:Raise()
     elseif saved then
+        tab:SetToplevel(false)
         tab:SetFrameStrata(saved[1])
         tab:SetFrameLevel(saved[2])
         tabLayers[tab] = nil

@@ -79,6 +79,8 @@ local function Tab()
     function tab:GetFrameLevel() return self.level end
     function tab:SetFrameStrata(s) self.strata = s end
     function tab:SetFrameLevel(l) self.level = l end
+    function tab:SetToplevel(on) self.toplevel = on end
+    function tab:Raise() self.raised = (self.raised or 0) + 1 end
     return tab
 end
 local function Frame()
@@ -164,7 +166,10 @@ Case("docked tabs sit above the window, so one moved over it can still be clicke
         Dock(true)
         Dock(true)
         assert(head.strata == "HIGH" and head.level == 25 and tab.strata == "HIGH" and tab.level == 25, "above")
+        assert(head.toplevel and tab.toplevel and head.raised == 2 and tab.raised == 2,
+            "brought to the front each time, as their own: their parent is Blizzard's window, behind The Market")
         Dock(false)
+        assert(head.toplevel == false and tab.toplevel == false, "and left to Blizzard's window again")
         assert(head.strata == "MEDIUM" and head.level == 3 and tab.strata == "MEDIUM" and tab.level == 3,
             "Blizzard's layer back, not the raised one saved by docking twice")
     end
