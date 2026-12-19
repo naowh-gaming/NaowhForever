@@ -23,7 +23,7 @@ local CARD_LEVEL, UNLEARN_LEVEL, TAB_LEVEL = 3, 10, 20
 local RANK_INSET = 2
 local BURST = 0.1
 local NEXT_FRAME = 0
-local CLICKS = { "GLOBAL_MOUSE_DOWN", "GLOBAL_MOUSE_UP" }
+local CLICKS = { "GLOBAL_MOUSE_DOWN" }
 local CARD_ART = { "Background", "ProfessionName", "specialization", "missingHeader", "missingText", "StatusBar" }
 local QUIET = { ITEM_DATA_LOAD_RESULT = true, BAG_UPDATE_DELAYED = true, PLAYERBANKSLOTS_CHANGED = true,
     AUCTION_HOUSE_SHOW = true, AUCTION_HOUSE_CLOSED = true, TRACKED_RECIPE_UPDATE = true,

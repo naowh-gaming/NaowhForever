@@ -55,6 +55,7 @@ local TEXT_BRAND, TEXT_BRAND_ACCENT = "Naowh ", "Forever"
 local pendingBack, pendingBackText
 
 local function OnShow(frame)
+    frame:Raise()
     if ns.Planning and frame.launchTitle then ns.Planning.WindowShown(frame.launchTitle) end
     if not InCombatLockdown() then
         frame:EnableKeyboard(true)

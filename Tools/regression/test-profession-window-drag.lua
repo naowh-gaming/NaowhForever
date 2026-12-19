@@ -291,7 +291,8 @@ calls, liftCombat, liftShown = {}, false, false
 Lift()
 check("a lift queued before the window closed leaves the tabs on Blizzard's window", #calls == 0)
 check("opening it raises it, and again on the next frame", source:find("win:Show()\n        Lift()\n        LiftSoon()", 1, true))
-check("a press and a release both count", source:find('local CLICKS = { "GLOBAL_MOUSE_DOWN", "GLOBAL_MOUSE_UP" }', 1, true))
+check("only a press counts: a release opens windows from our buttons, and a lift after it put them behind ours",
+    source:find('local CLICKS = { "GLOBAL_MOUSE_DOWN" }', 1, true))
 check("it is toplevel, as every other window is, so a click brings it to the front",
     source:find("win:SetToplevel(true)", 1, true))
 
