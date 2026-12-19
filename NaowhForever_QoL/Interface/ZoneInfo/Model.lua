@@ -27,11 +27,14 @@ local TEXT_EXIT = ns.L("Road to %s")
 local TEXT_DUNGEON_RANGE = ns.L("Level %s")
 local TEXT_FLIGHT = ns.L("Flight Master")
 local TEXT_NO_TRAVEL = ns.L("No travel connections are recorded for this zone.")
+local TEXT_NO_BIOME = ns.L("This zone is in no biome.")
+local TEXT_BIOME_HERE = ns.L("Includes %s, where you are.")
 local TEXT_UNKNOWN_ZONE = ns.L("Unknown zone")
 local TEXT_UNAVAILABLE = ns.L("Zone information is unavailable here.")
 local TEXT_CONTENT = ns.L("Choose the details to show in Zone Info settings.")
 local TEXT_BELOW_MINIMUM, TEXT_MAY_ESCAPE, TEXT_RELIABLE = ns.L("Below minimum"), ns.L("Fish may escape"), ns.L("Reliable fishing")
 local GROUP_DUNGEONS, GROUP_TRAVEL, GROUP_FISHING, GROUP_GATHERING = "Dungeons & Raids", "Travel", "Fishing", "Herbs & Mining"
+local GROUP_BIOMES = "Biomes"
 local TERRITORY = { friendly = ns.L("Friendly territory"), hostile = ns.L("Hostile territory"),
     contested = ns.L("Contested territory"), sanctuary = ns.L("Sanctuary"), combat = ns.L("Combat zone") }
 
@@ -86,6 +89,8 @@ function Z.Character()
     Z.faction = Z.Plain(faction) and faction or nil
     local subzone = GetSubZoneText()
     Z.subzone = Z.Plain(subzone) and type(subzone) == "string" and subzone or nil
+    local zone = GetRealZoneText()
+    Z.zone = Z.Plain(zone) and type(zone) == "string" and zone or nil
     local kind = C_PvP and C_PvP.GetZonePVPInfo and C_PvP.GetZonePVPInfo()
     Z.territory = Z.Plain(kind) and TERRITORY[kind] or nil
 end
@@ -153,6 +158,14 @@ local function Travel(out, mapID)
     if out.count == count + 1 then Add(out, "note", TEXT_NO_TRAVEL) end
 end
 
+local function Biomes(out, mapID)
+    Add(out, "section", GROUP_BIOMES)
+    local list = Z.MapBiomes(mapID)
+    for _, name in ipairs(list) do Add(out, "entry", name) end
+    if #list == 0 then Add(out, "note", TEXT_NO_BIOME); return end
+    if mapID == Z.current and Z.subzone and Z.subzone ~= "" then Add(out, "note", TEXT_BIOME_HERE:format(Z.subzone)) end
+end
+
 local function BySkill(a, b)
     if a.need ~= b.need then return a.need < b.need end
     return a.name < b.name
@@ -208,6 +221,7 @@ function Z.Fill(out, mapID, gathering)
     out.territory = mapID == Z.current and Z.territory or nil
     if not info then Add(out, "note", TEXT_UNAVAILABLE); return end
     if gathering then Gathering(out, mapID); return end
+    if S.Get("zoneInfoBiomes") then Biomes(out, mapID) end
     if S.Get("zoneInfoDungeons") then Dungeons(out, mapID) end
     if S.Get("zoneInfoFishing") then
         local range = ns.FishingLevels[ns.Shared.Places.SameMap(mapID)]

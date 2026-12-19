@@ -22,6 +22,7 @@ __pycache__/
 !/Tools/build/
 /Tools/build/*
 !/Tools/build/auction_feed.py
+!/Tools/build/biomes.py
 !/Tools/build/presets.lua
 !/Tools/build/raid_abilities.py
 !/Tools/build/rxp_contract.py

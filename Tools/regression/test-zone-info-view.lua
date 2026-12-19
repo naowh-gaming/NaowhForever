@@ -10,7 +10,8 @@ head = head:gsub("C_AddOns = {", "C_Item = { GetItemInfo = function() end, GetIt
 local Load, New = assert(loadstring(head .. "\nreturn Load, New"))()
 local ns = Load({}, {}, {}, { "Core/Features.lua", "Core/Settings.lua", "Shared/Data/SameMaps.lua", "Shared/Game/Places.lua", "Shared/View/Kinds.lua", "Shared/Settings/Studio.lua",
     "NaowhForever_QoL/Interface/ZoneLevelsData.lua", "NaowhForever_QoL/Interface/FishingLevelsData.lua",
-    "NaowhForever_QoL/Interface/ZoneInfo/Model.lua", "NaowhForever_QoL/Interface/ZoneInfo/View.lua", "NaowhForever_QoL/Interface/ZoneInfo/MapText.lua",
+    "NaowhForever_QoL/Interface/BiomesData.lua",
+    "NaowhForever_QoL/Interface/ZoneInfo/Model.lua", "NaowhForever_QoL/Interface/ZoneInfo/Biomes.lua", "NaowhForever_QoL/Interface/ZoneInfo/View.lua", "NaowhForever_QoL/Interface/ZoneInfo/MapText.lua",
     "NaowhForever_QoL/Interface/ZoneInfo/SettingsPage.lua" })
 local settingsRoot = {}
 ns.SettingsRoot = function() return settingsRoot end
@@ -91,7 +92,7 @@ local page = ns.Shared.Settings.pages["QoL/Map & Pins"]
 local card = page.items[1]
 ns.Shared.Settings.SetOpen(card, true)
 parent.settingsView:Redraw()
-Check(parent.settingsView.pools.setting.used == 13, "real options page renders every setting")
+Check(parent.settingsView.pools.setting.used == 14, "real options page renders every setting")
 local found
 for i = 1, parent.settingsView.pools.setting.used do
     local row = parent.settingsView.pools.setting[i]
@@ -99,7 +100,7 @@ for i = 1, parent.settingsView.pools.setting.used do
 end
 Check(found ~= nil and found.controls.button ~= nil, "recommended action uses the real button widget")
 found.controls.button.scripts.OnClick()
-Check(S.Get("zoneInfoDungeons") and S.Get("zoneInfoFishing") and S.Get("zoneInfoTravel") and S.Get("zoneInfo"),
+Check(S.Get("zoneInfoDungeons") and S.Get("zoneInfoFishing") and S.Get("zoneInfoTravel") and S.Get("zoneInfoBiomes") and S.Get("zoneInfo"),
     "recommended button configures details through the store")
 Check(not S.Get("zoneInfoCurrent") and not S.Get("zoneInfoGathering"), "recommended setup leaves optional HUD and gathering off")
 local mapOnly

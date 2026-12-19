@@ -45,6 +45,13 @@ local function Fixture(runtime)
         state.frames[#state.frames + 1] = f
         return f
     end
+    -- Westfall (40) is Forest and Wasteland; its Sentinel Hill (41) adds Haunted. A second Sentinel Hill (51)
+    -- lies in Arathi (50), so a name alone would add Snowy. The Dead Acre (61) has no biome of its own.
+    local biomeNames = { "Forest and Grassland", "Haunted", "Snowy", "Wasteland" }
+    local biomeAreas = { [40] = { 0, 1, 4 }, [41] = { 40, 2 }, [50] = { 0 }, [51] = { 50, 3 },
+        [60] = { 0, 3 }, [61] = { 40 } }
+    local areaNames = { [40] = "Westfall", [41] = "Sentinel Hill", [50] = "Arathi Highlands", [51] = "Sentinel Hill",
+        [60] = "Alterac Mountains", [61] = "The Dead Acre" }
     local canvas = {}
     local map = { shown = false }
     function map:IsShown() return self.shown end
@@ -65,6 +72,7 @@ local function Fixture(runtime)
         FishingLevels = { [1] = { 1, 75 } }, Shared = { Style = { HAVE_RGB = {}, TIME_OUT_RGB = {} },
             Places = { SameMap = function(id) return id end }, OpenMap = openMap } }
     ns.L = function(text) return text end
+    ns.BiomeNames, ns.BiomeAreas = biomeNames, biomeAreas
     ns.TownName = function(npc) return npc[4] end
     ns.Apply, ns.ShowUnlockMode, ns.HideUnlockMode = function() end, function() end, function() end
     ns.UIScale = function() return state.uiScale or 1 end
@@ -95,7 +103,8 @@ local function Fixture(runtime)
         InCombatLockdown = function() return state.combat end,
         UnitLevel = function() assert(not state.combat, "live level read in combat"); return state.secretLevel and secret or state.level end,
         UnitFactionGroup = function() return "Alliance" end,
-        GetSubZoneText = function() return "Sentinel Hill" end,
+        GetSubZoneText = function() return state.subzone or "Sentinel Hill" end,
+        GetRealZoneText = function() return state.zone or "Westfall" end,
         C_PvP = { GetZonePVPInfo = function() return "friendly" end },
         GetProfessions = function() return state.secretSkill and secret or 1, nil, nil, state.secretFish and secret or 2 end,
         GetProfessionInfo = function(index)
@@ -105,6 +114,7 @@ local function Fixture(runtime)
         end,
         GetQuestDifficultyColor = function() return T.fg end,
         C_Map = { GetMapInfo = function(id) return maps[id] end,
+            GetAreaInfo = function(id) state.areaReads = (state.areaReads or 0) + 1; return areaNames[id] end,
             GetBestMapForUnit = function() assert(not state.combat); return 1 end,
             GetMapInfoAtPosition = function() state.queries = state.queries + 1; return maps[state.target] end },
         WorldMapFrame = map, UIParent = {}, MapCanvasDataProviderMixin = base,
@@ -119,6 +129,7 @@ local function Fixture(runtime)
     env._G = env
     local function Load(name) local fn = assert(loadstring(Read(name), name)); setfenv(fn, env); fn() end
     Load("Model.lua")
+    Load("Biomes.lua")
     local Z = ns.ZoneInfo
     Z.Character()
     state.out = { rows = {} }
@@ -180,6 +191,36 @@ do
     Check(out.count > 0, "no Journal installed is supported")
     Z.Fill(out, 999, false)
     Check(out.count == 1 and not Find(out, "Friendly flight"), "unknown zone clears old details")
+end
+
+-- Biomes: the zone's own, joined with the subzone's where you stand, matched by the client's area names.
+do
+    local f = Fixture(); local Z, S, out = f.Z, f.S, f.out
+    local function Names(list) return table.concat(list, ",") end
+    Check(Names(Z.Biomes("Westfall")) == "Forest and Grassland,Wasteland", "a zone's biomes, in the data's order")
+    Check(Names(Z.Biomes("Westfall", "Sentinel Hill")) == "Forest and Grassland,Haunted,Wasteland",
+        "a subzone adds its own biome to its zone's")
+    Check(Names(Z.Biomes("Arathi Highlands", "Sentinel Hill")) == "Snowy", "a subzone name shared by another zone counts only there")
+    Check(Names(Z.Biomes("Westfall", "The Dead Acre")) == "Forest and Grassland,Wasteland", "a subzone with none keeps the zone's")
+    Check(Names(Z.Biomes("Westfall", "Westfall")) == "Forest and Grassland,Wasteland", "no subzone is read as the zone")
+    Check(#Z.Biomes("Stormwind City") == 0 and #Z.Biomes(nil) == 0 and #Z.Biomes("") == 0, "an unknown or empty zone has none")
+    Check(Names(Z.Biomes("Sentinel Hill")) == "", "a subzone is never taken for a zone")
+    local reads = f.areaReads
+    Z.Biomes("Westfall", "Sentinel Hill")
+    Check(f.areaReads == reads, "area names are read from the client once")
+    Z.current = 1
+    Check(Z.MapBiomeText(1) == "Forest and Grassland, Haunted, Wasteland", "the current zone includes where you stand")
+    Check(Z.MapBiomeText(2) == "", "another zone is read by its name only")
+    Check(Z.MapBiomeText(999) == "", "an unknown map has none")
+    Z.Fill(out, 1, false)
+    Check(not Find(out, "Biomes"), "off by default")
+    S.Set("zoneInfoBiomes", true)
+    Z.Fill(out, 1, false)
+    Check(Find(out, "Biomes").kind == "section" and Find(out, "Haunted").kind == "entry"
+        and Find(out, "Includes Sentinel Hill, where you are."), "the details list them and say the subzone counts")
+    Z.Fill(out, 2, false)
+    Check(Find(out, "This zone is in no biome.") and not Find(out, "Includes Sentinel Hill, where you are."),
+        "a zone in none says so, and another zone never claims your subzone")
 end
 
 -- Gathering loads lazily, deduplicates object variants and remains independent of Glimmer's switches.

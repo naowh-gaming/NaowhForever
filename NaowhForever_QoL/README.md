@@ -73,8 +73,10 @@ NaowhForever_QoL/
     ZoneLevelsData.lua  each zone's level range (ns.ZoneLevels), generated
     FishingLevelsData.lua  each zone's Fishing skill range (ns.FishingLevels)
     ZoneLevels.lua      Zone Levels and Fishing Levels on the world map
-    ZoneInfo/           Model.lua (zone details), View.lua (panels), Runtime.lua (map and HUD lifecycle),
-                        SettingsPage.lua (Map & Pins card), loaded by ZoneInfo.xml
+    BiomesData.lua      each area's biomes and the zone it lies in (ns.BiomeNames, ns.BiomeAreas), generated
+    ZoneInfo/           Model.lua (zone details), Biomes.lua (the biomes a zone or spot counts as), View.lua
+                        (panels), Runtime.lua (map and HUD lifecycle), SettingsPage.lua (Map & Pins card),
+                        loaded by ZoneInfo.xml
     Find.lua            the Find window (/nf find): town services, mailboxes, spirit healers, quests and rares, nearest first
     SkyborneData.lua    the Skyborne spots every player starts with (ns.SkyborneSpots), MIT notice inside
     SkyborneSpots.xml   the Skyborne pin template, then SkyborneSpots.lua
@@ -2670,7 +2672,7 @@ NaowhForever_QoL/
 ### Zone Info
 
 - QoL > Map & Pins > Zone Info adds a compact map hover and a pinned details panel.
-  Apply beside Recommended Details enables the master switch and dungeon, fishing and travel content; the HUD and
+  Apply beside Recommended Details enables the master switch and dungeon, fishing, travel and biome content; the HUD and
   gathering tab stay optional. Every new feature switch is off by default in Core/Features.lua.
 - The existing zone-level and fishing labels stand aside while Zone Info is enabled, without
   changing their saved switches, and return when it is disabled.
@@ -2696,6 +2698,15 @@ NaowhForever_QoL/
 - Travel reuses TownNPCs flight masters, TownTravel stops and ZoneExits roads, filtering faction
   stops against the checked character faction. SameMap resolves equivalent map IDs as it does
   for existing map pins. Missing data is labeled rather than guessed.
+- Biomes have no API: a biome item's effect is a spell that only works in an area group
+  (SpellCastingRequirements.RequiredAreasID, listed in AreaGroupMember), and its description names the
+  biome. `Tools/build/biomes.py` turns those tables into `BiomesData.lua`: each area's biomes and the zone it
+  lies in. The game checks an area and the areas above it, so where you stand counts as your zone's biomes
+  joined with your subzone's (Booty Bay adds its own to Stranglethorn's). A subzone is matched by name only
+  inside the zone you are in, since names repeat across zones; names come from `C_Map.GetAreaInfo`, read once
+  on first use, so every client language matches. Another zone on the map shows its own biomes, without a
+  subzone. Like the rest of the HUD, the current zone's biomes are read outside combat and keep their last
+  value in it.
 - Gathering reuses Glimmer's node definitions and compressed location data. It decodes only
   when the gathering tab is requested outside combat and indexes unique node names per map.
   Glimmer itself need not be enabled and none of its switches change. A waypoint is a known

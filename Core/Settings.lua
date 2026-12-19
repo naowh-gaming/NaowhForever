@@ -223,7 +223,7 @@ local S = UI.ModuleSettings("qol", {
     mapUnexploredColor = { r = 1, g = 1, b = 1 }, mapUnexploredAlpha = 1, mapUnexploredFullColor = false,
     zoneLevels = F.zoneLevels, mapFishing = F.mapFishing,
     zoneInfo = F.zoneInfo, zoneInfoOnMap = F.zoneInfoOnMap, zoneInfoCurrent = F.zoneInfoCurrent, zoneInfoDungeons = F.zoneInfoDungeons,
-    zoneInfoFishing = F.zoneInfoFishing, zoneInfoTravel = F.zoneInfoTravel, zoneInfoGathering = F.zoneInfoGathering,
+    zoneInfoFishing = F.zoneInfoFishing, zoneInfoTravel = F.zoneInfoTravel, zoneInfoBiomes = F.zoneInfoBiomes, zoneInfoGathering = F.zoneInfoGathering,
     zoneInfoHideCombat = F.zoneInfoHideCombat, zoneInfoOnlyProfessions = F.zoneInfoOnlyProfessions,
     zoneInfoPinned = 0, zoneInfoScale = 1, zoneInfoMapScale = 1,
     zoneInfoPos = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -24, y = -220 },

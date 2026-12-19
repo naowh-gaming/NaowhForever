@@ -277,6 +277,11 @@ function Z.NewHUD(parent, preview)
     frame.detail:SetJustifyH("LEFT")
     frame.button = ns.Button(frame, TEXT_DETAILS, BUTTON_W, BUTTON_H, function() HUDDetails(frame) end)
     frame.button:SetPoint("BOTTOMRIGHT", -PAD, ROW_BOTTOM)
+    frame.biome = ns.Font(frame, SMALL_SIZE, nil, T.fg)
+    frame.biome:SetPoint("TOPLEFT", frame.detail, "BOTTOMLEFT", 0, -ROW_GAP)
+    frame.biome:SetPoint("RIGHT", frame.button, "LEFT", -BUTTON_GAP, 0)
+    frame.biome:SetJustifyH("LEFT")
+    frame.biome:SetWordWrap(false)
     ns.Tooltip(frame.icon, TEXT_SETTINGS, TEXT_MANAGE)
     if preview then frame.button:EnableMouse(false) end
     return frame
@@ -295,6 +300,11 @@ function Z.PaintHUD(frame, mapID, preview)
     frame.detail:SetText(text)
     local color = text == "" and T.muted or skill < fishing[1] and St.TIME_OUT_RGB or skill < fishing[2] and St.TIME_LOW_RGB or St.HAVE_RGB
     frame.detail:SetTextColor(color.r, color.g, color.b)
+    local biomes = ""
+    if S.Get("zoneInfoBiomes") then
+        biomes = preview and Z.BiomeText(info and info.name) or Z.MapBiomeText(mapID)
+    end
+    frame.biome:SetText(biomes)
     frame.button:SetEnabled(not InCombatLockdown())
 end
 
