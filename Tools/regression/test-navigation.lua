@@ -8,6 +8,7 @@ local env = setmetatable({}, { __index = function(_, k)
     if v ~= nil then return v end
     if type(k) == "string" and k:find("^C_") then return NOTHING_NS end
 end })
+env.UnitFactionGroup = function() return "Horde" end
 env._G = env
 env.InputUtil = { IsGamepadUIEnabled = function() return false end }
 env.IsLoggedIn = function() return true end
@@ -88,7 +89,7 @@ function methods:GetStringHeight() return self.size or 12 end
 function methods:SetTextColor(r, g, b, a) self.color = { r, g, b, a or 1 } end
 methods.SetColorTexture = methods.SetTextColor
 methods.SetVertexColor = methods.SetTextColor
-function methods:SetTexture(path) self.texture = path end
+function methods:SetTexture(path) self.texture = path; return true end
 function methods:SetAlpha(a) self.alpha = a end
 function methods:SetBlendMode(mode) self.blend = mode end
 function methods:SetRotation(r) self.rotation = r end
@@ -324,6 +325,8 @@ do
     for i, name in ipairs(account.homeFavorites) do
         local tile = home.tiles[i]
         Check(tile.art.sceneKey == scenes[i], name .. " shows matching header art")
+        local folder = scenes[i] == "group" and "" or "Horde\\"
+        Check(tile.art.texture == ns.MEDIA .. "Scenes\\" .. folder .. scenes[i] .. ".tga", name .. " uses faction or shared art")
         Check(tile.mod.name == name and #tile.detail.text <= 42 and tile.detail.text ~= tile.mod.subtitle,
             name .. " uses short card copy")
     end

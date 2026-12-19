@@ -20,6 +20,10 @@ local SCENE_BY_NAME = {
     ["Swing Timer"] = "swords", PvP = "trophy", QoL = "window", Checklist = "notes",
     ["Attunement Tracker"] = "compass", ["Reputation Planner"] = "profiles",
 }
+local FACTION_SCENES = {
+    home = true, market = true, shield = true, spark = true, compass = true, map = true,
+    hammer = true, swords = true, trophy = true, person = true, profiles = true,
+}
 local SCENE_BY_ICON = { bars = "swords", coins = "checklist", pen = "grid", infinity = "home" }
 local LOGO_REST = 0.9
 local BRAND_REST = 0.8
@@ -362,9 +366,15 @@ end
 
 function Parts.PaintScene(scene, icon, name, height, brightness)
     local key = SCENE_BY_NAME[name] or SCENE_BY_ICON[icon] or icon or "window"
-    if scene.sceneKey ~= key then
-        scene.sceneKey = key
-        scene:SetTexture(ns.MEDIA .. "Scenes\\" .. key .. ".tga", nil, nil, "TRILINEAR")
+    local side = FACTION_SCENES[key] and UnitFactionGroup("player")
+    if side ~= "Alliance" and side ~= "Horde" then side = nil end
+    if scene.sceneKey ~= key or scene.sceneFaction ~= side then
+        scene.sceneKey, scene.sceneFaction = key, side
+        local path = ns.MEDIA .. "Scenes\\"
+        local file = key .. ".tga"
+        if not side or not scene:SetTexture(path .. side .. "\\" .. file, nil, nil, "TRILINEAR") then
+            scene:SetTexture(path .. file, nil, nil, "TRILINEAR")
+        end
     end
     if height then scene:SetSize(height * SCENE_ASPECT, height) end
     local light = brightness or SCENE_LIGHT

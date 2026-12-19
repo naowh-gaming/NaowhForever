@@ -158,6 +158,7 @@ local function Load(account, atlases, files, extra)
             layouts[#layouts + 1] = name
         end },
     }, { __index = _G })
+    env.UnitFactionGroup = function() return "Alliance" end
     env._G = env
     local made = {}
     local paths = {}
@@ -416,6 +417,28 @@ do
     check("larger logo centered above search", logo and logo.h == 62 and logo.points[1][1] == "TOP"
         and logo.points[1][4] == 0 and logo.points[1][5] == -5)
     local scene = main.scene
+    local paint = ns.Shared.Parts.PaintScene
+    local env = getfenv(paint)
+    local sample = ns.Shared.Parts.HeaderScene(main, 64)
+    local prefix = ns.MEDIA .. "Scenes\\"
+    for _, key in ipairs({ "home", "market", "shield", "spark", "compass", "map", "hammer", "swords", "trophy", "person", "profiles" }) do
+        for _, side in ipairs({ "Alliance", "Horde", "Neutral" }) do
+            env.UnitFactionGroup = function() return side end
+            paint(sample, key)
+            local file = (side == "Neutral" and "" or side .. "\\") .. key .. ".tga"
+            local image = io.open("Core/Media/Scenes/" .. file:gsub("\\", "/"), "rb")
+            check(side .. " scene " .. key, sample.texture == prefix .. file and image ~= nil)
+            if image then image:close() end
+        end
+    end
+    env.UnitFactionGroup = function() return "Alliance" end
+    local missing = prefix .. "Alliance\\market.tga"
+    missingFiles[missing] = true
+    paint(sample, "hammer", "The Market")
+    check("missing faction art uses the original", sample.texture == prefix .. "market.tga")
+    missingFiles[missing] = nil
+    paint(sample, "heart")
+    check("Credits uses common artwork", sample.texture == prefix .. "heart.tga")
     check("header dims the art without changing its fade", scene.color[1] == 0.82 and scene.color[4] == 1)
     check("forge extends through toolbar", scene.sceneKey == "hammer" and scene.h == 212)
     ns.OpenOptionsWindow("Profiles")

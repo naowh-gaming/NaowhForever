@@ -1,27 +1,49 @@
 # Module artwork
 
-The artwork uses World of Warcraft screenshots cropped for the Naowh Forever header and Quick access cards. The alpha channel leaves room for the title and controls. World of Warcraft artwork is copyright Blizzard Entertainment. The project has permission to use the captures from Warcraft Wiki and the Vanilla Screenshot Archive.
+Headers and Quick access cards use the same scenes. The character faction selects the Alliance or Horde folder for the paired scenes below. If the faction is unknown or its image fails to load, the original screenshot in the parent folder is used. All other scenes are shared. The alpha channel leaves space for the title and controls.
+
+## Scene sources
+
+Numbers are Blizzard FileDataIDs from the World of Warcraft Forever client, build 1.60.1.71542. World of Warcraft artwork is copyright Blizzard Entertainment. The auctioneers, potion bench, mail counter and workbench were generated for this project with OpenAI image generation.
+
+| Section | Alliance or shared | Horde |
+|---|---|---|
+| Home | Elwynn lakeside (3553272) | Orgrimmar (3553268) |
+| Interface | Dalaran skyline (7963775) | Shared |
+| Character & Gear | Paladin in plate (4631340) | Orc hunter (4631313) |
+| Leveling & Training | Northshire Abbey (3553247) | Durotar (3553268) |
+| Action Bars & Macros | Arcane spellcasting (4631318) | Shared |
+| Buffs & Consumables | Potion bench (AI) | Shared |
+| Quests & Exploration | Teldrassil (3553268) | Darkspear Islands (8423398) |
+| Map & Travel | Gryphon flight (3804588) | Zeppelin over Kalimdor (131795-131800 + 7963779) |
+| Crafting & Market | Old Ironforge (7963781) | Thunder Bluff (131747-131752) |
+| Bags, Loot & Mail | Mail counter (AI) | Shared |
+| Combat | Alliance arena (2033044) | Horde advance (2103696) |
+| Dungeons & Groups | Halls of Uldaman (4566644) | Shared |
+| PvP | Warsong Gulch - Archer (2827086) | Warsong Gulch - Flag carrier (2827086) |
+| Reminders | Gates of Lordaeron (7963782) | Shared |
+| Raid Tools | Alliance adventurers (8547022) | Horde adventurers (8547022) |
+| Settings | Workbench (AI) | Shared |
+| Profiles | Dwarf and lion crest (1405824) | Orc and Horde crest (1405825) |
+| Patch Notes | Scholomance library (633152) | Shared |
+| Credits | Forever campfire (7976011) | Shared |
+| Search | Surveying the Eastern Kingdoms (7963776) | Shared |
+| The Market | Dwarven auctioneer (AI) | Goblin auctioneer (AI) |
+
+## Fallback screenshots
+
+The project has permission to use the captures from Warcraft Wiki and the Vanilla Screenshot Archive.
 
 | Section | Source |
 |---|---|
 | Home | [Thunder Bluff in the distance.jpg](https://warcraft.wiki.gg/wiki/File:Thunder_Bluff_in_the_distance.jpg) |
-| Interface | [Ironforge-tinkertown.jpg](https://warcraft.wiki.gg/wiki/File:Ironforge-tinkertown.jpg) |
 | Character & Gear | Local armor capture |
 | Leveling & Training | [Kharanos.jpg](https://warcraft.wiki.gg/wiki/File:Kharanos.jpg) |
-| Action Bars & Macros | [Vanilla Screenshot Archive, 17234](https://vanilla-archive.thealphaproject.eu/images/Vanilla-Screenshot-Archive/Instances/Scarlet%20Monastery%20Library/WoWScrnShot_062905_013027.jpg) |
-| Buffs & Consumables | [The Apothecarium.jpg](https://warcraft.wiki.gg/wiki/File:The_Apothecarium.jpg) |
 | Quests & Exploration | [Crossroads.jpg](https://warcraft.wiki.gg/wiki/File:Crossroads.jpg) |
 | Map & Travel | [Booty Bay Alpha.jpg](https://warcraft.wiki.gg/wiki/File:Booty_Bay_Alpha.jpg) |
 | Crafting & Market | [The Great Forge.jpg](https://warcraft.wiki.gg/wiki/File:The_Great_Forge.jpg) |
 | The Market and Gold Dashboard | [Gadgetzan.jpg](https://warcraft.wiki.gg/wiki/File:Gadgetzan.jpg) |
-| Bags, Loot & Mail | [Vanilla Screenshot Archive, 11622](https://vanilla-archive.thealphaproject.eu/images/Vanilla-Screenshot-Archive/Eastern%20Kingdoms/Stranglethorn%20Vale/001%20-%20pNiJN.jpg) |
 | Combat | [Gurubashi Arena entrance.jpg](https://warcraft.wiki.gg/wiki/File:Gurubashi_Arena_entrance.jpg) |
-| Dungeons & Groups | [Vanilla Screenshot Archive, 17248](https://vanilla-archive.thealphaproject.eu/images/Vanilla-Screenshot-Archive/Instances/Scarlet%20Monastery%20Library/WoWScrnShot_080806_180540.jpg) |
 | PvP | [Warsong-gulch.jpg](https://warcraft.wiki.gg/wiki/File:Warsong-gulch.jpg) |
-| Reminders | [Throneroom.jpg](https://warcraft.wiki.gg/wiki/File:Throneroom.jpg) |
 | Raid Tools | [Vanilla Screenshot Archive, 27015](https://vanilla-archive.thealphaproject.eu/images/Vanilla-Screenshot-Archive/Raids/Onyxia/032%20-%20MepX6O1.png) |
-| Settings | [Tinkers%27 Court.jpg](https://warcraft.wiki.gg/wiki/File:Tinkers%27_Court.jpg) |
 | Profiles | [Vanilla Screenshot Archive, 6457](https://vanilla-archive.thealphaproject.eu/images/Vanilla-Screenshot-Archive/Cities/Undercity/wow_screen_20050604_192340_3982_00049.jpg) |
-| Patch Notes | [Ironforge Library.jpg](https://warcraft.wiki.gg/wiki/File:Ironforge_Library.jpg) |
-| Credits and Blessings | [Vanilla Screenshot Archive, 2702](https://vanilla-archive.thealphaproject.eu/images/Vanilla-Screenshot-Archive/Cities/Darnassus/WoWScrnShot_031806_005221.jpg) |
-| Search | [Highborne Astrolabe.jpg](https://warcraft.wiki.gg/wiki/File:Highborne_Astrolabe.jpg) |
