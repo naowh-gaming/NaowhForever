@@ -1,10 +1,10 @@
 # Module artwork
 
-Headers and Quick access cards use the same scenes. The character faction selects the Alliance or Horde folder for the paired scenes below. If the faction is unknown or its image fails to load, the original screenshot in the parent folder is used. All other scenes are shared. The alpha channel leaves space for the title and controls.
+Headers and Quick access cards use the same scenes. The character faction selects the Alliance or Horde folder for the paired scenes below. If the faction is unknown or its image fails to load, the default image in the parent folder is used. All other scenes are shared. The alpha channel leaves space for the title and controls.
 
 ## Scene sources
 
-Numbers are Blizzard FileDataIDs from the World of Warcraft Forever client, build 1.60.1.71542. World of Warcraft artwork is copyright Blizzard Entertainment. The auctioneers, potion bench, mail counter and workbench were generated for this project with OpenAI image generation.
+Numbers are Blizzard FileDataIDs from the World of Warcraft Forever client, build 1.60.1.71542. World of Warcraft artwork is copyright Blizzard Entertainment. The scenes marked AI were generated for this project with OpenAI image generation.
 
 | Section | Alliance or shared | Horde |
 |---|---|---|
@@ -14,9 +14,9 @@ Numbers are Blizzard FileDataIDs from the World of Warcraft Forever client, buil
 | Leveling & Training | Northshire Abbey (3553247) | Durotar (3553268) |
 | Action Bars & Macros | Arcane spellcasting (4631318) | Shared |
 | Buffs & Consumables | Potion bench (AI) | Shared |
-| Quests & Exploration | Teldrassil (3553268) | Darkspear Islands (8423398) |
-| Map & Travel | Gryphon flight (3804588) | Zeppelin over Kalimdor (131795-131800 + 7963779) |
-| Crafting & Market | Old Ironforge (7963781) | Thunder Bluff (131747-131752) |
+| Quests & Exploration | Teldrassil (3553268) | Mulgore village (AI) |
+| Map & Travel | Gryphon over the Eastern Kingdoms (3804588 + 7963776) | Zeppelin over Kalimdor (131795-131800 + 7963779) |
+| Crafting & Market | Ironforge smithy (AI) | Orgrimmar forge (AI) |
 | Bags, Loot & Mail | Mail counter (AI) | Shared |
 | Combat | Alliance arena (2033044) | Horde advance (2103696) |
 | Dungeons & Groups | Halls of Uldaman (4566644) | Shared |
@@ -24,13 +24,15 @@ Numbers are Blizzard FileDataIDs from the World of Warcraft Forever client, buil
 | Reminders | Gates of Lordaeron (7963782) | Shared |
 | Raid Tools | Alliance adventurers (8547022) | Horde adventurers (8547022) |
 | Settings | Workbench (AI) | Shared |
-| Profiles | Dwarf and lion crest (1405824) | Orc and Horde crest (1405825) |
+| Profiles | Dwarf guard (AI) | Orc warrior (AI) |
 | Patch Notes | Scholomance library (633152) | Shared |
 | Credits | Forever campfire (7976011) | Shared |
-| Search | Surveying the Eastern Kingdoms (7963776) | Shared |
+| Search | Alliance map table (AI) | Horde map table (AI) |
 | The Market | Dwarven auctioneer (AI) | Goblin auctioneer (AI) |
 
-## Fallback screenshots
+## Fallback images
+
+Search falls back to the Eastern Kingdoms loading screen (7963776).
 
 The project has permission to use the captures from Warcraft Wiki and the Vanilla Screenshot Archive.
 

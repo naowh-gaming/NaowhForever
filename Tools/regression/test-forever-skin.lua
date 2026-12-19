@@ -421,7 +421,7 @@ do
     local env = getfenv(paint)
     local sample = ns.Shared.Parts.HeaderScene(main, 64)
     local prefix = ns.MEDIA .. "Scenes\\"
-    for _, key in ipairs({ "home", "market", "shield", "spark", "compass", "map", "hammer", "swords", "trophy", "person", "profiles" }) do
+    for _, key in ipairs({ "home", "market", "shield", "spark", "compass", "map", "hammer", "swords", "trophy", "person", "profiles", "search" }) do
         for _, side in ipairs({ "Alliance", "Horde", "Neutral" }) do
             env.UnitFactionGroup = function() return side end
             paint(sample, key)

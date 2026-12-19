@@ -22,7 +22,7 @@ local SCENE_BY_NAME = {
 }
 local FACTION_SCENES = {
     home = true, market = true, shield = true, spark = true, compass = true, map = true,
-    hammer = true, swords = true, trophy = true, person = true, profiles = true,
+    hammer = true, swords = true, trophy = true, person = true, profiles = true, search = true,
 }
 local SCENE_BY_ICON = { bars = "swords", coins = "checklist", pen = "grid", infinity = "home" }
 local LOGO_REST = 0.9
