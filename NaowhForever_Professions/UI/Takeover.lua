@@ -95,12 +95,18 @@ end
 local function LiftTab(tab, on)
     local saved = tabLayers[tab]
     if on then
-        if not saved then tabLayers[tab] = { tab:GetFrameStrata(), tab:GetFrameLevel(), tab:GetParent() } end
+        if not saved then
+            saved = { tab:GetFrameStrata(), tab:GetFrameLevel(), tab:GetParent(), tab:GetScale() }
+            tabLayers[tab] = saved
+        end
+        local size = saved[3]:GetEffectiveScale() * saved[4]
         tab:SetParent(win)
+        tab:SetScale(size / win:GetEffectiveScale())
         tab:SetFrameStrata(win:GetFrameStrata())
         tab:SetFrameLevel(win:GetFrameLevel() + TAB_LEVEL)
     elseif saved then
         tab:SetParent(saved[3])
+        tab:SetScale(saved[4])
         tab:SetFrameStrata(saved[1])
         tab:SetFrameLevel(saved[2])
         tabLayers[tab] = nil

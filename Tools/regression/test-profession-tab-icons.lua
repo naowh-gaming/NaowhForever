@@ -11,7 +11,9 @@ end
 
 local ATLAS, FALLBACK = "Profession-button-red-crossmark", "Interface/RAIDFRAME/ReadyCheck-NotReady"
 local OUTLINE_ATLAS, OUTLINE_SUBLEVEL = "common-sidetab-hover", 7
-local WIN = { GetFrameStrata = function() return "HIGH" end, GetFrameLevel = function() return 5 end }
+local WIN = { GetFrameStrata = function() return "HIGH" end, GetFrameLevel = function() return 5 end,
+    GetEffectiveScale = function() return 1 end }
+local BLIZZARD = { GetEffectiveScale = function() return 0.8 end }
 local textures = 0
 local function Env(atlasKnown, tabsLeft, frame)
     local hooks = 0
@@ -79,9 +81,12 @@ local function Tab()
     function tab:GetFrameLevel() return self.level end
     function tab:SetFrameStrata(s) self.strata = s end
     function tab:SetFrameLevel(l) self.level = l end
-    tab.parent = "blizzard"
+    tab.parent, tab.scale = BLIZZARD, 1
     function tab:GetParent() return self.parent end
     function tab:SetParent(p) self.parent = p end
+    function tab:GetScale() return self.scale end
+    function tab:SetScale(s) self.scale = s end
+    function tab:GetEffectiveScale() return self.parent:GetEffectiveScale() * self.scale end
     return tab
 end
 local function Frame()
@@ -169,8 +174,11 @@ Case("docked tabs sit above the window, so one moved over it can still be clicke
         assert(head.strata == "HIGH" and head.level == 25 and tab.strata == "HIGH" and tab.level == 25, "above")
         assert(head.parent == WIN and tab.parent == WIN,
             "the window's own, so they come to the front with it: Blizzard's window stays behind The Market")
+        assert(math.abs(head:GetEffectiveScale() - 0.8) < 1e-9 and math.abs(tab:GetEffectiveScale() - 0.8) < 1e-9,
+            "at the size they had on Blizzard's window, not grown to ours")
         Dock(false)
-        assert(head.parent == "blizzard" and tab.parent == "blizzard", "and handed back to Blizzard's window")
+        assert(head.parent == BLIZZARD and tab.parent == BLIZZARD, "and handed back to Blizzard's window")
+        assert(head.scale == 1 and tab.scale == 1, "with their own scale back")
         assert(head.strata == "MEDIUM" and head.level == 3 and tab.strata == "MEDIUM" and tab.level == 3,
             "Blizzard's layer back, not the raised one saved by docking twice")
     end

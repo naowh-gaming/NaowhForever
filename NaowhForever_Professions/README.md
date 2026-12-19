@@ -353,7 +353,9 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   and ignore their invisible parent's alpha. Docked, they also take our window's strata, `TAB_LEVEL`
   levels above it (past its own parts), and are parented to it: on Forever a window raised to the front
   brings its own children with it whatever their level, so tabs still parented to Blizzard's hidden
-  window stayed behind The Market. They go back to Blizzard's window when undocked: in Blizzard's strata,
+  window stayed behind The Market. Each keeps the size it had there: Blizzard's window can be scaled apart from
+  ours (by a window mover, or EllesmereUI), and a tab that took our window's scale with its parent grew
+  and slid over the recipe details. They go back to Blizzard's window when undocked: in Blizzard's strata,
   one below ours, a tab that another addon moves over our window would sit under it, out of reach.
 - On the left edge the tabs are mirrored so their open side faces the window, and put back when
   undocked: their atlas art is flipped and their anchors swapped; the icons keep their look. The
