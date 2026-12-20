@@ -53,7 +53,7 @@ Settings.Page(PAGE, S):Card({
     rows = {
         { label = "Recommended Details", buttonText = "Apply", button = Recommended, always = true,
           needs = ns.GamepadFree, why = ns.GamepadWhy,
-          help = "Shows dungeon, fishing, travel and biome details with your profession filters." },
+          help = "Shows dungeon, fishing and travel details with your profession filters." },
         { label = "Map Text Only", buttonText = "Apply", button = MapOnly, always = true,
           needs = ns.GamepadFree, why = ns.GamepadWhy,
           help = "Shows the zone summary on the map and turns off the panels." },

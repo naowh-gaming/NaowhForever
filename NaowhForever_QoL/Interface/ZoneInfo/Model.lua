@@ -89,8 +89,6 @@ function Z.Character()
     Z.faction = Z.Plain(faction) and faction or nil
     local subzone = GetSubZoneText()
     Z.subzone = Z.Plain(subzone) and type(subzone) == "string" and subzone or nil
-    local zone = GetRealZoneText()
-    Z.zone = Z.Plain(zone) and type(zone) == "string" and zone or nil
     local kind = C_PvP and C_PvP.GetZonePVPInfo and C_PvP.GetZonePVPInfo()
     Z.territory = Z.Plain(kind) and TERRITORY[kind] or nil
 end
@@ -161,7 +159,7 @@ end
 local function Biomes(out, mapID)
     Add(out, "section", GROUP_BIOMES)
     local list = Z.MapBiomes(mapID)
-    for _, name in ipairs(list) do Add(out, "entry", name) end
+    for _, name in ipairs(list) do Add(out, "entry", name).biome = true end
     if #list == 0 then Add(out, "note", TEXT_NO_BIOME); return end
     if mapID == Z.current and Z.subzone and Z.subzone ~= "" then Add(out, "note", TEXT_BIOME_HERE:format(Z.subzone)) end
 end

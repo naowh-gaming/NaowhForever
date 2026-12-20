@@ -5,7 +5,7 @@ local St = ns.Shared.Style
 local TOP, INSET, TITLE_SIZE, TEXT_SIZE, GAP, LEVEL = 18, 24, 22, 14, 3, 100
 local MAX_DUNGEONS, MAX_NAMES, MAX_LINES = 3, 5, 9
 local TEXT_MORE, TEXT_GROUP = ns.L("%s and %d more"), ns.L("%s: %s")
-local HERBS, MINING, TRAVEL = ns.L("Herbs"), ns.L("Mining"), ns.L("Travel")
+local HERBS, MINING, TRAVEL, BIOMES = ns.L("Herbs"), ns.L("Mining"), ns.L("Travel"), ns.L("Biomes")
 local overview, gathering = { rows = {} }, { rows = {} }
 local names, frame, count = {}, nil, 0
 local areaLabel, areaAlpha
@@ -89,9 +89,11 @@ function Z.MapText(mapID)
             if dungeons <= MAX_DUNGEONS then
                 Line(row.title .. (row.detail and " / " .. row.detail or ""), St.TIME_LOW_RGB)
             else extra = extra + 1 end
-        elseif row.kind == "entry" and not row.map then Line(row.title, T.fg) end
+        elseif row.kind == "entry" and not row.map and not row.biome then Line(row.title, T.fg) end
     end
     if extra > 0 then Line(TEXT_MORE:format(ns.L("Dungeons & Raids"), extra), St.TIME_LOW_RGB) end
+    local biomes = Names(overview, "Biomes")
+    if biomes then Line(TEXT_GROUP:format(BIOMES, biomes), T.fg) end
     local travel = Names(overview, "Travel")
     if travel then Line(TEXT_GROUP:format(TRAVEL, travel), T.accent) end
     if S.Get("zoneInfoGathering") then

@@ -66,7 +66,7 @@ end
 function Z.MapBiomes(mapID)
     local info = Z.MapInfo(mapID)
     if not info then return EMPTY end
-    if mapID == Z.current then return Z.Biomes(Z.zone or info.name, Z.subzone) end
+    if mapID == Z.current then return Z.Biomes(info.name, Z.subzone) end
     return Z.Biomes(info.name)
 end
 

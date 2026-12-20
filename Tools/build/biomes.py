@@ -3,7 +3,8 @@
 The game has no biome API. A biome item's effect is a spell that only works in an area group:
 SpellCastingRequirements.RequiredAreasID names an AreaGroup, and AreaGroupMember lists its areas. The
 spell's description names the biome ("in Volcanic areas"), and that name is the group's. An area counts as
-every biome whose group lists it or the zone it lies in, so the addon joins a subzone's biomes to its zone's.
+every biome whose group lists it, a subzone above it or the zone it lies in, so the addon joins a subzone's biomes
+to its zone's.
 
 Reads four wago.tools CSV exports of the Forever build (Spell, SpellCastingRequirements, AreaGroupMember,
 AreaTable) from one folder and rewrites NaowhForever_QoL/Interface/BiomesData.lua. A group whose
@@ -83,11 +84,20 @@ def Build(folder):
         if group in names and area in areas:
             biomes.setdefault(area, set()).add(index[names[group]])
     entries = {}
-    for area, found in biomes.items():
+    for area in areas:
         zone = Zone(areas, area)
-        entries[area] = (0 if zone == area else zone, sorted(found))
-        if zone != area and zone not in entries and zone not in biomes:
-            entries[zone] = (0, [])
+        if area == zone:
+            if area in biomes:
+                entries[area] = (0, sorted(biomes[area]))
+            continue
+        # A subzone counts as its own biomes and every subzone's above it, as the game does.
+        found, above = set(), area
+        while above != zone and above in areas:
+            found |= biomes.get(above, set())
+            above = areas[above]
+        if found:
+            entries[area] = (zone, sorted(found))
+            entries.setdefault(zone, (0, sorted(biomes.get(zone, ()))))
     return order, entries, unnamed
 
 

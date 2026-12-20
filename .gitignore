@@ -30,6 +30,7 @@ __pycache__/
 !/Tools/tests/
 /Tools/tests/*
 !/Tools/tests/test_auction_feed.py
+!/Tools/tests/test_biomes.py
 !/Tools/tests/test_raid_abilities.py
 !/Tools/tests/test_release.py
 !/Tools/tests/test_rxp_contract.py

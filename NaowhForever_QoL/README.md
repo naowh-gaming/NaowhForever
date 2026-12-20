@@ -2702,11 +2702,13 @@ NaowhForever_QoL/
   (SpellCastingRequirements.RequiredAreasID, listed in AreaGroupMember), and its description names the
   biome. `Tools/build/biomes.py` turns those tables into `BiomesData.lua`: each area's biomes and the zone it
   lies in. The game checks an area and the areas above it, so where you stand counts as your zone's biomes
-  joined with your subzone's (Booty Bay adds its own to Stranglethorn's). A subzone is matched by name only
+  joined with your subzone's (Booty Bay adds its own to Stranglethorn's); a subzone inside a subzone is
+  written with the biomes of every subzone above it. The current zone is read by its map's name, as the
+  panel's title is, not by `GetRealZoneText`, which names the city or instance you are in. A subzone is matched by name only
   inside the zone you are in, since names repeat across zones; names come from `C_Map.GetAreaInfo`, read once
   on first use, so every client language matches. Another zone on the map shows its own biomes, without a
   subzone. Like the rest of the HUD, the current zone's biomes are read outside combat and keep their last
-  value in it.
+  value in it. The HUD grows a line for them, and the map text gives them one line, as it does Travel.
 - Gathering reuses Glimmer's node definitions and compressed location data. It decodes only
   when the gathering tab is requested outside combat and indexes unique node names per map.
   Glimmer itself need not be enabled and none of its switches change. A waypoint is a known

@@ -28,7 +28,8 @@ function map:GetCanvas() return canvas end
 canvas:SetFrameLevel(500)
 env.WorldMapFrame = map
 local info = { mapID = 1436, name = "Westfall", mapType = 3, parentMapID = 1415 }
-env.C_Map = { GetMapInfo = function(id) return id == 1436 and info or nil end }
+env.C_Map = { GetMapInfo = function(id) return id == 1436 and info or nil end,
+    GetAreaInfo = function(id) return id == 40 and "Westfall" or nil end }
 env.Enum = { UIMapType = { Zone = 3 } }
 Z.level, Z.fishing, Z.current, Z.professionsKnown = 16, 75, 1436, true
 local checks = 0
@@ -133,6 +134,16 @@ local function TextIncludes(value)
 end
 Check(TextIncludes("The Deadmines") and TextIncludes("Fishing 1 minimum"), "summary includes enabled dungeon and fishing data")
 Check(TextIncludes("Herbs: Silverleaf") and TextIncludes("Mining: Copper Vein"), "summary separates herbs and mining")
+Check(TextIncludes("Biomes: Forest and Grassland, Wasteland"), "the biomes are one labelled line")
+local loose = false
+for _, line in ipairs(summaryText.lines) do if line.shown and line.text == "Wasteland" then loose = true end end
+Check(not loose, "not a line each")
+Z.PaintHUD(hud, 1436, true)
+Check(hud.biome.text == "Forest and Grassland, Wasteland" and hud.h == 102 + 16, "the HUD grows a line for its biomes")
+S.Set("zoneInfoBiomes", false)
+Z.PaintHUD(hud, 1436, true)
+Check(hud.biome.text == "" and hud.h == 102, "and back without them")
+S.Set("zoneInfoBiomes", true)
 function summaryText:SetScale(value) self.scale = value end
 S.Set("zoneInfoMapScale", 1.5)
 Z.MapText(1436)
