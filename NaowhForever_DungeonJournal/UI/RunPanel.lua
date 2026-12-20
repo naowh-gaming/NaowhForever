@@ -69,7 +69,7 @@ local TEXT_OF = ns.L("%d / %d")
 local TEXT_NEXT = ns.L("Next")
 local TEXT_BIS = ns.L("BiS")
 local TEXT_QUEST = ns.L("Quest")
-local TEXT_REAL = ns.L("Real")
+local TEXT_REAL = { tag = ns.L("Real"), done = ns.L("Real done"), today = ns.L("Drops a Tarnished Undermine Real today") }
 local TEXT_GOT = ns.L("Got %s")
 local TEXT_FOOT = ns.L("%s Deaths %s   %s Outside %s   %s Need won %s of %s")
 local TEXT_NEW_BEST = ns.L("New best, %s faster")
@@ -239,11 +239,12 @@ local function Marks(run, note)
         local alive = not Runs.Split(run, boss)
         local bis, quest = alive and MissingBis(boss) ~= nil, alive and QuestFor(boss) ~= nil
         local real, favourite = alive and J.Reals.Today(boss), alive and MissingFavourite(boss) ~= nil
+        local realDone = alive and J.Reals.Done(boss)
         if not note and (row[1] ~= alive or row[2] ~= bis or row[3] ~= quest or row[4] ~= real
-            or row[5] ~= favourite) then
+            or row[5] ~= favourite or row[6] ~= realDone) then
             return false
         end
-        row[1], row[2], row[3], row[4], row[5] = alive, bis, quest, real, favourite
+        row[1], row[2], row[3], row[4], row[5], row[6] = alive, bis, quest, real, favourite, realDone
     end
     return true
 end
@@ -392,7 +393,12 @@ local function BossEnter(row)
         GameTooltip:AddLine(TEXT_ICON:format(St.BANG, Quests.Name(quest)), St.CARRIED_RGB.r, St.CARRIED_RGB.g, St.CARRIED_RGB.b)
         any = true
     end
+    if J.Reals.Today(boss) then
+        GameTooltip:AddLine(TEXT_REAL.today, St.REAL_RGB.r, St.REAL_RGB.g, St.REAL_RGB.b)
+        any = true
+    end
     if not any then GameTooltip:AddLine(TEXT_NOTHING, T.muted.r, T.muted.g, T.muted.b) end
+    if J.Reals.Done(boss) then GameTooltip:AddLine(TEXT_REAL.done, T.muted.r, T.muted.g, T.muted.b) end
     GameTooltip:AddLine(TEXT_CLICK_BOSS, T.accentSoft.r, T.accentSoft.g, T.accentSoft.b)
     GameTooltip:Show()
 end
@@ -445,7 +451,11 @@ local function SetTags(row, run, boss, killed)
     else
         if MissingBis(boss) then count = AddTag(row, count, TEXT_BIS, St.BIS_RGB) end
         if QuestFor(boss) then count = AddTag(row, count, TEXT_QUEST, St.CARRIED_RGB) end
-        if J.Reals.Today(boss) then count = AddTag(row, count, TEXT_REAL, St.REAL_RGB) end
+        if J.Reals.Today(boss) then
+            count = AddTag(row, count, TEXT_REAL.tag, St.REAL_RGB)
+        elseif J.Reals.Done(boss) then
+            count = AddTag(row, count, TEXT_REAL.done, T.muted)
+        end
     end
     for i = count + 1, #row.pills do row.pills[i]:Hide() end
     return count > 0

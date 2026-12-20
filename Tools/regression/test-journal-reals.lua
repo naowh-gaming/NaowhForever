@@ -1,5 +1,5 @@
 -- Run with Lua 5.1 from the repository root: Undermine Reals in the Dungeon Journal: which bosses still
--- drop a Real today, the Undermine Trader's prices by cost, and the switch that keeps it all off.
+-- drop a Real today and which are done for the day, the Undermine Trader's prices by cost, and the switch that keeps it all off.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
 
@@ -52,20 +52,27 @@ local incendius = { encounters = { 232 } }
 local roccor = { encounters = { 228 } }
 
 check("off, no boss is marked", Reals.Today(fineous) == false)
+check("off, no boss is marked done", Reals.Done(fineous) == false)
 saved.enabled, saved.undermineReals = true, true
 check("on, a listed boss not killed today is marked", Reals.Today(fineous) == true)
 check("a boss with no Real is not", Reals.Today(roccor) == false)
+check("a boss not killed today is not done", Reals.Done(fineous) == false)
 
 local resetAt = now + untilReset - DAY
 records[fineous] = { at = { resetAt - 10 } }
 check("a kill before the last reset leaves it marked", Reals.Today(fineous) == true)
+check("and not done", Reals.Done(fineous) == false)
 records[fineous].at[2] = resetAt + 10
 check("a kill since the reset clears it", Reals.Today(fineous) == false)
+check("and marks it done", Reals.Done(fineous) == true)
 urKilled[232] = true
 check("the reminder's own kill record clears it too", Reals.Today(incendius) == false)
+check("and marks it done", Reals.Done(incendius) == true)
+check("a boss with no Real is never done", Reals.Done(roccor) == false)
 
 ns.UndermineReal = nil
 check("without the reminder's boss list nothing is marked", Reals.Today(fineous) == false)
+check("or done", Reals.Done(fineous) == false)
 
 saved.undermineReals = false
 check("the switch off hides it again", Reals.On() == false)

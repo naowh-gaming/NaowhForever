@@ -38,14 +38,28 @@ function Reals.On()
     return S.Get("enabled") and S.Get("undermineReals") and true or false
 end
 
-function Reals.Today(boss)
+local function Listed(boss)
     local UR = ns.UndermineReal
     local id = boss.encounters and boss.encounters[1]
-    if not (UR and id and UR.BOSSES[id] and Reals.On()) or UR.KilledToday(id) then return false end
+    if UR and id and UR.BOSSES[id] and Reals.On() then return UR, id end
+end
+
+local function KilledToday(UR, boss, id)
+    if UR.KilledToday(id) then return true end
     local record = Kills.Record(boss)
     local last = record and record.at[#record.at]
     local resetAt = time() + C_DateAndTime.GetSecondsUntilDailyReset() - SECONDS_PER_DAY
-    return not (type(last) == "number" and last > resetAt)
+    return type(last) == "number" and last > resetAt
+end
+
+function Reals.Today(boss)
+    local UR, id = Listed(boss)
+    return UR ~= nil and not KilledToday(UR, boss, id)
+end
+
+function Reals.Done(boss)
+    local UR, id = Listed(boss)
+    return UR ~= nil and KilledToday(UR, boss, id)
 end
 
 function Reals.Cost(itemID)

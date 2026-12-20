@@ -70,12 +70,17 @@ local TEXT_NO_ROLE = ns.L("Pick at least one role to apply as.")
 local TEXT_COULD_NOT = ns.L("Group Finder: could not apply (%s). Try again in a moment.")
 local TEXT_INFO = ns.L("%s %d")
 local TEXT_MARK_GAP = "  "
+local TEXT_REALS_HEAD = "Your Reals today"
+local TEXT_REALS_OPEN = ns.L("Still drop: %s")
+local TEXT_REALS_DONE = ns.L("Done today: %s")
+local TEXT_LIST_GAP = ", "
 
 local Picked = {}
 UI.Picked = Picked
 
 local view
 local ranked = {}
+local stillDrop, doneToday = {}, {}
 
 local function DungeonName(entry)
     local activity = entry.activity and Listings.Activity(entry.activity)
@@ -218,6 +223,9 @@ local function Build(parent)
     for i = 1, SLOTS do view.lines[i] = UI.MemberLine(view) end
     view.has = ns.Font(view, St.SUB_SIZE)
     view.has:SetJustifyH("LEFT")
+    view.realsKicker = UI.Kicker(view, TEXT_REALS_HEAD)
+    view.realsOpen = UI.Wrapped(view, St.SUB_SIZE)
+    view.realsDone = UI.Wrapped(view, St.SUB_SIZE, T.muted)
     view.card = CreateFrame("Frame", nil, view)
     ns.Solid(view.card, "BACKGROUND", T.fg, Style.WINDOW_CARD_FILL):SetAllPoints()
     ns.Border(view.card, Style.BORDER_RGB)
@@ -279,6 +287,7 @@ end
 
 local function HideAll()
     for _, region in ipairs({ view.empty, view.title, view.sub, view.note, view.groupHead, view.has, view.card,
+        view.realsKicker, view.realsOpen, view.realsDone,
         view.min, view.applyKicker, view.roleRow, view.noteBox, view.buttons, view.state, view.withdraw,
         view.askKicker, view.askText, view.ask, view.asked,
         view.yoursKicker, view.needKicker, view.noApps, view.noNeed, view.art, view.back }) do
@@ -328,6 +337,35 @@ local function HasText(entry)
     local what = lust and res and (TEXT_BLOODLUST .. TEXT_AND .. TEXT_BATTLE_RES) or lust and TEXT_BLOODLUST
         or TEXT_BATTLE_RES
     return TEXT_HAS:format(what), Style.TIP_RGB
+end
+
+local function Reals(entry, stack)
+    local J = ns.Journal
+    local dungeon = entry.dungeon and J and J.Reals and J.Reals.On() and J.Get(entry.dungeon)
+    if not dungeon then return end
+    wipe(stillDrop)
+    wipe(doneToday)
+    for _, wing in ipairs(dungeon.wings) do
+        for _, boss in ipairs(wing.bosses) do
+            if J.Reals.Today(boss) then
+                stillDrop[#stillDrop + 1] = boss.name
+            elseif J.Reals.Done(boss) then
+                doneToday[#doneToday + 1] = boss.name
+            end
+        end
+    end
+    if #stillDrop + #doneToday == 0 then return end
+    stack:Put(view.realsKicker, St.KICKER_SIZE + 2, St.GAP)
+    if #stillDrop > 0 then
+        local rgb = J.Style.REAL_RGB
+        view.realsOpen:SetText(TEXT_REALS_OPEN:format(table.concat(stillDrop, TEXT_LIST_GAP)))
+        view.realsOpen:SetTextColor(rgb.r, rgb.g, rgb.b)
+        stack:Text(view.realsOpen, #doneToday > 0 and St.GAP or St.PANEL_GAP)
+    end
+    if #doneToday > 0 then
+        view.realsDone:SetText(TEXT_REALS_DONE:format(table.concat(doneToday, TEXT_LIST_GAP)))
+        stack:Text(view.realsDone, St.PANEL_GAP)
+    end
 end
 
 local function KillsText(card)
@@ -614,6 +652,7 @@ function Picked.Refresh()
     view.has:SetText(text)
     view.has:SetTextColor(color.r, color.g, color.b)
     stack:Text(view.has, St.PANEL_GAP)
+    Reals(entry, stack)
     if entry.leader then LeaderCard(entry, card, stack) end
     MinLine(card, stack)
     ApplyBox(entry, stack)
