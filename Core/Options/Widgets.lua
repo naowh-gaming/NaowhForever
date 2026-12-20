@@ -1582,7 +1582,8 @@ function UI._PlayLSMSound(v)
     if type(v) == "string" then
         PlaySoundFile(v, "Master")
     elseif type(v) == "number" then
-        PlaySound(v, "Master")
+        -- Addons register shared media sounds by sound kit ID or by file ID; a file ID won't play as a kit.
+        if not PlaySound(v, "Master") then PlaySoundFile(v, "Master") end
     end
 end
 
