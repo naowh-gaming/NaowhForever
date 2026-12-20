@@ -60,6 +60,7 @@ local silenced = setmetatable({}, { __mode = "k" })
 local dressed = setmetatable({}, { __mode = "k" })
 local watched = setmetatable({}, { __mode = "k" })
 local placeholders = setmetatable({}, { __mode = "k" })
+local itemShadows = setmetatable({}, { __mode = "k" })
 local followed = setmetatable({}, { __mode = "k" })
 local targetingHooked
 local faced = {}
@@ -311,6 +312,11 @@ local function SkinPart(widget, frame)
 end
 
 local function SkinFrame(part)
+    local shadow = part.isItemWindow and part.frame.rxpShadow
+    if shadow and shadow:GetAlpha() ~= 0 then
+        itemShadows[shadow] = shadow:GetAlpha()
+        shadow:SetAlpha(0)
+    end
     SkinBox(part.frame)
     if part.title then SkinTitle(part.title) end
     SkinPlaceholders(part.frame)
@@ -322,7 +328,10 @@ local function SkinFrames()
     local target = SkinPart(Dig(rxp, "targeting", "activeTargetWindow"), Dig(rxp, "targeting", "activeTargetFrame"))
     local items = SkinPart(Dig(rxp, "activeItemWindow"), Dig(rxp, "activeItemFrame"))
     if target then table.insert(frames, target) end
-    if items then table.insert(frames, items) end
+    if items then
+        items.isItemWindow = true
+        table.insert(frames, items)
+    end
     return frames
 end
 
@@ -374,6 +383,10 @@ local function Skin()
         styled = false
         RestorePlaceholders()
         for _, frame in ipairs(frames) do SkinRestore(frame) end
+        for shadow, alpha in pairs(itemShadows) do
+            if shadow:GetAlpha() == 0 then shadow:SetAlpha(alpha) end
+            itemShadows[shadow] = nil
+        end
     end
 end
 

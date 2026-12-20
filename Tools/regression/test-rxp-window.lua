@@ -2201,6 +2201,8 @@ do
 
     local function Satellite(w, title)
         local f = Box(w)
+        f.rxpShadow = Object(w.everything)
+        f.rxpShadow:SetAlpha(0.45)
         f.paints = 0
         f.buttons = { Placeholder(w, 2056011), Placeholder(w, 135274), Placeholder(w, 135999) }
         function f:GetChildren() return unpack(self.buttons) end
@@ -2264,6 +2266,8 @@ do
     local w = Begin(account, Both)
     local ns = w.ns
     target, items = w.rxp.targeting.activeTargetFrame, w.rxp.activeItemFrame
+    Check(items.rxpShadow:GetAlpha() == 0 and target.rxpShadow:GetAlpha() == 0.45,
+        "only Active Items loses the shadow outside its border")
     local function Look(frame, name)
         local r, g, b = ns.RXPWindowColor("box")
         local opacity = ns.RXPWindowOption("rxpWindowBoxOpacity") / 100
@@ -2399,6 +2403,7 @@ do
     Check(target.paints >= 3 and Is(Fill(target), 0.1, 0.2, 0.3, 0.9) and target.rxpBorder.textures[1].texture == RXP_EDGE
         and target.rxpBorder.textures[1].solid == nil and target.title.text.font == RXP_FONT
         and target.rxpBorder.shown == true, "turned off: RestedXP's own look is back, border and all")
+    Check(items.rxpShadow:GetAlpha() == 0.45, "disabling the skin restores the original item shadow")
     local paints = items.paints
     items:UpdateVisuals()
     Check(items.paints == paints + 1 and Is(Fill(items), 0.1, 0.2, 0.3, 0.9) and items.title.text.font == RXP_FONT,
@@ -2530,6 +2535,8 @@ do
     Check(Is(Fill(widgets.items.frame), mr, mg, mb, 0.8) and Is(Fill(widgets.items.title), mr, mg, mb, 0.8),
         "4.11.39: what is set for the window is what they follow")
 
+    Check(widgets.items.frame.rxpShadow:GetAlpha() == 0 and widgets.targets.frame.rxpShadow:GetAlpha() == 0.45,
+        "the widget keeps the item shadow off across theme changes")
     local miniButtons = widgets.targets.frame.buttons
     miniNs.RXPIconTexture = function(glyph) return "Ours\\" .. glyph end
     mini.rxp.targeting:UpdateTargetFrame()
@@ -2537,6 +2544,7 @@ do
         and miniButtons[3].placeholder.id == 135999, "4.11.39: the placeholders of the targets are ours after an update")
     miniNs.SetRXPWindow(false)
     Flush(mini)
+    Check(widgets.items.frame.rxpShadow:GetAlpha() == 0.45, "restoring the widget also restores the shadow")
     Check(Is(Fill(widgets.targets.frame), 0.1, 0.2, 0.3, 0.9) and widgets.targets.title.text.font == RXP_FONT
         and Is(Fill(widgets.items.title), 0.1, 0.2, 0.3, 0.9) and widgets.items.paints >= 2
         and miniButtons[1].placeholder.id == 2056011, "4.11.39, the window turned off: RestedXP's own look is back")

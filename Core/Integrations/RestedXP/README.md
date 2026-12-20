@@ -261,6 +261,9 @@ Core/Integrations/RestedXP/
   that still say 0/8 (an objective it skips, like a loot it says not to go out of the way for), and a
   full bar under 0/8 would say the opposite of the number. Only `buy` tags are counted from the bags, as
   another tag's `id` or `qty` can mean something else.
+- V2 draws a separate shadow outside Active Items even when its fill and border match.
+  Fade only that shadow while the custom window is on. RestedXP owns the frame size,
+  position and background visibility.
 - The Active Targets and Active Items windows (`RXPTargetFrame`, `RXPItemFrame`) take the look of the
   active step's box: the colors of their v2 background and border textures are set in place after
   RestedXP restyles them (and after the targets' `RenderTargetFrameBackground`, which settings call alone, where
