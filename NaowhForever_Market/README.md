@@ -682,6 +682,10 @@ NaowhForever_Market/
   character keeps its last `RUN_KEEP` (10) runs (`marketRuns`), each up to `RUN_EVENTS` (400) events
   with where they were. Values are worked out from your current scan, not frozen at the time, so the
   chart, the haul and the total agree.
+- Each cleared slot contributes only its own source quantities. A loot window covering
+  several nodes must keep them separate, even when two nodes share an item stack.
+  Hover a gathering pin or the node value to see the default yield or the sample size,
+  total quantities and each drop's contribution per node after fees.
 - What every node gives is kept account-wide (`marketYields`): after `YIELD_MIN` (3) nodes of a kind,
   Farm prices that node from its average loot, stones and gems included, instead of `YIELD`. A zone
   with a run of at least `RUN_MIN` (5) minutes is ranked by what you made an hour there, and says so.

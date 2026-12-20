@@ -43,6 +43,11 @@ local TEXT_REQUIRES = { herb = ns.L("Requires Herbalism %d"), ore = ns.L("Requir
     skin = ns.L("Requires Skinning %d"), fish = ns.L("Requires Fishing %d") }
 local TEXT_CAMP = ns.L("%d here, level %d to %d")
 local TEXT_NODE = ns.L("About %s a node")
+local TEXT_SAMPLE = ns.L("Value per node after fees (%d nodes gathered)")
+local TEXT_DEFAULT = ns.L("Default yield: %g per node, priced after fees")
+local TEXT_DROP = ns.L("%s x %d total")
+local TEXT_ITEM = ns.L("Item %d")
+local nodeDrops = {}
 local TEXT_PICKED = ns.L("Gathered %s")
 local TEXT_LOOP_ONLY, TEXT_LOOP_ALL = ns.L("Click to loop only this"), ns.L("Click to loop everything")
 local TEXT_LOOP_ADD, TEXT_LOOP_DROP = ns.L("Click to add this to the loop"), ns.L("Click to take this off the loop")
@@ -220,6 +225,32 @@ local function LoopHint(item)
     return next(only, first) and TEXT_LOOP_DROP or TEXT_LOOP_ALL
 end
 
+local function NodeDetails(spot)
+    if spot.kind ~= "herb" and spot.kind ~= "ore" then return end
+    local n = Market.Runs.NodeHaul(spot.id, nodeDrops)
+    local c = T.muted
+    if not n then
+        local yield = Market.C.NODE_YIELD[spot.id] or Market.C.YIELD[spot.kind]
+        GameTooltip:AddLine(TEXT_DEFAULT:format(yield), c.r, c.g, c.b)
+        return
+    end
+    GameTooltip:AddLine(TEXT_SAMPLE:format(n), c.r, c.g, c.b)
+    for _, drop in ipairs(nodeDrops) do
+        local name = C_Item.GetItemNameByID(drop.item) or TEXT_ITEM:format(drop.item)
+        local value = drop.each > 0 and Parts.Coins(math.floor(drop.worth / n)) or TEXT_NO_PRICE
+        GameTooltip:AddDoubleLine(TEXT_DROP:format(name, drop.qty), value, c.r, c.g, c.b, T.fg.r, T.fg.g, T.fg.b)
+    end
+end
+
+local function NodeEnter(frame)
+    local spot = frame.spot
+    if not spot then return end
+    GameTooltip:SetOwner(frame, "ANCHOR_RIGHT")
+    GameTooltip:SetText(TEXT_NODE:format(Parts.Coins(spot.value)))
+    NodeDetails(spot)
+    GameTooltip:Show()
+end
+
 local function PinEnter(pin)
     if drag.active then return end
     local spot = pin.spot
@@ -233,6 +264,7 @@ local function PinEnter(pin)
     local c = spot.can and T.muted or St.RED_RGB
     GameTooltip:AddLine(need, c.r, c.g, c.b)
     if spot.value > 0 then GameTooltip:AddLine(TEXT_NODE:format(Parts.Coins(spot.value)), 1, 1, 1) end
+    NodeDetails(spot)
     if spot.picked then
         local m = T.muted
         GameTooltip:AddLine(TEXT_PICKED:format(ns.Shared.Ago(spot.picked)), m.r, m.g, m.b)
@@ -446,6 +478,8 @@ function Page.DrawStrip()
     local have = C_Item.GetItemCount(item)
     strip.have:SetText(have)
     strip.worth:SetText(Parts.Coins(Market.AfterCut(scan or 0) * have))
+    strip.kv.spot = (kind == "herb" or kind == "ore") and spot or nil
+    strip.kv:SetMouseMotionEnabled(strip.kv.spot ~= nil)
     strip.node:SetText(Parts.Coins(value))
     strip.node.key:SetText(TEXT_A[kind] or TEXT_A_NODE)
     local full = main:GetWidth() >= STRIP_FULL_W
@@ -671,6 +705,8 @@ local function BuildStrip()
     local kv = CreateFrame("Frame", nil, strip)
     kv:SetSize(KV_W, STRIP_H - ROW_IN * 2)
     kv:SetPoint("RIGHT", strip.sell, "LEFT", -PANE_GAP, 0)
+    kv:SetScript("OnEnter", NodeEnter)
+    kv:SetScript("OnLeave", GameTooltip_Hide)
     strip.kv = kv
     strip.have = KV(kv, TEXT_HAVE, 1)
     strip.worth = KV(kv, TEXT_WORTH, 2)

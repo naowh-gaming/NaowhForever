@@ -203,7 +203,10 @@ local function Setup(opts)
         C_Timer = { After = function(_, fn) t.timers[#t.timers + 1] = fn end },
         GetMoney = function() return t.money end,
         GetNumLootItems = function() return #(t.loot or {}) end,
-        GetLootSourceInfo = function(slot) return t.loot[slot].source end,
+        GetLootSourceInfo = function(slot)
+            if t.loot[slot].sources then return unpack(t.loot[slot].sources) end
+            return t.loot[slot].source
+        end,
         GetLootSlotLink = function(slot) return "item:" .. t.loot[slot].item end,
         GetLootSlotInfo = function(slot) return nil, nil, t.loot[slot].qty end,
         IsFishingLoot = function() return t.fishing end,

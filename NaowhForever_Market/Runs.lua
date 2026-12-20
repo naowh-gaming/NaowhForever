@@ -10,13 +10,14 @@ local STORE = "marketRuns"
 local YIELDS = "marketYields"
 local POOLS = "marketPools"
 local KIND = 1
+local SOURCE_STRIDE = 2
 local SECONDS_PER_HOUR = 3600
 local LOOT_EVENTS = { "LOOT_OPENED", "LOOT_SLOT_CLEARED", "LOOT_CLOSED" }
 local EMPTY = {}
 
 local events, lastGUID
 local opened, taken = {}, {}
-local takenGUID, takenID, takenKind
+local bySource = {}
 
 local Runs = {}
 Market.Runs = Runs
@@ -45,7 +46,7 @@ end
 
 local function ObjectID(guid)
     local G = ns.Glimmer
-    if not (G and type(guid) == "string" and Plain(guid)) then return end
+    if not (G and Plain(guid) and type(guid) == "string") then return end
     return tonumber(guid:match(G.C.GUID_OBJECT) or "")
 end
 
@@ -143,35 +144,57 @@ function Runs.Record(id, kind, guid, items)
     if Runs.onChange then Runs.onChange() end
 end
 
-local function Opened()
-    wipe(opened)
-    for slot = 1, GetNumLootItems() do
-        local source = GetLootSourceInfo(slot)
+local function OpenSlot(slot, ...)
+    local count = select("#", ...)
+    local item
+    for i = 1, count, SOURCE_STRIDE do
+        local source, quantity = select(i, ...)
         local node, kind = Runs.Node(source)
-        local link = node and GetLootSlotLink(slot)
-        local item = link and GetItemInfoInstant(link)
-        local _, _, quantity = GetLootSlotInfo(slot)
-        if item and quantity and quantity > 0 then
-            opened[slot] = { guid = source, id = node, kind = kind, item = item, qty = quantity }
+        if node then
+            if not item then
+                local link = GetLootSlotLink(slot)
+                item = link and Plain(link) and GetItemInfoInstant(link)
+                if not item then return end
+            end
+            if count <= SOURCE_STRIDE then quantity = select(3, GetLootSlotInfo(slot)) end
+            if Plain(quantity) and type(quantity) == "number" and quantity > 0 then
+                opened[slot] = { guid = source, id = node, kind = kind, item = item, qty = quantity, next = opened[slot] }
+            end
         end
     end
 end
 
+local function Opened()
+    wipe(opened)
+    for slot = 1, GetNumLootItems() do OpenSlot(slot, GetLootSourceInfo(slot)) end
+end
+
+local function Take(loot)
+    local items = bySource[loot.guid]
+    if not items then
+        items = {}
+        bySource[loot.guid] = items
+        taken[#taken + 1] = loot
+    end
+    items[loot.item] = (items[loot.item] or 0) + loot.qty
+end
+
 local function Cleared(slot)
     local loot = opened[slot]
-    if not loot then return end
     opened[slot] = nil
-    taken[loot.item] = (taken[loot.item] or 0) + loot.qty
-    takenGUID, takenID, takenKind = loot.guid, loot.id, loot.kind
+    while loot do
+        Take(loot)
+        loot = loot.next
+    end
 end
 
 local function Closed()
     wipe(opened)
-    if not next(taken) then return end
-    local items = {}
-    for item, qty in pairs(taken) do items[item] = qty end
+    for _, loot in ipairs(taken) do
+        Runs.Record(loot.id, loot.kind, loot.guid, bySource[loot.guid])
+    end
+    wipe(bySource)
     wipe(taken)
-    Runs.Record(takenID, takenKind, takenGUID, items)
 end
 
 local function OnLoot(_, event, slot)
@@ -225,12 +248,24 @@ function Runs.Haul(run, out)
     return out
 end
 
-function Runs.NodeValue(id)
+local function Learned(id)
     local y = Yields()[id]
-    if not (y and y.n >= C.YIELD_MIN) then return end
-    local total = 0
-    for item, qty in pairs(y.items) do total = total + Net(item) * qty end
-    return total / y.n
+    if y and y.n >= C.YIELD_MIN then return y end
+end
+
+function Runs.NodeValue(id)
+    local y = Learned(id)
+    if y then return Runs.Value(y) / y.n end
+end
+
+function Runs.NodeHaul(id, out)
+    local y = Learned(id)
+    if not y then
+        wipe(out)
+        return
+    end
+    Runs.Haul(y, out)
+    return y.n
 end
 
 function Runs.PerHour(map)
@@ -250,7 +285,12 @@ local function Apply()
         events:SetScript("OnEvent", OnLoot)
     end
     if not events then return end
-    if not on then return events:UnregisterAllEvents() end
+    if not on then
+        wipe(opened)
+        wipe(taken)
+        wipe(bySource)
+        return events:UnregisterAllEvents()
+    end
     for _, event in ipairs(LOOT_EVENTS) do events:RegisterEvent(event) end
 end
 

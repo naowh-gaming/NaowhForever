@@ -114,4 +114,42 @@ local before = #R.List()[1].events
 Loot()
 Check("nothing is recorded with The Market off", #R.List()[1].events == before)
 
+t.ns.MarketSettings.Set("enabled", true)
+t.ns.Apply()
+local grom, bonus = 142145, 999999
+t.ns.Glimmer.NODES[grom] = { "herb", 250, "Gromsblood" }
+t.ns.Professions.GatherNodes.Gromsblood = { "herb", 250, 8846 }
+t.scan[8846], t.scan[bonus] = 3245, 50192
+for i = 1, 2 do
+    t.loot = { { source = Object(grom, "G" .. i), item = 8846, qty = 2 } }
+    Loot()
+end
+Check("the default at 32s45c is 61s64c per node", F.NodeValue(grom) == 6164)
+t.loot = {
+    { source = Object(COPPER, "Mixed"), item = 2770, qty = 4 },
+    { source = Object(grom, "G3"), item = 8846, qty = 2 },
+    { source = Object(grom, "G3"), item = bonus, qty = 1 },
+}
+Loot()
+Check("the third node includes its bonus but no other source", F.NodeValue(grom) == 22058)
+Check("the other source retains its own loot", R.NodeValue(COPPER) == (11 * 95 + 9) / 4)
+local detail = {}
+Check("the breakdown uses all three nodes", R.NodeHaul(grom, detail) == 3 and #detail == 2)
+Check("the bonus explains 1g58s94c per node", detail[1].item == bonus and detail[1].worth / 3 == 15894)
+t.scan[bonus] = nil
+Check("an unpriced bonus adds nothing to the estimate", F.NodeValue(grom) == 6164)
+t.loot = { { sources = { Object(grom, "G4"), 1, Object(grom, "G5"), 3 }, item = 8846, qty = 4 } }
+Loot()
+Check("one slot shared by two nodes credits each source once", R.NodeHaul(grom, detail) == 5 and F.NodeValue(grom) == 6164)
+t.loot = {
+    { sources = { "Creature-0-1-2-3-299-A", 5, Object(grom, "G6"), 2 }, item = 8846, qty = 7 },
+    { source = Object(COPPER, "Left"), item = 2770, qty = 3 },
+}
+t.Fire("LOOT_OPENED")
+t.Fire("LOOT_SLOT_CLEARED", 1)
+t.Fire("LOOT_SLOT_CLEARED", 1)
+t.Fire("LOOT_CLOSED")
+Check("only the gathered share counts once", R.NodeHaul(grom, detail) == 6 and F.NodeValue(grom) == 6164)
+Check("an uncleared source in the same window does not count", R.NodeHaul(COPPER, detail) == 4)
+Check("a default estimate clears the previous breakdown", R.NodeHaul(999998, detail) == nil and #detail == 0)
 print("market runs: " .. checks .. " checks passed")
