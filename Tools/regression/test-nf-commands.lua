@@ -296,7 +296,10 @@ do
     n.offer = { sender = "Friend", stops = list }
     env.wipe = function(t) for k in pairs(t) do t[k] = nil end end
     s.fire("GROUP_ROSTER_UPDATE")
-    check("roster change clears offered route", not n.offer)
+    check("roster change inside the party keeps the offered route", n.offer)
+    env.IsInGroup = function() return false end
+    s.fire("GROUP_ROSTER_UPDATE")
+    check("leaving the party clears the offered route", not n.offer)
 end
 
 -- /way is ours only when no other addon has it by login.

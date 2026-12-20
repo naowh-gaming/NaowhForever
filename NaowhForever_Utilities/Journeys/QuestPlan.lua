@@ -3,6 +3,7 @@ local ns = _G.NaowhForever
 local Jy = ns.Journeys
 local World, Guide, Walk = Jy.World, Jy.Guide, Jy.Walk
 local Log = C_QuestLog
+local SameMap = ns.Shared.Places.SameMap
 local Plan = {}
 Jy.QuestPlan = Plan
 
@@ -311,7 +312,7 @@ function Plan.Build(spec, measure)
             for _, task in ipairs(entries) do
                 if spec.zone then
                     for i = #task.spots, 1, -1 do
-                        if task.spots[i].map ~= spec.zone then table.remove(task.spots, i) end
+                        if SameMap(task.spots[i].map) ~= spec.zone then table.remove(task.spots, i) end
                     end
                 end
                 for _, spot in ipairs(task.spots) do

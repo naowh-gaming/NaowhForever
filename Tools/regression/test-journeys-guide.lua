@@ -938,6 +938,7 @@ do
     local function Load(path)
         setfenv(assert(loadfile(path)), env)()
     end
+    ns.Shared = { Places = { SameMap = function(map) return map end } }
     Load("NaowhForever_JourneysData/QuestSpots.lua")
     Load("NaowhForever_Utilities/Journeys/History.lua")
     Load("NaowhForever_Utilities/Journeys/Goals.lua")

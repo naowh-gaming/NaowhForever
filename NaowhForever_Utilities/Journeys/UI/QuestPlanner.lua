@@ -61,7 +61,13 @@ local function Select(index)
         end
     end
     mode, draft = index, Plan.New(ids)
-    if mode == ZONE then draft.zone = C_Map.GetBestMapForUnit("player") or -1 end
+    if mode == ZONE then
+        local info = C_Map.GetMapInfo(ns.Shared.Places.SameMap(C_Map.GetBestMapForUnit("player")) or 0)
+        while info and info.mapType > Enum.UIMapType.Zone and info.parentMapID > 0 do
+            info = C_Map.GetMapInfo(info.parentMapID)
+        end
+        draft.zone = info and info.mapID or -1
+    end
     Preview()
 end
 

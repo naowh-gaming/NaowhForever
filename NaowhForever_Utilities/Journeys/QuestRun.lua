@@ -129,14 +129,15 @@ function Plan.Start(plan)
     return Guide.Start(title, { stop }, spec.auto and task.id or nil, nil, nil, batch)
 end
 
-function Plan.Track(id)
-    if not Log.IsOnQuest(id) or Log.IsFailed(id) or not Plan.Available() then return end
+function Plan.Track(id, quiet)
+    if not Log.IsOnQuest(id) or Log.IsFailed(id) or not Plan.Available(quiet) then return end
     local spec = Plan.New({ id }, true)
     local plan = Plan.Build(spec)
     if not plan.groups[1] then
         local current = Guide.Current()
         if current and current.batch and current.batch.spec.auto then Guide.Cancel(true) end
-        return ns.Print(TEXT_UNKNOWN)
+        if not quiet then ns.Print(TEXT_UNKNOWN) end
+        return
     end
     return Plan.Start(plan)
 end
@@ -268,10 +269,10 @@ local function Apply()
     end
 end
 
-function Plan.Available()
+function Plan.Available(quiet)
     local here = Jy.On() and not InCombatLockdown() and Jy.World.Player()
     if here and Jy.C.CONTINENTS[here.c] then return true end
-    ns.Print(TEXT_UNAVAILABLE)
+    if not quiet then ns.Print(TEXT_UNAVAILABLE) end
     return false
 end
 

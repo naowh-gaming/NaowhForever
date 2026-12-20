@@ -1,7 +1,8 @@
 -- PartyRoutes.lua: explicitly offered, session-only copies. The recipient decides whether to load and start.
 local ns = _G.NaowhForever
 local N = ns.Navigation
-local PREFIX, TIMEOUT, INTERVAL = "NFRoute1", 60, 0.4
+-- The client allows a prefix a burst of 10 addon messages, then one a second.
+local PREFIX, TIMEOUT, BURST, INTERVAL = "NFRoute1", 90, 8, 1.05
 local pending, outgoing, registered = {}, nil, false
 local events = CreateFrame("Frame")
 
@@ -44,12 +45,16 @@ function N.Offer()
         if outgoing ~= queue then return end
         if InCombatLockdown() or channel ~= Channel() or C_ChatInfo.InChatMessagingLockdown() then return Stop() end
         local result = C_ChatInfo.SendAddonMessage(PREFIX, queue[i], channel)
+        if result == Enum.SendAddonMessageResult.AddonMessageThrottle
+            or result == Enum.SendAddonMessageResult.ChannelThrottle then
+            return C_Timer.After(INTERVAL, Send)
+        end
         if result and result ~= Enum.SendAddonMessageResult.Success then
             Stop()
             return ns.Print(ns.L("Party route sharing unavailable."))
         end
         i = i + 1
-        if i <= #queue then C_Timer.After(INTERVAL, Send) else Stop() end
+        if i <= #queue then C_Timer.After(i <= BURST and 0.1 or INTERVAL, Send) else Stop() end
     end
     Send()
 end
@@ -69,6 +74,7 @@ end
 
 local function Receive(_, event, prefix, msg, channel, sender)
     if event == "GROUP_ROSTER_UPDATE" then
+        if Channel() then return end
         Stop()
         wipe(pending)
         N.offer = nil

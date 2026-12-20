@@ -192,7 +192,7 @@ local function WayCommand(text)
         end
     end
     if #stops == 0 then return ns.Print(TEXT_WAY_USAGE) end
-    if ns.Navigation then return ns.Navigation.Go(stops) end
+    if ns.Navigation and not InCombatLockdown() then return ns.Navigation.Go(stops) end
     if #stops == 1 then return ns.PlaceWaypoint(unpack(stops[1])) end
     ns.PlaceWaypointRoute(TEXT_WAYPOINT, stops)
 end

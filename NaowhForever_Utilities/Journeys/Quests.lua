@@ -66,7 +66,8 @@ end
 local function FromData(quest)
     if not ns.JourneyQuestSpots then Walk.Ready() end
     if Jy.QuestPlan and ns.JourneyObjectives and not C_QuestLog.IsComplete(quest) then
-        return Jy.QuestPlan.Fallback(quest)
+        local map, x, y = Jy.QuestPlan.Fallback(quest)
+        if map then return map, x, y end
     end
     local spots = ns.JourneyQuestSpots and ns.JourneyQuestSpots[quest]
     if not spots then return nil end
@@ -161,7 +162,7 @@ local function OnSuperTrack(_, event)
     local current = Guide.Current()
     if current and (current.quest == quest or current.details or current.batch and not current.batch.spec.auto) then return end
     if Jy.QuestPlan and S.Get("followObjectives") and not InCombatLockdown() then
-        return Jy.QuestPlan.Track(quest)
+        return Jy.QuestPlan.Track(quest, true)
     end
     local map, x, y = Target(quest)
     if not map or not Far(map, x, y) then return end
