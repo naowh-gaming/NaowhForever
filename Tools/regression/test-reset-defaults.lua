@@ -145,4 +145,23 @@ check("another preset swaps it all again", root.qol.lootFeed == true and root.to
 check("and the character panel told it is back on", sets[#sets] == "characterPanel=true")
 check("a choice that is no preset does nothing", pcall(row.set, "custom") and row.get() == "recommended")
 
+ns.Profiles = {}
+local updates = assert(loadfile("Core/Profiles/ProfileUpdates.lua"))
+setfenv(updates, env)
+updates()
+ns.Setup = {
+    Modules = function() return { { id = "threatMeter", name = "Threat Meter" } } end,
+    ModuleDefaults = function() return { threatMeter = true } end,
+    PresetSwitches = function() root.threatMeter.enabled = false end,
+}
+ns.ReconcileModules = function() end
+root.threatMeter = { enabled = true }
+root.topBar = { use24h = false }
+account.profileUpdateSkip = { threatMeter = true, topBar = true }
+check("preset tip excludes protected modules", not ns.PresetChanges("minimalist"):find("Threat Meter"))
+ns.UsePreset("minimalist")
+check("selective setup preserves switches and positions", root.threatMeter.enabled and root.topBar.use24h == false)
+check("mixed setup is custom", root.qol.preset == "custom" and root.qol.lootFeed == false)
+ns.ApplyPreset("minimalist")
+check("onboarding still applies its own picks", not root.threatMeter.enabled and root.topBar.use24h)
 print(("test-reset-defaults: %d checks passed"):format(passed))

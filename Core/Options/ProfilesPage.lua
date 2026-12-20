@@ -65,7 +65,8 @@ local TEXT_OTHER_PROFILES = ns.L("OTHER PROFILES")
 local TEXT_SHARE = ns.L("Share")
 local TEXT_SHARE_SUMMARY = ns.L("Pick what goes in the string you give someone.")
 local TEXT_PICK_ALL, TEXT_PICK_NONE = ns.L("Pick All"), ns.L("Pick None")
-local TEXT_IMPORT_SUMMARY = ns.L("Profiles, Library macros, talent builds and BiS lists.")
+local TEXT_IMPORT_SUMMARY = ns.L("Unchecked modules keep their settings on updates.")
+local TEXT_MODULES = ns.L("Choose Modules")
 local TEXT_FORGET = ns.L("Forget a Character")
 local TEXT_FORGET_TITLE = ns.L("Forget a character")
 local TEXT_FORGET_NOTE = ns.L("Forget a character you deleted or no longer play, and everything saved for it.")
@@ -636,7 +637,7 @@ end
 
 function Draw:ImportCard()
     local card = self:BeginCard()
-    self:Add("head", TEXT_IMPORT, TEXT_IMPORT_SUMMARY)
+    self:Add("head", TEXT_IMPORT, TEXT_IMPORT_SUMMARY, TEXT_MODULES, Profiles.ChooseUpdates, self)
     self:Add("paste")
     self:EndCard(card)
 end
@@ -683,6 +684,7 @@ function ns.ProfilesSearchTerms(add)
     add(TEXT_DELETE, nil, TEXT_PROFILES)
     add(TEXT_FORGET, TEXT_FORGET_NOTE, TEXT_PROFILES)
     add(TEXT_EXPORT, TEXT_SHARE_SUMMARY, TEXT_SHARE)
+    add(TEXT_MODULES, TEXT_IMPORT_SUMMARY, TEXT_IMPORT)
     add(TEXT_IMPORT, TEXT_IMPORT_SUMMARY .. " " .. TEXT_PASTE_HERE, TEXT_IMPORT)
 end
 

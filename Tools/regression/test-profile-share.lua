@@ -24,6 +24,7 @@ end
 local DEFAULTS = {
     qol = { enabled = true, fastLoot = false, bisSlots = {}, lootRollBarsPos = false, lootRollBarsEuiWas = false },
     macros = { enabled = true, classMacros = {}, foodBar = false },
+    glimmer = { showLine = false },
     topBar = { enabled = true, mouseoverAlpha = 0 },
     actionBars = { enabled = false, autoImportSets = {} },
 }
@@ -95,7 +96,8 @@ local function World()
     local env = setmetatable({ _G = { NaowhForever = ns }, UnitName = function() return "Glyadin" end,
         date = os.date, CopyTable = Copy }, { __index = _G })
     ns.Shared = { Decode = dofile("Tools/regression/load_decode.lua")(env), Settings = settingsShared.Settings }
-    for _, path in ipairs({ "Core/Profiles/ProfileShare.lua", "Core/Profiles/ProfileDialogs.lua",
+    for _, path in ipairs({ "Core/Profiles/ProfileShare.lua", "Core/Profiles/ProfileUpdates.lua",
+        "Core/Profiles/ProfileDialogs.lua",
         "Core/Options/ProfilesPage.lua" }) do
         local chunk = assert(loadfile(path))
         setfenv(chunk, env)
@@ -364,6 +366,85 @@ Case("import: the string's positions come in with its settings", function()
     w.ns.ImportProfile(payload, { settings = true }, "Theirs")
     local p = w.db.profiles.Theirs
     assert(p.qol.fastLoot == true and p.qol.lootFeedPos[1] == "BOTTOM", "their settings and positions come in")
+end)
+
+local function UpdateMenu(w, manual)
+    local rows = {}
+    w.ns.Setup = {
+        ITEMS = { blessings = { db = "qol", key = "blessings", addon = "Bless" } },
+        Modules = function() return { { id = "blessings", name = "Blessings" }, { id = "qol", name = "QoL" },
+            { id = "macros", name = "Macros" } } end,
+    }
+    w.ns.ContextMenu = function(owner, generate)
+        local function Ignore() end
+        generate(owner, { SetScrollMode = Ignore, CreateTitle = Ignore, CreateDivider = Ignore,
+            CreateCheckbox = function(_, name, selected, toggle, id)
+                rows[id or name] = { on = function() return selected(id) end, click = function() toggle(id) end }
+            end })
+    end
+    w.ns.Profiles.ChooseUpdates({}, manual)
+    return rows
+end
+
+Case("installer keeps unchecked switches, omitted defaults and positions from the named destination", function()
+    local w = World()
+    local menu = UpdateMenu(w)
+    assert(menu["All modules"].on())
+    menu.blessings.click()
+    menu.glimmer.click()
+    menu.look.click()
+    assert(not UpdateMenu(w).blessings.on() and not menu["All modules"].on())
+    local target = { qol = { blessings = false, blessShowSeal = true, fastLoot = false },
+        glimmer = { showLine = true, pos = { x = 7 } } }
+    w.db.profiles.Raid = target
+    local payload = { parts = { settings = { qol = { blessShowSeal = false, blessX = 42, fastLoot = true },
+        glimmer = { showLine = false }, __modules = { Bless = true } }, look = { uiFont = "Other" } } }
+    local wanted = { settings = true, look = true }
+    w.ns.ImportProfile(payload, wanted, "Raid", true)
+    assert(target.qol.blessings == false and target.qol.blessShowSeal and target.qol.blessX == nil)
+    assert(target.qol.fastLoot and target.glimmer.showLine and target.glimmer.pos.x == 7)
+    assert(w.db.account.uiFont == "Naowh" and wanted.look)
+    menu["All modules"].click()
+    menu.look.click()
+    assert(w.db.account.profileUpdateSkip == nil)
+    w.ns.ImportProfile(payload, wanted, "Raid", true)
+    assert(target.qol.blessings and target.qol.blessX == 42 and not target.glimmer.showLine)
+    assert(w.db.account.uiFont == "Other")
+end)
+
+Case("manual imports copy unchecked modules without sharing tables or replacing independent parts", function()
+    local w = World()
+    local source = w.db.profiles.Default
+    source.glimmer = { pos = { x = 5 } }
+    source.qol.blessShowSeal = true
+    local menu = UpdateMenu(w, true)
+    assert(not menu.macros and not menu.look)
+    menu["All modules"].click()
+    menu.blessings.click()
+    local payload = { parts = { settings = { qol = { blessShowSeal = false, fastLoot = false } } } }
+    local before = source.qol.fastLoot
+    w.ns.ImportProfile(payload, { settings = true }, "New")
+    local landed = w.db.profiles.New
+    assert(landed.qol.blessShowSeal == false and landed.qol.fastLoot == before)
+    assert(landed.glimmer.pos.x == 5)
+    landed.glimmer.pos.x = 9
+    assert(source.glimmer.pos.x == 5 and source.qol.blessShowSeal)
+end)
+
+Case("installer can keep macro settings, class macros and saved quest items", function()
+    local w = World()
+    local menu = UpdateMenu(w)
+    menu.macros.click()
+    menu.questRewards.click()
+    local root = w.db.profiles.Default
+    root.macros = { enabled = false }
+    root.qol.questRewards = { a = 1 }
+    root.tankReminder.utilityReminders = { classMacros = { PALADIN = { "mine" } } }
+    w.ns.ImportProfile({ parts = { macros = { module = { enabled = true } } } },
+        { settings = true, macros = true, questRewards = true }, "New", true)
+    local copy = w.db.profiles.New
+    assert(copy.macros.enabled == false and copy.qol.questRewards.a == 1)
+    assert(copy.tankReminder.utilityReminders.classMacros.PALADIN[1] == "mine")
 end)
 
 Case("overwrite: a rerun empties the named profile and lands there", function()
@@ -859,6 +940,12 @@ Case("the dialogs: export shows the string, import ticks parts and lands what is
     paste.scripts.OnTextChanged(paste, true)
     assert(import.shown and import.label == "Import" and #toggles == 7, #toggles)
     for _, t in ipairs(toggles) do assert(t._get() == true, "every part ticked to start") end
+    local choose = buttons["Choose Modules"]
+    assert(choose.shown)
+    toggles[1]._set(false)
+    assert(not choose.shown)
+    toggles[1]._set(true)
+    assert(choose.shown)
     toggles[7]._set(false)   -- Look
     paste.scripts.OnTextChanged(paste, true)
     assert(toggles[7]._get() == false, "an untick survives a repaint")
@@ -1142,6 +1229,7 @@ Case("the page: the profile in use, the others with Use, a switch per part, a pa
     assert(view.drawn.send[1].send.mouse == false, "nothing to share, the button rests")
 
     local box = view.drawn.paste[1].box
+    assert(heads[3].button.shown and heads[3].button.label.text == "Choose Modules")
     assert(heads[3].name.text == "Import" and box.go.mouse == false and box.hint.shown == true)
     box.text = "NFPROFILE1:abc"
     box.scripts.OnTextChanged(box, true)

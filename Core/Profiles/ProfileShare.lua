@@ -892,22 +892,31 @@ local function ImportRaidReminders(lines)
     return #keep
 end
 
-local function ImportTarget(payload, name, overwrite)
+local function ImportTarget(payload, name, overwrite, skip)
     local trimmed = type(name) == "string" and Trim(name)
     local replace = overwrite and trimmed ~= DEFAULT_PROFILE and ns.ProfileExists(trimmed)
     name = replace and trimmed or FreeProfileName(name or payload.name)
     local root = ns.ProfileRoot(name)
+    local restore = skip and Profiles.KeepModules(replace and root or ns.SettingsRoot(), skip)
     if replace then
         for key in pairs(root) do root[key] = nil end
         root.tankReminder = {}
     end
-    return name, root
+    return name, root, restore
 end
 
 function ns.ImportProfile(payload, wanted, name, overwrite)
     local parts = payload.parts
-    local root
-    name, root = ImportTarget(payload, name, overwrite)
+    local skip = wanted.settings and Profiles.Skipped and Profiles.Skipped()
+    if skip and overwrite then
+        wanted = CopyTable(wanted)
+        for key in pairs(skip) do wanted[key] = nil end
+        if skip.macros then wanted.library = nil end
+    elseif skip then
+        skip = Profiles.ModuleSkips(true)
+    end
+    local root, restore
+    name, root, restore = ImportTarget(payload, name, overwrite, skip)
     if wanted.settings and type(parts.settings) == "table" then ImportSettings(root, parts.settings, wanted) end
     if wanted.macros and type(parts.macros) == "table" then ImportMacros(root, parts.macros) end
     if wanted.questRewards and ValidQuestRewards(parts.questRewards) then
@@ -923,6 +932,7 @@ function ns.ImportProfile(payload, wanted, name, overwrite)
     if wanted.look and type(parts.look) == "table" then ImportLook(parts.look) end
     if wanted.raidReminders and type(parts.raidReminders) == "table" then ImportRaidReminders(parts.raidReminders) end
 
+    if restore then restore(root) end
     ns.SwitchProfile(name)
     if ns.RefreshRuntime then ns.RefreshRuntime() end
     return name, added

@@ -148,7 +148,10 @@ local function PartRow(i)
     local row = CreateFrame("Frame", nil, import.panel)
     row:SetHeight(ROW_H)
     row.toggle = UI.BuildToggleControl(row, nil, function() return import.wanted[row.key] end,
-        function(on) import.wanted[row.key] = on == true end, TOGGLE_W, TOGGLE_H)
+        function(on)
+            import.wanted[row.key] = on == true
+            if row.key == "settings" then import.nameRow.modules:SetShown(on == true) end
+        end, TOGGLE_W, TOGGLE_H)
     row.toggle:SetPoint("LEFT", 0, 0)
     row.label = UI.KeepFont(row, "label", TEXT_SIZE, nil, ns.THEME.fg)
     row.label:SetPoint("LEFT", row.toggle, "RIGHT", ROW_TEXT_GAP, 0)
@@ -163,7 +166,8 @@ local function PlacePart(i, part, y)
     row.key = part.key
     if import.wanted[part.key] == nil then import.wanted[part.key] = not part.off end
     row.label:SetText(part.label)
-    row.help:SetText(part.detail and (part.help .. " (" .. part.detail .. ")") or part.help)
+    local help = part.key == "settings" and ns.L("Settings and positions for selected modules") or part.help
+    row.help:SetText(part.detail and (help .. " (" .. part.detail .. ")") or help)
     row.toggle._refreshValue()
     row:ClearAllPoints()
     row:SetPoint("TOPLEFT", PAD, y)
@@ -196,6 +200,7 @@ local function ShowPayload(payload)
     import.nameRow:ClearAllPoints()
     import.nameRow:SetPoint("TOPLEFT", PAD, y - NAME_ROW_GAP)
     import.nameRow:SetPoint("RIGHT", -PAD, 0)
+    import.nameRow.modules:SetShown(payload.parts.settings ~= nil and import.wanted.settings == true)
     import.nameBox:SetText(Profiles.FreeName(payload.name))
 end
 
@@ -252,6 +257,9 @@ local function NameRow(panel)
     nameBox:SetPoint("LEFT", nameLabel, "RIGHT", NAME_GAP, 0)
     nameBox:SetScript("OnEnterPressed", ClearFocus)
     nameBox:SetScript("OnEscapePressed", ClearFocus)
+    nameRow.modules = ns.Button(nameRow, ns.L("Choose Modules"), BUTTON_W, NAME_H,
+        function() Profiles.ChooseUpdates(nameRow.modules, true) end)
+    nameRow.modules:SetPoint("RIGHT", 0, 0)
     return nameRow, nameBox
 end
 

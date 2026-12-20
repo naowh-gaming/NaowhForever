@@ -52,6 +52,9 @@ Core/
   Profiles.xml                      the profile strings, their dialogs and the Profiles page, in order
   Profiles/ProfileShare.lua a whole profile as one string (ns.Profiles): parts, export, decode, import,
                                     and the installer's entry point (NaowhForever_API)
+  Profiles/ProfileUpdates.lua remembers unchecked modules on the account. Installer updates keep
+  the destination's settings. Fresh imports copy unchecked settings from the active profile.
+  Shared QoL fields are grouped by module so switches and positions stay with their owners.
   Profiles/ProfileDialogs.lua the Profiles page's Export and Import dialogs
   Options/ProfilesPage.lua the Profiles page
 

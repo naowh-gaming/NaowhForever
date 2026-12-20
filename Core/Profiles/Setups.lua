@@ -45,8 +45,9 @@ local function Replace(root, profile)
     if type(root.qol) ~= "table" then root.qol = {} end
 end
 
-function ns.ApplyPreset(key)
+function ns.ApplyPreset(key, skip)
     local root = ns.SettingsRoot()
+    local restore = skip and ns.Profiles.KeepModules(root, skip)
     local qol = type(root.qol) == "table" and root.qol or {}
     local own, was = {}, {}
     for _, k in ipairs(ns.PROFILE_OWN.qol) do own[k] = qol[k] end
@@ -56,27 +57,37 @@ function ns.ApplyPreset(key)
     if ns.Setup then ns.Setup.PresetSwitches(P[key]) end
     for k, value in pairs(own) do root.qol[k] = value end
     PutBack(root, kept)
-    root.qol.preset = key
+    if restore then restore(root) end
+    root.qol.preset = skip and "custom" or key
     for _, k in ipairs(RIVALS) do
         if S.Get(k) ~= was[k] then S.Set(k, S.Get(k)) end
     end
 end
 
+local function ModuleSkips()
+    return ns.Profiles and ns.Profiles.ModuleSkips and ns.Profiles.ModuleSkips()
+end
+
 function ns.UsePreset(key, ask)
     local name = P[key].name
+    local skip = ModuleSkips()
+    local askText = skip and ns.L("Apply %s to selected modules? Unchecked modules keep their settings. Cannot be undone.") or ASK
+    local doneText = skip and ns.L("Selected modules now follow %s. Reload now to finish?") or DONE
     local function Go()
-        ns.ApplyPreset(key)
+        ns.ApplyPreset(key, skip)
         if ns.Setup then
             local want = ns.Setup.ModuleDefaults(key)
             for _, m in ipairs(ns.Setup.Modules()) do
-                if want[m.id] then C_AddOns.EnableAddOn(m.host or m.addon) end
+                if want[m.id] and not (skip and skip[m.id]) then
+                    C_AddOns.EnableAddOn(m.host or m.addon)
+                end
             end
             ns.ReconcileModules(true)
         end
-        ns.ConfirmReload(DONE:format(name))
+        ns.ConfirmReload(doneText:format(name))
     end
     if ask == false then return Go() end
-    ns.Confirm(ASK:format(name), Go, nil, APPLY)
+    ns.Confirm(askText:format(name), Go, nil, APPLY)
 end
 
 local function ByName(a, b) return a < b end
@@ -88,8 +99,9 @@ local function Listed(list, value)
     return false
 end
 
-local function Compare(preset, on, off, seen, name, store, switch, addon)
+local function Compare(preset, on, off, seen, skip, name, store, switch, addon)
     if seen[name] or not (store and store.key) then return end
+    if skip and skip[ns.Profiles.UpdateOwner(store.key, switch)] then return end
     local values = preset.profile[store.key]
     local want = values and values[switch]
     if want == nil then want = store.Default(switch) end
@@ -102,16 +114,16 @@ local function Compare(preset, on, off, seen, name, store, switch, addon)
     end
 end
 
-local function CompareAll(preset, on, off, seen)
+local function CompareAll(preset, on, off, seen, skip)
     if ns.ModuleSwitches then
         for _, mod in ipairs(ns.ModuleSwitches()) do
-            Compare(preset, on, off, seen, mod.name, mod.store, mod.key, mod.addon)
+            Compare(preset, on, off, seen, skip, mod.name, mod.store, mod.key, mod.addon)
         end
     end
     for _, page in pairs(Settings.pages) do
         for _, card in pairs(page.cards) do
             if type(card.switch) == "string" then
-                Compare(preset, on, off, seen, card.name, card.store, card.switch)
+                Compare(preset, on, off, seen, skip, card.name, card.store, card.switch)
             end
         end
     end
@@ -119,11 +131,12 @@ end
 
 function ns.PresetChanges(key)
     local on, off, seen = {}, {}, {}
-    CompareAll(P[key], on, off, seen)
+    local skip = ModuleSkips()
+    CompareAll(P[key], on, off, seen, skip)
     if ns.Setup then
         local want = ns.Setup.ModuleDefaults(key)
         for _, m in ipairs(ns.Setup.Modules()) do
-            if want[m.id] and not m.store and not seen[m.name] then on[#on + 1], seen[m.name] = m.name, true end
+            if want[m.id] and not (skip and skip[m.id]) and not m.store and not seen[m.name] then on[#on + 1], seen[m.name] = m.name, true end
         end
     end
     table.sort(on, ByName)
