@@ -45,6 +45,7 @@ local function Data()
             [142] = "The Defias Brotherhood", [155] = "The Defias Brotherhood",
             [501] = "Alliance Start", [502] = "Horde Start", [503] = "Middle" },
         QuestChainStarts = { [141] = { 1436, 56.3, 47.5, "Gryan Stoutmantle" } },
+        QuestStepSides = { [501] = "A", [502] = "H" },
         QuestTurnIns = {},
         QuestClosedBy = {}, QuestClosedByNames = {}, QuestUnavailable = {},
         QuestBreadcrumbs = {},
@@ -685,6 +686,19 @@ Case("a step with faction versions is named by the version you have", function()
     assert(state == "active" and id == 1491)
     state, id = Fixture().StepState(step)
     assert(state == "todo" and id == 1490)
+end)
+
+Case("a step to do with faction versions is your side's version", function()
+    local step = { 502, 501 }
+    local Q, _, _, J = Fixture()
+    J.QuestChainStarts[501] = { 1444, 31.8, 45.6, "Alliance Giver" }
+    local state, id = Q.StepState(step)
+    assert(state == "todo" and id == 501 and Q.StepHasSpot(step, id))
+    Q, _, _, J = Fixture({ faction = "Horde" })
+    J.QuestChainStarts[501] = { 1444, 31.8, 45.6, "Alliance Giver" }
+    state, id = Q.StepState(step)
+    assert(state == "todo" and id == 502)
+    assert(not Q.StepHasSpot(step, id), "the other side's giver is never the spot")
 end)
 
 Case("a step is named by the chain data, the quest data, or its ID", function()

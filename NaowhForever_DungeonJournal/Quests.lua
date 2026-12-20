@@ -77,6 +77,19 @@ local function StepAny(step, check)
     end
 end
 
+local function OtherSide(id)
+    local side = J.QuestStepSides[id]
+    return side ~= nil and side ~= FACTION_CODE[UnitFactionGroup("player") or ""]
+end
+
+local function OwnStep(step)
+    if type(step) ~= "table" then return step end
+    for i = 1, #step do
+        if not OtherSide(step[i]) then return step[i] end
+    end
+    return step[1]
+end
+
 local function StepDone(step)
     return StepAny(step, IsDone) ~= nil
 end
@@ -301,8 +314,10 @@ local function StepSpot(step, id)
     if map then return map, x, y, note end
     if type(step) ~= "table" then return SpotOf(step) end
     for i = 1, #step do
-        map, x, y, note = SpotOf(step[i])
-        if map then return map, x, y, note end
+        if not OtherSide(step[i]) then
+            map, x, y, note = SpotOf(step[i])
+            if map then return map, x, y, note end
+        end
     end
 end
 
@@ -524,7 +539,7 @@ function Q.StepState(step)
     if id then return "active", id end
     id = StepAny(step, IsDone)
     if id then return "done", id end
-    return "todo", type(step) == "table" and step[1] or step
+    return "todo", OwnStep(step)
 end
 local StepState = Q.StepState
 
@@ -1000,9 +1015,9 @@ local Open = Q.Open
 local function TippedStep(step)
     if type(step) ~= "table" then return step end
     for i = 1, #step do
-        if TIPS[step[i]] then return step[i] end
+        if TIPS[step[i]] and not OtherSide(step[i]) then return step[i] end
     end
-    return step[1]
+    return OwnStep(step)
 end
 
 local function AddTips(quest, out)
