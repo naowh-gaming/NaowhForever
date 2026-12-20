@@ -38,20 +38,51 @@ end
 
 local PLACES = { "bags", "bank", "mail", "transit" }
 
-local function Allocate(row, stock, mail)
+local function Allocate(row, stock, mail, checkOnly)
     for _, place in ipairs(PLACES) do
         for _, id in ipairs(row.ids) do
             local have = Stock(id, stock, mail)
             local n = math.min(row.buy, have[place])
             row[place], have[place], row.buy = row[place] + n, have[place] - n, row.buy - n
             if n > 0 and place == "bags" then row.bagItem = row.bagItem or id end
-            if n > 0 and place ~= "bags" then
+            if not checkOnly and n > 0 and place ~= "bags" then
                 row.collect = row.collect or {}
                 row.collect[#row.collect + 1] = { id = id, count = n, place = place }
             end
             if row.buy == 0 then return end
         end
     end
+end
+
+local check, single = {}, {}
+function Ready.HasBuys(entries, stock, picks, request)
+    for id, item in pairs(stock) do
+        item.transit = InTransit(id, item.bags + item.bank + item.mail)
+    end
+    local profile, found
+    for pass = 1, 2 do
+        for _, entry in ipairs(entries) do
+            single[1] = entry.item
+            local ids = entry.items or single
+            if (#ids == 1) == (pass == 1) then
+                check.ids, check.buy = ids, List.Need(entry)
+                check.bags, check.bank, check.mail, check.transit = 0, 0, 0, 0
+                Allocate(check, stock, nil, true)
+                if check.buy > 0 then
+                    local group = List.Group(entry)
+                    if not group or picks[entry] then
+                        found = true
+                    else
+                        profile = profile or List.Profile()
+                        for _, id in ipairs(ids) do
+                            if List.Priority(group, profile, id, request) then found = true end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return found == true
 end
 
 local function Better(a, b)

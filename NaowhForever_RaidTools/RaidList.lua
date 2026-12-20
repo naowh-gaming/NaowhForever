@@ -385,13 +385,18 @@ function RaidList.Mail()
     return Char().mail
 end
 
-function RaidList.Count(entry, mail)
+function RaidList.Count(entry, mail, stock)
     local bags, bank, mailed = 0, 0, 0
     for _, id in ipairs(RaidList.Items(entry)) do
         local carried = C_Item.GetItemCount(id)
-        bags = bags + carried
-        bank = bank + C_Item.GetItemCount(id, true) - carried
-        mailed = mailed + (mail and mail[id] or 0)
+        local stored = C_Item.GetItemCount(id, true) - carried
+        local inbox = mail and mail[id] or 0
+        bags, bank, mailed = bags + carried, bank + stored, mailed + inbox
+        if stock then
+            local item = stock[id] or {}
+            item.bags, item.bank, item.mail = carried, stored, inbox
+            stock[id] = item
+        end
     end
     return bags, bank, mailed
 end

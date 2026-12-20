@@ -15,6 +15,7 @@ function methods:SetText(value) self.text = value end
 function methods:GetText() return self.text end
 function methods:RegisterEvent(event) self.events[event] = true end
 methods.RegisterUnitEvent = methods.RegisterEvent
+function methods:UnregisterEvent(event) self.events[event] = nil end
 function methods:UnregisterAllEvents() self.events = {} end
 function methods:SetScript(name, fn) self.scripts[name] = fn end
 methods.HookScript = methods.SetScript
@@ -55,6 +56,7 @@ local list = {
     On = function() return active end,
 }
 local rt = {
+    Fire = function(key) if callbacks[key] then callbacks[key]() end end,
     RaidList = list, Settings = { Get = yes, OnChange = noop },
     UI = { Label = frame, Button = frame, Choose = noop, PAD = 14, GAP = 6, BUTTON_HEIGHT = 24 },
     Listen = function(event, fn) callbacks[event] = fn end,
@@ -397,7 +399,6 @@ ns.UsesMana, rt.On = yes, yes
 ns.CharKey = function() return "Player" end
 rt.TalentTree = function() return talent end
 rt.Data = function() return saved end
-rt.Fire = function(key) callbacks[key]() end
 rt.Print = function(value) message = value end
 ns.PromptText = function(_, _, _, accept) prompt = accept end
 ns.Shared.Decode = { Text = identity }
@@ -551,3 +552,65 @@ real.Pick(1)
 optimize.click()
 assert(not save.enabled and #real.Lists() == 10)
 print("PASS spec optimization preview, copy, cancellation, capacity and stale choices")
+
+do
+    window:Hide()
+    local listed, opens = {}, 0
+    ns.Professions = { Settings = { Get = yes }, Shopping = { Have = function() return {} end,
+        SetItem = function(id, count) listed[id] = count end } }
+    ns.OpenShoppingList = function() opens = opens + 1 end
+    local enabled, changed = false
+    ns.ProfessionSettings = { Get = function() return enabled end, OnChange = function(fn) changed = fn end }
+    ns.UI, ns.NewEditBox = { SlimScroll = frame }, frame
+    ns.Shared.Style.WINDOW_PAD, ns.Shared.Style.SEARCH_H = 14, 24
+    ns.Shared.Style.RED_RGB = colour
+    methods.SetVerticalScroll, methods.SetScrollChild, methods.RegisterForDrag, methods.SetTexCoord = noop, noop, noop, noop
+    setfenv(assert(loadfile("NaowhForever_RaidTools/UI/RaidListWindow.lua")), env)()
+    saved.raidLists.Player = { current = 1, lists = { { name = "Food", entries = source }, { name = "Empty", entries = {} } },
+        mail = { [2] = 1 } }
+    real.Show()
+    window.scripts.OnShow(window)
+    local compact = window.height
+    local beforeFooter = runs
+    enabled = true
+    changed("shoppingList")
+    assert(runs == beforeFooter + 8, "the footer reuses the four inventory counts")
+    local send = buttons["Add to Shopping List"]
+    assert(send.shown and window.height > compact)
+    enabled = false
+    changed("enabled")
+    assert(not send.shown and window.height == compact and not window.events.PLAYER_REGEN_ENABLED)
+    enabled = true
+    changed("enabled")
+    assert(send.enabled and send.alpha == 1)
+    bags[3] = 1
+    send.click()
+    assert(opens == 1 and listed[1] == 3 and not listed[3], "recheck inventory on click")
+    real.Pick(2)
+    assert(not send.enabled and send.alpha < 1)
+    real.Pick(1)
+    assert(send.enabled)
+    combat = true
+    fire("PLAYER_REGEN_DISABLED")
+    flush()
+    send.click()
+    assert(not send.enabled and opens == 1)
+    combat = false
+    fire("PLAYER_REGEN_ENABLED")
+    flush()
+    assert(send.enabled)
+    purchase(1, 3)
+    flush()
+    assert(not send.enabled, "bank, mail and purchases in transit cover the remaining need")
+    rt.Settings.Get = function(key) return key ~= "raidListStored" end
+    callbacks.RaidListChanged()
+    assert(send.enabled, "mail is excluded with stored counts off")
+    send.click()
+    assert(listed[1] == 1 and opens == 2)
+    window:Hide()
+    ns.ProfessionSettings, ns.OpenShoppingList, ns.Professions = nil, nil, nil
+    real.Show()
+    window.scripts.OnShow(window)
+    assert(not send.shown and window.height == compact and not window.events.PLAYER_REGEN_ENABLED)
+    print("PASS Raid List shopping footer")
+end

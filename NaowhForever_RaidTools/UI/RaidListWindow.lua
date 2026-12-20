@@ -14,6 +14,7 @@ local HEADER, PAD, FOOTER, INSET = St.WINDOW_HEADER, St.WINDOW_PAD, St.WINDOW_FO
 local CARD_INSET = 6
 local ROW_H, ICON, GAP = 24, 18, 6
 local INPUT_H = St.SEARCH_H
+local DISABLED_ALPHA = 0.45
 local TOP = HEADER + PAD + INPUT_H + PAD
 local VISIBLE_ROWS = 15
 local SCROLL_ROOM = 12
@@ -24,6 +25,7 @@ local DRAG_ALPHA = 0.5
 local GOOD, STORED, BAD = St.TIME_OK_RGB, St.TIME_LOW_RGB, St.RED_RGB
 local NEED_LETTERS, ANY_LENGTH = 4, 0
 local EVENTS = { "BAG_UPDATE_DELAYED", "GET_ITEM_INFO_RECEIVED", "BANKFRAME_OPENED" }
+local SHOP_EVENTS = { "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP" }
 local TEXT_TITLE = "Raid List"
 local TEXT_SUBTITLE = "The consumables you want for raid night."
 local TEXT_ITEM = "Item %d"
@@ -53,19 +55,51 @@ local TEXT_NOT_FOUND = "Couldn't find an item \"%s\". Type its item ID, or carry
 local TEXT_OFF = "Turn on the Raid List in Raid Tools first."
 
 local window, scroll, content, rows, input, empty, picker, shownList
+local toList, inputBottom, stock
 local requested, queued = {}, false
 local dragged, draggedEntry
 local NewRow
+
+local function Request(id)
+    if requested[id] then return end
+    requested[id] = true
+    C_Item.RequestLoadItemDataByID(id)
+end
 
 local function Name(entry)
     if entry.name then return entry.name end
     local name = C_Item.GetItemNameByID(entry.item)
     if name then return name end
-    if not requested[entry.item] then
-        requested[entry.item] = true
-        C_Item.RequestLoadItemDataByID(entry.item)
-    end
+    Request(entry.item)
     return TEXT_ITEM:format(entry.item)
+end
+
+local function ShoppingFooter()
+    local settings = ns.ProfessionSettings
+    local show = ns.OpenShoppingList and settings and settings.Get("enabled") and settings.Get("shoppingList") or false
+    local bottom = FOOTER + PAD
+    if show then
+        if not toList then
+            RaidList.WatchPurchases()
+            toList = ns.Button(window, "Add to Shopping List", WIDTH - 2 * INSET, INPUT_H, RaidList.ToShoppingList)
+            toList:SetPoint("BOTTOMLEFT", INSET, bottom)
+            stock = {}
+        end
+        bottom = bottom + INPUT_H + GAP
+    end
+    if inputBottom ~= bottom then
+        inputBottom = bottom
+        if toList then toList:SetShown(show) end
+        if show then
+            for _, event in ipairs(SHOP_EVENTS) do window:RegisterEvent(event) end
+        elseif stock then
+            for _, event in ipairs(SHOP_EVENTS) do window:UnregisterEvent(event) end
+        end
+        input:SetPoint("BOTTOMLEFT", INSET, bottom)
+        input:SetPoint("BOTTOMRIGHT", -INSET, bottom)
+        scroll:SetPoint("BOTTOMRIGHT", -(INSET + SCROLL_ROOM), bottom + INPUT_H + PAD)
+    end
+    return show
 end
 
 local function Refresh()
@@ -74,13 +108,16 @@ local function Refresh()
     picker.label:SetText(lists[current].name)
     local list, mail = lists[current].entries, RaidList.Mail()
     if list ~= shownList then
+        if stock then wipe(stock) end
         shownList = list
         scroll:SetVerticalScroll(0)
     end
     local stored, missingOnly = S.Get("raidListStored"), S.Get("raidListMissing")
+    local shopping = ShoppingFooter()
+    local available = shopping and not InCombatLockdown() and stock
     local shown = 0
     for i, entry in ipairs(list) do
-        local bags, bank, mailed = RaidList.Count(entry, mail)
+        local bags, bank, mailed = RaidList.Count(entry, stored and mail, available)
         local need = RaidList.Need(entry)
         local have, colour
         if stored then
@@ -106,7 +143,12 @@ local function Refresh()
     empty:SetText(#list == 0 and TEXT_EMPTY or TEXT_ALL_SET)
     empty:SetShown(shown == 0)
     content:SetHeight(math.max(shown, 1) * ROW_H)
-    window:SetHeight(TOP + math.min(math.max(shown, 1), VISIBLE_ROWS) * ROW_H + PAD + INPUT_H + PAD + FOOTER)
+    if shopping then
+        local enabled = available and RaidList.HasBuys(list, available, Request) or false
+        toList:SetEnabled(enabled)
+        toList:SetAlpha(enabled and 1 or DISABLED_ALPHA)
+    end
+    window:SetHeight(TOP + math.min(math.max(shown, 1), VISIBLE_ROWS) * ROW_H + inputBottom + INPUT_H + PAD)
 end
 
 local function AskNeed(entry, need, onNeed)
@@ -324,6 +366,7 @@ local function DeferredRefresh()
 end
 
 local function Changed(_, event, id, success)
+    if not (window and window:IsShown()) then return end
     if event == "GET_ITEM_INFO_RECEIVED" then
         if not success or not requested[id] then return end
         requested[id] = nil
@@ -334,7 +377,9 @@ local function Changed(_, event, id, success)
 end
 
 local function OnShow(self)
+    inputBottom = nil
     wipe(requested)
+    if stock then wipe(stock) end
     for _, event in ipairs(EVENTS) do self:RegisterEvent(event) end
     Refresh()
 end
@@ -361,9 +406,14 @@ local function Build()
     picker:HookScript("OnEnter", PickerEnter)
     picker:HookScript("OnLeave", GameTooltip_Hide)
 
+    if ns.ProfessionSettings then
+        ns.ProfessionSettings.OnChange(function(key)
+            if key == "enabled" or key == "shoppingList" then Refresh() end
+        end)
+    end
+
     scroll = ns.UI.SlimScroll(window)
     scroll:SetPoint("TOPLEFT", INSET, -TOP)
-    scroll:SetPoint("BOTTOMRIGHT", -(INSET + SCROLL_ROOM), FOOTER + PAD + INPUT_H + PAD)
     content = CreateFrame("Frame", nil, scroll)
     content:SetSize(WIDTH - 2 * INSET - SCROLL_ROOM, ROW_H)
     scroll:SetScrollChild(content)
@@ -374,8 +424,6 @@ local function Build()
     empty:SetJustifyH("LEFT")
 
     input = ns.NewEditBox(window)
-    input:SetPoint("BOTTOMLEFT", INSET, FOOTER + PAD)
-    input:SetPoint("BOTTOMRIGHT", -INSET, FOOTER + PAD)
     input:SetHeight(INPUT_H)
     local hint = ns.Font(input, St.SMALL_SIZE, nil, T.muted)
     hint:SetPoint("LEFT", GAP, 0)
@@ -421,5 +469,9 @@ end
 ns.OnApply(function()
     if window and not RaidList.On() then window:Hide() else Refresh() end
 end)
-RT.Listen("RaidListChanged", Refresh)
+RT.Listen("RaidListChanged", function()
+    if stock then wipe(stock) end
+    Refresh()
+end)
+RT.Listen("RaidPurchase", Changed)
 hooksecurefunc(S, "Set", OnSet)

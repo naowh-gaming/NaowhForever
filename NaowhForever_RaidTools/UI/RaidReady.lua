@@ -411,14 +411,17 @@ local function Click(row, button)
     end
 end
 
-local function ToShoppingList()
+function List.HasBuys(entries, stock, request)
+    return Ready.HasBuys(entries, stock, picks, request)
+end
+
+function List.ToShoppingList()
     local P = ns.Professions
     local open = ns.OpenShoppingList
     if InCombatLockdown() or not P or not open then return end
     if not (P.Settings.Get("enabled") and P.Settings.Get("shoppingList")) then return open() end
-    local lists, current = List.Lists()
     local mail = RT.Settings.Get("raidListStored") and List.Mail()
-    local plan = Ready.Plan(lists[current].entries, mail, picks)
+    local plan = Ready.Plan(List.Entries(), mail, picks)
     local quantities, added = {}, 0
     for _, line in ipairs(plan.lines) do
         if line.buy > 0 and line.id then quantities[line.id] = (quantities[line.id] or 0) + line.buy end
@@ -576,6 +579,14 @@ local function Bought(id, count)
     wanted = nil
     Ready.Bought(id, count, RT.Settings.Get("raidListStored") and List.Mail())
     if shopping then Changed() end
+    RT.Fire("RaidPurchase")
+end
+
+local watchingPurchases = false
+function List.WatchPurchases()
+    if watchingPurchases or not ns.Market or not ns.Market.Purchase then return end
+    ns.Market.Purchase.OnBought(Bought)
+    watchingPurchases = true
 end
 
 local skipped = {}
@@ -978,7 +989,7 @@ local function Build()
         row:SetScript("OnClick", Click)
     end
     local bottom = PAD + St.WINDOW_FOOTER
-    toList = ns.Button(window, "Add to Shopping List", LIST_WIDTH, BUTTON, ToShoppingList)
+    toList = ns.Button(window, "Add to Shopping List", LIST_WIDTH, BUTTON, List.ToShoppingList)
     toList:SetPoint("BOTTOMLEFT", PAD, bottom)
     local refresh = W.Button(window, "Refresh", false, Refresh)
     refresh:SetPoint("BOTTOMRIGHT", -PAD, bottom)
@@ -992,7 +1003,7 @@ local function Build()
         function() window:SetSize(WIDTH, HEIGHT) end)
     Layout()
     status:SetJustifyH("LEFT")
-    if ns.Market and ns.Market.Purchase then ns.Market.Purchase.OnBought(Bought) end
+    List.WatchPurchases()
     if ns.AuctionPricesChanged then
         hooksecurefunc(ns, "AuctionPricesChanged", function()
             if shopping then Changed() end
