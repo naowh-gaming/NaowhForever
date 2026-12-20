@@ -135,6 +135,7 @@ local CATEGORIES = {
           { name = "Your Class", cards = {
               { classes = { PALADIN = true }, "@Blessings", "Blessings/Settings" },
               { classes = { DRUID = true }, "@Druid Mana", "Druid Mana/Settings" },
+              { classes = { SHAMAN = true }, "QoL/Combat:totemBar" },
               { classes = { ROGUE = true, DRUID = true }, "QoL/Combat:stealthReminder" },
               { classes = { HUNTER = true, WARLOCK = true }, "QoL/Combat:petTracker" },
               { classes = { HUNTER = true, DRUID = true, PALADIN = true, WARLOCK = true }, "QoL/Interface:tracking" },

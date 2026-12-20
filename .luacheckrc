@@ -132,7 +132,7 @@ read_globals = {
     "GetQuestLogRewardXP", "GetQuestReward", "GetRaidRosterInfo", "GetRealmID", "GetRealmName", "GetRealZoneText", "GetServerTime", "IsFalling", "IsFishingLoot", "IsFlying", "IsSwimming", "C_EncodingUtil", "C_Calendar", "C_DateAndTime", "debugprofilestop", "geterrorhandler", "WHO_LIST_FORMAT", "WHO_LIST_LEVEL_TOOLTIP", "LFGWhoListButtonMixin", "WHO_LIST_GUILD_FORMAT", "GetSavedInstanceInfo",
     "GetPetExperience", "GetRepairAllCost", "GetShapeshiftForm", "GetShapeshiftFormID", "GetShapeshiftFormInfo",
     "GetSpecializationInfoByID", "GetSpellBaseCooldown", "GetSubZoneText", "GetTaxiMapID",
-    "GetTime", "GetTitleText", "GetTradeTargetItemLink", "GetTrainerServiceCost", "GetTrainerServiceIcon", "GetTrainerServiceInfo",
+    "GetTime", "GetTitleText", "GetTotemDuration", "GetTradeTargetItemLink", "GetTrainerServiceCost", "GetTrainerServiceIcon", "GetTrainerServiceInfo",
     "GetTrainerServiceSkillReq", "GetTrainerServiceTypeFilter", "GetUIPanel", "GetUnitName", "GetUnitPowerBarInfo", "GetUnitPowerBarStrings", "GetUnitSpeed", "GetWeaponEnchantInfo", "GetXPExhaustion", "GetZoneText", "GOLD_AMOUNT",
     "HandleModifiedItemClick", "HasPetUI", "HideUIPanel", "ShowUIPanel", "hooksecurefunc", "IconDataProviderExtraType",
     "IconDataProviderMixin",

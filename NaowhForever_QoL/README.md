@@ -97,6 +97,7 @@ NaowhForever_QoL/
     DamageMeterLayout.lua the game's damage meter Bar Height, saved in the active Edit Mode layout
     DamageMeterPreview.lua the card's preview: a mock of the game's meter drawn with the card's picks
     DamageMeterSkin.lua the card Default Damage Meter: the game's meter in the theme, and its place
+    TotemBar.lua        shaman totem buttons, keys and timers
     StealthReminder.lua the Stealth Reminder
     PetTracker.lua      the Pet Tracker
     SpellQueue.lua      Spell Queue: the game's Spell Queue Window
@@ -220,6 +221,17 @@ NaowhForever_QoL/
 
 
 ## Why
+
+- Totem Bar leaves casting, flyouts, pages and placement to Blizzard and its Edit Mode.
+  Each slot button's ID follows the learned element even when the visible order changes.
+  Refresh after Blizzard assigns the slot IDs. If the shared update function is
+  unavailable, use the same two events as the bar.
+  The client binds its duration directly to the text. The timer describes the element
+  currently down, even if another spell is selected for the next cast.
+- The native hotkey also signals range. Keep it for unbound buttons and let the game
+  display assigned keys unless the player turns them off.
+- Hiding the bar fades it and turns off mouse input on its children so invisible buttons
+  cannot swallow clicks. Layout and input changes wait until combat ends.
 
 - Chest Spots and Chest Alert count only world chests (ns.GlimmerWorldChests): a chest whose loot is more
   than a quest item, so a quest's chest is left out. Both follow Light Up Chests, which also keeps

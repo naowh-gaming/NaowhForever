@@ -17,6 +17,7 @@ local STRICT = { __index = Missing }
 ns.FEATURES = {
     qol = {
         enabled = true,
+        totemBar = false,
         stealthReminder = false,
         coTank = true,
         moveWindows = false,

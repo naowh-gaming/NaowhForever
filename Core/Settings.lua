@@ -6,6 +6,7 @@ local F = ns.FEATURES.qol
 
 local S = UI.ModuleSettings("qol", {
     enabled = F.enabled,
+    totemBar = F.totemBar, totemBarHidden = false, totemBarScale = 1, totemBarKeys = true, totemBarTimers = true,
     stealthReminder = F.stealthReminder,
     reminderInGroup = false, reminderHideResting = true,
     stealthShowStealthed = true, stealthCooldown = true, stealthDruid = "cat",
