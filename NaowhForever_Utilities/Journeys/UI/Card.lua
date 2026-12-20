@@ -321,7 +321,7 @@ end
 local function Refresh()
     local journey = Guide.Current()
     local stopped = not journey and Guide.Stopped()
-    if not (On() and (journey and (Rides(journey) or MoreStops(journey)) or stopped)) then
+    if not (On() and (journey and (journey.details or Rides(journey) or MoreStops(journey)) or stopped)) then
         if card and not card.mover:IsShown() then card:Hide() end
         return
     end

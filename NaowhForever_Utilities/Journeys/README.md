@@ -159,7 +159,9 @@ NaowhForever_Utilities/Journeys/
   tracker, which already has the stop, distance and skip. After a flight or boat it hides for the last walk.
   A route with stops still to come after this one (Crates & Writs) keeps its card through a walk: the
   journey is planned only to the next stop, so a walk there says nothing of the flights after it. A
-  stopped journey still shows its header.
+  guide's journey (Follow RestedXP) keeps its card through a walk too: most guide steps are a short walk,
+  and players following one read the card for each step (Mirakle). A stopped journey still shows its
+  header.
 - The HUD Editor saves the card's centre, so it grew both ways as steps came and went. Growth Direction
   Down or Up holds the top or bottom edge where it was at the height saved with the position; a position
   saved before that height was kept counts the header alone.

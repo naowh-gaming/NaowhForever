@@ -1,6 +1,7 @@
 -- Run with Lua 5.1 from the repository root: when the Journey card shows. It is hidden while the steps left
 -- are all walking on a loop or on the way to the last stop, shown for a flight or boat, and shown through a
--- walk when stops are still to come after this one. A stopped journey shows its header.
+-- walk when stops are still to come after this one or a guide is being followed. A stopped journey shows its
+-- header.
 local f = assert(io.open("NaowhForever_Utilities/Journeys/UI/Card.lua", "rb"))
 local source = f:read("*a"):gsub("\r\n", "\n"); f:close()
 local first = assert(source:find("local function Rides(", 1, true))
@@ -41,6 +42,9 @@ Check(not Shows(Journey(WALK, 1, 4, true)), "a Farm loop's walks: no card")
 Check(Shows(Journey(FLY, 1, 1)), "a flight on the way: the card")
 Check(Shows(Journey(WALK, 1, 3)), "a walk with stops still to come after it, as a Crates & Writs route: the card")
 Check(Shows(Journey(nil, 2, 3)), "and while the next leg is planned")
+local guide = Journey(WALK, 1, 1)
+guide.details = { guide = true }
+Check(Shows(guide), "a walk to a followed guide's step, as Follow RestedXP: the card")
 Check(Shows(nil, {}), "a stopped journey: its header")
 Check(not Shows(nil, nil), "no journey: no card")
 print(("test-journeys-card: %d checks passed"):format(checks))
