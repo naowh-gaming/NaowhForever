@@ -535,6 +535,14 @@ function Runs.Delete(run)
     end
 end
 
+function Runs.DeleteAll()
+    local mine = Mine(false)
+    if not mine then return end
+    wipe(mine)
+    open = nil
+    Changed("run")
+end
+
 local function Sync()
     if On() then
         if IsLoggedIn() then OnRun(J.Current(), false) end

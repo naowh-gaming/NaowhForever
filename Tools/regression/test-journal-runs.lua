@@ -562,6 +562,24 @@ Case("deleting a run removes it", function()
     assert(#w.Runs.List() == 0 and w.Runs.Open() == nil, "gone")
 end)
 
+Case("deleting all runs removes every one, the open run too", function()
+    local w = Fixture()
+    local changes = 0
+    w.Runs.OnChange(function(kind) if kind == "run" then changes = changes + 1 end end)
+    w.Enter()
+    w.Kill(1, 60)
+    w.Kill(2, 60)
+    w.Kill(3, 60)
+    w.Leave(true)
+    w.Enter()
+    w.Kill(1, 60)
+    assert(#w.Runs.List() == 2 and w.Runs.Open() ~= nil, "two runs, one open")
+    changes = 0
+    w.Runs.DeleteAll()
+    assert(#w.Runs.List() == 0 and w.Runs.Open() == nil and changes == 1, "all gone, one change")
+    assert(w.Runs.Cleared("Deadmines"), "the cleared mark stays")
+end)
+
 Case("End This Run stops the run at its last kill; the next pull starts a new one", function()
     local w = Fixture()
     local runs = 0

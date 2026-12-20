@@ -667,6 +667,8 @@ in the pull request it opens.
   the loot records above, `entered` when you last came in and `copy` the instance copy. Kept per
   character, `journalCleared`: dungeon key -> wing index -> `true` once a run of that wing is finished. Kept for the account, `journalTrash`: dungeon key -> the most trash a
   finished run there killed; and `journalRunPanel`, the panel's position.
+- Delete All Runs on the Runs tab empties `journalRuns` for the character; `journalCleared`, `journalTrash` and the
+  imported runs stay, as they are kept apart from the runs.
 - Kept per character, `journalSplitRun`: Speedrun Splits' run, `{ dungeon, start, kills, vs, ended, done }`.
   `start` is `time()` at Start, `kills` encounter ID -> seconds from Start, `ended` the seconds it ran
   when it ended, `done` the same when every counted boss died, and `vs` the bests at Start (`{ kills, done }`).

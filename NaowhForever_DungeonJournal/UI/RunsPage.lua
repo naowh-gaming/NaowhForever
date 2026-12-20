@@ -15,6 +15,7 @@ local St = J.Style
 local LIST_W = 300
 local TOP_H, PICKER_W, PICKER_LEVEL = 26, 200, 3
 local IMPORT_W = 110
+local DELETE_ALL_W = 120
 local IMPORT_LETTERS = 4000
 local GAP, PAD = 8, 10
 local GROUP_H, RUN_H = 22, 40
@@ -77,6 +78,8 @@ local TEXT_IMPORT_TITLE = ns.L("Paste a run someone shared")
 local TEXT_COMPARED = ns.L("Compared")
 local TEXT_FROM = ns.L("From %s")
 local TEXT_DELETE_ASK = ns.L("Delete this run of %s?")
+local TEXT_DELETE_ALL = ns.L("Delete All Runs")
+local TEXT_DELETE_ALL_ASK = ns.L("Delete all %d runs on this character? This can't be undone.")
 local TEXT_BIS = ns.L("BiS")
 local TEXT_NONE = "-"
 local TEXT_LIST = ", "
@@ -186,6 +189,15 @@ local function DeleteRun(run)
         if picked == run then picked = nil end
         if not RunShare.Delete(run) then Runs.Delete(run) end
         RunsPage.Refresh()
+    end)
+end
+
+local function DeleteAll()
+    local mine = Runs.List()
+    ns.Confirm(TEXT_DELETE_ALL_ASK:format(#mine), function()
+        if picked and not picked.from then picked = nil end
+        filter = ALL
+        Runs.DeleteAll()
     end)
 end
 
@@ -643,6 +655,8 @@ function RunsPage.Build(parent)
     picker = ns.UI.BuildDropdownControl(frame, PICKER_W, parent:GetFrameLevel() + PICKER_LEVEL, values, valueOrder,
         Filter, SetFilter)
     picker:SetPoint("TOPRIGHT", 0, 0)
+    frame.deleteAll = ns.Button(frame, TEXT_DELETE_ALL, DELETE_ALL_W, TOP_H, DeleteAll)
+    frame.deleteAll:SetPoint("TOPRIGHT", picker, "TOPLEFT", -GAP, 0)
     list = ns.UI.SlimScroll(frame)
     list:SetPoint("TOPLEFT", 0, -(TOP_H + GAP))
     list:SetPoint("BOTTOMLEFT")
@@ -680,6 +694,8 @@ function RunsPage.Refresh()
     Values()
     picker._refreshLabel()
     frame.import:SetShown(RunShare.On())
+    local mine = Runs.List()
+    frame.deleteAll:SetShown(mine ~= nil and #mine > 0)
     if picked and picked.from and not RunShare.On() then picked = nil end
     if not picked then picked = Ordered()[1] end
     DrawList()
