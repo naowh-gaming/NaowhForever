@@ -16,6 +16,8 @@ local S = ns.UI.ModuleSettings("journeys", {
     minimapRoute = true,
     learnLifts = F.learnLifts,
     quests = true,
+    followObjectives = F.followObjectives,
+    journal = F.journal,
     mapPins = true,
     stepEnds = true,
 })

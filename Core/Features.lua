@@ -237,6 +237,8 @@ ns.FEATURES = {
         enabled = false,
         card = true,
         learnLifts = false,
+        followObjectives = false,
+        journal = false,
     },
     training = {
         enabled = true,

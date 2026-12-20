@@ -53,6 +53,7 @@ local HELP_LINES = {
     ns.L("/nf palette <name>, scope, gradient, windows, list, on, off, apply or restore: colors EllesmereUI with your Naowh theme"),
     ns.L("/nf find <name>: find a town service, quest or rare, for a waypoint"),
     TEXT_WAY_USAGE,
+    ns.L("/nf way list: manage, import and share routes"),
     "/nf profrank: your professions' next ranks",
     ns.L("/nf junk: the Junk List"),
     ns.L("/nf characters: every character on your account"),
@@ -155,12 +156,13 @@ local function WayStop(line)
     if word:lower() == WAY_HERE then
         local map = C_Map.GetBestMapForUnit("player")
         local pos = map and C_Map.GetPlayerMapPosition(map, "player")
-        if not pos then return nil, TEXT_WAY_NO_MAP end
+        if not pos or issecretvalue and (issecretvalue(pos.x) or issecretvalue(pos.y)) then return nil, TEXT_WAY_NO_MAP end
         return { rest ~= "" and rest or TEXT_WAYPOINT, map, pos.x * MAX_COORD, pos.y * MAX_COORD }
     end
     local map
     local id, after = line:match("^#(%d+)%s+(.*)$")
     if id then
+        if #id > 5 then return nil, TEXT_WAY_USAGE end
         map, line = tonumber(id), after
         if not C_Map.GetMapInfo(map) then return nil, TEXT_WAY_NO_ZONE:format("#" .. id) end
     else
@@ -177,7 +179,10 @@ local function WayStop(line)
     return { title ~= "" and title or TEXT_WAYPOINT, map, x, y }
 end
 
+ns.ParseWaypoint = WayStop
+
 local function WayCommand(text)
+    if ns.Navigation and ns.Navigation.Command(text) then return end
     local stops = {}
     for line in (text:gsub(WAY_SPLIT, "\n") .. "\n"):gmatch("%s*(.-)%s*\n") do
         if line ~= "" then
@@ -187,6 +192,7 @@ local function WayCommand(text)
         end
     end
     if #stops == 0 then return ns.Print(TEXT_WAY_USAGE) end
+    if ns.Navigation then return ns.Navigation.Go(stops) end
     if #stops == 1 then return ns.PlaceWaypoint(unpack(stops[1])) end
     ns.PlaceWaypointRoute(TEXT_WAYPOINT, stops)
 end
@@ -291,6 +297,8 @@ SlashCmdList["NAOWHFOREVER"] = function(msg)
         ns.ActionBarsCommand(strtrim(msg):match("^%S+%s*(.-)$"))
     elseif cmd == "ab" and ns.ActionBarsImportCommand then
         ns.ActionBarsImportCommand(strtrim(msg):match("^%S+%s*(.-)$"))
+    elseif cmd == "plan" and ns.PlanMyQuests then
+        ns.PlanMyQuests()
     elseif cmd == "lifts" and ns.LiftsCommand then
         ns.LiftsCommand(arg)
     elseif cmd == "windows" and ns.MoveWindowsCommand then

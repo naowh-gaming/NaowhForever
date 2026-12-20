@@ -6,6 +6,14 @@
     <Script file="Senders.lua"/>
     <Script file="Waypoint.lua"/>
     <Script file="Integrations\Zygor\Waypoint.lua"/>
+    <Frame name="NaowhForeverRoutePreviewPinTemplate" mixin="NaowhForeverWaypointPreviewPinMixin" virtual="true">
+        <Size x="26" y="26"/>
+        <Layers>
+            <Layer level="BACKGROUND">
+                <Texture atlas="Waypoint-MapPin-Tracked" setAllPoints="true"/>
+            </Layer>
+        </Layers>
+    </Frame>
     <Frame name="NaowhForeverWaypointPreviewPinTemplate" mixin="NaowhForeverWaypointPreviewPinMixin" virtual="true">
         <Size x="30" y="30"/>
         <Layers>

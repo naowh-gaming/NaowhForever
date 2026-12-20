@@ -14,7 +14,7 @@ local PLAYER = "player"
 local CONTINENTS = { 1415, 1414 }
 local UNFOCUS_DELAY = 1
 
-local events
+local events, deferred
 
 local function On()
     return Jy.On() and S.Get("quests")
@@ -65,6 +65,9 @@ end
 
 local function FromData(quest)
     if not ns.JourneyQuestSpots then Walk.Ready() end
+    if Jy.QuestPlan and ns.JourneyObjectives and not C_QuestLog.IsComplete(quest) then
+        return Jy.QuestPlan.Fallback(quest)
+    end
     local spots = ns.JourneyQuestSpots and ns.JourneyQuestSpots[quest]
     if not spots then return nil end
     local turnIn, camps = spots[1], spots[2]
@@ -118,6 +121,9 @@ local function Marked(quest)
     end
 end
 
+Jy.QuestMarker = Marked
+Jy.QuestEntrance = Entrance
+
 local function Target(quest)
     local map, x, y = Marked(quest)
     if map then return map, x, y end
@@ -140,13 +146,23 @@ local function ForgetDismissed()
     if not quest or quest == 0 then Guide.Undismiss() end
 end
 
-local function OnSuperTrack()
+local function OnSuperTrack(_, event)
+    if event == "PLAYER_REGEN_ENABLED" then
+        if not deferred then return end
+        deferred = nil
+    elseif Jy.QuestPlan and InCombatLockdown() then
+        deferred = true
+        return
+    end
     local quest = C_SuperTrack.GetSuperTrackedQuestID()
     if not quest or quest == 0 then return C_Timer.After(UNFOCUS_DELAY, ForgetDismissed) end
     if quest == Guide.Dismissed() then return end
     Guide.Undismiss()
     local current = Guide.Current()
-    if current and current.quest == quest then return end
+    if current and (current.quest == quest or current.details or current.batch and not current.batch.spec.auto) then return end
+    if Jy.QuestPlan and S.Get("followObjectives") and not InCombatLockdown() then
+        return Jy.QuestPlan.Track(quest)
+    end
     local map, x, y = Target(quest)
     if not map or not Far(map, x, y) then return end
     local title = C_QuestLog.GetTitleForQuestID(quest) or ""
@@ -155,6 +171,7 @@ end
 
 local function Apply()
     if not On() then
+        deferred = nil
         if events then events:UnregisterAllEvents() end
         return
     end
@@ -163,6 +180,7 @@ local function Apply()
         events:SetScript("OnEvent", OnSuperTrack)
     end
     events:RegisterEvent("SUPER_TRACKING_CHANGED")
+    if Jy.QuestPlan then events:RegisterEvent("PLAYER_REGEN_ENABLED") end
 end
 
 S.OnChange(Apply)

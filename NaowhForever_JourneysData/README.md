@@ -17,6 +17,25 @@ NaowhForever_JourneysData/
   Data/Map<map>_<n>.lua           a map's tiles, in parts under 3.5 MB
 ```
 
+## Quest travel data
+
+QuestSpots.lua also supplies two tables on demand, independently of Discovery.
+
+- `JourneyObjectives[id]` lists each objective as `{ place, isItem, itemID, source, ... }`.
+  Each source is `{ kind, name, map, sourceID, percent, x, y, ... }`. Zero means unknown
+  for the IDs, drop estimate and objective position. Positions count items separately from
+  other objectives. An unknown position matches only a single objective of its kind.
+- `JourneyHints[id]` stores optional hand-in names, series positions, related quest IDs,
+  outdoor starting points, fixed reward IDs (`rewards`), alternative item IDs (`choices`),
+  known elite, dungeon or raid flags (`group`) and short instructions. Escort markers show the original start,
+  not a moving NPC. Names and tips may be in English when localized data is unavailable.
+
+- `JourneyPatrols["npc/map"]` marks a known path for the source on that map. The route still
+  uses a fixed search point. Zone, category, dungeon and BiS records cover a subset of quests.
+
+Run `Tools/regression/test-journeys-data.lua` after refreshing either set of objective data.
+It compares the source names, objective positions, maps and coordinates across both exports.
+
 ## Why
 
 - Every tile, the crossings and the walks are CBOR, deflated, in Base64: the client decodes all three

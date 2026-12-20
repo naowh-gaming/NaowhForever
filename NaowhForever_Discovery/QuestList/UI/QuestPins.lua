@@ -117,6 +117,8 @@ local function XPAtLevel(xp, questLevel)
     return step * math.floor((xp + math.floor(step / 2)) / step)
 end
 
+Q.XPAtLevel = XPAtLevel
+
 local function HasGains(id)
     local gains = Q.Gains(id)
     return Q.Instance(id) ~= nil or gains ~= nil and (#gains >= GAINS_REPUTATION or gains[GAINS_MONEY] > 0

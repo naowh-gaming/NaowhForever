@@ -9,7 +9,13 @@
     <Script file="Walk.lua"/>
     <Script file="Guide.lua"/>
     <Script file="Lifts.lua"/>
+    <Script file="History.lua"/>
+    <Script file="Goals.lua"/>
+    <Script file="QuestPlan.lua"/>
     <Script file="Quests.lua"/>
+    <Script file="QuestRun.lua"/>
+    <Script file="UI\QuestPlanner.lua"/>
+    <Script file="UI\Goals.lua"/>
     <Script file="Pins.lua"/>
     <Script file="UI\Card.lua"/>
     <Include file="UI\MapRoute.xml"/>

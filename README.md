@@ -209,6 +209,12 @@ off clears the list.
 | `/nf gaps` | Gear Gap Analysis pairs each target with the equipped item, ordered by weighted gain. |
 | `/nf rep` | Reputation Planner lists faction rewards and remaining standing, with BiS upgrades first. |
 | `/nf attune` | Attunement Tracker shows raid and key quest progress, with waypoints where available. |
+| `/nf way list` | Manage stops, favorites, saved routes and recent visits. Click the navigator icon to open the same tools. |
+| `/nf way paste` | Review pasted `/way` lines, remove duplicates and preview numbered stops on the map. Replacing the list and starting it are separate actions. |
+| `/nf way closest` | Go to the nearest visible stop on this continent. Use `/nf way fastest` for estimated travel time with Journeys. |
+| `/nf way optimize` | Reorder visible stops by choosing the fastest estimated next leg at each step. Review the order before starting. |
+| `/nf way pause` | Pause a route. Use `/nf way resume` to continue or `/nf way back` to revisit a previous destination. |
+| `/nf way favorite` | Save the current pin or your location. Use `/nf way share` to copy its coordinates. |
 | `/nf optimize` | Dungeon Optimizer |
 | `/nf weekly` | Weekly Reset Planner |
 | `/nf gold` | Gold Dashboard |

@@ -35,6 +35,9 @@ local CURRENT_SEG = 0.5
 local HIGHLIGHT_ALPHA = 0.35
 local MINUTE = 60
 local PREVIEW_STEP = 0.15
+local MAX_TASKS, TASK_HEIGHT = 3, 20
+local TEXT_STOPS = ns.L("Route (%d)")
+local TEXT_HERE = ns.L("At objective")
 local TEXT_TIME = "%d:%02d"
 local TEXT_WAIT = ns.L("wait %s")
 local TEXT_DEPARTS = ns.L("departs %s")
@@ -51,7 +54,7 @@ local segH = SEG_H
 local preview, previewRows, previewTotal
 
 local function On()
-    return Jy.On() and S.Get("card")
+    return Jy.On() and S.Get("card") and not (Jy.navCollapsed and Guide.Current())
 end
 
 local function Clock(seconds)
@@ -290,7 +293,44 @@ local function RenderStopped(journey)
     card.total:SetText("")
     for i = 1, #segs do HideSegment(segs[i]) end
     for i = 1, #rows do rows[i]:Hide() end
+    if card.tasks then card.tasks:Hide() end
     card:SetHeight(HEADER_H)
+end
+
+local function Tasks(batch, top)
+    if not batch then
+        if card.tasks then card.tasks:Hide() end
+        return top
+    end
+    if not card.tasks then
+        local panel = CreateFrame("Frame", nil, card)
+        card.tasks = panel
+        panel.open = Parts.Link(panel, ns.PlanMyQuests)
+        panel.open:SetPoint("BOTTOMLEFT", PAD, FOOT)
+        panel.skip = Parts.Link(panel, Guide.Skip)
+        panel.skip:SetPoint("BOTTOMRIGHT", -PAD, FOOT)
+        Parts.SetLink(panel.skip, "Skip")
+        for i = 1, MAX_TASKS do
+            local text = ns.Font(panel, ROW_SIZE)
+            text:SetPoint("TOPLEFT", PAD, -(i - 1) * TASK_HEIGHT)
+            text:SetPoint("RIGHT", -PAD, 0)
+            text:SetJustifyH("LEFT")
+            text:SetWordWrap(false)
+            panel[i] = text
+        end
+    end
+    local panel, tasks = card.tasks, batch.group.tasks
+    panel:SetPoint("TOPLEFT", 0, -top)
+    panel:SetPoint("TOPRIGHT", 0, -top)
+    Parts.SetLink(panel.open, batch.suggestion or TEXT_STOPS:format(batch.count))
+    for i = 1, MAX_TASKS do
+        local task = tasks[i]
+        panel[i]:SetShown(task ~= nil)
+        if task then panel[i]:SetText(task.hand and task.title or task.text) end
+    end
+    panel:SetHeight((math.min(#tasks, MAX_TASKS) + 1) * TASK_HEIGHT + FOOT)
+    panel:Show()
+    return top + panel:GetHeight()
 end
 
 local function Render(journey)
@@ -299,11 +339,11 @@ local function Render(journey)
     local total = journey.done + #legs
     local shown = math.min(#legs, previewRows or #legs)
     card.title:SetText(journey.title)
-    card.total:SetText(journey.plan and Clock(journey.plan.seconds) or "")
+    card.total:SetText(journey.atCamp and TEXT_HERE or journey.plan and Clock(journey.plan.seconds) or "")
     Segments(journey.done, math.max(total, 1))
     for i = 1, shown do Fill(i, legs[i], i == 1) end
     for i = shown + 1, #rows do rows[i]:Hide() end
-    card:SetHeight(HEADER_H + segH + SEG_BELOW + shown * ROW_H + FOOT)
+    card:SetHeight(Tasks(journey.batch, HEADER_H + segH + SEG_BELOW + shown * ROW_H) + FOOT)
 end
 
 local function Rides(journey)
@@ -321,7 +361,7 @@ end
 local function Refresh()
     local journey = Guide.Current()
     local stopped = not journey and Guide.Stopped()
-    if not (On() and (journey and (journey.details or Rides(journey) or MoreStops(journey)) or stopped)) then
+    if not (On() and (journey and (journey.batch or journey.details or Rides(journey) or MoreStops(journey)) or stopped)) then
         if card and not card.mover:IsShown() then card:Hide() end
         return
     end
@@ -372,6 +412,11 @@ end
 
 local function Apply()
     if card then Place() end
+    Refresh()
+end
+
+function ns.ToggleJourneyCard()
+    Jy.navCollapsed = not Jy.navCollapsed
     Refresh()
 end
 

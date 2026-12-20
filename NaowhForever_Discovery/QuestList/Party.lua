@@ -35,11 +35,23 @@ local here, incoming = {}, {}
 local NONE = {}
 local PARTY_SIZE = 4
 
+local listeners = {}
 local Party = {}
+
+function Party.OnChange(fn) listeners[#listeners + 1] = fn end
+
+local function Changed()
+    for _, fn in ipairs(listeners) do fn() end
+end
 Completo.Party = Party
 
 local function On()
     return S.Get("enabled") and S.Get("partyProgress")
+end
+
+function Party.Visit(fn)
+    if not On() or InCombatLockdown() then return end
+    for guid, quests in pairs(members) do fn(names[guid], quests) end
 end
 
 local function Channel()
@@ -171,6 +183,7 @@ local function OnMessage(msg, channel, sender)
     for i = 1, #incoming, 2 do quests[incoming[i]] = incoming[i + 1] or nil end
     members[guid] = quests
     names[guid] = Ambiguate(sender, "short")
+    Changed()
 end
 
 local function Prune()
@@ -189,6 +202,7 @@ local function Prune()
     for guid in pairs(members) do
         if not here[guid] then members[guid], names[guid] = nil, nil end
     end
+    Changed()
     return joined
 end
 
@@ -225,6 +239,7 @@ local function Apply()
     if not On() then
         if events then events:UnregisterAllEvents() end
         wipe(members)
+        Changed()
         wipe(sent)
         wipe(here)
         return

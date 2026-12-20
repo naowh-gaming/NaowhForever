@@ -851,11 +851,14 @@ local function LoadPin(skin, atlases)
     local env2 = setmetatable({ NaowhForever = ns2,
         C_Texture = { GetAtlasInfo = function(name) return atlases[name] and {} or nil end } }, { __index = env })
     env2._G = env2
+    env2.issecretvalue = function() return false end
+    env2.InCombatLockdown = function() return false end
+    setfenv(assert(loadfile("NaowhForever_QoL/Interface/Navigator.lua")), env2)()
     local from = #made + 1
     local chunk2 = assert(loadstring(source, "NaowhForever_QoL/Interface/Waypoints.lua"))
     setfenv(chunk2, env2)
     chunk2()
-    return { S = S2, values = values, spec = spec, from = from }
+    return { S = S2, values = values, spec = spec, from = from, hud = ns2.WaypointHUD }
 end
 local function RowAfter(spec, key)
     for i, row in ipairs(spec.rows) do
@@ -990,5 +993,25 @@ Check(Near(navGame.arrow.rotation, math.atan2(700 - 540, 900 - 960) - math.pi / 
 Check(cue2.game and cue2.game.shown and not cue2.arrow.shown and Near(cue2.game.rotation, -math.pi)
     and cue2.game.atlas == "Navigation-Tracked-Arrow", "the behind-you cue points down with the game's arrow")
 fv.S.Set("waypoints", false)
+
+do
+    fv.values.waypointArrow, fv.values.waypointLayout = "compass", "detailed"
+    local hudPreview = fv.spec.studio.new(NewFrame("Frame", UIParent))
+    fv.spec.studio.paint(hudPreview, "world")
+    local bar = hudPreview.nav
+    Check(bar.compass.shown and #bar.dots == 28 and bar.footer.text:find("Flight Master"), "ring and next stop")
+    fv.values.waypointArrow, fv.values.waypointLayout = "minimal", "compact"
+    fv.spec.studio.paint(hudPreview, "edge")
+    Check(not bar.dots[1].shown and not bar.footer.shown and not bar.progress.shown, "compact hides details")
+    local o = { smooth = true }
+    fv.hud.Heading(o, math.pi - 0.02, 0.1, 100)
+    local turn = fv.hud.Heading(o, -math.pi + 0.02, 0.05, 90)
+    Check(math.abs(turn - math.pi) < 0.02, "turn through the short arc at the seam")
+    Check(fv.hud.Heading(o, 1, 0.1, 2) == turn, "steady at arrival")
+    for _ = 1, 3 do fv.hud.Sample(o, -5, 100) end
+    Check(o.away == 3, "sustained travel away")
+    fv.hud.Sample(o, -5, 12)
+    Check(not o.away, "no warning near the destination")
+end
 
 print(("test-waypoints: %d checks passed"):format(checks))

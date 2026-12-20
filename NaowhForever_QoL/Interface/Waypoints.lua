@@ -50,7 +50,7 @@ local SAME_SPOT = 0.05
 local DOWN = -math.pi / 2
 local TURN_STEP = 0.005
 local NO_TIME = -1
-local STAGE_H = 190
+local STAGE_H = 240
 local SCALE_RANGE, FADE_NEAR_RANGE, ARRIVE_RANGE = St.SCALE_RANGE, { 0, 100, 5 }, { 5, 100, 5 }
 local PERCENT_SCALE, ALPHA_RANGE = St.PERCENT_SCALE, St.ALPHA_RANGE
 local GAME_PARTS = { "Icon", "Arrow", "DistanceText", "IconBorder" }
@@ -116,6 +116,7 @@ local function Trilinear(texture, path)
 end
 
 local Look = {}
+local HUD = ns.WaypointHUD
 
 local Art = {}
 
@@ -407,11 +408,13 @@ function Look.NewNav(parent, onClear, onSkip)
     nav.sub:SetPoint("RIGHT", nav.name, "RIGHT")
     nav.sub:SetJustifyH("LEFT")
     nav.sub:SetWordWrap(false)
+    if HUD then HUD.Build(nav) end
     return nav
 end
 
 function Look.PaintNav(nav, o)
-    local forever, _, game = Art.Shape(nav, o, NAV_ICON, NAV_ARROW, o.icon == nil, false)
+    local compass = HUD and (S.Get("waypointArrow") == "minimal" or S.Get("waypointArrow") == "compass")
+    local forever, _, game = Art.Shape(nav, o, NAV_ICON, NAV_ARROW, not o.icon and not compass, false)
     nav.icon:SetShown(o.icon ~= nil)
     if o.icon then nav.icon:SetTexture(o.icon) end
     nav.name:SetText(o.name)
@@ -430,11 +433,13 @@ function Look.PaintNav(nav, o)
         nav.skip:SetShown(skip)
         nav.dist:SetPoint("RIGHT", skip and nav.skip or nav.clear, "LEFT", -NAV_PAD / 2, 0)
     end
+    if HUD then HUD.Paint(nav, o) end
 end
 
 function Look.Turn(frame, angle)
     if frame.turned and math.abs(angle - frame.turned) < TURN_STEP then return end
     frame.turned = angle
+    if HUD and frame.compass then HUD.Turn(frame, angle) end
     frame.arrow:SetRotation(angle)
     if frame.game then frame.game.arrow:SetRotation(angle - GAME.QUARTER) end
 end
@@ -560,6 +565,7 @@ local function SizePin(mode, yards)
         pin:SetScale(scale)
         pin.scaled = scale
     end
+    if shown.fadeCombat and InCombatLockdown() then alpha = alpha * 0.45 end
     if alpha ~= pin.faded then
         pin:SetAlpha(alpha)
         pin.faded = alpha
@@ -618,6 +624,11 @@ local function Sample(yards)
     if sampleAt and now - sampleAt < SAMPLE_EVERY then return end
     if sampleAt then
         local rate = (sampleYards - yards) / (now - sampleAt)
+        if HUD then
+            local wasAway, wasStalled = (shown.away or 0) >= 3, shown.stalled
+            HUD.Sample(shown, rate, yards)
+            if wasAway ~= ((shown.away or 0) >= 3) or wasStalled ~= shown.stalled then dirty = true end
+        end
         if rate < MIN_CLOSING or rate > MAX_CLOSING then
             closing = nil
         else
@@ -628,8 +639,8 @@ local function Sample(yards)
 end
 
 local function WalkSeconds(yards)
-    if not shown.walk then return nil end
     Sample(yards)
+    if not shown.walk then return nil end
     if closing then return yards / closing end
     local speed = GetUnitSpeed("player")
     if not (issecretvalue and issecretvalue(speed)) then knownSpeed = speed end
@@ -659,10 +670,10 @@ local function Paint(mode, side, yards, seconds, angle)
     end
 end
 
-local function Update()
+local function Update(_, elapsed)
     -- Forever can report a valid screen position while GetDistance is still nil.
     local yards = C_Navigation.GetDistance()
-    if not yards or not C_Navigation.HasValidScreenPosition() then
+    if (issecretvalue and issecretvalue(yards)) or not yards or not C_Navigation.HasValidScreenPosition() then
         pin:Hide()
         cue:Hide()
         return
@@ -688,9 +699,13 @@ local function Update()
     if yards > REACHED + LEAVE_MARGIN then seenAway = true end
     if yards > near + LEAVE_MARGIN then seenFar = true end
     local reach = seenFar and near or REACHED
-    if shown.user and not shown.guide and not selfCleared and seenAway and yards <= reach and OnWaypointMap() then
+    if shown.user and not shown.guide and not (shown.journey and shown.journey.batch) and not selfCleared and seenAway and yards <= reach and OnWaypointMap() then
         if not shown.onRoute then
             selfCleared = true
+            if ns.Navigation and ns.placedWaypoint then
+                local p = ns.placedWaypoint
+                if IsPlaced(p, C_Map.GetUserWaypoint()) then ns.Navigation.Visit({ p.title, p.map, p.x, p.y }) end
+            end
             Arrived()
             ns.ClearWaypoint()
             return
@@ -701,6 +716,19 @@ local function Update()
     end
     pin:SetShown(not (behind or reached) and (mode ~= "edge" or edgeOn))
     cue:SetShown(behind and not reached and edgeOn)
+    if HUD then
+        angle = HUD.Heading(shown, angle, elapsed, yards)
+        local alpha = shown.fadeCombat and InCombatLockdown() and 0.45 or 1
+        if alpha ~= shown.alpha then
+            shown.alpha = alpha
+            nav:SetAlpha(alpha * (S.Get("waypointNavAlpha") or 1))
+            cue:SetAlpha(alpha)
+        end
+        if shown.journey and shown.journey.departs then
+            local second = GetServerTime()
+            if second ~= shown.clock then shown.clock, dirty = second, true end
+        end
+    end
     Paint(mode, side, yards, WalkSeconds(yards), angle)
 end
 
@@ -747,6 +775,11 @@ local function Retitle()
     Look.PaintCue(cue, Art.On(shown.style))
     shown.user = kind == types.UserWaypoint
     shown.quest = kind == types.Quest
+    if HUD then
+        if issecretvalue and issecretvalue(quest) then quest = nil end
+        HUD.Context(shown, placed, quest)
+        shown.alpha = nil
+    end
     shown.guide = details and details.guide == true
     shown.ground = shown.user or kind == types.Corpse
     shown.card, shown.beam = S.Get("waypointCard"), S.Get("waypointBeam") and shown.ground
@@ -756,8 +789,24 @@ local function Retitle()
     pin.onNav = false
 end
 
+local function Camp()
+    if not HUD or not On() or not S.Get("waypointNav") then return false end
+    local info = ns.JourneyNavigator and ns.JourneyNavigator()
+    if not info or not info.camp then return false end
+    local o = { name = info.label or info.title, yards = 0, mode = "world",
+        shape = S.Get("waypointShape"), style = S.Get("waypointStyle") }
+    HUD.Context(o, true, info.quest)
+    PlaceNav()
+    nav:SetAlpha(S.Get("waypointNavAlpha") or 1)
+    Look.PaintNav(nav, o)
+    nav:Show()
+    return true
+end
+
 function ns.RefreshWaypointPin()
-    if On() and navFrame and not arrived then Retitle() end
+    if not driver or not On() or arrived then return end
+    if navFrame then Retitle()
+    elseif not unlocked and not Camp() then nav:Hide() end
 end
 
 local function Detach()
@@ -772,7 +821,7 @@ local function Detach()
         NavSample.style = S.Get("waypointStyle")
         Look.PaintNav(nav, NavSample)
         nav:Show()
-    else
+    elseif not Camp() then
         nav:Hide()
     end
 end
@@ -802,6 +851,7 @@ end
 
 function Arrived()
     if not driver then return end
+    if shown.journey and shown.journey.batch then return end
     if shown.user and not shown.onRoute then
         driver:SetScript("OnUpdate", nil)
         pin:Hide()
@@ -970,13 +1020,27 @@ local function PaintPreview(preview, state)
     o.mode, o.angle = state, 0
     o.down = S.Get("waypointDownArrows")
     o.objectives = S.Get("waypointObjectives") and ns.L("0/10 Highlands Bandit slain\n0/1 Badwind Bennic slain") or nil
+    if HUD and not preview.nav then
+        preview.nav = Look.NewNav(preview, function() end, function() end)
+        preview.nav:SetPoint("TOP", 0, -4)
+        preview.nav.more:Disable()
+    end
+    if preview.nav then
+        preview.nav:SetShown(S.Get("waypointNav"))
+        o.sub, o.walk = ns.L("Mage Trainer"), S.Get("waypointTime")
+        o.journey = { at = 2, count = 5, next = ns.L("Flight Master"), seconds = 45 }
+        o.maxYards = 500
+        Look.PaintNav(preview.nav, o)
+        preview.nav:SetScale(math.min(S.Get("waypointNavScale") or 1, 0.8))
+        preview.nav:SetAlpha(S.Get("waypointNavAlpha") or 1)
+    end
     local sample = preview.pin
     sample:SetScale(S.Get("waypointScale"))
     sample:ClearAllPoints()
     if state == "edge" then
         sample:SetPoint("RIGHT", preview, "RIGHT", -PIN, 0)
     else
-        sample:SetPoint("CENTER", preview, "CENTER", 0, -CARD_H / 2)
+        sample:SetPoint("CENTER", preview, "CENTER", 0, -CARD_H / 2 - 24)
     end
     Look.PaintPin(sample, o)
 end
@@ -1041,6 +1105,21 @@ local ROWS = {
       help = "Pins the stop Polestar's arrow points at first, such as the flight master, instead of the end of the trip." },
     FollowRow(GUIDES[2], "Follow RestedXP", "Uses your active RestedXP guide destination for the world pin."),
     FollowRow(GUIDES[3], "Follow Zygor", "Uses the destination Zygor's arrow points to for the world pin."),
+    Settings.Group("Navigation"),
+    { label = "Waypoint Manager", buttonText = "Open", button = function() ns.Navigation.Open() end,
+      help = "Save favorites, paste coordinates, share and optimize routes." },
+    { key = "waypointLayout", label = "Navigator layout",
+      choice = { { compact = "Compact", standard = "Standard", detailed = "Detailed" }, { "compact", "standard", "detailed" } } },
+    { key = "waypointArrow", label = "Arrow style",
+      choice = { { classic = "Classic", minimal = "Minimal", compass = "Naowh", navigator = "Navigator" },
+        { "classic", "minimal", "compass", "navigator" } } },
+    { key = "waypointSmooth", label = "Smooth turning", toggle = true },
+    { key = "waypointNavScale", label = "Navigator size", slider = SCALE_RANGE, unit = "%", scale = PERCENT_SCALE },
+    { key = "waypointNavAlpha", label = "Navigator opacity", slider = { 20, 100, 5 }, unit = "%", scale = PERCENT_SCALE },
+    { key = "waypointCombatFade", label = "Fade during combat", toggle = true },
+    { key = "waypointCoords", label = "Player coordinates", toggle = true, help = "Click to copy your location." },
+    { key = "waypointMapCoords", label = "Player and cursor coordinates on map", toggle = true },
+    { key = "waypointDecimals", label = "Coordinate decimal places", slider = { 0, 3, 1 } },
     Settings.Group("Display"),
     { key = "waypointObjectives", label = "Quest Objectives", toggle = true,
       help = "Shows unfinished quest objectives above the destination." },

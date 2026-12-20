@@ -250,6 +250,9 @@ end
 
 local function DrawQuests(self)
     Q.Update()
+    if ns.PlanMyQuests and ns.Journeys and ns.Journeys.On() then
+        self:SectionLink("Journeys", "Plan My Quests", ns.PlanMyQuests)
+    end
     local text = SearchText()
     if text ~= "" then
         local open = zone

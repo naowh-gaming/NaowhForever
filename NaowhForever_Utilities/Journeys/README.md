@@ -3,6 +3,102 @@
 The fastest way to any waypoint Naowh Forever places: walking, the flights you know, your faction's
 boats and zeppelins, the Deeprun Tram, the Darnassus portal, the lifts, your Hearthstone and class teleports.
 
+## Planning quests
+
+Enable Journeys and open **Plan My Quests** from Discovery's Quest List or from Journeys settings.
+The command is `/nf plan`. Select tracked quests, your current quest, current-zone targets,
+ready hand-ins or a custom selection from your log. The preview shows the order, travel estimates,
+source locations and relevant chain steps. **Other spots** changes a source, **Move** changes
+the order and **Skip** excludes a stop for this trip. Restore individual tasks or reset the route.
+**Start journey** applies the preview. The Journey card's Route link opens the remaining stops.
+
+**Follow Quest Progress** is off by default. With it on, tracking a quest also follows its
+objective changes through to hand-in. A trip started manually keeps its own selection. Neither
+mode accepts, abandons or hands in quests. An area marker can represent several objectives.
+A missing or ambiguous location stays in the preview for the player to check.
+
+## Waypoint Manager and navigator
+
+Open **Waypoint Manager** with `/nf way list`. Paste one line per stop, for example
+`/way #1429 42.1 65.9 Inn`. **Map** previews the numbered stops. **Replace current list**
+loads the reviewed draft. **Start route** begins navigation. Editing the list leaves a running
+route alone. Use **Current list** to reverse the order or repeat a farming circuit.
+
+The list holds 60 stops. **Closest waypoint** uses straight-line distance on the same continent.
+**Fastest waypoint** uses Journeys travel estimates. **Optimize route** repeatedly chooses
+the fastest estimated next stop, so it can miss a shorter overall order. Skipped stops keep their
+positions in the editor and stay out of saved, shared and active routes.
+
+**Library** switches between character and account favorites and saved routes. Recent visits
+and copied locations belong to the character. To receive an offer, enable **Receive party routes
+this session**. The sender chooses **Current list** then **Send current list to party**.
+The offer contains waypoint names and coordinates. Review it before replacing your list.
+
+Choose **QoL** > **Interface** > **Waypoint Pin** for arrow style, bar layout and optional
+coordinates. Click the navigator icon for route controls. Detailed mode shows the next leg.
+At a quest stop, the quest log determines completion. Death pauses Journeys and a new waypoint
+takes priority over automatic recovery.
+
+Other addons can call `NaowhForever.WaypointAPI.AddWaypoint(mapID, x, y, options)` with coordinates
+from 0 to 1. Set `options.title` for a label or `options.queue = true` to add without navigating.
+`NaowhForever.WaypointAPI.PreviewRoute(text)` opens a draft for review. Both return a success flag.
+
+## Goals and session planning
+
+Open **Goals** in `/nf plan`. **Recommended Next** starts with one suggestion from your zone
+and current log. It weighs approximate travel and work, quest XP, ready hand-ins, ongoing
+quests, chains and known gear opportunities. Group-tagged quests are excluded from this mode.
+Use **Preview** on any other row to compare a different choice. Discovery supplies the quest list, faction, race, class, profession,
+level and prerequisite rules. The list marks suggested quests with a plus. Use **Add** or
+**Remove** to adjust it, **Preview selection** to see the route and **Start journey** to follow it.
+A prerequisite replaces a locked quest in the preview. After each hand-in the planner checks
+what has opened. It leaves accepting and handing in quests to you.
+
+- **Fastest leveling** ranks local quests by estimated quest XP per hour. It leaves out kill XP.
+  **Zone completion** favors local chains, **Casual** suggests up to three short trips and
+  **Solo** omits dungeons, recorded elite and raid quests and quests more than one level above you.
+  Some group quests have no warning. **Exploration** also lists books and unrecorded rare spawns.
+- **Gear upgrades**, **Weapon upgrades**, **Fixed rewards** and **My BiS list** search known
+  reward IDs across zones. A percentage uses your active Stat Weights profile and its percentage
+  setting. A BiS match alone has no percentage. Refresh after item information loads.
+  **Reputation** uses the faction you choose and the recorded gain for each quest.
+- **Dungeon** uses Dungeon Journal quests, prerequisites, keys, boss loot and entrances.
+  Already accepted, unfinished dungeon quests stay available to add individually. The Journal
+  link opens the dungeon details. After a run, use **Ready turn-ins** in the planner.
+- For **Party journey**, enable Discovery's **Share Quest Progress** on each client. The planner
+  compares only members reporting their logs. It can hold a shared objective until their counts
+  catch up. Use **Skip** to leave early. **Share** uses the game's share button behavior.
+- **Play time** offers 15, 30, 60 or 120 minutes and five-minute adjustments. Estimates sum
+  approximate travel and current work, with four minutes as the baseline for an unknown objective.
+  Later steps, fights and respawn times can change the result. **Finish at an inn** adds a friendly
+  inn near the starting position. The route preview measures the selected stops with the travel planner.
+- A change of zone, gear, level, group, flights or Hearthstone readiness can prompt a review on
+  the Journey card. Opening it recalculates the order for review. Starting applies the new order.
+
+**Journey History and Learning** starts off. When enabled, each login or reload starts a local
+session. It retains the last 30 sessions with up to 100 timeline entries each, plus character
+estimates of travel speed, time per objective count and sampled quest loot. Loot samples only
+include observed corpses with loot while following a relevant stop. Up to 100 item and source pairs are retained. Travel savings compare an
+arrived leg's initial estimate with running straight across the same continent. **History** lets
+you inspect the timeline or copy a summary. It does not post to chat.
+
+### Reporting a bad location
+
+The preview labels the origin of each location, including game waypoints, recorded spawns,
+approximate areas and entrances. A recorded spawn can move. At the bottom choose
+**Report Incorrect Location** and select a quest to copy its IDs, faction, current zone
+and suggested map coordinates. The report excludes character and party names. Nothing is sent.
+
+### Regression and performance checks
+
+Run the Journey guide and data tests from the addon root. The guide harness exercises combat
+deferral, saved routes, party waits, optional modules and interrupted searches. An offline Lua 5.1
+stress case with 25 simultaneous objectives, eight locations each and 17 resulting stops took
+50-51 ms before reusing matching locations within one build and 5-7 ms after the changes.
+Temporary Lua memory grew by about 350 KiB in the final run. This measures grouping with
+synthetic positions and no path search. Check actual frame costs and memory in the Forever
+client with a full log, during party progress updates and when opening a cold gear search.
+
 ## Layout
 
 ```
@@ -17,7 +113,13 @@ NaowhForever_Utilities/Journeys/
   Walk.lua                    walking costs and paths over the baked walking maps, loaded when first needed, let go after a minute unused
   Guide.lua                   the journey being followed, one step at a time on the game's waypoint
   Lifts.lua                   learns the lifts you ride, for /nf lifts
-  Quests.lua                  a far quest you track becomes a journey, handed back to the game on arrival
+  Goals.lua                   recommendations, prerequisite resolution, party and gear comparison
+  History.lua                 session summaries and per-character estimates
+  UI/Goals.lua                goal, dungeon, play time and history window
+  QuestPlan.lua               quest log matching, source selection, grouping and ranking
+  Quests.lua                  game markers, entrances and journeys to tracked quests
+  QuestRun.lua                cancellable route preview, progress changes, skip and resume
+  UI/QuestPlanner.lua         the quest selection and route preview window
   Media/                      the mode icons (walk, ship, fly, tram, portal, hearth, teleport, lift, goal), drawn by Tools/media/make_media.py
   UI/Card.lua                 the Journey card
   UI/MapRoute.lua, .xml       the journey drawn on the world map
@@ -26,6 +128,22 @@ NaowhForever_Utilities/Journeys/
 ```
 
 ## Why
+
+- Shared outdoor stops cover objectives within 90 world yards on one map. Turn-ins share a stop
+  only at the same coordinates. Escorts keep their own start. Following the NPC after arrival
+  must not cause the route to redirect the player back to the start.
+- For each leg, the preview compares up to four distinct candidates using the travel planner,
+  with a 45-second preference for each additional objective at the same camp. The preference
+  does not change the displayed ETA. This is a greedy route estimate. Future legs exclude
+  jumps so one ready Hearthstone cannot be counted several times. Unknown times stay unknown.
+- Only a preview searches alternative routes. It runs under the walking time budget and yields
+  between searches. Closing the window or changing the selection drops pending work. A running
+  trip remembers its choices and order. A partial kill or loot updates the card without a search.
+- Arrival gives the player local quest guidance. Only a quest log transition advances the task.
+  Saved trips keep IDs and plain choices. The current quest log is read again on resume.
+  Completed quests do not reuse camps. Previous steps and alternatives are informational
+  and never add a quest to the player's selection.
+
 
 - Every module's waypoint goes through `Core/Waypoint.lua`. With Journeys on, `ns.PlaceWaypoint`,
   `ns.PlaceWaypointRoute` and the guide feed's `ns.SetGuideWaypoint` hand the destination to
@@ -134,8 +252,8 @@ NaowhForever_Utilities/Journeys/
   `QUEST_NEAR` yards away or on another continent. Close by, the game's quest arrow and area are better.
   On arrival the quest is tracked again, so the game shows its area.
 - The quest's own place comes first: its marker on your map, then on any zone's map. A quest the game
-  marks nowhere uses the quest spots, from Wowhead: the turn-in once it is complete (or when it has
-  no objective camps), else its nearest camp. They are over a megabyte, so they ship in
+  marks nowhere uses the quest spots, from Wowhead: a completed quest uses its turn-in, an unfinished one
+  uses a matching source, known approach or identified delivery. They are over a megabyte, so they ship in
   `NaowhForever_JourneysData` with the walking maps and load with them the first time a quest needs
   them; such a quest becomes a journey, which loads them anyway. The game's next point (`C_QuestLog.GetNextWaypoint`) is the
   last resort: for a quest in another zone it is the zone crossing on your map, so a journey to it only

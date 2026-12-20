@@ -1,6 +1,9 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
     <!-- Settings.xml: the QoL settings store, Naowh's setups applied to it, and the Alerts group. -->
     <Script file="Settings.lua"/>
+    <Script file="Navigation.lua"/>
+    <Script file="WaypointManager.lua"/>
+    <Script file="PartyRoutes.lua"/>
     <Script file="Profiles\Setups.lua"/>
     <Script file="AlertStack.lua"/>
 </Ui>

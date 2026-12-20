@@ -144,6 +144,7 @@
     <Script file="Travel\TransportPeers.lua"/>
     <Script file="Travel\TransportCalls.lua"/>
     <Script file="Travel\Transport.lua"/>
+    <Script file="Interface\Navigator.lua"/>
     <Script file="Interface\Waypoints.lua"/>
     <Script file="Travel\QuizData.lua"/>
     <Script file="Travel\Quiz.lua"/>

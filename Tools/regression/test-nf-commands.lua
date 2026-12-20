@@ -208,6 +208,97 @@ do
         and s.printed[#s.printed]:find("/nf way", 1, true))
 end
 
+do
+    local s = Fixture(0)
+    local env, ns, db, char, target = s.env, s.ns, {}, "A"
+    ns.AccountSettings = function() return db end
+    ns.CharKey = function() return char end
+    ns.PlaceWaypoint = function(title) target = title; return true end
+    ns.Shared = { Places = { Zone = function() end } }
+    env.InCombatLockdown = function() return false end
+    env.issecretvalue = env.InCombatLockdown
+    env.CreateVector2D = function(x, y) return { x = x, y = y } end
+    env.UnitPosition = function() return 0, 0, 0, 1 end
+    env.C_Map = {
+        GetMapInfo = function(id) if id == 1453 then return { name = "City" } end end,
+        CanSetUserWaypointOnMap = function() return true end,
+        GetWorldPosFromMapPos = function(_, pos) return 1, pos end,
+    }
+    ns.CanPlaceWaypoint = env.C_Map.CanSetUserWaypointOnMap
+    setfenv(assert(loadfile("Core/Navigation.lua")), env)()
+    local n = ns.Navigation
+    local nf = env.SlashCmdList.NAOWHFOREVER
+    nf("way #1453 50 50 Far")
+    nf("way #1453 10 10 Near")
+    check("slash commands retain separate stops", #n.Visible() == 2 and target == "Near")
+    local list, _, duplicates = n.Parse("/way #1453 10 10 One\r\n/tway #1453 10 10 Same /nf way #1453 20 20 Two")
+    check("import deduplicates by location", list and #list == 2 and duplicates == 1)
+    check("export round trip", n.Parse(n.Export(list))[2][1] == "Two")
+    check("reject invalid or unsafe drafts", not n.Parse("/way #1453 10 10 Test\n/way #1453 150 0 Bad")
+        and not n.Parse("/way #1453 0 0 |Hbad") and not n.Parse("/way #999999 10 10 Unknown"))
+    check("import leaves current list intact", n.Visible()[1][1] == "Far")
+    check("normalized bridge validates", not ns.WaypointAPI.AddWaypoint(1453, 10, 20))
+    check("queue distinct, reject duplicate", ns.WaypointAPI.AddWaypoint(1453, 0.7, 0.7, { queue = true })
+        and not n.Add(list[1]))
+    n.Current().stops[3].hidden = true
+    target = nil
+    n.Search("closest")
+    check("nearest works with Journeys disabled", target == "Near")
+    ns.Journeys = { On = function() return true end, Walk = { Ready = function() end, StartBudget = function() end },
+        Guide = { Estimator = function() return function(to) return to.x == 0.5 and 1 or 10 end end } }
+    n.Search("fastest")
+    check("fastest uses travel estimates", target == "Far")
+    n.Set({ list[1], n.Visible()[1], n.Current().stops[3] })
+    n.Search("optimize")
+    check("order visible stops only", n.Visible()[1][1] == "Far" and n.Current().stops[3].hidden)
+    n.account, n.Current().account = true, true
+    check("save trip and favorite", n.Save("Run") and n.Add(list[1], true))
+    char = "B"
+    check("character stops private, shared library visible", #n.Visible() == 0 and #n.Library().routes == 1
+        and #n.Library().stops == 1)
+    char = "A"
+    env.IsInRaid = env.InCombatLockdown
+    env.LE_PARTY_CATEGORY_INSTANCE = 2
+    env.IsInGroup = function(category) return not category end
+    env.C_ChatInfo = { RegisterAddonMessagePrefix = function() return true end }
+    env.UnitGUID = function() return "Player-1-AAA" end
+    env.GetTime = function() return 15 end
+    ns.SenderIs = function(sender) return sender == "Friend" end
+    n.Refresh = function() end
+    setfenv(assert(loadfile("Core/PartyRoutes.lua")), env)()
+    local frame = s.frames[#s.frames]
+    local function Receive(sender, i)
+        frame.onEvent(frame, "CHAT_MSG_ADDON", "NFRoute1", "Player-1-BBB 42 " .. i .. " 2 " .. n.Line(list[i]), "PARTY", sender)
+    end
+    Receive("Friend", 1)
+    n.Listen(true)
+    Receive("Other", 1)
+    Receive("Friend", 2)
+    check("party route requires opt-in and verified first packet", not n.offer)
+    Receive("Friend", 1)
+    Receive("Friend", 2)
+    check("party route awaits review", n.offer and #n.offer.stops == 2 and n.Visible()[1][1] == "Far")
+    local links = {}
+    local function Ignore() end
+    local view = { Note = Ignore, Fit = Ignore, Add = Ignore, Clear = function() links = {} end }
+    function view:SectionLink(_, label, action) links[label] = action end
+    ns.Shared.View = { Report = function(_, _, _, _, draw)
+        local function Present() draw(view) end
+        return { Present = Present, Update = Present, Hide = Ignore }
+    end }
+    setfenv(assert(loadfile("Core/WaypointManager.lua")), env)()
+    target = nil
+    n.Open()
+    links.Review()
+    check("review never starts or replaces a route", not target and n.Visible()[1][1] == "Far")
+    links["Replace current list"]()
+    check("replacement requires a separate start", not target and n.Visible()[1][1] == "One" and links["Start route"])
+    n.offer = { sender = "Friend", stops = list }
+    env.wipe = function(t) for k in pairs(t) do t[k] = nil end end
+    s.fire("GROUP_ROSTER_UPDATE")
+    check("roster change clears offered route", not n.offer)
+end
+
 -- /way is ours only when no other addon has it by login.
 do
     local s = Fixture(0)

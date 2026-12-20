@@ -268,6 +268,18 @@ local resumable = Jy.Guide.Stopped()
 Check(resumable and resumable.title == "Mathrengyl Bearwalker", "and keeps it to resume")
 Check(Jy.Guide.Resume() and Jy.Guide.Current() == resumable and not Jy.Guide.Stopped() and current ~= nil,
     "resuming follows it again, the waypoint back up")
+env.UnitIsDeadOrGhost = function() return false end
+Check(ns.JourneyNavigator().at == 1, "navigator follows the resumed journey")
+Fire("PLAYER_DEAD")
+Check(not current and not Jy.Guide.Current() and Jy.Guide.Stopped(), "death pauses and releases our pin")
+Fire("PLAYER_UNGHOST")
+RunTimers()
+Check(current and Jy.Guide.Current(), "resurrection restores an uninterrupted journey")
+Fire("PLAYER_DEAD")
+env.C_Map.SetUserWaypoint({ map = 1, x = 0.23, y = 0.34 })
+Fire("PLAYER_ALIVE")
+RunTimers()
+Check(not Jy.Guide.Current() and current.position.x == 0.23, "a replacement pin wins over recovery")
 ns.ClearWaypoint()
 Jy.Guide.Forget()
 Check(not Jy.Guide.Stopped() and not Jy.Guide.Resume(), "forgotten, there is nothing to resume")
@@ -916,5 +928,340 @@ Check(seen.flightTime == learnedFn and seen.flightVersion == 4, "with it, the pl
 Jy.Guide.Cancel()
 ns.FlightLearnedTimes = nil
 Jy.Planner.Plan = realPlan
+
+do
+    ns.ClearWaypoint()
+    Jy.Guide.Forget()
+    RunTimers()
+    Jy.Settings.Set("teleports", false)
+    Jy.Settings.Set("hearth", false)
+    local function Load(path)
+        setfenv(assert(loadfile(path)), env)()
+    end
+    Load("NaowhForever_JourneysData/QuestSpots.lua")
+    Load("NaowhForever_Utilities/Journeys/History.lua")
+    Load("NaowhForever_Utilities/Journeys/Goals.lua")
+    Load("NaowhForever_Utilities/Journeys/QuestPlan.lua")
+    Load("NaowhForever_Utilities/Journeys/QuestRun.lua")
+    local plan = Jy.QuestPlan
+    local log, finished = {}, {}
+    local api = env.C_QuestLog
+    api.GetNumQuestLogEntries = function() return 2 end
+    api.GetQuestObjectives = function(id) return log[id] end
+    api.IsOnQuest = function(id) return log[id] ~= nil end
+    api.IsFailed = function() return false end
+    api.IsComplete = function(id) return finished[id] end
+    api.IsQuestFlaggedCompleted = function() return false end
+    env.C_Map.GetWorldPosFromMapPos = function(_, pos) return 0, { x = pos.x * 5000, y = pos.y * 5000 } end
+    here = { c = 0, x = 1930, y = 4100 }
+    log[47] = { { type = "item", text = "Dust 0/10" } }
+    log[60] = { { type = "item", text = "Candles 0/8" } }
+    local map, x, y = plan.Fallback(47)
+    Check(map == 1429 and x == 0.39 and y == 0.82, "unmarked Gold Dust goes to kobolds before Remy")
+    local spec = plan.New({ 47, 60 })
+    local preview = plan.Build(spec, true)
+    local firstCamp = preview.groups[1]
+    Check(preview.seconds and #preview.groups == 1 and #firstCamp.tasks == 2, "one timed stop for both mining quests")
+    Check(firstCamp.spot.source == 475 and firstCamp.spot.chance > 0, "source ID and estimated chance")
+    local estimator = Jy.Guide.Estimator
+    local calls = 0
+    Jy.Guide.Estimator = function()
+        return function(point)
+            calls = calls + 1
+            return math.abs(point.x - 2030) < 0.1 and 5 or 500
+        end
+    end
+    local quicker = plan.Build(spec, true)
+    Check(quicker.groups[1].spot.x == 40.6 and quicker.seconds == 5 and calls <= 4,
+        "travel time can beat a closer camp within the shortlist")
+    Jy.Guide.Estimator = estimator
+    local manual = plan.Copy(spec)
+    manual.choices["47/1"] = firstCamp.tasks[1].spots[1].key
+    manual.order = { "47/1" }
+    Check(plan.Build(manual).groups[1].spot.key == manual.choices["47/1"], "manual camp choice and order")
+    manual.zone = 1436
+    Check(#plan.Build(manual).groups == 0, "current zone excludes other maps")
+    Check(plan.Start(preview), "start the preview")
+    here.x = 1950
+    Fire("PLAYER_ENTERING_WORLD")
+    RunTimers()
+    Check(Jy.Guide.Current().atCamp and not finished[47], "arrival does not finish an objective")
+    local hud = ns.JourneyNavigator()
+    Check(hud.batch and hud.camp and hud.quest == 47 and hud.count == 1 and hud.at == 1 and hud.objectives:find("Candles"),
+        "multiple objectives at one camp count as a single stop")
+    log[47][1].text = "Dust 1/10"
+    Fire("QUEST_LOG_UPDATE")
+    RunTimers()
+    Check(Jy.Guide.Current().batch.group.tasks[1].text == "Dust 1/10", "progress without moving")
+    finished[47] = true
+    Fire("QUEST_LOG_UPDATE")
+    RunTimers()
+    Check(Jy.Guide.Current().batch.group.tasks[1].id == 60, "finish the other quest before going home")
+    combat = true
+    finished[60] = true
+    Fire("QUEST_LOG_UPDATE")
+    RunTimers()
+    Check(not Jy.Guide.Current().batch.group.tasks[1].hand, "combat defers objective changes")
+    combat = false
+    Fire("PLAYER_REGEN_ENABLED")
+    RunTimers()
+    Check(Jy.Guide.Current().batch.group.tasks[1].hand, "combat end routes to the hand-in")
+    Fire("PLAYER_LOGOUT")
+    local savedPlan = Jy.CharStore("journeyStopped").journey
+    Check(savedPlan.spec and #savedPlan.spec.ids == 2 and savedPlan.running, "only persist selections for resume")
+    Jy.Guide.Cancel(true)
+    Jy.Guide.Forget()
+    Jy.CharStore("journeyStopped").journey = savedPlan
+    api.GetNumQuestLogEntries = function() return 0 end
+    Fire("PLAYER_ENTERING_WORLD")
+    Check(not Jy.Guide.Current() and Jy.Guide.Stopped(), "do not forget the trip before the log loads")
+    api.GetNumQuestLogEntries = function() return 2 end
+    Fire("QUEST_LOG_UPDATE")
+    Check(Jy.Guide.Current() and Jy.Guide.Current().batch, "loaded quest log resumes the saved trip")
+    local old = Jy.Guide.Current().batch.group.tasks[1].id
+    Check(Jy.Guide.Skip() and Jy.Guide.Current().batch.group.tasks[1].id ~= old, "skip a turn-in")
+    ns.ClearWaypoint()
+    RunTimers()
+    Check(not Jy.Guide.Current() and Jy.Guide.Resume(), "resume recomputes the remaining work")
+    log[47], log[60] = nil, nil
+    Fire("QUEST_LOG_UPDATE")
+    RunTimers()
+    Check(not Jy.Guide.Current() and not Jy.Guide.Stopped(), "abandoned or turned in quests leave the route")
+    log[14] = { { type = "monster", finished = true }, { type = "monster" }, { type = "monster", finished = true } }
+    local militia = plan.Build(plan.New({ 14 }))
+    Check(#militia.groups == 1 and militia.groups[1].spot.source == 121, "only Pathstalkers remain")
+    log[92553] = { { type = "item", finished = true }, { type = "item" } }
+    local larder = plan.Build(plan.New({ 92553 }))
+    Check(larder.groups[1].tasks[1].index == 2, "Forever objective index")
+    log[93062] = { { type = "monster" }, { type = "monster" } }
+    Check(#plan.Build(plan.New({ 93062 })).missing == 1, "no guess for an ambiguous order")
+    log[62], log[863] = {}, {}
+    Check(plan.Fallback(62) == 1429 and plan.Fallback(863) == 1413, "reviewed outdoor approaches")
+    log[111111] = {}
+    ns.JourneyQuestSpots[111111] = { false, {}, { { 1436, 30, 20 } }, { { 1414, 35, 35, "H" }, { 1436, 15, 10, "A" } } }
+    Check(plan.Build(plan.New({ 111111 })).groups[1].spot.x == 30, "entrance before completion")
+    finished[111111] = true
+    Check(plan.Build(plan.New({ 111111 })).groups[1].spot.x == 15, "faction hand-in after completion")
+    env.UnitFactionGroup = function() return "Horde" end
+    Check(plan.Build(plan.New({ 111111 })).groups[1].spot.x == 35, "Horde hand-in excludes Alliance")
+    env.UnitFactionGroup = function() return "Alliance" end
+    log[76] = {}
+    Check(plan.Fallback(76) == 1429 and ns.JourneyHints[76].previous[1] == 62, "second mine uses its own approach")
+    local function Drive()
+        for _, frame in ipairs(frames) do
+            if frame.scripts.OnUpdate then frame.scripts.OnUpdate(frame) end
+        end
+    end
+    local completed
+    plan.Preview(plan.New({ 14 }), function() error("cancelled preview completed") end)
+    plan.CancelPreview()
+    Drive()
+    plan.Preview(plan.New({ 14 }), function(value) completed = value end)
+    combat = true
+    Drive()
+    Check(not completed, "preview paused")
+    combat = false
+    Fire("PLAYER_REGEN_ENABLED")
+    Drive()
+    Check(completed and #completed.groups == 1, "preview resumed")
+    finished[14] = true
+    Check(not plan.Start(completed), "stale preview cannot start")
+    Jy.Settings.Set("followObjectives", true)
+    tracking = 14
+    Fire("SUPER_TRACKING_CHANGED")
+    Check(Jy.Guide.Current().quest == 14 and Jy.Guide.Current().batch.group.tasks[1].hand, "automatic quest progress")
+    Jy.Settings.Set("followObjectives", false)
+    Check(not Jy.Guide.Current(), "disabling automatic guidance stops it")
+
+    local actions, links, notes, choices, visible = {}, {}, {}, {}, false
+    local panel, view = {}, {}
+    function panel:HookScript(_, fn) self.hide = fn end
+    function panel:Hide() visible = false; self.hide() end
+    function panel:Update() if visible then self.draw(view) end end
+    function panel:Present() visible = true; self:Update() end
+    function view:Clear() links, notes = {}, {} end
+    function view:Fit(events) assert(type(events) == "table") end
+    function view:Section(title) notes[title] = true end
+    function view:Note(text) notes[text] = true end
+    function view:SectionLink(_, name, callback, arg)
+        if name then links[name] = function() callback(arg, {}) end end
+    end
+    function view:Add(_, _, _, _, _, name, fn, arg, _, _, name2, fn2, name3, fn3)
+        self:SectionLink(nil, name, fn, arg)
+        self:SectionLink(nil, name2, fn2, arg)
+        self:SectionLink(nil, name3, fn3, arg)
+    end
+    ns.Shared = { View = { Report = function(_, _, _, _, draw, buttons)
+        panel.draw = draw
+        for _, action in ipairs(buttons) do
+            actions[action[1]] = action[2]
+            action.button = { SetAlpha = function() end, SetEnabled = function(self, value) self.enabled = value end }
+        end
+        return panel
+    end } }
+    ns.DropdownMenu = function(_, draw)
+        choices = {}
+        local menu = {}
+        function menu:CreateTitle() end
+        function menu:CreateRadio(label, _, click) choices[label] = click end
+        function menu:CreateButton(label, click) choices[label] = click end
+        menu.CreateCheckbox = menu.CreateRadio
+        draw(menu)
+    end
+    api.GetQuestIDForLogIndex = function(i) return i == 1 and 14 or 92553 end
+    api.GetQuestWatchType = function(id) return id == 92553 end
+    tracking = 0
+    Load("NaowhForever_Utilities/Journeys/UI/QuestPlanner.lua")
+    ns.PlanMyQuests()
+    Drive()
+    Check(visible and notes["Tracked quests"] and links["Other spots"], "planner opens on watched quests")
+    local copied
+    ns.ShowCopyLine = function(_, value) copied = value end
+    links["Report Incorrect Location"]()
+    choices[next(choices)]()
+    Check(copied:find("quest=92553") and copied:find("target=") and not copied:find("Glyadin"), "location report omits player identity")
+    links["Other spots"]()
+    local chooseSpot = next(choices)
+    Check(chooseSpot ~= nil, "alternate source menu")
+    choices[chooseSpot]()
+    Drive()
+    actions["Choose quests"]({})
+    choices["Quest 14"]()
+    Drive()
+    Check(links.Move and notes["Selected quests"], "select an additional quest")
+    links.Move()
+    choices[next(choices)]()
+    Drive()
+    links.Skip()
+    Drive()
+    Check(links.Restore ~= nil, "skips can be restored")
+    links.Restore()
+    Drive()
+    actions.Filter({})
+    choices["Ready turn-ins"]()
+    Drive()
+    Check(notes["Ready turn-ins"] and not links.Move, "ready turn-ins filter")
+    actions["Start journey"]()
+    Check(not visible and Jy.Guide.Current().batch.group.tasks[1].id == 14, "start the selected trip")
+    Jy.Guide.Cancel(true)
+    Load("NaowhForever_Utilities/Journeys/UI/Goals.lua")
+    local G, H = Jy.Goals, Jy.History
+    env.UnitLevel = function() return 10 end
+    env.IsLoggedIn = function() return true end
+    env.time, env.date = os.time, os.date
+    env.wipe = function(t) for k in pairs(t) do t[k] = nil end end
+    local xp = 100
+    env.UnitXP = function() return xp end
+    env.UnitXPMax = function() return 500 end
+    local function Yes() return true end
+    local function No() return false end
+    local zone = { name = "Elwynn", quests = { 47, 60, 166, 999 } }
+    local state = { [47] = "open", [60] = "later", [166] = "open", [999] = "low" }
+    local q = {
+        ZoneProgress = function() return 1, 4 end,
+        Refresh = No, CurrentZone = function() return zone end, Zones = function() return { zone } end,
+        State = function(id) return state[id] end, Listed = Yes, Mine = Yes, Done = function(id) return state[id] == "done" end,
+        Hidden = No, Battleground = No, Dungeon = function(id) return id == 166 end,
+        Available = function(id) return state[id] == "open" end, Chain = No,
+        Spot = function() return 1429, 39, 82 end, Giver = function() return "Remy" end,
+        Blocking = function() return { 47 } end, Title = function(id) return "Title " .. id end,
+        Level = function() return 10 end, Gains = function(id) return { id * 10, 0, 72, 50 } end,
+        XPAtLevel = function(value) return value end,
+    }
+    local peer = { [47] = { { numFulfilled = 1, numRequired = 10, type = "item" } } }
+    ns.Completo = { Quests = q, Party = { Visit = function(fn) fn("Friend", peer) end } }
+    ns.TownNPCs = { [1429] = { { 39, 82, "inn", "Hostile", nil, nil, "H" }, { 41, 82, "inn", "Home", nil, nil, "A" } } }
+    log[47], log[60], finished[47] = nil, nil, nil
+    local goals = G.Recommend("xp", 30, nil, nil, true)
+    Check(#goals.rows == 1 and goals.xp == 470 and goals.inn[1] == "Home", "eligible XP and friendly inn")
+    Check(#G.Recommend("xp", 1).selected == 0, "time budget does not force a stop")
+    Check(#G.Recommend("solo").rows == 1, "exclude dungeon, level and blocked quests")
+    Check(#G.Recommend("rep", nil, nil, 72).rows == 3, "reputation filter")
+    Check(#G.Recommend("rep", nil, nil, 90).rows == 0, "other reputation excluded")
+    local chainSpec = G.Spec({ { id = 60 } })
+    Check(chainSpec.ids[1] == 47, "follow prerequisite first")
+    local pickup = plan.Build(chainSpec)
+    Check(pickup.groups[1].tasks[1].pickup and plan.Start(pickup), "route to unaccepted quest")
+    Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+    Check(Jy.Guide.Current().batch.suggestion ~= nil, "gear suggests review without replacing route")
+    log[47], state[47] = { { type = "item", numFulfilled = 1, numRequired = 10 } }, "log"
+    Fire("QUEST_LOG_UPDATE")
+    RunTimers()
+    Check(Jy.Guide.Current().batch.group.tasks[1].item == 773, "pickup advances to objective")
+    finished[47], log[47][1].finished = true, true
+    local partySpec = G.Spec({ { id = 47 } }, true)
+    local help = plan.Build(partySpec)
+    Check(help.groups[1].tasks[1].waiting, "hold while a party member needs drops")
+    Check(plan.Start(help), "start waiting for another player")
+    local currentBatch = Jy.Guide.Current().batch
+    peer[47][1].numFulfilled = 3
+    Fire("QUEST_LOG_UPDATE")
+    RunTimers()
+    Check(Jy.Guide.Current().batch == currentBatch and currentBatch.group.tasks[1].text:find("3/10"),
+        "partial party progress updates without route restart")
+    peer[47][1].finished, peer[47][1].numFulfilled = true, 10
+    Check(plan.Build(partySpec).groups[1].tasks[1].hand, "hand in when party ready")
+    Check(G.Recommend("party").selected[1].id == 47, "select shared quest first")
+    Check(plan.Start(plan.Build(chainSpec)), "restore prerequisite trip")
+    state[47], state[60], log[47] = "done", "open", nil
+    Fire("QUEST_LOG_UPDATE")
+    RunTimers()
+    Check(Jy.Guide.Current().batch.group.tasks[1].id == 60, "unlock next pickup")
+    Jy.Guide.Cancel(true)
+    ns.Shared.Items = { SlotsFor = function(id)
+        if id ~= 1434 and id ~= 1191 then return { 16 } end
+    end }
+    env.GetInventoryItemID = function() return 2 end
+    env.C_Item.GetItemInfo = function() return "Sword", "link" end
+    env.C_Secrets = { ShouldUnitStatsBeSecret = No }
+    ns.StatWeights = { Planned = No, ActiveSpec = Yes, For = Yes, Power = function() return 100 end,
+        BestGain = function() return 12 end }
+    ns.IsBisItem = function(item) return item == 6087 end
+    Check(G.Recommend("weapon").rows[1].reward.gain == 12, "weapon gain from active profile")
+    Check(G.Recommend("bis").rows[1].reward.item == 6087, "BiS choice")
+    Check(#G.Recommend("fixed").rows == 0, "choice is not a fixed reward")
+    local testDungeon = { name = "Test", quests = { quests = { { 166, steps = { { 47, 60 } } } } },
+        wings = { { bosses = { { name = "Test boss", loot = { 123 } } } } } }
+    local prep = G.Recommend("dungeon", nil, testDungeon)
+    Check(#prep.rows == 2 and prep.drops[1].boss == "Test boss", "dungeon steps and relevant boss loot")
+    Check(#H.Sessions() == 0, "history off by default")
+    Jy.Settings.Set("journal", true)
+    local session = H.Sessions()[1]
+    xp = 160
+    Fire("PLAYER_XP_UPDATE", "player")
+    Fire("QUEST_TURNED_IN", 60)
+    Fire("PLAYER_LEVEL_UP", 11)
+    Check(session.xp == 60 and session.quests == 1 and session.last == 11, "session XP, quests and level")
+    Jy.Settings.Set("journal", false)
+    Fire("QUEST_TURNED_IN", 166)
+    Check(session.quests == 1, "stop history immediately")
+    state[47] = "open"
+    ns.PlanMyQuests()
+    actions.Goals()
+    Check(links["Preview selection"], "goals toolbar opens a selection")
+    Check(#G.Recommend("next").selected == 1, "Recommended Next picks one eligible quest")
+    local reason
+    for text in pairs(notes) do if text:find("Recommended for ") and text:find("quest XP in about") then reason = text end end
+    Check(reason, "reason shown for recommended quest")
+    actions["Play time"]({})
+    choices["15 min"]()
+    Check(links["Preview selection"], "time picker redraws")
+    local pause = Jy.Walk.Pause
+    Jy.Walk.Pause = function() coroutine.yield() end
+    actions.Refresh()
+    Check(notes["Checking eligible quests and rewards..."], "large scans can yield")
+    actions.History()
+    RunTimers()
+    Jy.Walk.Pause = pause
+    Check(links.Timeline, "session timeline in history")
+    actions.Goal({})
+    choices.Solo()
+    Check(links.Preview, "solo recommendations")
+    ns.StatWeights, ns.IsBisItem = nil, nil
+    Check(#G.Recommend("gear").rows == 0, "no gear comparison without BiS")
+    ns.Completo = nil
+    Check(G.Recommend("xp") == nil and #G.Peers() == 0, "optional Discovery disabled")
+    panel:Hide()
+end
 
 print(("journeys guide: %d checks passed"):format(checks))

@@ -27,7 +27,7 @@ local route, ticker
 local arrivals = 0
 local watch = CreateFrame("Frame")
 local dungeon, wasInside
-local CLEAR = {}
+local CLEAR, RELEASE = {}, {}
 local pending, held, preview
 
 local function MapOpen()
@@ -132,6 +132,8 @@ local function PreviewSpot(worldMap, map, x, y)
     if px >= 0 and px <= 1 and py >= 0 and py <= 1 then return px, py end
 end
 
+ns.ProjectWaypoint = PreviewSpot
+
 local function NewPreview()
     local provider = CreateFromMixins(MapCanvasDataProviderMixin)
     function provider:RemoveAllData()
@@ -148,13 +150,22 @@ local function NewPreview()
     return provider
 end
 
+-- Release only the Journey pin on death. Leave corpse and quest tracking to the game.
+local function Release()
+    WatchDungeon(false)
+    ns.placedWaypoint = nil
+    C_Map.ClearUserWaypoint()
+end
+
 local function Flush()
     local change = pending
     if not change then return end
     pending = nil
     held:UnregisterAllEvents()
     preview:RemoveAllData()
-    if change == CLEAR then
+    if change == RELEASE then
+        Release()
+    elseif change == CLEAR then
         ClearNow()
     elseif change.quest then
         TrackNow(change.quest)
@@ -200,6 +211,10 @@ end
 
 function ns.TrackQuest(quest)
     if MapOpen() then Hold({ quest = quest }) else TrackNow(quest) end
+end
+
+function ns.ActiveWaypointRoute()
+    return route
 end
 
 local function EndRoute()
@@ -259,8 +274,21 @@ local function TomTomHere(map, x, y)
 end
 
 local function PendingHere(map, x, y)
-    return pending ~= nil and pending ~= CLEAR and not pending.quest
+    return pending ~= nil and pending ~= CLEAR and pending ~= RELEASE and not pending.quest
         and SameSpot(map, x, y, pending[2], pending[3], pending[4])
+end
+
+function ns.ReleaseJourneyPin(step)
+    if not step then return end
+    if PendingHere(step.map, step.x, step.y) then DropPending() end
+    local placed = ns.placedWaypoint
+    if not pending and StillPlaced() and SameSpot(step.map, step.x, step.y, placed.map, placed.x, placed.y) then
+        if MapOpen() then Hold(RELEASE) else Release() end
+    end
+end
+
+function ns.WaypointBusy()
+    return pending ~= nil or C_Map.GetUserWaypoint() ~= nil
 end
 
 local function PlacedHere(map, x, y)
@@ -387,6 +415,7 @@ end
 
 local function Arrive()
     route.reached = true
+    if ns.Navigation then ns.Navigation.Visit(route.stops[route.at]) end
     arrivals = arrivals + 1
     local this = arrivals
     C_Timer.After(ns.WAYPOINT_HOLD, function() NextStopAfterHold(this) end)
