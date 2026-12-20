@@ -5581,6 +5581,22 @@ do
     lines = {}
     post(tooltip, { id = 6948 })
     check("an item no boss drops adds nothing", #lines == 0)
+    lines = {}
+    post(tooltip, { id = 22703 })
+    check("a reputation reward names its faction and standing",
+        #lines == 1 and lines[1] == "Reward from Argent Dawn, FACTION_STANDING_LABEL8")
+    lines = {}
+    post(tooltip, { id = 6087 })
+    check("a dungeon quest's reward names the quest and its dungeon",
+        #lines == 1 and lines[1] == "Reward from The Defias Brotherhood, The Deadmines")
+    lines = {}
+    post(tooltip, { id = 647 })
+    check("anything else shows its known source", #lines == 1 and lines[1] == "Source: World drop")
+    lines = {}
+    post(tooltip, { id = 888 })
+    check("a boss drop shows its boss, not the known source too",
+        #lines == 1 and lines[1]:find("^Drops from Lady Sarevess, Blackfathom Deeps") ~= nil)
+    lines = {}
     owner = { journalItem = true }
     post(tooltip, { id = 5202 })
     check("the Journal's own item rows add nothing", #lines == 0)

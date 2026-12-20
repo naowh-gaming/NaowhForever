@@ -15,6 +15,7 @@
     <Script file="Data\Names\zhTW.lua"/>
     <Script file="Data\Items.lua"/>
     <Script file="Data\ItemStats.lua"/>
+    <Script file="Data\ItemSources.lua"/>
     <Script file="Data\Quests.lua"/>
     <Script file="Data\QuestChains.lua"/>
     <Script file="Data\BiSQuests.lua"/>

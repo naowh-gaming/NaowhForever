@@ -51,13 +51,13 @@ repos:
         files: \.(lua|toc|xml)$
         exclude: ^Tools/|^Core/Locales/|^NaowhForever_([a-zA-Z]{4}|Locales)/[a-zA-Z]{4}\.lua$
 
-      # Translations and the generated BiS source names are the exceptions.
+      # Translations and the generated BiS source names (in BiS.lua and the Journal's ItemSources.lua) are the exceptions.
       - id: addon-ascii
         name: addon files are ASCII
         language: pygrep
         entry: '[^\x00-\x7F]'
         files: \.(lua|toc|xml)$
-        exclude: ^Core/Locales/|^NaowhForever_([a-zA-Z]{4}|Locales)/[a-zA-Z]{4}\.lua$|^NaowhForever_BiSData/BiS\.lua$
+        exclude: ^Core/Locales/|^NaowhForever_([a-zA-Z]{4}|Locales)/[a-zA-Z]{4}\.lua$|^NaowhForever_BiSData/BiS\.lua$|^NaowhForever_DungeonJournal/Data/ItemSources\.lua$
 
       # The release builds the search index; git keeps only its empty placeholder.
       - id: search-index-placeholder

@@ -287,10 +287,10 @@ local function DeclareJournal()
     page:Card({
         id = "tooltips", name = "Item Tooltips", order = ORDER_THIRD,
         help = "What the Journal adds to an item's tooltip anywhere in the game.",
-        search = "drops from source boss dungeon chance",
+        search = "drops from source boss dungeon chance quest reward reputation faction",
         rows = {
             Toggle("itemSources", "Where It Drops",
-                "Adds the bosses that drop an item, their dungeon and the chance, to its tooltip."),
+                "Adds where an item comes from to its tooltip: its boss and chance, quest, faction or source."),
         },
     })
     page:Card({
