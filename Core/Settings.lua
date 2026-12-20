@@ -235,7 +235,7 @@ local S = UI.ModuleSettings("qol", {
     gearForms = {}, gearLooks = {}, gearSpecs = {},
     gearCombatWeapons = F.gearCombatWeapons, gearClickOff = F.gearClickOff, gearSetSpec = F.gearSetSpec,
     trinketQueue = F.trinketQueue, trinketReady = F.trinketReady, trinketReadySound = "none",
-    gearBarSpacing = 4, gearBarShow = "always",
+    gearBarSpacing = 4, gearBarShow = "always", gearBarAdd = true,
     gearPos = { point = "CENTER", relPoint = "CENTER", x = -403, y = -379 },
     bis = F.bis, bisTooltip = true, bisBagMarks = true, bisLootAlert = F.bisLootAlert, bisRoute = F.bisRoute, bisPvP = F.bisPvP, bisOtherProfessions = F.bisOtherProfessions, bisTooltipSpecs = F.bisTooltipSpecs, bisSetMarks = F.bisSetMarks, bisPlannedEnchants = F.bisPlannedEnchants, bisAutoAhead = 5,
     bisAlertFor = "all", bisAlertChat = true, bisAlertBadge = true, bisToast = true,

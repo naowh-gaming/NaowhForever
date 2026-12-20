@@ -111,7 +111,7 @@ local function Layout()
     end
     for i = #sets + 1, #buttons do buttons[i]:Hide() end
     for _, btn in ipairs(other) do btn:Hide() end
-    Look.Fit(bar, addButton, #sets, size, gap, grow)
+    Look.Fit(bar, addButton, #sets, size, gap, grow, S.Get("gearBarAdd"))
 end
 
 local function BarShown()

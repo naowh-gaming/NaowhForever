@@ -69,7 +69,7 @@ local function PaintBarPreview(preview)
         Look.SetButton(btn, set, i, size, gap, grow)
     end
     for i = #sets + 1, #preview.buttons do preview.buttons[i]:Hide() end
-    Look.Fit(preview.row, preview.add, #sets, size, gap, grow)
+    Look.Fit(preview.row, preview.add, #sets, size, gap, grow, S.Get("gearBarAdd"))
     preview.note:SetShown(#sets == 0)
 end
 
@@ -275,6 +275,8 @@ page:Card({
         Settings.Group("Visibility"),
         { key = "gearBarShow", label = "Show", choice = SHOW, needs = GearOn, why = GEAR_OFF,
           help = "Always, only in combat, or only out of combat." },
+        { key = "gearBarAdd", label = "New Set Button", toggle = true, needs = GearOn, why = GEAR_OFF,
+          help = "The + at the end of the bar, which saves what you wear as a new set." },
     },
 })
 

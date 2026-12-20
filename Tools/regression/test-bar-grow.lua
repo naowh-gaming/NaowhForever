@@ -9,6 +9,7 @@ local function Button(parent)
     function b:SetPoint(...) self.point = { ... } end
     function b:ClearAllPoints() self.point = nil end
     function b:SetSize(w, h) self.w, self.h = w, h end
+    function b:SetShown(shown) self.shown = shown end
     function b:GetParent() return self.parent end
     return b
 end
@@ -81,11 +82,16 @@ check("gear bar, left: from the right edge", p[1] == "TOPRIGHT" and p[4] == -36)
 p = SetButton("DOWN", 2)
 check("gear bar, down: a column", p[1] == "TOPLEFT" and p[4] == 0 and p[5] == -36)
 
-Look.Fit(frame, add, 2, 32, 4, "RIGHT")
-check("gear bar, right: the + after the sets, today's size", add.point[4] == 72 and frame.w == 108 and frame.h == 32)
-Look.Fit(frame, add, 2, 32, 4, "UP")
+Look.Fit(frame, add, 2, 32, 4, "RIGHT", true)
+check("gear bar, right: the + after the sets, today's size", add.point[4] == 72 and frame.w == 108 and frame.h == 32
+    and add.shown)
+Look.Fit(frame, add, 2, 32, 4, "UP", true)
 check("gear bar, up: the + above the sets", add.point[1] == "BOTTOMLEFT" and add.point[5] == 72
     and frame.w == 32 and frame.h == 108)
+Look.Fit(frame, add, 2, 32, 4, "RIGHT", false)
+check("gear bar without the +: hidden, the bar fits the sets", not add.shown and frame.w == 72 and frame.h == 32)
+Look.Fit(frame, add, 0, 32, 4, "RIGHT", false)
+check("gear bar without the + or sets: one button's room to move", frame.w == 36)
 
 local slots = { Button(frame), Button(frame) }
 for _, slot in ipairs(slots) do slot.icon = { SetTexture = function() end, SetTexCoord = function() end } end

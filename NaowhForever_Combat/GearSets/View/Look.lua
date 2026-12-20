@@ -32,10 +32,11 @@ function Look.SetButton(btn, set, i, size, gap, grow)
     btn:Show()
 end
 
-function Look.Fit(frame, add, count, size, gap, grow)
+function Look.Fit(frame, add, count, size, gap, grow, showAdd)
+    add:SetShown(showAdd)
     add:SetSize(size, size)
     ItemBar.Place(add, frame, count + 1, size, gap, grow, ItemBar.ONE_LINE)
-    local long = (count + 1) * (size + gap)
+    local long = (showAdd and count + 1 or math.max(count, 1)) * (size + gap)
     if ItemBar.Vertical(grow) then
         frame:SetSize(size, long)
     else
