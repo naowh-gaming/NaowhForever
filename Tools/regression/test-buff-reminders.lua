@@ -45,6 +45,8 @@ local function Fixture(opts)
         group = opts.group,                         -- nil solo, "party" or "raid"
         units = opts.units or {},                   -- unit -> class; player included
         known = opts.known or {},
+        unusable = opts.unusable or {},             -- spellID -> true when it cannot be cast (no reagent)
+        noPower = {},                               -- spellID -> true when only mana is short
         roles = opts.roles or {},                   -- unit -> its assigned group role
         mainTanks = opts.mainTanks or {},           -- unit -> true when flagged main tank
         subgroups = opts.subgroups or {},           -- raid unit -> its raid group, 1 when unset
@@ -329,6 +331,7 @@ local function Fixture(opts)
         },
         C_Spell = {
             GetSpellTexture = function(id) return "spell:" .. id end,
+            IsSpellUsable = function(id) return not state.unusable[id] and not state.noPower[id], state.noPower[id] == true end,
             GetSpellName = function(id) return SPELL_NAMES[id] end,
             GetSpellCooldown = function(id)
                 local cd = state.spellCooldowns[id] or { 0, 0 }
@@ -1251,6 +1254,36 @@ do
     t.Fire("UNIT_AURA", "party1")
     t.Advance(0.5)
     Check("everyone buffed", t.Shown(), "")
+end
+
+-- Cast Group Versions: with two or more missing, the group version you can cast is the icon and the click.
+do
+    local INTELLECT, BRILLIANCE = 10157, 23028
+    local t = Fixture({ settings = { raidBuffs = true },
+        group = "party", units = { player = "MAGE", party1 = "PRIEST", party2 = "DRUID" },
+        known = { [INTELLECT] = true, [BRILLIANCE] = true },
+        auras = { player = {}, party1 = {}, party2 = {} } })
+    local function Click()
+        for _, f in ipairs(t.frames) do
+            if rawget(f, "count") and f.shown then return f.attributes.spell1 end
+        end
+    end
+    t.Login()
+    Check("off: arcane intellect", t.Shown() .. " " .. tostring(Click()), "spell:10157x3 10157")
+    t.Set("raidBuffGroupVersions", true)
+    Check("on: arcane brilliance", t.Shown() .. " " .. tostring(Click()), "spell:23028x3 23028")
+    t.state.unusable[BRILLIANCE] = true
+    t.Fire("BAG_UPDATE_DELAYED"); t.Advance(0.5)
+    Check("no arcane powder: arcane intellect", t.Shown() .. " " .. tostring(Click()), "spell:10157x3 10157")
+    t.state.unusable[BRILLIANCE] = nil
+    t.state.noPower[BRILLIANCE] = true
+    t.Fire("BAG_UPDATE_DELAYED"); t.Advance(0.5)
+    Check("short on mana only: still arcane brilliance", t.Shown() .. " " .. tostring(Click()), "spell:23028x3 23028")
+    t.state.noPower[BRILLIANCE] = nil
+    t.state.auras.player = { { INTELLECT, 1700, 1800 } }
+    t.state.auras.party1 = { { INTELLECT, 1700, 1800 } }
+    t.Fire("UNIT_AURA", "player"); t.Fire("UNIT_AURA", "party1"); t.Advance(0.5)
+    Check("one missing: arcane intellect", t.Shown() .. " " .. tostring(Click()), "spell:10157x1 10157")
 end
 
 -- A scroll stronger than the rank you know blocks your raid buff in game, so its wearer is not missing it.

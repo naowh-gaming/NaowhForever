@@ -398,6 +398,15 @@ local function Knows(spells)
     end
 end
 
+local function GroupSpell(family)
+    for _, id in ipairs(family.groups) do
+        if C_SpellBook.IsSpellKnown(id) then
+            local usable, noPower = C_Spell.IsSpellUsable(id)
+            if usable or noPower then return id end
+        end
+    end
+end
+
 local function AddMember(unit, playerBuffs, near)
     local _, class = UnitClass(unit)
     if not class or Secret(class) then return end
@@ -471,10 +480,13 @@ local function RaidBuffs(list, playerBuffs)
                 if not units then units = {}; missingUnits[family.key] = units end
             end
             local missing, first = Missing(family, units, spell)
+            local group = missing > 1 and spell and family.groups and S.Get("raidBuffGroupVersions")
+                and GroupSpell(family)
+            spell = group or spell
             if missing > 0 then
                 local watch = family.party and not (family.skip and family.skip[playerClass])
                     and not Find(playerBuffs, family.auras or family.spells)
-                list[#list + 1] = { icon = C_Spell.GetSpellTexture(family.spells[1]), key = family,
+                list[#list + 1] = { icon = C_Spell.GetSpellTexture(group or family.spells[1]), key = family,
                     spell = spell or nil, unit = spell and first or nil, count = memberCount > 1 and missing,
                     single = missing == 1, solo = memberCount == 1, rangeUnits = units, rangeSpell = units and spell,
                     watch = watch and WatchSet(family.auras or family.spells) or nil }

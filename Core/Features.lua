@@ -354,6 +354,7 @@ ns.FEATURES = {
         raidBuffs = false,
         raidBuffRange = false,
         hideBlessingsOnPaladin = false,
+        raidBuffGroupVersions = false,
         raidBuffRangeHide = false,
         personalBuffs = true,
         thornsTankOnly = false,

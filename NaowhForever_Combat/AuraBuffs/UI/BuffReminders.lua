@@ -33,6 +33,7 @@ local KEYS = {
     buffsHideCombat = true, consumablesRow = true, consumablesRowUp = true,
     raidBuffs = true, raidBuffsOwn = true, raidBuffPicks = true, iconSize = true,
     buffIconMode = true, raidBuffRange = true, raidBuffRangeHide = true, hideBlessingsOnPaladin = true,
+    raidBuffGroupVersions = true,
     personalBuffs = true, personalBuffPicks = true, personalBuffExtra = true, petFoods = true, thornsTankOnly = true, weaponEnhancements = true, leftClickMainHand = true, sleepingBag = true,
     elementalAttractor = true,
     otherBuffs = true, consumableTimers = true, personalBuffTimers = true,

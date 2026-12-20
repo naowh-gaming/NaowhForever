@@ -361,6 +361,9 @@ rows[#rows + 1] = { key = "raidBuffRange", label = "Show Buff Range", toggle = t
     why = NEEDS_RAID, help = "Shows how many missing buffs are in casting range and dims icons with none confirmed." }
 rows[#rows + 1] = { key = "raidBuffRangeHide", label = "Hide Out of Range", toggle = true, needs = RangeOn,
     why = NEEDS_RANGE, help = "Hides a raid buff until someone missing it is in casting range." }
+rows[#rows + 1] = { key = "raidBuffGroupVersions", label = "Cast Group Versions", toggle = true, needs = RaidBuffsOn,
+    why = NEEDS_RAID,
+    help = "Casts the group version, such as Arcane Brilliance, when two or more are missing and you can cast it." }
 rows[#rows + 1] = Group(TEXT_RAID_PICKS, true)
 for _, family in ipairs(D.RAID) do rows[#rows + 1] = PickRow(family) end
 rows[#rows + 1] = { key = "hideBlessingsOnPaladin", label = "Hide Blessings on Paladins", toggle = true,

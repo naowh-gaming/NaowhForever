@@ -229,6 +229,12 @@ NaowhForever_Combat/AuraBuffs/
   raid reminder families while the player is a grouped paladin, since
   the Blessings tab already covers them. It keeps the saved picks and does not hide the Blessing bar.
   Leaving the group, turning the option off, or playing another class restores the selected reminders.
+- Cast Group Versions (`raidBuffGroupVersions`, off by default) is Lyssa's ask: the click took the first rank you
+  know, always the single-target spell. With two or more missing it casts the best group version (`groups` in the
+  family's data) that `C_Spell.IsSpellUsable` allows (short only on mana still counts), and shows its icon; with one missing it stays single-target, so
+  no reagent goes on one player. The game's own usable check is what sees a missing reagent, and also the Reagent
+  Economy Legacy trait, whichever classes it covers, so no reagent or trait list is kept here. Bags changing out of
+  combat refresh the row, so running out of reagents goes back to the single-target spell.
 - Paladin blessings start off in the raid buff picks: the Blessings module covers them. Salvation is a raid
   buff of its own, since it stacks with the other blessings: a member with only Salvation still lacks a blessing,
   and one with only a blessing still lacks Salvation. It skips members whose assigned role is Tank (a secret
