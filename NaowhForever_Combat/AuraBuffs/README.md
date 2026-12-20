@@ -230,11 +230,17 @@ NaowhForever_Combat/AuraBuffs/
   the Blessings tab already covers them. It keeps the saved picks and does not hide the Blessing bar.
   Leaving the group, turning the option off, or playing another class restores the selected reminders.
 - Cast Group Versions (`raidBuffGroupVersions`, off by default) is Lyssa's ask: the click took the first rank you
-  know, always the single-target spell. With two or more missing it casts the best group version (`groups` in the
-  family's data) that `C_Spell.IsSpellUsable` allows (short only on mana still counts), and shows its icon; with one missing it stays single-target, so
-  no reagent goes on one player. The game's own usable check is what sees a missing reagent, and also the Reagent
-  Economy Legacy trait, whichever classes it covers, so no reagent or trait list is kept here. Bags changing out of
-  combat refresh the row, so running out of reagents goes back to the single-target spell.
+  know, always the single-target spell. With two or more missing it casts the best group version that
+  `C_Spell.IsSpellUsable` allows, and shows its icon; with one missing it stays single-target, so no reagent goes on
+  one player. A group spell reaches only its target's raid group, so in a raid two of the missing must share one
+  (raid groups are read only while the switch is on), and that group's player is the target. Each group spell in
+  `groups` is paired with the single-target rank it equals, and is cast only when that rank is not weaker than your
+  best one: Prayer of Fortitude I and Gift of the Wild I come from books, so a priest can know Fortitude VI and only
+  the weaker Prayer. Who is missing is counted again for the group spell, as a scroll can block a lower rank. The
+  game's own usable check is what sees a missing reagent, and also the Reagent Economy Legacy trait, whichever
+  classes it covers, so no reagent or trait list is kept here. Short on mana is not usable either: it is not known
+  that the client still reports a missing reagent then. Bags changing out of combat refresh the row, so running out
+  of reagents goes back to the single-target spell.
 - Paladin blessings start off in the raid buff picks: the Blessings module covers them. Salvation is a raid
   buff of its own, since it stacks with the other blessings: a member with only Salvation still lacks a blessing,
   and one with only a blessing still lacks Salvation. It skips members whose assigned role is Tank (a secret

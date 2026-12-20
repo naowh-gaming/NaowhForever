@@ -85,6 +85,7 @@ for _, icon in pairs(D.WEAPON_ICONS) do CLASSIC_WEAPON_ICON[icon] = true end
 local buffPool, members, memberCount, classes, partyClasses = {}, {}, 0, {}, {}
 local fresh = {}
 local missingUnits = {}
+local groupUnits, subgroupOf, subgroupMissing = {}, {}, {}
 local requested = {}
 local watchSets = {}
 local carried
@@ -398,11 +399,30 @@ local function Knows(spells)
     end
 end
 
-local function GroupSpell(family)
-    for _, id in ipairs(family.groups) do
-        if C_SpellBook.IsSpellKnown(id) then
-            local usable, noPower = C_Spell.IsSpellUsable(id)
-            if usable or noPower then return id end
+local function Rank(family, spell)
+    for i, id in ipairs(family.spells) do
+        if id == spell then return i end
+    end
+end
+
+local function GroupSpell(family, spell)
+    local known = Rank(family, spell)
+    for _, pair in ipairs(family.groups) do
+        local id = pair[1]
+        if Rank(family, pair[2]) <= known and C_SpellBook.IsSpellKnown(id) and C_Spell.IsSpellUsable(id) then
+            return id
+        end
+    end
+end
+
+local function GroupTarget(units, count)
+    if not IsInRaid() then return count > 1 and units[1] end
+    wipe(subgroupMissing)
+    for i = 1, count do
+        local subgroup = subgroupOf[units[i]]
+        if subgroup then
+            subgroupMissing[subgroup] = (subgroupMissing[subgroup] or 0) + 1
+            if subgroupMissing[subgroup] == 2 then return units[i] end
         end
     end
 end
@@ -425,15 +445,20 @@ local function AddGroup(playerBuffs)
     memberCount = 0
     wipe(classes)
     wipe(partyClasses)
+    wipe(subgroupOf)
     local n = GetNumGroupMembers()
     if IsInRaid() then
         local mine
         local index = PartyPicked() and UnitInRaid("player")
         if index then mine = select(3, GetRaidRosterInfo(index)) end
         if Secret(mine) then mine = nil end
+        local groups = S.Get("raidBuffGroupVersions")
         for i = 1, n do
-            local subgroup = mine and select(3, GetRaidRosterInfo(i))
-            AddMember(RAID_UNITS[i] or ("raid" .. i), playerBuffs, mine ~= nil and not Secret(subgroup) and subgroup == mine)
+            local subgroup = (mine or groups) and select(3, GetRaidRosterInfo(i))
+            if Secret(subgroup) then subgroup = nil end
+            local unit = RAID_UNITS[i] or ("raid" .. i)
+            if groups then subgroupOf[unit] = subgroup end
+            AddMember(unit, playerBuffs, mine ~= nil and subgroup ~= nil and subgroup == mine)
         end
     else
         AddMember("player", playerBuffs, true)
@@ -470,6 +495,7 @@ local function RaidBuffs(list, playerBuffs)
     local own = S.Get("raidBuffsOwn")
     local hideBlessings = HideBlessings()
     local _, playerClass = UnitClass("player")
+    local groups = S.Get("raidBuffGroupVersions")
     for _, family in ipairs(D.RAID) do
         local picked = Picked(family) and not (hideBlessings and family.class == "PALADIN")
         local spell = picked and Knows(family.spells)
@@ -479,10 +505,19 @@ local function RaidBuffs(list, playerBuffs)
                 units = missingUnits[family.key]
                 if not units then units = {}; missingUnits[family.key] = units end
             end
-            local missing, first = Missing(family, units, spell)
-            local group = missing > 1 and spell and family.groups and S.Get("raidBuffGroupVersions")
-                and GroupSpell(family)
-            spell = group or spell
+            local scan = units or groups and family.groups and spell and groupUnits or nil
+            local missing, first = Missing(family, scan, spell)
+            local group = scan and missing > 1 and groups and family.groups and spell and GroupSpell(family, spell)
+            if group then
+                local count = Missing(family, scan, group)
+                local target = GroupTarget(scan, count)
+                if target then
+                    spell, missing, first = group, count, target
+                else
+                    group = nil
+                    if units then Missing(family, units, spell) end
+                end
+            end
             if missing > 0 then
                 local watch = family.party and not (family.skip and family.skip[playerClass])
                     and not Find(playerBuffs, family.auras or family.spells)

@@ -46,7 +46,6 @@ local function Fixture(opts)
         units = opts.units or {},                   -- unit -> class; player included
         known = opts.known or {},
         unusable = opts.unusable or {},             -- spellID -> true when it cannot be cast (no reagent)
-        noPower = {},                               -- spellID -> true when only mana is short
         roles = opts.roles or {},                   -- unit -> its assigned group role
         mainTanks = opts.mainTanks or {},           -- unit -> true when flagged main tank
         subgroups = opts.subgroups or {},           -- raid unit -> its raid group, 1 when unset
@@ -331,7 +330,7 @@ local function Fixture(opts)
         },
         C_Spell = {
             GetSpellTexture = function(id) return "spell:" .. id end,
-            IsSpellUsable = function(id) return not state.unusable[id] and not state.noPower[id], state.noPower[id] == true end,
+            IsSpellUsable = function(id) return not state.unusable[id], false end,
             GetSpellName = function(id) return SPELL_NAMES[id] end,
             GetSpellCooldown = function(id)
                 local cd = state.spellCooldowns[id] or { 0, 0 }
@@ -1276,14 +1275,45 @@ do
     t.Fire("BAG_UPDATE_DELAYED"); t.Advance(0.5)
     Check("no arcane powder: arcane intellect", t.Shown() .. " " .. tostring(Click()), "spell:10157x3 10157")
     t.state.unusable[BRILLIANCE] = nil
-    t.state.noPower[BRILLIANCE] = true
-    t.Fire("BAG_UPDATE_DELAYED"); t.Advance(0.5)
-    Check("short on mana only: still arcane brilliance", t.Shown() .. " " .. tostring(Click()), "spell:23028x3 23028")
-    t.state.noPower[BRILLIANCE] = nil
     t.state.auras.player = { { INTELLECT, 1700, 1800 } }
     t.state.auras.party1 = { { INTELLECT, 1700, 1800 } }
     t.Fire("UNIT_AURA", "player"); t.Fire("UNIT_AURA", "party1"); t.Advance(0.5)
     Check("one missing: arcane intellect", t.Shown() .. " " .. tostring(Click()), "spell:10157x1 10157")
+end
+
+-- Cast Group Versions in a raid: the group spell reaches one raid group, so two missing must share one.
+do
+    local t = Fixture({ settings = { raidBuffs = true, raidBuffGroupVersions = true }, group = "raid", me = "raid1",
+        units = { player = "MAGE", raid1 = "MAGE", raid2 = "PRIEST", raid3 = "DRUID", raid4 = "PRIEST" },
+        subgroups = { raid1 = 1, raid2 = 2, raid3 = 3, raid4 = 3 },
+        known = { [10157] = true, [23028] = true },
+        auras = { player = { { 10157, 1700, 1800 } }, raid1 = { { 10157, 1700, 1800 } }, raid2 = {}, raid3 = {},
+            raid4 = { { 10157, 1700, 1800 } } } })
+    local function Cast()
+        for _, f in ipairs(t.frames) do
+            if rawget(f, "count") and f.shown then
+                return tostring(f.attributes.spell1) .. " " .. tostring(f.attributes.unit1)
+            end
+        end
+    end
+    t.Login()
+    Check("two missing in different raid groups: arcane intellect", t.Shown() .. " " .. Cast(), "spell:10157x2 10157 raid2")
+    t.state.auras.raid4 = {}
+    t.Fire("UNIT_AURA", "raid4"); t.Advance(0.5)
+    Check("two missing in group 3: arcane brilliance on it", t.Shown() .. " " .. Cast(), "spell:23028x3 23028 raid4")
+end
+
+-- Cast Group Versions never trades down: Prayer of Fortitude I is weaker than a known Fortitude VI.
+do
+    local t = Fixture({ settings = { raidBuffs = true, raidBuffGroupVersions = true },
+        group = "party", units = { player = "PRIEST", party1 = "WARRIOR", party2 = "MAGE" },
+        known = { [10938] = true, [21562] = true },
+        auras = { player = {}, party1 = {}, party2 = {} } })
+    t.Login()
+    Check("fortitude VI stays", t.Shown(), "spell:10938x3")
+    t.state.known[21564] = true
+    t.Fire("SPELLS_CHANGED"); t.Advance(0.5)
+    Check("prayer of fortitude II matches it: the group version", t.Shown(), "spell:21564x3")
 end
 
 -- A scroll stronger than the rank you know blocks your raid buff in game, so its wearer is not missing it.
