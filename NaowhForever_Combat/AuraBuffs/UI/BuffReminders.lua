@@ -35,15 +35,15 @@ local KEYS = {
     buffIconMode = true, raidBuffRange = true, raidBuffRangeHide = true, hideBlessingsOnPaladin = true,
     personalBuffs = true, personalBuffPicks = true, personalBuffExtra = true, petFoods = true, thornsTankOnly = true, weaponEnhancements = true, leftClickMainHand = true, sleepingBag = true,
     elementalAttractor = true,
-    otherBuffs = true, consumableTimers = true, personalBuffTimers = true,
+    otherBuffs = true, consumableTimers = true, consumableBagCount = true, personalBuffTimers = true,
     professionCooldowns = true, professionCooldownHours = true, professionCooldownAlts = true,
     buffsFont = true, buffsFontSize = true, buffsOutline = true, buffsBorderColor = true,
     buffGlow = true, buffGlowType = true, buffGlowColor = true, buffGlowLines = true, buffGlowThickness = true,
     buffGlowSpeed = true,
 }
 local PREVIEW = {
-    { spell = D.WELL_FED[1], kind = "food" }, { item = D.FLASKS.items[1], kind = "flask" },
-    { item = ELIXIR_ICON, kind = "battle" },
+    { spell = D.WELL_FED[1], kind = "food", stock = 20 }, { item = D.FLASKS.items[1], kind = "flask", stock = 3 },
+    { item = ELIXIR_ICON, kind = "battle", stock = 5 },
     { item = D.SCROLLS[4].items[4], count = 2, kind = "scroll" }, { raid = true, count = 3 },
 }
 
@@ -235,6 +235,7 @@ local function Show(list)
     claimGUID, claimCell = nil, nil
     local size = S.Get("iconSize")
     local split = S.Get("consumablesRow")
+    local bagCount = S.Get("consumableBagCount")
     local moving, shown, bag, main, extra = false, 0, false, 0, 0
     for _, entry in ipairs(list) do
         local inRange = entry.rangeUnits and R.InRange(entry)
@@ -243,7 +244,12 @@ local function Show(list)
             local cell = GetCell(shown)
             local below = split and entry.consumable
             if below then extra = extra + 1 else main = main + 1 end
-            Cell.Place(cell, frame, below and extra or main, size, entry.icon, entry.count, Cell.Line(entry.consumable))
+            local count = entry.count
+            if bagCount and entry.consumable and entry.items and not count then
+                local n = Stock(entry.items)
+                if n > 0 then count = n end
+            end
+            Cell.Place(cell, frame, below and extra or main, size, entry.icon, count, Cell.Line(entry.consumable))
             cell.rangeIn, cell.rangeMissing = nil, nil
             cell.items, cell.spells, cell.key, cell.tip = entry.items, entry.spells, entry.key, entry.tip
             cell.consumable = entry.consumable
@@ -283,7 +289,8 @@ local function PreviewList()
         local spell = p.raid and R.RaidSample() or p.spell
         if p.item or spell then
             list[#list + 1] = { icon = p.item and C_Item.GetItemIconByID(p.item) or C_Spell.GetSpellTexture(spell),
-                count = p.raid and S.Get("raidBuffRange") and ("1/" .. p.count) or p.count,
+                count = p.raid and S.Get("raidBuffRange") and ("1/" .. p.count) or p.count
+                    or S.Get("consumableBagCount") and p.stock,
                 consumable = p.kind ~= nil }
         end
     end

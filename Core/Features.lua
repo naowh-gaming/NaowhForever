@@ -363,6 +363,7 @@ ns.FEATURES = {
         elementalAttractor = true,
         otherBuffs = false,
         consumableTimers = false,
+        consumableBagCount = false,
         personalBuffTimers = false,
         professionCooldowns = false,
         campfire = true,

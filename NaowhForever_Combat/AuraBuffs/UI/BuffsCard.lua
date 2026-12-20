@@ -314,6 +314,8 @@ local rows = {
       help = "Jujus, Zanza, Dire Maul drinks, Dragonbreath Chili and more you carry, when their buff is missing." },
     { key = "consumableTimers", label = "Consumable Timers", toggle = true, needs = Enabled, why = OFF,
       help = "Keeps food, flask, elixir and scroll icons on screen with their time left, in combat too." },
+    { key = "consumableBagCount", label = "Show Count in Bags", toggle = true, needs = Enabled, why = OFF,
+      help = "Shows how many of each consumable you have left in your bags on its icon." },
     { key = "leftClickMainHand", label = "Left-Click Main Hand", toggle = true, needs = Enabled, why = OFF,
       help = "Left-click puts a poison, stone or oil on your main hand, right-click on your off hand." },
     { key = "sleepingBag", label = "Sleeping Bag Reminder", toggle = true, needs = Enabled, why = OFF,

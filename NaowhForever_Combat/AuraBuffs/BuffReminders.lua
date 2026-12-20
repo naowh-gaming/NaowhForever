@@ -267,10 +267,11 @@ end
 
 local function ScanBags()
     carried = {}
-    local best, level = {}, UnitLevel("player")
+    local best, seen, level = {}, {}, UnitLevel("player")
     for bag = 0, NUM_BAG_SLOTS do
         for slot = 1, C_Container.GetContainerNumSlots(bag) do
             local id = C_Container.GetContainerItemID(bag, slot)
+            if seen[id] then id = nil elseif id then seen[id] = true end
             local category = id and BUILT_IN[id]
             if id and not category then
                 local _, spell = C_Item.GetItemSpell(id)

@@ -489,6 +489,18 @@ do
     Check("all up", t.Shown(), "")
 end
 
+-- Show Count in Bags: each consumable icon shows how many of its group are in the bags, kept as the bags change.
+do
+    local t = Fixture({ instance = "party", bags = { 13931, 13931, 13931, 13510, 13510, 13454 } })
+    t.Login()
+    Check("off: no counts", t.Shown(), "item:13931 item:13510 item:13454")
+    t.Set("consumableBagCount", true)
+    Check("on: the count in the bags", t.Shown(), "item:13931x3 item:13510x2 item:13454x1")
+    table.insert(t.state.bags, 13510)
+    t.Fire("BAG_UPDATE_DELAYED"); t.Advance(0.5)
+    Check("one more flask looted", t.Shown(), "item:13931x3 item:13510x3 item:13454x1")
+end
+
 -- A Forever tea is buff food: carried, it reminds; its Well Fed up, it does not.
 do
     local t = Fixture({ instance = "party", bags = { 249865 }, itemSpells = { [249865] = 1249920 } })

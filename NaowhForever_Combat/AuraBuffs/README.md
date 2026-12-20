@@ -403,6 +403,11 @@ NaowhForever_Combat/AuraBuffs/
   One still decides whether a kind is in the row. The display's button can be set up only in `initializeFrame`, so
   its font changes only while `CanBeAccessedInContext` is true. Forever may not ship the display, so a failed setup
   turns it off for the session. The icon's edge is raised over it (`EDGE_LIFT`).
+- Show Count in Bags (`consumableBagCount`, off by default) is arrolla's ask: a consumable icon's count is the total
+  in the bags of every item its click and hover menu can use, so a food icon counts all your buff food, not one stack.
+  It is set when the row refreshes, which `BAG_UPDATE_DELAYED` does out of combat; in combat the row is frozen, as
+  for everything else in it. `ScanBags` lists each item once, however many stacks you carry, so the total is not
+  counted again per stack. A count the icon already has (a raid buff's missing players) wins over it.
 - Personal Buff Timers (`personalBuffTimers`, off by default) does the same for your class buffs, so Lightning
   or Water Shield, Inner Fire or Battle Shout dropping mid-fight shows. Nothing an addon
   could read says a buff fell off in combat on Forever (client build 1.60.1.71309): `UNIT_AURA` is

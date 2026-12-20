@@ -21,6 +21,7 @@ local S = ns.UI.ModuleSettings("auraBuffs", {
     personalBuffs = F.personalBuffs, personalBuffPicks = {}, personalBuffExtra = "", thornsTankOnly = F.thornsTankOnly,
     petFoods = "",
     weaponEnhancements = F.weaponEnhancements, otherBuffs = F.otherBuffs, consumableTimers = F.consumableTimers,
+    consumableBagCount = F.consumableBagCount,
     personalBuffTimers = F.personalBuffTimers,
     professionCooldowns = F.professionCooldowns, professionCooldownHours = 0, professionCooldownAlts = true,
     leftClickMainHand = F.leftClickMainHand, sleepingBag = F.sleepingBag, elementalAttractor = F.elementalAttractor,

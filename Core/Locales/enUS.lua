@@ -9588,6 +9588,8 @@ L["Adds the zone after a subzone in Who results, such as Lakeshire (Redridge Mou
 L["You are not on a map that takes waypoints."] = true
 L["Consumable Timers"] = true
 L["Keeps food, flask, elixir and scroll icons on screen with their time left, in combat too."] = true
+L["Show Count in Bags"] = true
+L["Shows how many of each consumable you have left in your bags on its icon."] = true
 L["Personal Buff Timers"] = true
 L["Keeps your class buff icons on screen with their time left, so one that drops in combat shows again."] = true
 L["Quest starts in %s."] = true
