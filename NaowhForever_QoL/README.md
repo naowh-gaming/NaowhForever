@@ -1024,7 +1024,8 @@ NaowhForever_QoL/
   delist and search from addon code. Left-click picks a row for the Group Finder module's Picked
   Group and Apply; the pick clears on each new result list, as the game's selection does.
   Right-click opens our own menu with the leader's name and Whisper, plus, on a player, Group Invite,
-  offered when you are not in a group or lead or assist it, as the game's is. Whisper asks for the line
+  offered when you are not in a group or lead or assist it, as the game's is, then Copy Name, which shows the name
+  in the copy box (`ns.ShowCopyBox`; the game marks `CopyToClipboard` restricted). Whisper asks for the line
   in our own text box (`ns.PromptText`, 255 letters) and sends it with `C_ChatInfo.SendChatMessage`,
   never through the chat box; in chat lockdown it prints instead. The game's
   row menu (`LFGBrowseFrame:CreateSearchEntryMenu`) is not used: built from addon code, its Send

@@ -2403,6 +2403,7 @@ L["One per click: the game makes one at a time when a recipe has no reagents."] 
 L["Copy "] = true
 L["Copy cards are available outside combat."] = true
 L["Copy Command"] = true
+L["Copy Name"] = true
 L["Copy Shortcut"] = true
 L["Copy this profile into a new one and switch to it."] = true
 L["Copy this profile's list"] = true

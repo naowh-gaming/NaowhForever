@@ -24,6 +24,7 @@ local TEXT_CLASS_TIP = ns.L("Click to show only %s, again to hide them, again to
 local TEXT_WHISPER = ns.L("Whisper")
 local TEXT_WHISPER_TO = ns.L("Whisper %s")
 local TEXT_SEND = ns.L("Send")
+local TEXT_COPY_NAME = ns.L("Copy Name")
 local TEXT_WHISPER_LOCKED = ns.L("Group Finder Roles: whispers cannot be sent right now.")
 local TEXT_THEIRS_IN_USE = ns.L("EllesmereUI's Group Finder list is in use: switch it off there to use this one")
 local WHISPER_MAX = 255
@@ -567,6 +568,7 @@ local function RowMenu(entry)
         if solo then
             root:CreateButton(GROUP_INVITE, function() C_PartyInfo.InviteUnit(name) end):SetEnabled(CanInvite())
         end
+        root:CreateButton(TEXT_COPY_NAME, function() ns.ShowCopyBox(TEXT_COPY_NAME, name) end)
         ns.FinderRolesMenuItems(root, id)
     end)
 end

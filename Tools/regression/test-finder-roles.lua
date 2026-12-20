@@ -178,7 +178,7 @@ function S.Set(k, v)
 end
 local card
 local tips = {}
-local prompts, whispers, printed = {}, {}, {}
+local prompts, whispers, printed, copied = {}, {}, {}, {}
 local tabBar
 local zoneRows = 0
 local ns = { GamepadStandDown = function() return false end, GamepadWhy = NOTHING,
@@ -209,6 +209,7 @@ local ns = { GamepadStandDown = function() return false end, GamepadWhy = NOTHIN
         prompts[#prompts + 1] = { title = title, text = text, max = maxLetters, accept = onAccept, button = acceptText }
     end,
     Print = function(text) printed[#printed + 1] = text end,
+    ShowCopyBox = function(title, text) copied[#copied + 1] = { title = title, text = text } end,
     Shared = {
         Parts = {
             Press = NOTHING,
@@ -496,7 +497,7 @@ Case("listings outside the activity filter are dimmed, not left out", function()
     Game()
 end)
 
-Case("right-click opens our menu: Whisper, Group Invite for a player, never chat; your own listing takes no clicks", function()
+Case("right-click opens our menu: Whisper, Group Invite for a player, Copy Name, never chat; your own listing takes no clicks", function()
     local group = RowOf(6)
     local extra
     local itemsHook = ns.FinderRolesMenuItems
@@ -504,8 +505,11 @@ Case("right-click opens our menu: Whisper, Group Invite for a player, never chat
     group.scripts.OnClick(group, "RightButton")
     ns.FinderRolesMenuItems = itemsHook
     local menu = menus[#menus]
-    assert(menu.title == "Leader6" and #menu.buttons == 2 and menu.buttons[1].text == "Whisper"
-        and menu.buttons[2].text == "Apply" and extra == 6, "a group offers Whisper and the Group Finder's items, no invite")
+    assert(menu.title == "Leader6" and #menu.buttons == 3 and menu.buttons[1].text == "Whisper"
+        and menu.buttons[2].text == "Copy Name" and menu.buttons[3].text == "Apply" and extra == 6,
+        "a group offers Whisper, Copy Name and the Group Finder's items, no invite")
+    menu.buttons[2].fn()
+    assert(copied[#copied].title == "Copy Name" and copied[#copied].text == "Leader6", "Copy Name shows the leader's name to copy")
     menu.buttons[1].fn()
     local prompt = prompts[#prompts]
     assert(prompt.title == "Whisper Leader6" and prompt.max == 255 and prompt.button == "Send")
@@ -526,8 +530,8 @@ Case("right-click opens our menu: Whisper, Group Invite for a player, never chat
     ns.FinderRolesMenu = menuHook
     menu = menus[#menus]
     assert(menu.owner == player and menu.title == "Leader2" and told == 2, "the Group Finder is told which listing the menu is for")
-    assert(#menu.buttons == 2 and menu.buttons[1].text == "Whisper" and menu.buttons[2].text == "Invite"
-        and menu.buttons[2].enabled, "a player can be whispered and invited")
+    assert(#menu.buttons == 3 and menu.buttons[1].text == "Whisper" and menu.buttons[2].text == "Invite"
+        and menu.buttons[2].enabled and menu.buttons[3].text == "Copy Name", "a player can be whispered, invited and copied")
     menu.buttons[2].fn()
     assert(invited[#invited] == "Leader2")
     inGroup = true
