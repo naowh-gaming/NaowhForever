@@ -179,9 +179,12 @@ local function Place(v, button, left, top, cat, spot)
 end
 
 local function Dropped(from, to)
-    local f = from.facts
-    if f and f.locked and from.cat and from.cat == to.cat and from.view == to.view and to.spot then
+    local f, v = from.facts, from.view
+    if not f or v ~= to.view then return end
+    if f.locked and from.cat and from.cat == to.cat and to.spot then
         Categories.SetSpot(f.id, to.spot)
+    elseif from.cat and from.cat ~= to.cat and Sections.PinOf(v.kind, f.id) == from.cat then
+        Sections.Pin(v.kind, f.id, nil)
     end
 end
 

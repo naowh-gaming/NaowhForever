@@ -273,7 +273,8 @@ Sec.SetNoSort("bags", healing, false)
 local buttons = {}
 local STEP, GAP = 41, 4
 B.Themes = { Header = function() return { r = 1, g = 1, b = 1 } end }
-B.Button = { Free = function() end, OnDrop = function() end }
+local Dropped
+B.Button = { Free = function() end, OnDrop = function(fn) Dropped = fn end }
 function B.Button.Draw(button)
     button.facts = B.Items.Facts(button.bag, button.slot)
     return button.facts ~= nil
@@ -415,5 +416,28 @@ Check("a new item that belongs to a section relayouts", Layout.NeedsPlace(bagVie
 Put(0, 4, nil)
 Put(0, 2, nil)
 Check("a used-up item leaves its slot where it is", not Layout.NeedsPlace(bagView, { [0] = true }))
+
+-- Dragging an item out of the section it's pinned to unpins it.
+local function Relayout()
+    Layout.Reset(bagView)
+    Layout.ByBag(bagView, C.BAGS, 4, C.PAD, nil, REAGENT_TAIL)
+end
+Put(0, 2, 2447, 1)
+local junk = Sec.Add("bags", "Junk", "")
+Sec.Pin("bags", 2488, heals)
+Sec.Pin("bags", 2447, junk)
+Relayout()
+Dropped(buttons[0][1], buttons[0][3])
+Check("a pinned item moved within its section stays pinned", Sec.PinOf("bags", 2488) == heals)
+Dropped(buttons[0][1], buttons[0][4])
+Check("a pinned item dragged to the main grid is unpinned", Sec.PinOf("bags", 2488) == nil)
+Sec.Pin("bags", 2488, heals)
+Relayout()
+Dropped(buttons[0][1], buttons[0][2])
+Check("and so is one dragged into another section", Sec.PinOf("bags", 2488) == nil
+    and Sec.PinOf("bags", 2447) == junk)
+Dropped(buttons[0][3], buttons[0][4])
+Check("an item there by its search rule stays in its section", Sec.Of("bags", B.Items.Facts(0, 3)) == heals)
+Sec.Remove("bags", junk)
 
 print(("PASS bag sections: %d checks"):format(checks))

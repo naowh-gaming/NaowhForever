@@ -89,11 +89,13 @@ NaowhForever_Bags/
   still edit or delete them.
 - By Bag sections are a separate store from By Type's (`bagSections` and `bagPins`, each split into `bags` and
   `bank`), so pinning an item in one view, or in one window, never moves it in another. A pin beats the rules, and
-  the rules go in section order; anything left over stays in the main grid. Sections claim items from every bag the
-  window shows except the keyring, the reagent bag included, so an item Sort moves to another bag stays in its
-  section; the Reagent Bag section shows only what no section claimed. With no sections, By Bag is the one grid it
-  always was. While the window is open the layout stays still: a used-up item leaves its slot where it is, and the
-  layout is placed again only when a changed slot's item belongs to a different section than the one it is drawn in.
+  the rules go in section order; anything left over stays in the main grid. Dragging a pinned item out of its
+  section, into another or onto the main grid, drops the pin, so it lands wherever its rules put it. Sections
+  claim items from every bag the window shows except the keyring, the reagent bag included, so an item Sort moves
+  to another bag stays in its section; the Reagent Bag section shows only what no section claimed. With no
+  sections, By Bag is the one grid it always was. While the window is open the layout stays still: a used-up item
+  leaves its slot where it is, and the layout is placed again only when a changed slot's item belongs to a
+  different section than the one it is drawn in.
 - Ignore Sort on a By Bag section leaves its slots out of NF's sort the way a locked item's are, and Undo works
   around them. The game's sort (the Sort setting "The Game's", and always the account bank) can't leave slots out,
   so there the option is greyed out and says why.
