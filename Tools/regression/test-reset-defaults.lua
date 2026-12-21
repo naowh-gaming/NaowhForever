@@ -150,10 +150,13 @@ local updates = assert(loadfile("Core/Profiles/ProfileUpdates.lua"))
 setfenv(updates, env)
 updates()
 ns.Setup = {
+    ITEMS = { threatMeter = { addon = "Threat" } },
+    SwitchOn = function() return true end,
     Modules = function() return { { id = "threatMeter", name = "Threat Meter" } } end,
     ModuleDefaults = function() return { threatMeter = true } end,
     PresetSwitches = function() root.threatMeter.enabled = false end,
 }
+ns.LinkedAddons = function(id) return { id } end
 ns.ReconcileModules = function() end
 root.threatMeter = { enabled = true }
 root.topBar = { use24h = false }

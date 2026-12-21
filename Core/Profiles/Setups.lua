@@ -99,9 +99,10 @@ local function Listed(list, value)
     return false
 end
 
-local function Compare(preset, on, off, seen, skip, name, store, switch, addon)
+local function Compare(preset, on, off, seen, skip, required, name, store, switch, addon)
     if seen[name] or not (store and store.key) then return end
     if skip and skip[ns.Profiles.UpdateOwner(store.key, switch)] then return end
+    if required and required[store.key] and required[store.key][switch] then return end
     local values = preset.profile[store.key]
     local want = values and values[switch]
     if want == nil then want = store.Default(switch) end
@@ -115,15 +116,16 @@ local function Compare(preset, on, off, seen, skip, name, store, switch, addon)
 end
 
 local function CompareAll(preset, on, off, seen, skip)
+    local required = skip and ns.Profiles.RequiredSwitches(ns.SettingsRoot(), skip)
     if ns.ModuleSwitches then
         for _, mod in ipairs(ns.ModuleSwitches()) do
-            Compare(preset, on, off, seen, skip, mod.name, mod.store, mod.key, mod.addon)
+            Compare(preset, on, off, seen, skip, required, mod.name, mod.store, mod.key, mod.addon)
         end
     end
     for _, page in pairs(Settings.pages) do
         for _, card in pairs(page.cards) do
             if type(card.switch) == "string" then
-                Compare(preset, on, off, seen, skip, card.name, card.store, card.switch)
+                Compare(preset, on, off, seen, skip, required, card.name, card.store, card.switch)
             end
         end
     end

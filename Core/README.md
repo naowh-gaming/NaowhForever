@@ -55,6 +55,8 @@ Core/
   Profiles/ProfileUpdates.lua remembers unchecked modules on the account. Installer updates keep
   the destination's settings. Fresh imports copy unchecked settings from the active profile.
   Shared QoL fields are grouped by module so switches and positions stay with their owners.
+  A protected module keeps its active dependencies enabled. Otherwise reconciliation could
+  turn it off after import. The dependencies can still receive their other settings.
   Profiles/ProfileDialogs.lua the Profiles page's Export and Import dialogs
   Options/ProfilesPage.lua the Profiles page
 

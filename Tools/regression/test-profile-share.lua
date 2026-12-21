@@ -371,10 +371,20 @@ end)
 local function UpdateMenu(w, manual)
     local rows = {}
     w.ns.Setup = {
-        ITEMS = { blessings = { db = "qol", key = "blessings", addon = "Bless" } },
+        ITEMS = {
+            qol = { db = "qol", key = "enabled", addon = "QoL" },
+            blessings = { db = "qol", key = "blessings", addon = "Bless" },
+            bis = { db = "qol", key = "bis", addon = "BiS" },
+            groupInspect = { db = "qol", key = "groupInspect", addon = "Inspect" },
+        },
+        SwitchOn = function(item, root) return root[item.db] and root[item.db][item.key] == true end,
         Modules = function() return { { id = "blessings", name = "Blessings" }, { id = "qol", name = "QoL" },
+            { id = "bis", name = "BiS" }, { id = "groupInspect", name = "Inspect" },
             { id = "macros", name = "Macros" } } end,
     }
+    w.ns.LinkedAddons = function(addon)
+        return addon == "Inspect" and { addon, "BiS" } or { addon }
+    end
     w.ns.ContextMenu = function(owner, generate)
         local function Ignore() end
         generate(owner, { SetScrollMode = Ignore, CreateTitle = Ignore, CreateDivider = Ignore,
@@ -397,17 +407,19 @@ Case("installer keeps unchecked switches, omitted defaults and positions from th
     local target = { qol = { blessings = false, blessShowSeal = true, fastLoot = false },
         glimmer = { showLine = true, pos = { x = 7 } } }
     w.db.profiles.Raid = target
-    local payload = { parts = { settings = { qol = { blessShowSeal = false, blessX = 42, fastLoot = true },
+    local payload = { parts = { settings = { qol = { preset = "recommended", blessShowSeal = false, blessX = 42, fastLoot = true },
         glimmer = { showLine = false }, __modules = { Bless = true } }, look = { uiFont = "Other" } } }
     local wanted = { settings = true, look = true }
     w.ns.ImportProfile(payload, wanted, "Raid", true)
     assert(target.qol.blessings == false and target.qol.blessShowSeal and target.qol.blessX == nil)
+    assert(target.qol.preset == "custom")
     assert(target.qol.fastLoot and target.glimmer.showLine and target.glimmer.pos.x == 7)
     assert(w.db.account.uiFont == "Naowh" and wanted.look)
     menu["All modules"].click()
     menu.look.click()
     assert(w.db.account.profileUpdateSkip == nil)
     w.ns.ImportProfile(payload, wanted, "Raid", true)
+    assert(target.qol.preset == "recommended")
     assert(target.qol.blessings and target.qol.blessX == 42 and not target.glimmer.showLine)
     assert(w.db.account.uiFont == "Other")
 end)
@@ -429,6 +441,26 @@ Case("manual imports copy unchecked modules without sharing tables or replacing 
     assert(landed.glimmer.pos.x == 5)
     landed.glimmer.pos.x = 9
     assert(source.glimmer.pos.x == 5 and source.qol.blessShowSeal)
+    w.ns.ImportProfile({ parts = { look = { uiFont = "Other" } } }, { settings = true, look = true }, "Look")
+    assert(not w.db.profiles.Look.glimmer and w.db.account.uiFont == "Other")
+end)
+
+Case("keeping Group Inspect protects its dependency switch while BiS settings can still update", function()
+    local w = World()
+    local menu = UpdateMenu(w)
+    local root = { qol = { bis = true, groupInspect = true, naowhScore = true } }
+    w.db.profiles.Raid = root
+    local payload = { parts = { settings = { qol = { bis = false, groupInspect = false, naowhScore = false } } } }
+    menu.groupInspect.click()
+    w.ns.ImportProfile(payload, { settings = true }, "Raid", true)
+    assert(root.qol.groupInspect and root.qol.bis and root.qol.naowhScore == false)
+    root.qol.groupInspect = false
+    w.ns.ImportProfile(payload, { settings = true }, "Raid", true)
+    assert(root.qol.bis == false)
+    menu.bis.click()
+    root.qol.naowhScore = true
+    w.ns.ImportProfile(payload, { settings = true }, "Raid", true)
+    assert(root.qol.naowhScore == true)
 end)
 
 Case("installer can keep macro settings, class macros and saved quest items", function()

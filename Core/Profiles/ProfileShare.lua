@@ -913,7 +913,7 @@ function ns.ImportProfile(payload, wanted, name, overwrite)
         for key in pairs(skip) do wanted[key] = nil end
         if skip.macros then wanted.library = nil end
     elseif skip then
-        skip = Profiles.ModuleSkips(true)
+        skip = type(parts.settings) == "table" and Profiles.ModuleSkips(true, skip)
     end
     local root, restore
     name, root, restore = ImportTarget(payload, name, overwrite, skip)

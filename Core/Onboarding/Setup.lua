@@ -114,8 +114,8 @@ local function PresetOn(preset, m)
     return SwitchIn(preset.profile[m.db], m)
 end
 
-local function SwitchOn(m)
-    return SwitchIn(ns.SettingsRoot()[m.db], m)
+local function SwitchOn(m, root)
+    return SwitchIn((root or ns.SettingsRoot())[m.db], m)
 end
 
 local function Enabled(m)

@@ -7,7 +7,7 @@ local STORES = {
     raidInnervate = "raidTools", raidTaunts = "raidTools", raidInterrupts = "raidTools",
 }
 local PREFIXES = {
-    characterPanel = "bis", inspectPanel = "bis",
+    characterPanel = "bis", inspectPanel = "bis", naowhScore = "bis",
     bless = "blessings", gear = "gearSets", trinket = "gearSets", bis = "bis",
     groupInspect = "groupInspect", consumableBar = "consumableBar",
 }
@@ -30,11 +30,14 @@ local function Modules(manual)
     return modules
 end
 
-function Profiles.ModuleSkips(manual)
-    local skip = Profiles.Skipped()
+function Profiles.ModuleSkips(manual, skip)
+    skip = skip or Profiles.Skipped()
     if not skip then return end
     local kept = {}
-    for _, item in ipairs(Modules(manual)) do kept[item.id] = skip[item.id] end
+    for id in pairs(ns.Setup.ITEMS) do
+        if not (manual and id == "macros") then kept[id] = skip[id] end
+    end
+    for _, item in ipairs(EXTRA) do kept[item.id] = skip[item.id] end
     if next(kept) then return kept end
 end
 
@@ -68,8 +71,25 @@ local function Transfer(source, target, skip, clear)
     end
 end
 
+function Profiles.RequiredSwitches(source, skip)
+    local needed, switches = {}, {}
+    for id, item in pairs(ns.Setup.ITEMS) do
+        if skip[id] and ns.Setup.SwitchOn(item, source) then
+            for _, addon in ipairs(ns.LinkedAddons(item.addon, true)) do needed[addon] = true end
+        end
+    end
+    for id, item in pairs(ns.Setup.ITEMS) do
+        if not skip[id] and needed[item.addon] and ns.Setup.SwitchOn(item, source) then
+            switches[item.db] = switches[item.db] or {}
+            switches[item.db][item.key] = true
+        end
+    end
+    return switches
+end
+
 function Profiles.KeepModules(source, skip)
-    if not skip then return end
+    local required = Profiles.RequiredSwitches(source, skip)
+    local mixed = Profiles.ModuleSkips(false, skip) ~= nil
     local kept = {}
     Transfer(source, kept, skip, false)
     local sr = source.tankReminder
@@ -83,6 +103,11 @@ function Profiles.KeepModules(source, skip)
                 for key, value in pairs(values) do root.qol[key] = value end
             else root[db] = values end
         end
+        for db, keys in pairs(required) do
+            root[db] = root[db] or {}
+            for key in pairs(keys) do root[db][key] = true end
+        end
+        if mixed and root.qol and root.qol.preset then root.qol.preset = "custom" end
         if type(macros) == "table" and root.tankReminder ~= sr then
             local reminders = root.tankReminder
             reminders.utilityReminders = reminders.utilityReminders or {}
