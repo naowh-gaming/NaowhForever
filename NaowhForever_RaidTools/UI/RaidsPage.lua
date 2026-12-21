@@ -16,18 +16,38 @@ local ROW_ICON = 22
 local CHECK_X = 8
 local NAME_ROOM = 40
 local MAX_BOSSES = 16
-local GRID = { cols = 3, minH = 66, maxH = 120, gap = 12, top = 34, nameSize = 15, hover = 0.08 }
+local GRID = { cols = 3, minH = 66, maxH = 120, gap = 12, top = 34, nameSize = 15, nameLines = 2, nameY = 8, subGap = 4 }
 local CARD_WIDTH = (W.PAGE_WIDTH - PAD * 2 - GRID.gap * (GRID.cols - 1)) / GRID.cols
 local TEXT_INSET = 9
 local PORTRAITS = { [1084] = 1379025 }
 local PORTRAIT_CROP = { 0, 0.7, 0.15, 0.85 }
 local BOSS_ART = "Interface\\AddOns\\NaowhForever_RaidTools\\Media\\BossPortraits\\"
 local PORTRAIT_INSET, MODEL_ZOOM, JOURNAL_HEIGHT = 1, 0.75, 64
-local BUST_CROP = { 0.08, 0.92, 0.04, 0.88 }
-local LOWER_CROP = { 0.08, 0.92, 0.11, 0.95 }
+local WHITE = { r = 1, g = 1, b = 1 }
+local ART = { fade = 0.24, glow = 0.16, hover = 0.11, modelHover = 0.05, overlayLevel = 2 }
+local BATTALION_LIGHT = {
+    omnidirectional = false, point = { x = -1, y = -1, z = -1 },
+    ambientIntensity = 0.48, ambientColor = CreateColor(1, 1, 1),
+    diffuseIntensity = 0.45, diffuseColor = CreateColor(1, 1, 1),
+}
+local BATTALION = 136165
+
+local function Crop(left, top, span, lift)
+    return { uv = { left, left + span, top, top + span }, lift = lift or 0 }
+end
+
+local BUST_CROP = Crop(0.08, 0.04, 0.84)
 local BOSS_CROPS = {
-    GharalisTheAbyssal = LOWER_CROP, KathrisTheHaunted = LOWER_CROP, OldGloomlurker = LOWER_CROP,
-    NythusTheDreambound = LOWER_CROP, Chillhowl = LOWER_CROP, KhalithTheDreadspinner = LOWER_CROP,
+    Bandalar = Crop(0.04, 0, 0.92), OldGloomlurker = Crop(0.10, 0.15, 0.76, 0.09),
+    SylvestrisDusksong = Crop(0.05, 0.02, 0.85), PriestessOfTheEclipse = Crop(0.07, 0.02, 0.85),
+    RestorationOfAlaro = Crop(0.04, 0, 0.91, 0.10), TrackerStillwind = Crop(0.095, 0.02, 0.77, 0.20),
+    AncientOfDecay = Crop(0.05, 0.08, 0.87, 0.16), GharalisTheAbyssal = Crop(0, 0.07, 0.92),
+    KathrisTheHaunted = Crop(0.12, 0.21, 0.78), CouncilOfThorns = Crop(0.09, 0.01, 0.79, 0.08),
+    NythusTheDreambound = Crop(0.11, 0.24, 0.76, 0.13), TheWildKing = Crop(0.045, 0, 0.92),
+    Chillhowl = Crop(0.05, 0.08, 0.9), ElderTangleclaw = Crop(0.025, 0.02, 0.94),
+    KhalithTheDreadspinner = Crop(0.14, 0.21, 0.79, 0.32), WellOfSorrow = Crop(0.10, 0.06, 0.77, 0.13),
+    Amethrax = Crop(0.05, 0.02, 0.89, 0.12), DellynarSongwood = Crop(0.16, 0.04, 0.83, 0.12),
+    RavusAndDarlissa = Crop(0.11, 0.01, 0.75), SonyaDarkhallow = Crop(0.045, 0.01, 0.88, 0.13),
 }
 local IMPORT_W, IMPORT_H, IMPORT_BOX_TOP, IMPORT_BUTTON_W = 600, 380, 74, 120
 local ALL = "all"
@@ -421,6 +441,20 @@ local function PlaceCards(count)
     return h - PORTRAIT_INSET * 2
 end
 
+local function Highlight(card, active)
+    local colour = active and T.accent
+    if colour then
+        card.edge:SetColor(colour.r, colour.g, colour.b, 1)
+    else
+        card.edge:SetColor(0, 0, 0, 1)
+    end
+    card.lift:SetAlpha(card.brightness + (active and ART.hover or 0))
+    card.modelHover:SetShown(active and card.hasModel)
+end
+
+local function EnterCard(card) Highlight(card, true) end
+local function LeaveCard(card) Highlight(card, false) end
+
 local function ShowBossArt(card, b, size)
     local journal = PORTRAITS[b.encounter]
     local model = not journal and not b.portrait and b.model
@@ -434,6 +468,7 @@ local function ShowBossArt(card, b, size)
         card.model:Show()
         card.model:SetDisplayInfo(model)
         card.model:SetPortraitZoom(MODEL_ZOOM)
+        if model == BATTALION then card.model:SetLight(true, BATTALION_LIGHT) end
         card.model:SetPaused(true)
     elseif card.model then
         card.model:Hide()
@@ -446,11 +481,24 @@ local function ShowBossArt(card, b, size)
         card.portrait:SetSize(size, JOURNAL_HEIGHT)
     elseif b.portrait then
         card.portrait:SetSize(size, size)
-        card.portrait:SetTexture(BOSS_ART .. b.portrait .. ".blp")
-        card.portrait:SetTexCoord(unpack(BOSS_CROPS[b.portrait] or BUST_CROP))
+        local crop = BOSS_CROPS[b.portrait] or BUST_CROP
+        local path = BOSS_ART .. b.portrait .. ".blp"
+        card.portrait:SetTexture(path)
+        card.portrait:SetTexCoord(unpack(crop.uv))
+        card.lift:SetTexture(path)
+        card.lift:SetTexCoord(unpack(crop.uv))
+        card.brightness = crop.lift
     end
     card.portrait:SetShown(journal ~= nil or b.portrait ~= nil)
     local width = (journal or b.portrait or model) and size or 0
+    card.hasModel = model and true or false
+    card.lift:SetShown(b.portrait ~= nil and not journal)
+    card.finish:SetSize(size, size)
+    card.fade:SetWidth(size * ART.fade)
+    card.finish:SetShown(width > 0 and not journal)
+    card.glow:SetSize(size, size)
+    card.glow:SetShown(width > 0 and not journal)
+    Highlight(card, card:IsMouseOver())
     card.text:SetPoint("LEFT", width + TEXT_INSET, 0)
 end
 
@@ -583,21 +631,41 @@ end
 
 local function BossCard(i)
     local card = W.Row(CreateFrame("Button", nil, bossView))
+    card.brightness = 0
+    card.glow = ns.Solid(card, "BORDER", WHITE, 1)
+    card.glow:SetPoint("LEFT", PORTRAIT_INSET, 0)
+    local accent, panel = T.accent, T.panel
+    card.glow:SetGradient("HORIZONTAL", CreateColor(accent.r, accent.g, accent.b, ART.glow),
+        CreateColor(accent.r, accent.g, accent.b, 0))
     card.portrait = card:CreateTexture(nil, "ARTWORK")
     card.portrait:SetPoint("LEFT", PORTRAIT_INSET, 0)
+    card.lift = card:CreateTexture(nil, "OVERLAY")
+    card.lift:SetAllPoints(card.portrait)
+    card.lift:SetBlendMode("ADD")
+    card.finish = CreateFrame("Frame", nil, card)
+    card.finish:SetPoint("LEFT", PORTRAIT_INSET, 0)
+    card.finish:SetFrameLevel(card:GetFrameLevel() + ART.overlayLevel)
+    card.modelHover = ns.Solid(card.finish, "ARTWORK", WHITE, ART.modelHover)
+    card.modelHover:SetAllPoints()
+    card.fade = ns.Solid(card.finish, "OVERLAY", WHITE, 1)
+    card.fade:SetPoint("TOPRIGHT")
+    card.fade:SetPoint("BOTTOMRIGHT")
+    card.fade:SetGradient("HORIZONTAL", CreateColor(panel.r, panel.g, panel.b, 0),
+        CreateColor(panel.r, panel.g, panel.b, 1))
+    card:SetScript("OnEnter", EnterCard)
+    card:SetScript("OnLeave", LeaveCard)
     card.text = CreateFrame("Frame", nil, card)
     card.text:SetPoint("TOP")
     card.text:SetPoint("BOTTOMRIGHT", -TEXT_INSET, 0)
-    local hover = ns.Solid(card, "HIGHLIGHT", T.fg, GRID.hover)
-    hover:SetAllPoints()
     card.name = W.Label(card.text, GRID.nameSize, T.fg)
-    card.name:SetPoint("LEFT", 0, 8)
-    card.name:SetPoint("RIGHT")
+    card.name:SetPoint("LEFT", 0, GRID.nameY)
+    card.name:SetPoint("RIGHT", 0, GRID.nameY)
     card.name:SetJustifyV("MIDDLE")
-    card.name:SetWordWrap(false)
+    card.name:SetWordWrap(true)
+    card.name:SetMaxLines(GRID.nameLines)
     card.sub = W.Label(card.text, W.SMALL_SIZE + 1, T.muted)
-    card.sub:SetPoint("TOPLEFT", card.name, "BOTTOMLEFT", 0, -4)
-    card.sub:SetPoint("RIGHT")
+    card.sub:SetPoint("TOPLEFT", card.name, "BOTTOMLEFT", 0, -GRID.subGap)
+    card.sub:SetPoint("TOPRIGHT", card.name, "BOTTOMRIGHT", 0, -GRID.subGap)
     card.sub:SetWordWrap(false)
     card:SetScript("OnClick", function(self)
         Editor.Flush()
