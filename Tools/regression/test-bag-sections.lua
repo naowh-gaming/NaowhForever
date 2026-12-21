@@ -5,7 +5,8 @@
 -- claims a matching item from the reagent bag and the Reagent Bag section no longer shows it; Sort leaves an Ignore
 -- Sort section's items where they are and sorts the rest, for the bags and the bank, and sorts a section with it
 -- off; Undo restores around those slots; with no sections By Bag lays out as one grid, as before, in both windows;
--- and a profile with the old bagSplits saved still loads.
+-- a profile with the old bagSplits saved still loads; and the bank window follows a bag that changes size and ends a
+-- sort in bag order.
 -- Run from the repo root: lua Tools/regression/test-bag-sections.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -241,6 +242,7 @@ Sec.SetNoSort("bags", healing, true)
 Check("Holds names the slots of an Ignore Sort section", Sec.Holds("bags", 0, 3) and Sec.Holds("bags", 1, 2)
     and not Sec.Holds("bags", 0, 1) and not Sec.Holds("bank", 0, 3))
 Sorter.Run("bags", { 0, 1 })
+local sortEvents = frame
 Run()
 Check("Sort leaves an Ignore Sort section's items where they are", At(0, 3) == 118 and At(1, 2) == 858
     and bags[0][3].count == 2 and bags[1][2].count == 3)
@@ -537,5 +539,139 @@ for _, case in ipairs({ { true, true }, { false, true }, { true, false }, { fals
     Check("the other stack lands right after it" .. label, Cell(buttons[0][4], buttons[0][3]) == 1)
 end
 values.fillTopDown = nil
+
+-- A key dropped from the keyring flyout is pinned and left on the keyring.
+Reset({ [0] = 4, [1] = 0, [2] = 0, [3] = 0, [4] = 0, [REAGENT_BAG] = 0, [KEYRING] = 2 })
+Put(KEYRING, 1, 2488)
+Layout.Forget(bagView)
+Relayout()
+local keyView = Layout.New(NewFrame())
+Layout.Reset(keyView)
+Layout.Plain(keyView, { KEYRING }, 4, C.PAD)
+Pickup(KEYRING, 1)
+taking = buttons[KEYRING][1]
+healsName.scripts.OnReceiveDrag(healsName)
+Check("a key dropped on a section's name isn't moved into the bags", Sec.PinOf("bags", 2488) == heals
+    and At(0, 1) == nil and cursor == nil)
+Sec.Pin("bags", 2488, nil)
+
+-- A folded section's count follows its items.
+Put(0, 1, 118, 1); Put(0, 2, 858, 1)
+Sec.SetFolded("bags", heals, true)
+Relayout()
+Put(0, 1, nil)
+Check("using up an item in a folded section redraws its count", Layout.NeedsPlace(bagView, { [0] = true }))
+Relayout()
+Check("and only once", Label(healsName) == "Heals (1)" and not Layout.NeedsPlace(bagView, { [0] = true }))
+Sec.SetFolded("bags", heals, false)
+
+-- The bank window itself: a bag that changes size is laid out again, and a sort ends in bag order.
+local hidden, timers, made = {}, {}, {}
+local newFrame = env.CreateFrame
+env.CreateFrame = function(...)
+    local f = newFrame(...)
+    function f.HookScript(self, name, fn) self.scripts = self.scripts or {}; self.scripts[name] = fn end
+    made[#made + 1] = f
+    return f
+end
+local function Part()
+    local f = env.CreateFrame()
+    f.text, f.title, f.subtitle, f.backdrop, f.label = NewFrame(), NewFrame(), NewFrame(), NewFrame(), NewFrame()
+    function f.text.GetStringWidth() return 0 end
+    return f
+end
+local bankWindow
+local buttonsBy = {}
+ns.Button = function(_, text) buttonsBy[text] = Part() return buttonsBy[text] end
+ns.UIScale = function() return 1 end
+ns.Shared.Bags = { AddOwn = function() end, OwnUpdated = function() end }
+ns.Shared.Style.SEARCH_H, ns.Shared.Style.BAR_GAP = 20, 4
+ns.Shared.Parts = { Window = function() bankWindow = Part() return bankWindow end, TitleBar = Part,
+    FooterBrand = function() end, FooterNote = Part, SearchBox = Part, HudFont = function() end }
+setmetatable(ns.Shared.Style, { __index = function() return 20 end })
+B.BagBar = { New = Part, Set = function() end, Paint = function() end, Width = function() return 0 end }
+B.Mover, B.Window, B.Themes.Paint = {}, {}, function() end
+B.Grid.Holder = function(_, bag) hidden[bag] = false end
+B.Grid.Hide = function(bag) hidden[bag] = true end
+B.Grid.Redraw = function(bag) for _, b in pairs(buttons[bag] or {}) do B.Button.Draw(b) end end
+B.Button.Locked = function() end
+C.BANK_BAGS, C.ACCOUNT_BAGS = { BANK_1, BANK_2 }, {}
+env.Enum.BankType = { Character = 0, Account = 2 }
+env.Enum.BagIndex.CharacterBankTab_1 = BANK_1
+env.C_Bank = { CanViewBank = function() return false end, CloseBankFrame = function() end,
+    FetchPurchasedBankTabData = function() return {} end, FetchMaxNumBankTabs = function() return 2 end }
+env.C_Timer.After = function(_, fn) timers[#timers + 1] = fn end
+env.GameTooltip_Hide = function() end
+Load("NaowhForever_Bags/UI/BankWindow.lua")
+
+values.bagSections, values.bagPins, values.categories = nil, nil, false
+Reset({ [BANK_1] = 8, [BANK_2] = 0 })
+Put(BANK_1, 2, 2488); Put(BANK_1, 3, 4865, 2); Put(BANK_1, 6, 118, 2); Put(BANK_1, 8, 858, 3)
+Sec.Add("bank", "Heals", "healing")
+B.BankWindow.Apply(true)
+local listener = made[#made]
+listener.scripts.OnEvent(listener, "BANKFRAME_OPENED")
+local bankEvents
+for _, f in ipairs(made) do
+    if f ~= listener and f.scripts and f.scripts.OnEvent then bankEvents = f end
+end
+bankWindow.scripts.OnShow()
+local function Flush()
+    while #timers > 0 do table.remove(timers, 1)() end
+end
+local function Update(...)
+    for _, bag in ipairs({ ... }) do bankEvents.scripts.OnEvent(bankEvents, "BAG_UPDATE", bag) end
+    bankEvents.scripts.OnEvent(bankEvents, "BAG_UPDATE_DELAYED")
+    Flush()
+end
+buttons[BANK_2] = nil
+bags[BANK_2].size = 4
+Update(BANK_2)
+Check("a bank bag put in an empty slot is drawn", buttons[BANK_2] ~= nil and #buttons[BANK_2] == 4
+    and hidden[BANK_2] == false)
+local tall = buttons[BANK_2] and buttons[BANK_2][1].stamp
+bags[BANK_2].size = 2
+Update(BANK_2)
+Check("a smaller bank bag is laid out again", tall ~= nil and buttons[BANK_2][1].stamp ~= tall)
+bags[BANK_2].size = 0
+Update(BANK_2)
+Check("and one taken out is hidden", hidden[BANK_2] == true)
+
+local function InBagOrder()
+    local last
+    for slot = 1, 8 do
+        local b = buttons[BANK_1][slot]
+        if b.cat == nil then
+            if last and (b.y < last.y or (b.y == last.y and b.x < last.x)) then return false end
+            last = b
+        end
+    end
+    return true
+end
+values.fillTopDown = true
+local sort = buttonsBy["Sort"]
+sort.scripts.OnClick(sort, "LeftButton")
+for _ = 1, 200 do
+    if ticker.cancelled then break end
+    ticker.fn()
+    sortEvents.onEvent(sortEvents, "BAG_UPDATE_DELAYED")
+    Update(BANK_1)
+end
+Check("a sort ends with the main grid in bag order", ticker.cancelled and InBagOrder())
+
+values.sorter = "blizzard"
+Reset({ [BANK_1] = 8, [BANK_2] = 0 })
+Put(BANK_1, 2, 2488); Put(BANK_1, 6, 118, 2); Put(BANK_1, 8, 858, 3)
+B.BankWindow.Relayout()
+sort.scripts.OnClick(sort, "LeftButton")
+local settle = table.remove(timers)
+Put(BANK_1, 6, nil); Put(BANK_1, 1, 118, 2)
+Update(BANK_1)
+Put(BANK_1, 1, nil); Put(BANK_1, 4, 118, 2)
+Update(BANK_1)
+settle()
+Flush()
+Check("and so does the game's sort", InBagOrder())
+values.sorter, values.fillTopDown, values.categories = nil, nil, nil
 
 print(("PASS bag sections: %d checks"):format(checks))

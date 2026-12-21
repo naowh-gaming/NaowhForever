@@ -19,6 +19,7 @@ local Lock, Sections = B.Lock, B.Sections
 local TICK = 0.05
 local GIVE_UP = 3
 local SETTLE = 0.5
+local GAME_SORT = 2
 local MAX_PASSES = 100
 local MAX_TRIES = 3
 local STACK_SIZE = 8
@@ -356,6 +357,10 @@ local function Start(bags, first, done, keep)
     ticker = C_Timer.NewTicker(TICK, Tick)
 end
 
+function Sorter.AfterGame(done)
+    C_Timer.After(GAME_SORT, done)
+end
+
 function Sorter.Run(kind, bags, done)
     if running then return end
     if Sorter.Blocked() then return ns.Print(TEXT_STOPPED) end
@@ -367,7 +372,7 @@ function Sorter.Run(kind, bags, done)
     snapshot.undoing = false
     if game then
         if kind == "bank" then C_Container.SortBank(Enum.BankType.Character) else C_Container.SortBags() end
-        if done then done() end
+        if done then Sorter.AfterGame(done) end
         return
     end
     Start(bags, "merge", done, keep)

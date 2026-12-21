@@ -84,7 +84,7 @@ local function PinHeld(header)
     if not (itemID and header.cat) then return false end
     header.store.Pin(header, itemID)
     local from = Button.Take()
-    if from and from.view ~= header.view then
+    if from and from.view.kind and from.view ~= header.view then
         if from.cat then from.view.emptied = true end
         Stow(header.view, itemID)
     end
@@ -396,6 +396,7 @@ function Layout.NeedsPlace(v, dirty)
                 if not button or button.stamp ~= v.stamp then return true end
                 local f = Items.Facts(bag, slot)
                 if f and Sections.Of(v.kind, f) ~= button.cat then return true end
+                if not f and button.cat and Sections.Folded(v.kind, button.cat) then return true end
             end
         end
     end

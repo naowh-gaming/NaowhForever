@@ -44,7 +44,7 @@ local actions, withdraw, quests, trade, groups, search, buy
 local own = {}
 local bankOpen, closing, bankType = false, false, CHARACTER
 local queued, relayout, only = false, false, nil
-local bags, bought, mine, dirty, filled = {}, {}, {}, {}, {}
+local bags, bought, mine, dirty, filled, sizes = {}, {}, {}, {}, {}, {}
 
 local Bank = {}
 B.BankWindow = Bank
@@ -98,7 +98,7 @@ local function Draw(drawn)
     local list = Filled()
     Layout.Reset(view)
     for _, bag in ipairs(C.BANK_BAGS) do
-        if not mine[bag] then Grid.Hide(bag) end
+        if not mine[bag] or Grid.Size(bag) == 0 then Grid.Hide(bag) end
     end
     for _, bag in ipairs(C.ACCOUNT_BAGS) do
         if not mine[bag] then Grid.Hide(bag) end
@@ -123,8 +123,18 @@ local function Draw(drawn)
     ns.Shared.Bags.OwnUpdated(own)
 end
 
+local function SizesChanged()
+    local changed = false
+    for _, bag in ipairs(bags) do
+        local size = Grid.Size(bag)
+        if sizes[bag] ~= size then sizes[bag], changed = size, true end
+    end
+    return changed
+end
+
 local function Relayout()
     ReadBags()
+    SizesChanged()
     if only and not mine[only] then only = nil end
     bar.only = only
     BagBar.Set(bar, bags, bought)
@@ -149,7 +159,7 @@ end
 local function Redraw()
     queued = false
     if not (window and window:IsShown()) then return wipe(dirty) end
-    if relayout then
+    if SizesChanged() or relayout then
         relayout = false
         wipe(dirty)
         return Relayout()
@@ -192,11 +202,19 @@ local function Refresh()
     RedrawSoon()
 end
 
+local function Sorted()
+    Layout.Forget(view)
+    Refresh()
+end
+
 local function Sort()
     if SortBlocked() then return end
     Layout.Forget(view)
-    if bankType == ACCOUNT then return C_Container.SortBank(bankType) end
-    Sorter.Run(SORT_KIND, bags, Refresh)
+    if bankType == ACCOUNT then
+        C_Container.SortBank(bankType)
+        return Sorter.AfterGame(Sorted)
+    end
+    Sorter.Run(SORT_KIND, bags, Sorted)
 end
 
 local function CanUndo()
@@ -207,7 +225,7 @@ local function SortClick(_, mouse)
     if mouse ~= "RightButton" then return Sort() end
     if not CanUndo() then return end
     Layout.Forget(view)
-    Sorter.Undo(SORT_KIND, Refresh)
+    Sorter.Undo(SORT_KIND, Sorted)
 end
 
 local function Withdraw()

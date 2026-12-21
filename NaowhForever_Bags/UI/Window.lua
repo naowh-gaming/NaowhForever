@@ -253,6 +253,7 @@ local function Refresh()
 end
 
 local function Sorted()
+    Layout.Forget(view)
     Refresh()
 end
 
