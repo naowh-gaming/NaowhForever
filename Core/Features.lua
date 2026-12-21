@@ -124,6 +124,7 @@ ns.FEATURES = {
         townOpenMapPins = false,
         mapUnexplored = true,
         zoneLevels = false,
+        biomeText = false,
         zoneInfo = false, zoneInfoOnMap = false, zoneInfoCurrent = false, zoneInfoDungeons = false, zoneInfoFishing = false,
         zoneInfoTravel = false, zoneInfoBiomes = false, zoneInfoGathering = false, zoneInfoHideCombat = false, zoneInfoOnlyProfessions = false,
         mapFishing = false,

@@ -223,6 +223,8 @@ local S = UI.ModuleSettings("qol", {
     mapUnexplored = F.mapUnexplored, mapUnexploredDark = 0.5,
     mapUnexploredColor = { r = 1, g = 1, b = 1 }, mapUnexploredAlpha = 1, mapUnexploredFullColor = false,
     zoneLevels = F.zoneLevels, mapFishing = F.mapFishing,
+    biomeText = F.biomeText, biomeTextFont = "", biomeTextFontSize = 16, biomeTextOutline = "OUTLINE",
+    biomeTextPos = { point = "TOP", relPoint = "TOP", x = 0, y = -120 },
     zoneInfo = F.zoneInfo, zoneInfoOnMap = F.zoneInfoOnMap, zoneInfoCurrent = F.zoneInfoCurrent, zoneInfoDungeons = F.zoneInfoDungeons,
     zoneInfoFishing = F.zoneInfoFishing, zoneInfoTravel = F.zoneInfoTravel, zoneInfoBiomes = F.zoneInfoBiomes, zoneInfoGathering = F.zoneInfoGathering,
     zoneInfoHideCombat = F.zoneInfoHideCombat, zoneInfoOnlyProfessions = F.zoneInfoOnlyProfessions,

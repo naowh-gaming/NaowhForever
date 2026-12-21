@@ -91,6 +91,7 @@ local parent = New("Frame"); parent:SetWidth(900)
 ns.Shared.Settings.Render(parent, "QoL/Map & Pins", function() end)
 local page = ns.Shared.Settings.pages["QoL/Map & Pins"]
 local card = page.items[1]
+Check(page.items[2].switch == "biomeText" and not S.Get("biomeText"), "Biome Text has its own disabled switch")
 ns.Shared.Settings.SetOpen(card, true)
 parent.settingsView:Redraw()
 Check(parent.settingsView.pools.setting.used == 14, "real options page renders every setting")

@@ -11,7 +11,8 @@ local function Fixture(runtime)
     local secret = setmetatable({}, { __index = function() error("secret inspected") end })
     local state = { level = 16, herb = 100, fish = 75, frames = {}, loads = 0, queries = 0,
         combat = false, mouse = true, x = 0.5, y = 0.5, target = 1, map = 100, enabled = {} }
-    local defaults = { enabled = true, zoneInfo = false, zoneInfoCurrent = false, zoneInfoDungeons = false,
+    local defaults = { enabled = true, biomeText = false, biomeTextFontSize = 16,
+        biomeTextPos = { point = "TOP", relPoint = "TOP", x = 0, y = -120 }, zoneInfo = false, zoneInfoCurrent = false, zoneInfoDungeons = false,
         zoneInfoFishing = false, zoneInfoTravel = false, zoneInfoGathering = false, zoneInfoHideCombat = false,
         zoneInfoOnlyProfessions = false, zoneInfoPinned = 0, zoneInfoScale = 1,
         zoneInfoPos = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -24, y = -220 } }
@@ -71,6 +72,15 @@ local function Fixture(runtime)
     local ns = { GamepadStandDown = function() return false end, QoLSettings = S, THEME = T, UI = {}, ZoneLevels = { [1] = { 9, 18 }, [2] = { 30, 40 } },
         FishingLevels = { [1] = { 1, 75 } }, Shared = { Style = { HAVE_RGB = {}, TIME_OUT_RGB = {} },
             Places = { SameMap = function(id) return id end }, OpenMap = openMap } }
+    ns.IsUnlockModeActive = function() return state.editing == true end
+    ns.Shared.Parts = { HudFont = function(text, _, size) text.size = size end }
+    ns.Font = function(parent)
+        state.label = parent
+        local text = Frame("Font", parent)
+        function text:SetText(value) self.value = value end
+        function text:GetStringWidth() return #self.value * 8 end
+        return text
+    end
     ns.L = function(text) return text end
     ns.BiomeNames, ns.BiomeAreas = biomeNames, biomeAreas
     ns.TownName = function(npc) return npc[4] end
@@ -115,7 +125,7 @@ local function Fixture(runtime)
         GetQuestDifficultyColor = function() return T.fg end,
         C_Map = { GetMapInfo = function(id) return maps[id] end,
             GetAreaInfo = function(id) state.areaReads = (state.areaReads or 0) + 1; return areaNames[id] end,
-            GetBestMapForUnit = function() assert(not state.combat); return 1 end,
+            GetBestMapForUnit = function() assert(not state.combat); return state.secretMap and secret or state.currentMap or 1 end,
             GetMapInfoAtPosition = function() state.queries = state.queries + 1; return maps[state.target] end },
         WorldMapFrame = map, UIParent = {}, MapCanvasDataProviderMixin = base,
         CreateFrame = function(kind, _, parent) return Frame(kind, parent) end,
@@ -145,6 +155,7 @@ local function Fixture(runtime)
         function Z.RefreshPanels() state.refreshes = (state.refreshes or 0) + 1 end
         function Z.HUD() state.hud = state.hud or Frame("HUD"); return state.hud end
         function Z.PaintHUD(_, id) state.hudMap = id end
+        Load("BiomeText.lua")
         Load("Runtime.lua")
         function state.Event(event, arg)
             for _, f in ipairs(state.frames) do if f.events[event] then f.scripts.OnEvent(f, event, arg) end end
@@ -252,6 +263,50 @@ do
     f.S.Set("zoneInfoOnlyProfessions", true)
     f.Z.Fill(f.out, 1, true)
     Check(Find(f.out, "Profession information is unavailable."), "unknown skills are not labeled missing or ready")
+end
+
+do
+    local f = Fixture(true)
+    local S = f.S
+    Check(not f.label and not f.areaReads, "standalone text costs no frames or area lookups when off")
+    S.Set("biomeText", true)
+    local label = f.label
+    Check(label.shown and label.text.value == "Forest and Grassland, Haunted, Wasteland", "zone and subzone together")
+    Check(not f.map.provider and not f.hud and not f.Z.Enabled() and not f.Z.current, "no Zone Info side effects")
+    Check(not label.scripts.OnUpdate and not label.mover.shown, "no polling or mover in normal play")
+    f.currentMap, f.subzone = 3, "The Dead Acre"
+    f.Event("ZONE_CHANGED_INDOORS")
+    Check(label.text.value == "Forest and Grassland, Wasteland", "uses the parent zone indoors")
+    f.combat, f.currentMap = true, 2
+    f.Event("ZONE_CHANGED_NEW_AREA")
+    Check(label.shown, "keeps the last label during combat")
+    f.combat = false
+    f.Event("PLAYER_REGEN_ENABLED")
+    Check(not label.shown, "hides where no biome applies")
+    f.editing = true
+    f.ns.ShowUnlockMode()
+    Check(label.shown and label.mover.shown and label.text.value ~= "", "editor preview in an unmapped area")
+    f.save({ point = "CENTER", relPoint = "CENTER", x = 12, y = 34 })
+    f.editing = false
+    f.ns.HideUnlockMode()
+    Check(not label.shown and not label.mover.shown, "preview clears on lock")
+    f.subzone = "Sentinel Hill"
+    f.Event("ZONE_CHANGED")
+    Check(label.shown and label.text.value == "Snowy", "hidden label still follows subzone changes")
+    S.Set("biomeTextFontSize", 20)
+    Check(label.text.size == 20 and label.point[4] == 12 and label.point[5] == 34, "restyles and restores the saved position")
+    S.Set("zoneInfo", true)
+    S.Set("zoneInfo", false)
+    Check(label.shown and label.text.value == "Snowy", "independent of Zone Info toggles")
+    f.secretMap = true
+    f.Event("PLAYER_ENTERING_WORLD")
+    Check(not label.shown, "restricted map data clears stale text")
+    S.Set("biomeText", false)
+    Check(not next(label.events) and not label.shown, "disabling unregisters the label")
+    f.secretMap = false
+    S.Set("biomeText", true)
+    S.Set("enabled", false)
+    Check(not label.shown and not next(label.events), "QoL master switch also disables the label")
 end
 
 -- Provider and HUD lifecycle use real runtime code, with only drawing stubs.

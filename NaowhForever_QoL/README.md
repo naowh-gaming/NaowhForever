@@ -74,7 +74,8 @@ NaowhForever_QoL/
     FishingLevelsData.lua  each zone's Fishing skill range (ns.FishingLevels)
     ZoneLevels.lua      Zone Levels and Fishing Levels on the world map
     BiomesData.lua      each area's biomes and the zone it lies in (ns.BiomeNames, ns.BiomeAreas), generated
-    ZoneInfo/           Model.lua (zone details), Biomes.lua (the biomes a zone or spot counts as), View.lua
+    ZoneInfo/           BiomeText.lua (standalone biome label),
+                        Model.lua (zone details), Biomes.lua (the biomes a zone or spot counts as), View.lua
                         (panels), Runtime.lua (map and HUD lifecycle), SettingsPage.lua (Map & Pins card),
                         loaded by ZoneInfo.xml
     Find.lua            the Find window (/nf find): town services, mailboxes, spirit healers, quests and rares, nearest first
@@ -2683,6 +2684,10 @@ NaowhForever_QoL/
 
 
 ### Zone Info
+
+- Map & Travel > World Map > Biome Text shows the current zone and subzone's combined biomes
+  without starting Zone Info or its map provider. Move the label in the HUD Editor. It stays hidden
+  where no biome applies and refreshes after combat if you changed areas during a fight.
 
 - QoL > Map & Pins > Zone Info adds a compact map hover and a pinned details panel.
   Apply beside Recommended Details enables the master switch and dungeon, fishing, travel and biome content; the HUD and

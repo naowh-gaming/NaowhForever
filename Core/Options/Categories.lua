@@ -84,7 +84,8 @@ local CATEGORIES = {
     { name = "Map & Travel", band = "WORLD", navIcon = "map",
       subtitle = "The world map, its pins, and the fastest way anywhere.",
       pages = {
-          { name = "World Map", cards = { "QoL/Map & Pins:mapOptions", "QoL/Map & Pins:zoneInfo" } },
+          { name = "World Map", cards = { "QoL/Map & Pins:mapOptions", "QoL/Map & Pins:zoneInfo",
+              "QoL/Map & Pins:biomeText" } },
           { name = "Map Pins", cards = { "QoL/Map & Pins:townMap" } },
           { name = "Routes & Waypoints", cards = { "@Journeys", "Journeys/Settings", "QoL/Interface:waypoints",
               "QoL/Interface:Open Find", "QoL/Travel:lavaJumps" } },
