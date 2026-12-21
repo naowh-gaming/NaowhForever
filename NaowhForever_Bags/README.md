@@ -97,7 +97,8 @@ NaowhForever_Bags/
   sections, By Bag is the one grid it always was. While the window is open the layout stays still: a used-up item
   leaves its slot where it is, and the layout is placed again only when a changed slot's item belongs to a
   different section than the one it is drawn in, or when you drag an item out of its section, so no empty slot
-  is left behind.
+  is left behind. A slot that joins the main grid then goes at its end, so nothing already there moves, whichever
+  way it fills; opening the window or sorting puts it back in bag order.
 - Ignore Sort on a By Bag section leaves its slots out of NF's sort the way a locked item's are, and Undo works
   around them. The game's sort (the Sort setting "The Game's", and always the account bank) can't leave slots out,
   so there the option is greyed out and says why.

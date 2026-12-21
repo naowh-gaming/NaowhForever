@@ -194,6 +194,7 @@ end
 
 local function Sort()
     if SortBlocked() then return end
+    Layout.Forget(view)
     if bankType == ACCOUNT then return C_Container.SortBank(bankType) end
     Sorter.Run(SORT_KIND, bags, Refresh)
 end
@@ -204,7 +205,9 @@ end
 
 local function SortClick(_, mouse)
     if mouse ~= "RightButton" then return Sort() end
-    if CanUndo() then Sorter.Undo(SORT_KIND, Refresh) end
+    if not CanUndo() then return end
+    Layout.Forget(view)
+    Sorter.Undo(SORT_KIND, Refresh)
 end
 
 local function Withdraw()
@@ -276,6 +279,7 @@ end
 
 local function OnShow()
     for _, name in ipairs(EVENTS) do events:RegisterEvent(name) end
+    Layout.Forget(view)
     Relayout()
 end
 

@@ -257,12 +257,15 @@ local function Sorted()
 end
 
 local function Sort()
+    Layout.Forget(view)
     Sorter.Run(SORT_KIND, ALL_BAGS, Sorted)
 end
 
 local function SortClick(_, mouse)
     if mouse ~= "RightButton" then return Sort() end
-    if Sorter.CanUndo(SORT_KIND) then Sorter.Undo(SORT_KIND, Sorted) end
+    if not Sorter.CanUndo(SORT_KIND) then return end
+    Layout.Forget(view)
+    Sorter.Undo(SORT_KIND, Sorted)
 end
 
 local function OnEvent(_, event, bag, slot)
@@ -292,6 +295,7 @@ end
 
 local function OnShow()
     for _, name in ipairs(EVENTS) do events:RegisterEvent(name) end
+    Layout.Forget(view)
     Relayout()
     if not titleNeed then
         relayout = true

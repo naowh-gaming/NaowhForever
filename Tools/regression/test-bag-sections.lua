@@ -478,4 +478,34 @@ Sec.Remove("bank", pelts)
 Check("one dropped from the same window is pinned and left where it was", Sec.PinOf("bags", 2488) == heals
     and At(0, 3) == nil and At(0, 4) == nil and cursor == nil)
 
+-- An item dragged out of a section onto the main grid stays in the slot it was dropped on.
+for _, down in ipairs({ true, false }) do
+    values.fillTopDown = down
+    Reset({ [0] = 6, [1] = 0, [2] = 0, [3] = 0, [4] = 0, [REAGENT_BAG] = 0 })
+    Put(0, 1, 4865, 1); Put(0, 2, 2488); Put(0, 6, 118, 1)
+    Sec.Pin("bags", 4865, heals)
+    Sec.Pin("bags", 2488, nil)
+    Layout.Forget(bagView)
+    Relayout()
+    local x, y = buttons[0][4].x, buttons[0][4].y
+    Dropped(buttons[0][1], buttons[0][4])
+    Put(0, 4, 4865, 1); Put(0, 1, nil)
+    Relayout()
+    local tail = buttons[0][1]
+    local last = true
+    for slot = 2, 5 do
+        local b = buttons[0][slot]
+        if b.y > tail.y or (b.y == tail.y and b.x > tail.x) then last = false end
+    end
+    Check("the dropped item keeps its spot in the main grid" .. (down and "" or ", filled from the bottom"),
+        buttons[0][4].x == x and buttons[0][4].y == y)
+    Check("and the slot it left joins at the end" .. (down and "" or ", filled from the bottom"),
+        tail.cat == nil and last)
+end
+values.fillTopDown = nil
+Layout.Forget(bagView)
+Relayout()
+Check("opening the window again puts the main grid back in bag order", buttons[0][1].y < buttons[0][2].y
+    or (buttons[0][1].y == buttons[0][2].y and buttons[0][1].x < buttons[0][2].x))
+
 print(("PASS bag sections: %d checks"):format(checks))

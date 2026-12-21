@@ -28,6 +28,7 @@ local SECTION_ORDERS = {
 }
 
 local views = {}
+local kept, joined = {}, {}
 local fixed = {}
 local dragging, stale, keys
 
@@ -157,7 +158,7 @@ end
 
 function Layout.New(content, kind)
     local v = { content = content, kind = kind, headers = {}, used = {}, groups = {}, claims = {}, bags = {},
-        placed = {} }
+        placed = {}, ranks = {} }
     views[#views + 1] = v
     return v
 end
@@ -234,6 +235,40 @@ end
 local function Draw(button, bag, drawn)
     if not drawn or drawn[bag] or button.has == nil then button.has = Button.Draw(button) end
     return button.has
+end
+
+local function Reverse(list)
+    local n = #list
+    for i = 1, math.floor(n / 2) do list[i], list[n + 1 - i] = list[n + 1 - i], list[i] end
+end
+
+local function Steady(v, key, list)
+    if not Sections.Any(v.kind) then return list end
+    local down = S.Get("fillTopDown")
+    if not down then Reverse(list) end
+    local ranks = v.ranks[key]
+    if ranks then
+        wipe(kept)
+        wipe(joined)
+        for _, button in ipairs(list) do
+            if ranks[button] then kept[#kept + 1] = button else joined[#joined + 1] = button end
+        end
+        table.sort(kept, function(a, b) return ranks[a] < ranks[b] end)
+        wipe(list)
+        for _, button in ipairs(kept) do list[#list + 1] = button end
+        for _, button in ipairs(joined) do list[#list + 1] = button end
+        wipe(ranks)
+    else
+        ranks = {}
+        v.ranks[key] = ranks
+    end
+    for i, button in ipairs(list) do ranks[button] = i end
+    if not down then Reverse(list) end
+    return list
+end
+
+function Layout.Forget(v)
+    wipe(v.ranks)
 end
 
 local function Fill(v, list, columns, top, cat)
@@ -316,10 +351,10 @@ function Layout.ByBag(v, bags, columns, top, drawn, tail)
     for _, section in ipairs(ordered) do
         y = Shelve(v, section.id, v.claims[section.id], columns, y) + C.SECTION_GAP
     end
-    y = y + Fill(v, main, columns, y)
+    y = y + Fill(v, Steady(v, "main", main), columns, y)
     if tail then
         y = Layout.Section(v, tail.key, tail.text, y + C.SECTION_GAP)
-        y = y + Fill(v, rest, columns, y)
+        y = y + Fill(v, Steady(v, "rest", rest), columns, y)
     end
     return y - top
 end
