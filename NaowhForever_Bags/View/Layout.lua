@@ -28,7 +28,7 @@ local SECTION_ORDERS = {
 }
 
 local views = {}
-local kept, joined = {}, {}
+local kept, joined, spill = {}, {}, {}
 local fixed = {}
 local dragging, stale, keys
 
@@ -242,6 +242,28 @@ local function Reverse(list)
     for i = 1, math.floor(n / 2) do list[i], list[n + 1 - i] = list[n + 1 - i], list[i] end
 end
 
+local function Beside(list, button)
+    local id = button.facts and button.facts.id
+    if not id then return false end
+    local after
+    for i = #list, 1, -1 do
+        local f = list[i].facts
+        if f and f.id == id then
+            after = i
+            break
+        end
+    end
+    if not after then return false end
+    for i = after + 1, #list do
+        if not list[i].facts then
+            spill[#spill + 1] = list[i]
+            list[i] = button
+            return true
+        end
+    end
+    return false
+end
+
 local function Steady(v, key, list)
     if not Sections.Any(v.kind) then return list end
     local down = S.Get("fillTopDown")
@@ -255,8 +277,12 @@ local function Steady(v, key, list)
         end
         table.sort(kept, function(a, b) return ranks[a] < ranks[b] end)
         wipe(list)
+        wipe(spill)
         for _, button in ipairs(kept) do list[#list + 1] = button end
-        for _, button in ipairs(joined) do list[#list + 1] = button end
+        for _, button in ipairs(joined) do
+            if not Beside(list, button) then spill[#spill + 1] = button end
+        end
+        for _, button in ipairs(spill) do list[#list + 1] = button end
         wipe(ranks)
     else
         ranks = {}
