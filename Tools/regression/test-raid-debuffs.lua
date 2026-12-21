@@ -201,6 +201,16 @@ do
     sunder.frame.shown = true
     env.Fire("UNIT_AURA")
     Check(container.alpha == 0 and cell.alpha == 0, "hide active")
+    local shown = sunder.frame.IsShown
+    sunder.frame.IsShown = function() error("restricted slot read") end
+    env.secret = true
+    env.Fire("ADDON_RESTRICTION_STATE_CHANGED")
+    env.Fire("UNIT_AURA")
+    Check(container.alpha == 1 and cell.alpha == 1, "restricted auras use Highlight Missing")
+    sunder.frame.IsShown = shown
+    env.secret = false
+    env.Fire("ADDON_RESTRICTION_STATE_CHANGED")
+    Check(container.alpha == 0 and cell.alpha == 0, "restore hiding after restrictions")
     sunder.frame.shown = false
     env.Fire("UNIT_AURA")
     Check(cell.alpha == 1, "show missing")

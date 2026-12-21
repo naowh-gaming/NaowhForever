@@ -56,7 +56,7 @@ page:Card({
         { key = "highlightMissing", label = "Highlight Missing", toggle = true, needs = Enabled, why = OFF,
           help = "Light up the missing debuffs and fade the ones already on your target." },
         { key = "missingOnly", label = "Only Show Missing", toggle = true, needs = Enabled, why = OFF,
-          help = "Leave a blank space for each active debuff." },
+          help = "Hide active debuffs when readable and highlight missing ones when the game restricts auras." },
         Group("Look"),
         { key = "perRow", label = "Debuffs per Row", slider = { 1, #SPELLS, 1 }, needs = Enabled, why = OFF },
         { key = "growLeft", label = "Grow Left", toggle = true, needs = Enabled, why = OFF },

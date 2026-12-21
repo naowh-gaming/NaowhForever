@@ -520,8 +520,8 @@ ns.Shared.Settings.Page("QoL/Combat", S):Card({
         .. "in combat apply when the fight ends. Move it in the HUD Editor.",
     summary = Summary,
     rows = {
-        Group("Name"),
         { key = "coTankRaidOnly", label = "Raid Groups Only", toggle = true },
+        Group("Name"),
         { key = "coTankName", label = "Show Name", toggle = true },
         { key = "coTankNameLength", label = "Name Length", slider = NAME_LENGTH_RANGE, needs = "coTankName",
           help = "Cuts the name to this many letters. 0 shows it whole." },

@@ -72,7 +72,7 @@ local function Build()
 end
 
 local function PaintCell(cell, slot, size, x, y, corner)
-    local lit = S.Get("highlightMissing") == true
+    local lit = S.Get("highlightMissing") or S.Get("missingOnly")
     local edge = lit and MISSING_RGB or BLACK
     cell:SetSize(size, size)
     cell:ClearAllPoints()
@@ -90,6 +90,12 @@ local missingOnly, pending
 local function SyncMissing()
     pending = false
     if not missingOnly then return end
+    if C_Secrets.ShouldAurasBeSecret() then
+        container:SetAlpha(1)
+        for _, cell in pairs(cells) do cell:SetAlpha(1) end
+        return
+    end
+    container:SetAlpha(0)
     for key, slot in pairs(slots) do
         cells[key]:SetAlphaFromBoolean(slot:IsShown(), 0, 1)
     end
@@ -172,6 +178,7 @@ local function Apply()
     container:SetEnabled(true)
     holder:Show()
     if missingOnly then
+        events:RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED")
         events:RegisterUnitEvent("UNIT_AURA", UNIT)
         QueueSync()
     end
@@ -186,7 +193,11 @@ local function Apply()
 end
 
 local function OnEvent(_, event)
-    if event == "UNIT_AURA" then return QueueSync() end
+    if event == "UNIT_AURA" then
+        if not C_Secrets.ShouldAurasBeSecret() then QueueSync() end
+        return
+    end
+    if event == "ADDON_RESTRICTION_STATE_CHANGED" and missingOnly then SyncMissing() end
     if event == "PLAYER_TARGET_CHANGED" then
         container:UpdateAllAuras()
         QueueSync()

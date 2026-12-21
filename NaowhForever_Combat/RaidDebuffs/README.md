@@ -10,6 +10,10 @@ under Dungeons & Groups > Group Tools. Off by default (`enabled` in the `raidDeb
 Show picks where the bar shows: In a Raid (the default) is inside a raid instance only, In a Group
 is any party or raid group except in a battleground or arena, and Always is everywhere.
 
+Debuffs per Row wraps the bar downwards. Grow Left starts each row at the right edge.
+Only Show Missing leaves each active debuff's place blank while the game permits access to aura
+slots. During restricted periods the bar uses Highlight Missing until access returns.
+
 ## Layout
 
 ```
