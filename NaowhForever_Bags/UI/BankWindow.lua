@@ -105,8 +105,10 @@ local function Draw(drawn)
     end
     if S.Get("categories") then
         top = top + Layout.Categories(view, list, columns, top, only, drawn)
-    else
+    elseif only then
         top = top + Layout.Plain(view, list, columns, top, only, drawn)
+    else
+        top = top + Layout.ByBag(view, list, columns, top, drawn)
     end
     Layout.Done(view)
     local width = math.max(Grid.Width(columns), BagBar.Width(bags) + C.TOOL_GAP + C.SEARCH_MIN_W,
@@ -132,6 +134,18 @@ local function Relayout()
     Draw()
 end
 
+local function Still()
+    return not S.Get("categories") and not only and B.Sections.Any(SORT_KIND)
+end
+
+local function RedrawInPlace()
+    for bag in pairs(dirty) do Grid.Redraw(bag) end
+    Layout.Dim(view)
+    BagBar.Paint(bar)
+    Footer()
+    ns.Shared.Bags.OwnUpdated(own)
+end
+
 local function Redraw()
     queued = false
     if not (window and window:IsShown()) then return wipe(dirty) end
@@ -140,7 +154,7 @@ local function Redraw()
         wipe(dirty)
         return Relayout()
     end
-    Draw(dirty)
+    if Still() and not Layout.NeedsPlace(view, dirty) then RedrawInPlace() else Draw(dirty) end
     wipe(dirty)
 end
 
@@ -304,7 +318,7 @@ local function Build()
     if B.query then search:SetText(B.query) end
     content = CreateFrame("Frame", nil, window)
     content:SetPoint("TOPLEFT", 0, -(HEADER + C.BAG_ROW_H))
-    view = Layout.New(content)
+    view = Layout.New(content, SORT_KIND)
     actions = CreateFrame("Frame", nil, window)
     actions:SetHeight(C.TOOL_H)
     actions:SetPoint("BOTTOMLEFT", C.PAD, FOOTER)
@@ -371,6 +385,10 @@ end
 
 function Bank.Relayout()
     if window and window:IsShown() then Relayout() end
+end
+
+function Bank.Account()
+    return window ~= nil and window:IsShown() and bankType == ACCOUNT
 end
 
 function Bank.IsOpen()

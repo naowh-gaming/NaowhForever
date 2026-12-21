@@ -52,9 +52,10 @@ local RELAYOUT_KEYS = { barMode = true, mainFree = true, goldSize = true, freeSi
     specialtyColors = true, reagentColor = true, ammoColor = true, soulColor = true, otherColor = true, columns = true, reagentSection = true, keyringSection = true, categories = true,
     layout = true, foldEmpty = true, fillTopDown = true, markLevel = true, markBound = true, markJunk = true,
     markLock = true, catOrder = true, catHidden = true, catFolded = true, catNames = true, catCustom = true,
-    catPins = true, catBreak = true, catSpots = true, sortOrder = true }
+    catPins = true, catBreak = true, catSpots = true, sortOrder = true, bagSections = true, bagPins = true }
 local RESIZE_KEYS = { squareIcons = true, font = true, stackSize = true, markSize = true, slotSize = true, spacing = true }
 local REAGENT_LIST, KEYRING_LIST = { C.REAGENT_BAG }, { C.KEYRING }
+local REAGENT_TAIL = { bags = REAGENT_LIST, key = "reagent", text = TEXT_REAGENT }
 local ALL_BAGS = { C.REAGENT_BAG }
 for i = #C.BAGS, 1, -1 do table.insert(ALL_BAGS, 1, C.BAGS[i]) end
 local MINE = {}
@@ -151,13 +152,9 @@ local function Draw(drawn)
     elseif only then
         top = top + Layout.Plain(view, ALL_BAGS, columns, top, only, drawn)
     else
-        top = top + Layout.Plain(view, C.BAGS, columns, top, nil, drawn)
-        if S.Get("reagentSection") and Grid.Size(C.REAGENT_BAG) > 0 then
-            top = Layout.Section(view, "reagent", TEXT_REAGENT, top + C.SECTION_GAP)
-            top = top + Layout.Plain(view, REAGENT_LIST, columns, top, nil, drawn)
-        else
-            Grid.Hide(C.REAGENT_BAG)
-        end
+        local reagents = S.Get("reagentSection") and Grid.Size(C.REAGENT_BAG) > 0
+        if not reagents then Grid.Hide(C.REAGENT_BAG) end
+        top = top + Layout.ByBag(view, C.BAGS, columns, top, drawn, reagents and REAGENT_TAIL or nil)
     end
     Layout.Done(view)
     local width = math.max(Grid.Width(columns) + 2 * C.PAD, C.SEARCH_MIN_W + C.TOOL_GAP
@@ -204,6 +201,10 @@ local function Relayout()
     Draw()
 end
 
+local function Still()
+    return not S.Get("categories") and not only and B.Sections.Any(SORT_KIND)
+end
+
 local function Redraw()
     queued = false
     if not (window and window:IsShown()) then return wipe(dirty) end
@@ -212,7 +213,7 @@ local function Redraw()
         wipe(dirty)
         return Relayout()
     end
-    if S.Get("categories") then
+    if S.Get("categories") or (Still() and Layout.NeedsPlace(view, dirty)) then
         Draw(dirty)
     else
         for bag in pairs(dirty) do Grid.Redraw(bag) end
@@ -236,6 +237,12 @@ end
 
 local function MarkAll()
     for bag in pairs(MINE) do dirty[bag] = true end
+end
+
+local function RedrawAll()
+    if not Window.IsShown() then return end
+    MarkAll()
+    RedrawSoon()
 end
 
 local function Refresh()
@@ -271,10 +278,10 @@ local function OnEvent(_, event, bag, slot)
     elseif event == "BAG_UPDATE_DELAYED" then
         RedrawSoon()
     elseif event == "GET_ITEM_INFO_RECEIVED" then
-        if S.Get("categories") then Refresh() end
+        if S.Get("categories") then Refresh() elseif Still() then RedrawAll() end
     else
         if event == "EQUIPMENT_SETS_CHANGED" then B.Items.SetsChanged() end
-        Refresh()
+        if Still() then RedrawAll() else Refresh() end
     end
 end
 
@@ -479,7 +486,7 @@ local function Build()
     search.padClick = search.SetFocus
     content = CreateFrame("Frame", nil, window)
     content:SetPoint("TOPLEFT", 0, -(HEADER + C.BAG_ROW_H))
-    view = Layout.New(content)
+    view = Layout.New(content, SORT_KIND)
     BuildFlyout()
     BuildActions()
     events = CreateFrame("Frame")

@@ -1,4 +1,4 @@
--- Sorter.lua: NF's own sort: merges part stacks, packs everything to the front, then orders it a batch of moves at a time, fills special bags and the reagent bag with what they take, never moves an item into a bag that refuses it or a locked item, and keeps the last sort to undo (Bags.Sorter).
+-- Sorter.lua: NF's own sort: merges part stacks, packs everything to the front, then orders it a batch of moves at a time, fills special bags and the reagent bag with what they take, never moves an item into a bag that refuses it, a locked item or one in a section set to Ignore Sort, and keeps the last sort to undo (Bags.Sorter).
 local ns = _G.NaowhForever
 
 local GetContainerItemInfo = C_Container.GetContainerItemInfo
@@ -14,7 +14,7 @@ local GetDetailedItemLevelInfo = C_Item.GetDetailedItemLevelInfo
 local B = ns.Bags
 local S = B.Settings
 local C = B.C
-local Lock = B.Lock
+local Lock, Sections = B.Lock, B.Sections
 
 local TICK = 0.05
 local GIVE_UP = 3
@@ -68,7 +68,12 @@ function Sorter.Running()
     return running == true
 end
 
-local function Read(bags)
+local function Kept(kind, info, bag, slot)
+    if not info then return false end
+    return Lock.Is(info.itemID) or (kind ~= nil and Sections.Holds(kind, bag, slot))
+end
+
+local function Read(bags, kind)
     wipe(slots)
     for _, bag in ipairs(bags) do
         if not Sorter.Ignored(bag) then
@@ -76,7 +81,7 @@ local function Read(bags)
             if bag == C.REAGENT_BAG then family = REAGENTS_ONLY end
             for slot = 1, GetContainerNumSlots(bag) do
                 local info = GetContainerItemInfo(bag, slot)
-                if not (info and Lock.Is(info.itemID)) then
+                if not Kept(kind, info, bag, slot) then
                     slots[#slots + 1] = { bag = bag, slot = slot, family = family or PLAIN,
                         link = info and info.hyperlink, id = info and info.itemID, count = info and info.stackCount,
                         locked = info and info.isLocked, quality = info and info.quality,
@@ -282,7 +287,7 @@ local function Step()
         return
     end
     waitedFor = GetTime()
-    Read(snapshot.bags)
+    Read(snapshot.bags, snapshot.kind)
     local layout = Layout()
     if #moving > 0 then
         tries = layout == lastLayout and tries + 1 or 0
@@ -316,20 +321,20 @@ local function Settled()
     settled = true
 end
 
-local function Remember(kind, bags)
+local function Remember(kind, bags, keep)
     local char = Char()
     if not char then return end
     local at = {}
     for _, s in ipairs(slots) do at[SLOT_KEY:format(s.bag, s.slot)] = s.link or false end
     char.undo = char.undo or {}
-    char.undo[kind] = { bags = bags, at = at }
+    char.undo[kind] = { bags = bags, at = at, keep = keep }
 end
 
-local function Start(bags, first, done)
+local function Start(bags, first, done, keep)
     running, passes, phase, onDone = true, 0, first, done
     settled, sentAt, lastLink, lastLayout, tries = true, 0, nil, nil, 0
     wipe(moving)
-    snapshot.bags = bags
+    snapshot.bags, snapshot.kind = bags, keep
     waitedFor = GetTime()
     if not events then
         events = CreateFrame("Frame")
@@ -343,15 +348,17 @@ function Sorter.Run(kind, bags, done)
     if running then return end
     if Sorter.Blocked() then return ns.Print(TEXT_STOPPED) end
     bags = { unpack(bags) }
-    Read(bags)
-    Remember(kind, bags)
+    local game = S.Get("sorter") == "blizzard"
+    local keep = not game and kind or nil
+    Read(bags, keep)
+    Remember(kind, bags, keep)
     snapshot.undoing = false
-    if S.Get("sorter") == "blizzard" then
+    if game then
         if kind == "bank" then C_Container.SortBank(Enum.BankType.Character) else C_Container.SortBags() end
         if done then done() end
         return
     end
-    Start(bags, "merge", done)
+    Start(bags, "merge", done, keep)
 end
 
 function Sorter.CanUndo(kind)
@@ -366,7 +373,8 @@ function Sorter.Undo(kind, done)
     local record = char and type(char.undo) == "table" and char.undo[kind]
     if not record then return ns.Print(TEXT_NOTHING) end
     char.undo[kind] = nil
-    Read(record.bags)
+    local keep = record.keep and kind or nil
+    Read(record.bags, keep)
     wipe(targets)
     local at = record.at or {}
     for i, s in ipairs(slots) do
@@ -374,7 +382,7 @@ function Sorter.Undo(kind, done)
         targets[i] = link and { link = link } or nil
     end
     snapshot.undoing = true
-    Start(record.bags, "order", done)
+    Start(record.bags, "order", done, keep)
 end
 
 function Sorter.Stop()

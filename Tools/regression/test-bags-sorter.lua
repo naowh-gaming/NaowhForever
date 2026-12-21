@@ -121,6 +121,7 @@ end
 Load("NaowhForever_Bags/Bags.lua")
 Load("NaowhForever_Bags/Constants.lua")
 Load("NaowhForever_Bags/Rules/Lock.lua")
+Load("NaowhForever_Bags/Rules/Sections.lua")
 local Sorter
 Load("NaowhForever_Bags/Rules/Sorter.lua")
 Sorter = ns.Bags.Sorter
