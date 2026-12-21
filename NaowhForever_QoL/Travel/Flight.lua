@@ -38,6 +38,7 @@ local ROUTE_KEY = 10000
 local SECONDS_PER_MINUTE = ns.QoLConstants.SECONDS_PER_MINUTE
 local ROUND = ns.QoLConstants.ROUND
 local MIN_LEARNED, MIN_LEARNED_SHARE = 10, 0.5
+local FALLBACK_SOUND = "file:squirehorn"
 local BOARD_WAIT = 10
 local POLL_EVERY = 0.5
 local DEFAULT_TOP = -140
@@ -658,6 +659,7 @@ local function Land()
     flight = nil
     StopPoll()
     bar:Hide()
+    if On() and S.Get("flightLandSound") then ns.Shared.Sounds.Play(S.Get("flightLandSoundKey"), FALLBACK_SOUND) end
     FadeBlizzardStop()
     if unlocked then Apply() end
     if ns.QuizDismiss then ns.QuizDismiss("flight") end
@@ -1007,6 +1009,17 @@ Settings.Page("QoL/Travel", S):Card({
           help = "Adds a Land button to come down at the next stop on the way." },
         { key = "flightTimerMapTime", label = "Flight Time on Map", toggle = true,
           help = "The flight time to each destination when you hover it on the flight master's map." },
+        { key = "flightLandSound", label = "Play a Sound", toggle = true,
+          help = "Plays a sound when you land. To hear it while the game is in the background, turn on "
+            .. "Sound in Background in the game's Sound settings." },
+        { key = "flightLandSoundKey", label = "Sound", choice = ns.Shared.Sounds.Choices,
+          needs = function() return S.Get("flightLandSound") == true end, why = "Needs Play a Sound",
+          help = "The game's own alert sounds first, then the addon's. Each plays as you pick it.",
+          get = function() return S.Get("flightLandSoundKey") end,
+          set = function(key)
+              S.Set("flightLandSoundKey", key)
+              ns.Shared.Sounds.Play(key)
+          end },
         Settings.Group("Size"),
         { key = "flightTimerScale", label = "Scale", slider = SCALE_RANGE, unit = "%", scale = PERCENT_SCALE },
         Settings.Look("flightTimer", { text = true, bar = "Flat", background = "alpha",

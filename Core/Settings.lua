@@ -373,6 +373,7 @@ local S = UI.ModuleSettings("qol", {
     trainerPos = { point = "TOP", relPoint = "TOP", x = -274, y = -77 },
 
     flightTimer = F.flightTimer, flightTimerScale = 1, flightTimerAlpha = 1, flightEarlyLanding = true, flightTimerMapTime = true,
+    flightLandSound = false, flightLandSoundKey = "game:raidwarning",
     transportTimers = F.transportTimers, transportShare = true,
     lavaJumps = F.lavaJumps, lavaJumpsPos = false, lavaJumpsPerfectColor = { r = 0.2, g = 0.9, b = 0.3 },
     lavaJumpsOkColor = { r = 1, g = 0.82, b = 0 }, lavaJumpsMissColor = { r = 1, g = 0.25, b = 0.2 },
