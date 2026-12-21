@@ -1461,7 +1461,7 @@ ReadZone = function()
     if type(plates) ~= "table" or Secret(plates) then return end
     for i = 1, #plates do
         local plate = plates[i]
-        local unit = type(plate) == "table" and plate.namePlateUnitToken or nil
+        local unit = type(plate) == "table" and plate.unitToken or nil
         zone = UnitCopy(unit)
         if zone then return zone end
     end

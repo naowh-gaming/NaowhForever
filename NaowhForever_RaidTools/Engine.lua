@@ -104,7 +104,7 @@ function Engine.BossOnMe()
         if Look(unit) then return true end
     end
     for _, plate in ipairs(C_NamePlate and C_NamePlate.GetNamePlates() or {}) do
-        if plate.namePlateUnitToken and Look(plate.namePlateUnitToken) then return true end
+        if plate.unitToken and Look(plate.unitToken) then return true end
     end
     local raid = IsInRaid()
     local prefix = raid and "raid" or "party"

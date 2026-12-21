@@ -111,7 +111,7 @@ local function Apply()
     end
     for _, event in ipairs(EVENTS) do events:RegisterEvent(event) end
     for _, plate in ipairs(C_NamePlate.GetNamePlates()) do
-        local unit = plate.namePlateUnitToken
+        local unit = plate.unitToken
         if unit then Add(unit) end
     end
 end

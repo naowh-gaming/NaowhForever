@@ -439,7 +439,7 @@ local function ReadPlates()
     wipe(plates)
     if not (C_NamePlate and C_NamePlate.GetNamePlates) then return end
     for _, plate in ipairs(C_NamePlate.GetNamePlates()) do
-        local unit = plate.namePlateUnitToken
+        local unit = plate.unitToken
         if Readable(unit) and UnitIsPlayer(unit) then plates[unit] = true end
     end
 end

@@ -42,7 +42,7 @@ end
 
 local guids, plates = {}, {}
 local function Plate(unit, guid, forbidden)
-    local plate = { namePlateUnitToken = unit, IsForbidden = function() return forbidden == true end }
+    local plate = { unitToken = unit, IsForbidden = function() return forbidden == true end }
     plates[unit], guids[unit] = plate, guid
     return plate
 end

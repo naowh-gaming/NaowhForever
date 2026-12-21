@@ -720,7 +720,7 @@ do
     Check(Emote() == "New reminder", "the other tank's turn on the boss keeps it down")
     units.target = nil
     units.nameplate3 = { guid = KING, class = "elite", tanking = true }
-    plates[1] = { namePlateUnitToken = "nameplate3" }
+    plates[1] = { unitToken = "nameplate3" }
     Check(Emote() == "New reminder,Taunt", "a boss found on its nameplate counts")
     units.nameplate3, plates[1] = nil, nil
     units.target = { guid = "Creature-0-1-2-3-12345-0000", class = "elite", tanking = true }

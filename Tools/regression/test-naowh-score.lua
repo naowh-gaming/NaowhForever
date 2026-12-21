@@ -452,6 +452,25 @@ end
 do
     local ns, state = Fixture()
     state.values.naowhScoreScan, state.values.naowhScoreNearby = false, true
+    state.gear.nameplate1 = Set(12, 3)
+    _G.C_NamePlate = { GetNamePlates = function() return { { unitToken = "nameplate1" } } end }
+    ns.QoLSettings.Set("naowhScore", true)
+    for _ = 1, 3 do
+        local due = table.remove(state.timers, 1)
+        if due then due() end
+    end
+    state.Fire("PLAYER_TARGET_CHANGED")
+    for _ = 1, 3 do
+        local due = table.remove(state.timers, 1)
+        if due then due() end
+    end
+    check("a nameplate already up when it turns on is inspected", state.inspected[1] == "nameplate1")
+    _G.C_NamePlate = nil
+end
+
+do
+    local ns, state = Fixture()
+    state.values.naowhScoreScan, state.values.naowhScoreNearby = false, true
     state.gear.nameplate1, state.gear.nameplate2, state.gear.target = Set(12, 3), Set(14, 3), Set(16, 3)
     state.far = { nameplate2 = true }
     ns.QoLSettings.Set("naowhScore", true)
