@@ -230,6 +230,7 @@ end
 
 local function Marks(run, note)
     local marks = panel.drawn.marks
+    local reals = J.Reals.On()
     for i = 1, #bosses do
         local boss, row = bosses[i], marks[i]
         if not row then
@@ -238,13 +239,16 @@ local function Marks(run, note)
         end
         local alive = not Runs.Split(run, boss)
         local bis, quest = alive and MissingBis(boss) ~= nil, alive and QuestFor(boss) ~= nil
-        local real, favourite = alive and J.Reals.Today(boss), alive and MissingFavourite(boss) ~= nil
-        local realDone = alive and J.Reals.Done(boss)
-        if not note and (row[1] ~= alive or row[2] ~= bis or row[3] ~= quest or row[4] ~= real
-            or row[5] ~= favourite or row[6] ~= realDone) then
+        local favourite = alive and MissingFavourite(boss) ~= nil
+        local showReal = reals and (alive or mode == "compact")
+        local real = showReal and J.Reals.Today(boss)
+        local realDone = showReal and not real and J.Reals.Done(boss)
+        if not note and (row.alive ~= alive or row.bis ~= bis or row.quest ~= quest or row.real ~= real
+            or row.favourite ~= favourite or row.realDone ~= realDone) then
             return false
         end
-        row[1], row[2], row[3], row[4], row[5], row[6] = alive, bis, quest, real, favourite, realDone
+        row.alive, row.bis, row.quest, row.favourite = alive, bis, quest, favourite
+        row.real, row.realDone = real, realDone
     end
     return true
 end
@@ -687,6 +691,8 @@ local function DrawCompact(run)
     panel:SetTrackerWidth(STRIP_COLS * step - STRIP_GAP + St.PANEL_PAD * 2)
     local y = PlaceCells(0, 2) + BLOCK_GAP
     CompactStats(run)
+    local icon
+    if J.Reals.On() then icon = select(3, J.Reals.Count()) end
     for i, boss in ipairs(bosses) do
         local face = Face(i)
         local killed = Runs.Split(run, boss) ~= nil
@@ -696,6 +702,19 @@ local function DrawCompact(run)
         local shade = killed and DIM or 1
         face.texture:SetVertexColor(shade, shade, shade)
         face.tick:SetShown(killed)
+        local mark = panel.drawn.marks[i]
+        if icon and (mark.real or mark.realDone) then
+            if not face.real then
+                face.real = face:CreateTexture(nil, "OVERLAY")
+                face.real:SetSize(TICK, TICK)
+                face.real:SetPoint("BOTTOMRIGHT")
+            end
+            face.real:SetTexture(icon)
+            face.real:SetDesaturated(mark.realDone)
+            face.real:Show()
+        elseif face.real then
+            face.real:Hide()
+        end
         local ring = boss == next and T.accent or not killed and (MissingBis(boss) or QuestFor(boss)) and St.BIS_RGB or T.grey
         SetRing(face.ring, ring)
         face:ClearAllPoints()
@@ -853,6 +872,7 @@ function Draw(run)
     mode = run.done and "done" or S.Get("runCompact") and "compact" or "full"
     panel.compact:SetShown(mode ~= "done")
     HideAll()
+    Marks(run, true)
     local height
     if mode == "done" then
         height = DrawDone(run)
@@ -863,7 +883,6 @@ function Draw(run)
     end
     local drawn = panel.drawn
     drawn.loot, drawn.deaths, drawn.needWon, drawn.needLost = #run.loot, run.deaths, run.needWon, run.needLost
-    Marks(run, true)
     body:SetHeight(math.max(height, 1))
     Fit(height)
     if run.done then
@@ -974,7 +993,8 @@ local function OnSettingChanged(key)
         panel:Paint()
     elseif key == "runScale" then
         panel:SetScale(Scale())
-    elseif (key == "runCompact" or key == "favourites" or key == "runSharing") and shown and panel:IsShown() then
+    elseif (key == "runCompact" or key == "undermineReals" or key == "favourites" or key == "runSharing")
+        and shown and panel:IsShown() then
         Draw(shown)
     end
 end

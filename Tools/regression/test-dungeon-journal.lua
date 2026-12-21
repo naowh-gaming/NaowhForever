@@ -80,6 +80,7 @@ local METHODS = {
     SetText = function(frame, text) frame.text = text end,
     GetText = function(frame) return rawget(frame, "text") or "" end,
     IsShown = function(frame) return rawget(frame, "shown") ~= false end,
+    SetDesaturated = function(frame, value) frame.desaturated = value end,
     SetTexture = function(frame, texture) frame.texture = texture end,
     SetTexCoord = function(frame, left, right, top, bottom)
         frame.texCoord = frame.texCoord or {}
@@ -6431,6 +6432,32 @@ do
     end
     check("the compact panel's boss faces take clicks", face ~= nil and face.scripts.OnClick ~= nil)
     if face then
+        do
+            local today, done = J.Reals.Today, J.Reals.Done
+            local claimed = false
+            state.currency = { iconFileID = 133799 }
+            J.Reals.Today = function(boss) return boss == face.boss and not claimed end
+            J.Reals.Done = function(boss) return boss == face.boss and claimed end
+            check("no compact coin while off", not face.real)
+            S.Set("undermineReals", true)
+            check("available Real shows in color", face.real and face.real:IsShown()
+                and face.real.texture == 133799 and face.real.desaturated == false)
+            claimed = true
+            S.Set("runCompact", false)
+            S.Set("runCompact", true)
+            check("earlier daily kill greys the coin without a run tick", face.real.desaturated and not face.tick:IsShown())
+            local id = face.boss.encounters[1]
+            run.kills[id] = 20
+            S.Set("runCompact", false)
+            S.Set("runCompact", true)
+            check("a current kill keeps both the grey coin and the run tick",
+                face.real:IsShown() and face.real.desaturated and face.tick:IsShown())
+            run.kills[id] = nil
+            S.Set("undermineReals", false)
+            check("turning Reals off hides the reused coin", not face.real:IsShown())
+            J.Reals.Today, J.Reals.Done = today, done
+            state.currency = nil
+        end
         face.scripts.OnClick(face, "RightButton")
         check("right-clicking a compact boss face opens its loot", J.View.BossLootShown(face.boss))
         face.scripts.OnClick(face, "RightButton")
