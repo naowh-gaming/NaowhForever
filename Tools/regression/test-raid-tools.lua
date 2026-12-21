@@ -169,6 +169,9 @@ do
     local spelled = Add(onyxia.name, 1084, "Breath")
     spelled.spellID = 17087
     Check(Keys(1084, "Onyxia", ME) == "10,17086,50,breath", "a blank key listens for the spell ID, a typed one for itself")
+    Add("", 0, "60")
+    Check(Keys(1084, "Onyxia", ME) == "10,17086,50,60,breath" and Keys(9999, barrow[4].name, ME) == "20,60",
+        "a reminder with no boss loads on every boss")
 end
 
 -- A boss renamed in the raid data

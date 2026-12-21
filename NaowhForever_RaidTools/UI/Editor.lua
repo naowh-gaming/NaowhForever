@@ -36,7 +36,7 @@ local TEXT_PREVIEW_LABEL = "PREVIEW"
 local TEXT_NO_SOUND = "None"
 local TEXT_SUB = "%s  -  %s"
 local TEXT_BOSS_ID = "Boss %s"
-local TEXT_NO_BOSS = "No boss yet"
+local TEXT_EVERY_BOSS = "Every boss"
 local TEXT_TRIGGER_HELP = "Fires on a BigWigs or DBM bar or message for its spell ID or key, or the game's own "
     .. "timeline for it; blank uses the Display tab's spell ID. A bar reminder comes up when its bar has Seconds "
     .. "Left, or as the bar starts with none, and goes if the bar stops. Backup: times from the pull (1:05 or 65) "
@@ -83,7 +83,7 @@ end
 
 function E.BossName(alert)
     if alert.boss ~= "" then return alert.boss end
-    return alert.encounterID ~= 0 and TEXT_BOSS_ID:format(alert.encounterID) or TEXT_NO_BOSS
+    return alert.encounterID ~= 0 and TEXT_BOSS_ID:format(alert.encounterID) or TEXT_EVERY_BOSS
 end
 
 local function Cell(parent, column, line, span, text)

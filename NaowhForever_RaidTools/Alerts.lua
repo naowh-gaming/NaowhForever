@@ -260,6 +260,10 @@ function Alerts.Encounter(alert)
     return encounterOf[alert.boss or ""] or 0
 end
 
+local function EveryBoss(alert)
+    return alert.encounterID == 0 and (alert.boss or "") == ""
+end
+
 function Alerts.IsFor(alert, boss)
     if alert.boss ~= nil and alert.boss ~= "" then return alert.boss == boss.name end
     return boss.encounter > 0 and alert.encounterID == boss.encounter
@@ -347,7 +351,8 @@ function Alerts.ModKey(alert)
 end
 
 local function Fights(alert, encounterID, name, me)
-    local match = encounterID ~= 0 and Alerts.Encounter(alert) == encounterID or alert.boss == name
+    local match = EveryBoss(alert) or encounterID ~= 0 and Alerts.Encounter(alert) == encounterID
+        or alert.boss == name
     return alert.enabled and match and Alerts.Loads(alert, me)
 end
 
