@@ -16,15 +16,13 @@ local ROW_ICON = 22
 local CHECK_X = 8
 local NAME_ROOM = 40
 local MAX_BOSSES = 16
-local GRID = { cols = 3, portrait = 64, minH = 66, maxH = 120, gap = 12, top = 34, nameSize = 15, hover = 0.08 }
+local GRID = { cols = 3, minH = 66, maxH = 120, gap = 12, top = 34, nameSize = 15, hover = 0.08 }
 local CARD_WIDTH = (W.PAGE_WIDTH - PAD * 2 - GRID.gap * (GRID.cols - 1)) / GRID.cols
 local TEXT_INSET = 9
--- The Dungeon Journal's boss portraits, 2:1, by encounter; Forever's own bosses have none.
 local PORTRAITS = { [1084] = 1379025 }
 local PORTRAIT_CROP = { 0, 0.7, 0.15, 0.85 }
 local BOSS_ART = "Interface\\AddOns\\NaowhForever_RaidTools\\Media\\Bosses\\"
-local BUST_CROP = { 0.15, 0.85, 0, 0.7 }
-local WIDE_CROP = { 0.05, 0.95, 0, 0.9 }
+local PORTRAIT_INSET, MODEL_ZOOM, JOURNAL_HEIGHT = 1, 0.5, 64
 local IMPORT_W, IMPORT_H, IMPORT_BOX_TOP, IMPORT_BUTTON_W = 600, 380, 74, 120
 local ALL = "all"
 
@@ -414,6 +412,40 @@ local function PlaceCards(count)
         card:ClearAllPoints()
         card:SetPoint("TOPLEFT", PAD + shift + col * (CARD_WIDTH + gap), -(GRID.top + line * (h + gap)))
     end
+    return h - PORTRAIT_INSET * 2
+end
+
+local function ShowBossArt(card, b, size)
+    local journal = PORTRAITS[b.encounter]
+    local model = not journal and not b.portrait and b.model
+    if model then
+        if not card.model then
+            card.model = CreateFrame("PlayerModel", nil, card)
+            card.model:SetPoint("LEFT", PORTRAIT_INSET, 0)
+            card.model:EnableMouse(false)
+        end
+        card.model:SetSize(size, size)
+        card.model:Show()
+        card.model:SetDisplayInfo(model)
+        card.model:SetPortraitZoom(MODEL_ZOOM)
+        card.model:SetPaused(true)
+    elseif card.model then
+        card.model:Hide()
+        card.model:ClearModel()
+    end
+    if journal then
+        card.portrait:SetTexture(journal)
+        card.portrait:SetTexCoord(unpack(PORTRAIT_CROP))
+        size = JOURNAL_HEIGHT * 2
+        card.portrait:SetSize(size, JOURNAL_HEIGHT)
+    elseif b.portrait then
+        card.portrait:SetSize(size, size)
+        card.portrait:SetTexture(BOSS_ART .. b.portrait .. ".blp")
+        card.portrait:SetTexCoord(0, 1, 0, 1)
+    end
+    card.portrait:SetShown(journal ~= nil or b.portrait ~= nil)
+    local width = (journal or b.portrait or model) and size or 0
+    card.text:SetPoint("LEFT", width + TEXT_INSET, 0)
 end
 
 local function RenderRaid()
@@ -425,22 +457,14 @@ local function RenderRaid()
     bossView:SetShown(boss == nil)
     abilityView:SetShown(boss ~= nil)
     if boss then return RenderAbilities() end
-    PlaceCards(math.min(#raid.bosses, MAX_BOSSES))
+    local size = PlaceCards(math.min(#raid.bosses, MAX_BOSSES))
     for i = 1, MAX_BOSSES do
         local card, b = bossCards[i], raid.bosses[i]
         card:SetShown(b ~= nil)
         if b then
             card.boss = b
             card.name:SetText(b.name)
-            local portrait, crop = PORTRAITS[b.encounter], PORTRAIT_CROP
-            if not portrait and b.portrait then
-                portrait = BOSS_ART .. b.portrait
-                crop = b.portrait:find("RavusAndDarlissa", 1, true) and WIDE_CROP or BUST_CROP
-            end
-            card.portrait:SetTexture(portrait)
-            card.portrait:SetTexCoord(unpack(crop))
-            card.portrait:SetShown(portrait ~= nil)
-            card.text:SetPoint("LEFT", portrait and GRID.portrait * 2 or TEXT_INSET, 0)
+            ShowBossArt(card, b, size)
             local n = #BossAlerts(b)
             card.sub:SetText(n > 0 and TEXT_REMINDERS:format(n) or TEXT_NO_REMINDERS)
         end
@@ -554,8 +578,7 @@ end
 local function BossCard(i)
     local card = W.Row(CreateFrame("Button", nil, bossView))
     card.portrait = card:CreateTexture(nil, "ARTWORK")
-    card.portrait:SetSize(GRID.portrait * 2, GRID.portrait)
-    card.portrait:SetPoint("LEFT", 1, 0)
+    card.portrait:SetPoint("LEFT", PORTRAIT_INSET, 0)
     card.text = CreateFrame("Frame", nil, card)
     card.text:SetPoint("TOP")
     card.text:SetPoint("BOTTOMRIGHT", -TEXT_INSET, 0)

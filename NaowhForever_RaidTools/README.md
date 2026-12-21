@@ -74,9 +74,10 @@ NaowhForever_RaidTools/
   fires: run `python Tools/build/raid_abilities.py <BigWigs_Forever checkout>` after BigWigs changes
   (`--check` reports drift). Keys BigWigs only posts a message for are `messageOnly`, and a reminder made on
   one starts as a message reminder. A boss with no module keeps the abilities it had.
-- Forever has no Dungeon Journal art for its own bosses, so their card portraits are ours: each boss's
-  model screenshotted on black and on white, its alpha taken from the pair, cropped to the card's 2:1
-  slot. A boss with journal art (Onyxia) uses that instead.
+- Hyjal Summit and The Barrow Deeps use square 512x512 BLP portraits with mipmaps so the art
+  scales with card height. The alpha comes from matching black and white captures of each model.
+  Time-Lost Battalion and Umbrinoth lack paired captures, so their cards use paused in-game
+  models with the same display IDs as the Dungeon Journal. Onyxia keeps her journal artwork.
 - Reminders are saved account-wide (`raidTools` in the account settings) and shared by Export and
   Import. Import skips a line identical to a reminder already in the list, so pasting the same export
   twice does not double it.
