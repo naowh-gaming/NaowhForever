@@ -11168,3 +11168,6 @@ L["Right-click a Battle.net friend: whisper their character"] = true
 L["Whispers cannot be sent here."] = true
 L["Show Friend & Guild Notes"] = true
 L["Each friend's and guild member's note beside their name in the lists."] = true
+L["Kept: in a gear set"] = true
+L["Kept: on your BiS list"] = true
+L["Kept: locked in your bags"] = true

@@ -21,6 +21,9 @@ _G.C_Item = {
     GetItemQualityByID = function() end,
 }
 _G.C_SpellBook = { IsSpellKnown = function() return true end }
+local gearSet = {}
+_G.wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
+_G.C_EquipmentSet = { GetEquipmentSetIDs = function() return { 0 } end, GetItemIDs = function() return gearSet end }
 _G.NUM_BAG_SLOTS = 4
 _G.BACKPACK_CONTAINER = 0
 
@@ -31,6 +34,21 @@ local disenchant = _G.NaowhForever.Professions.Disenchant
 local collected, collectedCount = disenchant.Collect()
 assert(collectedCount == 1 and collected[1].itemID == 300,
     "the Disenchant window listed equipment Forever cannot disenchant")
+gearSet[5] = 300
+collected = disenchant.Collect()
+assert(collected[1].guard == "set" and not disenchant.Ready(collected[1]) and disenchant.Next() == nil,
+    "an item in a gear set was offered to disenchant")
+local ready, kept = disenchant.Counts()
+assert(ready == 0 and kept == 1, "a gear set item was not counted as kept")
+gearSet[5] = nil
+_G.NaowhForever.IsBisItem = function(id) return id == 300 and 1 or nil end
+assert(disenchant.Collect()[1].guard == "bis", "an item on the BiS list was offered to disenchant")
+_G.NaowhForever.IsBisItem = nil
+_G.NaowhForever.ItemLocked = function(id) return id == 300 end
+assert(disenchant.Collect()[1].guard == "locked", "an item locked in the bags was offered to disenchant")
+_G.NaowhForever.ItemLocked = nil
+collected = disenchant.Collect()
+assert(collected[1].guard == nil and disenchant.Ready(collected[1]), "an item off every list stayed kept")
 local first = { bag = 0, slot = 1, itemID = 100, guid = "first", failureKey = "first", locked = false }
 local second = { bag = 0, slot = 2, itemID = 100, guid = "second", failureKey = "second", locked = false }
 

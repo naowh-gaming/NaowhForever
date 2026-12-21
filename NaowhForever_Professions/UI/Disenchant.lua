@@ -32,7 +32,7 @@ local ALL_NAME = "NaowhForeverDisenchantAll"
 local ALL_BINDING = "CLICK " .. ALL_NAME .. ":LeftButton"
 local OPEN_W, OPEN_H, OPEN_ORDER = 90, 22, 1
 local EVENTS = { "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED",
-    "UI_ERROR_MESSAGE" }
+    "UI_ERROR_MESSAGE", "EQUIPMENT_SETS_CHANGED" }
 local REFUSAL_ERRORS = { "SPELL_FAILED_CANT_BE_DISENCHANTED", "SPELL_FAILED_CANT_BE_DISENCHANTED_SKILL" }
 
 local TEXT_TITLE = ns.L("Disenchant")
@@ -52,6 +52,11 @@ local TEXT_KEEP_HINT = ns.L("Right-click: keep this one")
 local TEXT_KEEP_ALL_HINT = ns.L("Shift-right-click: keep every copy")
 local TEXT_KEPT_COPY = ns.L("Kept: this one only. Right-click: disenchant it again")
 local TEXT_KEPT_ALL = ns.L("Kept: every copy. Right-click: disenchant them again")
+local TEXT_GUARD = {
+    set = ns.L("Kept: in a gear set"),
+    bis = ns.L("Kept: on your BiS list"),
+    locked = ns.L("Kept: locked in your bags"),
+}
 local TEXT_REFUSED = ns.L("The game would not disenchant this (skill too low?). Skipped until you reload.")
 local TEXT_REFUSED_CHAT = ns.L("%s could not be disenchanted, skipped until you reload. Right-click or press Escape to cancel the item cursor.")
 local TEXT_COMBAT = ns.L("The Disenchant window cannot open in combat.")
@@ -92,6 +97,8 @@ local function OnSlotEnter(self)
     if D.Failed(r) then
         local red = St.RED_RGB
         GameTooltip:AddLine(TEXT_REFUSED, red.r, red.g, red.b, true)
+    elseif r.guard then
+        GameTooltip:AddLine(TEXT_GUARD[r.guard], T.accent.r, T.accent.g, T.accent.b, true)
     elseif D.KeptAll(r) then
         GameTooltip:AddLine(TEXT_KEPT_ALL, T.accent.r, T.accent.g, T.accent.b, true)
     elseif D.KeptCopy(r) then
@@ -109,6 +116,7 @@ local function OnSlotClick(self, button)
     local r = self.record
     if not r then return end
     if button == "RightButton" then
+        if r.guard then return end
         D.ToggleKeep(r, IsShiftKeyDown())
         Redraw()
         if GameTooltip:IsOwned(self) then OnSlotEnter(self) end
@@ -236,6 +244,7 @@ end
 
 local function OnAllPreClick(_, _, down)
     if down then return end
+    Redraw()
     clicking, failedThisClick, refusedThisClick = true, false, false
     shot = armed ~= nil
     if shot then trying.failureKey, trying.link, trying.open = armed.failureKey, armed.link, true end

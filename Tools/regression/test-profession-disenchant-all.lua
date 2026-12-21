@@ -30,6 +30,9 @@ _G.C_Item = {
     GetItemQualityByID = function() end,
 }
 _G.C_SpellBook = { IsSpellKnown = function() return true end }
+local gearSet = {}
+_G.wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
+_G.C_EquipmentSet = { GetEquipmentSetIDs = function() return { 0 } end, GetItemIDs = function() return gearSet end }
 _G.NUM_BAG_SLOTS = 4
 _G.BACKPACK_CONTAINER = 0
 _G.SPELL_FAILED_CANT_BE_DISENCHANTED_SKILL = SKILL_ERROR
@@ -256,6 +259,18 @@ assert(TipSays("Key Bindings"), "the tooltip did not say a key can be set")
 boundKey = { ["CLICK NaowhForeverDisenchantAll:LeftButton"] = "F" }
 assert(TipSays("Or press F"), "the tooltip did not name the bound key")
 assert(not TipSays("Key Bindings"), "the tooltip still asked for a key that is set")
+
+_G.NaowhForever.ItemLocked = function() return true end
+secureButton.scripts.PreClick(secureButton, "LeftButton", false)
+assert(secureButton:GetAttribute("type") == nil and secureButton:GetAttribute("target-slot") == nil,
+    "a click disenchanted an item protected since the window last drew")
+secureButton.scripts.PostClick(secureButton, "LeftButton", false)
+_G.NaowhForever.ItemLocked = nil
+gearSet[1] = ITEM
+Fire("EQUIPMENT_SETS_CHANGED")
+assert(secureButton:GetAttribute("type") == nil, "an item just added to a gear set was still armed")
+gearSet[1] = nil
+Fire("EQUIPMENT_SETS_CHANGED")
 
 assert(secureButton:GetAttribute("type") == "macro", "the button was not armed before the window closed")
 _G.NaowhForever.ToggleDisenchant()

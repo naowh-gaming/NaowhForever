@@ -16,7 +16,7 @@ local SLOT_KEY_SCALE = 1000
 local LAST_BAG = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS
 local KEEP_KEY, COPY_KEY = "profDisenchantKeep", "profDisenchantKeepCopy"
 
-local records, failed, misses = {}, {}, {}
+local records, failed, misses, setItems = {}, {}, {}, {}
 local count = 0
 
 local D = { SPELL = SPELL, ENCHANTING = ENCHANTING }
@@ -39,6 +39,19 @@ local function Takes(itemID, quality)
     return Values.ItemTakes(itemID, class, quality or GetItemQualityByID(itemID), equip)
 end
 
+local function ReadSets()
+    wipe(setItems)
+    for _, setID in ipairs(C_EquipmentSet.GetEquipmentSetIDs()) do
+        for _, itemID in pairs(C_EquipmentSet.GetItemIDs(setID) or {}) do setItems[itemID] = true end
+    end
+end
+
+local function Guard(itemID)
+    if setItems[itemID] then return "set" end
+    if ns.IsBisItem and ns.IsBisItem(itemID) then return "bis" end
+    if ns.ItemLocked and ns.ItemLocked(itemID) then return "locked" end
+end
+
 local function Note(bag, slot, info)
     count = count + 1
     local r = records[count] or {}
@@ -47,6 +60,7 @@ local function Note(bag, slot, info)
     r.link, r.icon = info.hyperlink, info.iconFileID
     r.quality = info.quality or GetItemQualityByID(info.itemID)
     r.locked = info.isLocked == true
+    r.guard = Guard(info.itemID)
     r.guid = CopyGUID(bag, slot)
     r.failureKey = r.guid or bag * SLOT_KEY_SCALE + slot
 end
@@ -57,6 +71,7 @@ end
 
 function D.Collect()
     count = 0
+    ReadSets()
     for bag = BACKPACK_CONTAINER, LAST_BAG do
         for slot = 1, GetContainerNumSlots(bag) or 0 do
             local info = GetContainerItemInfo(bag, slot)
@@ -75,7 +90,7 @@ function D.KeptCopy(r)
 end
 
 function D.Kept(r)
-    return D.KeptAll(r) or D.KeptCopy(r)
+    return r.guard ~= nil or D.KeptAll(r) or D.KeptCopy(r)
 end
 
 function D.ToggleKeep(r, every)

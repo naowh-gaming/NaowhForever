@@ -1078,6 +1078,11 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   moves between bags; Shift-right-click keeps every copy, by item ID
   (`profDisenchantKeep`). Both are account-wide. A copy's GUID is not removed once it is gone; each is
   one short string. Without C_Item.GetItemGUID, right-click keeps every copy.
+- Items in a gear set, on your BiS list (`ns.IsBisItem`) or locked in Naowh Bags (`ns.ItemLocked`) are always
+  kept (`r.guard`): a disenchant cannot be undone. They stay listed, greyed, with the reason in the tooltip, and
+  right-click does nothing on them; to disenchant one, take it off the set or list or cast Disenchant by hand.
+  Sets match by item ID, so a spare copy is kept too. A list or lock changed with the window open has no
+  event here, so a click on Disenchant All reads the bags again before the secure cast.
 - Enchanting's profession ID is 333; the window's Disenchant button shows for your own Enchanting only.
 - Trade Enchants is off by default. On, it listens to the trade events and to whisper, party and
   instance chat; only while a trade is open does it listen to the profession, bag and combat events. Its
