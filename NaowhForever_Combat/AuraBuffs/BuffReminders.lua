@@ -867,6 +867,15 @@ local function OnGroup(list, family, buffs, warn, spell)
     list[#list + 1] = entry
 end
 
+local function OnBags(list, family)
+    for i, spell in ipairs(family.spells) do
+        if C_SpellBook.IsSpellKnown(spell) and C_Item.GetItemCount(family.items[i]) == 0 then
+            list[#list + 1] = { icon = C_Spell.GetSpellTexture(spell), key = family, spell = spell, unit = "player" }
+            return
+        end
+    end
+end
+
 local function PetFoods()
     local text = S.Get("petFoods")
     if text == petFoodText then return petFoods end
@@ -949,6 +958,10 @@ local function PersonalBuffs(list, buffs)
         end
         if spell and family.pet then
             OnPet(list, family, spell)
+            spell = nil
+        end
+        if spell and family.bags then
+            OnBags(list, family)
             spell = nil
         end
         if spell then

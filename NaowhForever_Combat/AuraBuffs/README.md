@@ -305,6 +305,10 @@ NaowhForever_Combat/AuraBuffs/
   A click uses the best stone carried, as using it from the bags would, or with none carried casts the best
   Create rank (`conjure`). After a stone is used its item cooldown runs on, so the reminder waits for it.
   With Show Timers on it stays up while the stone is out, and its tooltip names who has it.
+- Mana Gem (`manaGem`, Biel's ask) is `bags`: a mage can carry one of each gem, so it shows while any rank known
+  is missing from the bags, Ruby first. `spells` and `items` pair by position (Conjure Mana Ruby 10054 makes 8008,
+  Citrine 10053 8007, Jade 3552 5513, Agate 759 5514; Training data). A click only conjures, never uses a gem; the
+  bag refresh then asks for the next one missing. Off until picked.
 - Feed Pet (`feedPet`, Neixi's ask) is `pet`: off until picked, it shows while the hunter's pet is out, alive and
   below Happy (C_PetInfo.GetPetHappiness under 3), and not while the pet eats (Feed Pet Effect, 1539, whose time
   left wakes it again). Feeding is a protected cast plus a bag use, so it can only happen on a click: the click runs

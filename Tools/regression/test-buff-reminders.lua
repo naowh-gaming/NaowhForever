@@ -2131,6 +2131,38 @@ do
     Check("back once the stone is ready", t.Shown(), "spell:20752")
 end
 
+-- Mana Gem: shows while a gem you can conjure is not in your bags; a click conjures the best one missing.
+do
+    local function Click(t)
+        for _, f in ipairs(t.frames) do
+            if rawget(f, "count") and f.shown and rawget(f, "attributes") then
+                local a = f.attributes
+                return (a.type1 or "") .. " " .. tostring(a.spell1 or a.item1)
+            end
+        end
+    end
+    local known = { [759] = true, [3552] = true, [10053] = true }
+    local t = Fixture({ units = { player = "MAGE" }, known = known })
+    t.Login()
+    Check("off until picked", t.Shown(), "")
+    t = Fixture({ settings = { personalBuffPicks = { manaGem = true } }, units = { player = "MAGE" }, known = known })
+    t.Login()
+    Check("none carried: the best rank known", t.Shown(), "spell:10053")
+    Check("a click conjures it, never uses a gem", Click(t), "spell 10053")
+    t.state.bags = { 8007 }
+    t.Fire("BAG_UPDATE_DELAYED")
+    t.Advance(0.5)
+    Check("then the next one missing", t.Shown(), "spell:3552")
+    t.state.bags = { 8007, 5513, 5514 }
+    t.Fire("BAG_UPDATE_DELAYED")
+    t.Advance(0.5)
+    Check("every known gem carried: no reminder", t.Shown(), "")
+    t.state.bags = { 8007, 5514 }
+    t.Fire("BAG_UPDATE_DELAYED")
+    t.Advance(0.5)
+    Check("a used gem is asked for again", t.Shown(), "spell:3552")
+end
+
 -- Feed Pet: shows while the pet is out and not happy; a click feeds the first listed food carried, or casts Feed Pet.
 do
     local function Click(t)
@@ -2575,7 +2607,7 @@ do
         if row.key == "personalBuffPicks" then fields[#fields + 1] = row.field end
     end
     Check("shaman picks come first, then every other class", table.concat(fields, " "),
-        "imbue shield demonArmor demonicSacrifice firestone spellstone soulstone mageArmor poisons battleShout innerFire shadowform aspect trueshot huntersMark feedPet thorns righteousFury paladinAura")
+        "imbue shield demonArmor demonicSacrifice firestone spellstone soulstone mageArmor manaGem poisons battleShout innerFire shadowform aspect trueshot huntersMark feedPet thorns righteousFury paladinAura")
     local extra
     for _, row in ipairs(card.rows) do
         if row.key == "personalBuffExtra" then extra = row end
