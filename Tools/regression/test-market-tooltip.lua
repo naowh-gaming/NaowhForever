@@ -10,7 +10,7 @@ local CLOTH, GREEN, BOUND = 2589, 7000, 7001
 local t = World.Setup({ vendor = { [CLOTH] = 10, [GREEN] = 20, [BOUND] = 20 } })
 local ns, env, S = t.ns, t.env, t.ns.MarketSettings
 local post
-local skill, dust = 0, 1000
+local skill, dust = nil, 1000
 local shift = false
 ns.THEME = { accent = { r = 0, g = 0.57, b = 0.93 }, fg = { r = 1, g = 1, b = 1 }, muted = { r = 0.5, g = 0.5, b = 0.5 } }
 ns.Market.Style = { HAVE_RGB = { r = 0.3, g = 0.82, b = 0.48 }, RED_RGB = { r = 0.97, g = 0.44, b = 0.44 } }
@@ -21,7 +21,7 @@ ns.Professions = {
         Expected = function() return dust end,
         AfterCut = function(gross) return math.floor(gross * 0.95) end,
     },
-    DisenchantDeals = { MeetsSkill = function(required) return skill >= required end },
+    DisenchantDeals = { Skill = function() return skill end },
 }
 env.Enum.TooltipDataType = { Item = 0 }
 env.TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) post = fn end }
@@ -99,7 +99,7 @@ S.Set("tooltipStack", "each")
 Check("and for one item with Each Item", Hover(CLOTH, 1):find("^Best: Auction | %+85c over Vendor\n") ~= nil)
 Check("disenchanting is no way to sell for a character who cannot",
     Hover(GREEN, 2):find("^Best: Auction | %+835c over Vendor\n") ~= nil)
-skill = 25
+skill = 1
 Check("and wins for one who can", Hover(GREEN, 2):find("^Best: Disenchant | %+95c over Auction\n") ~= nil)
 Check("a bound item weighs a vendor against disenchanting",
     Hover(BOUND, 3) == "Best: Disenchant | +930c over Vendor\nVendor | 20c\nDisenchant | about 950c")

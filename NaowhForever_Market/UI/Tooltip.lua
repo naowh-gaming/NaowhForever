@@ -124,7 +124,7 @@ local function AddBest(info, each, vendor, disenchant, required, stack)
     if info and info.isBound then auction = false end
     local P = ns.Professions
     local yours = false
-    if P and required then yours = P.DisenchantDeals.MeetsSkill(required) and disenchant end
+    if P and required and P.DisenchantDeals.Skill() then yours = disenchant end
     local best, margin, second, complete = Worth.Best(vendor, auction, yours)
     if not best then return end
     if stack > 1 and StackPrices() ~= EACH then margin = margin * stack end

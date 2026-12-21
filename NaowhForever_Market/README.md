@@ -837,9 +837,9 @@ NaowhForever_Market/
   held under the margin ranks just under the vendor, so disenchanting can still beat both, and the
   line reads "Auction only +..." with what the auction house would have added. It weighs only the
   verdict: Bag Worth and Crafts still count an item at the most it fetches.
-- Disenchanting counts only when Professions is loaded, the item takes it, and this character's
-  Enchanting can disenchant it now (`DisenchantDeals.MeetsSkill`): a way you cannot take is no advice, so
-  a character without Enchanting is told to sell even when the Disenchant line is higher. A bound item
+- Disenchanting counts only when Professions is loaded, the item takes it, and this character
+  has Enchanting (`DisenchantDeals.Skill`), at any skill: Forever dropped the skill an item needs (Nyanalol,
+  #643). A way you cannot take is no advice, so a character without Enchanting is told to sell even when the Disenchant line is higher. A bound item
   (`isBound` on its bag slot) has no auction house.
 - A way that applies but has no price (no scan price for an item that can be auctioned, or a material
   with none) makes the line read "Better:" and name only what it beat, never "Best:", as the unpriced
