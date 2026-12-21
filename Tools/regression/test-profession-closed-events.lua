@@ -15,7 +15,7 @@ end
 
 local chunk = Slice("local QUIET = ", "local EVENTS = ")
     .. "local win, hooked, bookDocked, bookPending\n"
-    .. Slice("local function OnEvent(", "local function OnTsmCrafting()")
+    .. Slice("local function OnEvent(", "local function OnTsmCrafting(")
     .. "return OnEvent, function(w, h, p) win, hooked, bookPending = w, h, p end"
 
 local queued, docked = 0, {}
@@ -25,6 +25,8 @@ local function Frame(shown)
     return frame
 end
 local env = {
+    SyncFloating = function() end,
+    On = function() return true end,
     ns = { ProfBagChanges = 0 },
     waiting = {},
     W = {},
@@ -68,5 +70,13 @@ env.ProfessionsFrame.shown = false
 Set(Frame(true), true)
 OnEvent(nil, "PLAYER_REGEN_ENABLED")
 check("our window still up (transparent after a combat close): leaving combat queues the hide", queued == 5)
+
+local disabled, restored = false, false
+env.tabsPending = true
+env.On = function() return false end
+env.events.UnregisterAllEvents = function() disabled = true end
+env.Deactivate = function() restored = true end
+OnEvent(nil, "PLAYER_REGEN_ENABLED")
+check("disabled in combat: restore the tabs once and release the listener", disabled and restored and queued == 5)
 
 print(checks .. " profession closed event checks passed")

@@ -52,6 +52,7 @@ local function Setup(off)
         MIN_H = 300, HEIGHT = 520, DOCK_GAP = 2, FLOAT_STRATA = "HIGH", PANEL_KEY = "shoppingListPanel",
         EVENTS = {}, TEXT_DETACH = "Detach", TEXT_ATTACH = "Dock", TIP_DETACH_HELP = "d", TIP_ATTACH_HELP = "a",
         UIParent = {},
+        P = { Window = { ShowFloating = function(w) w:Show() end, StopFloating = function() end } },
         On = function() return true end,
         Parts = { Place = function(w) w:SetPoint("SAVED") end },
         ns = {

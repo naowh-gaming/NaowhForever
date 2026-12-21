@@ -495,6 +495,7 @@ ns.Button = function(parent, text, width)
 end
 ns.Tooltip, ns.AccentBorder, ns.SetButtonText = Noop, Noop, Noop
 ns.UIScale = function() return 1 end
+ns.Professions.Window = { ShowFloating = function(w) w:Show() end }
 ns.Professions.Text = {}
 ns.Professions.Style = setmetatable({}, Zero)
 ns.Professions.Widgets = { Crop = function(texture) return texture end, EnableButton = Noop }

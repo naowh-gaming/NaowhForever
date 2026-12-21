@@ -10,7 +10,7 @@ local Style = P.Style
 
 local STRATA = { "BACKGROUND", "LOW", "MEDIUM", "HIGH", "DIALOG", "FULLSCREEN", "FULLSCREEN_DIALOG" }
 local FALLBACK_STRATA = "HIGH"
-local TABS_DROP = -60
+local TABS_DROP, TAB_GAP = -60, 2
 local FIT_SLACK = 1
 local FLIP = { LEFT = "RIGHT", RIGHT = "LEFT", TOPLEFT = "TOPRIGHT", TOPRIGHT = "TOPLEFT",
     BOTTOMLEFT = "BOTTOMRIGHT", BOTTOMRIGHT = "BOTTOMLEFT" }
@@ -55,7 +55,7 @@ local EMPTY = {}
 local waiting = R.waiting
 local win, hooked, lastMode, tsmHooked, guard
 local queued = false
-local savedTabPoints, tabsLeft
+local savedTabPoints, tabsLeft, tabsPending
 local mirrored = {}
 local flippedArt = setmetatable({}, { __mode = "k" })
 local hookedArt = setmetatable({}, { __mode = "k" })
@@ -190,45 +190,80 @@ local function Unmirror()
     wipe(mirrored)
 end
 
-local function DockTabs(on)
-    local head = ProfessionsFrame.ProfessionsOverviewTab
-    if not head then return end
-    local tabs = ProfessionsFrame.rightProfessionTabs or EMPTY
-    if on then
-        if not savedTabPoints then
-            savedTabPoints = Points(head)
-            if tabsLeft then
-                MirrorTab(head)
-                for _, tab in ipairs(tabs) do MirrorTab(tab) end
-            end
-        end
-        local point, relPoint = "TOPLEFT", "TOPRIGHT"
-        if tabsLeft then point, relPoint = "TOPRIGHT", "TOPLEFT" end
-        head:ClearAllPoints()
-        head:SetPoint(point, win, relPoint, 0, TABS_DROP)
-    elseif savedTabPoints then
-        placing = true
-        head:ClearAllPoints()
-        for _, pt in ipairs(savedTabPoints) do head:SetPoint(unpack(pt)) end
-        placing = false
-        savedTabPoints = nil
-        Unmirror()
+local function AnchorTab(tab, previous)
+    local point = tabsLeft and "TOPRIGHT" or "TOPLEFT"
+    local relative = tabsLeft and "TOPLEFT" or "TOPRIGHT"
+    if previous then relative = tabsLeft and "BOTTOMRIGHT" or "BOTTOMLEFT" end
+    local drop = previous and -TAB_GAP or TABS_DROP
+    local a, frame, b, x, y = tab:GetPoint(1)
+    if tab:GetNumPoints() == 1 and a == point and frame == (previous or win)
+        and b == relative and x == 0 and y == drop then return end
+    placing = true
+    tab:ClearAllPoints()
+    tab:SetPoint(point, previous or win, relative, 0, drop)
+    placing = false
+end
+
+local function DockTab(tab, previous, on)
+    if on and not savedTabPoints[tab] then
+        savedTabPoints[tab] = Points(tab)
+        if tabsLeft then MirrorTab(tab) end
     end
-    local outline = on and not tabsLeft
-    if head.SetIgnoreParentAlpha then head:SetIgnoreParentAlpha(on) end
-    OutlineTab(head, outline)
-    LiftTab(head, on)
-    for _, tab in ipairs(tabs) do
-        if tab.SetIgnoreParentAlpha then tab:SetIgnoreParentAlpha(on) end
-        OutlineTab(tab, outline)
-        LiftTab(tab, on)
+    if tab.SetIgnoreParentAlpha then tab:SetIgnoreParentAlpha(on) end
+    OutlineTab(tab, on and not tabsLeft)
+    LiftTab(tab, on)
+    if on then
+        AnchorTab(tab, previous)
+    elseif savedTabPoints[tab] then
+        placing = true
+        tab:ClearAllPoints()
+        for _, pt in ipairs(savedTabPoints[tab]) do tab:SetPoint(unpack(pt)) end
+        placing = false
     end
 end
 
-local function OnHeadTabPlaced(head)
-    if placing or not savedTabPoints then return end
-    local _, rel = head:GetPoint(1)
-    if rel ~= win or head:GetNumPoints() ~= 1 then DockTabs(true) end
+local function TabsLocked(head)
+    if not InCombatLockdown() then return false end
+    if win:IsProtected() or head:IsProtected() then return true end
+    for _, tab in ipairs(ProfessionsFrame.rightProfessionTabs or EMPTY) do
+        if tab:IsProtected() then return true end
+    end
+    return false
+end
+
+local function DockTabs(on)
+    local head = ProfessionsFrame.ProfessionsOverviewTab
+    tabsPending = false
+    if not head or not (on or savedTabPoints) then return end
+    if TabsLocked(head) then
+        tabsPending = true
+        return
+    end
+    savedTabPoints = savedTabPoints or {}
+    DockTab(head, nil, on)
+    local previous = head
+    for _, tab in ipairs(ProfessionsFrame.rightProfessionTabs or EMPTY) do
+        DockTab(tab, previous, on)
+        previous = tab
+    end
+    if not on then
+        savedTabPoints = nil
+        Unmirror()
+    end
+end
+
+local function OnTabPlaced(tab)
+    if placing or not (savedTabPoints and savedTabPoints[tab]) then return end
+    if TabsLocked(ProfessionsFrame.ProfessionsOverviewTab) then
+        tabsPending = true
+        return
+    end
+    local previous = ProfessionsFrame.ProfessionsOverviewTab
+    if tab == previous then return AnchorTab(tab) end
+    for _, other in ipairs(ProfessionsFrame.rightProfessionTabs or EMPTY) do
+        if tab == other then return AnchorTab(tab, previous) end
+        previous = other
+    end
 end
 
 local function Place(frame, place, level)
@@ -372,7 +407,6 @@ function Drag.Follow()
         eui.shifterPositions.ProfessionsFrame = { point = "TOPLEFT", relPoint = "BOTTOMLEFT", x = x, y = y }
     end
     ProfessionsFrame:ClearAllPoints()
-    -- Window movers (BlizzMove, MoveAny) put it back at their own spot from a SetPoint hook; the widget's own method runs no hooks.
     getmetatable(ProfessionsFrame).__index.SetPoint(ProfessionsFrame, "TOPLEFT", UIParent, "BOTTOMLEFT", x, y)
     Drag.Place()
 end
@@ -439,10 +473,8 @@ local function OnDragStop(self)
     Drag.Fit()
 end
 
--- The auction house shares this strata and the docked tabs, cards and Shopping List are not children of
--- the window, so they are levelled again after every raise.
 local function Lift()
-    if not win:IsShown() or (InCombatLockdown() and win:IsProtected()) then return end
+    if not win:IsShown() or win:GetAlpha() == 0 or (InCombatLockdown() and win:IsProtected()) then return end
     win:Raise()
     local list = ns.DockedShoppingList()
     if list then list:Raise() end
@@ -459,12 +491,57 @@ local function Owns(frame)
     return false
 end
 
+local liftPending = false
+local floating = {}
+local tsmStrata
+
+local function FlushLift()
+    if not liftPending then return end
+    liftPending = false
+    Lift()
+end
+
 local function LiftSoon()
-    C_Timer.After(NEXT_FRAME, Lift)
+    if liftPending then return end
+    liftPending = true
+    C_Timer.After(NEXT_FRAME, FlushLift)
 end
 
 local function OnClick()
-    if Owns(GetMouseFoci()[1]) then LiftSoon() end
+    if Owns(GetMouseFoci()[1]) then LiftSoon() else liftPending = false end
+end
+
+local function FloatStrata()
+    if tsmStrata then return tsmStrata end
+    if win and win:IsShown() and win:GetAlpha() > 0 then return win:GetFrameStrata() end
+    return FALLBACK_STRATA
+end
+
+local function SetFloatStrata(frame, strata)
+    if InCombatLockdown() and frame:IsProtected() then return end
+    if frame:GetFrameStrata() ~= strata then frame:SetFrameStrata(strata) end
+end
+
+local function SyncFloating()
+    local strata = FloatStrata()
+    for frame in pairs(floating) do
+        if frame:IsShown() then SetFloatStrata(frame, strata) end
+    end
+end
+
+function P.Window.ShowFloating(frame)
+    liftPending = false
+    floating[frame] = true
+    SetFloatStrata(frame, FloatStrata())
+    if frame:IsShown() then
+        if not (InCombatLockdown() and frame:IsProtected()) then frame:Raise() end
+    else
+        frame:Show()
+    end
+end
+
+function P.Window.StopFloating(frame)
+    floating[frame] = nil
 end
 
 local function FirstBuild(strata)
@@ -481,9 +558,12 @@ local function FirstBuild(strata)
     win:SetScript("OnDragStop", OnDragStop)
     win:HookScript("OnHide", OnDragStop)
     win:HookScript("OnShow", function(self)
+        SyncFloating()
         for _, event in ipairs(CLICKS) do self:RegisterEvent(event) end
     end)
     win:HookScript("OnHide", function(self)
+        liftPending = false
+        SyncFloating()
         for _, event in ipairs(CLICKS) do self:UnregisterEvent(event) end
     end)
     win:SetScript("OnEvent", OnClick)
@@ -600,9 +680,6 @@ local function OnBlizzardPlaced()
     Drag.Follow()
 end
 
--- Puts Naowh's selected recipe and chosen item on Blizzard's hidden crafting page. Done on every
--- render, not only as Create is clicked: a macro's CreateButton:Click() does nothing while the button
--- is disabled, so Blizzard's page must already hold the recipe and the item for it to be enabled.
 local function OnBlizzardCreate()
     if not (hooked and ProfessionsFrame) or W.linked then return end
     local info = win and win:IsShown() and R.SelectedInfo()
@@ -632,7 +709,10 @@ local function HookBlizzard()
     ProfessionsFrame:HookScript("OnSizeChanged", Queue)
     hooksecurefunc(ProfessionsFrame, "SetPoint", OnBlizzardPlaced)
     local head = ProfessionsFrame.ProfessionsOverviewTab
-    if head then hooksecurefunc(head, "SetPoint", OnHeadTabPlaced) end
+    if head then hooksecurefunc(head, "SetPoint", OnTabPlaced) end
+    for _, tab in ipairs(ProfessionsFrame.rightProfessionTabs or EMPTY) do
+        hooksecurefunc(tab, "SetPoint", OnTabPlaced)
+    end
     local book = ProfessionsFrame.BookPage
     if not book then return end
     book:HookScript("OnShow", Queue)
@@ -658,6 +738,16 @@ local function OnEvent(_, event, name, loaded)
         if bookDocked then StandAside() end
         return
     elseif event == "PLAYER_REGEN_ENABLED" then
+        if tabsPending or bookPending ~= nil then
+            if not On() then
+                events:UnregisterAllEvents()
+                Deactivate()
+                SyncFloating()
+                return
+            end
+            if tabsPending then Queue() end
+        end
+        SyncFloating()
         if bookPending ~= nil then DockBook(bookPending) end
         if Drag.pending then
             Drag.Follow()
@@ -672,13 +762,23 @@ local function OnEvent(_, event, name, loaded)
     Queue()
 end
 
-local function OnTsmCrafting()
-    if On() then Queue() end
+local function OnTsmCrafting(shown, frame)
+    if not On() then return end
+    liftPending = false
+    tsmStrata = shown and frame and frame:GetFrameStrata() or nil
+    SyncFloating()
+    Queue()
 end
 
 local function Apply()
     events:UnregisterAllEvents()
-    if not On() then return Deactivate() end
+    if not On() then
+        tsmStrata = nil
+        Deactivate()
+        if tabsPending or bookPending ~= nil then events:RegisterEvent("PLAYER_REGEN_ENABLED") end
+        SyncFloating()
+        return
+    end
     if TSM_API and not tsmHooked then
         tsmHooked = true
         TSM_API.RegisterUICallback(TSM_UI, TSM_TAG, OnTsmCrafting)

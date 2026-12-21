@@ -326,11 +326,10 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   nothing of Blizzard's can be clicked, and is never narrower or shorter than it.
 - That strata is the auction house's too while The Market is docked (it lifts the auction house to HIGH),
   and the Bags, Crafting Queue and our other windows share it. Ours is toplevel like them, so the game
-  brings it to the front when it is clicked: `Raise()` alone left it under them. The profession tabs,
-  book cards' buttons and docked Shopping List are not its children, so opening it, or a press on any of
-  them (and only on them, not on a window lying over ours), levels them again on the next frame, after the
-  game's raise. Only a press: buttons act on the release, and the Skill-up Plan, Learnable and other
-  windows opened from ours by one went behind ours when a release lifted it on the next frame.
+  brings it to the front when it is clicked: `Raise()` alone left it under them.
+  A mouse press on the book or one of its attached parts schedules a lift for the next frame.
+  Opening the Skill-up Plan to 300, Crafting Queue or floating Shopping List cancels that lift.
+  Otherwise a quick release can open a window just before the book covers it.
 - It goes to zero alpha in its own OnShow, before it is drawn: ours takes over on the next frame, and
   Blizzard's window, put back to full alpha whenever it closes, showed for that frame on every open.
 - Macros click `ProfessionsFrame.CraftingPage.CreateButton`, which crafts the recipe selected in
@@ -348,7 +347,9 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   runs TSM's `/tsm crafting`. Ours is hidden before that runs: TSM moves Blizzard's window off screen,
   and our SetPoint hook on it would otherwise drag it back to our window. While
   `TSM_API.IsUIVisible("CRAFTING")` is true ours stays out of the way, and TSM's UI callback brings ours
-  back when its Default UI button puts Blizzard's window back.
+  back when its Default UI button puts Blizzard's window back. The callback supplies the crafting
+  frame. Our floating windows use its strata while it is open so a click can bring either window
+  forward. A docked Shopping List stays with the profession window.
 - Blizzard's profession tabs switch profession by casting its spell, which only Blizzard's code may
   do, so the real tabs move onto our window's right edge, or its left edge with Dock Shopping List on,
   and ignore their invisible parent's alpha. Docked, they also take our window's strata, `TAB_LEVEL`
@@ -358,6 +359,10 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   ours (by a window mover, or EllesmereUI), and a tab that took our window's scale with its parent grew
   and slid over the recipe details. They go back to Blizzard's window when undocked: in Blizzard's strata,
   one below ours, a tab that another addon moves over our window would sit under it, out of reach.
+- Each profession tab follows the previous tab with Forever's two-unit gap. Restoring only the
+  overview tab leaves the rest of the column over the recipe if an individual anchor changes.
+  Undocking restores each tab's original anchors, parent, scale and layer. If combat protects
+  the book or a tab, the column waits until combat ends, even when Professions is switched off.
 - On the left edge the tabs are mirrored so their open side faces the window, and put back when
   undocked: their atlas art is flipped and their anchors swapped; the icons keep their look. The
   icon's mask is turned half a turn instead: a MaskTexture with flipped tex coords hides the icon,
@@ -1171,6 +1176,15 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   post-call, made the first time Guild Crafters is on.
 
 ## Checking
+
+- In game, drag Tailoring with several professions learned and switch to Enchanting. Check that
+  every tab stays outside the recipe and remains clickable. Repeat at a different UI scale and
+  with Dock Shopping List on after a reload. Disable Professions and check the original tabs.
+- With the auction house and bags open, click through to Skill-up Plan to 300. Check that it
+  opens in front, then click the book and reopen the same plan.
+- Leave the Crafting Queue and detached Shopping List open and switch to TSM crafting.
+  Overlap all three windows and click each in turn. Repeat after opening the list while TSM
+  is active. Switch back to Default UI, dock the list and check that it follows the book.
 
 - `luacheck NaowhForever_Professions` from the repo root.
 - `lua Tools/regression/test-professions-memory.lua` loads every file Professions.xml lists against

@@ -359,7 +359,7 @@ function ns.OpenSkillUpPlan(text)
     if not window then Build() end
     line = Pick(text)
     window:SetScale(ns.UIScale(window))
-    window:Show()
+    P.Window.ShowFloating(window)
     window.backdrop:Paint(1)
     scroll:SetVerticalScroll(0)
     Redraw()

@@ -21,7 +21,8 @@ local function Env(atlasKnown, tabsLeft, frame)
     local env = {
         UNLEARN_ATLAS = ATLAS, UNLEARN_FALLBACK = FALLBACK, UNLEARN_SIZE = 20, outlines = {},
         TAB_OUTLINE_ATLAS = OUTLINE_ATLAS, TAB_OUTLINE_SUBLEVEL = OUTLINE_SUBLEVEL, TAB_LEVEL = 20, tabLayers = {},
-        TABS_DROP = -60, EMPTY = {}, win = WIN, tabsLeft = tabsLeft, mirrored = {}, flippedArt = {},
+        TABS_DROP = -60, TAB_GAP = 2, EMPTY = {}, win = WIN, tabsLeft = tabsLeft, mirrored = {}, flippedArt = {},
+        InCombatLockdown = function() return false end,
         hookedArt = {}, placing = false, ProfessionsFrame = frame,
         FLIP = { LEFT = "RIGHT", RIGHT = "LEFT", TOPLEFT = "TOPRIGHT", TOPRIGHT = "TOPLEFT",
             BOTTOMLEFT = "BOTTOMRIGHT", BOTTOMRIGHT = "BOTTOMLEFT" },
@@ -32,7 +33,7 @@ local function Env(atlasKnown, tabsLeft, frame)
     }
     setmetatable(env, { __index = _G })
     local code = Slice("local function OutlineTab(", "\nlocal function Place(")
-        .. "\nreturn OutlineTab, ShowUnlearn, DockTabs, OnHeadTabPlaced"
+        .. "\nreturn OutlineTab, ShowUnlearn, DockTabs, OnTabPlaced"
     local chunk = assert(loadstring(code)); setfenv(chunk, env)
     local Outline, Show, Dock, HeadPlaced = chunk()
     return env, Outline, Show, function() return textures end, Dock, function() return hooks end, HeadPlaced
@@ -60,7 +61,7 @@ end
 local function Anchored(points)
     local region = { points = points }
     function region:GetNumPoints() return #self.points end
-    function region:GetPoint(i) return unpack(self.points[i]) end
+    function region:GetPoint(i) if self.points[i] then return unpack(self.points[i]) end end
     function region:ClearAllPoints() self.points = {} end
     function region:SetPoint(...) self.points[#self.points + 1] = { ... } end
     return region
@@ -163,6 +164,49 @@ Case("docked tabs that something else moves off the window are docked again, and
     Dock(false)
     HeadPlaced(head)
     assert(head.points[1][2] == "parent", "put back, it stays where Blizzard has it")
+end)
+Case("every profession follows the preceding tab on either side and restores all original anchors", function()
+    for _, left in ipairs({ false, true }) do
+        local frame = Frame()
+        local head, first, second = frame.ProfessionsOverviewTab, frame.rightProfessionTabs[1], Tab()
+        frame.rightProfessionTabs[2] = second
+        first:SetPoint("BOTTOMLEFT", "parent", "BOTTOMRIGHT", 7, 1)
+        local _, _, _, _, Dock, _, Placed = Env(true, left, frame)
+        Dock(true)
+        local corner = left and "TOPRIGHT" or "TOPLEFT"
+        assert(#first.points == 1 and first.points[1][2] == head)
+        first:ClearAllPoints()
+        first:SetPoint(corner, head, "BOTTOMLEFT", -90, -2)
+        Placed(first)
+        assert(first.points[1][4] == 0 and first.points[1][3] == (left and "BOTTOMRIGHT" or "BOTTOMLEFT"))
+        second:SetPoint("BOTTOMLEFT", "parent", "BOTTOMRIGHT", 90, 0)
+        Dock(true)
+        assert(#second.points == 1 and second.points[1][1] == corner and second.points[1][2] == first)
+        assert(second.points[1][4] == 0 and second.points[1][5] == -2)
+        Dock(false)
+        assert(#first.points == 2 and first.points[2][4] == 7 and second.points[1][2] == "parent")
+        Placed(second)
+        assert(second.points[1][2] == "parent")
+    end
+end)
+Case("a protected tab defers the entire column until combat ends", function()
+    local frame = Frame()
+    local head, tab = frame.ProfessionsOverviewTab, frame.rightProfessionTabs[1]
+    local env, _, _, _, Dock, _, Placed = Env(true, false, frame)
+    Dock(true)
+    env.InCombatLockdown = function() return true end
+    function WIN:IsProtected() return false end
+    function head:IsProtected() return false end
+    function tab:IsProtected() return true end
+    tab:ClearAllPoints()
+    tab:SetPoint("TOPLEFT", head, "BOTTOMLEFT", -90, -2)
+    Placed(tab)
+    assert(env.tabsPending and tab.points[1][4] == -90)
+    Dock(false)
+    assert(env.tabsPending and tab.parent == WIN and head.parent == WIN)
+    env.InCombatLockdown = function() return false end
+    Dock(false)
+    assert(not env.tabsPending and tab.parent == BLIZZARD and head.parent == BLIZZARD)
 end)
 Case("docked tabs sit above the window, so one moved over it can still be clicked, and go back under it", function()
     for _, left in ipairs({ false, true }) do

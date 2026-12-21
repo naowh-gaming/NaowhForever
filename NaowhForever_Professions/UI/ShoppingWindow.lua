@@ -470,6 +470,7 @@ local function RefreshDetach()
 end
 
 local function Dock()
+    P.Window.StopFloating(window)
     docked = true
     window:ClearAllPoints()
     window:SetPoint("TOPLEFT", profession, "TOPRIGHT", DOCK_GAP, 0)
@@ -506,6 +507,7 @@ local function OnDetach()
     end
     Remember(false)
     Float(window:GetLeft(), window:GetTop(), window:GetHeight())
+    P.Window.ShowFloating(window)
 end
 
 local function OnShow()
@@ -659,7 +661,7 @@ function ns.OpenShoppingList()
     if not window then Build() end
     window:SetScale(ns.UIScale())
     if not window:IsShown() and ProfessionOpen() then Dock() end
-    window:Show()
+    if docked then window:Show() else P.Window.ShowFloating(window) end
     window.backdrop:Paint(1)
     RefreshDetach()
     if docked then ns.ProfWindowFit() end

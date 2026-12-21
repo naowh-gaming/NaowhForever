@@ -426,7 +426,7 @@ function ns.OpenCraftQueue()
     if not On() then return ns.Print(TEXT_OFF) end
     if not window then Build() end
     window:SetScale(ns.UIScale())
-    window:Show()
+    P.Window.ShowFloating(window)
     window.backdrop:Paint(1)
 end
 
