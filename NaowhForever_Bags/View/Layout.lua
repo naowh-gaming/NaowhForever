@@ -203,6 +203,7 @@ local function Dropped(from, to)
     if f.locked and from.cat and from.cat == to.cat and to.spot then
         Categories.SetSpot(f.id, to.spot)
     elseif from.cat and from.cat ~= to.cat and Sections.PinOf(v.kind, f.id) == from.cat then
+        v.from, v.to, v.moving = from, to, f.id
         Sections.Pin(v.kind, f.id, nil)
     end
 end
@@ -242,13 +243,13 @@ local function Reverse(list)
     for i = 1, math.floor(n / 2) do list[i], list[n + 1 - i] = list[n + 1 - i], list[i] end
 end
 
-local function Beside(list, button)
+local function Beside(v, list, button)
     local id = button.facts and button.facts.id
-    if not id then return false end
+    if not id or button == v.from then return false end
     local after
     for i = #list, 1, -1 do
         local f = list[i].facts
-        if f and f.id == id then
+        if (f and f.id == id) or (list[i] == v.to and v.moving == id) then
             after = i
             break
         end
@@ -280,7 +281,7 @@ local function Steady(v, key, list)
         wipe(spill)
         for _, button in ipairs(kept) do list[#list + 1] = button end
         for _, button in ipairs(joined) do
-            if not Beside(list, button) then spill[#spill + 1] = button end
+            if not Beside(v, list, button) then spill[#spill + 1] = button end
         end
         for _, button in ipairs(spill) do list[#list + 1] = button end
         wipe(ranks)
@@ -382,6 +383,7 @@ function Layout.ByBag(v, bags, columns, top, drawn, tail)
         y = Layout.Section(v, tail.key, tail.text, y + C.SECTION_GAP)
         y = y + Fill(v, Steady(v, "rest", rest), columns, y)
     end
+    v.from, v.to, v.moving = nil, nil, nil
     return y - top
 end
 

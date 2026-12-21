@@ -510,7 +510,8 @@ Check("opening the window again puts the main grid back in bag order", buttons[0
 
 -- Two stacks of a pinned item leave the section together: the other lands beside the one you moved.
 local function Cell(a, b) return (b.y - a.y) / STEP * 4 + (b.x - a.x) / STEP end
-for _, down in ipairs({ true, false }) do
+for _, case in ipairs({ { true, true }, { false, true }, { true, false }, { false, false } }) do
+    local down, early = case[1], case[2]
     values.fillTopDown = down
     Reset({ [0] = 8, [1] = 0, [2] = 0, [3] = 0, [4] = 0, [REAGENT_BAG] = 0 })
     Put(0, 1, 4865, 10); Put(0, 3, 4865, 3); Put(0, 6, 118, 1)
@@ -520,13 +521,18 @@ for _, down in ipairs({ true, false }) do
     local was = {}
     for slot = 1, 8 do was[slot] = { x = buttons[0][slot].x, y = buttons[0][slot].y } end
     Dropped(buttons[0][1], buttons[0][4])
+    if early then Relayout() end
     Put(0, 4, 4865, 10); Put(0, 1, nil)
-    Relayout()
+    if early then
+        Check("the move landing needs no second layout", not Layout.NeedsPlace(bagView, { [0] = true }))
+    else
+        Relayout()
+    end
     local still = true
     for _, slot in ipairs({ 4, 7, 8 }) do
         if buttons[0][slot].x ~= was[slot].x or buttons[0][slot].y ~= was[slot].y then still = false end
     end
-    local label = down and "" or ", filled from the bottom"
+    local label = (down and "" or ", filled from the bottom") .. (early and ", laid out before the move lands" or "")
     Check("the moved stack and the main grid stay put" .. label, still and buttons[0][3].cat == nil)
     Check("the other stack lands right after it" .. label, Cell(buttons[0][4], buttons[0][3]) == 1)
 end
