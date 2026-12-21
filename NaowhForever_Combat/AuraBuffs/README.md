@@ -394,11 +394,11 @@ NaowhForever_Combat/AuraBuffs/
   the two hit foods, Bogling Root and Dragonbreath Chili (`D.OTHER`). They stack with elixirs, so they are a kind
   of their own: in the elixir group, Kreeg's would have hidden the Mageblood reminder. Like scrolls it reminds only while one is carried, an icon per carried family
   (`Families` over `D.OTHER_AURAS`), and follows the Consumables World, Dungeons and Raids switches. A family
-  is the buffs that replace each other: the rums (Kreeg's, Gordok Green Grog and the Rumsey Rums), Zanza with
+  is the buffs that replace each other: Kreeg's with Mistletoe, the rums (Gordok Green Grog and the Rumsey Rums), Zanza with
   the Blasted Lands items (they share a one-hour cooldown and do not stack with Spirit of Zanza), the two hit
   foods (Dark Desire, Fire-toasted Bun), and Juju Guile, Bogling Root and Dragonbreath Chili alone. Juju Ember and
-  Chill (ten minutes of resistance for one fight) and
-  the Permanent Zanzas (no known source) are left out. It is outside `CATEGORY_ORDER`, so it has no Only If I
+  Chill each have their own reminder. All Jujus require a carried Cache of Mau'ari.
+  The Permanent Zanzas (no known source) are left out. It is outside `CATEGORY_ORDER`, so it has no Only If I
   Carry One pick and no Last Used icon: it always needs one carried, and its families mix.
 - Dragonbreath Chili (item 12217, buff 15852, reonla's ask) is in Other Buffs, not food: its buff is not Well
   Fed, so the food reminder cannot count it.

@@ -84,7 +84,8 @@ do -- Co-Tank
     local frames = Load("NaowhForever_QoL/Combat/CoTank.lua", { QoLSettings = S }, {
         UnitClass = function() return "Warrior", "WARRIOR" end,
         InCombatLockdown = function() return false end,
-        UnitGroupRolesAssigned = function(unit) return roles[unit] end, GetShapeshiftFormID = Noop, IsInRaid = Noop,
+        UnitGroupRolesAssigned = function(unit) return roles[unit] end, GetShapeshiftFormID = Noop, IsInRaid = function() return roles.raid1 ~= nil end,
+        GetNumGroupMembers = function() return 1 end,
         GetNumSubgroupMembers = function() return 1 end, UnitIsUnit = function() return false end,
         RAID_CLASS_COLORS = { WARRIOR = { r = 1, g = 1, b = 1 } },
         UnitName = function() return "Tank" end,
@@ -113,6 +114,14 @@ do -- Co-Tank
     check("co-tank: Bar Texture applies", frame.bar.texture == "lsm:Smooth")
     check("co-tank: Font, Font Size and Outline apply", frame.name.font == "Arial 16 ")
     check("co-tank: Background Opacity applies", frame.bg.alpha == 0.3)
+    S.Set("coTankRaidOnly", true)
+    check("party waits for raid", not frame.shown and events.events.GROUP_ROSTER_UPDATE)
+    roles.raid1 = "TANK"
+    events.scripts.OnEvent(events, "GROUP_ROSTER_UPDATE")
+    check("raid restores tank", frame.shown)
+    roles.raid1 = nil
+    events.scripts.OnEvent(events, "GROUP_ROSTER_UPDATE")
+    check("leaving raid hides tank", not frame.shown)
 end
 
 do -- Total Craft Timer, drawn on its card's preview

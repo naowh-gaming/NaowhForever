@@ -268,10 +268,12 @@ end
 
 local function ScanBags()
     carried = {}
+    local hasCache = C_Item.GetItemCount(D.CACHE) > 0
     local best, seen, level = {}, {}, UnitLevel("player")
     for bag = 0, NUM_BAG_SLOTS do
         for slot = 1, C_Container.GetContainerNumSlots(bag) do
             local id = C_Container.GetContainerItemID(bag, slot)
+            if not hasCache and D.JUJU[id] then id = nil end
             if seen[id] then id = nil elseif id then seen[id] = true end
             local category = id and BUILT_IN[id]
             if id and not category then

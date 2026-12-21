@@ -136,7 +136,7 @@ local function Summary(mod, cache)
             if buy == 0 then return ns.L("Nothing to buy") end
             return ns.L(buy == 1 and "%d item to buy" or "%d items to buy"):format(buy)
         end
-        return ns.L("%d/%d packed"):format(plan.packed, plan.count), plan.packed / plan.count
+        return ns.L("%d/%d Consumes"):format(plan.packed, plan.count), plan.packed / plan.count
     elseif mod.open == "OpenUpgradePlanner" then
         if not ns.BiS then return ns.L(mod.subtitle) end
         local B = ns.BiS
@@ -318,7 +318,7 @@ end
 local TODAY = {
     { "Gear", "shield", "Lowest durability and any missing main-hand enchant.", function() OpenWindow(tools["Character Command Center"]) end },
     { "BiS upgrades", "trophy", "Open Upgrade Planner to compare upgrades.", function() OpenWindow(EXTRA[2]) end },
-    { "Raid supplies", "bell", "Packed items on your active Raid List.", function() OpenWindow(EXTRA[1]) end },
+    { "Raid Consumables", "bell", "Packed items on your active Raid List.", function() OpenWindow(EXTRA[1]) end },
     { "Mail snapshot", "checklist", "Items seen at your last mailbox visit on this character.", OpenMail },
     { "Crafts ready", "hammer", "Ready profession cooldowns across saved characters.", function() OpenWindow(EXTRA[3]) end },
     { "Session gold", "coins", "Net change since login, reload or the last session reset.", function() OpenWindow(tools["Session Summary"]) end },

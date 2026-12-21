@@ -181,9 +181,15 @@ D.OUTRANKED_BY[13452] = mongoose
 
 D.ATTRACTOR = { items = { 281371, 275730 }, auras = { 1297774 } }
 
+D.MISTLETOE = 21519
+D.CACHE = 12384
+D.JUJU = { [12451] = true, [12455] = true, [12457] = true, [12458] = true, [12460] = true }
 D.OTHER = {
-    { name = "Rum", items = { 21151, 18269, 18284, 21114, 287972, 17048, 20709 },
-        auras = { 25804, 22789, 22790, 25722, 20875, 25037 } },
+    { name = "Rum", items = { 21151, 18269, 21114, 287972, 17048, 20709 },
+        auras = { 25804, 22789, 25722, 20875, 25037 } },
+    { name = "Holiday Event", items = { 18284, D.MISTLETOE }, auras = { 22790, 26004 } },
+    { name = "Juju Ember", items = { 12455 }, auras = { 16326 } },
+    { name = "Juju Chill", items = { 12457 }, auras = { 16325 } },
     { name = "Juju Guile", items = { 12458 }, auras = { 16327 } },
     { name = "Zanza", items = { 20079, 20081, 20080, 8410, 8411, 8412, 8423, 8424 },
         auras = { 24382, 24383, 24417, 10667, 10668, 10669, 10692, 10693 } },

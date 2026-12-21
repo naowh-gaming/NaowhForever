@@ -71,12 +71,12 @@ local function Build()
     holder.mover = UI.AttachMover(holder, MOVER_LABEL, SavePosition, RD.PAGE, CARD)
 end
 
-local function PaintCell(cell, slot, size, x)
+local function PaintCell(cell, slot, size, x, y, corner)
     local lit = S.Get("highlightMissing") == true
     local edge = lit and MISSING_RGB or BLACK
     cell:SetSize(size, size)
     cell:ClearAllPoints()
-    cell:SetPoint("LEFT", holder, "LEFT", x, 0)
+    cell:SetPoint(corner, holder, corner, x, y)
     cell.icon:SetDesaturated(not lit)
     cell.icon:SetAlpha(lit and 1 or MISSING_ALPHA)
     cell.edge:SetColor(edge.r, edge.g, edge.b, 1)
@@ -85,19 +85,43 @@ local function PaintCell(cell, slot, size, x)
     slot.icon:SetAlpha(lit and PRESENT_DIM or 1)
 end
 
+local missingOnly, pending
+
+local function SyncMissing()
+    pending = false
+    if not missingOnly then return end
+    for key, slot in pairs(slots) do
+        cells[key]:SetAlphaFromBoolean(slot:IsShown(), 0, 1)
+    end
+end
+
+local function QueueSync()
+    if not missingOnly or pending then return end
+    pending = true
+    C_Timer.After(0, SyncMissing)
+end
+
 local function Layout()
+    local columns = math.max(1, S.Get("perRow"))
+    local left = S.Get("growLeft")
+    missingOnly = S.Get("missingOnly") and not unlocked
+    container:SetAlpha(missingOnly and 0 or 1)
     local size, n = Icon.Size(), 0
     for _, entry in ipairs(SPELLS) do
         local on = RD.Picked(entry)
         container:SetAuraSlotEnabled(entry.key, on)
         cells[entry.key]:SetShown(on)
         if on then
-            PaintCell(cells[entry.key], slots[entry.key], size, n * (size + ICON_GAP))
+            local step = size + ICON_GAP
+            cells[entry.key]:SetAlpha(1)
+            PaintCell(cells[entry.key], slots[entry.key], size, (left and -step or step) * (n % columns),
+                -math.floor(n / columns) * step, left and "TOPRIGHT" or "TOPLEFT")
             n = n + 1
         end
     end
     n = math.max(n, 1)
-    holder:SetSize(n * size + (n - 1) * ICON_GAP, size)
+    local rows, width = math.ceil(n / columns), math.min(n, columns)
+    holder:SetSize(width * (size + ICON_GAP) - ICON_GAP, rows * (size + ICON_GAP) - ICON_GAP)
 end
 
 local function Place()
@@ -124,6 +148,7 @@ end
 
 local function Hide()
     if not holder then return end
+    missingOnly = false
     container:SetEnabled(false)
     holder:Hide()
     holder.mover:Hide()
@@ -146,6 +171,10 @@ local function Apply()
     Place()
     container:SetEnabled(true)
     holder:Show()
+    if missingOnly then
+        events:RegisterUnitEvent("UNIT_AURA", UNIT)
+        QueueSync()
+    end
     holder.mover:SetShown(unlocked == true)
     events:RegisterEvent("PLAYER_TARGET_CHANGED")
     events:RegisterEvent("GROUP_ROSTER_UPDATE")
@@ -157,8 +186,10 @@ local function Apply()
 end
 
 local function OnEvent(_, event)
+    if event == "UNIT_AURA" then return QueueSync() end
     if event == "PLAYER_TARGET_CHANGED" then
         container:UpdateAllAuras()
+        QueueSync()
         return Fade()
     end
     if FADES[event] then return Fade() end

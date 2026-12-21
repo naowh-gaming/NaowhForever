@@ -19,7 +19,9 @@ local function Frame(kind)
     function f:Hide() self.shown = false end
     function f:SetShown(on) self.shown = on and true or false end
     function f:SetSize(w, h) self.w, self.h = w, h end
-    function f:SetPoint(_, _, _, x) self.x = x end
+    function f:SetPoint(_, _, _, x, y) self.x, self.y = x, y end
+    function f:IsShown() return self.shown end
+    function f:SetAlphaFromBoolean(b, yes, no) self.alpha = b and yes or no end
     function f:SetAllPoints(other) self.over = other end
     function f:SetScript(k, fn) self[k] = fn end
     function f:RegisterEvent(e) self.events[e] = true end
@@ -73,6 +75,7 @@ local function Fixture(saved)
         frames[#frames + 1] = f
         return f
     end
+    env.C_Timer = { After = function(_, run) run() end }
     env.Frames = function() return #frames end
     env.Find = function(kind)
         for _, f in ipairs(frames) do
@@ -191,6 +194,16 @@ do
     Check(cell.icon.desaturated == false and cell.icon.alpha == 1, "Highlight Missing lights the missing icon")
     Check(sunder.frame.icon.alpha < 1 and sunder.frame.icon.desaturated, "and fades a debuff that is up")
 
+    ns.RaidDebuffSettings.Set("perRow", 2)
+    ns.RaidDebuffSettings.Set("growLeft", true)
+    Check(container.slots.faerieFire.frame.over.x < 0 and container.parent.h > cell.h, "wrap left")
+    ns.RaidDebuffSettings.Set("missingOnly", true)
+    sunder.frame.shown = true
+    env.Fire("UNIT_AURA")
+    Check(container.alpha == 0 and cell.alpha == 0, "hide active")
+    sunder.frame.shown = false
+    env.Fire("UNIT_AURA")
+    Check(cell.alpha == 1, "show missing")
     ns.RaidDebuffSettings.Set("debuff_huntersMark", true)
     Check(container.slots.huntersMark.enabled and container.slots.huntersMark.frame.over.shown,
         "picking a debuff turns its slot on")

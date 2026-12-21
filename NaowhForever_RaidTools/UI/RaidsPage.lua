@@ -23,7 +23,8 @@ local TEXT_INSET = 9
 local PORTRAITS = { [1084] = 1379025 }
 local PORTRAIT_CROP = { 0, 0.7, 0.15, 0.85 }
 local BOSS_ART = "Interface\\AddOns\\NaowhForever_RaidTools\\Media\\Bosses\\"
-local FULL_CROP = { 0, 1, 0, 1 }
+local BUST_CROP = { 0.15, 0.85, 0, 0.7 }
+local WIDE_CROP = { 0.05, 0.95, 0, 0.9 }
 local IMPORT_W, IMPORT_H, IMPORT_BOX_TOP, IMPORT_BUTTON_W = 600, 380, 74, 120
 local ALL = "all"
 
@@ -432,7 +433,10 @@ local function RenderRaid()
             card.boss = b
             card.name:SetText(b.name)
             local portrait, crop = PORTRAITS[b.encounter], PORTRAIT_CROP
-            if not portrait and b.portrait then portrait, crop = BOSS_ART .. b.portrait, FULL_CROP end
+            if not portrait and b.portrait then
+                portrait = BOSS_ART .. b.portrait
+                crop = b.portrait:find("RavusAndDarlissa", 1, true) and WIDE_CROP or BUST_CROP
+            end
             card.portrait:SetTexture(portrait)
             card.portrait:SetTexCoord(unpack(crop))
             card.portrait:SetShown(portrait ~= nil)

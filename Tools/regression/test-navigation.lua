@@ -304,7 +304,7 @@ do
     ns.Characters = { On = Enabled, List = function() return { { cooldowns = { { ready = 50 } } }, {} } end }
     UI:RefreshPage(true)
     Flush()
-    Check(home.tiles[1].detail.text == "3/5 packed" and home.tiles[2].detail.text == "2 upgrades on your BiS list"
+    Check(home.tiles[1].detail.text == "3/5 Consumes" and home.tiles[2].detail.text == "2 upgrades on your BiS list"
         and home.tiles[3].detail.text == "Crafts ready 1    Characters 2", "three real summaries")
     local first, third = home.tiles[1], home.tiles[3]
     local art = first.art

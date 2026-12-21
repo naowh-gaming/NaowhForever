@@ -228,7 +228,8 @@ local function SetAction(cell, entry)
     cell.slot, cell.unit = slot, entry.unit
     cell:SetAttribute("spell1", entry.spell)
     cell:SetAttribute("unit1", entry.unit
-        or (entry.consumable and entry.item and not (slot or D.SCROLL_AURAS[entry.item]) and "player" or nil))
+        or (entry.consumable and entry.item and entry.item ~= D.MISTLETOE
+            and not (slot or D.SCROLL_AURAS[entry.item]) and "player" or nil))
     if entry.spell then cell:SetAttribute("type1", "spell") elseif not entry.item then cell:SetAttribute("type1", nil) end
 end
 

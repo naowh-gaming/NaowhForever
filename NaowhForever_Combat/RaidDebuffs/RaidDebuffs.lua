@@ -9,7 +9,7 @@ local PICKED = { sunderArmor = true, faerieFire = true, curseOfRecklessness = tr
     curseOfShadow = true, demoralizingShout = true, thunderClap = true }
 
 local DEFAULTS = {
-    enabled = F.enabled,
+    enabled = F.enabled, missingOnly = F.missingOnly, growLeft = F.growLeft, perRow = #SPELLS,
     show = "raid", highlightMissing = false,
     size = 32, timer = true, count = true, warn = false, warnAt = 3, warnBlink = false,
     pos = { point = "CENTER", relPoint = "CENTER", x = 0, y = 220 },

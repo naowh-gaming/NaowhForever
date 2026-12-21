@@ -19,7 +19,7 @@ ns.FEATURES = {
         enabled = true,
         totemBar = false,
         stealthReminder = false,
-        coTank = true,
+        coTank = true, coTankRaidOnly = false,
         moveWindows = false,
         deleteConfirm = false,
         lootConfirm = false,
@@ -423,7 +423,7 @@ ns.FEATURES = {
         powershift = true,
     },
     raidDebuffs = {
-        enabled = false,
+        enabled = false, missingOnly = false, growLeft = false,
     },
     raidTools = {
         enabled = true,

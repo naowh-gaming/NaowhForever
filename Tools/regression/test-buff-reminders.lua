@@ -1071,6 +1071,17 @@ do
     Check("Stamina IV up, Spirit II offered over Spirit I", t.Shown(), "item:1712")
 end
 
+do
+    local t = Fixture({ settings = { personalBuffs = false, otherBuffs = true }, instance = "raid",
+        bags = { 12455, 12457, 12451, 12460, 12458, 18284, 21519, 21151 } })
+    t.Login()
+    Check("no cache, holiday and rum only", t.Shown(), "item:18284 item:21151")
+    t.state.bags = { 12455, 12457, 12384, 18284 }
+    t.state.auras.player = { { 26004, 800, 900 } }
+    t.Fire("BAG_UPDATE_DELAYED"); t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("mistletoe covers Kreeg, both resistances stack", t.Shown(), "item:12455 item:12457")
+end
+
 -- Other Buffs: off by default. While on, a carried Dire Maul drink, Juju, Zanza or Blasted Lands item reminds, a
 -- buff a family does not stack with counts as its own, and it follows the consumables' places.
 do
@@ -1084,7 +1095,7 @@ do
     t.state.auras.player = { { 22790, 800, 900 } }
     t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
     Check("its buff up: nothing", t.Shown(), "")
-    t.state.bags = { KREEG, JUJU_POWER }
+    t.state.bags = { KREEG, JUJU_POWER, 12384 }
     t.Fire("BAG_UPDATE_DELAYED"); t.Advance(0.5)
     Check("Kreeg's up, Juju Power still reminds", t.Shown(), "item:" .. JUJU_POWER)
     t.state.auras.player = { { 22790, 800, 900 }, { 11405, 3000, 3600 } }
@@ -1125,13 +1136,13 @@ end
 do
     local KREEG, GROG, JUJU_GUILE, SPIRIT, ROIDS = 18284, 18269, 12458, 20079, 8410
     local t = Fixture({ settings = { personalBuffs = false, otherBuffs = true }, instance = "raid",
-        bags = { KREEG, GROG, JUJU_GUILE, SPIRIT, ROIDS } })
+        bags = { KREEG, GROG, JUJU_GUILE, SPIRIT, ROIDS, 12384 } })
     t.Login()
     Check("an icon for Juju Guile, one for the rums, one for Zanza", t.Shown(),
-        "item:" .. KREEG .. " item:" .. JUJU_GUILE .. " item:" .. SPIRIT)
+        "item:" .. KREEG .. " item:" .. GROG .. " item:" .. JUJU_GUILE .. " item:" .. SPIRIT)
     t.state.auras.player = { { 22789, 800, 900 }, { 10667, 3000, 3600 } }
     t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
-    Check("Gordok Green Grog covers the rums, R.O.I.D.S. covers Zanza", t.Shown(), "item:" .. JUJU_GUILE)
+    Check("Gordok Green Grog covers the rums, R.O.I.D.S. covers Zanza", t.Shown(), "item:" .. KREEG .. " item:" .. JUJU_GUILE)
     t.state.bags = { 10310, 10309, 10307 }
     t.state.auras.player = {}
     t.Fire("UNIT_AURA", "player")
@@ -1162,7 +1173,7 @@ end
 do
     local JUJU_POWER, GIANTS, JUJU_MIGHT, WINTERFALL, DISTILLED = 12451, 9206, 12460, 12820, 246948
     local t = Fixture({ settings = { personalBuffs = false }, instance = "raid",
-        bags = { JUJU_POWER, GIANTS, JUJU_MIGHT, WINTERFALL, DISTILLED },
+        bags = { JUJU_POWER, GIANTS, JUJU_MIGHT, WINTERFALL, DISTILLED, 12384 },
         levels = { [GIANTS] = 38, [WINTERFALL] = 45, [DISTILLED] = 45 } })
     t.Login()
     Check("one Attack Power icon, one Strength icon", t.Shown(), "item:" .. WINTERFALL .. " item:" .. GIANTS)
@@ -1363,7 +1374,7 @@ end
 -- Middle-click hides one elixir, scroll or Other Buffs group, and leaves the rest of its kind.
 do
     local t = Fixture({ settings = { personalBuffs = false, otherBuffs = true }, instance = "raid",
-        bags = { 13452, 13454, 10310, 10307, 12451, 12460 } })
+        bags = { 13452, 13454, 10310, 10307, 12451, 12460, 12384 } })
     t.Login()
     local function Middle(texture)
         for _, f in ipairs(t.frames) do
@@ -1388,7 +1399,7 @@ do
         bags = { 13452, 13454, 10310, 10307, 18284 } })
     t.Login()
     Check("two elixirs, two scrolls, a rum", t.Shown(), "item:10310 item:10307 item:13452 item:13454 item:18284")
-    t.Set("groupPicks", { ["battle:Agility"] = false, ["scroll:Stamina"] = false, ["other:Rum"] = false })
+    t.Set("groupPicks", { ["battle:Agility"] = false, ["scroll:Stamina"] = false, ["other:Holiday Event"] = false })
     t.Advance(0.5)
     Check("Agility, Stamina and Rum off", t.Shown(), "item:10310 item:13454")
     t.Fire("PLAYER_ENTERING_WORLD"); t.Advance(0.5)
@@ -3270,7 +3281,7 @@ end
 -- A Juju clicked from the row goes on you, never on a friendly target; a scroll still goes on your target.
 do
     local JUJU_POWER, SCROLL = 12451, 10306
-    local t = Fixture({ settings = { personalBuffs = false }, instance = "raid", bags = { JUJU_POWER, SCROLL } })
+    local t = Fixture({ settings = { personalBuffs = false }, instance = "raid", bags = { JUJU_POWER, SCROLL, 12384 } })
     t.Login()
     Check("the Juju is cast on you", CellOf(t, "item:" .. JUJU_POWER).attributes.unit1, "player")
     Check("the scroll keeps your target", CellOf(t, "item:" .. SCROLL).attributes.unit1, nil)
