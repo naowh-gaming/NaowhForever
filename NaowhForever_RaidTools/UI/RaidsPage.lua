@@ -21,8 +21,14 @@ local CARD_WIDTH = (W.PAGE_WIDTH - PAD * 2 - GRID.gap * (GRID.cols - 1)) / GRID.
 local TEXT_INSET = 9
 local PORTRAITS = { [1084] = 1379025 }
 local PORTRAIT_CROP = { 0, 0.7, 0.15, 0.85 }
-local BOSS_ART = "Interface\\AddOns\\NaowhForever_RaidTools\\Media\\Bosses\\"
-local PORTRAIT_INSET, MODEL_ZOOM, JOURNAL_HEIGHT = 1, 0.5, 64
+local BOSS_ART = "Interface\\AddOns\\NaowhForever_RaidTools\\Media\\BossPortraits\\"
+local PORTRAIT_INSET, MODEL_ZOOM, JOURNAL_HEIGHT = 1, 0.75, 64
+local BUST_CROP = { 0.08, 0.92, 0.04, 0.88 }
+local LOWER_CROP = { 0.08, 0.92, 0.11, 0.95 }
+local BOSS_CROPS = {
+    GharalisTheAbyssal = LOWER_CROP, KathrisTheHaunted = LOWER_CROP, OldGloomlurker = LOWER_CROP,
+    NythusTheDreambound = LOWER_CROP, Chillhowl = LOWER_CROP, KhalithTheDreadspinner = LOWER_CROP,
+}
 local IMPORT_W, IMPORT_H, IMPORT_BOX_TOP, IMPORT_BUTTON_W = 600, 380, 74, 120
 local ALL = "all"
 
@@ -441,7 +447,7 @@ local function ShowBossArt(card, b, size)
     elseif b.portrait then
         card.portrait:SetSize(size, size)
         card.portrait:SetTexture(BOSS_ART .. b.portrait .. ".blp")
-        card.portrait:SetTexCoord(0, 1, 0, 1)
+        card.portrait:SetTexCoord(unpack(BOSS_CROPS[b.portrait] or BUST_CROP))
     end
     card.portrait:SetShown(journal ~= nil or b.portrait ~= nil)
     local width = (journal or b.portrait or model) and size or 0

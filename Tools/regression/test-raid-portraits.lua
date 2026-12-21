@@ -13,6 +13,8 @@ function methods:SetShown(value) self.shown = value end
 function methods:Show() self.shown = true end
 function methods:Hide() self.shown = false end
 function methods:IsVisible() return self.shown end
+function methods:SetTexCoord(l, r, t, b) self.crop = { l, r, t, b } end
+function methods:SetPortraitZoom(zoom) self.zoom = zoom end
 function methods:SetTexture(path) self.path = path end
 function methods:SetDisplayInfo(id) self.id = id end
 function methods:ClearModel() self.id = nil end
@@ -20,7 +22,7 @@ function methods:SetPaused(paused) self.paused = paused end
 function methods:SetPoint(_, x) self.x = x end
 methods.CreateTexture = Frame
 for _, key in ipairs({ "SetWidth", "SetHeight", "SetAllPoints", "SetScript", "HookScript", "GetParent", "SetParent",
-    "ClearAllPoints", "SetText", "SetJustifyV", "SetWordWrap", "SetTexCoord", "SetPortraitZoom", "EnableMouse" }) do
+    "ClearAllPoints", "SetText", "SetJustifyV", "SetWordWrap", "EnableMouse" }) do
     methods[key] = None
 end
 local rt = { Alerts = { List = function() return {} end }, Editor = { Build = Frame, Flush = None } }
@@ -47,12 +49,15 @@ local function Visit(raid, slot, id)
             local art = card.portrait
             if i == slot then
                 art = card.model
-                assert(art.id == id and art.paused and not card.portrait.shown, boss.name)
+                assert(art.id == id and art.zoom > 0.5 and art.zoom <= 1 and art.paused and not card.portrait.shown, boss.name)
             else
                 assert(not card.model or (not card.model.shown and not card.model.id), "stale model")
                 local file = boss.portrait .. ".blp"
-                assert(art.path:sub(-#file) == file, boss.name)
-                local f = assert(io.open(root .. "Media/Bosses/" .. file, "rb"))
+                assert(art.path == "Interface\\AddOns\\NaowhForever_RaidTools\\Media\\BossPortraits\\" .. file, boss.name)
+                local l, r, t, b = unpack(art.crop)
+                assert(l >= 0 and r <= 1 and t >= 0 and b <= 1 and r > l and r - l < 1, boss.name)
+                assert(math.abs((r - l) - (b - t)) < 0.00001, "unequal portrait scaling on " .. boss.name)
+                local f = assert(io.open(root .. "Media/BossPortraits/" .. file, "rb"))
                 local header = f:read(20)
                 f:close()
                 assert(header:sub(1, 4) == "BLP2" and header:sub(13) == "\0\2\0\0\0\2\0\0", file)
