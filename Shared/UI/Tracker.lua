@@ -124,8 +124,7 @@ end
 local function DragStop(frame)
     if Locked(frame) then return end
     frame:StopMovingOrSizing()
-    frame:Pin()
-    SaveWhere(frame)
+    if not frame:Pin() then SaveWhere(frame) end
 end
 
 local function TitleDragStart(button)
@@ -246,23 +245,30 @@ end
 function Tracker:Pin()
     local grow = self.opts.grow and self.opts.grow()
     local edge = grow == "DOWN" and "TOP" or grow == "UP" and "BOTTOM"
+    self.pinPending = nil
     if not edge then return end
     local point = self:GetPoint(1)
+    local left, top = self:GetLeft(), self:GetTop()
+    if not point or self:GetHeight() == 0 or not (left and top) then
+        self.pinPending = true
+        return true
+    end
     local side = point:match("LEFT") or point:match("RIGHT") or ""
     local ratio = UIParent:GetEffectiveScale() / self:GetEffectiveScale()
     local width, height = UIParent:GetWidth() * ratio, UIParent:GetHeight() * ratio
     local x
     if side == "LEFT" then
-        x = self:GetLeft()
+        x = left
     elseif side == "RIGHT" then
         x = self:GetRight() - width
     else
-        x = (self:GetLeft() + self:GetRight() - width) / 2
+        x = (left + self:GetRight() - width) / 2
     end
-    local y = edge == "TOP" and self:GetTop() - height or self:GetBottom()
+    local y = edge == "TOP" and top - height or self:GetBottom()
     self:ClearAllPoints()
     self:SetPoint(edge .. side, UIParent, edge .. side, x, y)
     SaveWhere(self)
+    return true
 end
 
 function Tracker:ScrollGap()
@@ -291,6 +297,7 @@ function Tracker:Fit(height)
     local full = top + height + self.footer + PANEL_PAD
     local maxHeight = self.opts.maxHeight and self.opts.maxHeight()
     self:SetHeight(maxHeight and math.min(maxHeight, full) or full)
+    if self.pinPending then self:Pin() end
     local scrolls = maxHeight ~= nil and full > maxHeight
     if scrolls == self.scrolling then return false end
     self.scrolling = scrolls

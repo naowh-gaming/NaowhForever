@@ -459,6 +459,31 @@ check("a row with a bar: the bar under its lines, the row taller by it", rows[1]
 tracker:SetRows(ENTRIES)
 check("refilled without one, its bar hides", rows[1].bar.shown == false and rows[1].h == 6 + 12 + 3 + 12 + 8)
 
+do
+    local saves, direction, anchor = 0, "DOWN"
+    local panel = Parts.TrackerPanel("QUESTS", {
+        grow = function() return direction end,
+        place = { "RIGHT", "RIGHT", -60, 60 },
+        save = function() saves = saves + 1 end,
+    })
+    function panel:SetPoint(...) anchor = { ... } end
+    function panel:GetPoint() return unpack(anchor) end
+    function panel:GetTop() if self.h > 0 then return 22 end end
+    function panel:GetBottom() if self.h > 0 then return 2 end end
+    function panel:GetRight() if self.h > 0 then return 540 end end
+    function panel:GetLeft() if self.h > 0 then return 220 end end
+    panel:SetHeight(0)
+    panel:Place()
+    check("first placement waits for the quest list height", saves == 0 and anchor[1] == "RIGHT")
+    panel:Fit(100)
+    check("pins the measured top edge", anchor[1] == "TOPRIGHT" and anchor[4] == -60 and anchor[5] == -2)
+    direction = "UP"
+    panel.scripts.OnDragStop(panel)
+    check("an upward drag saves the bottom edge once", saves == 2 and anchor[1] == "BOTTOMRIGHT" and anchor[5] == 2)
+    panel:Fit(200)
+    check("subsequent resizes keep the edge", saves == 2)
+end
+
 local plain = Parts.TrackerPanel("PLAIN", {})
 check("with no options: no bar, dropdown or cog, its body under the title", not plain.bar and not plain.picker
     and not plain.settings and plain.footer == 0 and plain:Top() == 34 and plain:Fit(100) == false)
