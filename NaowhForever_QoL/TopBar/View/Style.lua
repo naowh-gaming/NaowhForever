@@ -30,6 +30,7 @@ ns.TopBar.Style = setmetatable({
     COOLDOWN_RGB = { r = 1, g = 0.3, b = 0.3 },
     NO_CLASS_RGB = { r = 1, g = 1, b = 1 },
     AWAY_GREY = "|cff808080",
+    NOTE_COLOR = "|cffecd672",
 
     FPS_GREAT_RGB = { r = 0.25, g = 1, b = 0.25 },
     FPS_GOOD_RGB = { r = 0.55, g = 1, b = 0.25 },

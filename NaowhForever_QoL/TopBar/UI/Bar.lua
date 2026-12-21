@@ -10,6 +10,7 @@ local Info = TB.Info
 local Look = TB.Look
 local Tooltips = TB.Tooltips
 local Buttons = TB.Buttons
+local Social = TB.Social
 local Widgets = TB.Widgets
 
 local On = TB.On
@@ -35,7 +36,8 @@ local events = CreateFrame("Frame")
 local pending = CreateFrame("Frame")
 
 local function UpdateHover()
-    local faded = S.Get("mouseover") and not unlocked and not (bar:IsMouseOver() or bar.sys:IsMouseOver())
+    local faded = S.Get("mouseover") and not unlocked and not (bar:IsMouseOver() or bar.sys:IsMouseOver()
+        or Social.Shown())
     local alpha = faded and S.Get("mouseoverAlpha") / PERCENT or 1
     bar:SetAlpha(alpha)
     bar.sys:SetAlpha(alpha)

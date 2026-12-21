@@ -24,6 +24,7 @@ NaowhForever_QoL/TopBar/
     Look.lua            how the bar and its preview draw: pills, clock, rows of buttons, the readout (TB.Look)
   UI/
     Tooltips.lua        its tooltips at Tooltip Size (TB.Tooltips)
+    Social.lua          the Friends and Guild lists on hover: click a name to whisper, Shift-click to invite (TB.Social)
     Buttons.lua         the secure Friends, Guild and Hearthstone buttons and one per broker (TB.Buttons)
     Professions.lua     the Professions launcher: your professions' skill, their cooldowns, a click opens the main one
     Widgets.lua         the game's top-centre display moved below the bar, and back (TB.Widgets)
@@ -117,7 +118,17 @@ Each layer uses only the ones above it. The bar hands its buttons the function t
   quivers, ammo pouches or profession bags.
 - XP per Hour counts from when it is switched on or from login, and refreshes every `XP_EVERY` (5)
   seconds so the rate falls while you earn nothing; at the level cap it shows a dash and the ticker stops.
-- `ROSTER_CAP` (40) keeps a big guild's tooltip on the screen.
+- `ROSTER_CAP` (30) keeps a big guild's list on the screen.
+- The Friends and Guild lists are our own panel, not `GameTooltip`, so their names can be clicked. A
+  click whispers; Shift-click invites; right-click on a Battle.net friend whispers their character
+  when it is on your faction. Battle.net invites and character whispers go through the friend's game
+  account on this version of the game (`ns.ForeverAccount`, from Invites); without one, the click
+  whispers their Battle.net account. Whispers wait out chat lockdown with a message; invites do not.
+- The panel hides a frame after the mouse leaves the button, the panel or a row and is over none of
+  them, so moving from the button into the panel keeps it open without an `OnUpdate`. While it is
+  open the bar counts as hovered for Show On Mouseover.
+- Show Friend & Guild Notes (`showNotes`, off) adds each note after the name, through
+  `ns.PlainText` so a note's `|` codes print as typed.
 - Professions is a registered launcher (`ns.RegisterMinimapFeature`), so it is on the bar only once added
   with a side's +, like the Shopping List. Its cooldowns come from Buff Reminders' own list and saved
   ready times (`Buffs.EachProfessionCooldown`), read only when the tooltip shows; without the Combat addon
@@ -126,7 +137,7 @@ Each layer uses only the ones above it. The bar hands its buttons the function t
 - Roster names and zones can come back secret in combat, so the friends and guild lists wait for
   combat to end.
 - `GuildRoster()` answers later and is rate limited, so the guild list may be a request behind: the
-  tooltip asks at most every 10 seconds, the badges every 15.
+  list asks at most every 10 seconds, the badges every 15.
 - The tooltips are shown at Tooltip Size; `GameTooltip`'s own scale comes back when it hides. That
   hook is made with the bar's first tooltip, not at load.
 - The addon memory scan is a frame spike, so it runs at most every 30 seconds; a click on the

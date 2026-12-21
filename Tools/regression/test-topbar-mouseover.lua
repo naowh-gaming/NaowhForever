@@ -24,11 +24,12 @@ local function Frame(over) return { over = over, alpha = 1,
     IsMouseOver = function(self) return self.over end,
     SetAlpha = function(self, a) self.alpha = a end } end
 
-local function Run(settings, barOver, sysOver, unlocked)
+local function Run(settings, barOver, sysOver, unlocked, social)
     local bar, sys = Frame(barOver), Frame(sysOver)
     bar.sys = sys
-    local chunk = assert(loadstring("local bar, unlocked, S, PERCENT = ...\n" .. body))
-    chunk(bar, unlocked, { Get = function(k) return settings[k] end }, PERCENT)
+    local chunk = assert(loadstring("local bar, unlocked, S, PERCENT, Social = ...\n" .. body))
+    chunk(bar, unlocked, { Get = function(k) return settings[k] end }, PERCENT,
+        { Shown = function() return social end })
     return bar.alpha, sys.alpha
 end
 
@@ -44,5 +45,7 @@ a, b = Run({ mouseover = true, mouseoverAlpha = 40 }, false, true)
 check("hovering the readout shows both", a == 1 and b == 1)
 a, b = Run({ mouseover = true, mouseoverAlpha = 40 }, false, false, true)
 check("Unlock Mode shows both", a == 1 and b == 1)
+a, b = Run({ mouseover = true, mouseoverAlpha = 40 }, false, false, false, true)
+check("an open Friends or Guild list shows both", a == 1 and b == 1)
 
 print("PASS top bar mouseover: " .. checks .. " checks")

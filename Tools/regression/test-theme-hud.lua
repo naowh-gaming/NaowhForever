@@ -63,7 +63,7 @@ end
 
 -- Every ThemeTint call is inside a function, so it is read when a frame is built or
 -- refreshed and never at file load.
-local files = { "NaowhForever_Combat/ThreatMeter/View/Meter.lua", "NaowhForever_QoL/TopBar/View/Look.lua", "NaowhForever_QoL/TopBar/UI/Tooltips.lua",
+local files = { "NaowhForever_Combat/ThreatMeter/View/Meter.lua", "NaowhForever_QoL/TopBar/View/Look.lua", "NaowhForever_QoL/TopBar/UI/Social.lua",
     "NaowhForever_Combat/AuraBuffs/View/CampIcon.lua", "NaowhForever_QoL/Loot/LootFeed.lua",
     "NaowhForever_Discovery/UI/BookTracker.lua", "NaowhForever_Discovery/UI/BookPins.lua",
     "NaowhForever_QoL/Interface/TownMap.lua", "NaowhForever_QoL/Combat/CombatTimer.lua" }

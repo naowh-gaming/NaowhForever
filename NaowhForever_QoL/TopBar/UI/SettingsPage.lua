@@ -48,6 +48,8 @@ local ROWS = {
     { key = "layout", label = "Reset Layout", button = ResetLayout, buttonText = "Reset",
       help = "Puts the bar's buttons back as they came: the Dungeon Journal and Discovery on the left, "
           .. "the BiS List and Training Planner on the right." },
+    { key = "showNotes", label = "Show Friend & Guild Notes", toggle = true,
+      help = "Each friend's and guild member's note beside their name in the lists." },
     Group("FPS / MS"),
     { key = "showSystem", label = "Show FPS / MS", toggle = true },
     { key = "systemTooltip", label = "Tooltip", toggle = true, needs = "showSystem",

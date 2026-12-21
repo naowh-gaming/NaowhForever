@@ -46,6 +46,7 @@ local function ForeverAccount(friendIndex)
         end
     end
 end
+ns.ForeverAccount = ForeverAccount
 
 local function FindFriend(tag)
     for i = 1, BNGetNumFriends() do
