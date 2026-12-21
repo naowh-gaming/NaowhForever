@@ -1644,12 +1644,12 @@ NaowhForever_QoL/
 - A reminder is fitted to its text only with a background, so elements anchored to it keep their spot.
 
 ### Lava Jumps
-- The combat log is closed to addons on Forever, so a tick is a `UNIT_COMBAT` fire wound on the player inside a dungeon or raid. Nature is not counted: poison ticks look the same as slime. Out in the world, fire casters and poisons started the bar while questing (Thanleros, 2.2.0). Its amount is secret and is never read; only the time it lands is used.
-- Nothing says the player is standing in lava, so the bar starts on the third tick: two gaps `MIN_GAP` to `MAX_GAP` long within `SAME_GAP` of each other set the interval, so a caster's uneven hits do not. Once running, a gap that differs by more than `SAME_GAP` changes it only when the next gap agrees, so one stray spell hit does not.
+- Forever's player `UNIT_COMBAT` wounds expose a school but no liquid type. Require `IsSwimming()` or `IsSubmerged()` inside a dungeon or raid. Fire estimates lava and nature estimates slime. Damage on dry ground cannot start the timer. Shallow pools can be missed and steady spell damage in water can still match. The secret damage amount is never read.
+- The bar starts on the third matching tick of one school: two gaps `MIN_GAP` to `MAX_GAP` long within `SAME_GAP` of each other set the interval, so a caster's uneven hits do not. Once running, a gap that differs by more than `SAME_GAP` changes it only when the next gap agrees, so one stray spell hit does not.
 - Every tick restarts the countdown from when it landed, whichever way the server keeps its clock after a jump. A hit less than `MIN_GAP` after the last tick is a stray spell and is passed over, unless that tick was counted as dodged: then it is the dodged tick landing late, and the grade becomes MISS.
 - A tick that has not come `TICK_GRACE` after it was due was dodged if you jumped since the last one, and graded; with no jump, or a jump nowhere near the window, it means you left the lava, and the bar goes: only a jump in the window can clear a tick.
 - The jump has to reach the server while the tick is still ahead of it, so the window ends one world latency before the tick and is one jump long. A jump's length is measured on each landing (`MIN_AIRTIME` to `MAX_AIRTIME`, `AIRTIME` until then). PERFECT is the middle `PERFECT_SHARE` of the window.
-- `OnUpdate` runs only while the bar is counting: there is no jump event, so `IsFalling` is read each frame then.
+- `OnUpdate` runs only while the bar is counting: there is no jump event, so falling and liquid state are checked then. A jump can briefly leave the liquid. Landing on dry ground clears the bar.
 
 ### Quiz
 - The Quiz and Flight Timer use HIGH strata, like the Aim Trainer, so reminder text stays behind their controls.

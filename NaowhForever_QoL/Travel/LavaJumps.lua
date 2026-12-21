@@ -1,4 +1,4 @@
--- LavaJumps.lua: Lava Jumps, a bar counting down to the next lava tick with the window to jump in, and a grade for each jump.
+-- LavaJumps.lua: Lava Jumps, a bar counting down to the next lava or slime tick with the window to jump in, and a grade for each jump.
 local ns = _G.NaowhForever
 
 local GetTime = GetTime
@@ -12,7 +12,7 @@ local Parts = ns.Shared.Parts
 local St = ns.Shared.Style
 
 local WOUND = "WOUND"
-local SCHOOL_FIRE = 4
+local SCHOOL_FIRE, SCHOOL_NATURE = 4, 8
 local MIN_GAP, MAX_GAP = 0.5, 3
 local SAME_GAP = 0.15
 local TICK_GRACE = 0.25
@@ -31,7 +31,7 @@ local SETTINGS_PAGE, SETTINGS_CARD = "QoL/Travel", "QoL/Travel:lavaJumps"
 local TEXT_PERFECT, TEXT_OK, TEXT_MISS = ns.L("PERFECT"), ns.L("OK"), ns.L("MISS")
 
 local frame, line, zone, grade, unlocked
-local anchor, interval, pendingGap
+local anchor, interval, pendingGap, tickSchool
 local jumpAt, wasFalling, gradedAt, credited
 local airtime = AIRTIME
 local events = CreateFrame("Frame")
@@ -69,6 +69,7 @@ end
 
 local function Stop()
     anchor, interval, pendingGap, jumpAt, gradedAt, credited = nil, nil, nil, nil, nil, nil
+    tickSchool = nil
     wasFalling = false
     if not frame then return end
     frame:SetScript("OnUpdate", nil)
@@ -99,9 +100,14 @@ local function Dodged()
     line:Run(anchor, interval)
 end
 
+local function InLiquid()
+    return IsSwimming() or IsSubmerged()
+end
+
 local function OnUpdate()
     local now = GetTime()
     local falling = IsFalling()
+    if not falling and not InLiquid() then return Stop() end
     if falling and not wasFalling then
         jumpAt = now
     elseif wasFalling and not falling and jumpAt then
@@ -173,9 +179,18 @@ end
 
 local function OnEvent(_, event, _, action, _, _, school)
     if event == "UNIT_COMBAT" then
-        if action ~= WOUND or school ~= SCHOOL_FIRE then return end
+        if action ~= WOUND or (school ~= SCHOOL_FIRE and school ~= SCHOOL_NATURE) then return end
         local _, kind = IsInInstance()
-        if kind == "party" or kind == "raid" then OnTick() end
+        if kind ~= "party" and kind ~= "raid" then return end
+        if not InLiquid() then
+            if anchor and not IsFalling() then Stop() end
+            return
+        end
+        if school ~= tickSchool then
+            if interval then return end
+            anchor, pendingGap, tickSchool = nil, nil, school
+        end
+        OnTick()
     else
         Stop()
     end
@@ -256,7 +271,7 @@ local Group = Settings.Group
 
 Settings.Page("QoL/Travel", S):Card({
     id = "lavaJumps", name = "Lava Jumps", order = 40, switch = "lavaJumps",
-    help = "A bar counting down to the next lava tick, and a grade for each jump over it.",
+    help = "Times jumps over repeated fire or nature damage while swimming in dungeons and raids.",
     rows = {
         Group("Colors"),
         { key = "lavaJumpsPerfectColor", label = "Perfect Color", colour = true },

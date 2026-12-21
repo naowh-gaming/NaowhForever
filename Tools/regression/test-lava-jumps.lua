@@ -1,7 +1,7 @@
 -- Loads LavaJumps.lua against stubbed frames and checks that it costs nothing while off, starts its
--- bar on the third lava tick in an instance, grades a jump over a tick as PERFECT or OK and a jump
+-- bar on the third lava or slime tick in an instance, grades a jump over a tick as PERFECT or OK and a jump
 -- into one as MISS, goes away when the ticks stop with no jump or a jump far from the window, and
--- ignores physical, nature, shadow, open-world, battleground and stray hits.
+-- ignores dry ground, mixed schools, open-world, battleground and stray hits.
 -- Run from the repo root: lua Tools/regression/test-lava-jumps.lua
 local f = assert(io.open(arg[1] or "NaowhForever_QoL/Travel/LavaJumps.lua", "rb"))
 local source = f:read("*a"); f:close()
@@ -41,6 +41,7 @@ local values = {
 }
 local S = { Get = function(k) return values[k] end, Set = function(k, v) values[k] = v end }
 
+local swimming, submerged = false, false
 local now, falling, instance = 1000, false, "party"
 local frames, named = {}, {}
 local line, grade
@@ -69,6 +70,8 @@ local env = setmetatable({
         t[name] = function(...) orig(...); post(...) end
     end,
     GetTime = function() return now end,
+    IsSwimming = function() return swimming end,
+    IsSubmerged = function() return submerged end,
     IsFalling = function() return falling end,
     IsInInstance = function() return instance ~= "none", instance end,
     GetNetStats = function() return 0, 0, 0, 100 end,
@@ -109,7 +112,34 @@ now = now + 1
 Nature()
 now = now + 1
 Nature()
-check("poison and other nature ticks never start it", not bar.shown and bar.scripts.OnUpdate == nil)
+check("poison on dry land never starts it", not bar.shown and bar.scripts.OnUpdate == nil)
+for _ = 1, 4 do
+    now = now + 1
+    Tick()
+end
+check("steady fire hits on dry ground never start it", not bar.shown and not bar.scripts.OnUpdate)
+
+submerged = true
+now = now + 1
+Nature()
+now = now + 1
+Tick()
+now = now + 1
+Nature()
+check("mixed schools cannot establish a pool timer", not bar.shown)
+now = now + 1
+Nature()
+now = now + 1
+Nature()
+check("three submerged nature hits start a slime timer", bar.shown and line.duration == 1)
+submerged = false
+falling = true
+Step(0.2)
+check("jumping out of a pool keeps the timer", bar.shown)
+falling = false
+Step(0.1)
+check("landing on dry ground clears the timer", not bar.shown and not bar.scripts.OnUpdate)
+swimming = true
 
 instance = "none"
 Tick()
@@ -231,6 +261,16 @@ check("after leaving, three steady ticks start it again", bar.shown)
 
 Fire("PLAYER_DEAD")
 check("dying clears it", not bar.shown and bar.scripts.OnUpdate == nil)
+
+instance = "raid"
+for _ = 1, 3 do
+    now = now + 1
+    Tick()
+end
+check("swimming in a raid permits matching fire ticks", bar.shown)
+swimming = false
+Step(0.1)
+check("walking out stops the bar without waiting for more damage", not bar.shown and not bar.scripts.OnUpdate)
 
 S.Set("lavaJumps", false)
 check("off again: nothing listened to", next(events.events) == nil and not bar.shown)
