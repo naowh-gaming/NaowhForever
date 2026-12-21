@@ -83,7 +83,10 @@ local function PinHeld(header)
     if not (itemID and header.cat) then return false end
     header.store.Pin(header, itemID)
     local from = Button.Take()
-    if from and from.view ~= header.view then Stow(header.view, itemID) end
+    if from and from.view ~= header.view then
+        if from.cat then from.view.emptied = true end
+        Stow(header.view, itemID)
+    end
     if GetCursorInfo() then ClearCursor() end
     return true
 end
@@ -193,7 +196,9 @@ end
 
 local function Dropped(from, to)
     local f, v = from.facts, from.view
-    if not f or v ~= to.view then return end
+    if not f then return end
+    if from.cat and (v ~= to.view or from.cat ~= to.cat) then v.emptied = true end
+    if v ~= to.view then return end
     if f.locked and from.cat and from.cat == to.cat and to.spot then
         Categories.SetSpot(f.id, to.spot)
     elseif from.cat and from.cat ~= to.cat and Sections.PinOf(v.kind, f.id) == from.cat then
@@ -208,6 +213,7 @@ function Layout.Reset(v)
     wipe(v.used)
     wipe(v.placed)
     v.stamp = (v.stamp or 0) + 1
+    v.emptied = nil
 end
 
 function Layout.Done(v)
@@ -319,6 +325,7 @@ function Layout.ByBag(v, bags, columns, top, drawn, tail)
 end
 
 function Layout.NeedsPlace(v, dirty)
+    if v.emptied then return true end
     for bag in pairs(dirty) do
         if v.bags[bag] then
             for slot = 1, Grid.Size(bag) do

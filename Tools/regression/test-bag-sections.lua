@@ -444,8 +444,10 @@ Sec.Pin("bags", 2447, junk)
 Relayout()
 Dropped(buttons[0][1], buttons[0][3])
 Check("a pinned item moved within its section stays pinned", Sec.PinOf("bags", 2488) == heals)
+Check("and the layout stays still", not Layout.NeedsPlace(bagView, {}))
 Dropped(buttons[0][1], buttons[0][4])
 Check("a pinned item dragged to the main grid is unpinned", Sec.PinOf("bags", 2488) == nil)
+Check("and the section closes up its slot straight away", Layout.NeedsPlace(bagView, {}))
 Sec.Pin("bags", 2488, heals)
 Relayout()
 Dropped(buttons[0][1], buttons[0][2])
@@ -458,6 +460,7 @@ Sec.Remove("bags", junk)
 -- Dropping an item from the other window on a section's name pins it and moves it over.
 Reset({ [0] = 4, [1] = 0, [2] = 0, [3] = 0, [4] = 0, [REAGENT_BAG] = 3, [BANK_1] = 4, [BANK_2] = 0 })
 Put(0, 1, 2488); Put(BANK_1, 1, 4865, 3)
+local pelts = Sec.Add("bank", "Pelts", "pelt")
 Relayout()
 Layout.Reset(bankView)
 Layout.ByBag(bankView, { BANK_1, BANK_2 }, 4, C.PAD)
@@ -465,11 +468,13 @@ local healsName = bagView.headers["bag:" .. heals]
 Pickup(BANK_1, 1)
 taking = buttons[BANK_1][1]
 healsName.scripts.OnReceiveDrag(healsName)
+Check("the bank closes up the slot it left", Layout.NeedsPlace(bankView, {}))
 Check("an item dropped from the bank on a bag section's name is pinned and moved into the bags",
     Sec.PinOf("bags", 4865) == heals and At(BANK_1, 1) == nil and At(0, 2) == 4865 and cursor == nil)
 Pickup(0, 1)
 taking = buttons[0][1]
 healsName.scripts.OnReceiveDrag(healsName)
+Sec.Remove("bank", pelts)
 Check("one dropped from the same window is pinned and left where it was", Sec.PinOf("bags", 2488) == heals
     and At(0, 3) == nil and At(0, 4) == nil and cursor == nil)
 
