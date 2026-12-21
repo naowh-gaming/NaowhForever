@@ -59,9 +59,12 @@ end
 function Mute(frame)
     if walked[frame] then return end
     walked[frame] = true
-    if frame:IsMouseEnabled() and not frame:IsProtected() then
-        frame:EnableMouse(false)
-        muted[frame] = true
+    if not frame:IsProtected() then
+        local click, motion = frame:IsMouseClickEnabled(), frame:IsMouseMotionEnabled()
+        if click or motion then
+            muted[frame] = { click, motion }
+            frame:EnableMouse(false)
+        end
     end
     MuteAll(frame:GetChildren())
 end
@@ -78,8 +81,13 @@ local function FadeBank(frame)
     if bankOn then Takeover.Fade(frame) end
 end
 
+local function RestoreMouse(frame, state)
+    frame:SetMouseClickEnabled(state[1])
+    frame:SetMouseMotionEnabled(state[2])
+end
+
 local function Release(frame)
-    if muted[frame] then frame:EnableMouse(true) end
+    if muted[frame] then RestoreMouse(frame, muted[frame]) end
     muted[frame], walked[frame] = nil, nil
     for _, child in ipairs({ frame:GetChildren() }) do Release(child) end
 end
@@ -98,7 +106,7 @@ end
 
 local function Restore()
     for frame in pairs(faded) do frame:SetAlpha(SHOWN) end
-    for frame in pairs(muted) do frame:EnableMouse(true) end
+    for frame, state in pairs(muted) do RestoreMouse(frame, state) end
     wipe(faded)
     wipe(muted)
     wipe(walked)
@@ -143,7 +151,7 @@ local function Apply()
     for _, frame in ipairs(blizzard) do
         if frame:IsShown() then Takeover.Fade(frame) end
     end
-    if BankFrame and BankFrame:IsShown() then FadeBank(BankFrame) end
+    if bank and BankFrame and BankFrame:IsShown() and B.BankWindow.IsOpen() then FadeBank(BankFrame) end
 end
 
 function Takeover.Active()

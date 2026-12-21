@@ -364,6 +364,7 @@ function Bank.Apply(on)
         listener:RegisterEvent("BANKFRAME_CLOSED")
     elseif listener then
         listener:UnregisterAllEvents()
+        bankOpen = false
         Shut()
     end
 end

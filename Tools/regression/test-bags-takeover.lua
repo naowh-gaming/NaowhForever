@@ -16,10 +16,13 @@ local function RunTimers()
 end
 
 local function Widget(protected)
-    local w = { alpha = 1, mouse = true, shown = false, kids = {}, scripts = {}, events = {} }
+    local w = { alpha = 1, mouse = true, motion = true, shown = false, kids = {}, scripts = {}, events = {} }
     function w:SetAlpha(a) self.alpha = a end
-    function w:IsMouseEnabled() return self.mouse end
-    function w:EnableMouse(on) self.mouse = on end
+    function w:IsMouseClickEnabled() return self.mouse end
+    function w:IsMouseMotionEnabled() return self.motion end
+    function w:SetMouseClickEnabled(on) self.mouse = on end
+    function w:SetMouseMotionEnabled(on) self.motion = on end
+    function w:EnableMouse(on) self.mouse, self.motion = on, on end
     function w:IsProtected() return protected == true end
     function w:GetChildren() return unpack(self.kids) end
     function w:IsShown() return self.shown end
@@ -37,7 +40,9 @@ local combined = Widget()
 local item, locked = Widget(), Widget(true)
 combined.kids = { item, locked }
 local single, bank, purchase = Widget(), Widget(), Widget()
-bank.kids = { purchase }
+local hover = Widget()
+hover.mouse = false
+bank.kids = { purchase, hover }
 
 local OPENS, TOGGLES = 1, 2
 local pressing, selfCloses = false, 0
@@ -104,7 +109,7 @@ Load("NaowhForever_Bags/Bags.lua")
 Load("NaowhForever_Bags/Constants.lua")
 local B = ns.Bags
 local bankApplied, savedApplied, guildApplied
-B.BankWindow = { Apply = function(on) bankApplied = on end }
+B.BankWindow = { Apply = function(on) bankApplied = on end, IsOpen = function() return false end }
 B.Saved = { Apply = function(on) savedApplied = on end }
 B.GuildBank = { Apply = function(on) guildApplied = on end }
 B.Window = {
@@ -143,6 +148,13 @@ Check("on, the bank window listens for the banker", bankApplied == true)
 bank:Show()
 Check("bank bought through native controls", bank.alpha == 0 and not purchase.mouse and B.Takeover.ShowBank()
     and bank.alpha == 1 and purchase.mouse and not item.mouse)
+Check("hover-only controls do not gain clicks", hover.motion and not hover.mouse)
+S.Set("guildBank", false)
+Check("guild settings leave the native purchase window accessible", bank.alpha == 1 and purchase.mouse)
+S.Set("guildBank", true)
+S.Set("bank", false)
+S.Set("bank", true)
+Check("re-enabling midway leaves this visit usable", bank.alpha == 1 and purchase.mouse)
 bank:Show()
 Check("next visit takes bank back", bank.alpha == 0 and not purchase.mouse)
 Check("on, the alts' copies are kept and the guild bank is taken over", savedApplied == true and guildApplied == true)
