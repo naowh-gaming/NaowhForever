@@ -130,6 +130,7 @@ local S = ns.UI.ModuleSettings("journal", {
     hideCompleted = false,
     trackerAlpha = 1,
     trackerScale = 1,
+    trackerGrow = "auto",
     listHidden = false,
     closedGroup1 = false,
     closedGroup2 = false,

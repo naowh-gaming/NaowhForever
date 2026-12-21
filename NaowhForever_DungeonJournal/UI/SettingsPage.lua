@@ -37,6 +37,7 @@ local TEXT_OPACITY = ns.L("%d%% opacity")
 local TEXT_OFF = ns.L("Off")
 local FACTION_VALUES = { both = "Both Factions", Alliance = "Alliance Ground", Horde = "Horde Ground" }
 local FACTION_ORDER = { "both", "Alliance", "Horde" }
+local GROW = { { auto = "Automatic", DOWN = "Down", UP = "Up" }, { "auto", "DOWN", "UP" } }
 local MAP_SUMMARY = { both = ns.L("Dungeons and zones"), panel = ns.L("In dungeons"), factions = ns.L("In zones"), none = ns.L("Nothing beside the map") }
 local SHARE_SUMMARY = { both = ns.L("Asks and accepts shared quests"), ask = ns.L("Asks for shared quests"),
     accept = ns.L("Accepts shared quests") }
@@ -403,6 +404,9 @@ local function DeclareTracker()
               help = "How solid the Dungeon Quest Tracker is." },
             { key = "trackerScale", label = "Window Scale", slider = SCALE_RANGE, unit = "%",
               scale = TO_FRACTION, help = "How big the Dungeon Quest Tracker is." },
+            { key = "trackerGrow", label = "Growth Direction", choice = GROW,
+              help = "Which way the Dungeon Quest Tracker grows as its list gets longer. Down keeps its top edge "
+                  .. "in place, Up its bottom edge. Automatic picks by where you drop it." },
         },
     })
 end

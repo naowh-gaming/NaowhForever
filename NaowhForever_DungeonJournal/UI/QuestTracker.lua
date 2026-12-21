@@ -108,6 +108,10 @@ local function Opacity()
     return S.Get("trackerAlpha") or 1
 end
 
+local function Grow()
+    return S.Get("trackerGrow")
+end
+
 local function Paint()
     panel:Paint()
 end
@@ -177,7 +181,7 @@ local function Build()
         picker = { values = values, order = order, get = PickedKey, set = Pick, menuHeight = MenuHeight },
         newBody = NewView,
         settings = { page = SETTINGS_PAGE, card = "quests", tip = TEXT_SETTINGS_TIP, hint = TEXT_SETTINGS_HINT },
-        opacity = Opacity,
+        opacity = Opacity, grow = Grow,
         load = LoadPosition, save = SavePosition, place = PLACE,
     })
     view.onResize = Fit
@@ -197,6 +201,8 @@ local function OnSettingChanged(key)
     elseif key == "trackerScale" then
         panel:SetScale(Scale())
         Redraw()
+    elseif key == "trackerGrow" then
+        panel:Place()
     elseif key == "trackerLogOnlyMaxLevel" or key == "hiddenQuests" or key == "showHiddenQuests"
         or key == "hideUnconfirmed" or key == "trackerByZone" then
         Redraw()

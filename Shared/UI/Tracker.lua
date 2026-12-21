@@ -124,6 +124,7 @@ end
 local function DragStop(frame)
     if Locked(frame) then return end
     frame:StopMovingOrSizing()
+    frame:Pin()
     SaveWhere(frame)
 end
 
@@ -238,6 +239,30 @@ function Tracker:Place()
         point, relativePoint, x, y = place[1], place[2], place[3], place[4]
     end
     self:SetPoint(point, UIParent, relativePoint, x, y)
+    self:Pin()
+end
+
+-- Re-anchors on the edge that should stay put as the panel's height changes, keeping where it is on screen.
+function Tracker:Pin()
+    local grow = self.opts.grow and self.opts.grow()
+    local edge = grow == "DOWN" and "TOP" or grow == "UP" and "BOTTOM"
+    if not edge then return end
+    local point = self:GetPoint(1)
+    local side = point:match("LEFT") or point:match("RIGHT") or ""
+    local ratio = UIParent:GetEffectiveScale() / self:GetEffectiveScale()
+    local width, height = UIParent:GetWidth() * ratio, UIParent:GetHeight() * ratio
+    local x
+    if side == "LEFT" then
+        x = self:GetLeft()
+    elseif side == "RIGHT" then
+        x = self:GetRight() - width
+    else
+        x = (self:GetLeft() + self:GetRight() - width) / 2
+    end
+    local y = edge == "TOP" and self:GetTop() - height or self:GetBottom()
+    self:ClearAllPoints()
+    self:SetPoint(edge .. side, UIParent, edge .. side, x, y)
+    SaveWhere(self)
 end
 
 function Tracker:ScrollGap()
