@@ -36,7 +36,8 @@ local made = {}
 local combined = Widget()
 local item, locked = Widget(), Widget(true)
 combined.kids = { item, locked }
-local single = Widget()
+local single, bank, purchase = Widget(), Widget(), Widget()
+bank.kids = { purchase }
 
 local OPENS, TOGGLES = 1, 2
 local pressing, selfCloses = false, 0
@@ -91,6 +92,7 @@ local env = setmetatable({
     ContainerFrame_AllowedToOpenBags = function() return true end,
     ContainerFrameContainer = { ContainerFrames = { single } },
     ContainerFrameCombinedBags = combined,
+    BankFrame = bank, InCombatLockdown = function() return false end,
     wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
 }, { __index = function(_, k) if blizzard[k] then return blizzard[k] end return _G[k] end })
 local function Load(path)
@@ -138,6 +140,11 @@ Check("turned on, the game's open bags are faded and let clicks through", combin
     and not item.mouse)
 Check("a protected frame is left as it is", locked.mouse)
 Check("on, the bank window listens for the banker", bankApplied == true)
+bank:Show()
+Check("bank bought through native controls", bank.alpha == 0 and not purchase.mouse and B.Takeover.ShowBank()
+    and bank.alpha == 1 and purchase.mouse and not item.mouse)
+bank:Show()
+Check("next visit takes bank back", bank.alpha == 0 and not purchase.mouse)
 Check("on, the alts' copies are kept and the guild bank is taken over", savedApplied == true and guildApplied == true)
 Check("the game's bags count as open for Escape", B.Takeover.GameOpen())
 

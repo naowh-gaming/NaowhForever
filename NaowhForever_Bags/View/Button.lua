@@ -14,7 +14,11 @@ local Items, Themes = B.Items, B.Themes
 local TEMPLATE = "ContainerFrameItemButtonTemplate"
 local NAME = "NaowhForeverBagsSlot%d_%d"
 local SLOT_ALPHA = 0.6
-local FREE_SIZE = 14
+local AMMO, SOUL = 3, 4
+local ICON_INSET = 0.07
+local NORMAL_RATIO = 64 / C.SLOT
+local OVERLAYS = { "IconBorder", "IconOverlay", "IconOverlay2", "IconQuestTexture", "Highlight",
+    "PushedTexture", "HighlightTexture", "NewItemTexture", "flash" }
 local MARK_LEVEL = 6
 local TEXT_BOE = ns.L("BoE")
 local PAD_KEYS = { PAD1 = "LeftButton", PAD3 = "RightButton" }
@@ -85,14 +89,59 @@ function Button.Theme(button)
     button.bg:SetColorTexture(c.r, c.g, c.b, SLOT_ALPHA)
 end
 
+local function Specialty(bag)
+    if not S.Get("specialtyColors") then return end
+    if bag == C.REAGENT_BAG then return S.Get("reagentColor") end
+    local _, family = C_Container.GetContainerNumFreeSlots(bag)
+    if not family or family == 0 then return end
+    if bit.band(family, AMMO) ~= 0 then return S.Get("ammoColor") end
+    return S.Get(family == SOUL and "soulColor" or "otherColor")
+end
+
+local function Edge(button, bag, quality)
+    local color = Specialty(bag)
+    if not color and S.Get("squareIcons") then color = ITEM_QUALITY_COLORS[quality] or T.line end
+    if color then
+        button.rim = button.rim or ns.Border(button, color)
+        button.rim:SetColor(color.r, color.g, color.b, 1)
+    elseif button.rim then
+        button.rim:SetColor(0, 0, 0, 0)
+    end
+end
+
 function Button.Size(button)
     local size = S.Get("slotSize")
     button:SetSize(size, size)
+    local square = S.Get("squareIcons")
+    button.NormalTexture:SetSize(size * NORMAL_RATIO, size * NORMAL_RATIO)
+    if square ~= button.square then
+        local change = square and "RemoveMaskTexture" or "AddMaskTexture"
+        button.icon[change](button.icon, button.Mask)
+        button.NormalTexture[change](button.NormalTexture, button.Mask)
+        button.PushedTexture[change](button.PushedTexture, button.Mask)
+        button.square = square
+    end
+    button.IconBorder:SetAlpha(square and 0 or 1)
+    button.NormalTexture:SetAlpha(square and 0 or 1)
+    local font, stack = S.Get("font"), S.Get("stackSize")
+    local path, height, flags = unpack(button.stackFont)
+    button.Count:SetFont(font ~= "" and ns.UI.FontPath(font) or path, stack > 0 and stack or height, flags)
+    ns.Shared.Parts.HudFont(button.marks.level, font, S.Get("markSize"), "OUTLINE")
+    ns.Shared.Parts.HudFont(button.marks.bind, font, S.Get("markSize"), "OUTLINE")
 end
 
 function Button.New(holder, bag, slot)
     local button = CreateFrame("ItemButton", NAME:format(bag, slot), holder, TEMPLATE)
     button:SetID(slot)
+    button.stackFont = { button.Count:GetFont() }
+    button.square = false
+    for _, key in ipairs(OVERLAYS) do
+        local region = button[key]
+        if region then
+            region:ClearAllPoints()
+            region:SetAllPoints(button)
+        end
+    end
     button.bg = button:CreateTexture(nil, "BACKGROUND")
     button.bg:SetAllPoints()
     Button.Theme(button)
@@ -133,9 +182,13 @@ function Button.Draw(button)
     local info = GetContainerItemInfo(bag, slot)
     local quality = info and info.quality
     SetItemButtonTexture(button, info and info.iconFileID)
+    if info and button.square then
+        button.icon:SetTexCoord(ICON_INSET, 1 - ICON_INSET, ICON_INSET, 1 - ICON_INSET)
+    end
     SetItemButtonCount(button, info and info.stackCount or 0)
     SetItemButtonDesaturated(button, info and info.isLocked)
     button:SetItemButtonQuality(quality, info and info.hyperlink)
+    Edge(button, bag, quality)
     button:UpdateCooldown(info ~= nil)
     button:UpdateNewItem(quality)
     button:UpdateJunkItem(quality, info and info.hasNoValue)
@@ -153,10 +206,11 @@ function Button.Free(button, n)
         return
     end
     if not text then
-        text = ns.Font(button, FREE_SIZE, "OUTLINE", T.muted)
+        text = ns.Font(button, S.Get("freeSize"), "OUTLINE", T.muted)
         text:SetPoint("CENTER")
         button.freeText = text
     end
+    ns.Shared.Parts.HudFont(text, S.Get("font"), S.Get("freeSize"), "OUTLINE")
     text:SetText(n)
     text:Show()
 end

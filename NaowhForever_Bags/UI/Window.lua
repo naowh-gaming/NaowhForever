@@ -48,11 +48,12 @@ local EVENTS = { "BAG_UPDATE", "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "BAG_U
     "MERCHANT_SHOW", "MERCHANT_CLOSED", "QUEST_ACCEPTED", "QUEST_REMOVED", "BAG_NEW_ITEMS_UPDATED",
     "PLAYER_REGEN_ENABLED", "EQUIPMENT_SETS_CHANGED", "MAIL_SHOW", "MAIL_CLOSED", "BANKFRAME_OPENED",
     "BANKFRAME_CLOSED", "GET_ITEM_INFO_RECEIVED" }
-local RELAYOUT_KEYS = { columns = true, reagentSection = true, keyringSection = true, categories = true,
+local RELAYOUT_KEYS = { barMode = true, mainFree = true, goldSize = true, freeSize = true, bagCountSize = true,
+    specialtyColors = true, reagentColor = true, ammoColor = true, soulColor = true, otherColor = true, columns = true, reagentSection = true, keyringSection = true, categories = true,
     layout = true, foldEmpty = true, fillTopDown = true, markLevel = true, markBound = true, markJunk = true,
     markLock = true, catOrder = true, catHidden = true, catFolded = true, catNames = true, catCustom = true,
     catPins = true, catBreak = true, catSpots = true, sortOrder = true }
-local RESIZE_KEYS = { slotSize = true, spacing = true }
+local RESIZE_KEYS = { squareIcons = true, font = true, stackSize = true, markSize = true, slotSize = true, spacing = true }
 local REAGENT_LIST, KEYRING_LIST = { C.REAGENT_BAG }, { C.KEYRING }
 local ALL_BAGS = { C.REAGENT_BAG }
 for i = #C.BAGS, 1, -1 do table.insert(ALL_BAGS, 1, C.BAGS[i]) end
@@ -75,12 +76,13 @@ end
 
 local function Free()
     local free = 0
-    for _, bag in ipairs(ALL_BAGS) do free = free + (GetContainerNumFreeSlots(bag) or 0) end
+    for _, bag in ipairs(S.Get("mainFree") and C.BAGS or ALL_BAGS) do free = free + (GetContainerNumFreeSlots(bag) or 0) end
     return free
 end
 
 local function Footer()
     local note = window.note
+    Parts.HudFont(note.text, S.Get("font"), S.Get("goldSize"), "")
     note.text:SetText(Parts.Coins(GetMoney()) .. NOTE_JOIN .. TEXT_FREE:format(Free()))
     note:SetWidth(math.max(1, math.ceil(note.text:GetStringWidth())))
 end
@@ -158,11 +160,12 @@ local function Draw(drawn)
         end
     end
     Layout.Done(view)
-    local width = math.max(Grid.Width(columns) + 2 * C.PAD, C.SEARCH_MIN_W + C.TOOL_GAP + BagBar.Width(barBags)
+    local width = math.max(Grid.Width(columns) + 2 * C.PAD, C.SEARCH_MIN_W + C.TOOL_GAP
+        + (bar:IsShown() and BagBar.Width(barBags) or 0)
         + 2 * C.PAD, TitleNeed())
     content:SetSize(width, top + C.PAD)
     actions.was = Actions()
-    window:SetSize(width, HEADER + C.TOOL_H + top + C.PAD + actions.was + FOOTER)
+    window:SetSize(width, HEADER + C.BAG_ROW_H + top + C.PAD + actions.was + FOOTER)
     Layout.Dim(view)
     BagBar.Paint(bar)
     LayoutFlyout()
@@ -179,8 +182,24 @@ end
 
 local function Relayout()
     SizesChanged()
+    local mode = S.Get("barMode")
+    local hidden = mode == "hidden"
+    if hidden then
+        only = nil
+        flyout:Hide()
+    end
     bar.only = only
+    bar:SetShown(not hidden)
+    bar.hover = mode == "hover"
+    bar:SetAlpha(bar.hover and not bar:IsMouseOver() and 0 or 1)
     BagBar.Set(bar, BarBags())
+    search:ClearAllPoints()
+    search:SetPoint("TOPLEFT", window, "TOPLEFT", C.PAD, -(HEADER + (C.BAG_ROW_H - St.SEARCH_H) / 2))
+    if hidden then
+        search:SetPoint("RIGHT", window, "RIGHT", -C.PAD, 0)
+    else
+        search:SetPoint("RIGHT", bar, "LEFT", -C.TOOL_GAP, 0)
+    end
     if not S.Get("keyringSection") then flyout:Hide() end
     Draw()
 end
@@ -330,11 +349,14 @@ local function FlipView()
     S.Set("categories", not S.Get("categories"))
 end
 
-local function Searched(text)
+function Window.Search(text)
+    if B.query == text then return end
+    B.query = text
+    if search and search:GetText() ~= text then search:SetText(text) end
     B.matcher = Shared.Search.Matcher(text)
     Layout.DimAll()
     if Window.IsShown() and Actions() ~= actions.was then Draw() end
-    B.BankWindow.Searched()
+    B.BankWindow.Searched(text)
     B.GuildBank.Searched()
 end
 
@@ -448,16 +470,15 @@ local function Build()
     Parts.FooterBrand(window, PAGE)
     window.note = Parts.FooterNote(window, "", GoldEnter)
     bar = BagBar.New(window, Picked, Hovered)
-    bar:SetPoint("TOPRIGHT", window, "TOPRIGHT", -C.PAD, -(HEADER + (C.TOOL_H - C.BAR_SLOT) / 2))
-    search = Parts.SearchBox(window, TEXT_SEARCH, Searched)
+    bar:SetPoint("TOPRIGHT", window, "TOPRIGHT", -C.PAD, -(HEADER + (C.BAG_ROW_H - C.BAR_SLOT) / 2))
+    search = Parts.SearchBox(window, TEXT_SEARCH, Window.Search)
+    if B.query then search:SetText(B.query) end
     search:SetHeight(St.SEARCH_H)
-    search:SetPoint("TOPLEFT", window, "TOPLEFT", C.PAD, -(HEADER + (C.TOOL_H - St.SEARCH_H) / 2))
-    search:SetPoint("RIGHT", bar, "LEFT", -C.TOOL_GAP, 0)
     search:HookScript("OnEnter", SearchEnter)
     search:HookScript("OnLeave", GameTooltip_Hide)
     search.padClick = search.SetFocus
     content = CreateFrame("Frame", nil, window)
-    content:SetPoint("TOPLEFT", 0, -(HEADER + C.TOOL_H))
+    content:SetPoint("TOPLEFT", 0, -(HEADER + C.BAG_ROW_H))
     view = Layout.New(content)
     BuildFlyout()
     BuildActions()

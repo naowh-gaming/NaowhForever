@@ -15,6 +15,8 @@ local TEXT_OFF_DETAIL = ns.L("Turn it on to use the Bags window.")
 local TEXT_ON = ns.L("Opens on your bag keys")
 local TEXT_ON_DETAIL = ns.L("Your bags and bank in one style, searchable and grouped by type.")
 local TEXT_COLUMNS = ns.L("%d columns")
+local BAR_MODES = { { always = "Always", hover = "Mouseover", hidden = "Hidden" }, { "always", "hover", "hidden" } }
+local TEXT_RANGE = { 8, 18, 1 }
 local LAYOUTS = { { flow = "Flow", columns = "Columns", rows = "Rows" }, { "flow", "columns", "rows" } }
 local SORTERS = { { nf = "NF", blizzard = "The Game's" }, { "nf", "blizzard" } }
 local ORDERS = { { type = "Type", quality = "Quality", ilvl = "Item Level", name = "Name", value = "Value" },
@@ -59,6 +61,9 @@ page:Card({
           help = "Sorts items into sections such as Equipment, Consumables and Junk." },
         { key = "columns", label = "Columns", slider = { B.C.MIN_COLUMNS, B.C.MAX_COLUMNS, 1 }, needs = Enabled, why = OFF,
           help = "Sets how many slots fit in a row." },
+        { key = "barMode", label = "Bag Bar", choice = BAR_MODES, needs = Enabled, why = OFF },
+        { key = "mainFree", label = "Main Bags Only", toggle = true, needs = Enabled, why = OFF,
+          help = "Exclude the reagent bag from the folded Empty count and free space in the footer." },
         { key = "reagentSection", label = "Show Reagent Bag", toggle = true, needs = Enabled, why = OFF,
           help = "Shows your reagent bag below your bags when they are in one grid." },
         { key = "keyringSection", label = "Show Keyring Button", toggle = true, needs = Enabled, why = OFF,
@@ -82,6 +87,19 @@ page:Card({
           help = "Flow packs sections side by side, Columns stacks them in two columns, Rows gives each its own row." },
         { key = "scale", label = "Scale", slider = B.C.SCALE_RANGE, unit = "x", needs = Enabled, why = OFF,
           help = "Sizes the bag windows apart from the rest of the UI." },
+        { key = "squareIcons", label = "Square Icons", toggle = true, needs = Enabled, why = OFF },
+        { key = "font", label = "Font", font = true, needs = Enabled, why = OFF },
+        { key = "stackSize", label = "Stack Size", slider = { 0, 22, 1 }, needs = Enabled, why = OFF,
+          help = "Set to zero for the default stack text size." },
+        { key = "markSize", label = "Item Level and BoE Size", slider = TEXT_RANGE, needs = Enabled, why = OFF },
+        { key = "goldSize", label = "Gold and Free Space Size", slider = TEXT_RANGE, needs = Enabled, why = OFF },
+        { key = "freeSize", label = "Empty Count Size", slider = TEXT_RANGE, needs = Enabled, why = OFF },
+        { key = "bagCountSize", label = "Bag Bar Count Size", slider = TEXT_RANGE, needs = Enabled, why = OFF },
+        { key = "specialtyColors", label = "Color Special Bag Slots", toggle = true, needs = Enabled, why = OFF },
+        { key = "reagentColor", label = "Reagent Bag", colour = true, needs = "specialtyColors" },
+        { key = "ammoColor", label = "Quivers and Ammo Pouches", colour = true, needs = "specialtyColors" },
+        { key = "soulColor", label = "Soul Bags", colour = true, needs = "specialtyColors" },
+        { key = "otherColor", label = "Other Special Bags", colour = true, needs = "specialtyColors" },
         { key = "slotSize", label = "Slot Size", slider = B.C.SLOT_RANGE, needs = Enabled, why = OFF,
           help = "Sets how big each item slot is." },
         { key = "spacing", label = "Spacing", slider = B.C.SPACING_RANGE, needs = Enabled, why = OFF,

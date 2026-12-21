@@ -126,7 +126,9 @@ NaowhForever_Bags/
   button and Escape close the bank through `C_Bank.CloseBankFrame`. Right-click deposits and withdraws through
   the game's own item click. The account bank button shows only while `C_Bank.CanViewBank` says it is open.
 - Bank bag slots on the bar drag and drop through the game's bank bag container
-  (`Enum.BagIndex.Characterbanktab`), as the game's bank does; unbought ones show grey and are not sold here.
+  (`Enum.BagIndex.Characterbanktab`), as the game's bank does; unbought ones show grey.
+  Buy Slots and a click on a grey slot return control to the game for the rest of the visit. The default
+  bank handles the price, confirmation and protected purchase. The bank and bag searches share one filter.
 - Items get `padSecure`, so under the Gamepad interface style A picks up or places and X uses, as real presses
   (`Shared/UI/GamepadNav.lua`). Y opens the item menu (`padMenu`), and LB and RB step the window through each
   bag and back to all of them, or the guild bank through the tabs you can see (`padPage`). The search box takes

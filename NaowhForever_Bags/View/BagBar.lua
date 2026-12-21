@@ -11,7 +11,7 @@ local B = ns.Bags
 local C = B.C
 local T = ns.THEME
 
-local COUNT_SIZE = 10
+local S = B.Settings
 local EDGE_OUT = 1
 local TEXT_SHOW_ONE = ns.L("Click to show only this bag.")
 local TEXT_SHOW_ALL = ns.L("Click to show every bag.")
@@ -20,7 +20,7 @@ local TEXT_EMPTY = ns.L("Empty bag slot")
 local TEXT_BACKPACK = ns.L("Backpack")
 local TEXT_KEYRING = ns.L("Keyring")
 local TEXT_BANK = ns.L("Bank")
-local TEXT_UNBOUGHT = ns.L("Not bought yet")
+local TEXT_UNBOUGHT = ns.L("Click to buy more slots in the default bank.")
 local TEXT_IGNORE = ns.L("Ignore in Sort")
 local TEXT_MENU_TIP = ns.L("Right-click for more.")
 local KIND_BACKPACK, KIND_BAG, KIND_BANK, KIND_KEYRING = "backpack", "bag", "bank", "keyring"
@@ -72,11 +72,12 @@ end
 local function OnClick(button, mouse)
     if Holding() then return Put(button) end
     if mouse == "RightButton" then return Menu(button) end
-    if button.kind == KIND_BANK and not button.bought then return end
+    if button.kind == KIND_BANK and not button.bought then return B.BankWindow.BuySlots() end
     button.bar.onPick(button.bag, button.kind)
 end
 
 local function OnEnter(button)
+    if button.bar.hover then button.bar:SetAlpha(1) end
     GameTooltip:SetOwner(button, "ANCHOR_BOTTOM")
     if Bagish(button) and GetInventoryItemTexture("player", button.inv) then
         GameTooltip:SetInventoryItem("player", button.inv)
@@ -105,6 +106,7 @@ local function OnEnter(button)
 end
 
 local function OnLeave(button)
+    if button.bar.hover and not button.bar:IsMouseOver() then button.bar:SetAlpha(0) end
     GameTooltip:Hide()
     button.bar.onHover(nil)
 end
@@ -116,7 +118,7 @@ local function New(bar)
     ns.Solid(button, "BACKGROUND", T.panel, 1):SetAllPoints()
     button.icon = button:CreateTexture(nil, "ARTWORK")
     button.icon:SetAllPoints()
-    button.count = ns.Font(button, COUNT_SIZE, "OUTLINE", T.fg)
+    button.count = ns.Font(button, S.Get("bagCountSize"), "OUTLINE", T.fg)
     button.count:SetPoint("BOTTOMRIGHT", -1, 1)
     button.edge = CreateFrame("Frame", nil, button)
     button.edge:SetPoint("TOPLEFT", -EDGE_OUT, EDGE_OUT)
@@ -135,10 +137,21 @@ local function New(bar)
     return button
 end
 
+local function EnterBar(bar)
+    if bar.hover then bar:SetAlpha(1) end
+end
+
+local function LeaveBar(bar)
+    if bar.hover and not bar:IsMouseOver() then bar:SetAlpha(0) end
+end
+
 function BagBar.New(parent, onPick, onHover)
     local bar = CreateFrame("Frame", nil, parent)
     bar.buttons, bar.onPick, bar.onHover = {}, onPick, onHover
     bar:SetHeight(C.BAR_SLOT)
+    bar:SetMouseMotionEnabled(true)
+    bar:SetScript("OnEnter", EnterBar)
+    bar:SetScript("OnLeave", LeaveBar)
     return bar
 end
 
@@ -208,6 +221,7 @@ function BagBar.Set(bar, bags, bought)
         if i > 1 then left = left + (Apart(bag) and C.BAR_GROUP_GAP or C.BAR_GAP) end
         local button = bar.buttons[i] or New(bar)
         bar.buttons[i] = button
+        ns.Shared.Parts.HudFont(button.count, S.Get("font"), S.Get("bagCountSize"), "OUTLINE")
         button.bag, button.kind = bag, Kind(bag)
         button.inv = Bagish(button) and ContainerIDToInventoryID(bag) or nil
         local bankSlot = bag - Enum.BagIndex.CharacterBankTab_1 + 1

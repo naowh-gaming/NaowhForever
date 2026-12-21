@@ -78,6 +78,20 @@ local function FadeBank(frame)
     if bankOn then Takeover.Fade(frame) end
 end
 
+local function Release(frame)
+    if muted[frame] then frame:EnableMouse(true) end
+    muted[frame], walked[frame] = nil, nil
+    for _, child in ipairs({ frame:GetChildren() }) do Release(child) end
+end
+
+function Takeover.ShowBank()
+    if not bankOn or not BankFrame or not BankFrame:IsShown() or InCombatLockdown() then return false end
+    Release(BankFrame)
+    BankFrame:SetAlpha(SHOWN)
+    faded[BankFrame] = nil
+    return true
+end
+
 local function OnBlizzardUpdate(frame)
     if active and frame:IsShown() then MuteAll(frame:GetChildren()) end
 end

@@ -5,6 +5,13 @@ local F = ns.FEATURES.bags
 local S = ns.UI.ModuleSettings("bags", {
     enabled = F.enabled,
     columns = 10,
+    barMode = "always", mainFree = F.mainFree, squareIcons = F.squareIcons,
+    specialtyColors = F.specialtyColors,
+    reagentColor = { r = 0.2, g = 0.9, b = 0.6 },
+    ammoColor = { r = 1, g = 0.72, b = 0.2 },
+    soulColor = { r = 0.76, g = 0.45, b = 1 },
+    otherColor = { r = 0.25, g = 0.6, b = 1 },
+    font = "", stackSize = 0, markSize = 11, goldSize = 10, freeSize = 14, bagCountSize = 10,
     categories = true,
     reagentSection = true,
     keyringSection = true,

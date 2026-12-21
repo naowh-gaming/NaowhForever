@@ -237,6 +237,8 @@ end
 local function Gather(v, bags, only, drawn)
     for _, list in pairs(v.groups) do wipe(list) end
     local empty, order = Group(v, KEY_FREE), 0
+    local mainOnly = S.Get("mainFree") and not only
+    v.freeCount = 0
     for _, bag in ipairs(bags) do
         if not only or bag == only then
             local size = Grid.Size(bag)
@@ -255,6 +257,7 @@ local function Gather(v, bags, only, drawn)
                     list[#list + 1] = button
                 else
                     empty[#empty + 1] = button
+                    if not mainOnly or bag ~= C.REAGENT_BAG then v.freeCount = v.freeCount + 1 end
                 end
             end
             Grid.HideFrom(bag, size + 1)
@@ -337,7 +340,8 @@ local function Free(v)
     local empty = v.groups[KEY_FREE]
     if #empty == 0 then return nil end
     if S.Get("foldEmpty") then
-        Button.Free(empty[1], #empty)
+        if v.freeCount == 0 then return nil end
+        Button.Free(empty[1], v.freeCount)
         return { empty[1] }
     end
     return empty
