@@ -184,6 +184,10 @@ D.ATTRACTOR = { items = { 281371, 275730 }, auras = { 1297774 } }
 D.MISTLETOE = 21519
 D.CACHE = 12384
 D.JUJU = { [12451] = true, [12455] = true, [12457] = true, [12458] = true, [12460] = true }
+D.BATTLE_WITHOUT_CACHE = { items = {}, auras = D.DEFAULT_GROUPS.battle.auras }
+for _, id in ipairs(D.DEFAULT_GROUPS.battle.items) do
+    if not D.JUJU[id] then table.insert(D.BATTLE_WITHOUT_CACHE.items, id) end
+end
 D.OTHER = {
     { name = "Rum", items = { 21151, 18269, 21114, 287972, 17048, 20709 },
         auras = { 25804, 22789, 25722, 20875, 25037 } },

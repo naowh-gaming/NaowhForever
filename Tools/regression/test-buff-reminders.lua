@@ -1082,6 +1082,22 @@ do
     Check("mistletoe covers Kreeg, both resistances stack", t.Shown(), "item:12455 item:12457")
 end
 
+do
+    local t = Fixture({ instance = "raid", bags = { 12451, 12460 },
+        settings = { personalBuffs = false, carriedPicks = { battle = false } } })
+    t.Login()
+    Check("without the Cache use the default elixir icon", t.Shown(), "item:13452")
+    t.ns.AccountSettings().lastIcons = { battle = "item:12460" }
+    t.Set("buffIconMode", "last")
+    Check("last used cannot bypass the Cache", t.Shown(), "item:13452")
+    t.state.bags = { 12451, 12460, 12384 }
+    t.Fire("BAG_UPDATE_DELAYED"); t.Advance(0.5)
+    Check("carrying the Cache restores the last Juju", t.Shown(), "item:12460")
+    t.state.bags = { 12451, 12460, 12820 }
+    t.Fire("BAG_UPDATE_DELAYED"); t.Advance(0.5)
+    Check("a usable elixir wins after removing the Cache", t.Shown(), "item:12820")
+end
+
 -- Other Buffs: off by default. While on, a carried Dire Maul drink, Juju, Zanza or Blasted Lands item reminds, a
 -- buff a family does not stack with counts as its own, and it follows the consumables' places.
 do

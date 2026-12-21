@@ -354,6 +354,7 @@ local function ConsumableKind(list, buffs, category)
         group, item = CarriedBuiltIn(category, builtIn)
         group = group or builtIn
     else
+        if category == "battle" and C_Item.GetItemCount(D.CACHE) == 0 then builtIn = D.BATTLE_WITHOUT_CACHE end
         group, item = builtIn, FirstCarried(builtIn.items)
     end
     if group then
@@ -362,7 +363,13 @@ local function ConsumableKind(list, buffs, category)
         if category == "food" then
             icon = ns.AccountSettings().lastFoodIcon or icon or C_Spell.GetSpellTexture(D.WELL_FED[1])
         end
-        Consumable(list, buffs, group, item, icon, LastIcon(category), onlyCarried, true)
+        local last = LastIcon(category)
+        if last and not item and group == D.BATTLE_WITHOUT_CACHE then
+            for id in pairs(D.JUJU) do
+                if C_Item.GetItemIconByID(id) == last then last = nil; break end
+            end
+        end
+        Consumable(list, buffs, group, item, icon, last, onlyCarried, true)
         if #list > before then list[#list].items, list[#list].key = group.items, category end
     end
 end
