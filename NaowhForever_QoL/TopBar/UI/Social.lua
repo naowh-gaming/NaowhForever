@@ -78,7 +78,11 @@ local function RowClick(self, button)
 end
 
 local function Check()
-    if not panel:IsShown() or panel:IsMouseOver(BRIDGE, -BRIDGE, -BRIDGE, BRIDGE) or owner:IsMouseOver() then return end
+    if not panel:IsShown() or panel:IsMouseOver() or owner:IsMouseOver() then return end
+    if panel:IsMouseOver(BRIDGE, -BRIDGE, -BRIDGE, BRIDGE) then
+        C_Timer.After(0, Check)
+        return
+    end
     panel:Hide()
 end
 
@@ -146,7 +150,8 @@ local function AddFriendsRoster()
             shown = shown + 1
             if shown <= ROSTER_CAP then
                 Line(WithNote(acc.accountName or TEXT_UNKNOWN, acc.note), BattleNetRight(ga),
-                    BNET.r, BNET.g, BNET.b, lr, lg, lb, { account = acc.accountName, game = ns.ForeverAccount(i) })
+                    BNET.r, BNET.g, BNET.b, lr, lg, lb,
+                    acc.accountName and { account = acc.accountName, game = ns.ForeverAccount(i) })
             end
         end
     end
@@ -187,9 +192,8 @@ local function AddGuildRoster()
             shown = shown + 1
             if shown <= ROSTER_CAP then
                 local cc = RAID_CLASS_COLORS[class] or NO_CLASS
-                local short = Short(name)
-                Line(WithNote(level .. NAME_GAP .. short, note) .. Away(status, grey), zone or "",
-                    cc.r, cc.g, cc.b, lr, lg, lb, { name = short })
+                Line(WithNote(level .. NAME_GAP .. Short(name), note) .. Away(status, grey), zone or "",
+                    cc.r, cc.g, cc.b, lr, lg, lb, { name = name })
             end
         end
     end
@@ -274,15 +278,20 @@ function Social.Show(b)
     for i = 1, used do rows[i]:Hide() end
     used = 0
     LIST[b.key]()
-    panel:SetScale(S.Get("tooltipScale") / PERCENT)
     Fit()
     panel:ClearAllPoints()
+    local bs, us = b:GetEffectiveScale(), UIParent:GetEffectiveScale()
+    local screen = UIParent:GetHeight() * us
     local _, y = b:GetCenter()
-    if y * b:GetEffectiveScale() > UIParent:GetHeight() * UIParent:GetEffectiveScale() / HALF then
+    local room
+    if y * bs > screen / HALF then
         panel:SetPoint("TOP", b, "BOTTOM")
+        room = b:GetBottom() * bs / us
     else
         panel:SetPoint("BOTTOM", b, "TOP")
+        room = (screen - b:GetTop() * bs) / us
     end
+    panel:SetScale(math.min(S.Get("tooltipScale") / PERCENT, room / panel:GetHeight()))
     panel:Show()
 end
 

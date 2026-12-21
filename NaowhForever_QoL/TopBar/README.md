@@ -126,7 +126,11 @@ Each layer uses only the ones above it. The bar hands its buttons the function t
   whispers their Battle.net account. Whispers wait out chat lockdown with a message; invites do not.
 - The panel hides a frame after the mouse leaves the button, the panel or a row and is over none of
   them, so moving from the button into the panel keeps it open without an `OnUpdate`. While it is
-  open the bar counts as hovered for Show On Mouseover.
+  open the bar counts as hovered for Show On Mouseover. Within 2px of its edge (`BRIDGE`) it checks
+  again each frame rather than hiding, so a slow move into the panel does not close it.
+- The panel takes the mouse, so one taller than the room beside its button would be clamped over
+  the button and take its clicks: it shrinks below Tooltip Size to fit that room instead.
+- Guild rows show the name without its realm but whisper and invite the full name.
 - Show Friend & Guild Notes (`showNotes`, off) adds each note after the name, through
   `ns.PlainText` so a note's `|` codes print as typed.
 - Professions is a registered launcher (`ns.RegisterMinimapFeature`), so it is on the bar only once added
