@@ -48,7 +48,7 @@ local PREVIEW = {
     { item = D.SCROLLS[4].items[4], count = 2, kind = "scroll" }, { raid = true, count = 3 },
 }
 
-local frame, unlocked, pending, held, bagShown, watchUnavailable
+local frame, unlocked, pending, held, bagShown, watchUnavailable, previewShown
 local wakeTimer, wakeDue
 local rangeTicker, rangeList
 local sentGUID, sentSpell, sentAt, sentSelf
@@ -323,10 +323,15 @@ function Refresh()
     pending = nil
     if not frame or InCombatLockdown() then return end
     StopRange()
+    local wasPreview = previewShown
+    previewShown = unlocked
     if unlocked then return Show(PreviewList()) end
     if not R.On() then return Show({}) end
     local list = R.Collect()
-    if not list then return end
+    if not list then
+        if wasPreview then Show({}) end
+        return
+    end
     Show(list)
     local wakeAt = R.WakeAt()
     if wakeAt then ArmWake(wakeAt) else StopWake() end

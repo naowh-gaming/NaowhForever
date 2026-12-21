@@ -830,6 +830,23 @@ do
     Check("after combat", t.Shown(), "")
 end
 
+-- The HUD Editor preview is not frozen: closed while auras are secret, the row empties.
+do
+    local t = Fixture({ instance = "raid", settings = {}, bags = { 13931 } })
+    t.Login()
+    t.state.secret = true
+    t.ns.ShowUnlockMode()
+    t.Advance(0.5)
+    Check("secret, editor open: the preview", t.Shown(), "spell:1248406 item:13510 item:13454 item:10306x2")
+    t.ns.HideUnlockMode()
+    t.Advance(0.5)
+    Check("secret, editor closed: no preview left", t.Shown(), "")
+    t.state.secret = false
+    t.Fire("UNIT_AURA", "player")
+    t.Advance(0.5)
+    Check("readable again: the reminders", t.Shown(), "item:13931")
+end
+
 -- Only If I Carry One: a flask, elixir, scroll or buff food in your bags reminds you.
 do
     local t = Fixture({ settings = { personalBuffs = false }, instance = "raid",

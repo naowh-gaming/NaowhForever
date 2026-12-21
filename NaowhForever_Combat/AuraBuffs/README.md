@@ -98,6 +98,8 @@ NaowhForever_Combat/AuraBuffs/
   `C_Secrets.ShouldAurasBeSecret()`, and the reminders keep what they last showed until combat
   ends, or they would read every buff as missing. `InCombatLockdown()` is still false while
   `PLAYER_REGEN_DISABLED` is handled, so that event is checked too.
+- The HUD Editor's preview is never kept that way: closing the editor while auras are secret, as they are for
+  a whole battleground, empties the row instead of leaving the sample icons up.
 - A `UNIT_AURA` unit arrives secret while auras are restricted; `PLAYER_REGEN_ENABLED` catches up.
 - The Campfire reads your auras once a frame, on the frame after however many `UNIT_AURA` arrive in it
   (`auraQueued`). The Sleeping Bag answers `BAG_UPDATE_COOLDOWN`, which any item's cooldown fires, only
