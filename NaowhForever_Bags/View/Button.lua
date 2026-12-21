@@ -64,6 +64,12 @@ function Button.OnDrop(fn)
     onDrop = fn
 end
 
+function Button.Take()
+    local from = held
+    held = nil
+    return from
+end
+
 local function Marks(button)
     local set = CreateFrame("Frame", nil, button)
     set:SetAllPoints()

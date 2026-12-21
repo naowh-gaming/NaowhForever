@@ -82,7 +82,8 @@ NaowhForever_Bags/
   (`catOrder`, `catNames`, `catFolded`, `catHidden`, `catCustom`, `catPins`, `catBreak`). A pin beats your
   rules, your rules beat the built-ins, and a hidden section's items go to the next section that fits, so an
   item is never out of sight. Dragging a section's name onto another moves it there; dropping an item on a
-  section's name pins it. Inside a section, items follow the Sort Order setting, as Sort does in your bags;
+  section's name pins it; one dropped from the other window (bank or bags) also moves into the first free slot
+  there that takes it. Inside a section, items follow the Sort Order setting, as Sort does in your bags;
   ties fall back to type, then name, so stacks of one item sit together. Value is the price of one item, not the
   stack, for the same reason.
   Built-in sections show only with items in them; your own show even when empty, as "Name (0)", so you can

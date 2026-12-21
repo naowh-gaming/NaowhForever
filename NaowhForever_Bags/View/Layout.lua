@@ -1,12 +1,15 @@
 -- Layout.lua: a set of bags drawn into a window's content, as one grid under your own By Bag sections or as category sections you fold, move and pin to, with locked items kept where you drop them, and dimmed by search.
 local ns = _G.NaowhForever
 
+local PickupContainerItem = C_Container.PickupContainerItem
+
 local B = ns.Bags
 local S = B.Settings
 local C = B.C
 local T = ns.THEME
 local St = ns.Shared.Style
 local Grid, Button, Items, Categories, Sections = B.Grid, B.Button, B.Items, B.Categories, B.Sections
+local Sorter = B.Sorter
 
 local LABEL_RISE = 2
 local FOLDED = "%s (%d)"
@@ -67,11 +70,21 @@ local STORES = {
     },
 }
 
+local function Stow(v, itemID)
+    local bags = {}
+    for bag in pairs(v.bags) do bags[#bags + 1] = bag end
+    table.sort(bags)
+    local bag, slot = Sorter.FreeSlot(bags, itemID)
+    if bag then PickupContainerItem(bag, slot) end
+end
+
 local function PinHeld(header)
     local itemID = Holding()
     if not (itemID and header.cat) then return false end
     header.store.Pin(header, itemID)
-    ClearCursor()
+    local from = Button.Take()
+    if from and from.view ~= header.view then Stow(header.view, itemID) end
+    if GetCursorInfo() then ClearCursor() end
     return true
 end
 

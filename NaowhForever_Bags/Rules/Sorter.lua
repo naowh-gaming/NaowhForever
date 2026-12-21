@@ -99,6 +99,18 @@ local function Fits(id, family)
     return itemFamily ~= nil and bit.band(itemFamily, family) ~= 0
 end
 
+function Sorter.FreeSlot(bags, id)
+    for _, bag in ipairs(bags) do
+        local free, family = GetContainerNumFreeSlots(bag)
+        if bag == C.REAGENT_BAG then family = REAGENTS_ONLY end
+        if (free or 0) > 0 and Fits(id, family or PLAIN) then
+            for slot = 1, GetContainerNumSlots(bag) do
+                if not GetContainerItemInfo(bag, slot) then return bag, slot end
+            end
+        end
+    end
+end
+
 local function Price(s)
     return select(SELL_PRICE, GetItemInfo(s.link)) or 0
 end

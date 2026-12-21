@@ -89,7 +89,13 @@ local env = setmetatable({
     bit = { band = function(a, b) return (a % (2 * b) >= b) and b or 0 end },
     C_Container = {
         GetContainerNumSlots = function(bag) return bags[bag] and bags[bag].size or 0 end,
-        GetContainerNumFreeSlots = function() return 0, 0 end,
+        GetContainerNumFreeSlots = function(bag)
+            local free = 0
+            for slot = 1, bags[bag] and bags[bag].size or 0 do
+                if not bags[bag][slot] then free = free + 1 end
+            end
+            return free, 0
+        end,
         GetContainerItemInfo = function(bag, slot)
             local item = bags[bag] and bags[bag][slot]
             return item and { itemID = item.id, hyperlink = Link(item.id), stackCount = item.count,
@@ -115,11 +121,15 @@ local env = setmetatable({
     end },
     CreateFrame = function()
         frame = NewFrame()
-        function frame.SetScript(self, name, fn) if name == "OnEvent" then self.onEvent = fn end end
+        function frame.SetScript(self, name, fn)
+            if name == "OnEvent" then self.onEvent = fn end
+            self.scripts = self.scripts or {}
+            self.scripts[name] = fn
+        end
         return frame
     end,
     InCombatLockdown = function() return false end,
-    GetCursorInfo = function() return cursor and "item" or nil end,
+    GetCursorInfo = function() if cursor then return "item", cursor.id end end,
     ClearCursor = function() cursor = nil end,
     geterrorhandler = function() return error end,
     GetTime = function() return 0 end,
@@ -273,8 +283,13 @@ Sec.SetNoSort("bags", healing, false)
 local buttons = {}
 local STEP, GAP = 41, 4
 B.Themes = { Header = function() return { r = 1, g = 1, b = 1 } end }
-local Dropped
+local Dropped, taking
 B.Button = { Free = function() end, OnDrop = function(fn) Dropped = fn end }
+function B.Button.Take()
+    local from = taking
+    taking = nil
+    return from
+end
 function B.Button.Draw(button)
     button.facts = B.Items.Facts(button.bag, button.slot)
     return button.facts ~= nil
@@ -439,5 +454,23 @@ Check("and so is one dragged into another section", Sec.PinOf("bags", 2488) == n
 Dropped(buttons[0][3], buttons[0][4])
 Check("an item there by its search rule stays in its section", Sec.Of("bags", B.Items.Facts(0, 3)) == heals)
 Sec.Remove("bags", junk)
+
+-- Dropping an item from the other window on a section's name pins it and moves it over.
+Reset({ [0] = 4, [1] = 0, [2] = 0, [3] = 0, [4] = 0, [REAGENT_BAG] = 3, [BANK_1] = 4, [BANK_2] = 0 })
+Put(0, 1, 2488); Put(BANK_1, 1, 4865, 3)
+Relayout()
+Layout.Reset(bankView)
+Layout.ByBag(bankView, { BANK_1, BANK_2 }, 4, C.PAD)
+local healsName = bagView.headers["bag:" .. heals]
+Pickup(BANK_1, 1)
+taking = buttons[BANK_1][1]
+healsName.scripts.OnReceiveDrag(healsName)
+Check("an item dropped from the bank on a bag section's name is pinned and moved into the bags",
+    Sec.PinOf("bags", 4865) == heals and At(BANK_1, 1) == nil and At(0, 2) == 4865 and cursor == nil)
+Pickup(0, 1)
+taking = buttons[0][1]
+healsName.scripts.OnReceiveDrag(healsName)
+Check("one dropped from the same window is pinned and left where it was", Sec.PinOf("bags", 2488) == heals
+    and At(0, 3) == nil and At(0, 4) == nil and cursor == nil)
 
 print(("PASS bag sections: %d checks"):format(checks))
