@@ -286,6 +286,7 @@ do
     f.editing = true
     f.ns.ShowUnlockMode()
     Check(label.shown and label.mover.shown and label.text.value ~= "", "editor preview in an unmapped area")
+    Check(not label.text.shown, "the biome does not overlap the mover caption")
     f.save({ point = "CENTER", relPoint = "CENTER", x = 12, y = 34 })
     f.editing = false
     f.ns.HideUnlockMode()
@@ -293,6 +294,12 @@ do
     f.subzone = "Sentinel Hill"
     f.Event("ZONE_CHANGED")
     Check(label.shown and label.text.value == "Snowy", "hidden label still follows subzone changes")
+    f.editing = true
+    f.ns.ShowUnlockMode()
+    Check(label.mover.shown and not label.text.shown, "only the mover caption is visible in a mapped area")
+    f.editing = false
+    f.ns.HideUnlockMode()
+    Check(label.shown and label.text.shown and label.text.value == "Snowy", "locking restores the live biome")
     S.Set("biomeTextFontSize", 20)
     Check(label.text.size == 20 and label.point[4] == 12 and label.point[5] == 34, "restyles and restores the saved position")
     S.Set("zoneInfo", true)

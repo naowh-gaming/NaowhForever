@@ -14,6 +14,7 @@ local function Paint()
     if editing and text == "" then text = ns.L("Forest and Grassland") end
     frame.text:SetText(text)
     frame:SetSize(math.max(MIN_WIDTH, frame.text:GetStringWidth() + PADDING), S.Get("biomeTextFontSize") + PADDING)
+    frame.text:SetShown(not editing)
     frame.mover:SetShown(editing)
     frame:SetShown(text ~= "")
 end
