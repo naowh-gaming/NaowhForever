@@ -359,7 +359,7 @@ function Settings.FindRow(parent, label, cardUid, group)
     return row, row.top + ns.UI.CONTENT_PAD / 2
 end
 
-function Settings.Reveal(cardUid, label)
+function Settings.Reveal(cardUid, label, targetGroup)
     local card = cardUid and Settings.CardOf(cardUid)
     if not card then return end
     Settings.SetOpen(card, true)
@@ -367,7 +367,7 @@ function Settings.Reveal(cardUid, label)
     for _, row in ipairs(Settings.Rows(card)) do
         if row.kind == "group" then
             group = row.fold and row
-        elseif group and label and row.label == label then
+        elseif group and label and row.label == label and (not targetGroup or group.group == targetGroup) then
             Settings.SetGroupOpen(group, true)
         end
     end

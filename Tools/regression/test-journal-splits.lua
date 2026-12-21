@@ -274,14 +274,14 @@ local function WithPanel()
     end
     function widgets:SetText(s) self.text = s end
     function widgets:SetValue(v) self.value = v end
-    function widgets:GetStringWidth() return #(self.text or "") * self.size * 0.6 end
+    function widgets:GetStringWidth() return #(self.text or "") * self.size * (self.factor or 0.6) end
     function widgets:GetStringHeight() return self.size end
     function widgets:SetHeight(h) self.height = h end
     function widgets:GetHeight() return self.height end
     function widgets:SetWidth(v) self.width = v end
     function widgets:GetWidth() return self.width end
     function widgets:SetScale(v) self.scale = v end
-    function widgets:SetPoint(anchor, x, y) self.x, self.y = x, y end
+    function widgets:SetPoint(anchor, x, y) self.anchor, self.x, self.y = anchor, x, y end
     function widgets:Show() self.visible = true end
     function widgets:Hide() self.visible = false end
     function widgets:SetShown(v) self.visible = v end
@@ -290,7 +290,7 @@ local function WithPanel()
     function widgets:SetTrackerWidth(width) self.width, self.body.width = width, width - 20 end
     function widgets:Fit(h) self.height = self.headerExtra + h; return false end
     widgets.CreateTexture = Widget
-    for _, k in ipairs({ "SetTexture", "SetTextColor", "SetSize", "SetAllPoints", "SetJustifyH", "SetWordWrap",
+    for _, k in ipairs({ "ClearAllPoints", "SetTexture", "SetTextColor", "SetSize", "SetAllPoints", "SetJustifyH", "SetWordWrap",
         "SetStatusBarTexture", "SetStatusBarColor", "SetMinMaxValues", "SetEnabled", "Paint", "Place" }) do
         widgets[k] = noop
     end
@@ -364,6 +364,24 @@ Case("HUD Editor shows sample rows outside a raid and leaves no timer behind", f
     assert(w.panel.visible and w.panel.mover.visible and w.panel.count.text == "3 / 5")
     w.HideUnlockMode()
     assert(not w.panel.visible and not w.tick and not w.Splits.Run())
+end)
+
+Case("boss count moves below a wide clock and back when resized", function()
+    local w = WithPanel()
+    w.Enter("HyjalSummit")
+    w.S.Set("splitsWidth", 280)
+    w.S.Set("splitsTimerFontSize", 42)
+    w.S.Set("splitsBestFontSize", 22)
+    w.S.Set("speedrunSplits", true)
+    local p = w.panel
+    p.clock.factor = 1
+    p.start.click()
+    assert(p.count.anchor == "RIGHT")
+    w.now = w.now + 600
+    w.tick()
+    assert(p.count.anchor == "TOPRIGHT")
+    w.S.Set("splitsWidth", 520)
+    assert(p.count.anchor == "RIGHT" and p.clock.text == "10:00")
 end)
 
 Case("live timer follows actual kill order, personal bests and settings", function()

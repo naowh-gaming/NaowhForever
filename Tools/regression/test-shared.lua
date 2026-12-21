@@ -828,6 +828,12 @@ do
     check("a click while searching changes nothing", foldView.pools.setting.used == 2)
     Settings.Render(parent, "Test/Folds", NOTHING)
     check("the search gone, it is shut as it was", foldView.pools.setting.used == 1)
+    Settings.Reveal(foldCard.uid, "Opacity", "Picks")
+    Settings.Render(parent, "Test/Folds", NOTHING)
+    check("a group-specific jump opens only the matching fold", foldView.pools.setting.used == 3)
+    fold = foldView.pools.group[2]
+    fold.hit.scripts.OnClick(fold.hit)
+    RunTimers()
     Settings.Reveal(foldCard.uid, "Size")
     Settings.Render(parent, "Test/Folds", NOTHING)
     check("a jump to one of its rows opens it", foldView.pools.setting.used == 3)

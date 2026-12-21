@@ -87,10 +87,7 @@ local function Compared(run, dungeon)
     return dungeon and Splits.Best(dungeon.key)
 end
 
-local function Tick()
-    local run = Splits.Run()
-    if run then panel.clock:SetText(VP.FightLength(Splits.Elapsed(run))) end
-end
+local Tick
 
 local function StopClock()
     if ticker then ticker:Cancel(); ticker = nil end
@@ -133,6 +130,13 @@ local function Draw()
     else
         StopClock()
     end
+end
+
+function Tick()
+    local run = Splits.Run()
+    if not run then return end
+    panel.clock:SetText(VP.FightLength(Splits.Elapsed(run)))
+    if not panel.stackCount and not Display.ClockFits(panel) then Draw() end
 end
 
 local function StartClicked()

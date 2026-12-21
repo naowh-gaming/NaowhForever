@@ -55,6 +55,10 @@ function Display.Build(frame)
     ns.Solid(frame.progress, "BACKGROUND", T.fg, St.STRIPE):SetAllPoints()
 end
 
+function Display.ClockFits(frame)
+    return frame.clock:GetStringWidth() + frame.count:GetStringWidth() + GAP <= frame:GetWidth() - PAD * 2
+end
+
 local function Header(frame, total, done, best, finish)
     local timerSize = Style(frame.clock, "splitsTimer")
     local bestSize = Style(frame.count, "splitsBest")
@@ -63,8 +67,17 @@ local function Header(frame, total, done, best, finish)
     local deltaSize = Style(frame.result, "splitsDelta")
     frame.count:SetText(TEXT_COUNT:format(done, total))
     local width = frame:GetWidth() - PAD * 2
-    frame.count:SetPoint("RIGHT", frame.clock, "LEFT", width, 0)
-    local y = TOP + math.max(timerSize, bestSize, frame.clock:GetStringHeight(), frame.count:GetStringHeight()) + GAP
+    local clockHeight = math.max(timerSize, frame.clock:GetStringHeight())
+    local countHeight = math.max(bestSize, frame.count:GetStringHeight())
+    local y = TOP + math.max(clockHeight, countHeight) + GAP
+    frame.count:ClearAllPoints()
+    frame.stackCount = not Display.ClockFits(frame)
+    if frame.stackCount then
+        frame.count:SetPoint("TOPRIGHT", -PAD, -TOP - clockHeight - GAP)
+        y = TOP + clockHeight + countHeight + GAP * 2
+    else
+        frame.count:SetPoint("RIGHT", frame.clock, "LEFT", width, 0)
+    end
     local delta = Difference(finish, best)
     local showBest = not S.Get("splitsHideBest")
     frame.best:SetShown(showBest)
