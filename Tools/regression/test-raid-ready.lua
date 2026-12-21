@@ -563,7 +563,10 @@ do
     ns.ProfessionSettings = { Get = function() return enabled end, OnChange = function(fn) changed = fn end }
     ns.UI, ns.NewEditBox = { SlimScroll = frame }, frame
     ns.Shared.Style.WINDOW_PAD, ns.Shared.Style.SEARCH_H = 14, 24
-    ns.Shared.Style.RED_RGB = colour
+    ns.Shared.Style.RED_RGB = { r = 1, g = 0, b = 0 }
+    ns.Shared.Style.TIME_LOW_RGB = { r = 1, g = 1, b = 0 }
+    ns.Shared.Style.TIME_OK_RGB = { r = 0, g = 1, b = 0 }
+    function methods:SetTextColor(r, g) self.red, self.green = r, g end
     methods.SetVerticalScroll, methods.SetScrollChild, methods.RegisterForDrag, methods.SetTexCoord = noop, noop, noop, noop
     setfenv(assert(loadfile("NaowhForever_RaidTools/UI/RaidListWindow.lua")), env)()
     saved.raidLists.Player = { current = 1, lists = { { name = "Food", entries = source }, { name = "Empty", entries = {} } },
@@ -608,9 +611,52 @@ do
     send.click()
     assert(listed[1] == 1 and opens == 2)
     window:Hide()
+    bags[3] = nil
     ns.ProfessionSettings, ns.OpenShoppingList, ns.Professions = nil, nil, nil
     real.Show()
     window.scripts.OnShow(window)
     assert(not send.shown and window.height == compact and not window.events.PLAYER_REGEN_ENABLED)
     print("PASS Raid List shopping footer")
+
+    local item = { item = 999, need = 20 }
+    local player = saved.raidLists.Player
+    player.lists[1].entries = { item }
+    local missing, stored = true, true
+    rt.Settings.Get = function(key)
+        if key == "raidListStored" then return stored end
+        return key ~= "raidListMissing" or missing
+    end
+    player.mail[999] = 14
+    callbacks.RaidListChanged()
+    local row
+    for _, f in ipairs(frames) do
+        if f.entry == item then row = f end
+    end
+    local function checkCount(text, red, green)
+        assert(row and row.shown and row.count.text == text, "expected visible " .. text)
+        for _, label in ipairs({ row.name, row.count }) do
+            assert(label.red == red and label.green == green, "wrong colour for " .. text)
+        end
+    end
+    checkCount("14/20", 1, 1)
+    bags[999], bank[999] = 2, 4
+    callbacks.RaidListChanged()
+    checkCount("20/20", 1, 1)
+    stored = false
+    callbacks.RaidListChanged()
+    checkCount("6/20", 1, 0)
+    stored = true
+    player.mail[999] = nil
+    callbacks.RaidListChanged()
+    checkCount("6/20", 1, 1)
+    bank[999] = nil
+    callbacks.RaidListChanged()
+    checkCount("2/20", 1, 0)
+    bags[999] = 20
+    callbacks.RaidListChanged()
+    assert(not row.shown, "only packed supplies disappear from the missing list")
+    missing = false
+    callbacks.RaidListChanged()
+    checkCount("20/20", 0, 1)
+    print("PASS Raid List partial storage, combined count, collection and missing filter")
 end

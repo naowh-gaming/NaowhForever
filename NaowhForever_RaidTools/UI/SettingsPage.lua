@@ -234,7 +234,7 @@ if not RT.STANDALONE_ON then
         rows = {
             { key = "raidListOpen", label = "Open It", choice = RaidList.OPEN, needs = RaidList.On, why = NEEDS_LIST },
             { key = "raidListStored", label = "Yellow When in Bank or Mail", toggle = true, needs = RaidList.On,
-              why = NEEDS_LIST, help = "Counts only your bags, and turns yellow when your bank and mail make up the rest." },
+              why = NEEDS_LIST, help = "Counts bags, bank and mail, showing yellow if you have some stored and still need more in your bags." },
             { key = "raidListMissing", label = "Show Only Missing Items", toggle = true, needs = RaidList.On,
               why = NEEDS_LIST, help = "Hides the items you already have enough of." },
             { label = "Open the List", buttonText = "Open", button = RaidList.Show, needs = RaidList.On,

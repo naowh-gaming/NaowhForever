@@ -1,4 +1,4 @@
--- RaidListWindow.lua: the Raid List window (/nf raidlist): your named lists, picked from the button at its top; how many of each consumable on the list you carry against how many you want, green once you have them, or only the ones you are missing; type or drop an item to add it, click a row to change its count, right-click to remove it, drag to move it; and the list's import and export.
+-- RaidListWindow.lua: the Raid List window (/nf raidlist): your named lists, picked from the button at its top; how many of each consumable on the list you own against how many you want, green once you have them, or only the ones you are missing; type or drop an item to add it, click a row to change its count, right-click to remove it, drag to move it; and the list's import and export.
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -121,8 +121,8 @@ local function Refresh()
         local need = RaidList.Need(entry)
         local have, colour
         if stored then
-            have = bags
-            colour = bags >= need and GOOD or bags + bank + mailed >= need and STORED or BAD
+            have = bags + bank + mailed
+            colour = bags >= need and GOOD or have > bags and STORED or BAD
         else
             have = bags + bank
             colour = have >= need and GOOD or BAD
