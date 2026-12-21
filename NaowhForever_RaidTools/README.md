@@ -4,8 +4,8 @@ Boss reminders shown as text, bars, icons or circles on BigWigs or DBM bars and 
 with a sound; a marker bar with Ready Check and Pull Timer; and the Raid List, a shopping list of
 raid consumables; and the raid cooldowns: the group's cooldowns, Power Infusion and Innervate requests,
 AOE taunt alerts and the kick rotation. Its pages sit in their own RAIDING band: Reminders (a page per
-raid, All Reminders; Reminder Options opens first, with no Overview) and Raid Tools (the Marker Bar, the Raid List, Raid Cooldowns,
-PI & Innervate, Taunt Alerts and Interrupts). Its switches and their defaults come from `ns.FEATURES.raidTools` and, for the raid
+raid, All Reminders; Reminder Options opens first, with no Overview) and Raid Tools (Marker Bar, Speedrun Splits, Raid List,
+Raid Cooldowns including Taunt Alerts, PI & Innervate and Interrupts). Its switches and their defaults come from `ns.FEATURES.raidTools` and, for the raid
 cooldowns, `raidCooldowns`, `raidPowerInfusion`, `raidInnervate`, `raidTaunts` and `raidInterrupts`.
 
 ## Layout

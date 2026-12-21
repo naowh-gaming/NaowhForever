@@ -251,6 +251,20 @@ local function Toggle(key, label, help, search)
         search = search }
 end
 
+local SPLITS_WIDTH = { 280, 520, 10 }
+local SPLITS_TITLE = { 10, 20, 1 }
+local SPLITS_TIMER = { 16, 42, 1 }
+local SPLITS_ROW = { 10, 22, 1 }
+
+local function SplitText(prefix, label, range)
+    return {
+        Settings.Group(label, true),
+        { key = prefix .. "Font", label = "Font", font = true, search = label },
+        { key = prefix .. "FontSize", label = "Font Size", slider = range, search = label },
+        { key = prefix .. "Outline", label = "Outline", choice = ns.Shared.Parts.HUD_OUTLINES, search = label },
+    }
+end
+
 local function DeclareJournal()
     local page = Settings.Page("Dungeon Journal/Journal", S)
     page:Window({ text = "Open Dungeon Journal", open = OpenJournal, headline = Headline, detail = Detail })
@@ -343,11 +357,22 @@ local function DeclareJournal()
         help = "A raid timer you start yourself, with each boss kill against your best.",
         search = "raid speedrun timer splits best time boss kill clear",
         summary = OpacitySummary("splitsAlpha"),
+        studio = J.SplitsDisplay and J.SplitsDisplay.studio,
         rows = {
+            { key = "splitsWidth", label = "Width", slider = SPLITS_WIDTH },
             { key = "splitsAlpha", label = "Opacity", slider = OPACITY_RANGE, unit = "%", scale = TO_FRACTION,
               help = "How solid the Speedrun Splits panel is." },
             { key = "splitsScale", label = "Window Scale", slider = SCALE_RANGE, unit = "%",
               scale = TO_FRACTION, help = "How big the Speedrun Splits panel is." },
+            { key = "splitsHideBest", label = "Hide Personal Best", toggle = true },
+            { key = "splitsHideDelta", label = "Hide Time Differences", toggle = true },
+            { key = "splitsHidePending", label = "Hide Remaining Bosses", toggle = true },
+            SplitText("splitsTitle", "Raid Title", SPLITS_TITLE),
+            SplitText("splitsTimer", "Total Timer", SPLITS_TIMER),
+            SplitText("splitsBest", "Personal Best and Progress", SPLITS_ROW),
+            SplitText("splitsBoss", "Boss Names", SPLITS_ROW),
+            SplitText("splitsTime", "Boss Timestamps", SPLITS_ROW),
+            SplitText("splitsDelta", "Time Differences", SPLITS_ROW),
         },
     })
     page:Card({

@@ -128,7 +128,7 @@ local CATEGORIES = {
       pages = {
           { name = "Meters & Alerts", tools = { "Combat preparation", "Combat Prep" },
             cards = { "@Threat Meter", "Threat Meter/Settings", "QoL/Damage Meter",
-              "QoL/Combat:combatAlert", "QoL/Combat:combatTimer", "Dungeon Journal/Journal:speedrunSplits" } },
+              "QoL/Combat:combatAlert", "QoL/Combat:combatTimer" } },
           { name = "Swings & Casts", cards = { "@Swing Timer", "Swing Timer/Settings", "QoL/Combat:gcdTracker",
               "QoL/Combat:focusCastBar", "QoL/Combat:spellQueue" } },
           { name = "Tank & Healer", cards = { "QoL/Combat:coTank", "QoL/Combat:healerMana" } },
@@ -174,14 +174,15 @@ local CATEGORIES = {
           { name = "All Reminders", tab = "Raid Tools/All Reminders" },
       } },
     { name = "Raid Tools", band = "RAIDING", navIcon = "person",
-      subtitle = "A marker bar, a raid shopping list, the group's cooldowns, PI and Innervate requests, AOE taunts and the kick rotation.",
+      subtitle = "A marker bar, speedrun splits, a raid shopping list, the group's cooldowns, PI and Innervate requests, AOE taunts and the kick rotation.",
       pages = {
           { name = "Marker Bar", cards = { "Raid Tools/Marker Bar" } },
+          { name = "Speedrun Splits", cards = { "Dungeon Journal/Journal:speedrunSplits" } },
           { name = "Raid List", tools = { "Weekly planning", "Checklist", "Weekly Reset Planner" },
             cards = { "Raid Tools/Raid List" } },
-          { name = "Raid Cooldowns", cards = { "Raid Tools/Raid Cooldowns", "Raid Tools/Spells to Track" } },
+          { name = "Raid Cooldowns", cards = { "Raid Tools/Raid Cooldowns", "Raid Tools/Spells to Track",
+              "Raid Tools/Taunt Alerts" } },
           { name = "PI & Innervate", cards = { "Raid Tools/Requests" } },
-          { name = "Taunt Alerts", cards = { "Raid Tools/Taunt Alerts" } },
           { name = "Interrupts", cards = { "Raid Tools/Interrupts" } },
       } },
 }

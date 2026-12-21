@@ -141,6 +141,7 @@ NaowhForever_DungeonJournal/
     Popup.lua          Boss Loot at Cursor (a key binding)
     RareAlert.lua      Rare Alert: a toast and a chime when a rare of your dungeon is up, and a button that targets it
     RunPanel.lua       Run Panel: the run you are in, full or compact, and its summary when it is finished
+    SplitsDisplay.lua  the shared raid clock, boss progress, split rows and settings preview
     SplitsPanel.lua    Speedrun Splits' panel: the raid run's time against your best, each boss's split, Start, Stop and Reset
     QuestTracker.lua   a dungeon's quests in a small window, one row each (Only My Quests at Max Level, Group Quests by Zone)
     GameTrackerFade.lua Hide the Game's Quest Tracker
@@ -1186,8 +1187,12 @@ in the pull request it opens.
 - The run is saved, so it carries on past a reload, a death or a disconnect. The panel shows inside a
   raid and while a run is going; closing it keeps it closed until you next zone into a raid. In a raid
   other than the one a finished run was in, it shows that raid's bests instead of the old run.
-- The panel's time redraws from an OnUpdate set only while a run is going, and only when `time()` has
-  moved on; the boss rows are drawn on a kill, Start, Stop or Reset.
+- The panel updates its clock from a one-second ticker while a run is visible and active. The saved
+  start time keeps it accurate across reloads. Boss rows redraw on kills, controls and settings changes.
+- Raid Tools > Speedrun Splits uses the same clock, progress bar and rows for its running and
+  finished previews. Sample times never touch character data. The HUD Editor uses the running
+  sample outside raids. The six text styles each have a font, size and outline. A narrow panel
+  puts times below names so large text has room.
 - Run Sharing (`runSharing`, off by default) writes a run as `!NRUN1!` and the deflated, printable
   serialized run: its dungeon, start, time, wing, each boss's split, and the coin, loot value, XP, trash and deaths;
   not its loot, rolls or group. Reading one back keeps only a dungeon the Journal has, splits of its own

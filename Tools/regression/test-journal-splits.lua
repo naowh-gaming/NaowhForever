@@ -129,7 +129,7 @@ local function Fixture(opts)
         seen.Fire("ENCOUNTER_START", encounterID)
         seen.Fire("ENCOUNTER_END", encounterID, "", 1, 5, success or 1)
     end
-    seen.S, seen.Splits = S, J.Splits
+    seen.S, seen.Splits, seen.env = S, J.Splits, env
     return seen
 end
 
@@ -261,6 +261,143 @@ Case("nothing happens while it is off", function()
     assert(w.account.journalSplitRun == nil and w.account.journalSplitBest == nil, "nothing kept")
     w.S.Set("speedrunSplits", true)
     assert(w.Splits.Here() and w.Splits.Here().key == "HyjalSummit", "turned on inside a raid, it knows where you are")
+end)
+
+local function WithPanel()
+    local w = Fixture({ on = false })
+    local env, ns = w.env, w.env._G.NaowhForever
+    local S, J = w.S, ns.Journal
+    local noop = function() end
+    local widgets = {}
+    local function Widget(_, _, parent)
+        return setmetatable({ parent = parent, visible = true }, { __index = widgets })
+    end
+    function widgets:SetText(s) self.text = s end
+    function widgets:SetValue(v) self.value = v end
+    function widgets:GetStringWidth() return #(self.text or "") * self.size * 0.6 end
+    function widgets:GetStringHeight() return self.size end
+    function widgets:SetHeight(h) self.height = h end
+    function widgets:GetHeight() return self.height end
+    function widgets:SetWidth(v) self.width = v end
+    function widgets:GetWidth() return self.width end
+    function widgets:SetScale(v) self.scale = v end
+    function widgets:SetPoint(anchor, x, y) self.x, self.y = x, y end
+    function widgets:Show() self.visible = true end
+    function widgets:Hide() self.visible = false end
+    function widgets:SetShown(v) self.visible = v end
+    function widgets:IsShown() return self.visible end
+    function widgets:GetParent() return self.parent end
+    function widgets:SetTrackerWidth(width) self.width, self.body.width = width, width - 20 end
+    function widgets:Fit(h) self.height = self.headerExtra + h; return false end
+    widgets.CreateTexture = Widget
+    for _, k in ipairs({ "SetTexture", "SetTextColor", "SetSize", "SetAllPoints", "SetJustifyH", "SetWordWrap",
+        "SetStatusBarTexture", "SetStatusBarColor", "SetMinMaxValues", "SetEnabled", "Paint", "Place" }) do
+        widgets[k] = noop
+    end
+    local parts = { Backdrop = Widget }
+    function parts.HudFont(text, font, size, outline) text.font, text.size, text.outline = font, size, outline end
+    function parts.RowBands(row) row.stripe, row.divider = Widget(), Widget() end
+    function parts.TrackerPanel(_, opts)
+        local p = Widget()
+        p.opts, p.title, p.body, p.mover = opts, Widget(), Widget(), Widget()
+        w.panel = p
+        return p
+    end
+    ns.Shared.Parts = parts
+    ns.Font, ns.Solid, ns.AccentBorder, ns.UIScale = Widget, Widget, noop, function() return 1 end
+    ns.Button = function(_, _, _, _, click)
+        local b = Widget()
+        b.label, b.click = Widget(), click
+        return b
+    end
+    ns.THEME = { accent = {}, fg = {}, muted = {}, accentSoft = {} }
+    J.Style = { PANEL_PAD = 10, PANEL_HEADER = 30 }
+    J.Colored = function(_, s) return s end
+    env.CreateFrame = Widget
+    env.hooksecurefunc = function(_, key, fn) w[key] = fn end
+    env.C_Timer = { NewTicker = function(period, tick)
+        assert(period == 1 and not w.tick)
+        w.tick = tick
+        return { Cancel = function() w.tick = nil end }
+    end }
+    S.Set("splitsWidth", 340)
+    S.Set("splitsScale", 1)
+    for _, key in ipairs({ "Title", "Timer", "Best", "Boss", "Time", "Delta" }) do
+        S.Set("splits" .. key .. "FontSize", 14)
+    end
+    for _, file in ipairs({ "SplitsDisplay", "SplitsPanel" }) do
+        setfenv(assert(loadfile("NaowhForever_DungeonJournal/UI/" .. file .. ".lua")), env)()
+    end
+    w.studio, w.stage = J.SplitsDisplay.studio, Widget()
+    w.stage.width, w.stage.height = 400, w.studio.height
+    return w
+end
+
+Case("preview shows sample splits without enabling the tracker or saving a run", function()
+    local w = WithPanel()
+    local p = w.studio.new(w.stage)
+    w.studio.paint(p, "running")
+    assert(p.count.text == "3 / 5" and p.clock.text == "14:23" and p.progress.value == 3)
+    assert(p.splitRows[1].delta.text == "-0:14" and p.splitRows[2].delta.text == "+0:15")
+    w.S.Set("splitsHidePending", true)
+    w.S.Set("splitsBossFont", "Custom")
+    w.S.Set("splitsTimeFontSize", 22)
+    w.S.Set("splitsDeltaFontSize", 22)
+    w.S.Set("splitsWidth", 280)
+    w.studio.paint(p, "running")
+    assert(not p.splitRows[4].visible and p.splitRows[1].name.font == "Custom")
+    assert(p.splitRows[1].stamp.size == 22 and p.splitRows[1].name.size == 14)
+    w.studio.paint(p, "finished")
+    assert(p.splitRows[1].name.y > 0 and p.splitRows[1].stamp.y < 0, "large times stack below names")
+    assert(p.count.text == "5 / 5" and p.result.text == "-0:26" and p.splitRows[5].visible)
+    w.S.Set("splitsHideDelta", true)
+    w.S.Set("splitsHideBest", true)
+    w.studio.paint(p, "finished")
+    assert(p.result.text == "" and p.splitRows[1].delta.text == "" and not p.best.visible)
+    assert(not w.panel and not w.tick and not w.Splits.Run() and not w.Splits.Best("HyjalSummit"))
+end)
+
+Case("HUD Editor shows sample rows outside a raid and leaves no timer behind", function()
+    local w = WithPanel()
+    w.S.Set("speedrunSplits", true)
+    w.ShowUnlockMode()
+    assert(w.panel.visible and w.panel.mover.visible and w.panel.count.text == "3 / 5")
+    w.HideUnlockMode()
+    assert(not w.panel.visible and not w.tick and not w.Splits.Run())
+end)
+
+Case("live timer follows actual kill order, personal bests and settings", function()
+    local w = WithPanel()
+    w.Enter("HyjalSummit")
+    assert(not w.panel)
+    w.S.Set("speedrunSplits", true)
+    local p = w.panel
+    assert(p.visible and p.count.text == "0 / 3" and not w.tick)
+    p.start.click()
+    w.now = w.now + 61
+    w.tick()
+    assert(p.clock.text == "1:01")
+    w.Kill(3344, 4)
+    assert(p.splitRows[1].name.text == "Ancient of Decay" and p.splitRows[1].stamp.text == "1:05")
+    w.Kill(3337, 10)
+    w.Kill(3349, 15)
+    assert(not w.tick and p.clock.text == "1:30" and p.progress.value == 3)
+    p.start.click()
+    w.Kill(3344, 50)
+    assert(p.splitRows[1].delta.text == "-0:15" and p.splitRows[2].stamp.text == "best 1:15")
+    w.S.Set("splitsTimerFontSize", 40)
+    assert(p.clock.size == 40 and p.count.size == 14)
+    p.start.click()
+    assert(not w.tick and p.clock.text == "0:50")
+    p.reset.click()
+    assert(p.clock.text == "0:00" and p.progress.value == 0)
+    p.start.click()
+    p.opts.onClose()
+    assert(not p.visible and not w.tick and w.Splits.Running())
+    w.Enter("HyjalSummit")
+    assert(p.visible and w.tick)
+    w.S.Set("speedrunSplits", false)
+    assert(not p.visible and not w.tick)
 end)
 
 print(("%d cases passed"):format(count))

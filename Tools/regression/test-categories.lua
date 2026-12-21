@@ -115,6 +115,11 @@ for _, mod in ipairs(O.MODULES) do
     if #mod.tabs > 0 then Check(O.NavPage(mod.name) ~= nil, mod.name .. ": its name opens its page") end
 end
 
+Check(O.NavPage("Dungeon Journal/Journal:speedrunSplits") == "Raid Tools > Speedrun Splits",
+    "the split timer's cog and mover open its Raid Tools tab")
+Check(O.NavPage("Raid Tools/Taunt Alerts:taunt") == "Raid Tools > Raid Cooldowns",
+    "the taunt mover still reaches its card")
+
 local windows = {}
 for _, mod in ipairs(O.Windows()) do windows[mod] = true end
 for _, mod in ipairs(O.MODULES) do

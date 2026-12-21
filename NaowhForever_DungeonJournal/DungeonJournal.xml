@@ -190,6 +190,7 @@
     <Script file="UI\Popup.lua"/>
     <Script file="UI\RareAlert.lua"/>
     <Script file="UI\RunPanel.lua"/>
+    <Script file="UI\SplitsDisplay.lua"/>
     <Script file="UI\SplitsPanel.lua"/>
     <Script file="UI\QuestTracker.lua"/>
     <Script file="UI\GameTrackerFade.lua"/>

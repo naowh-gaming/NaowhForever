@@ -276,7 +276,7 @@ function Tracker:ScrollGap()
 end
 
 function Tracker:Top()
-    local top = PANEL_HEADER + HEAD_GAP
+    local top = PANEL_HEADER + HEAD_GAP + (self.headerExtra or 0)
     if self.bar and self.bar:IsShown() then top = top + SLOT_H + SLOT_GAP end
     if self.picker and self.picker:IsShown() then top = top + SLOT_H + SLOT_GAP end
     return top

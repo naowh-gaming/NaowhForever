@@ -9,7 +9,8 @@ local Parts = ns.Shared.Parts
 local VP = J.View.Parts
 local St = J.Style
 
-local WIDTH = 240
+local Display = J.SplitsDisplay
+local SECOND = 1
 local MIN_MAX_H, SCREEN_SHARE = 300, 0.6
 local PLACE = { "RIGHT", "RIGHT", -60, 160 }
 local SETTINGS_PAGE = "Dungeon Journal/Journal"
@@ -24,16 +25,10 @@ local TEXT_START = ns.L("Start")
 local TEXT_STOP = ns.L("Stop")
 local TEXT_RESET = ns.L("Reset")
 local TEXT_RESET_CONFIRM = ns.L("Reset this run? Its splits are not kept.")
-local TEXT_NO_BEST = ns.L("No best yet")
-local TEXT_BEST = ns.L("best %s")
-local TEXT_OF_BEST = ns.L("%s / best %s")
-local TEXT_PAIR = "%s  %s"
-local TEXT_MINUS, TEXT_PLUS = "-", "+"
-
 local panel
 local closed
 local unlocked
-local drawnAt
+local ticker
 local bosses, entries = {}, {}
 local kills
 
@@ -67,31 +62,8 @@ local function Mover(frame, onMoved)
     return ns.UI.AttachMover(frame, MOVER_LABEL, onMoved, SETTINGS_PAGE, SETTINGS_PAGE .. ":" .. SETTINGS_CARD)
 end
 
-local function Delta(seconds)
-    local sign = seconds <= 0 and TEXT_MINUS or TEXT_PLUS
-    return J.Colored(seconds <= 0 and St.HAVE_RGB or St.RED_RGB, sign .. VP.FightLength(math.abs(seconds)))
-end
-
 local function BySplit(a, b)
     return kills[a.encounters[1]] < kills[b.encounters[1]]
-end
-
-local function Entry(i)
-    local entry = entries[i] or {}
-    entries[i] = entry
-    return entry
-end
-
-local function BossEntry(i, boss, vs)
-    local entry = Entry(i)
-    local id = boss.encounters[1]
-    local at, best = kills and kills[id], vs and vs[id]
-    entry.text, entry.done, entry.sub = boss.name, at ~= nil, nil
-    if at then
-        entry.sub = best and TEXT_PAIR:format(VP.FightLength(at), Delta(at - best)) or VP.FightLength(at)
-    elseif best then
-        entry.sub = TEXT_BEST:format(VP.FightLength(best))
-    end
 end
 
 local function Order(dungeon)
@@ -101,11 +73,13 @@ local function Order(dungeon)
         end
     end
     table.sort(bosses, BySplit)
+    local done = #bosses
     for _, wing in ipairs(dungeon.wings) do
         for _, boss in ipairs(wing.bosses) do
             if Runs.Counts(boss) and not (kills and kills[boss.encounters[1]]) then bosses[#bosses + 1] = boss end
         end
     end
+    return done
 end
 
 local function Compared(run, dungeon)
@@ -113,57 +87,52 @@ local function Compared(run, dungeon)
     return dungeon and Splits.Best(dungeon.key)
 end
 
-local function Total(now)
+local function Tick()
     local run = Splits.Run()
-    local vs = Compared(run, panel.dungeon)
-    local bestTime = vs and vs.done
-    local bar = panel.bar
-    if not run then
-        bar.text:SetText(bestTime and TEXT_BEST:format(VP.FightLength(bestTime)) or TEXT_NO_BEST)
-        bar:SetValue(0)
-        return
-    end
-    local elapsed = Splits.Elapsed(run, now)
-    bar:SetValue(bestTime and math.min(elapsed / bestTime, 1) or 0)
-    if run.done and bestTime then
-        bar.text:SetText(TEXT_PAIR:format(VP.FightLength(elapsed), Delta(elapsed - bestTime)))
-    elseif bestTime then
-        bar.text:SetText(TEXT_OF_BEST:format(VP.FightLength(elapsed), VP.FightLength(bestTime)))
-    else
-        bar.text:SetText(VP.FightLength(elapsed))
-    end
+    if run then panel.clock:SetText(VP.FightLength(Splits.Elapsed(run))) end
 end
 
-local function OnUpdate()
-    local now = time()
-    if now == drawnAt then return end
-    drawnAt = now
-    Total(now)
+local function StopClock()
+    if ticker then ticker:Cancel(); ticker = nil end
 end
 
 local function Draw()
     local run = Splits.Run()
     local dungeon = run and J.Get(run.dungeon) or Splits.Here()
-    panel.dungeon = dungeon
-    panel.title:SetText(dungeon and dungeon.name or TEXT_TITLE)
     kills = run and run.kills
     local compared = Compared(run, dungeon)
     local vs = compared and compared.kills
     wipe(bosses)
-    if dungeon then Order(dungeon) end
-    for i, boss in ipairs(bosses) do BossEntry(i, boss, vs) end
-    for i = #bosses + 1, #entries do entries[i] = nil end
-    if panel:Fit(panel:SetRows(entries)) then
-        panel:SetTrackerWidth(WIDTH)
-        panel:Fit(panel:SetRows(entries))
+    local done = dungeon and Order(dungeon) or 0
+    for i, boss in ipairs(bosses) do
+        local entry = entries[i] or {}
+        local id = boss.encounters[1]
+        entry.name, entry.at, entry.best = boss.name, kills and kills[id], vs and vs[id]
+        entries[i] = entry
+    end
+    for i = #entries, #bosses + 1, -1 do entries[i] = nil end
+    local width = S.Get("splitsWidth")
+    panel:SetTrackerWidth(width)
+    local title = dungeon and dungeon.name or TEXT_TITLE
+    local elapsed, best = run and Splits.Elapsed(run) or 0, compared and compared.done
+    local finish = run and run.done
+    local function Paint()
+        if unlocked and not dungeon then return Display.Sample(panel, false) end
+        return Display.Paint(panel, title, entries, done, elapsed, best, finish)
+    end
+    if panel:Fit(Paint()) then
+        panel:SetTrackerWidth(width)
+        panel:Fit(Paint())
     end
     local running = Splits.Running()
     panel.start.label:SetText(running and TEXT_STOP or TEXT_START)
     panel.start:SetEnabled(running or Splits.Here() ~= nil)
     panel.reset:SetEnabled(run ~= nil)
-    drawnAt = nil
-    Total()
-    panel:SetScript("OnUpdate", running and OnUpdate or nil)
+    if running then
+        if not ticker then ticker = C_Timer.NewTicker(SECOND, Tick) end
+    else
+        StopClock()
+    end
 end
 
 local function StartClicked()
@@ -177,7 +146,7 @@ local function ResetClicked()
 end
 
 local function Hide()
-    panel:SetScript("OnUpdate", nil)
+    StopClock()
     panel:Hide()
 end
 
@@ -188,11 +157,12 @@ end
 
 local function Build()
     panel = Parts.TrackerPanel(TEXT_TITLE, {
-        width = WIDTH, bar = true, maxHeight = MaxH, titleTip = TEXT_TITLE,
+        width = S.Get("splitsWidth"), maxHeight = MaxH, titleTip = TEXT_TITLE,
         settings = { page = SETTINGS_PAGE, card = SETTINGS_CARD, tip = TEXT_SETTINGS_TIP, hint = TEXT_SETTINGS_HINT },
         opacity = Opacity, onClose = Closed,
         load = LoadPosition, save = SavePosition, place = PLACE, mover = Mover,
     })
+    Display.Build(panel)
     panel.start = ns.Button(panel, TEXT_START, BUTTON_W, St.ACTION, StartClicked)
     panel.start:SetPoint("BOTTOMLEFT", St.PANEL_PAD, St.PANEL_PAD)
     ns.AccentBorder(panel.start)
@@ -225,12 +195,7 @@ local function Refresh(kind)
 end
 
 local function OnSettingChanged(key)
-    if not panel then return end
-    if key == "splitsAlpha" then
-        panel:Paint()
-    elseif key == "splitsScale" then
-        panel:SetScale(Scale())
-    end
+    if panel and key ~= "splitsPos" and key:find("^splits") then Refresh() end
 end
 
 local SplitsPanel = {}
