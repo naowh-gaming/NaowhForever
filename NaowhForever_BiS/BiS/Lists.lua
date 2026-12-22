@@ -455,7 +455,7 @@ function ns.LoadBisReady(field)
     if not spec then return end
     local ready = READY[field]
     local slots, extra = R[ready.read](spec.key)
-    if not slots then return end
+    if not slots or not next(slots) then return end
     local store = ClassLists()
     local list
     for _, l in ipairs(store.lists) do
@@ -466,6 +466,7 @@ function ns.LoadBisReady(field)
     list.slots, list.extra = slots, extra
     Use(list)
     Changed()
+    return true
 end
 
 function ns.RenameBisList(name)

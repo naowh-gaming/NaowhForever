@@ -10,7 +10,7 @@ own window (`/nfbis`, a key binding, or the BiS stat in the Dungeon Journal): yo
 on the left, a card per slot with its picks on the right, where to run next (a waypoint on
 whoever has your BiS out in the world) and the best enchant for what you wear; and a Quests
 page, the quests that reward a pick you do not have yet, as the Dungeon Journal shows its own;
-and Generate BiS List, an Auto list that keeps your best gear for your level as you level.
+and Generate BiS List, a choice of Auto BiS, Pre-raid BiS or Raid BiS.
 Pre-raid and Raid pages show your spec's ready-made lists (`preRaid` and `raid` in the BiS data),
 slot by slot, with Use This List to make one your list. A spec with no raid list out yet gets one
 ranked by its stat weights from the raid drops and its pre-raid picks (`B.Auto.Raid`).
@@ -142,7 +142,9 @@ Other modules call in through `ns`: `ns.IsBisItem` (the Journal, Bag Space, the 
   its class's (named for the character unless it had a name), a flat item list is put in slots, and
   the unordered next picks of the 0.5.12 test builds go in ranked order.
 - A level's picks are your side's (`UnitFactionGroup`), as many are quest rewards of one side.
-- Generate BiS List, beside the window's tabs, makes a spec-only list marked `auto` ("Auto <Spec>"),
+- Generate BiS List offers the same Pre-raid and Raid picks as Use This List on those tabs.
+  If the spec has no published list, its tab opens so you can review any fallback first.
+- Auto BiS makes a spec-only list marked `auto` ("Auto <Spec>"),
   uses it and shows Your List. While it is the list you use, it is refilled when you level or change gear: each slot
   gets the items worth most to your spec's weights, best first (`PICKS`, 3), from what you wear, the
   spec's ranking, its leveling lists and the Journal's drops near your level, that your class can
@@ -177,7 +179,7 @@ Other modules call in through `ns`: `ns.IsBisItem` (the Journal, Bag Space, the 
   profession book listens to), listened to only while the setting and the module are on, and the lists are
   refreshed only when one was learned or dropped, not on every skill-up.
 - A slot you change on the Auto list (add, remove, move) is kept in `kept` and never refilled;
-  Generate BiS List again lets every slot go back to the Auto picks. To mix more freely, New List can
+  choosing Auto BiS again lets every slot go back to the Auto picks. To mix more freely, New List can
   start from the Auto list.
 - The Auto list is shared by every character of a class, as every list is, and is refilled for
   the character using it. Its refill waits `REFRESH_DELAY` (0.5 s) so a gear swap's burst of

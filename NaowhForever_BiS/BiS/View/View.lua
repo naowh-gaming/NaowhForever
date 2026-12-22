@@ -369,7 +369,7 @@ function ViewMixin:DrawReady(field)
     self.list = L.List()
     local ready, spec = READY[field], L.CurrentSpec()
     local slots, extra, loading = R[ready.read](spec and spec.key)
-    if not slots then
+    if not slots or not next(slots) then
         self:Note(ready.none)
         self:Fit(EVENTS)
         if self.onDrawn then self.onDrawn() end

@@ -40,7 +40,9 @@ local TEXT_UPDATED = ns.L("Rankings updated ")
 local TEXT_QUESTS, TEXT_QUESTS_COUNT = ns.L("Quests"), ns.L("Quests (%d)")
 local TEXT_TURNED_ON = ns.L("BiS List turned on. Turn it off in its settings page.")
 local TEXT_GENERATE = ns.L("Generate BiS List")
-local TEXT_GENERATE_TIP = ns.L("A list of your best gear for your level, which keeps up as you level.")
+local TEXT_GENERATE_TIP = ns.L("Choose an Auto list that updates as you level, or copy your spec's Pre-raid or Raid picks.")
+local TEXT_AUTO = ns.L("Auto BiS")
+local TEXT_PRE_RAID, TEXT_RAID = ns.L("Pre-raid BiS"), ns.L("Raid BiS")
 local PAGES = {
     { key = "list", label = "Your List", tip = "Your picks for every slot, and where to run next." },
     { key = "quests", label = "Quests", tip = "The quests that reward a pick you do not have yet." },
@@ -180,9 +182,25 @@ local function ShowPage(key)
     DrawPage()
 end
 
-local function Generate()
+local function GenerateAuto()
     ns.LoadBisAuto()
     ShowPage("list")
+end
+
+local function GenerateReady(field)
+    local spec = L.CurrentSpec()
+    local loaded = spec and spec[field] and ns.LoadBisReady(field)
+    ShowPage(loaded and "list" or field)
+end
+
+local function GenerateMenu(_, root)
+    root:CreateButton(TEXT_AUTO, GenerateAuto)
+    root:CreateButton(TEXT_PRE_RAID, GenerateReady, "preRaid")
+    root:CreateButton(TEXT_RAID, GenerateReady, "raid")
+end
+
+local function Generate()
+    ns.ContextMenu(window.generate, GenerateMenu, true)
 end
 
 local function IsQuest(row, questID)

@@ -552,7 +552,9 @@ local function Item(text, fn)
     menu[#menu + 1] = item
     return item
 end
-local root = { CreateTitle = NOTHING, CreateDivider = NOTHING, CreateButton = function(_, text, fn) return Item(text, fn) end }
+local root = { CreateTitle = NOTHING, CreateDivider = NOTHING, CreateButton = function(_, text, fn, data)
+    return Item(text, function() fn(data) end)
+end }
 ns.ContextMenu = function(_, build) env.wipe(menu); build(nil, root) end
 env.C_ChatInfo = { InChatMessagingLockdown = function() return false end,
     SendChatMessage = function(text, channel, _, to) sent = { text, channel, to } end }
@@ -1101,13 +1103,38 @@ do
         table.concat(keys, ",") == "list,quests,preRaid,raid" and window.generate.label == "Generate BiS List")
     window.pages.onPick("quests")
     window.generate.onClick()
+    check("opening Generate leaves the list and page alone", B.Lists.List() == mine and window.pages.shown == "quests")
+    check("Generate offers three list sources", #menu == 3 and menu[1].text == "Auto BiS"
+        and menu[2].text == "Pre-raid BiS" and menu[3].text == "Raid BiS")
+    menu[1].fn()
     local auto = B.Lists.List()
     check("Generate BiS List fills the Auto list for your spec and uses it", B.Lists.IsAutoList(auto, spec)
         and next(auto.slots) ~= nil and window.list.text.text == auto.name)
     check("and shows it on Your List, with its summary", view.page == "list" and window.pages.shown == "list"
         and view.summary:IsShown())
     auto.kept = { [1] = true }
+    for i, field in ipairs({ "preRaid", "raid" }) do
+        local slots, extra = B.Rankings[field == "raid" and "Raid" or "PreRaid"](spec.key)
+        window.generate.onClick()
+        menu[i + 1].fn()
+        local made = B.Lists.List()
+        check(field .. " generates the selected spec's list", made.ready == field and made.spec == spec.key
+            and view.page == "list" and auto.kept[1])
+        for slot, id in pairs(slots) do
+            check(field .. " matches the tab for slot " .. slot, made.slots[slot] == id
+                and table.concat(made.extra[slot] or {}, ",") == table.concat(extra[slot] or {}, ","))
+        end
+        local published, saved = spec[field], made.slots
+        spec[field] = {}
+        window.generate.onClick()
+        menu[i + 1].fn()
+        check(field .. " with no eligible picks preserves the saved list", view.page == field
+            and made.slots == saved and next(saved) ~= nil and NoteIn(view, "No "))
+        spec[field] = published
+        ns.DeleteBisList()
+    end
     window.generate.onClick()
+    menu[1].fn()
     check("again, it is the same list, every slot back to the Auto picks", B.Lists.List() == auto and auto.kept == nil)
     ns.DeleteBisList()
     ns.SelectBisList(mine.id)
@@ -1165,7 +1192,9 @@ do
     local data = B.Lists.CurrentSpec()
     local raid = data.raid
     data.raid = nil
-    window.pages.onPick("raid")
+    window.generate.onClick()
+    menu[3].fn()
+    check("Generate previews an unpublished raid list without replacing yours", view.page == "raid" and B.Lists.List() == mine)
     local slots = B.Rankings.Raid(data.key)
     check("a spec with no raid list out ranks its own by its stat weights, and says so",
         NoteIn(view, "No raid list is out for this spec yet") and slots and view.pools.pick.used > 0
