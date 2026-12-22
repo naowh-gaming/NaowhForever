@@ -144,7 +144,7 @@ function Layer:Place()
         local inside = Inside(dx, dy, radius, square)
         if edge and not inside and i ~= self.always and not edge.skip(self.spots, i) then
             Outside(self, i, dx * dx + dy * dy)
-        elseif not marked and inside and n < opts.max then
+        elseif not marked and inside and (n < opts.max or i == self.always) then
             n = n + 1
             local pin = self.pins[n] or opts.new(n)
             self.pins[n] = pin

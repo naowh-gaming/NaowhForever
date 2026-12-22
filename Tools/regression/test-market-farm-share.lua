@@ -175,6 +175,15 @@ Claim(2000, server - 1)
 Check("one they claimed first is theirs", Share.Claimed(1, 0.2, 0.5))
 Claim(2000, server)
 Check("in the same second the lower GUID keeps it", not Share.Claimed(1, 0.2, 0.5))
+local told = #sent
+Claim(2000, server + 1)
+Check("one claimed after yours is told yours again", #sent == told + 1 and sent[#sent].text == sent[1].text)
+Claim(6000)
+Claim(2000, server - 1)
+Check("one claimed before it, or elsewhere, is not", #sent == told + 1)
+sent = { sent[1] }
+Claim(2000, server)
+sent = { sent[1] }
 ME = "Player-1-0C"
 Check("and the higher gives it up", Share.Claimed(1, 0.2, 0.5))
 ME = "Player-1-0A"

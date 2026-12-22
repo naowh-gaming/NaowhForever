@@ -140,4 +140,11 @@ Check(not Arrows(edge):find("1") and Shown(edge) == 2, "riding up to a spot turn
 edge:Set(nil)
 Check(Arrows(edge) == "" and Shown(edge) == 0, "clearing the layer clears them")
 
+player.x, player.y = 0.5, 0.5
+local crowd = { { x = 0.51, y = 0.5 }, { x = 0.52, y = 0.5 }, { x = 0.53, y = 0.5 } }
+local full = Parts.MinimapLayer({ max = 1, new = Frame, paint = function() end, xy = XY, edge = { max = 1, new = Frame,
+    paint = function() end, turn = function() end, skip = function() end } })
+full:Set(1, crowd, #crowd, 3)
+Check(Shown(full) == 2 and full.pins[2].spot == 3, "past the most pins, the spot asked for still has its own")
+
 print(("test-minimap-layer: %d checks passed"):format(checks))

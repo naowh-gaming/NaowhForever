@@ -81,6 +81,11 @@ do
         Apply = function() end, ThemeTint = function() end, TownCapitals = {}, TownNPCs = {}, Shared = shared }
     function cardNs.OnApply(fn) local was = cardNs.Apply cardNs.Apply = function(...) was(...) fn(...) end end
     local cardEnv = setmetatable({ _G = { NaowhForever = cardNs },
+        CopyTable = function(from)
+            local to = {}
+            for k, v in pairs(from) do to[k] = v end
+            return to
+        end,
         CreateFromMixins = function() return {} end, MapCanvasPinMixin = {}, MapCanvasDataProviderMixin = {},
         hooksecurefunc = function() end,
         CreateFrame = function() return { RegisterEvent = function() end, SetScript = function() end } end,
@@ -100,11 +105,12 @@ do
     end
     Check(rows[1].group == "Town" and rows[2].key == "townPinSize" and rows[2].needs == "townMap" and rows[2].why,
         "Town Pin Size under Town, waiting for Town Pins with its reason")
-    Check(rows[3].group == "Quests" and rows[4] == questSection.rows[1] and rows[8] == questSection.rows[5]
+    Check(rows[3].group == "Quests" and rows[4].key == questSection.rows[1].key and rows[8].key == questSection.rows[5].key
         and #rows == 8, "a module's rows under its title, its switches with them, and a hidden one left out")
     Check(rows[4].lent and not rows[2].lent, "lent to the card: its Reset and changed count leave them alone")
+    Check(questSection.rows[1].lent == nil, "and still the module's own on its own card, whose Reset takes them")
     local mapRows = mapCard.rows()
-    Check(#mapRows == 2 and mapRows[1] == ownSection.rows[1] and mapRows[2] == ownSection.rows[2],
+    Check(#mapRows == 2 and mapRows[1].key == ownSection.rows[1].key and mapRows[2].key == ownSection.rows[2].key,
         "Map Options: the map sections' rows, switch and all, without their title")
     Check(not mapRows[1].lent, "QoL's own rows are the card's own store's: Reset takes them")
     pinTexts = cardNs.TownPinTexts

@@ -76,15 +76,23 @@ function Share.Release()
     SayClaim()
 end
 
+local function Near(claim, map, x, y)
+    if claim.map ~= map then return false end
+    local width, height = C_Map.GetMapWorldSize(map)
+    local dx, dy = (claim.x - x) * width, (claim.y - y) * height
+    return dx * dx + dy * dy <= C.LOOP_GATHER_NEAR * C.LOOP_GATHER_NEAR
+end
+
+local function MineFirst(guid, claim)
+    return mine.at < claim.at or mine.at == claim.at and UnitGUID("player") < guid
+end
+
 function Share.Claimed(map, x, y)
     local now = GetServerTime()
-    local held = mine and mine.map == map and mine.x == x and mine.y == y and mine
+    local held = mine and mine.map == map and mine.x == x and mine.y == y
     for guid, claim in pairs(claims) do
-        if claim.map == map and now - claim.at < CLAIM_LASTS
-            and not (held and (held.at < claim.at or held.at == claim.at and UnitGUID("player") < guid)) then
-            local width, height = C_Map.GetMapWorldSize(map)
-            local dx, dy = (claim.x - x) * width, (claim.y - y) * height
-            if dx * dx + dy * dy <= C.LOOP_GATHER_NEAR * C.LOOP_GATHER_NEAR then return true end
+        if now - claim.at < CLAIM_LASTS and Near(claim, map, x, y) and not (held and MineFirst(guid, claim)) then
+            return true
         end
     end
     return false
@@ -104,7 +112,9 @@ end
 local function OnClaim(guid, map, x, y, at)
     map, x, y, at = tonumber(map), tonumber(x) / COORD_SCALE, tonumber(y) / COORD_SCALE, tonumber(at)
     if x > 1 or y > 1 or at > GetServerTime() + CLOCK_SLACK then return end
-    claims[guid] = { map = map, x = x, y = y, at = at }
+    local claim = { map = map, x = x, y = y, at = at }
+    claims[guid] = claim
+    if mine and Near(claim, mine.map, mine.x, mine.y) and MineFirst(guid, claim) then SayClaim() end
     if Share.OnClaimed then Share.OnClaimed() end
 end
 

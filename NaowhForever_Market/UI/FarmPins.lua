@@ -23,7 +23,7 @@ local layer
 local function OnEnter(pin)
     local spot = pin.at
     GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
-    GameTooltip:SetText(Farm.SpotName(spot, ""), 1, 1, 1)
+    GameTooltip:SetText(Farm.SpotNames(spot), 1, 1, 1)
     local c = St.GOLD_RGB
     if spot == Mode.next then GameTooltip:AddLine(TEXT_NEXT, c.r, c.g, c.b) end
     if spot.picked then

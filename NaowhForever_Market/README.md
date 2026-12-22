@@ -678,12 +678,19 @@ NaowhForever_Market/
   long as its route runs, since looking at another zone on the page works out `Farm.loop` anew. It is saved
   per character (`marketFarmLoop`) and matched to the route by title, so a loop Journeys resumes after a
   reload is known again; a plain route does not outlive a reload. While it runs, its zone's Start Loop
-  reads Stop Loop, with or without farm mode.
+  reads Stop Loop, with or without farm mode. The number of stops must match as well: every loop of a zone
+  has the same title, so an older one resumed from Journeys is not taken for the last one started. Farm mode
+  reads the stops from the route itself (`ns.WaypointRouteStops`), as one paused and resumed starts at the
+  stop it was on.
 - Farm mode (`farmMode`, off) puts every spot of what the running loop gathers on the minimap, not only the
   loop's stops, inside the area it was started with. Which nodes those are is kept when the loop starts,
   since your skills may not be read yet when a reload resumes it. It follows the route
   (`ns.OnWaypointRouteChange`), so it ends however the loop ends: Stop Loop, the waypoint cleared, another
   route. Off or with no loop it registers no events and runs no frames.
+- About one herb or vein spot in seven shares its place with another: Tin and Silver, Iron and Gold, Mithril and
+  Truesilver come up at the same spawn, one at a time. Farm mode makes them one spot (`ids`), named for all of
+  them, so gathering either fades it and coming back to the other is not an empty visit. A herb and a vein at one
+  place stay two, told apart by the stop's name.
 - Arrows on the minimap's edge point to the `ARROWS_MAX` (4) nearest spots just out of view, in their pins'
   colors, and a larger gold one to the next stop however far it is. More than a few would ring the minimap in
   a rich zone. A spot you gathered lately has none until it is back, unless it is the next stop. They come
@@ -728,7 +735,8 @@ NaowhForever_Market/
   yards of one a member rides to is passed, by place and not by number, since skills and prices make each
   player's loop their own. Whoever claimed it first keeps it, by the server's clock, and in the same second the
   lower GUID, so both sides reach the same answer without asking. It is said only once the loop has settled on a
-  stop, not for those it passes, and again when someone joins. A claim ends with the member's next one, when they
+  stop, not for those it passes, and again when someone joins or claims it after you, since a member who
+  reloaded has not heard yours. A claim ends with the member's next one, when they
   leave, or after `CLAIM_LASTS` (5 minutes), for a message that never came. Passing a claimed stop counts toward
   the same half a lap as an empty one, so with three or more on one loop some stops are ridden to twice.
 - Watching for visits is one look at your position a second (`LOOK_EVERY`), only while farm mode runs a
@@ -739,7 +747,8 @@ NaowhForever_Market/
   started it (`marketFarmMode`, per character, so that holds over a reload). The clock is read a frame late:
   placing a route again ends and starts it in one frame, and after a reload Journeys can resume the loop
   before the Loot Session has loaded. `LOGIN_SETTLE` (5) seconds after a login the clock of a plain route
-  that did not come back is paused. A death ends the loop until Journeys resumes it, and the clock with it.
+  that did not come back is paused. A session you paused yourself stays paused when its loop is
+  resumed after a reload or a death (`clocked`), and starts with the next loop. A death ends the loop until Journeys resumes it, and the clock with it.
 - A stop counts as reached within `LOOP_ARRIVE` (15) yards, as a Journeys stop does: a node's spot is
   where it spawns, and you gather it from beside it or mounted. A gather or a pool catch within
   `LOOP_GATHER_NEAR` (30) yards of the stop counts too (`Farm.Gathered`, only on the loop Start Loop

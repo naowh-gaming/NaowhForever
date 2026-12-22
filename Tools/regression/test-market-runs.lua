@@ -102,6 +102,7 @@ Check("only the last ten runs are kept", #R.List() == 10)
 local near
 t.ns.PlaceWaypointRoute = function() return true end
 t.ns.WaypointRoute = function() return "Map 12 loop" end
+t.ns.WaypointRouteStops = function() return t.char.marketFarmLoop.loop.stops end
 t.ns.WaypointRouteNear = function(yards) near = yards return true end
 F.Zone(12)
 F.StartLoop("Map 12 loop")

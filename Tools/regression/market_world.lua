@@ -238,6 +238,10 @@ local function Setup(opts)
             t.hooks[#t.hooks + 1] = name
         end,
         wipe = function(tbl) for k in pairs(tbl) do tbl[k] = nil end return tbl end,
+        tContains = function(list, value)
+            for _, each in ipairs(list) do if each == value then return true end end
+            return false
+        end,
     }, { __index = _G })
     env._G = env
     env.NaowhForever = ns

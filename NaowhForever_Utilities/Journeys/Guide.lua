@@ -653,7 +653,7 @@ function Guide.Step()
 end
 
 function Guide.StopAt()
-    if journey then return journey, journey.title, journey.at, #journey.stops end
+    if journey then return journey, journey.title, journey.at, journey.stops end
 end
 
 -- Only expose display data. A quest stop can have several tasks and several travel legs.

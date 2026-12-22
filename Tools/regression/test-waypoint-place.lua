@@ -308,6 +308,8 @@ ns.WaypointRouteSkip()
 Check(select(4, ns.WaypointRoute()) == "Peacebloom", "on its last stop the next is its first")
 ns.WaypointRouteSkip(2)
 Check(select(2, ns.WaypointRoute()) == 2, "a skip of two goes past a stop, round the end")
+Check(#ns.WaypointRouteStops() == select(3, ns.WaypointRoute()) and ns.WaypointRouteStops()[2][1] == ns.placedWaypoint.title,
+    "its stops can be read while it runs")
 ns.WaypointRouteSkip({})
 Check(select(2, ns.WaypointRoute()) == 3, "the button a click passes is one stop")
 player[1], player[2], player[3] = 600, 600, 1

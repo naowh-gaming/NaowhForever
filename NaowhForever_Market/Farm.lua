@@ -634,6 +634,12 @@ function Farm.SpotName(spot, fallback)
     return node and ns.L(node[NAME]) or fallback
 end
 
+function Farm.SpotNames(spot)
+    local names = {}
+    for i, id in ipairs(spot.ids) do names[i] = Farm.SpotName({ id = id, kind = spot.kind }, "") end
+    return table.concat(names, ", ")
+end
+
 function Farm.Stops(title)
     local stops = {}
     for _, spot in ipairs(loop) do
@@ -660,12 +666,15 @@ end
 function Farm.Running()
     local mine = ns.Shared.CharacterData(RUNNING)
     local running = mine and mine.loop
-    return running and ns.WaypointRoute() == running.title and running or nil
+    local stops = running and ns.WaypointRoute() == running.title and ns.WaypointRouteStops()
+    return stops and #stops == #running.stops and running or nil
 end
 
 local function RunningSpot(running, out, id, kind, x, y, last)
-    local spot = { id = id, kind = kind, x = x, y = y, picked = last }
-    if not running.area or Farm.Inside(running.area, spot) then out[#out + 1] = spot end
+    local spot = { id = id, ids = { id }, kind = kind, x = x, y = y, picked = last }
+    if running.area and not Farm.Inside(running.area, spot) then return end
+    out[#out + 1] = spot
+    return spot
 end
 
 function Farm.RunningSpots(running, out)
@@ -681,10 +690,18 @@ function Farm.RunningSpots(running, out)
     local scale, nodes = G.C.SPOT_SCALE, running.nodes
     local all, camps = byMap[running.map] or EMPTY, Camps()
     camps = camps and camps[running.map] or EMPTY
+    local placed = {}
     for i = 1, #all, 3 do
-        local kind = nodes[all[i]]
+        local id = all[i]
+        local kind = nodes[id]
         if kind == "herb" or kind == "ore" then
-            RunningSpot(running, out, all[i], kind, all[i + 1] / scale, all[i + 2] / scale)
+            local place = kind .. all[i + 1] .. ":" .. all[i + 2]
+            local spot = placed[place]
+            if not spot then
+                placed[place] = RunningSpot(running, out, id, kind, all[i + 1] / scale, all[i + 2] / scale)
+            elseif not tContains(spot.ids, id) then
+                spot.ids[#spot.ids + 1] = id
+            end
         end
     end
     for i = 1, #camps, CAMP do

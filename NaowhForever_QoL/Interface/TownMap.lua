@@ -690,7 +690,8 @@ end
 
 local function AddSectionRows(rows, section, titled)
     if titled and section.title then rows[#rows + 1] = ns.Shared.Settings.Group(section.title) end
-    for _, row in ipairs(section.rows) do
+    for _, own in ipairs(section.rows) do
+        local row = CopyTable(own, true)
         row.lent = row.store ~= S
         rows[#rows + 1] = row
     end

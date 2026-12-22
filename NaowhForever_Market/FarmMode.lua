@@ -14,7 +14,7 @@ local LOOK_EVERY = 1
 local SKIP_SHARE = 0.5
 local EVENTS = { "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED" }
 
-local loop, at, wake, events, looking
+local loop, stops, at, wake, events, looking
 local skipped = 0
 
 local Mode = { spots = {} }
@@ -68,12 +68,15 @@ local function Redraw()
 end
 
 local function SpotAt(i)
-    local stop = loop and loop.stops[i]
+    local stop = stops and stops[i]
+    local here
     for _, spot in ipairs(stop and Mode.spots or {}) do
         if math.abs(spot.x * PERCENT - stop[3]) < SAME_SPOT and math.abs(spot.y * PERCENT - stop[4]) < SAME_SPOT then
-            return spot
+            if Farm.SpotNames(spot):find(stop[1], 1, true) then return spot end
+            here = here or spot
         end
     end
+    return here
 end
 
 local function Aim()
@@ -91,7 +94,7 @@ local function LikelyEmpty(spot, here, width, height)
 end
 
 local function Claimed(i)
-    local stop = loop.stops[i]
+    local stop = stops[i]
     return Share.Claimed(loop.map, stop[3] / PERCENT, stop[4] / PERCENT)
 end
 
@@ -99,7 +102,7 @@ local function Settle()
     if not loop then return Share.Release() end
     if not at then return end
     local skipping = S.Get("farmSkip")
-    local here, count = Farm.Here(loop.map), #loop.stops
+    local here, count = Farm.Here(loop.map), #stops
     local width, height = C_Map.GetMapWorldSize(loop.map)
     for ahead = 0, math.floor(count * SKIP_SHARE) - skipped do
         local i = (at + ahead - 1) % count + 1
@@ -111,7 +114,7 @@ local function Settle()
             break
         end
     end
-    local stop = loop.stops[at]
+    local stop = stops[at]
     Share.Claim(loop.map, stop[3] / PERCENT, stop[4] / PERCENT)
 end
 
@@ -119,7 +122,7 @@ local function Nearest(id, x, y)
     local width, height = C_Map.GetMapWorldSize(loop.map)
     local best, pick = C.LOOP_GATHER_NEAR * C.LOOP_GATHER_NEAR, nil
     for _, spot in ipairs(Mode.spots) do
-        if spot.id == id then
+        if tContains(spot.ids, id) then
             local dx, dy = (spot.x - x) * width, (spot.y - y) * height
             local d = dx * dx + dy * dy
             if d <= best then best, pick = d, spot end
@@ -131,7 +134,7 @@ end
 local function Heard(gather)
     local spot = gather.map == loop.map and Nearest(gather.id, gather.x, gather.y)
     if not spot or gather.when <= (spot.picked or 0) then return end
-    spot.picked, spot.by, spot.left, spot.near = gather.when, gather.by, nil, nil
+    spot.id, spot.picked, spot.by, spot.left, spot.near = gather.id, gather.when, gather.by, nil, nil
     return spot
 end
 
@@ -145,7 +148,7 @@ local function Fill()
             for _, event in ipairs(run.events) do
                 local when = run.start + event.t
                 local spot = when > since and event.x and event.map == loop.map and Nearest(event.id, event.x, event.y)
-                if spot then spot.picked = math.max(spot.picked or 0, when) end
+                if spot and when > (spot.picked or 0) then spot.id, spot.picked = event.id, when end
             end
         end
         for _, gather in ipairs(Share.List()) do
@@ -159,14 +162,24 @@ local function SyncSession()
     local kept = ns.Shared.CharacterData(STORE, loop ~= nil)
     local Feed = ns.LootFeed
     if not kept or not loop and not kept.session then return end
-    local counting = Feed and Feed.On() and select(4, Feed.Session())
+    if not (Feed and Feed.On()) then
+        if not loop then kept.session = nil end
+        return
+    end
+    local _, _, _, counting, session = Feed.Session()
     if not loop then
         kept.session = nil
-        if counting then Feed.StartStop() end
-    elseif Feed and Feed.On() and not counting then
+        if counting then
+            Feed.StartStop()
+            kept.paused = true
+        end
+        return
+    end
+    if not counting and not (session.paused and loop.clocked and not kept.paused) then
         kept.session = true
         Feed.StartStop()
     end
+    loop.clocked, kept.paused = true, nil
 end
 
 local function OnEvent(_, event)
@@ -190,7 +203,7 @@ end
 local function Update()
     local run = Market.On() and S.Get("farmMode") and Farm.Running() or nil
     if run ~= loop then
-        loop = run
+        loop, stops = run, run and ns.WaypointRouteStops()
         skipped = 0
         Listen()
         Fill()
@@ -198,6 +211,7 @@ local function Update()
     elseif not run then
         return
     else
+        stops = ns.WaypointRouteStops()
         Aim()
     end
     Redraw()
@@ -210,7 +224,7 @@ function Farm.OnGathered(id)
         local spot = Nearest(id, here.x, here.y)
         if spot then
             Respawn.Picked(spot, time())
-            spot.by = nil
+            spot.id, spot.by = id, nil
         end
     elseif loop.kind == "fish" then
         Fill()

@@ -35,9 +35,12 @@ local function Session(opts)
     ns.OnWaypointRouteChange = function(fn) listeners[#listeners + 1] = fn end
     function t.Route(title, at, count)
         route, t.at, t.stops = title, at, count
+        local mine = t.char.marketFarmLoop
+        t.list = title and (t.lists and t.lists[title] or mine and mine.loop.stops) or nil
         for _, fn in ipairs(listeners) do fn(title, at, count) end
     end
     ns.WaypointRoute = function() return route end
+    ns.WaypointRouteStops = function() return t.list end
     ns.WaypointRouteNear = function() end
     t.skips = {}
     ns.WaypointRouteSkip = function(count)
@@ -54,8 +57,8 @@ local function Session(opts)
     t.feedOn, t.counting, t.clicks = true, opts.counting or false, 0
     ns.LootFeed = {
         On = function() return t.feedOn end,
-        Session = function() return {}, 0, 0, t.counting, {} end,
-        StartStop = function() t.counting, t.clicks = not t.counting, t.clicks + 1 end,
+        Session = function() return {}, 0, 0, t.counting, { paused = t.paused } end,
+        StartStop = function() t.counting, t.clicks, t.paused = not t.counting, t.clicks + 1, t.counting or nil end,
     }
 
     local S, changed = ns.MarketSettings, {}
@@ -359,7 +362,7 @@ local function Skipper(learned)
         for i = first, last do
             for _, spot in ipairs(s.Mode.spots) do
                 if math.abs(spot.x * 100 - s.loop[i][3]) < 1e-6 and math.abs(spot.y * 100 - s.loop[i][4]) < 1e-6 then
-                    spot.id, spot.kind, spot.picked = SILVERLEAF, "herb", s.now - (ago or 0)
+                    spot.id, spot.ids, spot.kind, spot.picked = SILVERLEAF, { SILVERLEAF }, "herb", s.now - (ago or 0)
                 end
             end
         end
@@ -436,6 +439,67 @@ Check("a route placed before the skip is left alone", #skip.skips == 0 and skip.
 skip.Route()
 skip.RunTimers()
 Check("and so is no route", #skip.skips == 0)
+
+-- Two nodes on one spawn, and a herb beside a vein.
+local SILVER = 1733
+local twin = Session({})
+twin.ns.Glimmer.NODES[SILVER] = { "ore", 1, "Silver Vein" }
+twin.ns.Professions.GatherNodes["Silver Vein"] = { "ore", 1, 2775 }
+twin.ns.GlimmerSpots = { [1] = { SILVERLEAF, 300, 300, COPPER, 300, 300, SILVER, 300, 300, COPPER, 600, 600 } }
+twin.Start(1)
+Check("two veins on one spawn are one spot, a herb there another", twin.count == 3)
+local both = twin.Spot(COPPER, 0.3)
+Check("named for both", twin.F.SpotNames(both) == "Copper Vein, Silver Vein")
+for i, stop in ipairs(twin.F.Running().stops) do
+    twin.Route("Map 1 loop", i, #twin.F.Running().stops)
+    Check("a stop finds its own node", twin.F.SpotNames(twin.Mode.next):find(stop[1], 1, true))
+end
+twin.x, twin.y = 0.3, 0.3
+twin.M.Runs.Record(SILVER, "ore", "a", { [2775] = 1 })
+Check("gathering either fades the spawn and not the herb", twin.Mode.Faded(both) and both.id == SILVER
+    and not twin.Mode.Faded(twin.Spot(SILVERLEAF)))
+twin.now, twin.x = twin.now + 10, 0.4
+twin.tickers[1].fn()
+twin.now, twin.x = twin.now + 10, 0.3
+twin.tickers[1].fn()
+twin.M.Runs.Record(COPPER, "ore", "b", { [2770] = 1 })
+twin.now, twin.x = twin.now + 10, 0.4
+twin.tickers[1].fn()
+local counts = twin.account.marketRespawns
+Check("coming back to the other one is an up visit, and no empty one", counts[SILVER].up[1] == 1
+    and not next(counts[SILVER].empty) and not counts[COPPER])
+
+-- A route that is not in the loop's own order, or not the loop at all.
+local turned = Session({})
+turned.Start(1)
+local order = turned.F.Running().stops
+turned.Route()
+turned.lists = { ["Map 1 loop"] = { order[3], order[4], order[5], order[1], order[2] } }
+turned.Route("Map 1 loop", 1, 5)
+Check("resumed from a pause, farm mode follows the route's order", turned.count == 5
+    and math.abs(turned.Mode.next.x * 100 - order[3][3]) < 1e-9)
+turned.Route()
+turned.lists = { ["Map 1 loop"] = { order[1], order[2], order[3], order[4], order[5], order[1], order[2] } }
+turned.Route("Map 1 loop", 7, 7)
+turned.RunTimers()
+Check("an older loop of the zone is not the one you started", turned.count == 0 and not turned.F.Running())
+
+-- A session you paused yourself.
+local quiet = Session({})
+quiet.Start(1)
+quiet.ns.LootFeed.StartStop()
+local kept = Session({ account = quiet.account, char = quiet.char })
+kept.paused = true
+kept.Route("Map 1 loop", 2, 5)
+kept.RunTimers()
+Check("paused by you, it stays paused over a reload", kept.count == 5 and not kept.counting)
+kept.Route()
+kept.RunTimers()
+kept.Route("Map 1 loop", 2, 5)
+kept.RunTimers()
+Check("and over a death", not kept.counting)
+kept.Start(1)
+Check("and starts with your next loop", kept.counting)
 
 -- What your party gathered.
 local pal = Session({})

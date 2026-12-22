@@ -122,6 +122,7 @@ t.ns.PlaceWaypointRoute = function(title, list, arrive, again)
     return true
 end
 t.ns.WaypointRoute = function() return route end
+t.ns.WaypointRouteStops = function() return route and placed.stops end
 t.ns.WaypointRouteNear = function(yards) near = yards return true end
 F.Gathered()
 Check("before Start Loop a gather tells no route", near == nil)

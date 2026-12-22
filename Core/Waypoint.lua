@@ -221,10 +221,14 @@ end
 
 local function RouteStop()
     if ns.JourneyStop then
-        local key, title, at, count = ns.JourneyStop()
-        if key then return key, title, at, count end
+        local key, title, at, stops = ns.JourneyStop()
+        if key then return key, title, at, stops end
     end
-    if route then return route, route.title, route.at, #route.stops end
+    if route then return route, route.title, route.at, route.stops end
+end
+
+function ns.WaypointRouteStops()
+    return (select(4, RouteStop()))
 end
 
 function ns.OnWaypointRouteChange(fn)
@@ -232,10 +236,10 @@ function ns.OnWaypointRouteChange(fn)
 end
 
 function ns.WaypointRouteChanged()
-    local key, title, at, count = RouteStop()
+    local key, title, at, stops = RouteStop()
     if key == toldKey and at == toldAt then return end
     toldKey, toldAt = key, at
-    for _, fn in ipairs(routeListeners) do fn(title, at, count) end
+    for _, fn in ipairs(routeListeners) do fn(title, at, stops and #stops) end
 end
 
 local function EndRoute()
