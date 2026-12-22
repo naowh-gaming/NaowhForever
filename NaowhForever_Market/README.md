@@ -127,7 +127,7 @@ NaowhForever_Market/
   UI/
     Window.lua       The Market's window: title bar, scan line, the Farm, Reagents and Price Graph pages, free or docked, or every page over the auction house; and the holders the pages move between it and the panel in (Market.Window)
     Farm.lua         the Farm page: the zone list, the zone's map, its loop and the picked item
-    FarmPins.lua     farm mode's spots on the minimap, in place of Glimmer's herbs and veins
+    FarmPins.lua     farm mode's spots on the minimap and arrows on its edge, in place of Glimmer's herbs and veins
     Writs.lua        the Writs page: the writ zones to pick, each opened to its writs with their prices and a switch to leave one out, a continent's map with their markers, Plan Zones and the plan's way round
     Handin.lua       the Writs to Hand In panel: the writs you carry, their time left, your reputation, Open Next and Route (Market.HandinPanel)
     Tabs.lua         a tab bar for the window and the panel, with Buy's, Sell's and My Auctions' counts after their labels (Market.Tabs)
@@ -675,6 +675,10 @@ NaowhForever_Market/
   since your skills may not be read yet when a reload resumes it. It follows the route
   (`ns.OnWaypointRouteChange`), so it ends however the loop ends: Stop Loop, the waypoint cleared, another
   route. Off or with no loop it registers no events and runs no frames.
+- Arrows on the minimap's edge point to the `ARROWS_MAX` (4) nearest spots just out of view, in their pins'
+  colors, and a larger gold one to the next stop however far it is. More than a few would ring the minimap in
+  a rich zone. A spot you gathered lately has none until it is back, unless it is the next stop. They come
+  with farm mode, with no switch of their own.
 - A gather fades the nearest spot of that node within `LOOP_GATHER_NEAR` yards for `PICKED_FADE`, read from
   your recorded runs when the loop starts and marked as you gather after that, since a run stops recording at
   `RUN_EVENTS`. One timer waits for the first to come back. Camps do not fade.
@@ -1945,3 +1949,8 @@ Resale and sell rate, with Record Gold on:
      with the loop. Stop Loop: the dots go, Glimmer's icons return and the session pauses. Start the session
      yourself first and it keeps running at the end. Check the whole of it with Journeys off too: there a
      reload ends the loop. No Lua error.
+188. In farm mode, zoom the minimap in: up to four arrows on its edge point to the nearest dots out of view, in
+     their colors, and a larger gold one to the next stop. Ride toward one: it turns as you go and becomes a
+     dot when the spot comes into view. Gather a node and ride off: no arrow points back to it unless it is the
+     next stop. Hover an arrow: it names the spot. Turn on Rotate Minimap and turn around: arrows and dots turn
+     with it. With a square minimap they sit along its sides. Stop Loop: the arrows go. No Lua error.

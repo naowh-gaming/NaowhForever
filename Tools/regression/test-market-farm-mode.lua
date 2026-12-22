@@ -74,7 +74,9 @@ local function Session(opts)
         HERB_RGB = { r = 0, g = 1, b = 0 }, ORE_RGB = { r = 1, g = 0.5, b = 0 }, SKIN_RGB = {}, FISH_RGB = { r = 0, g = 0, b = 1 } }
     ns.Shared.Parts = { MinimapLayer = function(layer)
         t.layer = layer
-        function layer:Set(map, spots, count) t.map, t.spots, t.count = map, spots, map and count or 0 end
+        function layer:Set(map, spots, count, always)
+            t.map, t.spots, t.count, t.always = map, spots, map and count or 0, always
+        end
         return layer
     end }
     Load({ "NaowhForever_Market/FarmMode.lua", "NaowhForever_Market/UI/FarmPins.lua" }, env)
@@ -118,6 +120,7 @@ Check("a node you cannot gather is left out", t.count == 5 and t.Spot(TIN) == ni
 Check("the stop you are on is picked out", t.Mode.next ~= nil
     and math.abs(t.Mode.next.x * 100 - t.F.Running().stops[1][3]) < 1e-9)
 t.Route("Map 1 loop", 2, 5)
+Check("and is the one spot with an arrow at any distance", t.spots[t.always] == t.Mode.next)
 Check("and follows the route", math.abs(t.Mode.next.x * 100 - t.F.Running().stops[2][3]) < 1e-9)
 t.F.Zone(2, "gather")
 t.Route("Map 1 loop", 3, 5)
@@ -165,6 +168,19 @@ Check("a gathered spot's pin is faded", pin.a < 1 and pin.ringRed == 0)
 Painted(other)
 Check("the next stop's is ringed in gold, larger and on top", pin.a == 1 and pin.ringRed == 1 and pin.l == 4
     and pin.w == 15)
+
+local arrow = { level = 3, rim = { SetSize = function() end }, SetSize = pin.SetSize, SetFrameLevel = pin.SetFrameLevel }
+arrow.head = { SetVertexColor = function(_, r, g) arrow.red, arrow.green = r, g end }
+for i, spot in ipairs(t.spots) do
+    if spot == other then
+        t.layer.edge.paint(arrow, t.spots, i)
+        Check("the next stop's arrow is gold and larger", arrow.red == 1 and arrow.green == 0.82 and arrow.w == 18)
+    elseif spot == near then
+        t.layer.edge.paint(arrow, t.spots, i)
+        Check("another's is its kind's color, and none points to a gathered spot", arrow.red == 0 and arrow.green == 1
+            and arrow.w == 12 and t.layer.edge.skip(t.spots, i))
+    end
+end
 
 -- Each way a loop ends.
 t.Route()

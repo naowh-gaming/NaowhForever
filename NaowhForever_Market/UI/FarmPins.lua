@@ -1,4 +1,4 @@
--- FarmPins.lua: farm mode's spots on the minimap, the stop you are on ringed in gold, in place of Glimmer's herbs and veins.
+-- FarmPins.lua: farm mode's spots on the minimap, the stop you are on ringed in gold, and arrows on its edge to those just out of view, in place of Glimmer's herbs and veins.
 local ns = _G.NaowhForever
 
 local Market = ns.Market
@@ -8,6 +8,8 @@ local Farm, Mode = Market.Farm, Market.FarmMode
 local PINS_MAX = 80
 local PIN, NEXT_PIN, RING = 10, 15, 2
 local FADED_ALPHA = 0.3
+local ARROWS_MAX = 4
+local ARROW, NEXT_ARROW, ARROW_RIM = 12, 18, 4
 local TEXT_NEXT = ns.L("Your next stop")
 local TEXT_PICKED = ns.L("Gathered %s")
 
@@ -54,6 +56,50 @@ local function Paint(pin, spots, i)
     pin:SetAlpha(not isNext and Mode.Faded(spot) and FADED_ALPHA or 1)
 end
 
+local function NewArrow()
+    local arrow = CreateFrame("Frame", nil, Minimap)
+    arrow.rim = arrow:CreateTexture(nil, "ARTWORK")
+    arrow.rim:SetPoint("CENTER")
+    arrow.rim:SetTexture(St.ARROW)
+    arrow.rim:SetVertexColor(0, 0, 0)
+    arrow.head = arrow:CreateTexture(nil, "OVERLAY")
+    arrow.head:SetAllPoints()
+    arrow.head:SetTexture(St.ARROW)
+    arrow.level = arrow:GetFrameLevel()
+    arrow:SetScript("OnEnter", OnEnter)
+    arrow:SetScript("OnLeave", GameTooltip_Hide)
+    arrow:SetMouseMotionEnabled(true)
+    arrow:SetMouseClickEnabled(false)
+    return arrow
+end
+
+local function PaintArrow(arrow, spots, i)
+    local spot = spots[i]
+    local isNext = spot == Mode.next
+    local size = isNext and NEXT_ARROW or ARROW
+    local c = isNext and St.GOLD_RGB or KIND_RGB[spot.kind]
+    arrow.at = spot
+    arrow:SetSize(size, size)
+    arrow.rim:SetSize(size + ARROW_RIM, size + ARROW_RIM)
+    arrow:SetFrameLevel(arrow.level + (isNext and 1 or 0))
+    arrow.head:SetVertexColor(c.r, c.g, c.b)
+end
+
+local function TurnArrow(arrow, angle)
+    arrow.rim:SetRotation(angle)
+    arrow.head:SetRotation(angle)
+end
+
+local function SkipArrow(spots, i)
+    return Mode.Faded(spots[i])
+end
+
+local function NextAt()
+    for i, spot in ipairs(Mode.spots) do
+        if spot == Mode.next then return i end
+    end
+end
+
 local function XY(spots, i)
     return spots[i].x, spots[i].y
 end
@@ -61,8 +107,9 @@ end
 function Mode.OnChange()
     local loop = Mode.Loop()
     if loop and not layer then
-        layer = ns.Shared.Parts.MinimapLayer({ max = PINS_MAX, new = NewPin, paint = Paint, xy = XY })
+        layer = ns.Shared.Parts.MinimapLayer({ max = PINS_MAX, new = NewPin, paint = Paint, xy = XY,
+            edge = { max = ARROWS_MAX, new = NewArrow, paint = PaintArrow, turn = TurnArrow, skip = SkipArrow } })
     end
-    if layer then layer:Set(loop and loop.map, Mode.spots, #Mode.spots) end
+    if layer then layer:Set(loop and loop.map, Mode.spots, #Mode.spots, NextAt()) end
     if ns.Glimmer then ns.Glimmer.YieldNodes(loop ~= nil) end
 end

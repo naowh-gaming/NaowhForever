@@ -288,6 +288,10 @@ Each file uses only the ones above it in `Shared.xml`. Every part sits on `ns.Sh
   An optional `gameMarks(spots, i)` says the game draws its own minimap mark for spot `i` (a quest giver,
   a hand-in): such a spot has no pin while it is within `GAME_MARK_YARDS` (90) of you, so it is not
   marked twice, and gets one back further out, where the game's mark is gone.
+  An optional `edge` = `{ max, new, paint, turn, skip }` puts arrows on the minimap's edge to the `max`
+  nearest spots out of view, up to twice its view away. `new` and `paint` are as for pins,
+  `turn(arrow, angle)` rotates the arrow (0 points right, counterclockwise) and `skip(spots, i)` leaves a
+  spot without one. `Set`'s fourth argument is a spot that gets an arrow at any distance, besides the `max`.
 - **World map pins and OpenMap:** providers register with `OpenMap.AddPinProvider` and loop
   `OpenMap.PinMaps(provider, entering)` in their refresh method. Treat the returned list as read-only.
   Place each spot of map

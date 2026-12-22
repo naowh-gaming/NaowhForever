@@ -10,6 +10,7 @@ local GAME_MARK_YARDS = 90
 local MOVE_EVENTS = { "PLAYER_STARTED_MOVING", "PLAYER_STOPPED_MOVING", "MINIMAP_UPDATE_ZOOM" }
 local ROTATE_CVAR = "rotateMinimap"
 local SQUARE = "SQUARE"
+local EDGE_INSET = 6
 
 local Layer = {}
 Layer.__index = Layer
@@ -33,12 +34,22 @@ local function Inside(dx, dy, radius, square)
     return dx * dx + dy * dy <= radius * radius
 end
 
-local function HideFrom(self, first)
-    for i = first, #self.pins do
-        local pin = self.pins[i]
+local function HideFrom(pins, first)
+    for i = first, #pins do
+        local pin = pins[i]
         pin:Hide()
         pin.spot = nil
     end
+end
+
+local function HideAll(self)
+    HideFrom(self.pins, 1)
+    HideFrom(self.arrows, 1)
+end
+
+local function Unpaint(self)
+    for _, pin in ipairs(self.pins) do pin.spot = nil end
+    for _, arrow in ipairs(self.arrows) do arrow.spot = nil end
 end
 
 local function Here(self)
@@ -58,11 +69,54 @@ local function Gather(self, px, py, radius)
     end
 end
 
+local function Outside(self, i, d)
+    local outside, away = self.outside, self.away
+    local at = #outside + 1
+    while at > 1 and d < away[at - 1] do at = at - 1 end
+    if at > self.opts.edge.max then return end
+    table.insert(outside, at, i)
+    table.insert(away, at, d)
+    outside[self.opts.edge.max + 1], away[self.opts.edge.max + 1] = nil, nil
+end
+
+local function PlaceArrow(self, n, i, dx, dy, square)
+    local edge, arrow = self.opts.edge, self.arrows[n]
+    if not arrow then
+        arrow = edge.new(n)
+        self.arrows[n] = arrow
+    end
+    if arrow.spot ~= i then
+        arrow.spot = i
+        edge.paint(arrow, self.spots, i)
+    end
+    local far = square and math.max(math.abs(dx), math.abs(dy)) or math.sqrt(dx * dx + dy * dy)
+    edge.turn(arrow, math.atan2(dy, dx))
+    arrow:ClearAllPoints()
+    arrow:SetPoint("CENTER", Minimap, "CENTER", dx / far * (Minimap:GetWidth() / 2 - EDGE_INSET),
+        dy / far * (Minimap:GetHeight() / 2 - EDGE_INSET))
+    arrow:Show()
+end
+
+local function PlaceArrows(self, px, py, sin, cos, radius, square)
+    local n = 0
+    for k = self.always and 0 or 1, #self.outside do
+        local i = k == 0 and self.always or self.outside[k]
+        local x, y = self.opts.xy(self.spots, i)
+        local dx, dy = (x - px) * self.width, (py - y) * self.height
+        dx, dy = dx * cos + dy * sin, dy * cos - dx * sin
+        if not Inside(dx, dy, radius, square) then
+            n = n + 1
+            PlaceArrow(self, n, i, dx, dy, square)
+        end
+    end
+    HideFrom(self.arrows, n + 1)
+end
+
 function Layer:Place()
     local px, py, wx, wy = Here(self)
     if not px then
         self.wx = nil
-        return HideFrom(self, 1)
+        return HideAll(self)
     end
     local radius = C_Minimap.GetViewRadius()
     local facing = C_CVar.GetCVarBool(ROTATE_CVAR) and GetPlayerFacing() or 0
@@ -77,14 +131,20 @@ function Layer:Place()
     local square = GetMinimapShape and GetMinimapShape() == SQUARE
     local scaleX, scaleY = Minimap:GetWidth() / 2 / radius, Minimap:GetHeight() / 2 / radius
     local xy, opts, n = self.opts.xy, self.opts, 0
+    local edge = opts.edge
+    wipe(self.outside)
+    wipe(self.away)
     for _, i in ipairs(self.near) do
-        if n >= opts.max then break end
+        if n >= opts.max and not edge then break end
         local x, y = xy(self.spots, i)
         local dx, dy = (x - px) * self.width, (py - y) * self.height
         local marked = opts.gameMarks and dx * dx + dy * dy <= GAME_MARK_YARDS * GAME_MARK_YARDS
             and opts.gameMarks(self.spots, i)
         dx, dy = dx * cos + dy * sin, dy * cos - dx * sin
-        if not marked and Inside(dx, dy, radius, square) then
+        local inside = Inside(dx, dy, radius, square)
+        if edge and not inside and i ~= self.always and not edge.skip(self.spots, i) then
+            Outside(self, i, dx * dx + dy * dy)
+        elseif not marked and inside and n < opts.max then
             n = n + 1
             local pin = self.pins[n] or opts.new(n)
             self.pins[n] = pin
@@ -97,7 +157,8 @@ function Layer:Place()
             pin:Show()
         end
     end
-    HideFrom(self, n + 1)
+    HideFrom(self.pins, n + 1)
+    if edge then PlaceArrows(self, px, py, sin, cos, radius, square) end
 end
 
 local function Tick(frame, elapsed)
@@ -120,17 +181,17 @@ local function OnEvent(frame, event)
 end
 
 function Parts.MinimapLayer(opts)
-    local self = setmetatable({ opts = opts, pins = {}, near = {}, count = 0 }, Layer)
+    local self = setmetatable({ opts = opts, pins = {}, arrows = {}, near = {}, outside = {}, away = {}, count = 0 }, Layer)
     self.frame = CreateFrame("Frame")
     self.frame.layer, self.frame.since = self, 0
     self.frame:SetScript("OnEvent", OnEvent)
     return self
 end
 
-function Layer:Set(mapID, spots, count)
-    self.spots, self.count, self.at, self.wx = spots, 0, nil, nil
+function Layer:Set(mapID, spots, count, always)
+    self.spots, self.count, self.always, self.at, self.wx = spots, 0, always, nil, nil
     if mapID and spots and count > 0 and Fit(self, mapID) then self.count = count end
-    for _, pin in ipairs(self.pins) do pin.spot = nil end
+    Unpaint(self)
     for _, event in ipairs(MOVE_EVENTS) do
         if self.count > 0 then self.frame:RegisterEvent(event) else self.frame:UnregisterEvent(event) end
     end
@@ -138,13 +199,13 @@ function Layer:Set(mapID, spots, count)
         self.moving = IsPlayerMoving()
         self:Place()
     else
-        HideFrom(self, 1)
+        HideAll(self)
     end
     Live(self)
 end
 
 function Layer:Repaint()
-    for _, pin in ipairs(self.pins) do pin.spot = nil end
+    Unpaint(self)
     self.wx = nil
     if self.count > 0 then self:Place() end
 end
