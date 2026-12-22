@@ -396,6 +396,7 @@ function ns.ToggleSpellEfficiencyReport()
 end
 
 ns.RegisterMinimapFeature({
-    id = "SpellEfficiency", name = "Mana Efficiency", icon = "Interface\\Icons\\Spell_Holy_LesserHeal",
+    id = "SpellEfficiency", module = "NaowhForever_QoL", switch = "spellEfficiency",
+    name = "Mana Efficiency", icon = "Interface\\Icons\\Spell_Holy_LesserHeal",
     open = ns.ToggleSpellEfficiencyReport, tooltip = "Click to open or close Mana Efficiency.",
 })

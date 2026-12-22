@@ -395,6 +395,7 @@ local function Locked()
 end
 
 ns.PlaceTopCentreWidgets = PlaceWidgets
+ns.RefreshTopBar = Apply
 TB.Texts.onText = TextChanged
 
 pending:SetScript("OnEvent", OnPending)

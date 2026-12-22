@@ -168,9 +168,11 @@ local function MinimapSection(W, parent, y)
           setValue = function(v) ns.AccountSettings().gameMenuButton = v and true or false end },
     }
     for _, mod in ipairs(MODULES) do
-        if mod.command and Loaded(mod) then rows[#rows + 1] = ModuleButtonRow(mod) end
+        if mod.command and Loaded(mod) and O.ModuleOn(mod) then rows[#rows + 1] = ModuleButtonRow(mod) end
     end
-    for _, feature in ipairs(ns.MinimapFeatures) do rows[#rows + 1] = FeatureButtonRow(feature) end
+    for _, feature in ipairs(ns.MinimapFeatures) do
+        if ns.MinimapFeatureLive(feature) then rows[#rows + 1] = FeatureButtonRow(feature) end
+    end
     return FoldedRows(W, parent, y, "MINIMAP ICONS", rows)
 end
 

@@ -308,7 +308,8 @@ function ns.ToggleFind()
 end
 
 ns.RegisterMinimapFeature({
-    id = "Find", name = "Find", icon = "Interface\\Icons\\INV_Misc_Spyglass_03",
+    id = "Find", module = "NaowhForever_QoL",
+    name = "Find", icon = "Interface\\Icons\\INV_Misc_Spyglass_03",
     open = ns.ToggleFind, tooltip = "Click to open or close Find.",
 })
 

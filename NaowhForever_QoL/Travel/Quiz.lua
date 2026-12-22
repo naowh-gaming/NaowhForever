@@ -303,6 +303,7 @@ ns.Shared.Settings.Page("QoL/Travel", S):Card({
 })
 
 ns.RegisterMinimapFeature({
-    id = "Quiz", name = "Quiz", icon = "Interface\\Icons\\INV_Misc_QuestionMark",
+    id = "Quiz", module = "NaowhForever_QoL",
+    name = "Quiz", icon = "Interface\\Icons\\INV_Misc_QuestionMark",
     open = ns.ToggleQuiz, tooltip = "Click to open or close the Quiz.",
 })
