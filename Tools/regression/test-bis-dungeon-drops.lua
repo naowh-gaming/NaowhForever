@@ -73,7 +73,6 @@ local function Fixture(class, level, sources, journal, dualWield)
     ns.StatWeights = dofile("Tools/regression/plan_stub.lua")(env)
     Load(RULES, env)
     ns.Shared.ItemFacts = FACTS
-    ns.Shared.ClassLocks = {}
     local R = ns.BiS.Rankings
     return { Usable = R.Usable, DungeonDrops = R.DungeonDrops, R = R, ns = ns, settings = settings, env = env }
 end

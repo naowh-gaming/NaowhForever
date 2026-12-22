@@ -507,6 +507,8 @@ What a comment in the code used to say, in short. The house rules behind it are 
   level, required level, quality }`, class 2 a weapon, subclass 0 no armor type, 6 a shield.
 - Rogues use one-hand axes on Forever, unlike classic: the game's SkillRaceClassInfo gives Axes
   (skill 44) to warriors and rogues (build 1.60.1.71091), and the weapon masters teach them One-Handed Axes.
+- `Shared.ClassLocks` starts empty in `Shared.lua`: the game finds a new file only when it starts, so after an
+  update and a `/reload` the Journal and the BiS List run without the locks instead of failing.
 - `Items.SlotsFor` returns shared tables: read them, never change them.
 - `Items.SlotName` names a slot in the player's language. The cloak slot's catalog key is
   "Back (slot)", because "Back" alone is also the Back button; `enUS.lua` gives it its English
