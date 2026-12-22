@@ -85,6 +85,10 @@ function Respawn.Fade(id, kind)
     return fades[id]
 end
 
+function Respawn.Learned(id, kind)
+    return (kind == "herb" or kind == "ore") and Counts(id, kind) ~= nil
+end
+
 function Respawn.Seen(id, elapsed)
     local all = ns.AccountSettings()[STORE]
     local node, step = all and all[id], Step(elapsed)

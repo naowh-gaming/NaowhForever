@@ -705,6 +705,12 @@ NaowhForever_Market/
   earlier one is averaged with it, since a wait never makes a node less likely to be up. The fade ends at the
   first step at half the last one's chance or more, 5 minutes at the least; past the longest wait you have
   tried, nothing says the node is still gone, so it ends there, as it does for a node never up again. Farm's own map fades by the same rule.
+- Skip likely empty stops (`farmSkip`, off) moves a farm mode loop past stops still faded once you could ride
+  there (straight, at `TRAVEL_SPEED`), in one jump. Only a node with enough visits to know (`Respawn.Learned`)
+  is skipped, never one on the plain ten minutes, a pool or a camp. At most half the stops (`SKIP_SHARE`) are
+  skipped a lap: a stop never visited teaches nothing, and a small loop gathered faster than it comes back
+  would skip round and round. When no stop within that is likely up, it stays on the one it has. It runs a
+  frame after the route moves, so the others told of the move hear of it before the skip.
 - Watching for visits is one look at your position a second (`LOOK_EVERY`), only while farm mode runs a
   herb, vein or skinning loop with a spot gathered in the last hour.
 - While farm mode runs, Glimmer's herbs and veins leave the minimap (`Glimmer.YieldNodes`) and its chests
@@ -1990,3 +1996,7 @@ Resale and sell rate, with Record Gold on:
      to 5 minutes after gathering". Mine a vein in several goes: it counts nothing. After an evening of loops,
      hover dots you gathered earlier: the counts look like what you saw, and dots come back sooner or later than
      ten minutes. Reload: the counts are kept. No Lua error.
+191. After step 190's evening of loops, tick Skip likely empty stops on Farm with farm mode on and Start Loop
+     where you just gathered: the waypoint goes past stops whose dots are faded to the first that is not, never
+     past more than half the loop in a lap. Stops not faded, and nodes you have rarely gathered, are still
+     visited. Untick it: every stop comes in turn. Check it with Journeys on and off. No Lua error.

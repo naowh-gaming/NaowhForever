@@ -472,11 +472,12 @@ function ns.WaypointRouteCanSkip()
     return RouteCanSkip()
 end
 
-function ns.WaypointRouteSkip()
-    if ns.JourneySkip and ns.JourneySkip() then return true end
+function ns.WaypointRouteSkip(count)
+    if ns.JourneySkip and ns.JourneySkip(count) then return true end
     if not RouteCanSkip() then return false end
     arrivals = arrivals + 1
-    route.at = route.at % #route.stops + 1
+    count = type(count) == "number" and count or 1
+    route.at = (route.at + count - 1) % #route.stops + 1
     return PlaceStop()
 end
 

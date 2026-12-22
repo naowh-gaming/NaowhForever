@@ -11,9 +11,11 @@ local PERCENT = 100
 local SAME_SPOT = 0.01
 local LOGIN_SETTLE = 5
 local LOOK_EVERY = 1
+local SKIP_SHARE = 0.5
 local EVENTS = { "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED" }
 
 local loop, at, wake, events, looking
+local skipped = 0
 
 local Mode = { spots = {} }
 Market.FarmMode = Mode
@@ -65,12 +67,39 @@ local function Redraw()
     if Mode.OnChange then Mode.OnChange() end
 end
 
-local function Aim()
-    Mode.next = nil
-    local stop = loop and loop.stops[at]
+local function SpotAt(i)
+    local stop = loop and loop.stops[i]
     for _, spot in ipairs(stop and Mode.spots or {}) do
         if math.abs(spot.x * PERCENT - stop[3]) < SAME_SPOT and math.abs(spot.y * PERCENT - stop[4]) < SAME_SPOT then
-            Mode.next = spot
+            return spot
+        end
+    end
+end
+
+local function Aim()
+    Mode.next = SpotAt(at)
+end
+
+local function LikelyEmpty(spot, here, width, height)
+    if not spot or not Mode.Faded(spot) or not Respawn.Learned(spot.id, spot.kind) then return false end
+    local ride = 0
+    if here then
+        local dx, dy = (spot.x - here.x) * width, (spot.y - here.y) * height
+        ride = math.sqrt(dx * dx + dy * dy) / C.TRAVEL_SPEED
+    end
+    return spot.picked + Respawn.Fade(spot.id, spot.kind) - time() > ride
+end
+
+local function SkipEmpty()
+    if not loop or not S.Get("farmSkip") then return end
+    local here, count = Farm.Here(loop.map), #loop.stops
+    local width, height = C_Map.GetMapWorldSize(loop.map)
+    for ahead = 0, math.floor(count * SKIP_SHARE) - skipped do
+        if not LikelyEmpty(SpotAt((at + ahead - 1) % count + 1), here, width, height) then
+            if ahead > 0 then
+                skipped = skipped + ahead
+                ns.WaypointRouteSkip(ahead)
+            end
             return
         end
     end
@@ -142,6 +171,7 @@ local function Update()
     local run = Market.On() and S.Get("farmMode") and Farm.Running() or nil
     if run ~= loop then
         loop = run
+        skipped = 0
         Listen()
         Fill()
         C_Timer.After(0, SyncSession)
@@ -166,11 +196,14 @@ function Farm.OnGathered(id)
 end
 
 ns.OnWaypointRouteChange(function(_, stop)
+    if stop and at and stop < at then skipped = stop - 1 end
     at = stop
     Update()
+    if loop then C_Timer.After(0, SkipEmpty) end
 end)
 S.OnChange(function(key)
     if key == "farmMode" or key == "enabled" then Update() end
+    if key == "farmMode" or key == "farmSkip" then SkipEmpty() end
 end)
 ns.OnApply(Update)
 

@@ -574,11 +574,13 @@ function Guide.CanSkip()
     return journey ~= nil and (journey.again or journey.at < #journey.stops)
 end
 
-function Guide.Skip()
+function Guide.Skip(count)
     if not Guide.CanSkip() then return false end
     if journey.batch then return Jy.QuestPlan.Skip(journey.batch) end
-    journey.at, journey.far = journey.at % #journey.stops + 1, nil
-    if journey.at == 1 then journey.done = 0 end
+    local from = journey.at
+    count = type(count) == "number" and count or 1
+    journey.at, journey.far = (from + count - 1) % #journey.stops + 1, nil
+    if journey.at <= from then journey.done = 0 end
     journey.plan = nil
     StopStep()
     Replan()

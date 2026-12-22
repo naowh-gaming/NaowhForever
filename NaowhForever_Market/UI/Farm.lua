@@ -10,7 +10,7 @@ local Farm, Spark = Market.Farm, Market.Spark
 
 local TEXT_SIZE, SMALL_SIZE, BUTTON_H = St.TEXT_SIZE, St.SMALL_SIZE, St.BUTTON_H
 local ZONES_W, PANE_GAP, HEAD_H, ZONE_ROW_H, ZONE_ICON, ZONE_ICONS = 250, 12, 62, 52, 16, 5
-local FILTER_H, FILTERS_H, TICK, HIDDEN_ROW = 20, 192, 12, 9
+local FILTER_H, FILTERS_H, TICK, HIDDEN_ROW = 20, 212, 12, 10
 local MAP_HEAD_H, STRIP_H, STRIP_ICON, SPARK_W, SPARK_H = 44, 74, 40, 200, 40
 local ROW_IN, GAP, SUB_GAP, BAR_H, SCROLL_IN = 8, 6, 4, 3, 4
 local PIN_MIN, PIN_GROW, PIN_RING = 10, 12, 2
@@ -38,6 +38,8 @@ local TEXT_PLAN = ns.L("Plan at max skill")
 local TEXT_LOOP_EVERY = ns.L("Loop every spot")
 local TEXT_MODE = ns.L("Farm mode")
 local TEXT_MODE_TIP = ns.L("Shows every spot of the running loop on the minimap and runs the Loot Session with it.")
+local TEXT_SKIP = ns.L("Skip likely empty stops")
+local TEXT_SKIP_TIP = ns.L("In farm mode, goes past stops you gathered that are likely still empty.")
 local TEXT_NOT_READY = ns.L("Farm needs Quality of Life (Glimmer's herb and vein map) and Professions turned on.")
 local TEXT_NO_ZONES = ns.L("No zone has anything for your skills. Learn Herbalism, Mining, Skinning or Fishing, or turn on what you gather below.")
 local TEXT_NEEDS = { herb = ns.L("Herbalism %d"), ore = ns.L("Mining %d"), skin = ns.L("Skinning %d"),
@@ -586,7 +588,7 @@ end
 local function FilterClicked(filter)
     S.Set(filter.key, not S.Get(filter.key))
     PaintFilter(filter)
-    if filter.key == "farmMode" then return end
+    if filter.key == "farmMode" or filter.key == "farmSkip" then return end
     if filter.key ~= "farmLoopAll" then
         Farm.Changed()
         picked.item, picked.only = nil, nil
@@ -669,6 +671,7 @@ local function BuildZones()
     NewFilter(box, "farmPlan", TEXT_PLAN, 6)
     NewFilter(box, "farmLoopAll", TEXT_LOOP_EVERY, 7)
     ns.Tooltip(NewFilter(box, "farmMode", TEXT_MODE, 8), TEXT_MODE, TEXT_MODE_TIP)
+    ns.Tooltip(NewFilter(box, "farmSkip", TEXT_SKIP, 9), TEXT_SKIP, TEXT_SKIP_TIP)
     hiddenRow = CreateFrame("Button", nil, box)
     hiddenRow:SetHeight(FILTER_H)
     hiddenRow:SetPoint("TOPLEFT", ROW_IN, -(ROW_IN + (HIDDEN_ROW - 1) * FILTER_H))

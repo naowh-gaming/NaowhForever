@@ -34,11 +34,16 @@ local function Session(opts)
     local listeners, route = {}, nil
     ns.OnWaypointRouteChange = function(fn) listeners[#listeners + 1] = fn end
     function t.Route(title, at, count)
-        route = title
+        route, t.at, t.stops = title, at, count
         for _, fn in ipairs(listeners) do fn(title, at, count) end
     end
     ns.WaypointRoute = function() return route end
     ns.WaypointRouteNear = function() end
+    t.skips = {}
+    ns.WaypointRouteSkip = function(count)
+        t.skips[#t.skips + 1] = count
+        t.Route(route, (t.at + count - 1) % t.stops + 1, t.stops)
+    end
     ns.PlaceWaypointRoute = function(title, stops)
         if route then t.Route() end
         t.Route(title, 1, #stops)
@@ -328,6 +333,97 @@ skin.F.camps = { [1] = { 113, 300, 300, 4 } }
 skin.Start(1)
 Check("camps on the loop have pins too", skin.Spot(113) and skin.Spot(113).kind == "skin" and skin.count == 6)
 
+-- Skipping stops that are likely still empty.
+local function Skipper(learned)
+    local s = Session({})
+    if learned then
+        s.account.marketRespawns = { [SILVERLEAF] = { kind = "herb", up = { [5] = 10 }, empty = { 10, 10, 10 } } }
+    end
+    s.ns.MarketSettings.Set("farmSkip", true)
+    s.Start(1)
+    s.loop = s.F.Running().stops
+    function s.Pick(first, last, ago)
+        for i = first, last do
+            for _, spot in ipairs(s.Mode.spots) do
+                if math.abs(spot.x * 100 - s.loop[i][3]) < 1e-6 and math.abs(spot.y * 100 - s.loop[i][4]) < 1e-6 then
+                    spot.id, spot.kind, spot.picked = SILVERLEAF, "herb", s.now - (ago or 0)
+                end
+            end
+        end
+    end
+    function s.Go(at)
+        s.skips = {}
+        s.Route("Map 1 loop", at, #s.loop)
+        s.RunTimers()
+        return s.at, #s.skips
+    end
+    return s
+end
+
+local skip = Skipper(true)
+local FADE = skip.M.Respawn.Fade(SILVERLEAF, "herb")
+Check("the loop has five stops and the herb a learned wait", #skip.loop == 5 and FADE == 900)
+local at, jumps = skip.Go(2)
+Check("nothing gathered, no stop is skipped", at == 2 and jumps == 0)
+skip.Pick(3, 4)
+at, jumps = skip.Go(3)
+Check("two empty stops are passed in one jump", at == 5 and jumps == 1 and skip.skips[1] == 2)
+skip.Pick(5, 5)
+at = skip.Go(5)
+Check("half the loop skipped, the next empty stop of the lap is visited", at == 5)
+at = skip.Go(1)
+Check("the lap starts over at the first stop", at == 1)
+skip.Pick(5, 5, FADE + 1)
+at = skip.Go(3)
+Check("with skips of its own", at == 5)
+skip.Pick(3, 5, FADE + 1)
+skip.Go(1)
+skip.Pick(4, 4)
+at = skip.Go(4)
+Check("one skip", at == 5)
+skip.Pick(1, 1)
+at, jumps = skip.Go(1)
+Check("and another after the wrap", at == 2 and jumps == 1)
+skip.ns.MarketSettings.Set("farmSkip", false)
+skip.Pick(1, 1)
+Check("off, an empty stop is visited", skip.Go(1) == 1)
+skip.ns.MarketSettings.Set("farmSkip", true)
+Check("turned on at an empty stop, it moves on", skip.at == 2)
+
+skip = Skipper(true)
+skip.Pick(1, 5)
+at, jumps = skip.Go(2)
+Check("with every stop empty it stays where it is", at == 2 and jumps == 0)
+
+skip = Skipper(true)
+skip.Pick(5, 5)
+at = skip.Go(5)
+Check("a skip from the last stop goes to the first", at == 1)
+
+skip = Skipper(true)
+skip.x, skip.y = skip.loop[2][3] / 100, skip.loop[2][4] / 100
+skip.Pick(2, 2, FADE - 5)
+Check("five seconds short where you stand is still empty", skip.Go(2) == 3)
+skip = Skipper(true)
+skip.x, skip.y = 0.5, 0.5
+skip.Pick(2, 2, FADE - 5)
+Check("but back by the time you have ridden there", skip.Go(2) == 2)
+
+skip = Skipper(false)
+skip.Pick(2, 2)
+Check("a node nobody has learned is never skipped", skip.Go(2) == 2)
+
+skip = Skipper(true)
+skip.Pick(2, 2)
+skip.skips = {}
+skip.Route("Map 1 loop", 2, 5)
+skip.Route("Training run", 1, 3)
+skip.RunTimers()
+Check("a route placed before the skip is left alone", #skip.skips == 0 and skip.at == 1)
+skip.Route()
+skip.RunTimers()
+Check("and so is no route", #skip.skips == 0)
+
 -- The Farm page's button, on frames that take any call.
 local page = Session({})
 local function Widget()
@@ -401,6 +497,9 @@ tick.tick, tick.label = Widget(), Widget()
 page.Route("Map 1 loop", 1, 5)
 tick.scripts.OnClick(tick)
 page.RunTimers()
+ticks.farmSkip.tick, ticks.farmSkip.label = Widget(), Widget()
+ticks.farmSkip.scripts.OnClick(ticks.farmSkip)
+Check("and the one under it turns skipping on", ns.MarketSettings.Get("farmSkip"))
 Check("the tick turns farm mode off under a running loop, which goes on", page.count == 0 and button.text == "Stop Loop")
 
 print("market farm mode: " .. checks .. " checks passed")

@@ -343,6 +343,15 @@ ns.WaypointRouteSkip()
 Check(Jy.Guide.Current().at == 2, "skipping goes on round")
 ns.WaypointRouteSkip()
 Check(Jy.Guide.Current().at == 1 and Jy.Guide.Current().done == 0, "from the last back to the first, counting from the start")
+ns.PlaceWaypointRoute("Durotar loop", { { "A", IRONFORGE, 50, 50 }, { "B", DARNASSUS, 50, 50 }, { "C", IRONFORGE, 50, 50 } }, 15, true)
+ns.WaypointRouteSkip(2)
+Check(Jy.Guide.Current().at == 3, "a skip of two goes past a stop")
+Jy.Guide.Current().done = 4
+ns.WaypointRouteSkip(2)
+Check(Jy.Guide.Current().at == 2 and Jy.Guide.Current().done == 0, "and round the end, counting from the start")
+Jy.Guide.Skip({})
+Check(Jy.Guide.Current().at == 3, "the button a click passes is one stop")
+ns.PlaceWaypointRoute("Durotar loop", { { "A", IRONFORGE, 50, 50 }, { "B", DARNASSUS, 50, 50 } }, 15, true)
 combat = true
 local loopStart = Jy.Guide.Current().stops[1].spot
 here = { x = loopStart.x, y = loopStart.y, c = loopStart.c }
