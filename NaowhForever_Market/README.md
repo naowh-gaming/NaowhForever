@@ -128,6 +128,7 @@ NaowhForever_Market/
     Window.lua       The Market's window: title bar, scan line, the Farm, Reagents and Price Graph pages, free or docked, or every page over the auction house; and the holders the pages move between it and the panel in (Market.Window)
     Farm.lua         the Farm page: the zone list, the zone's map, its loop and the picked item
     FarmPins.lua     farm mode's spots on the minimap and arrows on its edge, in place of Glimmer's herbs and veins
+    PoolPins.lua     the fishing pools you have fished from, on the world map and the minimap; its pin's template in PoolPins.xml
     Writs.lua        the Writs page: the writ zones to pick, each opened to its writs with their prices and a switch to leave one out, a continent's map with their markers, Plan Zones and the plan's way round
     Handin.lua       the Writs to Hand In panel: the writs you carry, their time left, your reputation, Open Next and Route (Market.HandinPanel)
     Tabs.lua         a tab bar for the window and the panel, with Buy's, Sell's and My Auctions' counts after their labels (Market.Tabs)
@@ -634,6 +635,12 @@ NaowhForever_Market/
   `POOLS_PER_MAP` (60) a map, the one seen longest ago going first. One within `POOL_MERGE` (1.5 map
   percent) of a known pool is that pool again. A fish row's loop runs through its pools, `POOL_SECONDS`
   (72, about four catches) at each; with none learned, its map has no pins and says to fish anywhere.
+- Fishing Pools on the Map (`poolPins`) and on the Minimap (`poolMinimap`), both off, show the same learned
+  pools outside Farm. Their rows are on The Market's settings page and lent to QoL's Map & Pins tab. A pin
+  says when you last fished there, never that a pool is up: the game tells an addon neither. One fished in
+  the last `PICKED_FADE` is faded, as on Farm. While farm mode runs a fishing loop it draws that zone's
+  pools, so these leave the minimap there. Pools are learned only while The Market is on, whether or not the
+  pins are.
 - The zone list rates each zone on the same loop its map gets: its richest `LOOP_STOPS` (25) toured
   nearest-neighbour from the richest, in straight lines. An estimate from the
   zone's area alone read the richest spots as spread over the whole map, when they bunch together, and
@@ -1395,7 +1402,7 @@ NaowhForever_Market/
 `test-market-auctions.lua` My Auctions and the items ahead, `test-market-auctions-page.lua` its page, filter and
 key, `test-market-worth.lua` the price history, Bag Worth and Best
 Way to Sell's verdict, `test-market-tooltip.lua` the tooltip lines and Shift swapping their stack prices, `test-market-chart.lua` the price
-chart, `test-market-crafts.lua` Crafts, `test-market-farm.lua` Farm, `test-market-farm-mode.lua` farm mode, `test-market-runs.lua` gathering
+chart, `test-market-crafts.lua` Crafts, `test-market-farm.lua` Farm, `test-market-farm-mode.lua` farm mode, `test-market-pool-pins.lua` the fishing pool pins, `test-market-runs.lua` gathering
 runs, `test-market-extras.lua` sales, `test-market-ledger.lua` the Ledger's recording,
 `test-market-resale.lua` the posts it counts, each item's resale and sell rate and their tooltip lines, and
 `test-market-ledger-page.lua` its page; all load the rules through `Tools/regression/market_world.lua`.
@@ -1954,3 +1961,9 @@ Resale and sell rate, with Record Gold on:
      dot when the spot comes into view. Gather a node and ride off: no arrow points back to it unless it is the
      next stop. Hover an arrow: it names the spot. Turn on Rotate Minimap and turn around: arrows and dots turn
      with it. With a square minimap they sit along its sides. Stop Loop: the arrows go. No Lua error.
+189. In The Market's settings, turn on Fishing Pools on the Map and on the Minimap; the same rows are on Quality
+     of Life's Map & Pins tab. Fish from a pool: a faded fishing icon shows on the minimap where you stand and
+     on the world map, full again ten minutes later. Hover it: Fishing pool and when you last fished there.
+     Click the one on the map for a waypoint, again to remove it. Move Pool Pin Size: the map's pins follow.
+     With farm mode, Start Loop on the zone's fishing row: farm mode's dots replace the icons on the minimap,
+     and Stop Loop brings them back. Turn both off: no pins. No Lua error.

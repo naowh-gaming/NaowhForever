@@ -7,7 +7,7 @@ local Settings = ns.Shared.Settings
 
 local ORDER_AUCTIONEER, ORDER_TABS, ORDER_SELLING, ORDER_AUCTIONS, ORDER_BAGS, ORDER_PRICES, ORDER_WATCH, ORDER_UPGRADES =
     5, 7, 10, 15, 20, 30, 40, 45
-local ORDER_ORDERS, ORDER_SNIPER, ORDER_LEDGER, ORDER_KEYS = 47, 48, 50, 80
+local ORDER_ORDERS, ORDER_SNIPER, ORDER_LEDGER, ORDER_POOLS, ORDER_KEYS = 47, 48, 50, 60, 80
 local TEXT_OFF = ns.L("Turn on The Market")
 local TEXT_PROFESSIONS_OFF = "Turn on Professions"
 local TEXT_NEEDS_TOOLTIP = ns.L("Needs Tooltip Lines")
@@ -17,6 +17,8 @@ local TEXT_NEEDS_PERCENT = ns.L("Needs Undercut on Percent")
 local TEXT_NEEDS_AMOUNT = ns.L("Needs Undercut on Fixed Amount")
 local TEXT_NEEDS_ORDERS = ns.L("Needs Crates & Writs")
 local TEXT_NEEDS_SNIPER = ns.L("Needs Sniper")
+local TEXT_POOLS = ns.L("Fishing Pools")
+local TEXT_NEEDS_POOLS = ns.L("Needs Fishing Pools on the Map")
 local MARGIN_RANGE = { 0, 100, 1 }
 local UNDERCUT_PERCENT_RANGE = { 1, 50, 1 }
 local UNDERCUT_AMOUNT_RANGE = { 1, 500, 1 }
@@ -24,6 +26,7 @@ local AHEAD_RANGE = { 0, 200, 1 }
 local STEP_RANGE = { 0, 100, 5 }
 local USUAL_RANGE = { 0, 200, 10 }
 local SNIPER_RANGE = { 5, 100, 5 }
+local POOL_SIZE_RANGE = { 12, 32, 1 }
 local DURATIONS = { Market.C.DURATION_LABELS, Market.C.DURATIONS }
 local UNDERCUTS = { { match = "Match the Cheapest", step = "Smallest Step", silver = "One Silver",
     percent = "Percent", amount = "Fixed Amount" }, { "match", "step", "silver", "percent", "amount" } }
@@ -42,6 +45,14 @@ end
 
 local function Why()
     return TEXT_OFF
+end
+
+local function PoolsOn()
+    return On() and S.Get("poolPins")
+end
+
+local function PoolsWhy()
+    return On() and TEXT_NEEDS_POOLS or TEXT_OFF
 end
 
 local function PanelsOn()
@@ -384,6 +395,24 @@ page:Card({
           help = "Records what you sell, buy, earn and spend, and your gold, on every character." },
     },
 })
+
+local POOL_ROWS = {
+    { key = "poolPins", label = "Fishing Pools on the Map", toggle = true, store = S, needs = On, why = Why,
+      help = "Every pool you have fished from, on the world map; click one for a waypoint." },
+    { key = "poolPinSize", label = "Pool Pin Size", slider = POOL_SIZE_RANGE, store = S, always = true, needs = PoolsOn,
+      why = PoolsWhy, help = "How big the pins are on the map." },
+    { key = "poolMinimap", label = "Fishing Pools on the Minimap", toggle = true, store = S, needs = On, why = Why,
+      help = "The pools you have fished from near you, on the minimap." },
+}
+
+page:Card({
+    id = "pools", name = "Fishing Pools", order = ORDER_POOLS,
+    help = "Where you have fished from a pool, on any character.",
+    search = "fishing pool school map minimap pins",
+    rows = POOL_ROWS,
+})
+
+table.insert(ns.Shared.MapPins, { title = TEXT_POOLS, store = S, switch = "poolPins", rows = POOL_ROWS })
 
 page:Card({
     id = "keys", name = "Key Binding", order = ORDER_KEYS,

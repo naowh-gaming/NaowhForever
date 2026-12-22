@@ -204,6 +204,7 @@ local function OnLoot(_, event, slot)
         if pool then
             LearnPool(pool)
             Market.Farm.Gathered()
+            if Runs.onPool then Runs.onPool() end
         end
     elseif event == "LOOT_SLOT_CLEARED" then
         Cleared(slot)

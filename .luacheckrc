@@ -29,7 +29,7 @@ globals = {
     "NaowhForever_MarketCancelNext", "BINDING_NAME_NAOWHFOREVER_MARKET_CANCEL",
     "NaowhForever_SkipRouteStop", "BINDING_NAME_NAOWHFOREVER_SKIP_STOP",
     "BINDING_NAME_NAOWHFOREVER_BOSSLOOT", "BINDING_NAME_NAOWHFOREVER_RUNPANEL", "BINDING_NAME_NAOWHFOREVER_JOURNAL", "BINDING_NAME_NAOWHFOREVER_BIS", "BINDING_NAME_NAOWHFOREVER_COMPLETO",
-    "NaowhForeverTownPinMixin", "NaowhForeverZoneLinkPinMixin", "NaowhForeverUnexploredPinMixin", "NaowhForeverSkybornePinMixin", "NaowhForeverLibraryPinMixin", "NaowhForeverJourneyRoutePinMixin", "NaowhForeverSleepingBagPinMixin", "NaowhForeverAttunementPinMixin", "NaowhForeverGatheredPinMixin", "NaowhForeverEntrancePinMixin", "NaowhForeverWaypointPreviewPinMixin",
+    "NaowhForeverTownPinMixin", "NaowhForeverZoneLinkPinMixin", "NaowhForeverUnexploredPinMixin", "NaowhForeverSkybornePinMixin", "NaowhForeverLibraryPinMixin", "NaowhForeverJourneyRoutePinMixin", "NaowhForeverSleepingBagPinMixin", "NaowhForeverAttunementPinMixin", "NaowhForeverGatheredPinMixin", "NaowhForeverPoolPinMixin", "NaowhForeverEntrancePinMixin", "NaowhForeverWaypointPreviewPinMixin",
     "NaowhForeverQuestGiverPinMixin", "NaowhForeverQuestObjectivePinMixin",
     "NaowhForeverRarePinMixin",
     "SlashCmdList", "StaticPopupDialogs",

@@ -52,6 +52,7 @@
     <Script file="UI\Window.lua"/>
     <Script file="UI\Farm.lua"/>
     <Script file="UI\FarmPins.lua"/>
+    <Include file="UI\PoolPins.xml"/>
     <Script file="UI\Writs.lua"/>
     <Script file="UI\Handin.lua"/>
     <Script file="UI\Sell.lua"/>

@@ -335,6 +335,8 @@ ns.FEATURES = {
         chartCost = false,
         marketTools = false,
         farmMode = false,
+        poolPins = false,
+        poolMinimap = false,
     },
     macros = {
         enabled = true,
