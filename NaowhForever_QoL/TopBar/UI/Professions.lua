@@ -67,7 +67,7 @@ local function Open()
 end
 
 ns.RegisterMinimapFeature({
-    id = "Professions", module = "NaowhForever_Professions",
+    id = "Professions", module = "NaowhForever_QoL",
     name = "Professions", icon = ICON, open = Open, lines = Lines,
     tooltip = "Click to open your main profession.",
 })

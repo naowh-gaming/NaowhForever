@@ -119,7 +119,7 @@ local S = { Get = function(k) return settings[k] end }
 local card, toggle
 local timers = {}
 local ns = {
-    QoLSettings = S, Apply = NOTHING, THEME = { bg = {} }, L = function(s) return s end,
+    QoLSettings = S, LaunchersOff = {}, Apply = NOTHING, THEME = { bg = {} }, L = function(s) return s end,
     Tooltip = NOTHING, Border = NOTHING,
     Solid = function() return { SetAllPoints = NOTHING } end,
     Shared = {
@@ -233,6 +233,18 @@ Case("the flyout lists the gathered buttons by name and draws their icons", func
     assert(proxies[3].object == buttons.Zeta.dataObject)
     proxies[1].scripts.OnClick(proxies[1], "RightButton")
     assert(buttons.Alpha.clicked[1] == proxies[1] and buttons.Alpha.clicked[2] == "RightButton")
+end)
+
+Case("a launcher whose module is off leaves the flyout, and returns with it", function()
+    ns.LaunchersOff.Alpha = true
+    toggle.onClick()
+    toggle.onClick()
+    local proxy = proxyOf(buttons.Alpha)
+    assert(bar.shown and not (proxy and proxy.shown))
+    ns.LaunchersOff.Alpha = nil
+    toggle.onClick()
+    toggle.onClick()
+    assert(bar.shown and proxyOf(buttons.Alpha).shown)
 end)
 
 local function cellOf(b)

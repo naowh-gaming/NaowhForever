@@ -45,7 +45,8 @@ local function MainLauncher(account)
     LibStub("LibDBIcon-1.0"):Register(LAUNCHER_NAME, launcher, account.minimap)
 end
 
-local modules = {}
+local modules, off = {}, {}
+ns.LaunchersOff = off
 
 local function ModuleLive(mod)
     return Loaded(mod) and ModuleOn(mod) == true
@@ -141,7 +142,9 @@ end
 
 local function SyncModule(account, mod)
     local name = LAUNCHER_NAME .. mod.short
-    if not ModuleLive(mod) then
+    local live = ModuleLive(mod)
+    off[name] = not live or nil
+    if not live then
         if modules[mod.name] then LibStub("LibDBIcon-1.0"):Hide(name) end
         return false
     end
@@ -154,8 +157,11 @@ local function SyncModule(account, mod)
 end
 
 local function SyncFeature(account, feature)
-    if not ns.MinimapFeatureLive(feature) then
-        if made[feature.id] then LibStub("LibDBIcon-1.0"):Hide(LAUNCHER_NAME .. feature.id) end
+    local name = LAUNCHER_NAME .. feature.id
+    local live = ns.MinimapFeatureLive(feature)
+    off[name] = not live or nil
+    if not live then
+        if made[feature.id] then LibStub("LibDBIcon-1.0"):Hide(name) end
         return false
     end
     local new = not launchers[feature.id]
@@ -164,7 +170,7 @@ local function SyncFeature(account, feature)
         if not made[feature.id] then
             FeatureIcon(feature, account.featureButtons[feature.id])
         else
-            LibStub("LibDBIcon-1.0"):Show(LAUNCHER_NAME .. feature.id)
+            LibStub("LibDBIcon-1.0"):Show(name)
         end
     end
     return new

@@ -264,7 +264,7 @@ Modals and windows
 - A module with a command, and a window added with `ns.RegisterMinimapFeature`, gets its broker
   launcher only while it is on: at login, or when it is turned on. A feature names its `module`
   addon, and its `switch` when it has one. LibDataBroker cannot remove an object, so one turned off
-  stays in broker displays until a reload.
+  stays in broker displays until a reload. `ns.LaunchersOff` names those, so Minimap Buttons leaves them out.
 - A launcher can go on the Top Bar with its minimap icon off. A launcher is only a table; the
   minimap icon is a frame, so a feature's is registered only once its minimap switch is on.
   A feature's optional `lines(tooltip)` adds its own lines to the launcher's tooltip (the Top Bar's

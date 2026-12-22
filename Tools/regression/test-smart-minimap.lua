@@ -127,7 +127,9 @@ do
     assert(objects.NaowhForeverWord and refreshed==2, "feature on: its launcher")
     Set("enabled", false)
     assert(hidden.NaowhForeverQoL and not ns.MinimapFeatureLive(ns.MinimapFeatures[1]), "module off again: buttons hide")
+    assert(ns.LaunchersOff.NaowhForeverQoL and ns.LaunchersOff.NaowhForeverWord, "and are named as off")
     Set("enabled", true)
+    assert(not next(ns.LaunchersOff), "until it is on again")
     assert(refreshed==2, "nothing made twice")
 end
 print("PASS: login registration, fresh/saved position, click and tooltip with its detail line, module and feature launchers, feature launchers while their icon is off")
