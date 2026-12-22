@@ -90,19 +90,29 @@ local function LikelyEmpty(spot, here, width, height)
     return spot.picked + Respawn.Fade(spot.id, spot.kind) - time() > ride
 end
 
-local function SkipEmpty()
-    if not loop or not S.Get("farmSkip") then return end
+local function Claimed(i)
+    local stop = loop.stops[i]
+    return Share.Claimed(loop.map, stop[3] / PERCENT, stop[4] / PERCENT)
+end
+
+local function Settle()
+    if not loop then return Share.Release() end
+    if not at then return end
+    local skipping = S.Get("farmSkip")
     local here, count = Farm.Here(loop.map), #loop.stops
     local width, height = C_Map.GetMapWorldSize(loop.map)
     for ahead = 0, math.floor(count * SKIP_SHARE) - skipped do
-        if not LikelyEmpty(SpotAt((at + ahead - 1) % count + 1), here, width, height) then
+        local i = (at + ahead - 1) % count + 1
+        if not Claimed(i) and not (skipping and LikelyEmpty(SpotAt(i), here, width, height)) then
             if ahead > 0 then
                 skipped = skipped + ahead
-                ns.WaypointRouteSkip(ahead)
+                return ns.WaypointRouteSkip(ahead)
             end
-            return
+            break
         end
     end
+    local stop = loop.stops[at]
+    Share.Claim(loop.map, stop[3] / PERCENT, stop[4] / PERCENT)
 end
 
 local function Nearest(id, x, y)
@@ -212,18 +222,23 @@ function Share.OnGathered(gather)
     local spot = loop and Heard(gather)
     if not spot then return end
     Redraw()
-    if spot == Mode.next then SkipEmpty() end
+    if spot == Mode.next then Settle() end
+end
+
+function Share.OnClaimed()
+    if loop and at and Claimed(at) then Settle() end
 end
 
 ns.OnWaypointRouteChange(function(_, stop)
     if stop and at and stop < at then skipped = stop - 1 end
     at = stop
+    local was = loop
     Update()
-    if loop then C_Timer.After(0, SkipEmpty) end
+    if loop or was then C_Timer.After(0, Settle) end
 end)
 S.OnChange(function(key)
     if key == "farmMode" or key == "enabled" then Update() end
-    if key == "farmMode" or key == "farmSkip" then SkipEmpty() end
+    if key == "farmMode" or key == "farmSkip" or key == "farmShare" then Settle() end
 end)
 ns.OnApply(Update)
 

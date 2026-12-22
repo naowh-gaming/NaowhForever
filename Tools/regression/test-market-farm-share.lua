@@ -18,7 +18,10 @@ ns.Glimmer = { NODES = { [SILVERLEAF] = { "herb", 1 }, [COPPER] = { "ore", 1 }, 
     Target = { Skill = function() return 50 end } }
 ns.SenderIs = function(sender, channel, guid) return sender == "Pal Taps" and channel == "PARTY" and guid == PAL end
 local sent = {}
-env.UnitGUID = function() return ME end
+env.UnitGUID = function(unit)
+    if unit == "player" then return ME end
+    return t.party and unit == "party1" and t.member or nil
+end
 env.GetServerTime = function() return t.now + t.serverAhead end
 env.LE_PARTY_CATEGORY_HOME = 1
 env.IsInGroup = function() return t.party or t.raid or false end
@@ -149,7 +152,70 @@ Check("my own runs and yields hold none of it", not t.account.marketYields[COPPE
 for _ = 1, 250 do Hear(Text()) end
 Check("at most two hundred are kept", #Share.List() == 200)
 
+-- Claims.
+server = t.now + t.serverAhead
+local function Claim(x, at, guid)
+    t.Fire("CHAT_MSG_ADDON", "NaowhFarm", ("1 N %s 1 %d 5000 %d"):format(guid or PAL, x, at or server), "PARTY", "Pal Taps")
+end
+sent = {}
+Share.Claim(1, 0.2, 0.5)
+Check("the stop you ride to is said", #sent == 1 and sent[1].text == "1 N Player-1-0A 1 2000 5000 " .. server)
+Share.Claim(1, 0.2, 0.5)
+Check("once", #sent == 1)
+Check("your own claim does not stop you", not Share.Claimed(1, 0.2, 0.5))
+Claim(6000)
+Check("a stop a member rides to is claimed", Share.Claimed(1, 0.6, 0.5))
+Check("so is one within 30 yards", Share.Claimed(1, 0.62, 0.5) and not Share.Claimed(1, 0.64, 0.5))
+Check("but not the same place on another map", not Share.Claimed(2, 0.6, 0.5))
+Claim(7000)
+Check("their next one frees it", not Share.Claimed(1, 0.6, 0.5) and Share.Claimed(1, 0.7, 0.5))
+Claim(2000, server + 1)
+Check("a stop you claimed first is yours", not Share.Claimed(1, 0.2, 0.5))
+Claim(2000, server - 1)
+Check("one they claimed first is theirs", Share.Claimed(1, 0.2, 0.5))
+Claim(2000, server)
+Check("in the same second the lower GUID keeps it", not Share.Claimed(1, 0.2, 0.5))
+ME = "Player-1-0C"
+Check("and the higher gives it up", Share.Claimed(1, 0.2, 0.5))
+ME = "Player-1-0A"
+Claim(6000, server - 300)
+Check("a claim five minutes old is over", not Share.Claimed(1, 0.6, 0.5))
+Claim(6000, server + 60)
+Claim(10001)
+Claim(6000, server, ME)
+Check("one from the future, off the map or your own is not taken", not Share.Claimed(1, 0.6, 0.5))
+Claim(6000)
+Hear("1 E " .. PAL, "Other Taps")
+Check("only they can end it", Share.Claimed(1, 0.6, 0.5))
+Hear("1 E " .. PAL)
+Check("as they do with their loop", not Share.Claimed(1, 0.6, 0.5))
+
+t.combat = true
+Share.Claim(1, 0.3, 0.5)
+Share.Claim(1, 0.4, 0.5)
+t.combat = false
+t.Fire("PLAYER_REGEN_ENABLED")
+Check("after a fight only the last claim is said", #sent == 2 and sent[2].text:find(" 4000 5000 "))
+t.member = PAL
+t.Fire("GROUP_ROSTER_UPDATE")
+Check("someone joining is told yours", #sent == 3 and sent[3].text == sent[2].text)
+t.Fire("GROUP_ROSTER_UPDATE")
+Check("another roster change says nothing", #sent == 3)
+Claim(6000)
+t.member = nil
+t.Fire("GROUP_ROSTER_UPDATE")
+Check("a member who leaves claims nothing", not Share.Claimed(1, 0.6, 0.5))
+Share.Release()
+Share.Release()
+Check("the end of your loop is said once", #sent == 4 and sent[4].text == "1 E Player-1-0A")
+Share.Claim(1, 0.3, 0.5)
+Claim(6000)
+
 Set("farmShare", false)
+Check("turning it off ends your claim and forgets theirs", sent[#sent].text == "1 E Player-1-0A"
+    and not Share.Claimed(1, 0.6, 0.5))
+Share.Claim(1, 0.5, 0.5)
+Check("and claims nothing more", #sent == 6)
 Check("turned off it forgets them and listens to nothing", #Share.List() == 0 and not t.Listening("CHAT_MSG_ADDON")
     and not t.Listening("GROUP_ROSTER_UPDATE"))
 

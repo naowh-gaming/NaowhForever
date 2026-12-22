@@ -112,7 +112,7 @@ NaowhForever_Market/
   Runs.lua           your gathering runs, what each node yields on average, and the pools you fish from (Market.Runs)
   Respawn.lua        how often a node you gathered was up again when you came back, by how long you were away, and how long it stays faded (Market.Respawn)
   Farm.lua           zones ranked for your skills, a zone's spots priced, and its loop (Market.Farm)
-  FarmShare.lua      the herbs and veins you gather, told to your party, and those they gathered in the last hour (Market.FarmShare)
+  FarmShare.lua      the herbs and veins you gather and the stop you ride to, told to your party, and theirs (Market.FarmShare)
   FarmMode.lua       while a loop runs: every spot of what it gathers, the stop you are on, what you gathered lately and the Loot Session's clock (Market.FarmMode)
   Data/
     Fishing.lua      what each zone's water catches, and the fishing pools, from Tools/build/market_gather.py
@@ -723,6 +723,14 @@ NaowhForever_Market/
   tooltip says who, and the learned wait starts from then, so a node your partner took no longer counts as
   empty against your own older gather. Your partner's gathers are not visits of yours and teach nothing by
   themselves. When it is the stop you ride to, Skip likely empty stops looks again.
+- With the same tick, farm mode says which stop you ride to (`1 N <GUID> <map> <x> <y> <server time>`) and when
+  the loop ends (`1 E <GUID>`), so two people on one loop leapfrog. A stop within `LOOP_GATHER_NEAR` (30)
+  yards of one a member rides to is passed, by place and not by number, since skills and prices make each
+  player's loop their own. Whoever claimed it first keeps it, by the server's clock, and in the same second the
+  lower GUID, so both sides reach the same answer without asking. It is said only once the loop has settled on a
+  stop, not for those it passes, and again when someone joins. A claim ends with the member's next one, when they
+  leave, or after `CLAIM_LASTS` (5 minutes), for a message that never came. Passing a claimed stop counts toward
+  the same half a lap as an empty one, so with three or more on one loop some stops are ridden to twice.
 - Watching for visits is one look at your position a second (`LOOK_EVERY`), only while farm mode runs a
   herb, vein or skinning loop with a spot gathered in the last hour.
 - While farm mode runs, Glimmer's herbs and veins leave the minimap (`Glimmer.YieldNodes`) and its chests
@@ -2017,3 +2025,7 @@ Resale and sell rate, with Record Gold on:
      and start a loop in farm mode in the same zone. One gathers a node: its dot fades for the other, and
      hovering it says who gathered it. Gather one in a fight: it fades for the other when the fight ends. Untick
      it on one: neither sees the other's new gathers. No Lua error.
+193. In the same party, both with farm mode and Share gathers with my party on, stand together and Start Loop in the
+     same zone within a second or two: the two waypoints are different stops. Ride both loops: neither is sent to
+     the stop the other rides to, and each still gets at least half the stops of a lap. One presses Stop Loop: the
+     other can be sent anywhere again. One leaves the party: the same. Check it with Journeys on and off. No Lua error.

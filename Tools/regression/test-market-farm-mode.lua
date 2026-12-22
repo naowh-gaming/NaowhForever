@@ -84,7 +84,10 @@ local function Session(opts)
     env.Ambiguate = function(name) return name end
     env.IsInGroup = function() return true end
     env.IsInRaid = function() return false end
-    env.C_ChatInfo = { RegisterAddonMessagePrefix = function() end, InChatMessagingLockdown = function() return true end }
+    t.outbox = {}
+    env.UnitGUID = function(unit) return unit == "player" and (opts.guid or "Player-1-0A") or nil end
+    env.C_ChatInfo = { RegisterAddonMessagePrefix = function() end, InChatMessagingLockdown = function() return false end,
+        SendAddonMessage = function(_, text) t.outbox[#t.outbox + 1] = text end }
     ns.SenderIs = function() return true end
     function t.Hear(id, x, y, ago)
         t.Fire("CHAT_MSG_ADDON", "NaowhFarm", ("1 G Player-1-0B 1 %d %d %d %d"):format(id, x * 10000, y * 10000,
@@ -480,6 +483,83 @@ skip.Hear(SILVERLEAF, skip.loop[2][3] / 100, skip.loop[2][4] / 100, 1)
 Check("until a party member takes it", skip.at == 3)
 skip.Hear(SILVERLEAF, skip.loop[5][3] / 100, skip.loop[5][4] / 100, 1)
 Check("one they take elsewhere leaves you where you are", skip.at == 3)
+
+-- Two on one loop, each told what the other says.
+local function Pair(share)
+    local a, b = Session({}), Session({ guid = "Player-1-0B" })
+    local function Tell(from, to)
+        local said = from.outbox
+        from.outbox = {}
+        for _, text in ipairs(said) do to.Fire("CHAT_MSG_ADDON", "NaowhFarm", text, "PARTY", "Pal Taps") end
+        return #said
+    end
+    local function Talk()
+        for round = 1, 20 do
+            local said = Tell(a, b) + Tell(b, a)
+            a.RunTimers()
+            b.RunTimers()
+            if said == 0 and #a.outbox + #b.outbox == 0 then return round end
+        end
+    end
+    for _, each in ipairs({ a, b }) do
+        each.ns.MarketSettings.Set("farmShare", share)
+        each.ns.GlimmerSpots = { [1] = { SILVERLEAF, 300, 300, SILVERLEAF, 500, 300, SILVERLEAF, 700, 300, SILVERLEAF, 700, 600,
+            SILVERLEAF, 500, 600, SILVERLEAF, 300, 600 } }
+    end
+    return a, b, Talk
+end
+
+local a, b, Talk = Pair(false)
+a.Start(1)
+b.Start(1)
+Talk()
+Check("not sharing, both ride to the same stop", a.at == 1 and b.at == 1)
+
+a, b, Talk = Pair(true)
+a.Start(1)
+b.Start(1)
+Check("starting in the same second, they settle", Talk())
+Check("on different stops, the lower GUID on the first", a.at == 1 and b.at == 2)
+a.now, b.now = a.now + 30, b.now + 30
+a.Route("Map 1 loop", 2, 6)
+a.RunTimers()
+Talk()
+Check("done with it, that one goes past the other's stop", a.at == 3 and b.at == 2)
+b.now = b.now + 30
+b.Route("Map 1 loop", 3, 6)
+b.RunTimers()
+Talk()
+Check("and the other past theirs", a.at == 3 and b.at == 4)
+local apart = 0
+for turn = 1, 40 do
+    local each = turn % 2 == 1 and a or b
+    a.now, b.now = a.now + 20, b.now + 20
+    each.Route("Map 1 loop", each.at % 6 + 1, 6)
+    each.RunTimers()
+    Check("lap after lap they settle", Talk())
+    if a.at ~= b.at then apart = apart + 1 end
+end
+Check("always apart", apart == 40)
+a.Route()
+a.RunTimers()
+Talk()
+b.Route("Map 1 loop", 1, 6)
+b.RunTimers()
+Check("one stopping leaves every stop to the other", b.at == 1)
+
+local solo = Session({})
+solo.ns.MarketSettings.Set("farmShare", true)
+solo.Start(1)
+local stops = solo.F.Running().stops
+local function Taken(i)
+    solo.Fire("CHAT_MSG_ADDON", "NaowhFarm", ("1 N Player-1-0B 1 %d %d %d"):format(stops[i][3] * 100, stops[i][4] * 100,
+        solo.now - 1), "PARTY", "Pal Taps")
+end
+solo.skips = {}
+Taken(3)
+Check("a claim elsewhere moves nobody", #solo.skips == 0)
+Taken(1)
+Check("one made before yours on your stop does", #solo.skips == 1 and solo.at ~= 1)
 
 -- The Farm page's button, on frames that take any call.
 local page = Session({})

@@ -41,7 +41,7 @@ local TEXT_MODE_TIP = ns.L("Shows every spot of the running loop on the minimap 
 local TEXT_SKIP = ns.L("Skip likely empty stops")
 local TEXT_SKIP_TIP = ns.L("In farm mode, goes past stops you gathered that are likely still empty.")
 local TEXT_SHARE = ns.L("Share gathers with my party")
-local TEXT_SHARE_TIP = ns.L("Tells your party what you gather, and fades what they gathered in farm mode if they share too.")
+local TEXT_SHARE_TIP = ns.L("In farm mode, fades what your party gathered and keeps you off the stop they ride to, if they share too.")
 local MODE_KEYS = { farmMode = true, farmSkip = true, farmShare = true }
 local TEXT_NOT_READY = ns.L("Farm needs Quality of Life (Glimmer's herb and vein map) and Professions turned on.")
 local TEXT_NO_ZONES = ns.L("No zone has anything for your skills. Learn Herbalism, Mining, Skinning or Fishing, or turn on what you gather below.")

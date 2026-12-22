@@ -8489,7 +8489,7 @@ L["Shows every spot of the running loop on the minimap and runs the Loot Session
 L["Skip likely empty stops"] = true
 L["In farm mode, goes past stops you gathered that are likely still empty."] = true
 L["Share gathers with my party"] = true
-L["Tells your party what you gather, and fades what they gathered in farm mode if they share too."] = true
+L["In farm mode, fades what your party gathered and keeps you off the stop they ride to, if they share too."] = true
 L["Gathered by %s %s"] = true
 L["Your next stop"] = true
 L["Up %d of %d times %d to %d minutes after gathering"] = true
