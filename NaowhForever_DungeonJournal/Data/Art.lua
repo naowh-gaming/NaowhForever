@@ -16,6 +16,6 @@ J.DungeonArt = {
 -- Raids the game has no loading screen for (Map's LoadingScreenID points at a missing row) show a boss portrait
 -- from Raid Tools' own art on their card instead.
 J.RaidArt = {
-    BarrowDeeps = "Interface\\AddOns\\NaowhForever_RaidTools\\Media\\Bosses\\SonyaDarkhallow",
-    HyjalSummit = "Interface\\AddOns\\NaowhForever_RaidTools\\Media\\Bosses\\NythusTheDreambound",
+    BarrowDeeps = "Interface\\AddOns\\NaowhForever_RaidTools\\Media\\BossPortraits\\SonyaDarkhallow",
+    HyjalSummit = "Interface\\AddOns\\NaowhForever_RaidTools\\Media\\BossPortraits\\NythusTheDreambound",
 }

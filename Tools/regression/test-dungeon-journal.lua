@@ -735,6 +735,13 @@ do
     -- The raids announced for Forever, and only those: the classic ones wait in the data.
     check("the three announced raids, with their sizes", raids.OnyxiasLair == 40 and raids.BarrowDeeps == 10
         and raids.HyjalSummit == 20)
+    for key, path in pairs(J.RaidArt) do
+        local art = io.open(path:gsub("^Interface\\AddOns\\", ""):gsub("\\", "/") .. ".blp", "rb")
+        local header = art and art:read(20)
+        if art then art:close() end
+        check(key .. "'s card art is in the addon, and square", header and header:sub(1, 4) == "BLP2"
+            and header:sub(13, 16) == header:sub(17, 20))
+    end
     check("no raid that is not announced", raids.MoltenCore == nil and raids.Naxxramas == nil)
     check("a raid's page says what is not known yet", J.Get("HyjalSummit").note ~= nil)
     check("a raid for one level shows it once", J.LevelRange(J.Get("OnyxiasLair")) == "60")
