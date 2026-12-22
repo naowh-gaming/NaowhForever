@@ -5,8 +5,11 @@ local F = ns.FEATURES.raidDebuffs
 local SPELLS = ns.RaidDebuffSpells
 
 local PREFIX = "debuff_"
-local PICKED = { sunderArmor = true, faerieFire = true, curseOfRecklessness = true, curseOfElements = true,
-    curseOfShadow = true, demoralizingShout = true, thunderClap = true }
+local PICKED = { sunderArmor = true, faerieFire = true, demoralizingShout = true, thunderClap = true,
+    hitChance = true, healingTaken = true, curseOfRecklessness = true, curseOfElements = true,
+    judgementOfLight = true, judgementOfWisdom = true, judgementOfTheCrusader = true }
+local MERGED = { exposeArmor = "sunderArmor", demoralizingRoar = "demoralizingShout",
+    curseOfShadow = "curseOfElements" }
 
 local DEFAULTS = {
     enabled = F.enabled, missingOnly = F.missingOnly, growLeft = F.growLeft, perRow = #SPELLS,
@@ -28,6 +31,14 @@ ns.RaidDebuffs = RD
 
 function RD.On()
     return S.Get("enabled") == true
+end
+
+function RD.Migrate()
+    local db = S.DB()
+    for old, key in pairs(MERGED) do
+        if db[PREFIX .. old] then db[PREFIX .. key] = true end
+        db[PREFIX .. old] = nil
+    end
 end
 
 function RD.Picked(entry)

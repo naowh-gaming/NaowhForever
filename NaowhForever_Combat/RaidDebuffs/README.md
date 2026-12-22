@@ -32,8 +32,10 @@ NaowhForever_Combat/RaidDebuffs/
   README.md                this file
 ```
 
-Each debuff has its own switch, `debuff_<key>`. Sunder Armor, Faerie Fire, the three curses,
-Demoralizing Shout and Thunder Clap start on.
+Each icon has its own switch, `debuff_<key>`. The Effects icons (Armor, Faerie Fire, Attack Power,
+Attack Speed, Hit Chance, Healing Taken) each light for any player debuff listed for that effect in
+`Data/Spells.lua`; the rest are one debuff each. The Effects icons, Curse of Recklessness, Curse of
+the Elements and the Judgements of Light, Wisdom and the Crusader start on.
 
 ## Why
 
@@ -47,6 +49,14 @@ Demoralizing Shout and Thunder Clap start on.
 - The AuraContainer matches an enemy's debuffs by spell ID only, so the spell data lists every
   rank and the NPC and item versions, built from the game's tables. Forever renumbered some
   spells (Curse of the Elements and Curse of Shadow have none of their classic IDs).
+- From 1.60.2, Sunder Armor and Expose Armor both apply one debuff, Sundered Armor. The list keeps
+  the 1.60.1 IDs beside it until 1.60.2 is live.
+- Armor, Attack Power and Attack Speed keep the keys of the single debuffs they grew from
+  (`sunderArmor`, `demoralizingShout`, `thunderClap`), so a player's choice carries over.
+  `RD.Migrate` turns the merged icon on for a player who had picked Expose Armor, Demoralizing Roar
+  or Curse of Shadow.
+- When several debuffs fill one icon, the slot sorts by expiration, longest left first, so the time
+  and its warning are those of the effect rather than of the debuff that ends first.
 - The container has no way to take a slot away, so every debuff gets its slot when the bar is
   built and a debuff switched off has its slot disabled.
 - A slot's frame denies addon code while auras are secret, so the bar is built, laid out and

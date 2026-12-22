@@ -12,6 +12,14 @@ local NEEDS_TIMER = ns.L("Needs Show Time Left")
 local NEEDS_WARN = ns.L("Needs Warn Before It Ends")
 local TEXT_SUMMARY = ns.L("%d debuffs, %s")
 local TEXT_LIT, TEXT_DIMMED = ns.L("missing ones lit"), ns.L("missing ones dimmed")
+local COVERS = {
+    sunderArmor = ns.L("Sunder Armor or Expose Armor."),
+    faerieFire = ns.L("Faerie Fire, Curse of Recklessness or a tallstrider's Dust Cloud."),
+    demoralizingShout = ns.L("Demoralizing Shout, Roar or Screech, Vindication, or a priest's Hex or Touch of Weakness."),
+    thunderClap = ns.L("Thunder Clap, Thunderfury or Hurricane."),
+    hitChance = ns.L("Scorpid Sting or Insect Swarm."),
+    healingTaken = ns.L("Mortal Strike, Wound Poison, Hex of Weakness or a crocolisk's Dismember."),
+}
 local SIZE_RANGE, WARN_RANGE = { 20, 64, 1 }, { 1, 10, 1 }
 local ORDER_BAR, ORDER_DEBUFFS = 10, 20
 local SHOW = { { raid = "In a Raid", group = "In a Group", always = "Always" }, { "raid", "group", "always" } }
@@ -39,7 +47,8 @@ local function DebuffRows()
             group = entry.group
             rows[#rows + 1] = Group(group)
         end
-        rows[#rows + 1] = { key = RD.PREFIX .. entry.key, label = entry.label, toggle = true, needs = Enabled, why = OFF }
+        rows[#rows + 1] = { key = RD.PREFIX .. entry.key, label = entry.label, toggle = true, needs = Enabled, why = OFF,
+            help = COVERS[entry.key] }
     end
     return rows
 end

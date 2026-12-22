@@ -44,7 +44,8 @@ local function Frame(kind)
     function f:AddAuraSlot(key, filter, opts)
         local button = Frame("AuraButton")
         opts.initializeFrame(button)
-        self.slots[key] = { filter = filter, ids = opts.candidateFilters.includeSpellIDs, enabled = true, frame = button }
+        self.slots[key] = { filter = filter, ids = opts.candidateFilters.includeSpellIDs, enabled = true, frame = button,
+            sortMethod = opts.sortMethod, sortDirection = opts.sortDirection }
         self.slotOrder[#self.slotOrder + 1] = key
         return button
     end
@@ -56,7 +57,7 @@ end
 
 local function Store(values)
     local listeners = {}
-    local S = { Get = function(k) return values[k] end }
+    local S = { Get = function(k) return values[k] end, DB = function() return values end }
     function S.Set(k, v)
         values[k] = v
         for i = 1, #listeners do listeners[i](k, v) end
@@ -97,6 +98,8 @@ local function Fixture(saved)
         local orig = t[key]
         t[key] = function(...) orig(...); fn(...) end
     end
+    env.AuraContainerSortMethod = { ExpirationOnly = "expiration" }
+    env.AuraContainerSortDirection = { Reverse = "reverse" }
     env.combat, env.secret = false, false
     env.InCombatLockdown = function() return env.combat end
     env.C_Secrets = { ShouldAurasBeSecret = function() return env.secret end }
@@ -155,6 +158,16 @@ do
     local spells = ByKey(ns.RaidDebuffSpells)
     Check(#ns.RaidDebuffSpells >= 15, "the raid debuffs are listed")
     Check(spells.sunderArmor.ids[11597] and spells.sunderArmor.ids[7386], "Sunder Armor has its first and last rank")
+    Check(spells.sunderArmor.ids[11198] and spells.sunderArmor.ids[1334481],
+        "Armor takes Expose Armor and 1.60.2's Sundered Armor too")
+    Check(spells.demoralizingShout.ids[9898] and spells.demoralizingShout.ids[24579]
+        and spells.thunderClap.ids[27648] and not spells.thunderClap.ids[21992] and spells.hitChance.ids[3043] and spells.hitChance.ids[24977]
+        and spells.healingTaken.ids[21553] and spells.healingTaken.ids[13224]
+        and spells.healingTaken.ids[1264933] and spells.demoralizingShout.ids[19285], "an effect takes each debuff that has it")
+    Check(spells.faerieFire.icon == 136033 and spells.demoralizingShout.icon == 132366,
+        "an effect shows its first debuff's icon")
+    Check(spells.judgementOfWisdom.ids[20355] and spells.judgementOfLight.ids[20346]
+        and spells.judgementOfTheCrusader.ids[20303], "the judgements have their last ranks")
     Check(spells.faerieFire.ids[770] and spells.faerieFire.ids[9907], "Faerie Fire has its ranks")
     for _, entry in ipairs(ns.RaidDebuffSpells) do
         Check(next(entry.ids) and type(entry.icon) == "number", entry.label .. " has spell IDs and an icon")
@@ -178,6 +191,7 @@ do
     Check(#container.slotOrder == #ns.RaidDebuffSpells, "every debuff has a slot")
     local sunder = container.slots.sunderArmor
     Check(sunder.filter == "HARMFUL" and sunder.ids[11597], "a slot matches the debuff's spell IDs")
+    Check(sunder.sortMethod == "expiration" and sunder.sortDirection == "reverse", "the longest left fills the slot")
     Check(sunder.frame.aura and sunder.frame.icon and sunder.frame.over, "its button is styled and laid over its cell")
     Check(sunder.frame.mouse == false, "its button lets the mouse through, faded or not")
     Check(sunder.enabled and not container.slots.huntersMark.enabled, "picked debuffs are on, the rest off")
@@ -217,6 +231,18 @@ do
     ns.RaidDebuffSettings.Set("debuff_huntersMark", true)
     Check(container.slots.huntersMark.enabled and container.slots.huntersMark.frame.over.shown,
         "picking a debuff turns its slot on")
+end
+
+-- Picks of debuffs now merged into an effect turn the effect on, once.
+do
+    local saved = { enabled = true, debuff_sunderArmor = false, debuff_exposeArmor = true,
+        debuff_demoralizingShout = false, debuff_demoralizingRoar = false }
+    local env, ns = Fixture(saved)
+    local slots = env.Find("AuraContainer").slots
+    Check(slots.sunderArmor.enabled and saved.debuff_exposeArmor == nil, "a pick of Expose Armor becomes Armor")
+    Check(not slots.demoralizingShout.enabled, "an effect with none of its debuffs picked stays off")
+    ns.RaidDebuffSettings.Set("debuff_sunderArmor", false)
+    Check(not slots.sunderArmor.enabled, "and Armor can be turned off again")
 end
 
 -- The fade: an enemy target, in a raid.
@@ -308,7 +334,7 @@ do
         if row.toggle then toggles = toggles + 1 end
     end
     Check(toggles == #ns.RaidDebuffSpells, "a switch per debuff")
-    Check(page.cards[1].summary(ns.RaidDebuffSettings):find("^7 debuffs"), "the summary counts the picked debuffs")
+    Check(page.cards[1].summary(ns.RaidDebuffSettings):find("^11 debuffs"), "the summary counts the picked debuffs")
 end
 
 print(("test-raid-debuffs: %d checks passed"):format(checks))

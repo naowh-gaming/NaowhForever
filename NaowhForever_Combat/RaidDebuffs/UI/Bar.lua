@@ -64,6 +64,7 @@ local function Build()
         local cell = NewCell(entry)
         local slot = container:AddAuraSlot(entry.key, FILTER, {
             candidateFilters = { includeSpellIDs = entry.ids }, initializeFrame = InitButton,
+            sortMethod = AuraContainerSortMethod.ExpirationOnly, sortDirection = AuraContainerSortDirection.Reverse,
         })
         slot:SetAllPoints(cell)
         cells[entry.key], slots[entry.key] = cell, slot
@@ -161,6 +162,7 @@ local function Hide()
 end
 
 local function Apply()
+    RD.Migrate()
     if not RD.On() and not holder then
         events:UnregisterAllEvents()
         return
