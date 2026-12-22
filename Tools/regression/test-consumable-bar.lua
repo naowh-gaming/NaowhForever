@@ -33,6 +33,8 @@ local KNOWN = {
     [4359] = { 133594, 7, nil, 1 },   -- Handful of Bronze Bolts: Trade Goods, Parts
     [10307] = { 134937, 0, 12178, 4 }, -- Scroll of Stamina IV
     [7146] = { 134939, 0, 8902, 4 },   -- a Scroll that gives no buff
+    [277502] = { 4549172, 0, 1302310, 4 }, -- Scroll of Imbue Precision
+    [277493] = { 4549169, 0, 1302303, 4 }, -- Scroll of Cat Familiar
     [8932] = { 133948, 0, 433, 5 },   -- Alterac Swiss
     [14530] = { 133690, 0, 18610, 7 }, -- Heavy Runecloth Bandage
     [2862] = { 135248, 7, 2828, 0 },  -- Rough Sharpening Stone, filed as a trade good here
@@ -933,6 +935,8 @@ do
     check('a stone is a weapon enhancement, whatever class the game gives it', cat(s, 2862) == 'weapon')
     check('a healthstone has its own kind', cat(s, 5509) == 'healthstone')
     check('a scroll that gives no buff is not one either', cat(s, 7146) == nil)
+    check('a Scroll of Imbue is a weapon enhancement', cat(s, 277502) == 'weapon')
+    check('a familiar scroll is a scroll', cat(s, 277493) == 'scroll')
     check('cloth is no consumable', cat(s, 2589) == nil)
     check('Mana Agate is one, though the game files it as Armor', cat(s, 5514) == 'other')
     check('Manual Crowd Pummeler is one, though the game files it as a Weapon', cat(s, 9449) == 'other')

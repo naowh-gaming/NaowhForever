@@ -2090,6 +2090,37 @@ do
     Check("either stone clears both", t.Shown(), "")
 end
 
+-- Imbue Scroll: a carried scroll that fits the main hand, while no imbue is on it.
+do
+    local function Click(t)
+        for _, f in ipairs(t.frames) do
+            if rawget(f, "count") and f.shown and rawget(f, "attributes") then return f.attributes.macrotext1 end
+        end
+    end
+    local t = Fixture({ units = { player = "MAGE" }, bags = { 277498 }, weapons = { [16] = false } })
+    local staff = t.env.GetInventoryItemID("player", 16)
+    t.state.subclasses[staff] = 10
+    t.Login()
+    Check("a dagger scroll is not offered for a staff", t.Shown(), "")
+    t.state.bags = { 277498, 274947, 277502 }
+    t.Fire("BAG_UPDATE_DELAYED")
+    t.Advance(0.5)
+    Check("a staff scroll goes on the main hand", Click(t), "/use item:277502\n/use 16")
+    t.state.weapons[16] = 3600
+    t.Fire("WEAPON_ENCHANT_CHANGED")
+    t.Advance(0.5)
+    Check("an imbued staff is not reminded", t.Shown(), "")
+    t.state.weapons[16] = false
+    t.state.subclasses[staff] = 15
+    t.Fire("UNIT_INVENTORY_CHANGED", "player")
+    t.Advance(0.5)
+    Check("a dagger takes the dagger scroll", Click(t), "/use item:277498\n/use 16")
+    t.state.bags = {}
+    t.Fire("BAG_UPDATE_DELAYED")
+    t.Advance(0.5)
+    Check("none carried, none asked for", t.Shown(), "")
+end
+
 -- Soulstone: only in a group, counts your stone on anyone in it, and names who has it while timers are on.
 do
     local function Click(t)
@@ -2624,7 +2655,7 @@ do
         if row.key == "personalBuffPicks" then fields[#fields + 1] = row.field end
     end
     Check("shaman picks come first, then every other class", table.concat(fields, " "),
-        "imbue shield demonArmor demonicSacrifice firestone spellstone soulstone mageArmor manaGem poisons battleShout innerFire shadowform aspect trueshot huntersMark feedPet thorns righteousFury paladinAura")
+        "imbue shield demonArmor demonicSacrifice firestone spellstone soulstone mageArmor manaGem imbueScroll poisons battleShout innerFire shadowform aspect trueshot huntersMark feedPet thorns righteousFury paladinAura")
     local extra
     for _, row in ipairs(card.rows) do
         if row.key == "personalBuffExtra" then extra = row end

@@ -924,6 +924,16 @@ local function OnPet(list, family, spell)
     list[#list + 1] = entry
 end
 
+local function OnScroll(list, family, warn)
+    local slot = MissingSlot(family.weapons, warn, IMBUE)
+    if not slot then return end
+    local _, _, _, _, _, _, subclass = C_Item.GetItemInfoInstant(GetInventoryItemID("player", slot))
+    local items = family.fits[subclass]
+    local item = items and FirstCarried(items)
+    if not item then return end
+    list[#list + 1] = { icon = ItemIcon(item), key = family, items = items, item = item, slot = slot }
+end
+
 local function CustomBuffs()
     local text = S.Get("personalBuffExtra")
     if text == customText then return custom end
@@ -944,7 +954,9 @@ local function PersonalBuffs(list, buffs)
     local _, class = UnitClass("player")
     local warn = PersonalWarn()
     for _, family in ipairs(D.PERSONAL) do
-        local spell = family.class == class and PersonalPicked(family) and Knows(family.spells)
+        local picked = family.class == class and PersonalPicked(family)
+        if picked and family.fits then OnScroll(list, family, warn) end
+        local spell = picked and not family.fits and Knows(family.spells)
         if spell and family.tankTalent and not (C_SpellBook.IsSpellKnown(family.tankTalent) or IsTank("player")) then
             spell = nil
         end

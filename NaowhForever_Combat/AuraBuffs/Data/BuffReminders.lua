@@ -229,6 +229,16 @@ D.POISON_ITEMS = {
     9186, 6951, 5237,
 }
 
+D.IMBUE_SCROLLS = {
+    [10] = { 277502, 277501, 277500, 277503, 277494, 277497, 277496, 277495, 277487, 277486, 277485, 274947 },
+    [15] = { 277498, 277488, 275067 },
+    [7] = { 277489 },
+}
+local imbueScrolls = {}
+for _, items in pairs(D.IMBUE_SCROLLS) do
+    for _, id in ipairs(items) do imbueScrolls[#imbueScrolls + 1] = id end
+end
+
 D.PERSONAL = {
     { key = "demonArmor", name = "Demon Armor", class = "WARLOCK",
         spells = { 11735, 11734, 11733, 1086, 706, 696, 687, 403619 } },
@@ -252,6 +262,10 @@ D.PERSONAL = {
     { key = "manaGem", name = "Mana Gem", class = "MAGE", bags = true, off = true,
         help = "Reminds you while a Mana Gem you can conjure is not in your bags; a click conjures it.",
         spells = { 10054, 10053, 3552, 759 }, items = { 8008, 8007, 5513, 5514 } },
+    { key = "imbueScroll", name = "Imbue Scroll", class = "MAGE", weapons = { 16 }, fits = D.IMBUE_SCROLLS,
+        help = "Reminds you while you carry a Scroll of Imbue that fits your main hand and no imbue is on it; "
+            .. "hover it to pick another.",
+        spells = { 1302310 }, items = imbueScrolls },
     { key = "poisons", name = "Poisons", class = "ROGUE", weapons = { 16, 17 }, spells = { 2842 },
         items = D.POISON_ITEMS },
     { key = "battleShout", name = "Battle Shout", class = "WARRIOR", seconds = "battleShoutSeconds",
