@@ -418,10 +418,11 @@ do
     }
     local account = {}
     local launchEnv = setmetatable({ ns = { MEDIA = dofile("Tools/regression/core_media.lua"), AccountSettings = function() return account end, L = function(t) return t end,
-            SaveModuleDefaults = NOTHING, ThemeTint = function(_, literal) return literal end, ToggleOptionsWindow = NOTHING },
+            SaveModuleDefaults = NOTHING, OnApply = NOTHING, ThemeTint = function(_, literal) return literal end, ToggleOptionsWindow = NOTHING },
         CreateFrame = function() return frame end, LibStub = function(name) return libs[name] end,
         MODULES = MODULES, MinimapButtonOn = function() return false end,
         OpenModule = function(mod) opened = mod end, Loaded = function() return true end,
+        ModuleOn = function() return true end, Store = NOTHING,
         DisplayName = function(mod) return mod.label or mod.name end }, { __index = _G })
     local launcher = assert(loadstring(chunk, "launcher"))
     setfenv(launcher, launchEnv)

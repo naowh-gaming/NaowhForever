@@ -1081,6 +1081,7 @@ Check(Text("HUD Editor") and Text("Exit Config") and not Text("Snap Elements"), 
 Click(Button("Exit Config")); Flush()
 Check(not Text("Exit Config") and not ns.IsUnlockModeActive(), "and Exit Config closes it")
 
+ns.QoLSettings.Set("groupInspect", true) -- a module that is off has no minimap icon row
 ns.OpenOptionsWindow("Settings"); Flush()
 Check(not Text("Top Bar"), "the Top Bar is a card under Quality of Life, not a row under Settings > Modules")
 local function GroupInspectRows()
@@ -1136,6 +1137,7 @@ end
 Click(Text("MODULES").parent.hit); Flush()
 Click(Text("MINIMAP ICONS").parent.hit); Flush()
 Check(GroupInspectRows() >= 2, "Group Inspect: under Settings > Modules and in Minimap Icons once opened")
+ns.QoLSettings.Set("groupInspect", false)
 local function FoldBox(title)
     local head = Text(title).parent
     for _, f in ipairs(frames) do

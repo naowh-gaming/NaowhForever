@@ -503,6 +503,7 @@ ns.Shared.Settings.Page("QoL/Travel", S):Card({
 })
 
 ns.RegisterMinimapFeature({
-    id = "DailyWord", name = "Daily Word", icon = "Interface\\Icons\\INV_Misc_Note_01",
+    id = "DailyWord", module = "NaowhForever_QoL", switch = "dailyWord",
+    name = "Daily Word", icon = "Interface\\Icons\\INV_Misc_Note_01",
     open = ns.ToggleDailyWord, tooltip = "Click to open or close the Daily Word.",
 })

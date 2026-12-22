@@ -261,9 +261,12 @@ Modals and windows
   builds (previews, lazy journal reads) never run off-screen. A profile import can change any tab, so
   every cached tab is invalidated, not only the one on show.
 - Window scale is set from a dropdown, not a slider: the control sits inside the frame it resizes.
-- Every module with a command and every window added with `ns.RegisterMinimapFeature` gets its broker
-  launcher at login, so it can go on the Top Bar with its minimap icon off. A launcher is only a
-  table; the minimap icon is a frame, so a feature's is registered only once its switch is on.
+- A module with a command, and a window added with `ns.RegisterMinimapFeature`, gets its broker
+  launcher only while it is on: at login, or when it is turned on. A feature names its `module`
+  addon, and its `switch` when it has one. LibDataBroker cannot remove an object, so one turned off
+  stays in broker displays until a reload. `ns.LaunchersOff` names those, so Minimap Buttons leaves them out.
+- A launcher can go on the Top Bar with its minimap icon off. A launcher is only a table; the
+  minimap icon is a frame, so a feature's is registered only once its minimap switch is on.
   A feature's optional `lines(tooltip)` adds its own lines to the launcher's tooltip (the Top Bar's
   Professions).
 - Sidebar rows are 28 high (`NAV_ROW`) so every category fits the default 852-high window

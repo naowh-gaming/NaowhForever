@@ -13,6 +13,7 @@ local ITEMS = {
     [2447] = { name = "Peacebloom", stack = 20, family = HERB_FAMILY, class = 7, quality = 1 },
     [118] = { name = "Minor Healing Potion", stack = 5, family = 0, class = 0, quality = 1 },
     [2488] = { name = "Gladius", stack = 1, family = 0, class = 2, quality = 2 },
+    [6265] = { name = "Soul Shard", stack = 1, family = 4, class = 15, quality = 1 },
     [4865] = { name = "Ruined Pelt", stack = 10, family = 0, class = 15, quality = 0, reagent = true },
 }
 local REAGENT_BAG = 3
@@ -205,6 +206,23 @@ for slot = 1, bags[REAGENT_BAG].size do
 end
 Check("the reagent bag only takes crafting reagents", reagentOnly and At(REAGENT_BAG, 1) == 4865 and cursor == nil
     and not Sorter.Running())
+
+for bag = 0, REAGENT_BAG do for slot = 1, bags[bag].size do Put(bag, slot, nil) end end
+Put(REAGENT_BAG, 2, 6265, 1); Put(0, 1, 6265, 1); Put(0, 2, 4865, 8); Put(0, 3, 2447, 3); Put(REAGENT_BAG, 1, 2447, 5)
+Sorter.Run("bags", { 0, 1, 2, REAGENT_BAG })
+Run()
+local kept = {}
+for slot = 1, 2 do kept[At(REAGENT_BAG, slot) or 0] = select(2, At(REAGENT_BAG, slot)) end
+Check("what is in the reagent bag stays there, soul shards too, and its part stacks fill first", kept[6265] == 1
+    and kept[2447] == 8 and At(2, 1) == nil and not Sorter.Running())
+Check("and what doesn't fit beside it stays out", At(0, 1) == 6265 and At(0, 2) == 4865)
+
+for bag = 0, REAGENT_BAG do for slot = 1, bags[bag].size do Put(bag, slot, nil) end end
+Put(0, 2, 6265, 1); Put(0, 3, 4865, 1)
+Sorter.Run("bags", { 0, 1, 2, REAGENT_BAG })
+Run()
+Check("a soul shard outside the reagent bag isn't pulled in, a crafting reagent is", At(0, 1) == 6265
+    and At(REAGENT_BAG, 1) == 4865 and At(REAGENT_BAG, 2) == nil)
 
 for bag = 0, REAGENT_BAG do for slot = 1, bags[bag].size do Put(bag, slot, nil) end end
 Put(0, 1, 2488, 1); Put(0, 2, 118, 1); Put(0, 4, 118, 1)

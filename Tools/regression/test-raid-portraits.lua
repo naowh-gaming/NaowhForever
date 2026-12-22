@@ -13,7 +13,8 @@ function methods:SetWordWrap(wrap) self.wrap = wrap end
 function methods:SetMaxLines(lines) self.lines = lines end
 function methods:SetAlpha(alpha) self.alpha = alpha end
 function methods:SetColor(r) self.r = r end
-function methods:GetFrameLevel() return 1 end
+function methods:GetFrameLevel() return self.level or 1 end
+function methods:SetFrameLevel(level) self.level = level end
 function methods:IsMouseOver() return false end
 function methods:SetSize(w, h) self.w, self.h = w, h end
 function methods:GetWidth() return self.w or 80 end
@@ -29,12 +30,12 @@ function methods:ClearModel() self.id = nil end
 function methods:SetPaused(paused) self.paused = paused end
 function methods:SetPoint(_, x) self.x = x end
 methods.CreateTexture = Frame
-for _, key in ipairs({ "SetWidth", "SetHeight", "SetAllPoints", "SetFrameLevel", "SetBlendMode", "SetGradient", "HookScript", "GetParent", "SetParent",
+for _, key in ipairs({ "SetWidth", "SetHeight", "SetAllPoints", "SetBlendMode", "SetGradient", "HookScript", "GetParent", "SetParent",
     "ClearAllPoints", "SetText", "SetJustifyV", "EnableMouse" }) do
     methods[key] = None
 end
 local rt = { Alerts = { List = function() return {} end }, Editor = { Build = Frame, Flush = None } }
-local ns = { RaidTools = rt, THEME = { panel = {}, accent = { r = 0.1 } }, UI = {}, Solid = Frame }
+local ns = { RaidTools = rt, THEME = { panel = {}, bg = {}, accent = { r = 0.1 } }, UI = {}, Solid = Frame }
 local env = setmetatable({ NaowhForever = ns, CreateFrame = Frame, CreateColor = None }, { __index = _G })
 env._G = env
 local function Load(path)
@@ -55,7 +56,7 @@ local function Visit(raid, slot, id)
         assert(card.shown == (boss ~= nil), "card visibility")
         if boss then
             assert(card.name.wrap and card.name.lines == 2, "boss names can wrap")
-            assert(card.glow.shown and card.finish.shown, "portrait effects visible")
+            assert(card.text.level > card.finish.level, "the name draws over the art and its shade")
             local base = card.lift.alpha
             card:OnEnter()
             assert(card.edge.r == ns.THEME.accent.r and card.lift.alpha > base, "hover")
@@ -74,14 +75,14 @@ local function Visit(raid, slot, id)
                 assert(art.path == "Interface\\AddOns\\NaowhForever_RaidTools\\Media\\BossPortraits\\" .. file, boss.name)
                 assert(card.lift.shown and card.lift.path == art.path, "highlight follows current boss")
                 local l, r, t, b = unpack(art.crop)
-                assert(l >= 0 and r <= 1 and t >= 0 and b <= 1 and r > l and r - l < 1, boss.name)
-                assert(math.abs((r - l) - (b - t)) < 0.00001, "unequal portrait scaling on " .. boss.name)
+                assert(l == 0 and r == 1 and t >= 0 and b <= 1 and b > t, boss.name)
+                assert(math.abs((r - l) / (b - t) - art.w / art.h) < 0.00001, "unequal portrait scaling on " .. boss.name)
                 local f = assert(io.open(root .. "Media/BossPortraits/" .. file, "rb"))
                 local header = f:read(20)
                 f:close()
                 assert(header:sub(1, 4) == "BLP2" and header:sub(13) == "\0\2\0\0\0\2\0\0", file)
             end
-            assert(art.shown and art.w == art.h and art.h == card.h - 2 and art.w < card.text.x, boss.name)
+            assert(art.shown and art.w == card.w - 2 and art.h == card.h - 2, "the art fills the card: " .. boss.name)
         end
     end
 end

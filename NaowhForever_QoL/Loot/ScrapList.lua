@@ -393,6 +393,7 @@ Shared.Settings.Page(PAGE, ns.QoLSettings):Window({
 })
 
 ns.RegisterMinimapFeature({
-    id = "ScrapList", name = "Junk List", icon = "Interface\\Icons\\INV_Misc_Bag_08",
+    id = "ScrapList", module = "NaowhForever_QoL",
+    name = "Junk List", icon = "Interface\\Icons\\INV_Misc_Bag_08",
     open = ns.ToggleScrapList, tooltip = "Click to open or close the Junk List.",
 })

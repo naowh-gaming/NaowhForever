@@ -683,7 +683,8 @@ function ns.ToggleShoppingList()
 end
 
 ns.RegisterMinimapFeature({
-    id = "ShoppingList", name = "Shopping List", icon = "Interface\\Icons\\INV_Misc_Note_01",
+    id = "ShoppingList", module = "NaowhForever_Professions", switch = "shoppingList",
+    name = "Shopping List", icon = "Interface\\Icons\\INV_Misc_Note_01",
     open = ns.ToggleShoppingList, tooltip = "Click to open or close the Shopping List.",
 })
 

@@ -866,6 +866,7 @@ ns.Shared.Settings.Page("QoL/Travel", S):Card({
 })
 
 ns.RegisterMinimapFeature({
-    id = "BlockDrop", name = "Block Drop", icon = "Interface\\Icons\\INV_Misc_Gem_Variety_01",
+    id = "BlockDrop", module = "NaowhForever_QoL", switch = "blockDrop",
+    name = "Block Drop", icon = "Interface\\Icons\\INV_Misc_Gem_Variety_01",
     open = ns.ToggleBlockDrop, tooltip = "Click to open or close Block Drop.",
 })

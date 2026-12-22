@@ -170,7 +170,7 @@ local function CostLines(itemID, known)
     local Crafts = Market.Crafts
     local quote = Crafts.Teaches(itemID)
     if quote then
-        local name = C_Item.GetItemNameByID(quote.output) or ""
+        local name = quote.output and C_Item.GetItemNameByID(quote.output) or C_Spell.GetSpellName(quote.recipe) or ""
         Add(quote.made > 1 and TEXT_COUNT:format(name, quote.made) or name,
             quote.sale and Via(Coins(quote.sale), quote) or "")
         return QuoteLines(quote)

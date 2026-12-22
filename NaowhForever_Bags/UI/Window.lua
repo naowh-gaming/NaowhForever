@@ -40,7 +40,6 @@ local TEXT_SELL_JUNK = ns.L("Sell Junk %s")
 local TEXT_SELL = ns.L("Sell Matches")
 local TEXT_DEPOSIT = ns.L("Deposit Matches")
 local TEXT_ATTACH = ns.L("Attach Matches")
-local TEXT_REAGENT = ns.L("Reagent Bag")
 local TEXT_KEYRING = ns.L("Keyring")
 local TEXT_FREE = ns.L("%d free")
 local TEXT_STEPPED = ns.L("Bags steps aside while %s is loaded.")
@@ -53,9 +52,9 @@ local RELAYOUT_KEYS = { barMode = true, mainFree = true, goldSize = true, freeSi
     layout = true, foldEmpty = true, fillTopDown = true, markLevel = true, markBound = true, markJunk = true,
     markLock = true, catOrder = true, catHidden = true, catFolded = true, catNames = true, catCustom = true,
     catPins = true, catBreak = true, catSpots = true, sortOrder = true, bagSections = true, bagPins = true }
-local RESIZE_KEYS = { squareIcons = true, font = true, stackSize = true, markSize = true, slotSize = true, spacing = true }
+local RESIZE_KEYS = { squareIcons = true, font = true, stackSize = true, markSize = true, cooldownSize = true,
+    slotSize = true, spacing = true }
 local REAGENT_LIST, KEYRING_LIST = { C.REAGENT_BAG }, { C.KEYRING }
-local REAGENT_TAIL = { bags = REAGENT_LIST, key = "reagent", text = TEXT_REAGENT }
 local ALL_BAGS = { C.REAGENT_BAG }
 for i = #C.BAGS, 1, -1 do table.insert(ALL_BAGS, 1, C.BAGS[i]) end
 local MINE = {}
@@ -65,7 +64,7 @@ MINE[C.KEYRING] = true
 local window, content, events, search, bar, viewButton, flyout, flyoutView, view
 local actions, sellJunk, moveMatches, firstTitleButton, titleNeed
 local queued, relayout, sizes, dirty, barBags = false, false, {}, {}, {}
-local only
+local only, expanded
 local own, ownList = {}, {}
 
 local Window = {}
@@ -154,12 +153,11 @@ local function Draw(drawn)
     else
         local reagents = S.Get("reagentSection") and Grid.Size(C.REAGENT_BAG) > 0
         if not reagents then Grid.Hide(C.REAGENT_BAG) end
-        top = top + Layout.ByBag(view, C.BAGS, columns, top, drawn, reagents and REAGENT_TAIL or nil)
+        top = top + Layout.ByBag(view, C.BAGS, columns, top, drawn, reagents and REAGENT_LIST or nil)
     end
     Layout.Done(view)
     local width = math.max(Grid.Width(columns) + 2 * C.PAD, C.SEARCH_MIN_W + C.TOOL_GAP
-        + (bar:IsShown() and BagBar.Width(barBags) or 0)
-        + 2 * C.PAD, TitleNeed())
+        + BagBar.Width(barBags) + 2 * C.PAD, TitleNeed())
     content:SetSize(width, top + C.PAD)
     actions.was = Actions()
     window:SetSize(width, HEADER + C.BAG_ROW_H + top + C.PAD + actions.was + FOOTER)
@@ -172,7 +170,11 @@ end
 
 local function BarBags()
     wipe(barBags)
-    for _, bag in ipairs(ALL_BAGS) do barBags[#barBags + 1] = bag end
+    local hidden = S.Get("barMode") == "hidden"
+    if expanded or not hidden then
+        for _, bag in ipairs(ALL_BAGS) do barBags[#barBags + 1] = bag end
+    end
+    if hidden then barBags[#barBags + 1] = C.BAG_TOGGLE end
     if S.Get("keyringSection") and Grid.Size(C.KEYRING) > 0 then barBags[#barBags + 1] = C.KEYRING end
     return barBags
 end
@@ -180,23 +182,14 @@ end
 local function Relayout()
     SizesChanged()
     local mode = S.Get("barMode")
-    local hidden = mode == "hidden"
-    if hidden then
-        only = nil
-        flyout:Hide()
-    end
-    bar.only = only
-    bar:SetShown(not hidden)
+    if mode == "hidden" and not expanded then only = nil end
+    bar.only, bar.expanded = only, expanded
     bar.hover = mode == "hover"
     bar:SetAlpha(bar.hover and not bar:IsMouseOver() and 0 or 1)
     BagBar.Set(bar, BarBags())
     search:ClearAllPoints()
     search:SetPoint("TOPLEFT", window, "TOPLEFT", C.PAD, -(HEADER + (C.BAG_ROW_H - St.SEARCH_H) / 2))
-    if hidden then
-        search:SetPoint("RIGHT", window, "RIGHT", -C.PAD, 0)
-    else
-        search:SetPoint("RIGHT", bar, "LEFT", -C.TOOL_GAP, 0)
-    end
+    search:SetPoint("RIGHT", bar, "LEFT", -C.TOOL_GAP, 0)
     if not S.Get("keyringSection") then flyout:Hide() end
     Draw()
 end
@@ -377,6 +370,10 @@ local function Picked(bag, kind)
         flyout:SetShown(not flyout:IsShown())
         return LayoutFlyout()
     end
+    if kind == "toggle" then
+        expanded = not expanded
+        return Relayout()
+    end
     only = only ~= bag and bag or nil
     bar.only = only
     Draw()
@@ -434,8 +431,13 @@ local function BuildFlyout()
     flyout = CreateFrame("Frame", nil, window)
     flyout:SetPoint("TOPRIGHT", window, "TOPLEFT", -FLYOUT_GAP, 0)
     flyout:EnableMouse(true)
-    Parts.Backdrop(flyout):Paint(1)
-    ns.Border(flyout, St.BORDER_RGB)
+    local backdrop = Parts.Backdrop(flyout)
+    backdrop:Paint(1)
+    if ns.foreverSkin then
+        ns.Border(flyout, St.BORDER_RGB)
+    else
+        Parts.WindowEdge(flyout, backdrop.gradient)
+    end
     B.Themes.Paint(flyout)
     flyout:Hide()
     flyoutView = Layout.New(flyout)
@@ -500,6 +502,7 @@ local function Build()
     window:HookScript("OnHide", OnHide)
     function own.IsShown() return window:IsShown() end
     own.EnumerateValidItems = EnumerateOwn
+    own.LevelFont = Button.LevelFont
     Shared.Bags.AddOwn(own)
     PaintViewButton()
 end

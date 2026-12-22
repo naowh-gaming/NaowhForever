@@ -203,13 +203,16 @@ Check("your last sale reads its price for one, the sale's amount over its quanti
     Hover(CLOTH, 1):find("You sold 20 | 100c each, ", 1, true) ~= nil)
 
 local PATTERN, CAP, CAP_SPELL, LINEN, LEATHERWORKING = 9001, 9002, 9003, 2589, 165
+local FORMULA, FORMULA_SPELL = 9004, 9005
+local SPELLS = { [2108] = "Leatherworking", [FORMULA_SPELL] = "Enchant Boots" }
 local buy = { [LINEN] = 20 }
-ns.RecipeData = { [LEATHERWORKING] = { skillSpell = 2108, recipes = { { spell = CAP_SPELL, item = CAP, recipe = PATTERN } } } }
-ns.Professions.RecipeReagents = { [CAP_SPELL] = { LINEN, 3, made = 2 } }
+ns.RecipeData = { [LEATHERWORKING] = { skillSpell = 2108, recipes = { { spell = CAP_SPELL, item = CAP, recipe = PATTERN },
+    { spell = FORMULA_SPELL, recipe = FORMULA } } } }
+ns.Professions.RecipeReagents = { [CAP_SPELL] = { LINEN, 3, made = 2 }, [FORMULA_SPELL] = { LINEN, 1 } }
 ns.Professions.Shopping = { Makes = function() return {} end, MakesOf = function() end,
     BuyPrice = function(item) return buy[item] end, VendorPrice = function() end }
 env.C_TradeSkillUI = { GetProfessionInfoBySkillLineID = function() end }
-env.C_Spell = { GetSpellName = function(id) return id == 2108 and "Leatherworking" or nil end }
+env.C_Spell = { GetSpellName = function(id) return SPELLS[id] end }
 t.scan[CAP] = 200
 ns.Market.Crafts.Changed()
 Check("craft costs stay off the tooltip until Craft Costs is on", S.Get("tooltipCrafts") == false
@@ -217,6 +220,8 @@ Check("craft costs stay off the tooltip until Craft Costs is on", S.Get("tooltip
 S.Set("tooltipCrafts", true)
 Check("on, a recipe item shows what it makes and sells for, then its materials and the profit",
     Hover(PATTERN) == "The Market\nItem 9002 x2 | 380c\nMaterials 60c | profit 320c")
+Check("a recipe that makes no item shows its spell and materials",
+    Hover(FORMULA) == "The Market\nEnchant Boots | \nMaterials 20c | ")
 Check("an item nobody on the account makes names its profession, under its own price, with what one craft makes",
     Hover(CAP) == "The Market\nMade by | Leatherworking\nMaterials 60c, makes 2 | profit 320c")
 buy[LINEN] = nil

@@ -437,3 +437,4 @@ Options.DisplayName, Options.Loaded, Options.NameList = DisplayName, Loaded, Nam
 Options.SetModuleOn, Options.SwitchModuleAddon = SetModuleOn, SwitchModuleAddon
 function Options.ModuleOn(mod) return ModuleOn(mod, UnitGUID("player")) end
 Options.MinimapButtonOn = MinimapButtonOn
+function Options.Store(mod) return mod.settings and ns[mod.settings] end

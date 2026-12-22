@@ -7,7 +7,7 @@ for _, saved in ipairs({{}, {minimap={minimapPos=47,hide=true}}}) do
     local original = saved.minimap
     local ns = { MEDIA = dofile("Tools/regression/core_media.lua"), AccountSettings=function() return saved end, L=function(t) return t end,
         ToggleOptionsWindow=function() clicked=true end, SaveModuleDefaults=function() end,
-        ThemeTint=function(_,literal) return literal end }
+        ThemeTint=function(_,literal) return literal end, OnApply=function() end }
     local frame = {
         SetScript=function(_,_,fn) event=fn end,
         RegisterEvent=function(_,name) assert(name=="PLAYER_LOGIN" and event) end,
@@ -29,6 +29,7 @@ for _, saved in ipairs({{}, {minimap={minimapPos=47,hide=true}}}) do
         MODULES={ {name="QoL"}, dq, gear },
         MinimapButtonOn=function(mod) return mod.micro==true end,
         OpenModule=function(mod) opened=mod end, Loaded=function() return true end,
+        ModuleOn=function() return true end, Store=function() end,
         DisplayName=function(mod) return mod.label or mod.name end}, {__index=_G})
     local launcher = assert(loadstring(chunk, "launcher")); setfenv(launcher, env); launcher()
     assert(not registered)
@@ -52,7 +53,7 @@ for _, saved in ipairs({{}, {featureButtons={Scrap={minimapPos=10,hide=false}}}}
     local event, objects, registered, icons, shown, hidden, opened = nil, {}, {}, {}, {}, {}, 0
     local ns = { MEDIA = dofile("Tools/regression/core_media.lua"), AccountSettings=function() return saved end, L=function(t) return t end,
         ToggleOptionsWindow=function() end, SaveModuleDefaults=function() end,
-        ThemeTint=function(_,literal) return literal end }
+        ThemeTint=function(_,literal) return literal end, OnApply=function() end }
     local frame = { SetScript=function(_,_,fn) event=fn end, RegisterEvent=function() end, UnregisterEvent=function() end }
     local libs = {
         ["LibDataBroker-1.1"]={NewDataObject=function(_,name,data) objects[name]=data; return data end},
@@ -61,10 +62,12 @@ for _, saved in ipairs({{}, {featureButtons={Scrap={minimapPos=10,hide=false}}}}
     }
     local env = setmetatable({ns=ns,CreateFrame=function() return frame end,
         LibStub=function(name) return assert(libs[name]) end, hooksecurefunc=function() end,
-        MODULES={}, MinimapButtonOn=function() return false end,
-        OpenModule=function() end, Loaded=function() return true end}, {__index=_G})
+        MODULES={ {name="QoL", addon="QoL"} }, MinimapButtonOn=function() return false end,
+        OpenModule=function() end, Loaded=function() return true end,
+        ModuleOn=function() return true end,
+        Store=function() return { Get=function() return true end, OnChange=function() end } end}, {__index=_G})
     local launcher = assert(loadstring(chunk, "launcher")); setfenv(launcher, env); launcher()
-    local scrap = { id="Scrap", name="Scrap List", icon="scrap", tooltip="Click to open the Scrap List.",
+    local scrap = { module="QoL", id="Scrap", name="Scrap List", icon="scrap", tooltip="Click to open the Scrap List.",
         open=function() opened=opened+1 end }
     ns.RegisterMinimapFeature(scrap)
     assert(#ns.MinimapFeatures==1)
@@ -94,5 +97,39 @@ for _, saved in ipairs({{}, {featureButtons={Scrap={minimapPos=10,hide=false}}}}
     scrap.detail = nil
     ns.SetMinimapFeature(scrap, false)
     assert(hidden.NaowhForeverScrap and not ns.MinimapFeatureOn(scrap) and saved.featureButtons.Scrap.hide==true, "turning it off hides it")
+end
+-- Nothing is published for a module or feature that is off; turning it on publishes it and tells the Top Bar.
+do
+    local saved, on, event, changed, refreshed = {}, { enabled=false, dailyWord=false }, nil, nil, 0
+    local objects, hidden = {}, {}
+    local ns = { MEDIA = dofile("Tools/regression/core_media.lua"), AccountSettings=function() return saved end, L=function(t) return t end,
+        ToggleOptionsWindow=function() end, SaveModuleDefaults=function() end, OnApply=function() end,
+        ThemeTint=function(_,literal) return literal end, RefreshTopBar=function() refreshed=refreshed+1 end }
+    local frame = { SetScript=function(_,_,fn) event=fn end, RegisterEvent=function() end, UnregisterEvent=function() end }
+    local libs = {
+        ["LibDataBroker-1.1"]={NewDataObject=function(_,name,data) assert(not objects[name], "made once"); objects[name]=data; return data end},
+        ["LibDBIcon-1.0"]={Register=function() end, Show=function() end, Hide=function(_,name) hidden[name]=true end},
+    }
+    local store = { Get=function(key) return on[key] end, OnChange=function(fn) changed=fn end }
+    local function Set(key, value) on[key]=value; changed(key, value) end
+    local env = setmetatable({ns=ns,CreateFrame=function() return frame end, LibStub=function(name) return assert(libs[name]) end,
+        MODULES={ {name="QoL", addon="QoL", command="qol", short="QoL"} }, MinimapButtonOn=function() return false end,
+        OpenModule=function() end, Loaded=function() return true end,
+        ModuleOn=function() return on.enabled end, Store=function() return store end,
+        DisplayName=function(mod) return mod.name end}, {__index=_G})
+    local launcher = assert(loadstring(chunk, "launcher")); setfenv(launcher, env); launcher()
+    ns.RegisterMinimapFeature({ module="QoL", switch="dailyWord", id="Word", name="Daily Word" })
+    event(frame)
+    assert(not objects.NaowhForeverQoL and not objects.NaowhForeverWord, "module off: no launchers")
+    Set("enabled", true)
+    assert(objects.NaowhForeverQoL and not objects.NaowhForeverWord and refreshed==1, "module on: its launcher, not the off feature's")
+    Set("dailyWord", true)
+    assert(objects.NaowhForeverWord and refreshed==2, "feature on: its launcher")
+    Set("enabled", false)
+    assert(hidden.NaowhForeverQoL and not ns.MinimapFeatureLive(ns.MinimapFeatures[1]), "module off again: buttons hide")
+    assert(ns.LaunchersOff.NaowhForeverQoL and ns.LaunchersOff.NaowhForeverWord, "and are named as off")
+    Set("enabled", true)
+    assert(not next(ns.LaunchersOff), "until it is on again")
+    assert(refreshed==2, "nothing made twice")
 end
 print("PASS: login registration, fresh/saved position, click and tooltip with its detail line, module and feature launchers, feature launchers while their icon is off")

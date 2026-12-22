@@ -365,7 +365,7 @@ end
 
 function Layout.ByBag(v, bags, columns, top, drawn, tail)
     Track(v, bags)
-    if tail then Track(v, tail.bags) end
+    if tail then Track(v, tail) end
     local ordered = Sections.Ordered(v.kind)
     for _, list in pairs(v.claims) do wipe(list) end
     for _, section in ipairs(ordered) do
@@ -373,14 +373,14 @@ function Layout.ByBag(v, bags, columns, top, drawn, tail)
     end
     local main, rest = {}, {}
     Claim(v, bags, drawn, main)
-    if tail then Claim(v, tail.bags, drawn, rest) end
+    if tail then Claim(v, tail, drawn, rest) end
     local y = top
     for _, section in ipairs(ordered) do
         y = Shelve(v, section.id, v.claims[section.id], columns, y) + C.SECTION_GAP
     end
     y = y + Fill(v, Steady(v, "main", main), columns, y)
     if tail then
-        y = Layout.Section(v, tail.key, tail.text, y + C.SECTION_GAP)
+        if #main > 0 and #rest > 0 then y = y + Grid.Gap() end
         y = y + Fill(v, Steady(v, "rest", rest), columns, y)
     end
     v.from, v.to, v.moving = nil, nil, nil

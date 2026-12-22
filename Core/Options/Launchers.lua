@@ -1,9 +1,9 @@
--- Launchers.lua: the Naowh Forever launcher, one per module and one per registered feature, for the minimap, the Top Bar and broker displays.
+-- Launchers.lua: the Naowh Forever launcher, and one per module and registered feature while it is on, for the minimap, the Top Bar and broker displays.
 local ns = _G.NaowhForever
 local O = ns.Options
 
 local MODULES, Loaded, OpenModule, MinimapButtonOn = O.MODULES, O.Loaded, O.OpenModule, O.MinimapButtonOn
-local DisplayName = O.DisplayName
+local DisplayName, ModuleOn, Store = O.DisplayName, O.ModuleOn, O.Store
 
 local LOGO = ns.MEDIA .. "LogoAddon.tga"
 local LAUNCHER_NAME = "NaowhForever"
@@ -45,6 +45,13 @@ local function MainLauncher(account)
     LibStub("LibDBIcon-1.0"):Register(LAUNCHER_NAME, launcher, account.minimap)
 end
 
+local modules, off = {}, {}
+ns.LaunchersOff = off
+
+local function ModuleLive(mod)
+    return Loaded(mod) and ModuleOn(mod) == true
+end
+
 local function ModuleLauncher(account, mod)
     local db = account.moduleButtons[mod.name] or { minimapPos = MINIMAP_POS }
     account.moduleButtons[mod.name] = db
@@ -64,6 +71,7 @@ local function ModuleLauncher(account, mod)
         end,
     })
     LibStub("LibDBIcon-1.0"):Register(LAUNCHER_NAME .. mod.short, obj, db)
+    modules[mod.name] = true
 end
 
 local features, launchers, made = {}, {}, {}
@@ -100,6 +108,18 @@ local function FeatureIcon(feature, db)
     made[feature.id] = true
 end
 
+local function Owner(feature)
+    for _, mod in ipairs(MODULES) do
+        if mod.addon == feature.module then return mod end
+    end
+end
+
+function ns.MinimapFeatureLive(feature)
+    local mod = Owner(feature)
+    if not (mod and ModuleLive(mod)) then return false end
+    return not feature.switch or Store(mod).Get(feature.switch) == true
+end
+
 function ns.MinimapFeatureOn(feature)
     local buttons = ns.AccountSettings().featureButtons
     return buttons ~= nil and buttons[feature.id] ~= nil and buttons[feature.id].hide == false
@@ -112,11 +132,85 @@ function ns.SetMinimapFeature(feature, on)
     account.featureButtons[feature.id] = db
     db.hide = not on
     local icon = LibStub("LibDBIcon-1.0")
-    if on then
+    if on and launchers[feature.id] then
         if not made[feature.id] then FeatureIcon(feature, db) end
         icon:Show(LAUNCHER_NAME .. feature.id)
     elseif made[feature.id] then
         icon:Hide(LAUNCHER_NAME .. feature.id)
+    end
+end
+
+local function SyncModule(account, mod)
+    local name = LAUNCHER_NAME .. mod.short
+    local live = ModuleLive(mod)
+    off[name] = not live or nil
+    if not live then
+        if modules[mod.name] then LibStub("LibDBIcon-1.0"):Hide(name) end
+        return false
+    end
+    if not modules[mod.name] then
+        ModuleLauncher(account, mod)
+        return true
+    end
+    if MinimapButtonOn(mod) then LibStub("LibDBIcon-1.0"):Show(name) end
+    return false
+end
+
+local function SyncFeature(account, feature)
+    local name = LAUNCHER_NAME .. feature.id
+    local live = ns.MinimapFeatureLive(feature)
+    off[name] = not live or nil
+    if not live then
+        if made[feature.id] then LibStub("LibDBIcon-1.0"):Hide(name) end
+        return false
+    end
+    local new = not launchers[feature.id]
+    if new then FeatureLauncher(feature) end
+    if ns.MinimapFeatureOn(feature) then
+        if not made[feature.id] then
+            FeatureIcon(feature, account.featureButtons[feature.id])
+        else
+            LibStub("LibDBIcon-1.0"):Show(name)
+        end
+    end
+    return new
+end
+
+local function Sync()
+    local account = ns.AccountSettings()
+    local new = false
+    for _, mod in ipairs(MODULES) do
+        if mod.command then new = SyncModule(account, mod) or new end
+    end
+    for _, feature in ipairs(features) do new = SyncFeature(account, feature) or new end
+    return new
+end
+
+local function Resync()
+    if Sync() and ns.RefreshTopBar then ns.RefreshTopBar() end
+end
+
+local function Watch()
+    local watched = {}
+    local function Add(mod, key)
+        local store = mod and Store(mod)
+        if not store then return end
+        if not watched[store] then
+            local keys = {}
+            watched[store] = keys
+            store.OnChange(function(changed) if keys[changed] then Resync() end end)
+        end
+        watched[store][key] = true
+    end
+    for _, mod in ipairs(MODULES) do
+        if mod.command then Add(mod, mod.enabledKey or "enabled") end
+    end
+    for _, feature in ipairs(features) do
+        local mod = Owner(feature)
+        if mod then
+            Add(mod, mod.enabledKey or "enabled")
+            if feature.switch then Add(mod, feature.switch) end
+        end
     end
 end
 
@@ -126,13 +220,9 @@ local function OnLogin(self)
     local account = ns.AccountSettings()
     MainLauncher(account)
     account.moduleButtons = account.moduleButtons or {}
-    for _, mod in ipairs(MODULES) do
-        if mod.command and Loaded(mod) then ModuleLauncher(account, mod) end
-    end
-    for _, feature in ipairs(features) do
-        FeatureLauncher(feature)
-        if ns.MinimapFeatureOn(feature) then FeatureIcon(feature, account.featureButtons[feature.id]) end
-    end
+    Sync()
+    Watch()
+    ns.OnApply(Resync)
 end
 
 launcherEvents:SetScript("OnEvent", OnLogin)

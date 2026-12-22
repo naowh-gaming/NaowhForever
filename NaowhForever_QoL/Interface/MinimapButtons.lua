@@ -34,7 +34,7 @@ end
 
 local function Collectable(name)
     local button = ICON:GetMinimapButton(name)
-    return button and not button:IsProtected() and not (button.db and button.db.hide)
+    return button and not ns.LaunchersOff[name] and not button:IsProtected() and not (button.db and button.db.hide)
 end
 
 local function KeepHidden(button)

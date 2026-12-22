@@ -1054,6 +1054,7 @@ Settings.Page("QoL/Travel", S):Card({
 })
 
 ns.RegisterMinimapFeature({
-    id = "AimTrainer", name = "Aim Trainer", icon = "Interface\\Icons\\Ability_Marksmanship",
+    id = "AimTrainer", module = "NaowhForever_QoL", switch = "aimTrainer",
+    name = "Aim Trainer", icon = "Interface\\Icons\\Ability_Marksmanship",
     open = ns.ToggleAimTrainer, tooltip = "Click to open or close the Aim Trainer.",
 })

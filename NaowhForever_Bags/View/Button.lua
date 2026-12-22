@@ -15,7 +15,7 @@ local TEMPLATE = "ContainerFrameItemButtonTemplate"
 local NAME = "NaowhForeverBagsSlot%d_%d"
 local SLOT_ALPHA = 0.6
 local AMMO, SOUL = 3, 4
-local ICON_INSET = 0.07
+local COOLDOWN_FONT = "NaowhForeverBagsCooldownFont"
 local NORMAL_RATIO = 64 / C.SLOT
 local OVERLAYS = { "IconBorder", "IconOverlay", "IconOverlay2", "IconQuestTexture", "Highlight",
     "PushedTexture", "HighlightTexture", "NewItemTexture", "flash" }
@@ -31,7 +31,7 @@ local PAD_HINTS = {
     { keys = { "PAD2" }, text = ns.L("Back") },
 }
 
-local onMenu, onDrop, held
+local onMenu, onDrop, held, cooldownFont
 
 local Button = {}
 B.Button = Button
@@ -104,8 +104,7 @@ local function Specialty(bag)
     return S.Get(family == SOUL and "soulColor" or "otherColor")
 end
 
-local function Edge(button, bag, quality)
-    local color = Specialty(bag)
+function Button.Edge(button, quality, color)
     if not color and S.Get("squareIcons") then color = ITEM_QUALITY_COLORS[quality] or T.line end
     if color then
         button.rim = button.rim or ns.Border(button, color)
@@ -113,6 +112,23 @@ local function Edge(button, bag, quality)
     elseif button.rim then
         button.rim:SetColor(0, 0, 0, 0)
     end
+end
+
+function Button.Texture(button, texture)
+    SetItemButtonTexture(button, texture)
+    if texture and button.square then
+        button.icon:SetTexCoord(C.ICON_ZOOM, 1 - C.ICON_ZOOM, C.ICON_ZOOM, 1 - C.ICON_ZOOM)
+    end
+end
+
+function Button.LevelFont(text)
+    ns.Shared.Parts.HudFont(text, S.Get("font"), S.Get("markSize"), "OUTLINE")
+end
+
+local function CooldownFont(cooldown)
+    cooldownFont = cooldownFont or CreateFont(COOLDOWN_FONT)
+    cooldownFont:SetFont(ns.UI.FontPath(S.Get("font")), S.Get("cooldownSize"), "OUTLINE")
+    cooldown:SetCountdownFont(COOLDOWN_FONT)
 end
 
 function Button.Size(button)
@@ -132,15 +148,17 @@ function Button.Size(button)
     local font, stack = S.Get("font"), S.Get("stackSize")
     local path, height, flags = unpack(button.stackFont)
     button.Count:SetFont(font ~= "" and ns.UI.FontPath(font) or path, stack > 0 and stack or height, flags)
-    ns.Shared.Parts.HudFont(button.marks.level, font, S.Get("markSize"), "OUTLINE")
-    ns.Shared.Parts.HudFont(button.marks.bind, font, S.Get("markSize"), "OUTLINE")
+    if not button.marks then return end
+    Button.LevelFont(button.marks.level)
+    Button.LevelFont(button.marks.bind)
+    CooldownFont(button.Cooldown)
 end
 
-function Button.New(holder, bag, slot)
-    local button = CreateFrame("ItemButton", NAME:format(bag, slot), holder, TEMPLATE)
-    button:SetID(slot)
+function Button.Dress(button)
     button.stackFont = { button.Count:GetFont() }
     button.square = false
+    button.Count:ClearAllPoints()
+    button.Count:SetPoint("BOTTOMRIGHT", -C.MARK_IN, C.MARK_IN)
     for _, key in ipairs(OVERLAYS) do
         local region = button[key]
         if region then
@@ -151,6 +169,12 @@ function Button.New(holder, bag, slot)
     button.bg = button:CreateTexture(nil, "BACKGROUND")
     button.bg:SetAllPoints()
     Button.Theme(button)
+end
+
+function Button.New(holder, bag, slot)
+    local button = CreateFrame("ItemButton", NAME:format(bag, slot), holder, TEMPLATE)
+    button:SetID(slot)
+    Button.Dress(button)
     button.padSecure, button.padHints, button.padMenu = PAD_KEYS, PAD_HINTS, PadMenu
     button.marks = Marks(button)
     button:HookScript("OnClick", OnClick)
@@ -187,14 +211,11 @@ function Button.Draw(button)
     local bag, slot = button:GetParent():GetID(), button:GetID()
     local info = GetContainerItemInfo(bag, slot)
     local quality = info and info.quality
-    SetItemButtonTexture(button, info and info.iconFileID)
-    if info and button.square then
-        button.icon:SetTexCoord(ICON_INSET, 1 - ICON_INSET, ICON_INSET, 1 - ICON_INSET)
-    end
+    Button.Texture(button, info and info.iconFileID)
     SetItemButtonCount(button, info and info.stackCount or 0)
     SetItemButtonDesaturated(button, info and info.isLocked)
     button:SetItemButtonQuality(quality, info and info.hyperlink)
-    Edge(button, bag, quality)
+    Button.Edge(button, quality, Specialty(bag))
     button:UpdateCooldown(info ~= nil)
     button:UpdateNewItem(quality)
     button:UpdateJunkItem(quality, info and info.hasNoValue)

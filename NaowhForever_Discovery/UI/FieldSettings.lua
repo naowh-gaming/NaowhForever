@@ -45,6 +45,7 @@ page:Card({
 })
 
 ns.RegisterMinimapFeature({
-    id = "FieldJournal", name = "Field Journal", icon = "Interface\\Icons\\INV_Misc_Book_08",
+    id = "FieldJournal", module = "NaowhForever_Discovery", switch = "fieldJournal",
+    name = "Field Journal", icon = "Interface\\Icons\\INV_Misc_Book_08",
     open = ToggleJournal, detail = Headline, tooltip = "Click to open or close the Field Journal.",
 })

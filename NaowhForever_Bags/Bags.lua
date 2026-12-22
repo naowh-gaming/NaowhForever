@@ -11,7 +11,7 @@ local S = ns.UI.ModuleSettings("bags", {
     ammoColor = { r = 1, g = 0.72, b = 0.2 },
     soulColor = { r = 0.76, g = 0.45, b = 1 },
     otherColor = { r = 0.25, g = 0.6, b = 1 },
-    font = "", stackSize = 0, markSize = 11, goldSize = 10, freeSize = 14, bagCountSize = 10,
+    font = "", stackSize = 0, markSize = 11, goldSize = 10, freeSize = 14, bagCountSize = 10, cooldownSize = 12,
     categories = true,
     reagentSection = true,
     keyringSection = true,
