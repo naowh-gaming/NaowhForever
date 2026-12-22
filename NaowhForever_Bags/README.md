@@ -76,6 +76,8 @@ NaowhForever_Bags/
 - The BiS List's Bag Marks draw the item level when they are on, so the window hands them its own text size
   (`LevelFont` on the frame given to `Shared.Bags.AddOwn`).
 - None of the window's frames are protected, so it opens, lays out and grows in combat.
+- Main Bags Only is on by default: the reagent bag takes only reagents, so counting its slots as free made a
+  full backpack look like it had room.
 - Sort is NF's own (`Rules/Sorter.lua`): it merges part stacks (splitting off just enough when two won't fit in
   one, as the game swaps them otherwise), packs the plain bags to the front, then fills each special bag with what
   its type takes (`C_Item.GetItemFamily` against the bag's family; the reagent bag takes crafting reagents) and the
