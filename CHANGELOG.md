@@ -2,11 +2,6 @@
 
 ## Unreleased
 
-### Fixed
-- Broker displays such as Bazooka, the Top Bar and the minimap no longer get launchers for modules
-  and features that are turned off. One you turn off while playing leaves the broker list after a
-  reload.
-
 ## 2.7.0
 
 ### Added

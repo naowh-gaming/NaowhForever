@@ -170,7 +170,6 @@ local function SyncFeature(account, feature)
     return new
 end
 
--- A broker object cannot be taken back, so one already made stays until a reload.
 local function Sync()
     local account = ns.AccountSettings()
     local new = false
