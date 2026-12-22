@@ -1,8 +1,6 @@
 -- BankWindow.lua: the bank in the bag window's style over the game's faded bank: bank bags on a bar, one grid or by category, deposit and withdraw tools, the account bank when the server allows it.
 local ns = _G.NaowhForever
 
-local GetContainerNumFreeSlots = C_Container.GetContainerNumFreeSlots
-
 local Shared = ns.Shared
 local Parts, St = Shared.Parts, Shared.Style
 local B = ns.Bags
@@ -91,7 +89,7 @@ local function Capacity()
     for _, bag in ipairs(bags) do
         local size = sizes[bag]
         if size > 0 then
-            free = free + (GetContainerNumFreeSlots(bag) or 0)
+            free = free + Grid.Free(bag)
             total = total + size
         end
     end

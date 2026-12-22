@@ -301,6 +301,7 @@ B.Grid = {
     Step = function() return STEP end,
     Gap = function() return GAP end,
     Size = function(bag) return bags[bag] and bags[bag].size or 0 end,
+    Free = function(bag) return (env.C_Container.GetContainerNumFreeSlots(bag)) end,
     Holder = function() end,
     Hide = function() end,
     HideFrom = function() end,

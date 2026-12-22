@@ -29,7 +29,8 @@ NaowhForever_Bags/
                           clicks through
   View/
     Button.lua            one item button on the game's bag button template, drawing it, its free-slots count
-    Grid.lua              every bag's buttons, made once per slot, placed by the layouts (Bags.Grid)
+    Grid.lua              every bag's buttons, made once per slot, placed by the layouts, and the free slots any
+                          item fits in (Bags.Grid)
     Layout.lua            a set of bags drawn as one grid under your By Bag sections or as category sections, and
                           dimmed by search
     BuySlots.lua          Buy Slots passed to the game's own purchase button, and its question in the NF look
@@ -87,6 +88,9 @@ NaowhForever_Bags/
 - None of the window's frames are protected, so it opens, lays out and grows in combat.
 - Main Bags Only is on by default: the reagent bag takes only reagents, so counting its slots as free made a
   full backpack look like it had room.
+- The free count on the bag bar button, in the bank and on the folded Empty slot counts only bags any item fits
+  in, and the reagent bag unless Main Bags Only is on. A profession, ammo or soul bag's empty slots don't count, as
+  in the Top Bar's Bag Slots, since a looted or mailed item can't go in them.
 - Sort is NF's own (`Rules/Sorter.lua`): it merges part stacks (splitting off just enough when two won't fit in
   one, as the game swaps them otherwise), packs the plain bags to the front (from the last slot
   back with Start From the Last Bag on), then fills each special bag with what
