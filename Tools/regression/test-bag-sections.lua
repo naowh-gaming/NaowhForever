@@ -591,7 +591,7 @@ ns.UIScale = function() return 1 end
 ns.Shared.Bags = { AddOwn = function() end, OwnUpdated = function() end }
 ns.Shared.Style.SEARCH_H, ns.Shared.Style.BAR_GAP = 20, 4
 ns.Shared.Parts = { Window = function() bankWindow = Part() return bankWindow end, TitleBar = Part,
-    FooterBrand = function() end, FooterNote = Part, SearchBox = function() bankSearch = Part() return bankSearch end, HudFont = function() end }
+    FooterBrand = function() end, FooterNote = Part, FooterText = function() end, SearchBox = function() bankSearch = Part() return bankSearch end, HudFont = function() end }
 setmetatable(ns.Shared.Style, { __index = function() return 20 end })
 B.BuySlots = { Wire = function() end }
 B.BagBar = { New = function(_, pick)
@@ -605,6 +605,7 @@ end, AlignTitle = function() end, Arrow = function(_, _, click)
     return bankArrow
 end, Set = function(b, list) b.list = list end, Paint = function() end, Width = function() return 0 end }
 B.Mover, B.Window, B.Themes.Paint = {}, {}, function() end
+B.Themes.OnChange, B.Themes.FooterColors = function() end, function() end
 B.Grid.Holder = function(_, bag) hidden[bag] = false end
 B.Grid.Hide = function(bag) hidden[bag] = true end
 B.Grid.Redraw = function(bag) for _, b in pairs(buttons[bag] or {}) do B.Button.Draw(b) end end

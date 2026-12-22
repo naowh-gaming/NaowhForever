@@ -40,7 +40,7 @@ local Layout = { New = Region, Reset = noop, Dim = noop, Forget = noop, DimAll =
 B = { C = setmetatable({ BAGS = { 0, 1 }, BAG_PAD = 8, REAGENT_BAG = 5, KEYRING = -2, TOOLS = {} }, { __index = function() return 1 end }),
     Settings = { Get = function(key) return settings[key] end, OnChange = function(fn) changed = fn end },
     Grid = { Size = function(bag) return bag == BAG and #SLOTS or 0 end, Width = function() return 300 end, Hide = noop },
-    Button = {}, Layout = Layout, Sorter = {}, Lock = { OnChange = noop, Is = noop }, Themes = { Paint = noop },
+    Button = {}, Layout = Layout, Sorter = {}, Lock = { OnChange = noop, Is = noop }, Themes = { Paint = noop, OnChange = noop, FooterColors = noop },
     BagBar = { New = function()
         local bar = Region()
         bars[#bars + 1] = bar

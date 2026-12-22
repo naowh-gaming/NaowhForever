@@ -94,7 +94,8 @@ Shared/
                    crop (Parts.ClassCrop)
   UI/Text.lua      text made once and kept: counts ("3/10"), money with its coins (Parts.Coins; compact,
                    its largest coin only), plain where-lines, numbers lined up to the pixel (Parts.Cells),
-                   and a row of labels packed or spread evenly (Parts.LabelRow)
+                   a row of labels packed or spread evenly (Parts.LabelRow), and a color made readable at
+                   a contrast ratio against a backdrop (Parts.Contrast, Parts.Readable)
   UI/Money.lua     a price typed in gold, silver and copper, each box beside its coin (Parts.MoneyBox):
                    The Market's post line
   UI/Hud.lua       the HUD look: a HUD line's shadow, font, size and outline (Parts.HudText, Parts.HudFont, Parts.HudFlags),
@@ -118,7 +119,8 @@ Shared/
   UI/Panels.lua    a window's backdrop and its cards (Parts.Backdrop), the panel a view sits in, and the
                    side panel that opens beside a window
   UI/Window.lua    HeaderScene and PaintScene for module artwork, and a window: the frame, its size grip, the title bar with its logo and icons, the link
-                   back to the window it was opened from, and the footer
+                   back to the window it was opened from, and the footer, its note kept clear of the
+                   size grip and its text restyled by a module (Parts.FooterText)
   UI/Forever.lua   the Forever skin's parts, each on the game's own art with a drawn fallback: the window
                    frame with its title bar, portrait and red close (Parts.ForeverFrame), insets, buttons,
                    fields, the search box, tabs, check boxes, dropdowns, sliders, swatches, the

@@ -235,7 +235,7 @@ local function BrandEnter(brand)
 end
 
 local function BrandLeave(brand)
-    brand:SetAlpha(BRAND_REST)
+    brand:SetAlpha(brand.rest or BRAND_REST)
     GameTooltip:Hide()
 end
 
@@ -579,13 +579,25 @@ function Parts.FooterBrand(window, page, left)
     return brand
 end
 
+function Parts.FooterText(brand, note, font, size, colors)
+    Parts.HudFont(brand.text, font, size, "")
+    brand.text:SetTextColor(colors.fg.r, colors.fg.g, colors.fg.b)
+    brand.text:SetText(TEXT_BRAND .. ns.Color(colors.accent, TEXT_BRAND_ACCENT))
+    brand:SetWidth(FOOTER_LOGO + BRAND_GAP + math.ceil(brand.text:GetStringWidth()))
+    brand.rest = 1
+    brand:SetAlpha(1)
+    if not note then return end
+    Parts.HudFont(note.text, font, size, "")
+    note.text:SetTextColor(colors.muted.r, colors.muted.g, colors.muted.b)
+end
+
 function Parts.FooterNote(window, text, onEnter)
     local note = CreateFrame("Frame", nil, window)
     note.text = ns.Font(note, FOOTER_SIZE, nil, T.muted)
     note.text:SetPoint("RIGHT")
     note.text:SetText(ns.L(text))
     note:SetSize(math.ceil(note.text:GetStringWidth()), FOOTER)
-    note:SetPoint("BOTTOMRIGHT", -(FOOTER_RIGHT + FOOTER_INSET), FOOTER_RISE)
+    note:SetPoint("BOTTOMRIGHT", -(GRIP_INSET + GRIP + FOOTER_RIGHT), FOOTER_RISE)
     if onEnter then
         note:EnableMouse(true)
         note:SetScript("OnEnter", onEnter)

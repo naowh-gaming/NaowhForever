@@ -86,7 +86,7 @@ end
 
 local function Gold()
     local note = window.note
-    Parts.HudFont(note.text, S.Get("font"), S.Get("goldSize"), "")
+    Parts.FooterText(brand, note, S.Get("font"), S.Get("goldSize"), B.Themes.FooterColors())
     note.text:SetText(Parts.Coins(GetMoney()))
     goldWidth = math.max(1, math.ceil(note.text:GetStringWidth()))
     note:SetWidth(goldWidth)
@@ -561,6 +561,7 @@ local function Build()
     firstTitleButton = alts
     window.subtitle:SetPoint("RIGHT", alts, "LEFT", -St.BAR_GAP, 0)
     brand = Parts.FooterBrand(window, PAGE)
+    B.Themes.OnChange(function() if window:IsShown() then Gold() end end)
     window.note = Parts.FooterNote(window, "", GoldEnter)
     BuildBar()
     search = Parts.SearchBox(window, TEXT_SEARCH, Window.Search)

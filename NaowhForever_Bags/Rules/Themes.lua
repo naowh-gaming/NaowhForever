@@ -4,14 +4,18 @@ local ns = _G.NaowhForever
 local B = ns.Bags
 local S = B.Settings
 local T = ns.THEME
+local Parts = ns.Shared.Parts
 
 local DEFAULT = "nf"
 local SUBLEVEL = 7
+local FOOTER_CONTRAST = 7
+local TEXTURE_SHADE = 0.35
 local TEXT_LOCKED = ns.L("%s is a paid theme and isn't unlocked, so Bags uses the NF theme.")
 local TEXT_LOCKED_NAME = ns.L("%s (locked)")
 
 local themes, order = {}, {}
 local painted = {}
+local footer = {}
 
 local Themes = {}
 B.Themes = Themes
@@ -85,6 +89,21 @@ function Themes.Header()
     return Themes.Current().look.header or T.muted
 end
 
+function Themes.FooterColors()
+    local look = Themes.Current().look
+    local back = look.bg or T.bg
+    if footer.back ~= back then
+        footer.back = back
+        if look.texture then
+            back = { r = back.r * TEXTURE_SHADE, g = back.g * TEXTURE_SHADE, b = back.b * TEXTURE_SHADE }
+        end
+        footer.fg = Parts.Readable(T.fg, back, FOOTER_CONTRAST)
+        footer.accent = Parts.Readable(T.accent, back, FOOTER_CONTRAST)
+        footer.muted = Parts.Readable(T.muted, back, FOOTER_CONTRAST)
+    end
+    return footer
+end
+
 function Themes.Dim()
     return Themes.Current().look.dim
 end
@@ -96,6 +115,7 @@ function Themes.OnChange(fn)
 end
 
 function Themes.Repaint()
+    footer.back = nil
     for frame in pairs(painted) do Themes.Paint(frame) end
     for i = 1, #repainters do repainters[i]() end
 end

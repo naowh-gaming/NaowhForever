@@ -156,7 +156,12 @@ local function SizesChanged()
     return changed
 end
 
+local function Brand()
+    Parts.FooterText(window.brand, nil, S.Get("font"), S.Get("goldSize"), B.Themes.FooterColors())
+end
+
 local function Relayout()
+    Brand()
     local account = AccountOpen()
     if bankType == ACCOUNT and not account then bankType = CHARACTER end
     ReadBags()
@@ -384,7 +389,8 @@ local function Build()
     buy = ns.Button(window, ns.L("Buy Slots"), BUTTON_W, BUTTON_H, nil, B.BuySlots.TEMPLATE, BUY_NAME)
     B.BuySlots.Wire(buy)
     window.subtitle:SetPoint("RIGHT", buy, "LEFT", -St.BAR_GAP, 0)
-    Parts.FooterBrand(window, PAGE)
+    window.brand = Parts.FooterBrand(window, PAGE)
+    B.Themes.OnChange(function() if window:IsShown() then Brand() end end)
     window.padPage = Page
     BuildBar()
     content = CreateFrame("Frame", nil, window)

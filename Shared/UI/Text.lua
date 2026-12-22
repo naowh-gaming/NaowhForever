@@ -14,6 +14,11 @@ local PLACE_DASH = "%s*%-%s+"
 local CELL_MARKS = { "-", "/" }
 local CELL_MARK_PAD = 2
 local LAST_DIGIT = 9
+local LUMA_RED, LUMA_GREEN, LUMA_BLUE = 0.2126, 0.7152, 0.0722
+local LINEAR_KNEE, LINEAR_SLOPE, GAMMA_OFFSET, GAMMA_SCALE, GAMMA = 0.03928, 12.92, 0.055, 1.055, 2.4
+local FLARE = 0.05
+local READABLE_HALVINGS, READABLE_ROOM = 16, 0.05
+local WHITE, BLACK = { r = 1, g = 1, b = 1 }, { r = 0, g = 0, b = 0 }
 
 local fractions = {}
 local coins, coinsKept = {}, 0
@@ -22,6 +27,41 @@ local cellWidths = {}
 
 local Cells = {}
 Cells.__index = Cells
+
+local function Linear(x)
+    if x <= LINEAR_KNEE then return x / LINEAR_SLOPE end
+    return ((x + GAMMA_OFFSET) / GAMMA_SCALE) ^ GAMMA
+end
+
+local function Luminance(c)
+    return LUMA_RED * Linear(c.r) + LUMA_GREEN * Linear(c.g) + LUMA_BLUE * Linear(c.b)
+end
+
+function Parts.Contrast(a, b)
+    local x, y = Luminance(a), Luminance(b)
+    if x < y then x, y = y, x end
+    return (x + FLARE) / (y + FLARE)
+end
+
+local function Mixed(out, c, toward, share)
+    out.r = c.r + (toward.r - c.r) * share
+    out.g = c.g + (toward.g - c.g) * share
+    out.b = c.b + (toward.b - c.b) * share
+    return out
+end
+
+function Parts.Readable(c, backdrop, minimum)
+    local out = Mixed({}, c, c, 0)
+    minimum = minimum + READABLE_ROOM
+    if Parts.Contrast(out, backdrop) >= minimum then return out end
+    local toward = Parts.Contrast(WHITE, backdrop) >= Parts.Contrast(BLACK, backdrop) and WHITE or BLACK
+    local low, high = 0, 1
+    for _ = 1, READABLE_HALVINGS do
+        local share = (low + high) / 2
+        if Parts.Contrast(Mixed(out, c, toward, share), backdrop) >= minimum then high = share else low = share end
+    end
+    return Mixed(out, c, toward, high)
+end
 
 local function CellWidths(parent, size)
     local widths = cellWidths[size]
