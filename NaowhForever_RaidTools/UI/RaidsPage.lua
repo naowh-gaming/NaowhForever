@@ -47,7 +47,7 @@ local BOSS_FACES = {
     KathrisTheHaunted = Face(0.55), CouncilOfThorns = Face(0.21, 0.08),
     NythusTheDreambound = Face(0.70, 0.13), TheWildKing = Face(0.40),
     Chillhowl = Face(0.46), ElderTangleclaw = Face(0.46),
-    KhalithTheDreadspinner = Face(0.56, 0.32), WellOfSorrow = Face(0.42, 0.13),
+    KhalithTheDreadspinner = Face(0.75, 0.32), WellOfSorrow = Face(0.42, 0.13),
     Amethrax = Face(0.41, 0.12), DellynarSongwood = Face(0.29, 0.12),
     RavusAndDarlissa = Face(0.30), SonyaDarkhallow = Face(0.24, 0.13),
 }
