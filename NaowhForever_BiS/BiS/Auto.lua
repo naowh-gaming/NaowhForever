@@ -61,7 +61,7 @@ local function Gather(spec)
     end
     for _, level in ipairs(ns.BiSLeveling.levels) do
         for _, id in pairs(R.LevelPicks(spec.key, level) or NONE) do
-            if not R.OtherClassQuest(id) and not R.Hidden(id) then pool[id] = true end
+            if not R.OtherClass(id) and not R.Hidden(id) then pool[id] = true end
         end
     end
 end

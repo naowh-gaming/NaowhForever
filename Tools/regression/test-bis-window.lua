@@ -313,6 +313,7 @@ local function Fixture()
     for _, path in ipairs(TocFiles("^NaowhForever_BiS/StatWeights/.*%.lua$")) do files[#files + 1] = path end
     for _, path in ipairs(TocFiles("^NaowhForever_BiS/BiS/.*%.lua$")) do files[#files + 1] = path end
     files[#files + 1] = "NaowhForever_BiSData/BiS.lua"
+    files[#files + 1] = "NaowhForever_BiSData/ClassLocks.lua"
     Load(files, env)
     ns.ContextMenu = NOTHING
     ns.Shared.ItemFacts = {}

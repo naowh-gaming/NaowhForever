@@ -62,7 +62,7 @@ local function Fixture(o)
         Wieldable = function() return true end,
         ReqLevel = function(id) return (o.req or {})[id] or 1 end,
         OtherSide = function(id) return (o.otherSide or {})[id] == true end,
-        OtherClassQuest = function(id) return (o.otherClass or {})[id] == true end,
+        OtherClass = function(id) return (o.otherClass or {})[id] == true end,
         Hidden = function(id) return (o.hidden or {})[id] == true end,
         ReadProfessions = function() o.reads = (o.reads or 0) + 1 return o.professionsChanged == true end,
         PreRaid = function() if o.preRaid then return o.preRaid, o.preExtra or {} end end,

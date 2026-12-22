@@ -287,11 +287,12 @@ function R.OtherSide(itemID)
     return not (seller or Drops()[itemID] or ns.BiSCrafts[itemID] or ns.BiSWorldDrops[itemID])
 end
 
-function R.OtherClassQuest(itemID)
+function R.OtherClass(itemID)
     local quest = ns.BiSClassQuests[itemID]
-    if not quest then return false end
+    local classes = ns.BiSClassLocks[itemID] or quest and quest[QUEST_CLASSES]
+    if not classes then return false end
     local classBit = 2 ^ (SW.ClassID() - 1)
-    return math.floor(quest[QUEST_CLASSES] / classBit) % 2 == 0
+    return math.floor(classes / classBit) % 2 == 0
 end
 
 function R.PvP(itemID)
@@ -345,7 +346,7 @@ end
 function R.Candidates(slot, spec)
     local ids = {}
     for _, id in ipairs(spec and spec.slots[slot] or EMPTY) do
-        if C_Item.GetItemInfoInstant(id) and not R.OtherSide(id) and not R.OtherClassQuest(id)
+        if C_Item.GetItemInfoInstant(id) and not R.OtherSide(id) and not R.OtherClass(id)
             and not R.Hidden(id) then
             ids[#ids + 1] = id
         end
@@ -368,7 +369,7 @@ local function ReadyMade(key, field)
         local partner = slots[Items.PAIR[slot]]
         for _, id in ipairs(ready[slot] or EMPTY) do
             if id ~= partner and C_Item.GetItemInfoInstant(id) and not R.OtherSide(id)
-                and not R.OtherClassQuest(id) and not R.Hidden(id) then
+                and not R.OtherClass(id) and not R.Hidden(id) then
                 if not slots[slot] then
                     slots[slot] = id
                 else
@@ -405,7 +406,7 @@ local function Offered(pool, slot, ranked, near)
     local ids = {}
     for _, id in ipairs(pool) do
         local item = Facts(id)
-        if item and not skip[id] and IsGear(item) and R.Usable(class, item) and Fits(id, slot)
+        if item and not skip[id] and IsGear(item) and R.Usable(class, item) and not R.OtherClass(id) and Fits(id, slot)
             and Wieldable(item[FACT_CLASS], slot) and Near(id, item, level, near) and not R.Hidden(id) then
             ids[#ids + 1] = id
         end

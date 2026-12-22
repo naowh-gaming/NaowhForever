@@ -13,6 +13,7 @@ local listeners = {}
 local B = { Settings = ns.QoLSettings }
 ns.BiS = B
 ns.LoadOnFirstUse(ns, "BiSData", DATA_ADDON, { specs = {}, sources = {} })
+ns.LoadOnFirstUse(ns, "BiSClassLocks", DATA_ADDON, {})
 
 function B.On()
     return B.Settings.Get("bis") == true
