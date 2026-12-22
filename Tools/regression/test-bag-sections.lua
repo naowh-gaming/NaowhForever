@@ -2,7 +2,7 @@
 -- layout against stubbed settings, fake bags and stub buttons, and checks: a By Bag pin never moves an item's By
 -- Type category, and the reverse; the bag window's and the bank's sections and pins are separate; a pin beats every
 -- rule, rules go in section order, no match means the main grid, and deleting a section drops its pins; a section
--- claims a matching item from the reagent bag and the Reagent Bag section no longer shows it; Sort leaves an Ignore
+-- claims a matching item from the reagent bag, whose own rows no longer show it; Sort leaves an Ignore
 -- Sort section's items where they are and sorts the rest, for the bags and the bank, and sorts a section with it
 -- off; Undo restores around those slots; with no sections By Bag lays out as one grid, as before, in both windows;
 -- a profile with the old bagSplits saved still loads; and the bank window follows a bag that changes size and ends a
@@ -322,7 +322,7 @@ function B.Grid.Put(button, _, left, top) button.x, button.y, button.shown = lef
 Load("NaowhForever_Bags/View/Layout.lua")
 local Layout = B.Layout
 local C = B.C
-local REAGENT_TAIL = { bags = { REAGENT_BAG }, key = "reagent", text = "Reagent Bag" }
+local REAGENT_TAIL = { REAGENT_BAG }
 local function Label(header) return header.text.text end
 local function Top(header) return -header.y end
 
@@ -347,8 +347,7 @@ local function Before(v, columns)
     Layout.Reset(v)
     local top = C.PAD
     top = top + Layout.Plain(v, C.BAGS, columns, top)
-    top = Layout.Section(v, "reagent", "Reagent Bag", top + C.SECTION_GAP)
-    top = top + Layout.Plain(v, { REAGENT_BAG }, columns, top)
+    top = top + GAP + Layout.Plain(v, { REAGENT_BAG }, columns, top + GAP)
     Layout.Done(v)
     return Snapshot(v, top - C.PAD)
 end
@@ -391,10 +390,9 @@ Layout.Reset(bagView)
 local h = Layout.ByBag(bagView, C.BAGS, 4, C.PAD, nil, REAGENT_TAIL)
 Layout.Done(bagView)
 local herbButton, gladius = buttons[REAGENT_BAG][2], buttons[0][1]
-local reagentHeader = bagView.headers.reagent
 local healsHeader, matsHeader = bagView.headers["bag:" .. heals], bagView.headers["bag:" .. mats]
-Check("each section has a header like the Reagent Bag's, in your order", Top(healsHeader) < Top(matsHeader)
-    and Top(matsHeader) < gladius.y and Label(healsHeader) == "Heals" and healsHeader.store ~= reagentHeader.store)
+Check("each section has a header, in your order", Top(healsHeader) < Top(matsHeader)
+    and Top(matsHeader) < gladius.y and Label(healsHeader) == "Heals")
 Check("a section's items sit under its header, in bag and slot order", buttons[0][2].cat == heals
     and buttons[0][3].cat == heals and buttons[0][2].x < buttons[0][3].x and buttons[0][2].y > Top(healsHeader))
 Check("a section claims a matching item from the reagent bag", herbButton.cat == mats
@@ -402,9 +400,9 @@ Check("a section claims a matching item from the reagent bag", herbButton.cat ==
 local inReagents = 0
 for slot = 1, 3 do
     local button = buttons[REAGENT_BAG][slot]
-    if button.cat == nil and button.y > Top(reagentHeader) then inReagents = inReagents + 1 end
+    if button.cat == nil and button.y == gladius.y + STEP then inReagents = inReagents + 1 end
 end
-Check("and the Reagent Bag section doesn't show it too", inReagents == 2 and h > 0)
+Check("and the reagent bag's row, right under the main grid, doesn't show it too", inReagents == 2 and h > 0)
 Check("the main grid has no header and holds the rest", gladius.cat == nil and buttons[0][4].cat == nil)
 
 Sec.SetFolded("bags", heals, true)

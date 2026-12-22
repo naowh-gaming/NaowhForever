@@ -39,6 +39,7 @@ local SLOT_KEY = "%d:%d"
 local running, ticker, waitedFor, onDone, events
 local slots, targets, phase, passes = {}, {}, nil, 0
 local snapshot, moving, busy = {}, {}, {}
+local taken = {}
 local settled, sentAt, lastLink, lastLayout, tries
 
 local Sorter = {}
@@ -82,6 +83,7 @@ local function Read(bags, kind)
             if bag == C.REAGENT_BAG then family = REAGENTS_ONLY end
             for slot = 1, GetContainerNumSlots(bag) do
                 local info = GetContainerItemInfo(bag, slot)
+                if info and bag == C.REAGENT_BAG then taken[info.itemID] = true end
                 if not Kept(kind, info, bag, slot) then
                     slots[#slots + 1] = { bag = bag, slot = slot, family = family or PLAIN,
                         link = info and info.hyperlink, id = info and info.itemID, count = info and info.stackCount,
@@ -93,9 +95,13 @@ local function Read(bags, kind)
     end
 end
 
+local function Reagent(id)
+    return select(CRAFTING_REAGENT, GetItemInfo(id)) == true
+end
+
 local function Fits(id, family)
     if family == PLAIN then return true end
-    if family == REAGENTS_ONLY then return id ~= nil and select(CRAFTING_REAGENT, GetItemInfo(id)) == true end
+    if family == REAGENTS_ONLY then return id ~= nil and (taken[id] or Reagent(id)) end
     local itemFamily = id and GetItemFamily(id)
     return itemFamily ~= nil and bit.band(itemFamily, family) ~= 0
 end
@@ -157,25 +163,52 @@ local function Before(a, b)
     return (a.count or 0) > (b.count or 0)
 end
 
+local function FillReagents(items, used)
+    local free, stays = 0, {}
+    for _, s in ipairs(slots) do
+        if s.family == REAGENTS_ONLY then free = free + 1 end
+    end
+    for _, item in ipairs(items) do
+        if item.reagents then free = free - 1 end
+    end
+    for j, item in ipairs(items) do
+        local joins = not item.reagents and not used[j] and free > 0 and Reagent(item.id)
+        if joins then free = free - 1 end
+        if joins or item.reagents then
+            used[j] = true
+            stays[#stays + 1] = item
+        end
+    end
+    local at = 0
+    for i, s in ipairs(slots) do
+        if s.family == REAGENTS_ONLY then
+            at = at + 1
+            targets[i] = stays[at]
+        end
+    end
+end
+
 local function Plan()
     wipe(targets)
     local order = ORDERS[S.Get("sortOrder")] or ORDERS.type
     local items = {}
     for _, s in ipairs(slots) do
-        if s.link then items[#items + 1] = { link = s.link, id = s.id, count = s.count, key = Key(order, s) } end
+        if s.link then items[#items + 1] = { link = s.link, id = s.id, count = s.count, key = Key(order, s),
+            reagents = s.family == REAGENTS_ONLY } end
     end
     table.sort(items, Before)
     local used = {}
     for i, s in ipairs(slots) do
-        if s.family ~= PLAIN then
+        if s.family ~= PLAIN and s.family ~= REAGENTS_ONLY then
             for j, item in ipairs(items) do
-                if not used[j] and Fits(item.id, s.family) then
+                if not used[j] and not item.reagents and Fits(item.id, s.family) then
                     used[j], targets[i] = true, item
                     break
                 end
             end
         end
     end
+    FillReagents(items, used)
     local j = 1
     for i, s in ipairs(slots) do
         if s.family == PLAIN then
@@ -234,6 +267,7 @@ local function MergeAll()
             if (s.count or 1) < max then
                 local into = partial[s.link]
                 if into then
+                    if s.family == REAGENTS_ONLY then s, into = into, s end
                     local room = max - (into.count or 1)
                     if (s.count or 1) <= room then Move(s, into) else Fill(s, into, room) end
                     partial[s.link] = nil

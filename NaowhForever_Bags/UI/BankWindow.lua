@@ -355,6 +355,7 @@ local function Build()
     groups:SetPoint("LEFT", trade, "RIGHT", C.BAR_GAP, 0)
     function own.IsShown() return window:IsShown() end
     function own.EnumerateValidItems() return ipairs(Layout.Placed(view)) end
+    own.LevelFont = Button.LevelFont
     ns.Shared.Bags.AddOwn(own)
     events = CreateFrame("Frame")
     events:SetScript("OnEvent", OnEvent)

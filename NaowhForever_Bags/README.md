@@ -66,11 +66,20 @@ NaowhForever_Bags/
   bag. The bag is the holder's ID and the slot the button's ID, both kept on the C side, so the game's own click
   code reads nothing this addon wrote and an item used from the window is used as from the game's own bags, in
   combat too. The module never sets `bagID` or any other field that click code reads.
+- `ICON_ZOOM` is 0.12: the frame drawn into the game's icons is about 0.06 wide, so a smaller crop only takes the
+  frame off and the icon doesn't look zoomed.
+- The keyring's bar icon is a solid black square with no frame, so it is drawn with `ADD`, which drops the black,
+  and is never zoomed.
+- With the Bag Bar set to Hidden, the bar keeps one bag button (`C.BAG_TOGGLE`, no real bag's ID) and the keyring;
+  the bag button shows or hides the bag slots until you reload.
+- The BiS List's Bag Marks draw the item level when they are on, so the window hands them its own text size
+  (`LevelFont` on the frame given to `Shared.Bags.AddOwn`).
 - None of the window's frames are protected, so it opens, lays out and grows in combat.
 - Sort is NF's own (`Rules/Sorter.lua`): it merges part stacks (splitting off just enough when two won't fit in
   one, as the game swaps them otherwise), packs the plain bags to the front, then fills each special bag with what
   its type takes (`C_Item.GetItemFamily` against the bag's family; the reagent bag takes crafting reagents) and the
-  plain bags with the rest in order. Each pass sends every move whose slots no other move touches, then waits for
+  plain bags with the rest in order. What is in the reagent bag stays there, sorted among itself, even an item
+  the game doesn't flag as a crafting reagent (soul shards); from outside, only crafting reagents fill its free slots. Each pass sends every move whose slots no other move touches, then waits for
   `BAG_UPDATE_DELAYED` and the locks to clear before reading the bags again, as the bags still show the old
   layout until then. A pass that changes nothing three times running stops it and names the item. It never moves an item into a bag that refuses it,
   never moves an item you locked (its slot is left out, like an ignored bag's), skips bags you set to Ignore in
@@ -93,7 +102,8 @@ NaowhForever_Bags/
   the rules go in section order; anything left over stays in the main grid. Dragging a pinned item out of its
   section, into another or onto the main grid, drops the pin, so it lands wherever its rules put it. Sections
   claim items from every bag the window shows except the keyring, the reagent bag included, so an item Sort moves
-  to another bag stays in its section; the Reagent Bag section shows only what no section claimed. With no
+  to another bag stays in its section; the reagent bag's rows, right below the main grid, show only what no
+  section claimed. With no
   sections, By Bag is the one grid it always was. While the window is open the layout stays still: a used-up item
   leaves its slot where it is, and the layout is placed again only when a changed slot's item belongs to a
   different section than the one it is drawn in, or when you drag an item out of its section, so no empty slot

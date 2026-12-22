@@ -16,6 +16,8 @@ local EDGE_OUT = 1
 local TEXT_SHOW_ONE = ns.L("Click to show only this bag.")
 local TEXT_SHOW_ALL = ns.L("Click to show every bag.")
 local TEXT_KEYRING_TIP = ns.L("Click to show your keyring.")
+local TEXT_TOGGLE = ns.L("Bags")
+local TEXT_TOGGLE_TIP = ns.L("Click to show or hide your bag slots.")
 local TEXT_EMPTY = ns.L("Empty bag slot")
 local TEXT_BACKPACK = ns.L("Backpack")
 local TEXT_KEYRING = ns.L("Keyring")
@@ -24,7 +26,7 @@ local TEXT_UNBOUGHT = ns.L("Click to buy more slots in the default bank.")
 local TEXT_IGNORE = ns.L("Ignore in Sort")
 local TEXT_MENU_TIP = ns.L("Right-click for more.")
 local KIND_BACKPACK, KIND_BAG, KIND_BANK, KIND_KEYRING = "backpack", "bag", "bank", "keyring"
-local KIND_REAGENT = "reagent"
+local KIND_REAGENT, KIND_TOGGLE = "reagent", "toggle"
 local EMPTY_ALPHA = 0.35
 local REAGENT_RGB = { r = 0.35, g = 0.8, b = 0.45 }
 local TEXT_REAGENT_EMPTY = ns.L("Reagent bag slot")
@@ -35,7 +37,7 @@ local BagBar = {}
 B.BagBar = BagBar
 
 local function Menu(button)
-    if button.kind == KIND_KEYRING or button.size == 0 then return end
+    if button.size == 0 then return end
     local bag = button.bag
     ns.ContextMenu(button, function(_, root)
         root:CreateCheckbox(TEXT_IGNORE, function() return B.Sorter.Ignored(bag) end,
@@ -87,6 +89,8 @@ local function OnEnter(button)
         GameTooltip:SetText(TEXT_BACKPACK)
     elseif button.kind == KIND_KEYRING then
         GameTooltip:SetText(TEXT_KEYRING)
+    elseif button.kind == KIND_TOGGLE then
+        GameTooltip:SetText(TEXT_TOGGLE)
     elseif button.kind == KIND_BANK then
         GameTooltip:SetText(button.bought and TEXT_BANK or TEXT_UNBOUGHT)
     elseif button.kind == KIND_REAGENT then
@@ -97,12 +101,14 @@ local function OnEnter(button)
     end
     if button.kind == KIND_KEYRING then
         GameTooltip:AddLine(TEXT_KEYRING_TIP, 1, 1, 1, true)
+    elseif button.kind == KIND_TOGGLE then
+        GameTooltip:AddLine(TEXT_TOGGLE_TIP, 1, 1, 1, true)
     elseif button.size > 0 then
         GameTooltip:AddLine(button.bar.only == button.bag and TEXT_SHOW_ALL or TEXT_SHOW_ONE, 1, 1, 1, true)
         GameTooltip:AddLine(TEXT_MENU_TIP, 1, 1, 1, true)
     end
     GameTooltip:Show()
-    if button.size > 0 and button.kind ~= KIND_KEYRING then button.bar.onHover(button.bag) end
+    if button.size > 0 then button.bar.onHover(button.bag) end
 end
 
 local function OnLeave(button)
@@ -158,10 +164,30 @@ end
 local function Icon(button)
     if button.kind == KIND_BACKPACK then return C.BACKPACK_ICON end
     if button.kind == KIND_KEYRING then return C.KEYRING_ICON end
+    if button.kind == KIND_TOGGLE then return C.TOGGLE_ICON end
     if Bagish(button) then return GetInventoryItemTexture("player", button.inv) or C.EMPTY_BAG_ICON end
     local info = button.bankSlot and GetContainerItemInfo(BANK_SLOTS, button.bankSlot)
     if info then return info.iconFileID end
     return button.bankSlot and C.EMPTY_BAG_ICON or C.BANK_ICON
+end
+
+local function Quality(button)
+    if Bagish(button) then return GetInventoryItemQuality("player", button.inv) end
+    local info = button.bankSlot and GetContainerItemInfo(BANK_SLOTS, button.bankSlot)
+    return info and info.quality
+end
+
+local function Square(button)
+    local square = S.Get("squareIcons")
+    local crop = square and button.kind ~= KIND_KEYRING and C.ICON_ZOOM or 0
+    button.icon:SetTexCoord(crop, 1 - crop, crop, 1 - crop)
+    if square then
+        local color = ITEM_QUALITY_COLORS[Quality(button)] or T.line
+        button.rim = button.rim or ns.Border(button, color)
+        button.rim:SetColor(color.r, color.g, color.b, 1)
+    elseif button.rim then
+        button.rim:SetColor(0, 0, 0, 0)
+    end
 end
 
 local function Paint(button)
@@ -175,27 +201,26 @@ local function Paint(button)
     else
         button.icon:SetVertexColor(1, 1, 1)
     end
+    button.icon:SetBlendMode(button.kind == KIND_KEYRING and "ADD" or "BLEND")
+    Square(button)
     button.reagent:SetShown(button.kind == KIND_REAGENT)
-    local size = button.kind == KIND_KEYRING and 0 or GetContainerNumSlots(button.bag)
+    local size = (button.kind == KIND_KEYRING or button.kind == KIND_TOGGLE) and 0 or GetContainerNumSlots(button.bag)
     button.size = size
     if size > 0 then
         button.count:SetText(size - (GetContainerNumFreeSlots(button.bag) or 0) .. "/" .. size)
     else
         button.count:SetText("")
     end
-    button.edge:SetShown(button.bar.only == button.bag)
+    button.edge:SetShown(button.bar.only == button.bag or (button.kind == KIND_TOGGLE and button.bar.expanded == true))
 end
 
 local function Kind(bag)
     if bag == Enum.BagIndex.Backpack then return KIND_BACKPACK end
     if bag == C.KEYRING then return KIND_KEYRING end
+    if bag == C.BAG_TOGGLE then return KIND_TOGGLE end
     if bag == C.REAGENT_BAG then return KIND_REAGENT end
     if bag >= Enum.BagIndex.CharacterBankTab_1 then return KIND_BANK end
     return KIND_BAG
-end
-
-local function Apart(bag)
-    return bag == C.REAGENT_BAG or bag == C.KEYRING
 end
 
 function BagBar.Step(list, only, dir)
@@ -207,18 +232,11 @@ function BagBar.Step(list, only, dir)
 end
 
 function BagBar.Width(bags)
-    local width = 0
-    for i, bag in ipairs(bags) do
-        if i > 1 then width = width + (Apart(bag) and C.BAR_GROUP_GAP or C.BAR_GAP) end
-        width = width + C.BAR_SLOT
-    end
-    return width
+    return math.max(0, #bags * (C.BAR_SLOT + C.BAR_GAP) - C.BAR_GAP)
 end
 
 function BagBar.Set(bar, bags, bought)
-    local left = 0
     for i, bag in ipairs(bags) do
-        if i > 1 then left = left + (Apart(bag) and C.BAR_GROUP_GAP or C.BAR_GAP) end
         local button = bar.buttons[i] or New(bar)
         bar.buttons[i] = button
         ns.Shared.Parts.HudFont(button.count, S.Get("font"), S.Get("bagCountSize"), "OUTLINE")
@@ -229,12 +247,11 @@ function BagBar.Set(bar, bags, bought)
             and bankSlot or nil
         button.bought = not bought or bought[bag] == true
         button:ClearAllPoints()
-        button:SetPoint("LEFT", bar, "LEFT", left, 0)
+        button:SetPoint("LEFT", bar, "LEFT", (i - 1) * (C.BAR_SLOT + C.BAR_GAP), 0)
         button:Show()
-        left = left + C.BAR_SLOT
     end
     for i = #bags + 1, #bar.buttons do bar.buttons[i]:Hide() end
-    bar:SetWidth(math.max(1, left))
+    bar:SetWidth(math.max(1, BagBar.Width(bags)))
     BagBar.Paint(bar)
 end
 
