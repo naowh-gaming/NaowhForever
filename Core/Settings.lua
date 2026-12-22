@@ -76,6 +76,7 @@ local S = UI.ModuleSettings("qol", {
     tooltipQuestID = false,
     tooltipRestricted = "hide", tooltipCopy = true, tooltipModifier = "CTRL-SHIFT", tooltipKey = "C",
     tooltipCopyFormat = "url", tooltipCopyHint = false,
+    tooltipPosition = "default", tooltipHoldKey = "none",
     spellEfficiency = F.spellEfficiency, spellEfficiencyPerMana = true, spellEfficiencyPerSecond = true,
     spellEfficiencyPerManaSecond = false, spellEfficiencyStyle = "long", spellEfficiencyDecimals = 2,
     spellEfficiencyColor = { r = 0x4d / 255, g = 0xb5 / 255, b = 0xf5 / 255 }, spellEfficiencyBonus = true, spellEfficiencyTalents = true,
