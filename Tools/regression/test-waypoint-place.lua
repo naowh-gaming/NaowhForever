@@ -161,6 +161,33 @@ pinOn = true
 ns.PlaceWaypoint("Rwag", 1411, 41.3, 68.0)
 Check(ns.WaypointRoute() == nil and ns.placedWaypoint.title == "Rwag", "placing a waypoint ends it")
 
+-- A listener hears a route start, move on and end, once each.
+do
+    local heard = {}
+    ns.OnWaypointRouteChange(function(name, stop, count)
+        heard[#heard + 1] = name and ("%s %d/%d"):format(name, stop, count) or "end"
+    end)
+    local function Heard()
+        local all = table.concat(heard, ", ")
+        heard = {}
+        return all
+    end
+    ns.PlaceWaypoint("Rwag", 1411, 41.3, 68.0)
+    Check(Heard() == "", "a plain waypoint is no route")
+    ns.PlaceWaypointRoute("Training run", STOPS)
+    Check(Heard() == "Training run 1/3", "a route starting is heard")
+    ns.WaypointRouteReached()
+    Check(Heard() == "", "arriving is not yet moving on")
+    timers[#timers]()
+    ns.WaypointRouteSkip()
+    Check(Heard() == "Training run 2/3, Training run 3/3", "each next stop is heard, by arrival or skip")
+    ns.PlaceWaypointRoute("Training run", STOPS)
+    Check(Heard() == "end, Training run 1/3", "placing it again ends it and starts it")
+    ns.ClearWaypoint()
+    ns.ClearWaypoint()
+    Check(Heard() == "end", "clearing it is heard once")
+end
+
 -- A route of one stop is a plain waypoint.
 Check(ns.PlaceWaypointRoute("Training run", { STOPS[2] }) and ns.WaypointRoute() == nil
     and ns.placedWaypoint.title == "Hanashi", "one stop is a plain waypoint")

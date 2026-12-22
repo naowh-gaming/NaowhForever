@@ -127,12 +127,18 @@ F.Gathered()
 Check("before Start Loop a gather tells no route", near == nil)
 Check("Start Loop places the loop's stops with the loop's arrival distance, going round", F.StartLoop("Map 1 loop")
     and placed.title == "Map 1 loop" and #placed.stops == 2 and placed.arrive == t.M.C.LOOP_ARRIVE and placed.again)
+Check("placed but not yet followed, no loop runs", F.Running() == nil)
 route = "Map 1 loop"
+F.Zone(2)
+local running = F.Running()
+Check("the running loop keeps its map, stops and items while another zone is looked at", running and running.map == 1
+    and #running.stops == 2 and running.items[2447] and #F.loop ~= 2)
+F.Zone(1)
 F.Gathered()
 Check("while it runs, a gather counts if it is near the stop", near == t.M.C.LOOP_GATHER_NEAR)
 near, route = nil, "Training run"
 F.Gathered()
-Check("on another route a gather counts for nothing", near == nil)
+Check("on another route a gather counts for nothing", near == nil and F.Running() == nil)
 route = nil
 
 t.ns.MarketSettings.Set("farmPlan", true)

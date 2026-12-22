@@ -25,6 +25,8 @@ ns.WAYPOINT_HOLD = 4
 local tomtomWaypoint, tomtomSpot
 local route, ticker
 local arrivals = 0
+local routeListeners = {}
+local toldKey, toldAt
 local watch = CreateFrame("Frame")
 local dungeon, wasInside
 local CLEAR, RELEASE = {}, {}
@@ -217,6 +219,25 @@ function ns.ActiveWaypointRoute()
     return route
 end
 
+local function RouteStop()
+    if ns.JourneyStop then
+        local key, title, at, count = ns.JourneyStop()
+        if key then return key, title, at, count end
+    end
+    if route then return route, route.title, route.at, #route.stops end
+end
+
+function ns.OnWaypointRouteChange(fn)
+    routeListeners[#routeListeners + 1] = fn
+end
+
+function ns.WaypointRouteChanged()
+    local key, title, at, count = RouteStop()
+    if key == toldKey and at == toldAt then return end
+    toldKey, toldAt = key, at
+    for _, fn in ipairs(routeListeners) do fn(title, at, count) end
+end
+
 local function EndRoute()
     route = nil
     watch:UnregisterAllEvents()
@@ -224,6 +245,7 @@ local function EndRoute()
         ticker:Cancel()
         ticker = nil
     end
+    ns.WaypointRouteChanged()
 end
 
 function ns.ClearWaypoint()
@@ -403,6 +425,7 @@ local function PlaceStop()
     local later = SetGameWaypoint(stop[1], stop[2], stop[3], stop[4], stop[5], stop[6])
     ns.Print(TEXT_ROUTE_STOP:format(route.title, route.at, #route.stops,
         ns.WaypointText(stop[1], stop[2], stop[3], stop[4], stop[5]), later and TEXT_LATER or ""))
+    ns.WaypointRouteChanged()
     return true
 end
 

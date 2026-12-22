@@ -23,7 +23,7 @@ local itemOf, skinWorth, skinItem, catchWorth, catchItems = {}, {}, {}, {}, {}
 local zones, spots, loop, legs = {}, {}, {}, {}
 local zonePool, spotPool = {}, {}
 local hidden = EMPTY
-local cachedZones, cachedMap, looping
+local cachedZones, cachedMap, running
 local walked = {}
 local planner, plannerKey, plannerWalk, driver, failedKey
 
@@ -640,12 +640,20 @@ function Farm.Stops(title)
 end
 
 function Farm.StartLoop(title)
-    looping = title
-    return ns.PlaceWaypointRoute(title, Farm.Stops(title), C.LOOP_ARRIVE, true)
+    local items = {}
+    for _, spot in ipairs(loop) do
+        if spot.item then items[spot.item] = true end
+    end
+    running = { title = title, map = cachedMap, kind = Farm.kind, stops = Farm.Stops(title), items = items }
+    return ns.PlaceWaypointRoute(title, running.stops, C.LOOP_ARRIVE, true)
+end
+
+function Farm.Running()
+    return running and ns.WaypointRoute() == running.title and running or nil
 end
 
 function Farm.Gathered()
-    if looping and ns.WaypointRoute() == looping then ns.WaypointRouteNear(C.LOOP_GATHER_NEAR) end
+    if Farm.Running() then ns.WaypointRouteNear(C.LOOP_GATHER_NEAR) end
 end
 
 function Farm.Hidden()

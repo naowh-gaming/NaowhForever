@@ -361,6 +361,36 @@ Check(Jy.Guide.Current() and not Jy.Guide.Current().again and not ns.WaypointRou
     "a loop of one stop does not go round, so reaching it ends it")
 
 Jy.Guide.Cancel()
+
+-- A route listener hears a journey's stops, not its steps or each new plan.
+do
+    local heard = {}
+    ns.OnWaypointRouteChange(function(name, stop, count)
+        heard[#heard + 1] = name and ("%s %d/%d"):format(name, stop, count) or "end"
+    end)
+    local function Heard()
+        local all = table.concat(heard, ", ")
+        heard = {}
+        return all
+    end
+    ns.PlaceWaypointRoute("Durotar loop", { { "A", IRONFORGE, 50, 50 }, { "B", DARNASSUS, 50, 50 } }, 15, true)
+    Check(Heard() == "Durotar loop 1/2", "a journey starting is heard once")
+    Fire("PLAYER_ENTERING_WORLD")
+    RunTimers()
+    Check(Heard() == "", "planning again is not a change")
+    combat = true
+    ns.WaypointRouteSkip()
+    Check(Heard() == "Durotar loop 2/2", "a skip in combat is heard")
+    local far = Jy.Guide.Current().stops[2].spot
+    here = { x = far.x, y = far.y, c = far.c }
+    Tick()
+    Check(Heard() == "Durotar loop 1/2", "so is reaching the last stop, going round")
+    combat = false
+    Jy.Guide.Cancel()
+    Check(Heard() == "end", "and its end")
+    Check(Jy.Guide.Resume() and Heard() == "Durotar loop 1/2", "and resuming it")
+    Jy.Guide.Cancel()
+end
 here = { x = -4821.8, y = -1155.4, c = 0 }
 tracking = 102
 Fire("SUPER_TRACKING_CHANGED")

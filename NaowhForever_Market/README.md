@@ -663,6 +663,8 @@ NaowhForever_Market/
   next stop as you reach each, so the loop is followed by the game's own waypoint arrow. The loop goes
   round (the route's `again`): after its last stop it starts over at its first, until you clear it.
   Open Map opens the world map on the zone (`Shared.Places.ShowMap`).
+- Start Loop keeps its own copy of the loop (`Farm.Running`: its map, stops and items) for as long as its
+  route runs, since looking at another zone on the page works out `Farm.loop` anew.
 - A stop counts as reached within `LOOP_ARRIVE` (15) yards, as a Journeys stop does: a node's spot is
   where it spawns, and you gather it from beside it or mounted. A gather or a pool catch within
   `LOOP_GATHER_NEAR` (30) yards of the stop counts too (`Farm.Gathered`, only on the loop Start Loop

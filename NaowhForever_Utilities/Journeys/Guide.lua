@@ -43,6 +43,7 @@ local recovery
 local function Changed()
     for i = 1, #listeners do listeners[i]() end
     if ns.RefreshWaypointPin then ns.RefreshWaypointPin() end
+    ns.WaypointRouteChanged()
 end
 
 function Guide.OnChange(fn)
@@ -519,6 +520,7 @@ function Guide.Start(title, stops, quest, details, again, batch)
     end
     Follow()
     if batch or replacingBatch then Changed() end
+    ns.WaypointRouteChanged()
     return true
 end
 
@@ -580,6 +582,7 @@ function Guide.Skip()
     journey.plan = nil
     StopStep()
     Replan()
+    ns.WaypointRouteChanged()
     return true
 end
 
@@ -647,6 +650,10 @@ function Guide.Step()
     return journey.title, journey.done + 1, journey.done + math.max(#legs, 1), nextLeg and Guide.LegText(nextLeg)
 end
 
+function Guide.StopAt()
+    if journey then return journey, journey.title, journey.at, #journey.stops end
+end
+
 -- Only expose display data. A quest stop can have several tasks and several travel legs.
 function ns.JourneyNavigator()
     if not journey or journey.details then return end
@@ -704,6 +711,7 @@ ns.JourneyCancel = Guide.Cancel
 ns.JourneyCanSkip = Guide.CanSkip
 ns.JourneySkip = Guide.Skip
 ns.JourneyStep = Guide.Step
+ns.JourneyStop = Guide.StopAt
 ns.JourneyDestination = Guide.Destination
 ns.JourneyDetails = Guide.Details
 

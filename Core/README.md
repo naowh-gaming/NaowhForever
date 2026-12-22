@@ -507,6 +507,9 @@ Waypoints
 - `ns.PlaceWaypointRoute`'s `again` (Farm's loop) makes a route go round: after its last stop, by
   arrival or skip, it places its first again, and it ends only when cleared or replaced. Journeys
   takes it too (`Guide.Start`).
+- `ns.OnWaypointRouteChange` calls back with the route's title, stop and number of stops when a route
+  starts, moves to another stop or ends (then with nothing). With Journeys on it follows the journey, by its
+  stops rather than its steps (`ns.WaypointRoute` counts steps), so planning again on the way says nothing.
 - `ns.PlaceWaypoint`'s last argument, for a dungeon's entrance, clears the waypoint as you go from
   outside a dungeon or raid to inside one, so it is done wherever you walked in. Every game
   waypoint placed since, a Journeys step included, drops it, and a waypoint set since by hand is
