@@ -140,7 +140,7 @@ function Runs.Record(id, kind, guid, items)
         run.events[#run.events + 1] = { t = now - run.start, id = id, kind = kind, items = items, map = map, x = x, y = y }
     end
     Market.Farm.Changed()
-    Market.Farm.Gathered()
+    Market.Farm.Gathered(id)
     if Runs.onChange then Runs.onChange() end
 end
 

@@ -111,6 +111,7 @@ NaowhForever_Market/
   Crafts.lua         your characters' known recipes priced at their best outlet, what your bags make, any recipe's cost, and its cost each day of the price history (Market.Crafts)
   Runs.lua           your gathering runs, what each node yields on average, and the pools you fish from (Market.Runs)
   Farm.lua           zones ranked for your skills, a zone's spots priced, and its loop (Market.Farm)
+  FarmMode.lua       while a loop runs: every spot of what it gathers, the stop you are on, what you gathered lately and the Loot Session's clock (Market.FarmMode)
   Data/
     Fishing.lua      what each zone's water catches, and the fishing pools, from Tools/build/market_gather.py
     Writs.lua        the Craftsman's Writs each profession can fill, from Tools/build/market_writs.py
@@ -126,6 +127,7 @@ NaowhForever_Market/
   UI/
     Window.lua       The Market's window: title bar, scan line, the Farm, Reagents and Price Graph pages, free or docked, or every page over the auction house; and the holders the pages move between it and the panel in (Market.Window)
     Farm.lua         the Farm page: the zone list, the zone's map, its loop and the picked item
+    FarmPins.lua     farm mode's spots on the minimap, in place of Glimmer's herbs and veins
     Writs.lua        the Writs page: the writ zones to pick, each opened to its writs with their prices and a switch to leave one out, a continent's map with their markers, Plan Zones and the plan's way round
     Handin.lua       the Writs to Hand In panel: the writs you carry, their time left, your reputation, Open Next and Route (Market.HandinPanel)
     Tabs.lua         a tab bar for the window and the panel, with Buy's, Sell's and My Auctions' counts after their labels (Market.Tabs)
@@ -663,8 +665,26 @@ NaowhForever_Market/
   next stop as you reach each, so the loop is followed by the game's own waypoint arrow. The loop goes
   round (the route's `again`): after its last stop it starts over at its first, until you clear it.
   Open Map opens the world map on the zone (`Shared.Places.ShowMap`).
-- Start Loop keeps its own copy of the loop (`Farm.Running`: its map, stops and items) for as long as its
-  route runs, since looking at another zone on the page works out `Farm.loop` anew.
+- Start Loop keeps its own copy of the loop (`Farm.Running`: its map, stops, items, nodes and area) for as
+  long as its route runs, since looking at another zone on the page works out `Farm.loop` anew. It is saved
+  per character (`marketFarmLoop`) and matched to the route by title, so a loop Journeys resumes after a
+  reload is known again; a plain route does not outlive a reload. While it runs, its zone's Start Loop
+  reads Stop Loop, with or without farm mode.
+- Farm mode (`farmMode`, off) puts every spot of what the running loop gathers on the minimap, not only the
+  loop's stops, inside the area it was started with. Which nodes those are is kept when the loop starts,
+  since your skills may not be read yet when a reload resumes it. It follows the route
+  (`ns.OnWaypointRouteChange`), so it ends however the loop ends: Stop Loop, the waypoint cleared, another
+  route. Off or with no loop it registers no events and runs no frames.
+- A gather fades the nearest spot of that node within `LOOP_GATHER_NEAR` yards for `PICKED_FADE`, read from
+  your recorded runs when the loop starts and marked as you gather after that, since a run stops recording at
+  `RUN_EVENTS`. One timer waits for the first to come back. Camps do not fade.
+- While farm mode runs, Glimmer's herbs and veins leave the minimap (`Glimmer.YieldNodes`) and its chests
+  stay. No Glimmer setting is written, so a reload or a crash cannot leave its icons off.
+- Farm mode starts the Loot Session's clock only when it is not running, and pauses it at the end only if it
+  started it (`marketFarmMode`, per character, so that holds over a reload). The clock is read a frame late:
+  placing a route again ends and starts it in one frame, and after a reload Journeys can resume the loop
+  before the Loot Session has loaded. `LOGIN_SETTLE` (5) seconds after a login the clock of a plain route
+  that did not come back is paused. A death ends the loop until Journeys resumes it, and the clock with it.
 - A stop counts as reached within `LOOP_ARRIVE` (15) yards, as a Journeys stop does: a node's spot is
   where it spawns, and you gather it from beside it or mounted. A gather or a pool catch within
   `LOOP_GATHER_NEAR` (30) yards of the stop counts too (`Farm.Gathered`, only on the loop Start Loop
@@ -1371,7 +1391,7 @@ NaowhForever_Market/
 `test-market-auctions.lua` My Auctions and the items ahead, `test-market-auctions-page.lua` its page, filter and
 key, `test-market-worth.lua` the price history, Bag Worth and Best
 Way to Sell's verdict, `test-market-tooltip.lua` the tooltip lines and Shift swapping their stack prices, `test-market-chart.lua` the price
-chart, `test-market-crafts.lua` Crafts, `test-market-farm.lua` Farm, `test-market-runs.lua` gathering
+chart, `test-market-crafts.lua` Crafts, `test-market-farm.lua` Farm, `test-market-farm-mode.lua` farm mode, `test-market-runs.lua` gathering
 runs, `test-market-extras.lua` sales, `test-market-ledger.lua` the Ledger's recording,
 `test-market-resale.lua` the posts it counts, each item's resale and sell rate and their tooltip lines, and
 `test-market-ledger-page.lua` its page; all load the rules through `Tools/regression/market_world.lua`.
@@ -1917,3 +1937,11 @@ Resale and sell rate, with Record Gold on:
      time than before. Start Loop: the arrow follows the drawn walk. Walk the leg from about 77,68 to 71,52
      and the one from 60,67 to 54,57: say whether their long way round is real. Turn Journeys off: straight
      lines again. No Lua error.
+187. On Farm, with the Loot Feed and Glimmer's Minimap Icons on, tick Farm mode and Start Loop in the zone you
+     are in: the button reads Stop Loop, the minimap shows a dot for every spot of what you loop, the next
+     stop larger and ringed in gold, Glimmer's herbs and veins go while its chests stay, and the Loot Session
+     runs. Gather a node: its dot fades, and is back ten minutes later. Look at another zone: Start Loop shows
+     there and the minimap does not change. With Journeys on, reload, then die and release: the dots come back
+     with the loop. Stop Loop: the dots go, Glimmer's icons return and the session pauses. Start the session
+     yourself first and it keeps running at the end. Check the whole of it with Journeys off too: there a
+     reload ends the loop. No Lua error.

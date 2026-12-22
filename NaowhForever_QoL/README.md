@@ -2586,7 +2586,7 @@ NaowhForever_QoL/
   bar shows them as part of the skill. Professions' Minimap Node Tooltips compares the same.
 - The minimap shows at most `MINIMAP_MAX` icons, the spots inside its view. Placing them is
   `Parts.MinimapLayer` (Shared/UI/MinimapPins.lua): it moves them only while you move or the minimap
-  turns.
+  turns. The Market's farm mode takes the herbs and veins off it while a loop runs (`Glimmer.YieldNodes`).
 - The spot data loads the first time Minimap Icons is on, out of combat: loading an addon in combat is
   not something to rely on, so it waits for the fight to end, and only then does `PLAYER_REGEN_ENABLED`
   redraw the icons. A skill-up repaints their rings, and redraws them only when it changes whether

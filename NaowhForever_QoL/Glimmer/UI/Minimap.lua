@@ -16,12 +16,16 @@ local OWN_KEYS = { enabled = true, minimapIcons = true, minimapSize = true, myPr
     chestColor = true }
 local TEXT_LINE = "%s (%d)"
 
-local layer, events, kinds
+local layer, events, kinds, yielded
 local spots = {}
 local tracked = {}
 
+local function Nodes()
+    return not yielded and S.Get("minimapIcons")
+end
+
 local function On()
-    return G.On() and S.Get("minimapIcons") or Spots.Chests()
+    return G.On() and Nodes() or Spots.Chests()
 end
 
 local function OnEnter(pin)
@@ -89,7 +93,7 @@ local function Track()
 end
 
 local function Kinds()
-    local icons = S.Get("minimapIcons")
+    local icons = Nodes()
     return (icons and Spots.Wanted("ore") and "o" or "") .. (icons and Spots.Wanted("herb") and "h" or "")
         .. (Spots.Chests() and "c" or "")
 end
@@ -103,7 +107,7 @@ local function Refresh()
     Track()
     layer = layer or ns.Shared.Parts.MinimapLayer({ max = C.MINIMAP_MAX, new = NewPin, paint = Paint, xy = Spots.XY })
     local mapID = C_Map.GetBestMapForUnit("player")
-    layer:Set(mapID, spots, mapID and Spots.ForMap(mapID, spots, S.Get("minimapIcons"), Spots.Chests()) or 0)
+    layer:Set(mapID, spots, mapID and Spots.ForMap(mapID, spots, Nodes(), Spots.Chests()) or 0)
 end
 
 local function OnEvent(_, event)
@@ -130,6 +134,12 @@ local function Apply()
         events:UnregisterAllEvents()
     end
     Refresh()
+end
+
+function G.YieldNodes(on)
+    if on == (yielded == true) then return end
+    yielded = on
+    Apply()
 end
 
 local function OnSet(key)

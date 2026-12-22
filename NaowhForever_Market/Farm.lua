@@ -18,12 +18,13 @@ local PERCENT = 100
 local TEXT_POOL = ns.L("Fishing pool")
 local HIDDEN = "marketFarmHidden"
 local AREAS = "marketFarmAreas"
+local RUNNING = "marketFarmLoop"
 
 local itemOf, skinWorth, skinItem, catchWorth, catchItems = {}, {}, {}, {}, {}
 local zones, spots, loop, legs = {}, {}, {}, {}
 local zonePool, spotPool = {}, {}
 local hidden = EMPTY
-local cachedZones, cachedMap, running
+local cachedZones, cachedMap
 local walked = {}
 local planner, plannerKey, plannerWalk, driver, failedKey
 
@@ -459,6 +460,8 @@ local function Here(mapID)
     return { x = x, y = y }
 end
 
+Farm.Here = Here
+
 function Farm.Inside(area, spot)
     return spot.x >= area[1] and spot.x <= area[3] and spot.y >= area[2] and spot.y <= area[4]
 end
@@ -640,19 +643,59 @@ function Farm.Stops(title)
 end
 
 function Farm.StartLoop(title)
-    local items = {}
+    local items, nodes = {}, {}
     for _, spot in ipairs(loop) do
+        nodes[spot.id] = spot.kind
         if spot.item then items[spot.item] = true end
     end
-    running = { title = title, map = cachedMap, kind = Farm.kind, stops = Farm.Stops(title), items = items }
+    for _, spot in ipairs(spots) do
+        if spot.reach and items[spot.item] then nodes[spot.id] = spot.kind end
+    end
+    local running = { title = title, map = cachedMap, kind = Farm.kind, stops = Farm.Stops(title), items = items,
+        nodes = nodes, area = Farm.Area(cachedMap) }
+    ns.Shared.CharacterData(RUNNING, true).loop = running
     return ns.PlaceWaypointRoute(title, running.stops, C.LOOP_ARRIVE, true)
 end
 
 function Farm.Running()
+    local mine = ns.Shared.CharacterData(RUNNING)
+    local running = mine and mine.loop
     return running and ns.WaypointRoute() == running.title and running or nil
 end
 
-function Farm.Gathered()
+local function RunningSpot(running, out, id, kind, x, y, last)
+    local spot = { id = id, kind = kind, x = x, y = y, picked = last }
+    if not running.area or Farm.Inside(running.area, spot) then out[#out + 1] = spot end
+end
+
+function Farm.RunningSpots(running, out)
+    if running.kind == "fish" then
+        for _, pool in ipairs(Runs.Pools(running.map)) do
+            RunningSpot(running, out, pool.id, "fish", pool.x, pool.y, pool.last)
+        end
+        return
+    end
+    local G = Glimmer()
+    local byMap = ns.GlimmerSpots
+    if not byMap or not G then return end
+    local scale, nodes = G.C.SPOT_SCALE, running.nodes
+    local all, camps = byMap[running.map] or EMPTY, Camps()
+    camps = camps and camps[running.map] or EMPTY
+    for i = 1, #all, 3 do
+        local kind = nodes[all[i]]
+        if kind == "herb" or kind == "ore" then
+            RunningSpot(running, out, all[i], kind, all[i + 1] / scale, all[i + 2] / scale)
+        end
+    end
+    for i = 1, #camps, CAMP do
+        if nodes[camps[i]] == "skin" then
+            RunningSpot(running, out, camps[i], "skin", camps[i + 1] / scale, camps[i + 2] / scale)
+        end
+    end
+end
+
+function Farm.Gathered(id)
+    if Farm.OnGathered then Farm.OnGathered(id) end
     if Farm.Running() then ns.WaypointRouteNear(C.LOOP_GATHER_NEAR) end
 end
 

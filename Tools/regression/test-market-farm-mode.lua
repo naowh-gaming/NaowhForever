@@ -1,0 +1,331 @@
+-- Run with Lua 5.1 from the repository root: The Market's farm mode: its minimap spots, the stop you are on, what you
+-- gathered lately and the Loot Session's clock, from Start Loop to each way a loop ends, and the Farm page's button.
+local World = dofile("Tools/regression/market_world.lua")
+local Load = dofile("Tools/regression/load_files.lua")
+
+local checks = 0
+local function Check(label, value) assert(value, label); checks = checks + 1 end
+
+local SILVERLEAF, PEACEBLOOM, COPPER, TIN, SCHOOL = 1617, 1618, 1731, 1732, 180582
+local START = 100000
+
+-- A login: the account's saved data carried over, the route and the Loot Session as they are then.
+local function Session(opts)
+    local t = World.Setup({ scan = { [765] = 10, [2447] = 20, [2770] = 100, [2771] = 200, [6291] = 30 } })
+    t.account, t.char = opts.account or t.account, opts.char or t.char
+    t.now, t.playerMap = opts.now or START, 1
+    t.playerAt = { GetXY = function() return t.x, t.y end }
+    t.x, t.y = 0.5, 0.5
+    local ns, env = t.ns, t.env
+
+    ns.Glimmer = {
+        C = { SPOT_SCALE = 1000 },
+        NODES = { [SILVERLEAF] = { "herb", 1, "Silverleaf" }, [PEACEBLOOM] = { "herb", 1, "Peacebloom" },
+            [COPPER] = { "ore", 1, "Copper Vein" }, [TIN] = { "ore", 65, "Tin Vein" } },
+        Spots = { Load = function() return not t.combat end, Gathered = function() end },
+        Target = { Skill = function() return 50 end },
+        YieldNodes = function(on) t.yielded = on end,
+    }
+    ns.GlimmerSpots = { [1] = { SILVERLEAF, 100, 100, SILVERLEAF, 120, 100, SILVERLEAF, 900, 900, PEACEBLOOM, 200, 100,
+        COPPER, 300, 300, TIN, 400, 400 }, [2] = { COPPER, 500, 500 } }
+    ns.Professions = { GatherNodes = { Silverleaf = { "herb", 1, 765 }, Peacebloom = { "herb", 1, 2447 },
+        ["Copper Vein"] = { "ore", 1, 2770 }, ["Tin Vein"] = { "ore", 65, 2771 } } }
+
+    local listeners, route = {}, nil
+    ns.OnWaypointRouteChange = function(fn) listeners[#listeners + 1] = fn end
+    function t.Route(title, at, count)
+        route = title
+        for _, fn in ipairs(listeners) do fn(title, at, count) end
+    end
+    ns.WaypointRoute = function() return route end
+    ns.WaypointRouteNear = function() end
+    ns.PlaceWaypointRoute = function(title, stops)
+        if route then t.Route() end
+        t.Route(title, 1, #stops)
+        return true
+    end
+    ns.ClearWaypoint = function() t.cleared = true t.Route() end
+
+    t.feedOn, t.counting, t.clicks = true, opts.counting or false, 0
+    ns.LootFeed = {
+        On = function() return t.feedOn end,
+        Session = function() return {}, 0, 0, t.counting, {} end,
+        StartStop = function() t.counting, t.clicks = not t.counting, t.clicks + 1 end,
+    }
+
+    local S, changed = ns.MarketSettings, {}
+    local Set = S.Set
+    S.OnChange = function(fn) changed[#changed + 1] = fn end
+    S.Set = function(k, v)
+        Set(k, v)
+        for _, fn in ipairs(changed) do fn(k, v) end
+    end
+    S.Set("enabled", true)
+    S.Set("farmMode", opts.mode ~= false)
+
+    t.wakes = {}
+    env.C_Timer.NewTimer = function(seconds, fn)
+        local timer = { seconds = seconds, fn = fn, Cancel = function(self) self.cancelled = true end }
+        t.wakes[#t.wakes + 1] = timer
+        return timer
+    end
+    env.Minimap = {}
+    t.M.Style = { ROUND = "round", GOLD_RGB = { r = 1, g = 0.82, b = 0 }, BORDER_RGB = { r = 0, g = 0, b = 0 },
+        HERB_RGB = { r = 0, g = 1, b = 0 }, ORE_RGB = { r = 1, g = 0.5, b = 0 }, SKIN_RGB = {}, FISH_RGB = { r = 0, g = 0, b = 1 } }
+    ns.Shared.Parts = { MinimapLayer = function(layer)
+        t.layer = layer
+        function layer:Set(map, spots, count) t.map, t.spots, t.count = map, spots, map and count or 0 end
+        return layer
+    end }
+    Load({ "NaowhForever_Market/FarmMode.lua", "NaowhForever_Market/UI/FarmPins.lua" }, env)
+    t.Fire("PLAYER_LOGIN")
+    t.F, t.Mode = t.M.Farm, t.M.FarmMode
+    function t.Start(map, items, kind)
+        t.F.Zone(map or 1, kind or "gather", items)
+        t.F.StartLoop("Map " .. (map or 1) .. " loop")
+        t.RunTimers()
+    end
+    function t.Spot(id, x)
+        for _, spot in ipairs(t.Mode.spots) do
+            if spot.id == id and (not x or math.abs(spot.x - x) < 1e-9) then return spot end
+        end
+    end
+    return t
+end
+
+local off = Session({ mode = false })
+off.Start()
+Check("off, a loop shows no pins, listens to nothing and leaves the clock and Glimmer alone", off.layer == nil
+    and not off.Listening("PLAYER_REGEN_ENABLED") and off.clicks == 0 and not off.yielded and #off.wakes == 0)
+off.ns.MarketSettings.Set("farmMode", true)
+off.RunTimers()
+Check("turned on mid-loop, it starts with the loop that runs", off.count == 5 and off.counting and off.yielded)
+off.ns.MarketSettings.Set("farmMode", false)
+off.RunTimers()
+Check("turned off mid-loop, all of it ends", off.count == 0 and not off.counting and not off.yielded
+    and not off.Listening("PLAYER_REGEN_ENABLED"))
+
+local t = Session({})
+Check("on with no loop, it waits without pins or events", t.layer == nil and not t.Listening("PLAYER_ENTERING_WORLD"))
+t.M.C.LOOP_STOPS = 1
+t.Start(1, { [765] = true })
+Check("every spot of what the loop gathers has a pin, past the loop's own stops", t.map == 1 and t.count == 3
+    and #t.F.Running().stops == 1)
+Check("and nothing else has", t.Spot(PEACEBLOOM) == nil and t.Spot(COPPER) == nil)
+t.M.C.LOOP_STOPS = 25
+t.Start(1)
+Check("a node you cannot gather is left out", t.count == 5 and t.Spot(TIN) == nil)
+Check("the stop you are on is picked out", t.Mode.next ~= nil
+    and math.abs(t.Mode.next.x * 100 - t.F.Running().stops[1][3]) < 1e-9)
+t.Route("Map 1 loop", 2, 5)
+Check("and follows the route", math.abs(t.Mode.next.x * 100 - t.F.Running().stops[2][3]) < 1e-9)
+t.F.Zone(2, "gather")
+t.Route("Map 1 loop", 3, 5)
+Check("looking at another zone changes no pin", t.map == 1 and t.count == 5 and t.Mode.next ~= nil)
+Check("the clock was started once", t.counting and t.clicks == 1)
+
+t.F.SetArea(1, { 0, 0, 0.25, 0.25 })
+t.Start(1)
+Check("an area keeps the pins inside it", t.count == 3 and t.Spot(SILVERLEAF, 0.9) == nil)
+Check("starting again leaves the clock running", t.counting and t.clicks == 1)
+t.F.SetArea(1, nil)
+t.F.Zone(1, "gather")
+t.Route("Map 1 loop", 1, 3)
+Check("clearing the area mid-loop leaves the running loop's own", t.count == 3)
+t.Start(1)
+
+-- Gathers.
+t.x, t.y = 0.121, 0.1
+t.M.Runs.Record(SILVERLEAF, "herb", "a", { [765] = 1 })
+local near, other = t.Spot(SILVERLEAF, 0.12), t.Spot(SILVERLEAF, 0.1)
+Check("a gather fades the nearest spot of that node", t.Mode.Faded(near) and not t.Mode.Faded(other))
+t.x = 0.5
+t.M.Runs.Record(SILVERLEAF, "herb", "b", { [765] = 1 })
+Check("one far from every spot fades nothing more", not t.Mode.Faded(other) and not t.Mode.Faded(t.Spot(SILVERLEAF, 0.9)))
+local wake = t.wakes[#t.wakes]
+Check("a timer waits for it to come back", not wake.cancelled and wake.seconds == t.M.C.PICKED_FADE + 1)
+t.now = t.now + wake.seconds
+wake.fn()
+Check("ten minutes on it is back, with no timer left", not t.Mode.Faded(near) and t.wakes[#t.wakes] == wake)
+
+-- Pins.
+local pin = { level = 3, ring = {}, dot = {}, SetSize = function(self, w) self.w = w end,
+    SetFrameLevel = function(self, l) self.l = l end, SetAlpha = function(self, a) self.a = a end }
+pin.ring.SetVertexColor = function(_, r) pin.ringRed = r end
+pin.dot.SetVertexColor = function() end
+local function Painted(spot)
+    for i, each in ipairs(t.spots) do
+        if each == spot then t.layer.paint(pin, t.spots, i) end
+    end
+end
+near.picked = t.now
+t.Mode.next = other
+Painted(near)
+Check("a gathered spot's pin is faded", pin.a < 1 and pin.ringRed == 0)
+Painted(other)
+Check("the next stop's is ringed in gold, larger and on top", pin.a == 1 and pin.ringRed == 1 and pin.l == 4
+    and pin.w == 15)
+
+-- Each way a loop ends.
+t.Route()
+t.RunTimers()
+Check("clearing the waypoint ends it: no pins, Glimmer's icons back, the clock paused", t.count == 0 and not t.yielded
+    and not t.counting and #t.Mode.spots == 0 and t.Mode.next == nil)
+t.Route("Map 1 loop", 1, 5)
+t.RunTimers()
+Check("a loop Journeys takes up again after a death brings it back", t.count == 5 and t.counting and t.yielded)
+t.Route("Training run", 1, 2)
+t.RunTimers()
+Check("another route ends it", t.count == 0 and not t.counting)
+
+t.counting, t.clicks = true, 0
+t.Start(1)
+t.Route()
+t.RunTimers()
+Check("a session already running is neither started nor paused", t.counting and t.clicks == 0)
+t.counting = false
+t.Start(1)
+t.counting = false
+t.Route()
+t.RunTimers()
+Check("one you paused yourself stays paused", not t.counting)
+t.feedOn, t.clicks = false, 0
+t.Start(1)
+Check("with the Loot Feed off its clock is left alone", t.clicks == 0 and t.count == 5)
+t.feedOn = true
+t.ns.LootFeed = nil
+t.Start(1)
+t.Route()
+t.RunTimers()
+Check("and without Quality of Life's Loot Feed nothing breaks", t.count == 0)
+
+-- A reload.
+local before = Session({})
+before.x, before.y = 0.1, 0.1
+before.M.Runs.Record(SILVERLEAF, "herb", "a", { [765] = 1 })
+before.Start(1)
+Check("what you gathered before the loop is faded from the start", before.Mode.Faded(before.Spot(SILVERLEAF, 0.1)))
+local function Reload(counting)
+    return Session({ account = before.account, char = before.char, now = START + 60, counting = counting })
+end
+local after = Reload(true)
+Check("after a reload nothing shows until the route is back", after.layer == nil)
+after.Route("Map 1 loop", 2, 5)
+after.RunTimers()
+Check("once Journeys resumes it, pins, stop and fades are back", after.count == 5 and after.Mode.next
+    and after.Mode.Faded(after.Spot(SILVERLEAF, 0.1)) and after.counting and after.clicks == 0)
+after.Route()
+after.RunTimers()
+Check("and the clock farm mode started before it is still paused at the end", not after.counting)
+
+before.Start(1)
+before.char.marketFarmMode.session = true
+after = Reload(true)
+after.RunTimers()
+Check("a plain route is gone after a reload, so its clock is paused", not after.counting and after.layer == nil)
+
+after = Reload(false)
+after.combat = true
+after.Route("Map 1 loop", 1, 5)
+Check("reloaded in a fight the spots cannot load yet", after.count == 0)
+after.combat = false
+after.Fire("PLAYER_REGEN_ENABLED")
+Check("and do when it ends", after.count == 5)
+
+-- Pools.
+local fish = Session({})
+fish.M.FISH_CATCHES = { [1] = { 6291, 100 } }
+fish.ns.FishingLevels = { [1] = { 1, 25 } }
+fish.account.marketPools = { [1] = { { id = SCHOOL, x = 0.3, y = 0.4, last = START - 30 },
+    { id = SCHOOL, x = 0.6, y = 0.4, last = START - 7200 } } }
+fish.Start(1, nil, "fish")
+Check("a fishing loop shows its pools, the one just fished faded", fish.count == 2 and fish.Mode.Faded(fish.Spot(SCHOOL, 0.3))
+    and not fish.Mode.Faded(fish.Spot(SCHOOL, 0.6)))
+table.insert(fish.account.marketPools[1], { id = SCHOOL, x = 0.8, y = 0.8, last = START })
+fish.F.Gathered()
+Check("a pool found on the way joins them", fish.count == 3 and fish.Mode.Faded(fish.Spot(SCHOOL, 0.8)))
+
+-- Camps.
+local skin = Session({})
+skin.M.SKIN_CREATURES = { [113] = { 5, 7, 100, "Stonetusk Boar" } }
+skin.M.SKIN_LOOT = { [100] = { 765, 100, 1, 1 } }
+skin.F.camps = { [1] = { 113, 300, 300, 4 } }
+skin.Start(1)
+Check("camps on the loop have pins too", skin.Spot(113) and skin.Spot(113).kind == "skin" and skin.count == 6)
+
+-- The Farm page's button, on frames that take any call.
+local page = Session({})
+local function Widget()
+    local w = { scripts = {} }
+    return setmetatable(w, { __index = function(_, key)
+        if key == "SetScript" then return function(_, name, fn) w.scripts[name] = fn end end
+        if key == "GetWidth" or key == "GetHeight" then return function() return 700 end end
+        if key == "GetSize" then return function() return 700, 500 end end
+        if key == "GetFrameLevel" then return function() return 1 end end
+        if key == "IsShown" then return function() return false end end
+        if key:match("^Create") then return Widget end
+        if key:match("^%u") then return function() end end
+    end })
+end
+local made, ticks = {}, {}
+local env, ns = page.env, page.ns
+env.CreateFrame = function() return Widget() end
+env.C_Map.GetMapArtLayers = function()
+    return { { layerWidth = 1000, layerHeight = 600, tileWidth = 256, tileHeight = 256 } }
+end
+env.C_Map.GetMapArtLayerTextures = function() return {} end
+local colour = { r = 1, g = 1, b = 1 }
+ns.THEME = { fg = colour, muted = colour, accent = colour }
+ns.Solid, ns.Border, ns.PrimaryButton = Widget, function() end, function() end
+ns.Font = Widget
+ns.Button = function(_, text, _, _, click)
+    local button = Widget()
+    button.text, button.click = text, click
+    made[text] = button
+    return button
+end
+ns.SetButtonText = function(button, text) button.text = text end
+ns.Tooltip = function(frame)
+    if frame.key then ticks[frame.key] = frame end
+end
+ns.UI.SlimScroll = Widget
+local St = page.M.Style
+for key, value in pairs({ TEXT_SIZE = 12, SMALL_SIZE = 10, TITLE_SIZE = 14, BUTTON_H = 20, SCROLLBAR = 4, WINDOW_PAD = 10,
+    PANEL_FILL = 0.1, PICKED_FILL = 0.1, RED_RGB = colour, TICK = "tick" }) do St[key] = value end
+St.Enable = function(button, on) button.enabled = on end
+ns.Shared.Parts.ItemIcon = function()
+    local icon = Widget()
+    icon.texture = Widget()
+    return icon
+end
+ns.Shared.Parts.RowBands = function(row) row.stripe, row.hover = Widget(), Widget() end
+ns.Shared.Parts.Coins = tostring
+page.M.Pages, page.M.Dock = {}, { AtAuction = function() return false end }
+page.M.Spark = { New = function()
+    local spark = Widget()
+    spark.label = Widget()
+    return spark
+end }
+Load({ "NaowhForever_Market/UI/Farm.lua" }, env)
+local Farm = page.M.Pages.farm
+Farm.Build(Widget())
+Farm.Show()
+local button = made["Start Loop"]
+Check("the button starts a loop", button.text == "Start Loop" and button.enabled)
+button.click()
+page.RunTimers()
+Check("then stops it", button.text == "Stop Loop" and page.F.Running() and page.count == 5)
+button.click()
+page.RunTimers()
+Check("clearing the waypoint, and starts one again", page.cleared and button.text == "Start Loop" and page.count == 0)
+button.click()
+page.Route("Map 2 loop", 1, 1)
+Check("a route from elsewhere gives Start Loop back", button.text == "Start Loop")
+local tick = ticks.farmMode
+tick.tick, tick.label = Widget(), Widget()
+page.Route("Map 1 loop", 1, 5)
+tick.scripts.OnClick(tick)
+page.RunTimers()
+Check("the tick turns farm mode off under a running loop, which goes on", page.count == 0 and button.text == "Stop Loop")
+
+print("market farm mode: " .. checks .. " checks passed")

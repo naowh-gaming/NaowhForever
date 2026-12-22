@@ -10,7 +10,7 @@ local Farm, Spark = Market.Farm, Market.Spark
 
 local TEXT_SIZE, SMALL_SIZE, BUTTON_H = St.TEXT_SIZE, St.SMALL_SIZE, St.BUTTON_H
 local ZONES_W, PANE_GAP, HEAD_H, ZONE_ROW_H, ZONE_ICON, ZONE_ICONS = 250, 12, 62, 52, 16, 5
-local FILTER_H, FILTERS_H, TICK, HIDDEN_ROW = 20, 172, 12, 8
+local FILTER_H, FILTERS_H, TICK, HIDDEN_ROW = 20, 192, 12, 9
 local MAP_HEAD_H, STRIP_H, STRIP_ICON, SPARK_W, SPARK_H = 44, 74, 40, 200, 40
 local ROW_IN, GAP, SUB_GAP, BAR_H, SCROLL_IN = 8, 6, 4, 3, 4
 local PIN_MIN, PIN_GROW, PIN_RING = 10, 12, 2
@@ -30,11 +30,14 @@ local TEXT_NO_POOLS = ns.L("Fish anywhere in this zone's water. Pools you fish f
 local TEXT_OPEN = ns.L("Open Map")
 local TEXT_LOOP = ns.L("Start Loop")
 local TEXT_LOOP_TIP = ns.L("Waypoints through the loop, nearest stop first, each placed when you reach the last.")
+local TEXT_STOP, TEXT_STOP_TIP = ns.L("Stop Loop"), ns.L("Clears the waypoint and ends the loop.")
 local TEXT_LOOP_TITLE = ns.L("%s loop")
 local TEXT_HERBS, TEXT_VEINS, TEXT_LOCKED = ns.L("Herbs"), ns.L("Veins"), ns.L("Nodes I can't gather yet")
 local TEXT_SKINS, TEXT_FISH = ns.L("Beasts to skin"), ns.L("Fishing")
 local TEXT_PLAN = ns.L("Plan at max skill")
 local TEXT_LOOP_EVERY = ns.L("Loop every spot")
+local TEXT_MODE = ns.L("Farm mode")
+local TEXT_MODE_TIP = ns.L("Shows every spot of the running loop on the minimap and runs the Loot Session with it.")
 local TEXT_NOT_READY = ns.L("Farm needs Quality of Life (Glimmer's herb and vein map) and Professions turned on.")
 local TEXT_NO_ZONES = ns.L("No zone has anything for your skills. Learn Herbalism, Mining, Skinning or Fishing, or turn on what you gather below.")
 local TEXT_NEEDS = { herb = ns.L("Herbalism %d"), ore = ns.L("Mining %d"), skin = ns.L("Skinning %d"),
@@ -493,6 +496,18 @@ function Page.DrawStrip()
     strip.sell.item = item
 end
 
+local function RunningHere()
+    local running = Farm.Running()
+    return running ~= nil and running.map == picked.map and running.kind == picked.kind
+end
+
+local function PaintLoop()
+    local running = RunningHere()
+    ns.SetButtonText(loopButton, running and TEXT_STOP or TEXT_LOOP)
+    ns.Tooltip(loopButton, running and TEXT_STOP or TEXT_LOOP, running and TEXT_STOP_TIP or TEXT_LOOP_TIP)
+    Enable(loopButton, running or #Farm.loop > 0)
+end
+
 function DrawMap()
     local info, scale
     if picked.map then
@@ -516,7 +531,7 @@ function DrawMap()
     local stops = #Farm.loop
     subText:SetText(stops > 0 and TEXT_SUB:format(stops, math.floor(Farm.loopMinutes + 0.5),
         Parts.Coins(Farm.loopPerHour, true)) or picked.kind == "fish" and TEXT_NO_POOLS or TEXT_NO_LOOP)
-    Enable(loopButton, stops > 0)
+    PaintLoop()
     Page.DrawStrip()
 end
 
@@ -550,6 +565,7 @@ local function OpenClicked()
 end
 
 local function LoopClicked()
+    if RunningHere() then return ns.ClearWaypoint() end
     local info = C_Map.GetMapInfo(picked.map)
     local title = TEXT_LOOP_TITLE:format(info and info.name or "")
     Farm.StartLoop(title)
@@ -570,6 +586,7 @@ end
 local function FilterClicked(filter)
     S.Set(filter.key, not S.Get(filter.key))
     PaintFilter(filter)
+    if filter.key == "farmMode" then return end
     if filter.key ~= "farmLoopAll" then
         Farm.Changed()
         picked.item, picked.only = nil, nil
@@ -596,6 +613,7 @@ local function NewFilter(parent, key, text, i)
     filter:SetScript("OnClick", FilterClicked)
     filters[#filters + 1] = filter
     PaintFilter(filter)
+    return filter
 end
 
 local function ShowItem(item)
@@ -650,6 +668,7 @@ local function BuildZones()
     NewFilter(box, "farmLocked", TEXT_LOCKED, 5)
     NewFilter(box, "farmPlan", TEXT_PLAN, 6)
     NewFilter(box, "farmLoopAll", TEXT_LOOP_EVERY, 7)
+    ns.Tooltip(NewFilter(box, "farmMode", TEXT_MODE, 8), TEXT_MODE, TEXT_MODE_TIP)
     hiddenRow = CreateFrame("Button", nil, box)
     hiddenRow:SetHeight(FILTER_H)
     hiddenRow:SetPoint("TOPLEFT", ROW_IN, -(ROW_IN + (HIDDEN_ROW - 1) * FILTER_H))
@@ -762,6 +781,10 @@ function Page.Show()
     active = true
     Page.Draw()
 end
+
+ns.OnWaypointRouteChange(function()
+    if active and picked.map then PaintLoop() end
+end)
 
 function Farm.OnWalked()
     if active then DrawMap() end

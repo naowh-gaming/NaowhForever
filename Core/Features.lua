@@ -334,6 +334,7 @@ ns.FEATURES = {
         sniper = false,
         chartCost = false,
         marketTools = false,
+        farmMode = false,
     },
     macros = {
         enabled = true,

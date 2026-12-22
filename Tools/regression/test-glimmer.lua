@@ -808,6 +808,27 @@ do
     check("Only My Professions off: every near spot", Shown() == 2)
 end
 
+-- The Market's farm mode draws herbs and veins itself: Glimmer's give way while it runs, chests stay.
+do
+    local m = Session({ enabled = true, minimapIcons = true, chestSpots = true })
+    m.game.herbalism = 50
+    m.Login()
+    local function Shown(kind)
+        local n = 0
+        for _, f in ipairs(m.frames) do
+            if f.ring and f.shown and f.id and (m.ns.Glimmer.NODES[f.id][1] == "chest") == (kind == "chest") then n = n + 1 end
+        end
+        return n
+    end
+    local nodes, chests = Shown("node"), Shown("chest")
+    check("before farm mode: herbs, veins and a chest", nodes == 2 and chests > 0)
+    m.ns.Glimmer.YieldNodes(true)
+    check("while it runs, chests only, with no setting changed", Shown("node") == 0 and Shown("chest") == chests
+        and m.ns.Glimmer.Settings.Get("minimapIcons") == true)
+    m.ns.Glimmer.YieldNodes(false)
+    check("after it, herbs and veins again", Shown("node") == nodes and Shown("chest") == chests)
+end
+
 -- Find Minerals on: the vein's icon moves onto the ring, leaving the game's own dot to show inside it.
 do
     local m = Session({ enabled = true, minimapIcons = true })
