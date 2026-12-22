@@ -6,7 +6,7 @@ local SPELLS = ns.RaidDebuffSpells
 
 local PREFIX = "debuff_"
 local PICKED = { sunderArmor = true, faerieFire = true, demoralizingShout = true, thunderClap = true,
-    hitChance = true, healingTaken = true, curseOfRecklessness = true, curseOfElements = true,
+    hitChance = true, curseOfRecklessness = true, curseOfElements = true,
     judgementOfLight = true, judgementOfWisdom = true, judgementOfTheCrusader = true }
 local MERGED = { exposeArmor = "sunderArmor", demoralizingRoar = "demoralizingShout",
     curseOfShadow = "curseOfElements" }

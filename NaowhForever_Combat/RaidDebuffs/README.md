@@ -34,8 +34,8 @@ NaowhForever_Combat/RaidDebuffs/
 
 Each icon has its own switch, `debuff_<key>`. The Effects icons (Armor, Faerie Fire, Attack Power,
 Attack Speed, Hit Chance, Healing Taken) each light for any player debuff listed for that effect in
-`Data/Spells.lua`; the rest are one debuff each. The Effects icons, Curse of Recklessness, Curse of
-the Elements and the Judgements of Light, Wisdom and the Crusader start on.
+`Data/Spells.lua`; the rest are one debuff each. The Effects icons except Healing Taken, Curse of
+Recklessness, Curse of the Elements and the Judgements of Light, Wisdom and the Crusader start on.
 
 ## Why
 

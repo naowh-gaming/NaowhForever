@@ -195,6 +195,7 @@ do
     Check(sunder.frame.aura and sunder.frame.icon and sunder.frame.over, "its button is styled and laid over its cell")
     Check(sunder.frame.mouse == false, "its button lets the mouse through, faded or not")
     Check(sunder.enabled and not container.slots.huntersMark.enabled, "picked debuffs are on, the rest off")
+    Check(not container.slots.healingTaken.enabled, "Healing Taken starts off")
     local cell = sunder.frame.over
     Check(cell.shown and cell.x == 0, "the first picked debuff sits at the start")
     Check(container.slots.faerieFire.frame.over.x > 0, "the next one sits after it")
@@ -334,7 +335,7 @@ do
         if row.toggle then toggles = toggles + 1 end
     end
     Check(toggles == #ns.RaidDebuffSpells, "a switch per debuff")
-    Check(page.cards[1].summary(ns.RaidDebuffSettings):find("^11 debuffs"), "the summary counts the picked debuffs")
+    Check(page.cards[1].summary(ns.RaidDebuffSettings):find("^10 debuffs"), "the summary counts the picked debuffs")
 end
 
 print(("test-raid-debuffs: %d checks passed"):format(checks))
