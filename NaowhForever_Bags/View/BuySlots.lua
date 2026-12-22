@@ -21,7 +21,7 @@ local function GameButton()
     local panel = BankFrame and BankFrame:IsShown() and BankFrame.BankPanel
     if not panel or InCombatLockdown() then return nil end
     if BankFrame:GetActiveBankType() ~= B.BankWindow.Type() then return nil end
-    return panel.PurchaseButton
+    return panel.PurchaseButton:IsShown() and panel.PurchaseButton or nil
 end
 
 local function PreClick(button)

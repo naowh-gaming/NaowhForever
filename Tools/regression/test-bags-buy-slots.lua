@@ -62,6 +62,9 @@ windowType = ACCOUNT
 assert(Click() == nil and fellBack == 1, "never buys for the other bank type")
 gameType = ACCOUNT
 assert(Click() == purchase and fellBack == 1, "buys for the account bank when the game shows it")
+purchase.shown = false
+assert(Click() == nil and fellBack == 2, "a purchase button the game hides is not pressed")
+purchase.shown = true
 gameType, windowType, fighting = CHARACTER, CHARACTER, true
 assert(Click() == nil, "nothing is pressed in combat")
 fighting = false

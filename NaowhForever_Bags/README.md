@@ -155,7 +155,8 @@ NaowhForever_Bags/
   bank window is open: the game's art is faded and NF's parts sit on its `BG` and buttons, never on the dialog,
   whose layout reads its children; both are put back as it hides, as the game reuses the dialog. The Forever look
   leaves it as the game's. When the game's bank is on the other bank type than the window (the account bank), the
-  click hands the visit back to the game's bank, as buying there would buy for the wrong bank. The bank and bag searches share one filter.
+  click hands the visit back to the game's bank, as buying there would buy for the wrong bank. It does the same while
+  the game hides its purchase button. The bank and bag searches share one filter.
 - Items get `padSecure`, so under the Gamepad interface style A picks up or places and X uses, as real presses
   (`Shared/UI/GamepadNav.lua`). Y opens the item menu (`padMenu`), and LB and RB step the window through each
   bag and back to all of them, or the guild bank through the tabs you can see (`padPage`). The search box takes
