@@ -1,7 +1,8 @@
 -- Run with Lua 5.1 from the repository root: The Market's route round a plan. One stop a taker, crates all at your
 -- side's collector, a writ with no known customer left out; nearest first from where you stand, each continent done
 -- before the next, a crossing stretch turned round when that is shorter; the flight paths of your side near a stop you
--- do not know are named once; a hand-in routes again from where you stand and the plan's end clears the waypoint.
+-- do not know are named once, never the druid flights or towers nobody learns; a hand-in routes again from where
+-- you stand and the plan's end clears the waypoint.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
 
@@ -22,6 +23,8 @@ local ns = {
         [2] = { "Near Alliance", 1, 300, 0, 0, "A" },
         [3] = { "Far Horde", 1, 5000, 5000, 0, "H" },
         [4] = { "Known Horde", 1, 100, 0, 0, "H" },
+        [63] = { "Druid Horde", 1, 300, 0, 0, "H" },
+        [84] = { "Tower", 1, 300, 0, 0, "AH" },
     } },
     JourneyKnownFlights = function() return known end,
     Market = {

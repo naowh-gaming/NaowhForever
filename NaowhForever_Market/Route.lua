@@ -7,6 +7,7 @@ local PERCENT = 100
 local OTHER_CONTINENT = 100000
 local LEARN_NEAR = 500
 local SAME_SPOT = 0.1
+local NEVER_LEARNED = { [62] = true, [63] = true, [84] = true, [85] = true, [86] = true, [87] = true }
 local TEXT_TITLE = ns.L("Crates & Writs")
 local TEXT_NO_ROUTE = ns.L("No route from here: it needs your position and a known taker for the plan.")
 local TEXT_LEARN = ns.L("Flight paths worth learning on the way: %s")
@@ -99,7 +100,7 @@ local function ToLearn(stops)
         for id, point in pairs(network.flights) do
             local near = point[2] == stop.spot.c and point[6]:find(side, 1, true)
                 and Apart(stop.spot, { c = point[2], x = point[3], y = point[4] }) <= LEARN_NEAR
-            if near and not known[id] and not seen[id] then
+            if near and not known[id] and not seen[id] and not NEVER_LEARNED[id] then
                 seen[id] = true
                 names[#names + 1] = point[1]
             end

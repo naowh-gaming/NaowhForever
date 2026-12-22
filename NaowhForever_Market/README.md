@@ -1097,7 +1097,8 @@ NaowhForever_Market/
   between plans has no step, so neither carries the title. A new plan routes again even at the same size. The
   flight paths named are your side's within `LEARN_NEAR` (500 yards) of a stop that you have not learned
   (`ns.JourneyNetwork`, `ns.JourneyKnownFlights`), none while no flight point is known (the store fills when a
-  flight master's map opens), so none are named with Journeys' data not loaded.
+  flight master's map opens), so none are named with Journeys' data not loaded. `NEVER_LEARNED` leaves out the
+  flights nobody learns: Nighthaven's druid flights (62, 63) and the Eastern Plaguelands towers (84-87).
 - What is left to buy is what the plan bought minus the most you have held of it since (`Plan.Left`), so filling a
   crate or handing a writ in does not put it back on the list. What The Market's own Buy bought counts as held too
   (`Purchase.OnBought`, `plan.bought`), since a purchase waits in the mailbox until you take it; until then its
