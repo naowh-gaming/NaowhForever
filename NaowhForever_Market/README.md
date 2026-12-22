@@ -112,6 +112,7 @@ NaowhForever_Market/
   Runs.lua           your gathering runs, what each node yields on average, and the pools you fish from (Market.Runs)
   Respawn.lua        how often a node you gathered was up again when you came back, by how long you were away, and how long it stays faded (Market.Respawn)
   Farm.lua           zones ranked for your skills, a zone's spots priced, and its loop (Market.Farm)
+  FarmShare.lua      the herbs and veins you gather, told to your party, and those they gathered in the last hour (Market.FarmShare)
   FarmMode.lua       while a loop runs: every spot of what it gathers, the stop you are on, what you gathered lately and the Loot Session's clock (Market.FarmMode)
   Data/
     Fishing.lua      what each zone's water catches, and the fishing pools, from Tools/build/market_gather.py
@@ -711,6 +712,17 @@ NaowhForever_Market/
   skipped a lap: a stop never visited teaches nothing, and a small loop gathered faster than it comes back
   would skip round and round. When no stop within that is likely up, it stays on the one it has. It runs a
   frame after the route moves, so the others told of the move hear of it before the skip.
+- Share gathers with my party (`farmShare`, off) says each herb and vein you gather to your party, never a raid
+  or guild, under the `NaowhFarm` prefix: `1 G <GUID> <map> <node> <x> <y> <server time>`, x and y in ten
+  thousandths of the map. It needs no running loop, so a partner without one still helps you. A vein mined in
+  several goes is said once, which keeps it far under the game's one message a second. What cannot be sent (a
+  fight, chat lockdown, a refusal) waits, at most `QUEUE_MAX` (10), for the end of the fight or the next gather.
+- A shared gather is taken only from a party member whose name and GUID match (`ns.SenderIs`), for a herb or vein
+  on the map, gathered in the last hour. The last `GATHERS_MAX` (200) are kept in memory only and never
+  enter your runs, yields or gold an hour. In farm mode it marks the spot as if you had gathered it: it fades, its
+  tooltip says who, and the learned wait starts from then, so a node your partner took no longer counts as
+  empty against your own older gather. Your partner's gathers are not visits of yours and teach nothing by
+  themselves. When it is the stop you ride to, Skip likely empty stops looks again.
 - Watching for visits is one look at your position a second (`LOOK_EVERY`), only while farm mode runs a
   herb, vein or skinning loop with a spot gathered in the last hour.
 - While farm mode runs, Glimmer's herbs and veins leave the minimap (`Glimmer.YieldNodes`) and its chests
@@ -1426,7 +1438,7 @@ NaowhForever_Market/
 `test-market-auctions.lua` My Auctions and the items ahead, `test-market-auctions-page.lua` its page, filter and
 key, `test-market-worth.lua` the price history, Bag Worth and Best
 Way to Sell's verdict, `test-market-tooltip.lua` the tooltip lines and Shift swapping their stack prices, `test-market-chart.lua` the price
-chart, `test-market-crafts.lua` Crafts, `test-market-farm.lua` Farm, `test-market-farm-mode.lua` farm mode, `test-market-respawn.lua` learned respawns, `test-market-pool-pins.lua` the fishing pool pins, `test-market-runs.lua` gathering
+chart, `test-market-crafts.lua` Crafts, `test-market-farm.lua` Farm, `test-market-farm-mode.lua` farm mode, `test-market-farm-share.lua` party sharing, `test-market-respawn.lua` learned respawns, `test-market-pool-pins.lua` the fishing pool pins, `test-market-runs.lua` gathering
 runs, `test-market-extras.lua` sales, `test-market-ledger.lua` the Ledger's recording,
 `test-market-resale.lua` the posts it counts, each item's resale and sell rate and their tooltip lines, and
 `test-market-ledger-page.lua` its page; all load the rules through `Tools/regression/market_world.lua`.
@@ -2000,3 +2012,8 @@ Resale and sell rate, with Record Gold on:
      where you just gathered: the waypoint goes past stops whose dots are faded to the first that is not, never
      past more than half the loop in a lap. Stops not faded, and nodes you have rarely gathered, are still
      visited. Untick it: every stop comes in turn. Check it with Journeys on and off. No Lua error.
+192. In a party of two, before anything else: one gathers a herb, then a vein, while the other stands by it. Each
+     must be gone for the other as well, or Share gathers must not ship. Then both tick Share gathers with my party
+     and start a loop in farm mode in the same zone. One gathers a node: its dot fades for the other, and
+     hovering it says who gathered it. Gather one in a fight: it fades for the other when the fight ends. Untick
+     it on one: neither sees the other's new gathers. No Lua error.

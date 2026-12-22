@@ -50,11 +50,17 @@ local function ObjectID(guid)
     return tonumber(guid:match(G.C.GUID_OBJECT) or "")
 end
 
-function Runs.Node(guid)
+function Runs.IsNode(id)
     local G = ns.Glimmer
-    local id = G and ObjectID(guid)
-    local node = id and G.NODES[id]
-    if node and (node[KIND] == "herb" or node[KIND] == "ore") then return id, node[KIND] end
+    local node = G and G.NODES[id]
+    local kind = node and node[KIND]
+    return (kind == "herb" or kind == "ore") and kind or nil
+end
+
+function Runs.Node(guid)
+    local id = ObjectID(guid)
+    local kind = id and Runs.IsNode(id)
+    if kind then return id, kind end
 end
 
 local function Skills()
@@ -133,7 +139,10 @@ function Runs.Record(id, kind, guid, items)
     end
     Learn(id, guid, items)
     run.last, run.to = now, Skills()
-    if guid ~= lastGUID then run.nodes = run.nodes + 1 end
+    if guid ~= lastGUID then
+        run.nodes = run.nodes + 1
+        if x and Runs.onNode then Runs.onNode(id, map, x, y) end
+    end
     lastGUID = guid
     for item, qty in pairs(items) do run.items[item] = (run.items[item] or 0) + qty end
     if #run.events < C.RUN_EVENTS then

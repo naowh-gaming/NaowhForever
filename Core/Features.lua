@@ -336,6 +336,7 @@ ns.FEATURES = {
         marketTools = false,
         farmMode = false,
         farmSkip = false,
+        farmShare = false,
         poolPins = false,
         poolMinimap = false,
     },

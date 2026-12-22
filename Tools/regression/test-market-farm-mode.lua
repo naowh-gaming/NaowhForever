@@ -80,6 +80,16 @@ local function Session(opts)
         t.tickers[#t.tickers + 1] = ticker
         return ticker
     end
+    env.issecretvalue = function() return false end
+    env.Ambiguate = function(name) return name end
+    env.IsInGroup = function() return true end
+    env.IsInRaid = function() return false end
+    env.C_ChatInfo = { RegisterAddonMessagePrefix = function() end, InChatMessagingLockdown = function() return true end }
+    ns.SenderIs = function() return true end
+    function t.Hear(id, x, y, ago)
+        t.Fire("CHAT_MSG_ADDON", "NaowhFarm", ("1 G Player-1-0B 1 %d %d %d %d"):format(id, x * 10000, y * 10000,
+            t.now - ago), "PARTY", "Pal Taps")
+    end
     env.InCombatLockdown = function() return t.combat or false end
     env.UnitIsDeadOrGhost = function() return t.dead or false end
     env.UnitOnTaxi = function() return t.taxi or false end
@@ -93,7 +103,7 @@ local function Session(opts)
         end
         return layer
     end }
-    Load({ "NaowhForever_Market/FarmMode.lua", "NaowhForever_Market/UI/FarmPins.lua" }, env)
+    Load({ "NaowhForever_Market/FarmShare.lua", "NaowhForever_Market/FarmMode.lua", "NaowhForever_Market/UI/FarmPins.lua" }, env)
     t.Fire("PLAYER_LOGIN")
     t.F, t.Mode = t.M.Farm, t.M.FarmMode
     function t.Start(map, items, kind)
@@ -423,6 +433,53 @@ Check("a route placed before the skip is left alone", #skip.skips == 0 and skip.
 skip.Route()
 skip.RunTimers()
 Check("and so is no route", #skip.skips == 0)
+
+-- What your party gathered.
+local pal = Session({})
+pal.ns.MarketSettings.Set("farmShare", true)
+pal.Hear(COPPER, 0.301, 0.3, 120)
+pal.Start(1)
+local vein = pal.Spot(COPPER)
+Check("a vein a party member mined before the loop is faded", pal.Mode.Faded(vein) and vein.by == "Pal Taps")
+local herb = pal.Spot(SILVERLEAF, 0.9)
+pal.Hear(SILVERLEAF, 0.9, 0.9, 5)
+Check("and a herb they pick while it runs", pal.Mode.Faded(herb) and herb.picked == pal.now - 5)
+pal.Hear(SILVERLEAF, 0.9, 0.9, 60)
+Check("an older one does not turn it back", herb.picked == pal.now - 5)
+Check("nor is it one of your runs", #pal.M.Runs.List() == 0)
+pal.now, pal.x, pal.y = pal.now + 10, 0.9, 0.9
+pal.M.Runs.Record(SILVERLEAF, "herb", "a", { [765] = 1 })
+Check("gathered by you, it is yours", herb.picked == pal.now and herb.by == nil)
+local ticker = pal.tickers[1]
+pal.now, pal.x = pal.now + 10, 0.8
+ticker.fn()
+pal.now, pal.x = pal.now + 10, 0.9
+ticker.fn()
+pal.Hear(SILVERLEAF, 0.9, 0.9, 0)
+pal.now, pal.x = pal.now + 10, 0.8
+ticker.fn()
+Check("one taken from under you is no empty visit", not pal.account.marketRespawns)
+pal.now, pal.x = pal.now + 10, 0.9
+ticker.fn()
+pal.now, pal.x = pal.now + 10, 0.8
+ticker.fn()
+Check("coming back to it empty is, from when they took it",
+    pal.account.marketRespawns[SILVERLEAF].empty[1] == 1)
+pal.Hear(TIN, 0.4, 0.4, 5)
+pal.Route()
+pal.Hear(COPPER, 0.3, 0.3, 5)
+Check("with no loop a message only waits for the next", #pal.Mode.spots == 0)
+
+skip = Skipper(true)
+skip.ns.MarketSettings.Set("farmShare", true)
+skip.Pick(2, 2, FADE + 60)
+skip.Pick(5, 5, FADE + 60)
+skip.Go(2)
+Check("your stop is up", skip.at == 2)
+skip.Hear(SILVERLEAF, skip.loop[2][3] / 100, skip.loop[2][4] / 100, 1)
+Check("until a party member takes it", skip.at == 3)
+skip.Hear(SILVERLEAF, skip.loop[5][3] / 100, skip.loop[5][4] / 100, 1)
+Check("one they take elsewhere leaves you where you are", skip.at == 3)
 
 -- The Farm page's button, on frames that take any call.
 local page = Session({})

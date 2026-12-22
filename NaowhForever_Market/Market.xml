@@ -34,6 +34,7 @@
     <Script file="Data\Orders.lua"/>
     <Script file="Respawn.lua"/>
     <Script file="Farm.lua"/>
+    <Script file="FarmShare.lua"/>
     <Script file="FarmMode.lua"/>
     <Script file="Decisions.lua"/>
     <Script file="Restock.lua"/>

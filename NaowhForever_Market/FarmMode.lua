@@ -4,7 +4,7 @@ local ns = _G.NaowhForever
 local Market = ns.Market
 local C = Market.C
 local S = Market.Settings
-local Farm, Runs, Respawn = Market.Farm, Market.Runs, Market.Respawn
+local Farm, Runs, Respawn, Share = Market.Farm, Market.Runs, Market.Respawn, Market.FarmShare
 
 local STORE = "marketFarmMode"
 local PERCENT = 100
@@ -118,6 +118,13 @@ local function Nearest(id, x, y)
     return pick
 end
 
+local function Heard(gather)
+    local spot = gather.map == loop.map and Nearest(gather.id, gather.x, gather.y)
+    if not spot or gather.when <= (spot.picked or 0) then return end
+    spot.picked, spot.by, spot.left, spot.near = gather.when, gather.by, nil, nil
+    return spot
+end
+
 local function Fill()
     wipe(Mode.spots)
     if loop then
@@ -130,6 +137,9 @@ local function Fill()
                 local spot = when > since and event.x and event.map == loop.map and Nearest(event.id, event.x, event.y)
                 if spot then spot.picked = math.max(spot.picked or 0, when) end
             end
+        end
+        for _, gather in ipairs(Share.List()) do
+            if gather.when > since then Heard(gather) end
         end
     end
     Aim()
@@ -188,11 +198,21 @@ function Farm.OnGathered(id)
     local here = id and Farm.Here(loop.map)
     if here then
         local spot = Nearest(id, here.x, here.y)
-        if spot then Respawn.Picked(spot, time()) end
+        if spot then
+            Respawn.Picked(spot, time())
+            spot.by = nil
+        end
     elseif loop.kind == "fish" then
         Fill()
     end
     Redraw()
+end
+
+function Share.OnGathered(gather)
+    local spot = loop and Heard(gather)
+    if not spot then return end
+    Redraw()
+    if spot == Mode.next then SkipEmpty() end
 end
 
 ns.OnWaypointRouteChange(function(_, stop)

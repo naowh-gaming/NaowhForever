@@ -12,6 +12,7 @@ local ARROWS_MAX = 4
 local ARROW, NEXT_ARROW, ARROW_RIM = 12, 18, 4
 local TEXT_NEXT = ns.L("Your next stop")
 local TEXT_PICKED = ns.L("Gathered %s")
+local TEXT_PICKED_BY = ns.L("Gathered by %s %s")
 local TEXT_SEEN = ns.L("Up %d of %d times %d to %d minutes after gathering")
 local SECONDS_PER_MINUTE = 60
 
@@ -27,7 +28,10 @@ local function OnEnter(pin)
     if spot == Mode.next then GameTooltip:AddLine(TEXT_NEXT, c.r, c.g, c.b) end
     if spot.picked then
         local up, visits, from, to = Respawn.Seen(spot.id, time() - spot.picked)
-        if up or Mode.Faded(spot) then GameTooltip:AddLine(TEXT_PICKED:format(ns.Shared.Ago(spot.picked))) end
+        if up or Mode.Faded(spot) then
+            local ago = ns.Shared.Ago(spot.picked)
+            GameTooltip:AddLine(spot.by and TEXT_PICKED_BY:format(spot.by, ago) or TEXT_PICKED:format(ago))
+        end
         if up then GameTooltip:AddLine(TEXT_SEEN:format(up, visits, from / SECONDS_PER_MINUTE, to / SECONDS_PER_MINUTE)) end
     end
     GameTooltip:Show()
