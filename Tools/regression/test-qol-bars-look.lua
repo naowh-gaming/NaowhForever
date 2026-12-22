@@ -9,7 +9,7 @@ local Widget
 local methods = {
     SetScript = function(self, k, fn) self.scripts[k] = fn end,
     RegisterEvent = function(self, e) self.events[e] = true end,
-    RegisterUnitEvent = function(self, e) self.events[e] = true end,
+    RegisterUnitEvent = function(self, e, unit) self.events[e] = unit end,
     UnregisterAllEvents = function(self) for k in pairs(self.events) do self.events[k] = nil end end,
     Show = function(self) self.shown = true end,
     Hide = function(self) self.shown = false end,
@@ -18,6 +18,11 @@ local methods = {
     SetStatusBarTexture = function(self, path) self.texture = path end,
     SetColorTexture = function(self, r, g, b, a) self.color = { r, g, b, a } end,
     GetFrameLevel = function() return 1 end,
+    GetParent = function(self) return self.parent end,
+    SetPoint = function(self, ...) self.point = { ... } end,
+    SetClampRectInsets = function(self, ...) self.insets = { ... } end,
+    SetValue = function(self, v) self.value = v end,
+    SetAttribute = function(self, k, v) self[k] = v end,
     CreateTexture = function(self) return Widget("Texture", self) end,
 }
 local meta = { __index = function(_, k)
@@ -79,17 +84,23 @@ end
 do -- Co-Tank
     local S = Store({ enabled = true, coTank = true, coTankWidth = 180, coTankHeight = 30, coTankBgAlpha = 0.6,
         coTankFont = "", coTankFontSize = 12, coTankOutline = "OUTLINE", coTankTexture = "", coTankDebuffs = false,
-        coTankAnchor = "UIParent", coTankClassColor = true })
+        coTankAnchor = "UIParent", coTankClassColor = true, coTankMax = 1, coTankColor = {}, coTankGrow = "down", coTankSpacing = 4,
+        coTankDebuffSize = 22, coTankDebuffSpacing = 2, coTankDebuffCap = 3, coTankDebuffPosition = "top",
+        coTankDebuffGrow = "CENTER", coTankDebuffX = 0, coTankDebuffY = 3 })
+    local size, inCombat, health = 1, false, {}
+    local function Insets(frame, top, bottom) return frame.insets[3] == top and frame.insets[4] == bottom end
     local roles = { party1 = "TANK" }
-    local frames = Load("NaowhForever_QoL/Combat/CoTank.lua", { QoLSettings = S }, {
+    local ns = { QoLSettings = S }
+    local frames = Load("NaowhForever_QoL/Combat/CoTank.lua", ns, {
+        wipe = function(t) for k in pairs(t) do t[k] = nil end return t end, GetPartyAssignment = Noop,
         UnitClass = function() return "Warrior", "WARRIOR" end,
-        InCombatLockdown = function() return false end,
-        UnitGroupRolesAssigned = function(unit) return roles[unit] end, GetShapeshiftFormID = Noop, IsInRaid = function() return roles.raid1 ~= nil end,
-        GetNumGroupMembers = function() return 1 end,
-        GetNumSubgroupMembers = function() return 1 end, UnitIsUnit = function() return false end,
+        InCombatLockdown = function() return inCombat end,
+        UnitGroupRolesAssigned = function(unit) return roles[unit] end, GetShapeshiftFormID = Noop, IsInRaid = function() return size > 1 or roles.raid1 ~= nil end,
+        GetNumGroupMembers = function() return size end,
+        GetNumSubgroupMembers = function() return 1 end, UnitIsUnit = function(unit) return roles.me == unit end,
         RAID_CLASS_COLORS = { WARRIOR = { r = 1, g = 1, b = 1 } },
         UnitName = function() return "Tank" end,
-        UnitHealth = function() return 1 end, UnitHealthMax = function() return 1 end,
+        UnitHealth = function(unit) return health[unit] or 1 end, UnitHealthMax = function() return 1 end,
     })
     for _, w in ipairs(frames) do
         if w.events.PLAYER_LOGIN then w.scripts.OnEvent(w, "PLAYER_LOGIN") end
@@ -122,6 +133,60 @@ do -- Co-Tank
     roles.raid1 = nil
     events.scripts.OnEvent(events, "GROUP_ROSTER_UPDATE")
     check("leaving raid hides tank", not frame.shown)
+
+    local function Bars()
+        local shown = {}
+        for _, w in ipairs(frames) do
+            if w.kind == "Button" and w.shown then shown[#shown + 1] = w end
+        end
+        return shown
+    end
+    roles.raid2, roles.raid5, roles.raid20, roles.raid33 = "TANK", "TANK", "TANK", "TANK"
+    roles.me, size = "raid5", 40
+    events.scripts.OnEvent(events, "GROUP_ROSTER_UPDATE")
+    check("four tanks, Max Tanks at 1: one bar", #Bars() == 1 and frame.unit == "raid2")
+    check("one bar clamps to its own size", Insets(frame, 0, 0))
+    S.Set("coTankMax", 8)
+    local bars = Bars()
+    check("four tanks: a bar for each of the other three, not yourself", #bars == 3 and bars[1] == frame
+        and bars[1].unit == "raid2" and bars[2].unit == "raid20" and bars[3].unit == "raid33")
+    check("the bars stack down from the placed one", bars[3].point[1] == "TOP" and bars[3].point[2] == bars[2]
+        and bars[2].point[2] == frame and bars[2].point[5] == -4)
+    check("the clamp and the mover cover the stack at Max Tanks", Insets(frame, 0, -7 * 34)
+        and frame.mover.point[1] == "BOTTOMRIGHT" and frame.mover.point[3] == -7 * 34)
+    health.raid20 = 7
+    check("each bar watches its own tank", bars[2].bar.events.UNIT_HEALTH == "raid20")
+    bars[2].bar.scripts.OnEvent(bars[2].bar, "UNIT_HEALTH")
+    check("and draws only that tank's health", bars[2].bar.value == 7 and frame.bar.value == 1)
+    S.Set("coTankGrow", "up")
+    check("Growth Direction stacks them up", bars[2].point[1] == "BOTTOM" and bars[2].point[5] == 4)
+    check("and the clamp covers them above", Insets(frame, 7 * 34, 0))
+
+    inCombat, roles.raid33 = true, nil
+    events.scripts.OnEvent(events, "GROUP_ROSTER_UPDATE")
+    check("a roster change in combat waits", #Bars() == 3)
+    inCombat = false
+    events.scripts.OnEvent(events, "PLAYER_REGEN_ENABLED")
+    check("a tank who left loses their bar and its events", #Bars() == 2 and bars[3].unit == nil
+        and next(bars[3].bar.events) == nil)
+
+    roles.player = nil
+    events.scripts.OnEvent(events, "PLAYER_ROLES_ASSIGNED")
+    check("not tanking, every bar hides", #Bars() == 0 and next(frame.bar.events) == nil)
+    S.Set("coTankMax", 4)
+    S.Set("coTankDebuffs", true)
+    ns.ShowUnlockMode()
+    check("the HUD Editor shows Max Tanks sample bars", #Bars() == 4)
+    check("the gap leaves room for the debuff row", bars[2].point[5] == 4 + 22 + 3)
+    S.Set("coTankDebuffY", -60)
+    check("a row pushed out under its bar has room there", bars[2].point[5] == 4 + 30)
+    S.Set("coTankDebuffPosition", "center")
+    S.Set("coTankDebuffY", 0)
+    check("a row inside its bar needs none", bars[2].point[5] == 4)
+    S.Set("coTankDebuffY", -30)
+    check("a centred row's offset counts too", bars[2].point[5] == 4 + 26)
+    ns.HideUnlockMode()
+    check("and hides them on closing", #Bars() == 0)
 end
 
 do -- Total Craft Timer, drawn on its card's preview

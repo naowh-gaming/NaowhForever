@@ -14,6 +14,7 @@ local S = UI.ModuleSettings("qol", {
     warningText = ns.L("RESTEALTH"), warningColor = { r = 1, g = 0, b = 0 }, warningClassColor = false,
     stealthFont = "", stealthFontSize = 22, stealthOutline = "OUTLINE", stealthBackground = "none",
     coTank = F.coTank, coTankRaidOnly = F.coTankRaidOnly, coTankName = true, coTankClassColor = true, coTankDebuffs = false,
+    coTankMax = 1, coTankGrow = "down", coTankSpacing = 4,
     coTankWidth = 180, coTankHeight = 30,
     coTankColor = { r = 0, g = 0.8, b = 0.2 }, coTankBgAlpha = 0.6,
     coTankNameClassColor = false, coTankNameColor = { r = 1, g = 1, b = 1 },

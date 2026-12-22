@@ -1108,6 +1108,13 @@ NaowhForever_QoL/
   stands in until they are. "Tanking" is the Threat Meter's test: tank role, Bear or Dire Bear
   Form or Defensive Stance (forms 5, 8 and 18), plus Righteous Fury for paladins. The other tank
   is the tank role or the raid's Main Tank assignment.
+- Max Tanks above 1 gives each other tank a bar, in raid order. The first bar is the one placed in
+  the HUD Editor; the rest are its children, each anchored to the bar before it, so they move, fade
+  and hide with it. The gap leaves room for the debuff row, or one tank's icons would cover the
+  next tank's bar.
+- The Co-Tank mover and the first bar's screen clamp cover the stack at Max Tanks, not at the tanks
+  in the group: the whole stack stays on screen, elements anchored to it sit past its last bar, and
+  nothing shifts as tanks join.
 - Debuffs a tank carries that are no danger are left off the row (`HIDDEN_DEBUFFS`): Weakened
   Soul, Recently Bandaged, Resurrection Sickness and Forbearance, by Forever's spell IDs.
 - One aura group per filter, so the icon cap is the whole row. `isBossOrRoleAura` is the engine's

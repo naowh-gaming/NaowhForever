@@ -1,4 +1,4 @@
--- CoTank.lua: the Co-Tank Frame, a health bar for the other tank, with their debuffs.
+-- CoTank.lua: the Co-Tank Frame, a health bar for each other tank, with their debuffs.
 local ns = _G.NaowhForever
 
 local S = ns.QoLSettings
@@ -28,6 +28,7 @@ local NAME_LENGTH_RANGE, OFFSET_RANGE, DEBUFF_CAP_RANGE = { 0, 20, 1 }, { -2000,
 local DEBUFF_SIZE_RANGE, DEBUFF_OFFSET_RANGE = { 10, 48, 1 }, { -200, 200, 1 }
 local DEBUFF_SPACING_RANGE, DEBUFF_TEXT_RANGE, WIDTH_RANGE = { 0, 12, 1 }, { 6, 20, 1 }, { 50, 400, 5 }
 local HEIGHT_RANGE = { 10, 80, 1 }
+local TANKS_RANGE, STACK_SPACING_RANGE = { 1, 8, 1 }, { 0, 60, 1 }
 local TEXT_RANGE = ns.Shared.Style.HUD_TEXT_RANGE
 local MOVER_LABEL = "Co-Tank"
 local SETTINGS_PAGE, SETTINGS_CARD = "QoL/Combat", "QoL/Combat:coTank"
@@ -73,9 +74,8 @@ local EVENTS = { "GROUP_ROSTER_UPDATE", "PLAYER_ROLES_ASSIGNED", "UPDATE_SHAPESH
     "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED" }
 local UNIT_EVENTS = { "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_NAME_UPDATE" }
 
-local frame, unlocked
-local tank, fury
-local debuffs, styleKey
+local bars, tanks = {}, {}
+local unlocked, fury, styleKey
 local durationFormatter
 local buttons = setmetatable({}, { __mode = "k" })
 local Refresh
@@ -101,14 +101,15 @@ local function PlayerIsTank()
     return TANK_FORMS[form] == true or (PALADIN and HasFury())
 end
 
-local function FindOtherTank()
-    local raid = IsInRaid()
+local function FindOtherTanks()
+    local raid, most = IsInRaid(), S.Get("coTankMax")
     for i = 1, raid and GetNumGroupMembers() or GetNumSubgroupMembers() do
         local unit = (raid and "raid" or "party") .. i
         local isMe, role = UnitIsUnit(unit, "player"), UnitGroupRolesAssigned(unit)
         if not (Secret(isMe) or Secret(role) or isMe)
             and (role == "TANK" or GetPartyAssignment("MAINTANK", unit)) then
-            return unit
+            tanks[#tanks + 1] = unit
+            if #tanks == most then return end
         end
     end
 end
@@ -210,9 +211,9 @@ local function InitButton(button)
     button:SetDurationText(r.duration, { textFormatter = DurationFormatter() })
 end
 
-local function BuildDebuffs()
+local function BuildDebuffs(frame)
     C_AddOns.LoadAddOn("Blizzard_AuraContainer")
-    debuffs = CreateFrame("AuraContainer", nil, frame, "CustomAuraContainerTemplate")
+    local debuffs = CreateFrame("AuraContainer", nil, frame, "CustomAuraContainerTemplate")
     debuffs:SetSize(1, 1)
     debuffs:SetFrameLevel(frame.bar:GetFrameLevel() + DEBUFFS_ABOVE)
     for _, g in ipairs(DEBUFF_GROUPS) do
@@ -224,9 +225,11 @@ local function BuildDebuffs()
         })
     end
     debuffs:Hide()
+    frame.debuffs = debuffs
 end
 
-local function FlowDebuffs()
+local function FlowDebuffs(frame)
+    local debuffs = frame.debuffs
     local corner, point, h, v, vertical = Flow()
     local FD = AnchorUtil.FlowDirection
     debuffs:ClearAllPoints()
@@ -237,7 +240,7 @@ local function FlowDebuffs()
     debuffs:SetFlowLayoutMaximumLineSize(vertical and S.Get("coTankDebuffSize") + LINE_SLACK or nil)
 end
 
-local function SetGroups()
+local function SetGroups(debuffs)
     local size, spacing = S.Get("coTankDebuffSize"), S.Get("coTankDebuffSpacing")
     local layout = { elementWidth = size, elementHeight = size, elementSpacing = spacing, lineSpacing = spacing }
     local active = S.Get("coTankDebuffFilter")
@@ -262,13 +265,13 @@ local function RestyleButtons()
     styleKey = key
 end
 
-local function LayoutDebuffs()
-    FlowDebuffs()
-    SetGroups()
+local function LayoutDebuffs(frame)
+    FlowDebuffs(frame)
+    SetGroups(frame.debuffs)
     RestyleButtons()
 end
 
-local function BuildPreviewDebuffs()
+local function BuildPreviewDebuffs(frame)
     local host = CreateFrame("Frame", nil, frame)
     host:SetFrameLevel(frame.bar:GetFrameLevel() + DEBUFFS_ABOVE)
     host.icons = {}
@@ -298,13 +301,13 @@ local function PlacePreviewIcon(icon, host, i, size, spacing, h, v, vertical)
     end
 end
 
-local function ShowPreviewDebuffs(show)
+local function ShowPreviewDebuffs(frame, show)
     local host = frame.previewDebuffs
     if not show then
         if host then host:Hide() end
         return
     end
-    host = host or BuildPreviewDebuffs()
+    host = host or BuildPreviewDebuffs(frame)
     local corner, point, h, v, vertical = Flow()
     local size, spacing = S.Get("coTankDebuffSize"), S.Get("coTankDebuffSpacing")
     local n = math.min(S.Get("coTankDebuffCap"), #host.icons)
@@ -324,10 +327,13 @@ local function SavePosition(pos)
     S.Set("coTankAnchor", "UIParent")
 end
 
-local function Build()
-    frame = CreateFrame("Button", "NaowhForeverCoTank", UIParent, "SecureUnitButtonTemplate")
-    frame:SetMovable(true)
-    frame:SetClampedToScreen(true)
+local function UpdateHealth(frame)
+    frame.bar:SetMinMaxValues(0, UnitHealthMax(frame.tank))
+    frame.bar:SetValue(UnitHealth(frame.tank))
+end
+
+local function Build(name, parent)
+    local frame = CreateFrame("Button", name, parent, "SecureUnitButtonTemplate")
     frame:RegisterForClicks("AnyUp")
     frame:SetAttribute("type1", "target")
     frame.bg = ns.Solid(frame, "BACKGROUND", T.bg, 1)
@@ -337,10 +343,56 @@ local function Build()
     ns.PixelInset(frame.bar, BAR_INSET)
     frame.name = ns.Font(frame.bar, NAME_SIZE, "OUTLINE")
     frame.name:SetPoint("CENTER")
-    frame.mover = ns.UI.AttachMover(frame, MOVER_LABEL, SavePosition, SETTINGS_PAGE, SETTINGS_CARD)
+    return frame
 end
 
-local function Place()
+local function BuildFirst()
+    local frame = Build("NaowhForeverCoTank", UIParent)
+    frame:SetMovable(true)
+    frame:SetClampedToScreen(true)
+    frame.mover = ns.UI.AttachMover(frame, MOVER_LABEL, SavePosition, SETTINGS_PAGE, SETTINGS_CARD)
+    return frame
+end
+
+local function DebuffRoom()
+    local corner, _, _, _, vertical = Flow()
+    local height, size, spacing = S.Get("coTankHeight"), S.Get("coTankDebuffSize"), S.Get("coTankDebuffSpacing")
+    local run = vertical and S.Get("coTankDebuffCap") * (size + spacing) - spacing or size
+    local bottom = (height - run) / 2
+    if corner:find("TOP", 1, true) then
+        bottom = height
+    elseif corner:find("BOTTOM", 1, true) then
+        bottom = -run
+    end
+    bottom = bottom + S.Get("coTankDebuffY")
+    return math.max(0, bottom + run - height) + math.max(0, -bottom)
+end
+
+local function StackGap()
+    return S.Get("coTankSpacing") + (S.Get("coTankDebuffs") and DebuffRoom() or 0)
+end
+
+local function CoverStack(frame)
+    local length = (S.Get("coTankMax") - 1) * (S.Get("coTankHeight") + StackGap())
+    local up = S.Get("coTankGrow") == "up" and length or 0
+    local down = length - up
+    frame:SetClampRectInsets(0, 0, up, -down)
+    frame.mover:ClearAllPoints()
+    frame.mover:SetPoint("TOPLEFT", 0, up)
+    frame.mover:SetPoint("BOTTOMRIGHT", 0, -down)
+end
+
+local function Stack(frame, previous)
+    local gap = StackGap()
+    frame:ClearAllPoints()
+    if S.Get("coTankGrow") == "up" then
+        frame:SetPoint("BOTTOM", previous, "TOP", 0, gap)
+    else
+        frame:SetPoint("TOP", previous, "BOTTOM", 0, -gap)
+    end
+end
+
+local function Place(frame)
     local pos = S.Get("coTankPos")
     local anchor = _G[S.Get("coTankAnchor")]
     frame:ClearAllPoints()
@@ -353,12 +405,7 @@ local function Place()
     end
 end
 
-local function UpdateHealth()
-    frame.bar:SetMinMaxValues(0, UnitHealthMax(tank))
-    frame.bar:SetValue(UnitHealth(tank))
-end
-
-local function SetName(name, classColor)
+local function SetName(frame, name, classColor)
     if not S.Get("coTankName") then
         frame.name:SetText("")
         return
@@ -370,21 +417,21 @@ local function SetName(name, classColor)
     frame.name:SetTextColor(c.r, c.g, c.b, 1)
 end
 
-local function Paint()
-    local _, class = UnitClass(tank)
+local function Paint(frame)
+    local _, class = UnitClass(frame.tank)
     local classColor = not Secret(class) and RAID_CLASS_COLORS[class]
     local c = S.Get("coTankClassColor") and classColor or S.Get("coTankColor")
     frame.bar:SetStatusBarColor(c.r, c.g, c.b)
-    SetName(UnitName(tank), classColor)
-    UpdateHealth()
+    SetName(frame, UnitName(frame.tank), classColor)
+    UpdateHealth(frame)
 end
 
-local function Preview()
+local function Preview(frame)
     local c = S.Get("coTankColor")
     frame.bar:SetStatusBarColor(c.r, c.g, c.b)
     frame.bar:SetMinMaxValues(0, PREVIEW_MAX)
     frame.bar:SetValue(PREVIEW_VALUE)
-    SetName(PREVIEW_NAME, nil)
+    SetName(frame, PREVIEW_NAME, nil)
 end
 
 local function OnEvent(_, event)
@@ -395,35 +442,34 @@ local function OnEvent(_, event)
     Refresh()
 end
 
-local function OnUnitEvent(_, event)
+local function OnUnitEvent(bar, event)
+    local frame = bar:GetParent()
     if event == "UNIT_NAME_UPDATE" then
-        Paint()
+        Paint(frame)
     else
-        UpdateHealth()
+        UpdateHealth(frame)
     end
 end
 
 local events = CreateFrame("Frame")
-local unitEvents = CreateFrame("Frame")
 events:SetScript("OnEvent", OnEvent)
-unitEvents:SetScript("OnEvent", OnUnitEvent)
 
-local function Restyle()
+local function Restyle(frame)
     frame:SetSize(S.Get("coTankWidth"), S.Get("coTankHeight"))
     frame.bg:SetAlpha(S.Get("coTankBgAlpha"))
     frame.bar:SetStatusBarTexture(ns.UI.TexturePath(S.Get("coTankTexture"), BAR))
     Parts.HudFont(frame.name, S.Get("coTankFont"), S.Get("coTankFontSize"), S.Get("coTankOutline"))
 end
 
-local function ShowDebuffs(showDebuffs)
-    if showDebuffs and tank then
-        if not debuffs then BuildDebuffs() end
-        LayoutDebuffs()
-        debuffs:SetUnit(tank)
-        debuffs:Show()
-        debuffs:UpdateAllAuras()
-    elseif debuffs then
-        debuffs:Hide()
+local function ShowDebuffs(frame, showDebuffs)
+    if showDebuffs and frame.tank then
+        if not frame.debuffs then BuildDebuffs(frame) end
+        LayoutDebuffs(frame)
+        frame.debuffs:SetUnit(frame.tank)
+        frame.debuffs:Show()
+        frame.debuffs:UpdateAllAuras()
+    elseif frame.debuffs then
+        frame.debuffs:Hide()
     end
 end
 
@@ -432,17 +478,45 @@ local function Watch()
     if PALADIN then events:RegisterUnitEvent("UNIT_AURA", "player") end
 end
 
-local function Show()
-    local showDebuffs = S.Get("coTankDebuffs")
-    if tank then
-        for _, event in ipairs(UNIT_EVENTS) do unitEvents:RegisterUnitEvent(event, tank) end
-        Paint()
-    elseif unlocked then
-        Preview()
+local function SetTank(frame, tank)
+    frame.tank = tank
+    frame:SetAttribute("unit", tank)
+    frame.bar:UnregisterAllEvents()
+end
+
+local function HideFrom(first)
+    for i = first, #bars do
+        SetTank(bars[i], nil)
+        ShowDebuffs(bars[i], false)
+        bars[i]:Hide()
     end
-    ShowPreviewDebuffs(showDebuffs and not tank and unlocked == true)
-    ShowDebuffs(showDebuffs)
-    frame:SetShown(tank ~= nil or unlocked == true)
+end
+
+local function Show(i)
+    local frame, tank = bars[i], tanks[i]
+    if not frame then
+        frame = Build(nil, bars[1])
+        bars[i] = frame
+    end
+    SetTank(frame, tank)
+    Restyle(frame)
+    if i == 1 then
+        CoverStack(frame)
+        Place(frame)
+    else
+        Stack(frame, bars[i - 1])
+    end
+    if tank then
+        frame.bar:SetScript("OnEvent", OnUnitEvent)
+        for _, event in ipairs(UNIT_EVENTS) do frame.bar:RegisterUnitEvent(event, tank) end
+        Paint(frame)
+    else
+        Preview(frame)
+    end
+    local showDebuffs = S.Get("coTankDebuffs")
+    ShowPreviewDebuffs(frame, showDebuffs and not tank)
+    ShowDebuffs(frame, showDebuffs)
+    frame:Show()
 end
 
 function Refresh()
@@ -450,29 +524,21 @@ function Refresh()
         events:RegisterEvent("PLAYER_REGEN_ENABLED")
         return
     end
-    unitEvents:UnregisterAllEvents()
-    tank = nil
+    wipe(tanks)
     local waiting = On() and S.Get("coTankRaidOnly") and not unlocked and not IsInRaid()
     if not On() or waiting then
         events:UnregisterAllEvents()
         if waiting then events:RegisterEvent("GROUP_ROSTER_UPDATE") end
-        if debuffs then debuffs:Hide() end
-        if frame then frame:Hide() end
+        HideFrom(1)
         return
     end
-    if not frame then Build() end
+    if not bars[1] then bars[1] = BuildFirst() end
     Watch()
-    tank = PlayerIsTank() and FindOtherTank() or nil
-    frame:SetAttribute("unit", tank)
-    frame.mover:SetShown(unlocked == true)
-    if not tank and not unlocked then
-        if debuffs then debuffs:Hide() end
-        frame:Hide()
-        return
-    end
-    Restyle()
-    Place()
-    Show()
+    if PlayerIsTank() then FindOtherTanks() end
+    bars[1].mover:SetShown(unlocked == true)
+    local count = unlocked and S.Get("coTankMax") or #tanks
+    for i = 1, count do Show(i) end
+    HideFrom(count + 1)
 end
 
 local function OnSettingChanged(key)
@@ -502,8 +568,11 @@ local POSITION = { { top = "Above", bottom = "Below", left = "Left", right = "Ri
     { "top", "bottom", "left", "right", "topleft", "topright", "bottomleft", "bottomright", "center" } }
 local GROW = { { CENTER = "Centred", RIGHT = "Right", LEFT = "Left", UP = "Up", DOWN = "Down" },
     { "CENTER", "RIGHT", "LEFT", "UP", "DOWN" } }
+local STACK_GROW = { { down = "Down", up = "Up" }, { "down", "up" } }
+local WHY_SEVERAL = "Needs Max Tanks above 1"
 local FROM_ANCHOR = ns.L("From the centre of the anchor frame. Only used while anchored to a frame.")
 
+local function Several() return S.Get("coTankMax") > 1 end
 local function OwnHealthColour() return not S.Get("coTankClassColor") end
 local function OwnNameColour() return S.Get("coTankName") and not S.Get("coTankNameClassColor") end
 
@@ -521,6 +590,10 @@ ns.Shared.Settings.Page("QoL/Combat", S):Card({
     summary = Summary,
     rows = {
         { key = "coTankRaidOnly", label = "Raid Groups Only", toggle = true },
+        { key = "coTankMax", label = "Max Tanks", slider = TANKS_RANGE,
+          help = "How many of your group's other tanks to show, each with their own bar." },
+        { key = "coTankGrow", label = "Growth Direction", choice = STACK_GROW, needs = Several, why = WHY_SEVERAL },
+        { key = "coTankSpacing", label = "Tank Spacing", slider = STACK_SPACING_RANGE, needs = Several, why = WHY_SEVERAL },
         Group("Name"),
         { key = "coTankName", label = "Show Name", toggle = true },
         { key = "coTankNameLength", label = "Name Length", slider = NAME_LENGTH_RANGE, needs = "coTankName",
