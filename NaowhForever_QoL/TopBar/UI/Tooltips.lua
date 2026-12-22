@@ -15,6 +15,7 @@ local READY, COOLDOWN = St.READY_RGB, St.COOLDOWN_RGB
 local MEM_SCAN_EVERY, MEM_SHOWN, KB_PER_MB = 30, 10, 1024
 local ROUND = C.ROUND
 local ADDON_TITLE = 2
+local HALF = 2
 
 local TEXT_HEARTH = "Hearthstone"
 local TEXT_BIND, TEXT_COOLDOWN, TEXT_READY = ns.L("Bind"), ns.L("Cooldown"), ns.L("Ready")
@@ -36,12 +37,19 @@ local function TipHidden(self)
     tipBase = nil
 end
 
+local function Side(owner)
+    local _, y = owner:GetCenter()
+    local screen = UIParent:GetHeight() * UIParent:GetEffectiveScale()
+    if y and y * owner:GetEffectiveScale() < screen / HALF then return "ANCHOR_TOP" end
+    return "ANCHOR_BOTTOM"
+end
+
 local function OwnTooltip(owner)
     if not tipHooked then
         tipHooked = true
         GameTooltip:HookScript("OnHide", TipHidden)
     end
-    GameTooltip:SetOwner(owner, "ANCHOR_BOTTOM")
+    GameTooltip:SetOwner(owner, Side(owner))
     tipBase = tipBase or GameTooltip:GetScale()
     GameTooltip:SetScale(tipBase * S.Get("tooltipScale") / PERCENT)
 end
@@ -138,7 +146,7 @@ function Tooltips.Broker(owner, name)
     if obj.OnEnter then
         obj.OnEnter(owner)
     elseif obj.OnTooltipShow then
-        GameTooltip:SetOwner(owner, "ANCHOR_BOTTOM")
+        GameTooltip:SetOwner(owner, Side(owner))
         obj.OnTooltipShow(GameTooltip)
         GameTooltip:Show()
     end
