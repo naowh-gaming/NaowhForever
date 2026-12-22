@@ -30,7 +30,7 @@ local BATTALION_LIGHT = {
     ambientIntensity = 0.48, ambientColor = CreateColor(1, 1, 1),
     diffuseIntensity = 0.45, diffuseColor = CreateColor(1, 1, 1),
 }
-local BATTALION = 136165
+local BATTALION, BATTALION_DROP = 136165, 0.47
 
 local FACE_AT = 0.42
 
@@ -473,6 +473,7 @@ local function ShowModel(card, model, w, h)
     card.model:Show()
     card.model:SetDisplayInfo(model)
     card.model:SetPortraitZoom(MODEL_ZOOM)
+    card.model:SetViewTranslation(0, model == BATTALION and -h * BATTALION_DROP or 0)
     if model == BATTALION then card.model:SetLight(true, BATTALION_LIGHT) end
     card.model:SetPaused(true)
 end

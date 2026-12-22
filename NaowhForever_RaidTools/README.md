@@ -82,7 +82,9 @@ NaowhForever_RaidTools/
   comes from matching black and white captures of each model. Dark portraits get a second, additive pass using the same texture and coordinates.
   Names sit at the bottom left, on two lines when they need them.
   Time-Lost Battalion and Umbrinoth lack paired captures, so their cards use paused in-game
-  models with the same display IDs as the Dungeon Journal. Onyxia keeps her journal artwork.
+  models with the same display IDs as the Dungeon Journal. The portrait camera centers the Battalion's chest,
+  so `BATTALION_DROP` moves it down that share of the card's height to show its face. Onyxia keeps her journal
+  artwork.
 - Reminders are saved account-wide (`raidTools` in the account settings) and shared by Export and
   Import. Import skips a line identical to a reminder already in the list, so pasting the same export
   twice does not double it.

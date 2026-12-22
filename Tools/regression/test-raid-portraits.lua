@@ -24,6 +24,7 @@ function methods:Hide() self.shown = false end
 function methods:IsVisible() return self.shown end
 function methods:SetTexCoord(l, r, t, b) self.crop = { l, r, t, b } end
 function methods:SetPortraitZoom(zoom) self.zoom = zoom end
+function methods:SetViewTranslation(x, y) self.shift = { x, y } end
 function methods:SetTexture(path) self.path = path end
 function methods:SetDisplayInfo(id) self.id = id end
 function methods:ClearModel() self.id = nil end
@@ -68,6 +69,9 @@ local function Visit(raid, slot, id)
                 art = card.model
                 assert(not card.lift.shown, "no stale image over a model")
                 if id == 136165 then assert(art.light.ambientIntensity < 1, "Battalion lighting") end
+                local x, y = unpack(art.shift or {})
+                assert(x == 0 and (id == 136165 and y < 0 and -y < art.h or id ~= 136165 and y == 0),
+                    "only the Battalion moves down to show its face")
                 assert(art.id == id and art.zoom > 0.5 and art.zoom <= 1 and art.paused and not card.portrait.shown, boss.name)
             else
                 assert(not card.model or (not card.model.shown and not card.model.id), "stale model")
