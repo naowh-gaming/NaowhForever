@@ -19,6 +19,8 @@ Shared/
                      client loads it (Shared.ItemFacts), from Tools/build/journal.py: the Journal's loot,
                      the BiS List's levels and the Gear Score's best read it
     FactionItems.lua the same for the factions' rewards, added to it, from Tools/build/factions.py
+    ClassLocks.lua   the classes each class-locked item is for, a bit a class (Shared.ClassLocks), from
+                     Tools/build/class_locks.py: the BiS List and the Journal's My Class Only read it
     SameMaps.lua     the maps the game has under two IDs, each to the one whose data it reads
                      (Shared.SameMaps), from Tools/build/same_maps.py
     Replaced.lua     the classic items Forever replaced with its own, classic ID -> Forever's

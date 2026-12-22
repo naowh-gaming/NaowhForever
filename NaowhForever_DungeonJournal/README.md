@@ -907,6 +907,8 @@ in the pull request it opens.
 - What a character keeps is saved under its GUID (first names are not unique on Forever),
   account-wide and outside every profile, so a profile switch or an exported profile never
   carries it.
+- My Class Only goes by the classes an item is locked to (Shared's `ClassLocks`) as well as its armor or
+  weapon type: a Paladin can wear plate, yet not the Warrior's raid set, and a tier token has no type.
 - A recipe's subclass maps to its profession's skill line as `GetProfessionInfo` names it
   (`RECIPE_SKILL`); a book (0) is no profession's and is listed whatever yours are. A cosmetic
   item is armor subclass 5.
