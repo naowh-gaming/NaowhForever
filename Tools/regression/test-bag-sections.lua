@@ -589,6 +589,7 @@ ns.Shared.Style.SEARCH_H, ns.Shared.Style.BAR_GAP = 20, 4
 ns.Shared.Parts = { Window = function() bankWindow = Part() return bankWindow end, TitleBar = Part,
     FooterBrand = function() end, FooterNote = Part, SearchBox = Part, HudFont = function() end }
 setmetatable(ns.Shared.Style, { __index = function() return 20 end })
+B.BuySlots = { Wire = function() end }
 B.BagBar = { New = Part, Set = function() end, Paint = function() end, Width = function() return 0 end }
 B.Mover, B.Window, B.Themes.Paint = {}, {}, function() end
 B.Grid.Holder = function(_, bag) hidden[bag] = false end

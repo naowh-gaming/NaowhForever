@@ -17,6 +17,7 @@ local SPOT = { "TOPLEFT", 60, -120 }
 local HEADER, FOOTER = St.WINDOW_HEADER, St.WINDOW_FOOTER
 local BUTTON_W, BUTTON_H = 64, 22
 local ACTION_W = 118
+local BUY_NAME = "NaowhForeverBuyBankSlots"
 local SORT_KIND = "bank"
 local TRADE = { [Enum.ItemClass.Tradegoods] = true, [Enum.ItemClass.Reagent] = true }
 local START_W, START_H = 400, 300
@@ -324,7 +325,8 @@ local function Build()
     typeButton.tipTitle, typeButton.tipText = TEXT_ACCOUNT, AccountTip
     typeButton:SetScript("OnEnter", TipEnter)
     typeButton:SetScript("OnLeave", GameTooltip_Hide)
-    buy = ns.Button(window, ns.L("Buy Slots"), BUTTON_W, BUTTON_H, Bank.BuySlots)
+    buy = ns.Button(window, ns.L("Buy Slots"), BUTTON_W, BUTTON_H, nil, B.BuySlots.TEMPLATE, BUY_NAME)
+    B.BuySlots.Wire(buy)
     buy:SetPoint("RIGHT", typeButton, "LEFT", -C.BAR_GAP, 0)
     window.subtitle:SetPoint("RIGHT", buy, "LEFT", -St.BAR_GAP, 0)
     Parts.FooterBrand(window, PAGE)
@@ -411,6 +413,10 @@ end
 
 function Bank.Account()
     return window ~= nil and window:IsShown() and bankType == ACCOUNT
+end
+
+function Bank.Type()
+    return bankType
 end
 
 function Bank.IsOpen()

@@ -13,6 +13,7 @@
     <Script file="View\Button.lua"/>
     <Script file="View\Grid.lua"/>
     <Script file="View\Layout.lua"/>
+    <Script file="View\BuySlots.lua"/>
     <Script file="View\BagBar.lua"/>
     <Script file="UI\Window.lua"/>
     <Script file="UI\BankWindow.lua"/>

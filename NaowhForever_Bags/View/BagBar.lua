@@ -20,7 +20,7 @@ local TEXT_EMPTY = ns.L("Empty bag slot")
 local TEXT_BACKPACK = ns.L("Backpack")
 local TEXT_KEYRING = ns.L("Keyring")
 local TEXT_BANK = ns.L("Bank")
-local TEXT_UNBOUGHT = ns.L("Click to buy more slots in the default bank.")
+local TEXT_UNBOUGHT = ns.L("Click to buy the next bank slot.")
 local TEXT_IGNORE = ns.L("Ignore in Sort")
 local TEXT_MENU_TIP = ns.L("Right-click for more.")
 local KIND_BACKPACK, KIND_BAG, KIND_BANK, KIND_KEYRING = "backpack", "bag", "bank", "keyring"
@@ -30,6 +30,7 @@ local REAGENT_RGB = { r = 0.35, g = 0.8, b = 0.45 }
 local TEXT_REAGENT_EMPTY = ns.L("Reagent bag slot")
 local TEXT_REAGENT_TIP = ns.L("Takes a reagent bag only.")
 local BANK_SLOTS = Enum.BagIndex.Characterbanktab
+local BUY_NAME = "NaowhForeverBuyBankSlot%d"
 
 local BagBar = {}
 B.BagBar = BagBar
@@ -72,7 +73,6 @@ end
 local function OnClick(button, mouse)
     if Holding() then return Put(button) end
     if mouse == "RightButton" then return Menu(button) end
-    if button.kind == KIND_BANK and not button.bought then return B.BankWindow.BuySlots() end
     button.bar.onPick(button.bag, button.kind)
 end
 
@@ -135,6 +135,29 @@ local function New(bar)
     button:SetScript("OnDragStart", Pickup)
     button:SetScript("OnReceiveDrag", Put)
     return button
+end
+
+local function EnterBuy(buy)
+    OnEnter(buy.slot)
+end
+
+local function LeaveBuy(buy)
+    OnLeave(buy.slot)
+end
+
+local function SetBuy(button, index)
+    local buying = button.kind == KIND_BANK and not button.bought
+    button.padSkip = buying or nil
+    if buying and not button.buy then
+        local buy = CreateFrame("Button", BUY_NAME:format(index), button.bar, B.BuySlots.TEMPLATE)
+        buy.slot = button
+        buy:SetAllPoints(button)
+        buy:SetFrameLevel(button.edge:GetFrameLevel() + 1)
+        buy:SetScript("OnEnter", EnterBuy)
+        buy:SetScript("OnLeave", LeaveBuy)
+        button.buy = B.BuySlots.Wire(buy)
+    end
+    if button.buy then button.buy:SetShown(buying) end
 end
 
 local function EnterBar(bar)
@@ -228,12 +251,16 @@ function BagBar.Set(bar, bags, bought)
         button.bankSlot = bag > Enum.BagIndex.CharacterBankTab_1 and bag <= Enum.BagIndex.CharacterBankTab_9
             and bankSlot or nil
         button.bought = not bought or bought[bag] == true
+        SetBuy(button, i)
         button:ClearAllPoints()
         button:SetPoint("LEFT", bar, "LEFT", left, 0)
         button:Show()
         left = left + C.BAR_SLOT
     end
-    for i = #bags + 1, #bar.buttons do bar.buttons[i]:Hide() end
+    for i = #bags + 1, #bar.buttons do
+        bar.buttons[i]:Hide()
+        if bar.buttons[i].buy then bar.buttons[i].buy:Hide() end
+    end
     bar:SetWidth(math.max(1, left))
     BagBar.Paint(bar)
 end

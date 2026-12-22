@@ -32,6 +32,7 @@ NaowhForever_Bags/
     Grid.lua              every bag's buttons, made once per slot, placed by the layouts (Bags.Grid)
     Layout.lua            a set of bags drawn as one grid under your By Bag sections or as category sections, and
                           dimmed by search
+    BuySlots.lua          Buy Slots passed to the game's own purchase button, and its question in the NF look
     BagBar.lua            the bag row: how full each bag is, hover lights it, click shows only it, drag to swap
   UI/
     Window.lua            the bag window: search, bag bar, the grid or sections, the keyring flyout, Sort (right-click undoes),
@@ -146,8 +147,15 @@ NaowhForever_Bags/
   the game's own item click. The account bank button shows only while `C_Bank.CanViewBank` says it is open.
 - Bank bag slots on the bar drag and drop through the game's bank bag container
   (`Enum.BagIndex.Characterbanktab`), as the game's bank does; unbought ones show grey.
-  Buy Slots and a click on a grey slot return control to the game for the rest of the visit. The default
-  bank handles the price, confirmation and protected purchase. The bank and bag searches share one filter.
+  `C_Bank.PurchaseBankTab` is refused from addon code, so Buy Slots and a click on a grey slot are
+  `InsecureActionButtonTemplate` buttons whose secure click presses the game's own purchase button in the faded
+  bank. The game then asks its own question (`CONFIRM_BUY_BANK_TAB`) with the price, and its Yes buys the slot.
+  Their `useOnKeyDown` is off, or the game's cast-on-key-down setting would drop the click. The template is not a
+  protected frame, so the window still opens and grows in combat. That question is drawn in the NF look while the
+  bank window is open: the game's art is faded and NF's parts sit on its `BG` and buttons, never on the dialog,
+  whose layout reads its children; both are put back as it hides, as the game reuses the dialog. The Forever look
+  leaves it as the game's. When the game's bank is on the other bank type than the window (the account bank), the
+  click hands the visit back to the game's bank, as buying there would buy for the wrong bank. The bank and bag searches share one filter.
 - Items get `padSecure`, so under the Gamepad interface style A picks up or places and X uses, as real presses
   (`Shared/UI/GamepadNav.lua`). Y opens the item menu (`padMenu`), and LB and RB step the window through each
   bag and back to all of them, or the guild bank through the tabs you can see (`padPage`). The search box takes
