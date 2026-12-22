@@ -8487,6 +8487,7 @@ L["Loop every spot"] = true
 L["Farm mode"] = true
 L["Shows every spot of the running loop on the minimap and runs the Loot Session with it."] = true
 L["Your next stop"] = true
+L["Up %d of %d times %d to %d minutes after gathering"] = true
 L["Stop Loop"] = true
 L["Clears the waypoint and ends the loop."] = true
 L["Farm needs Quality of Life (Glimmer's herb and vein map) and Professions turned on."] = true

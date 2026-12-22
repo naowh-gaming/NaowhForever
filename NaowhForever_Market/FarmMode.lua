@@ -4,15 +4,16 @@ local ns = _G.NaowhForever
 local Market = ns.Market
 local C = Market.C
 local S = Market.Settings
-local Farm, Runs = Market.Farm, Market.Runs
+local Farm, Runs, Respawn = Market.Farm, Market.Runs, Market.Respawn
 
 local STORE = "marketFarmMode"
 local PERCENT = 100
 local SAME_SPOT = 0.01
 local LOGIN_SETTLE = 5
+local LOOK_EVERY = 1
 local EVENTS = { "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED" }
 
-local loop, at, wake, events
+local loop, at, wake, events, looking
 
 local Mode = { spots = {} }
 Market.FarmMode = Mode
@@ -22,7 +23,31 @@ function Mode.Loop()
 end
 
 function Mode.Faded(spot)
-    return spot.picked ~= nil and time() - spot.picked < C.PICKED_FADE
+    return spot.picked ~= nil and time() - spot.picked < Respawn.Fade(spot.id, spot.kind)
+end
+
+local function Watching()
+    if not loop or loop.kind == "fish" then return false end
+    local now = time()
+    for _, spot in ipairs(Mode.spots) do
+        if Respawn.Watched(spot, now) then return true end
+    end
+    return false
+end
+
+local function Look()
+    if not Watching() then
+        looking:Cancel()
+        looking = nil
+        return
+    end
+    if InCombatLockdown() or UnitIsDeadOrGhost("player") or UnitOnTaxi("player") then
+        return Respawn.Forget(Mode.spots)
+    end
+    local here = Farm.Here(loop.map)
+    if not here then return end
+    local width, height = C_Map.GetMapWorldSize(loop.map)
+    Respawn.Look(Mode.spots, here.x, here.y, width, height, time())
 end
 
 local function Redraw()
@@ -30,9 +55,13 @@ local function Redraw()
     wake = nil
     local first
     for _, spot in ipairs(Mode.spots) do
-        if Mode.Faded(spot) then first = math.min(first or spot.picked, spot.picked) end
+        if Mode.Faded(spot) then
+            local back = spot.picked + Respawn.Fade(spot.id, spot.kind)
+            first = math.min(first or back, back)
+        end
     end
-    if first then wake = C_Timer.NewTimer(first + C.PICKED_FADE - time() + 1, Redraw) end
+    if first then wake = C_Timer.NewTimer(first - time() + 1, Redraw) end
+    if not looking and Watching() then looking = C_Timer.NewTicker(LOOK_EVERY, Look) end
     if Mode.OnChange then Mode.OnChange() end
 end
 
@@ -47,7 +76,7 @@ local function Aim()
     end
 end
 
-local function Mark(id, x, y, when)
+local function Nearest(id, x, y)
     local width, height = C_Map.GetMapWorldSize(loop.map)
     local best, pick = C.LOOP_GATHER_NEAR * C.LOOP_GATHER_NEAR, nil
     for _, spot in ipairs(Mode.spots) do
@@ -57,19 +86,20 @@ local function Mark(id, x, y, when)
             if d <= best then best, pick = d, spot end
         end
     end
-    if pick then pick.picked = math.max(pick.picked or 0, when) end
+    return pick
 end
 
 local function Fill()
     wipe(Mode.spots)
     if loop then
         Farm.RunningSpots(loop, Mode.spots)
-        local since = time() - C.PICKED_FADE
+        local since = time() - Respawn.SPAN
         for _, run in ipairs(Runs.List()) do
             if run.last < since then break end
             for _, event in ipairs(run.events) do
                 local when = run.start + event.t
-                if when > since and event.x and event.map == loop.map then Mark(event.id, event.x, event.y, when) end
+                local spot = when > since and event.x and event.map == loop.map and Nearest(event.id, event.x, event.y)
+                if spot then spot.picked = math.max(spot.picked or 0, when) end
             end
         end
     end
@@ -127,7 +157,8 @@ function Farm.OnGathered(id)
     if not loop then return end
     local here = id and Farm.Here(loop.map)
     if here then
-        Mark(id, here.x, here.y, time())
+        local spot = Nearest(id, here.x, here.y)
+        if spot then Respawn.Picked(spot, time()) end
     elseif loop.kind == "fish" then
         Fill()
     end

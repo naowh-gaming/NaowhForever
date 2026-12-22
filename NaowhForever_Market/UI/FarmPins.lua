@@ -3,7 +3,7 @@ local ns = _G.NaowhForever
 
 local Market = ns.Market
 local St = Market.Style
-local Farm, Mode = Market.Farm, Market.FarmMode
+local Farm, Mode, Respawn = Market.Farm, Market.FarmMode, Market.Respawn
 
 local PINS_MAX = 80
 local PIN, NEXT_PIN, RING = 10, 15, 2
@@ -12,6 +12,8 @@ local ARROWS_MAX = 4
 local ARROW, NEXT_ARROW, ARROW_RIM = 12, 18, 4
 local TEXT_NEXT = ns.L("Your next stop")
 local TEXT_PICKED = ns.L("Gathered %s")
+local TEXT_SEEN = ns.L("Up %d of %d times %d to %d minutes after gathering")
+local SECONDS_PER_MINUTE = 60
 
 local KIND_RGB = { herb = St.HERB_RGB, ore = St.ORE_RGB, skin = St.SKIN_RGB, fish = St.FISH_RGB }
 
@@ -23,7 +25,11 @@ local function OnEnter(pin)
     GameTooltip:SetText(Farm.SpotName(spot, ""), 1, 1, 1)
     local c = St.GOLD_RGB
     if spot == Mode.next then GameTooltip:AddLine(TEXT_NEXT, c.r, c.g, c.b) end
-    if Mode.Faded(spot) then GameTooltip:AddLine(TEXT_PICKED:format(ns.Shared.Ago(spot.picked))) end
+    if spot.picked then
+        local up, visits, from, to = Respawn.Seen(spot.id, time() - spot.picked)
+        if up or Mode.Faded(spot) then GameTooltip:AddLine(TEXT_PICKED:format(ns.Shared.Ago(spot.picked))) end
+        if up then GameTooltip:AddLine(TEXT_SEEN:format(up, visits, from / SECONDS_PER_MINUTE, to / SECONDS_PER_MINUTE)) end
+    end
     GameTooltip:Show()
 end
 

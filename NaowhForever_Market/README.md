@@ -110,6 +110,7 @@ NaowhForever_Market/
   Bank.lua           what your bank held when you last had it open, kept for each character, and what it would fetch (Market.Bank)
   Crafts.lua         your characters' known recipes priced at their best outlet, what your bags make, any recipe's cost, and its cost each day of the price history (Market.Crafts)
   Runs.lua           your gathering runs, what each node yields on average, and the pools you fish from (Market.Runs)
+  Respawn.lua        how often a node you gathered was up again when you came back, by how long you were away, and how long it stays faded (Market.Respawn)
   Farm.lua           zones ranked for your skills, a zone's spots priced, and its loop (Market.Farm)
   FarmMode.lua       while a loop runs: every spot of what it gathers, the stop you are on, what you gathered lately and the Loot Session's clock (Market.FarmMode)
   Data/
@@ -686,9 +687,26 @@ NaowhForever_Market/
   colors, and a larger gold one to the next stop however far it is. More than a few would ring the minimap in
   a rich zone. A spot you gathered lately has none until it is back, unless it is the next stop. They come
   with farm mode, with no switch of their own.
-- A gather fades the nearest spot of that node within `LOOP_GATHER_NEAR` yards for `PICKED_FADE`, read from
+- A gather fades the nearest spot of that node within `LOOP_GATHER_NEAR` yards, for as long as its respawns say (below), read from
   your recorded runs when the loop starts and marked as you gather after that, since a run stops recording at
   `RUN_EVENTS`. One timer waits for the first to come back. Camps do not fade.
+- Farm mode learns how likely a node is to be up some time after you gathered it, not a respawn timer:
+  another player may have picked it since, and Forever scrambles the spawn time in an object's GUID on
+  purpose, so nothing reads it. Coming back to a spot you gathered counts as up when you gather it again,
+  and as empty when you come within `LOOP_ARRIVE` (15) yards and go `RESPAWN_LEAVE` (40) yards off without.
+  You have to leave the spot first, so a vein mined in several goes is one gather. A gather alone would only
+  ever count successes, which is why nothing is learned outside farm mode, where both are seen. A pass in
+  combat, dead or on a flight counts for nothing. A node you chose to leave does count as empty, and a spot on
+  another layer as the same spot: neither can be told apart.
+- The counts are account-wide by node (`marketRespawns`), in `RESPAWN_STEPS` (12) steps of `RESPAWN_STEP`
+  (5 minutes). A node with `RESPAWN_MIN` (20) visits uses its own, else those of every herb or every vein,
+  else it fades for `PICKED_FADE` (10 minutes). Each step starts from `RESPAWN_PRIOR` (2) visits at the
+  usual `OCCUPANCY`, so one lucky or unlucky visit does not decide it, and a step that looks worse than an
+  earlier one is averaged with it, since a wait never makes a node less likely to be up. The fade ends at the
+  first step at half the last one's chance or more, 5 minutes at the least; past the longest wait you have
+  tried, nothing says the node is still gone, so it ends there, as it does for a node never up again. Farm's own map fades by the same rule.
+- Watching for visits is one look at your position a second (`LOOK_EVERY`), only while farm mode runs a
+  herb, vein or skinning loop with a spot gathered in the last hour.
 - While farm mode runs, Glimmer's herbs and veins leave the minimap (`Glimmer.YieldNodes`) and its chests
   stay. No Glimmer setting is written, so a reload or a crash cannot leave its icons off.
 - Farm mode starts the Loot Session's clock only when it is not running, and pauses it at the end only if it
@@ -704,7 +722,7 @@ NaowhForever_Market/
   moves on at its own `ARRIVED` reach; gathers and the radius are for the plain route.
 - The zone map is drawn from the map's own art (`C_Map.GetMapArtLayers` and
   `GetMapArtLayerTextures`, laid out in tiles as Blizzard's map canvas does), scaled to fit and
-  clipped. A spot gathered in the last `PICKED_FADE` (10) minutes is faded, its node likely gone.
+  clipped. A spot you gathered lately is faded, its node likely gone (`Respawn.Fade`, 10 minutes until learned).
 - A gather is a loot window whose items come from a herb or vein: `GetLootSourceInfo` gives each
   slot's source GUID, and Glimmer's `GUID_OBJECT` pattern its object ID, looked up in `Glimmer.NODES`.
   An item counts when its slot is taken (`LOOT_SLOT_CLEARED`), and the window's haul is recorded when
@@ -1402,7 +1420,7 @@ NaowhForever_Market/
 `test-market-auctions.lua` My Auctions and the items ahead, `test-market-auctions-page.lua` its page, filter and
 key, `test-market-worth.lua` the price history, Bag Worth and Best
 Way to Sell's verdict, `test-market-tooltip.lua` the tooltip lines and Shift swapping their stack prices, `test-market-chart.lua` the price
-chart, `test-market-crafts.lua` Crafts, `test-market-farm.lua` Farm, `test-market-farm-mode.lua` farm mode, `test-market-pool-pins.lua` the fishing pool pins, `test-market-runs.lua` gathering
+chart, `test-market-crafts.lua` Crafts, `test-market-farm.lua` Farm, `test-market-farm-mode.lua` farm mode, `test-market-respawn.lua` learned respawns, `test-market-pool-pins.lua` the fishing pool pins, `test-market-runs.lua` gathering
 runs, `test-market-extras.lua` sales, `test-market-ledger.lua` the Ledger's recording,
 `test-market-resale.lua` the posts it counts, each item's resale and sell rate and their tooltip lines, and
 `test-market-ledger-page.lua` its page; all load the rules through `Tools/regression/market_world.lua`.
@@ -1489,7 +1507,7 @@ Away from the auction house:
 30. A crafted item's tooltip shows Made by and its materials' cost; a material's shows Crafts into.
 31. Farm lists the zones for your Herbalism and Mining, richest first, each with its best items.
 32. Picking a zone draws its map with every herb and vein: bigger pins for more gold, a gold line for
-    the loop, faded pins for nodes you gathered in the last ten minutes.
+    the loop, faded pins for nodes you gathered lately (ten minutes until respawns are learned).
 33. Herbs, Veins and Nodes I Can't Gather Yet change the map, the loop and the list.
 34. Start Loop places a waypoint at the nearest stop and the next as you reach each: within 15 yards
     of it, or when you gather a node near it. The Waypoint Pin's navigator skips to the next stop, as
@@ -1951,7 +1969,7 @@ Resale and sell rate, with Record Gold on:
 187. On Farm, with the Loot Feed and Glimmer's Minimap Icons on, tick Farm mode and Start Loop in the zone you
      are in: the button reads Stop Loop, the minimap shows a dot for every spot of what you loop, the next
      stop larger and ringed in gold, Glimmer's herbs and veins go while its chests stay, and the Loot Session
-     runs. Gather a node: its dot fades, and is back ten minutes later. Look at another zone: Start Loop shows
+     runs. Gather a node: its dot fades, and is back ten minutes later (until step 190 has taught it better). Look at another zone: Start Loop shows
      there and the minimap does not change. With Journeys on, reload, then die and release: the dots come back
      with the loop. Stop Loop: the dots go, Glimmer's icons return and the session pauses. Start the session
      yourself first and it keeps running at the end. Check the whole of it with Journeys off too: there a
@@ -1967,3 +1985,8 @@ Resale and sell rate, with Record Gold on:
      Click the one on the map for a waypoint, again to remove it. Move Pool Pin Size: the map's pins follow.
      With farm mode, Start Loop on the zone's fishing row: farm mode's dots replace the icons on the minimap,
      and Stop Loop brings them back. Turn both off: no pins. No Lua error.
+190. In farm mode, gather a node, ride 50 yards off and come back to it three times within five minutes while it
+     is empty, going 50 yards off again each time. Hover its dot within those five minutes: "Up 0 of 3 times 0
+     to 5 minutes after gathering". Mine a vein in several goes: it counts nothing. After an evening of loops,
+     hover dots you gathered earlier: the counts look like what you saw, and dots come back sooner or later than
+     ten minutes. Reload: the counts are kept. No Lua error.

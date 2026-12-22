@@ -13,7 +13,7 @@ local FILES = { "Shared/Game/Inventory.lua", "NaowhForever_Market/Market.lua", "
     "NaowhForever_Market/Sales.lua", "NaowhForever_Market/Auctions.lua", "NaowhForever_Market/History.lua",
     "NaowhForever_Market/Watch.lua", "NaowhForever_Market/Worth.lua", "NaowhForever_Market/Bank.lua",
     "NaowhForever_Market/Crafts.lua",
-    "NaowhForever_Market/Runs.lua", "NaowhForever_Market/Farm.lua" }
+    "NaowhForever_Market/Runs.lua", "NaowhForever_Market/Respawn.lua", "NaowhForever_Market/Farm.lua" }
 
 local function Noop() end
 

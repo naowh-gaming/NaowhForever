@@ -4,7 +4,7 @@ local ns = _G.NaowhForever
 local Market = ns.Market
 local C = Market.C
 local S = Market.Settings
-local Runs = Market.Runs
+local Runs, Respawn = Market.Runs, Market.Respawn
 
 local KIND, NEED, NAME = 1, 2, 3
 local GATHER_ITEM = 3
@@ -549,7 +549,7 @@ local function GatherZone(mapID)
             spot.can, spot.wanted = skill[kind] >= node[NEED], Wanted(kind) and not hidden[spot.item]
             spot.reach = plan or spot.can
             local last = picked[id .. ":" .. all[i + 1] .. ":" .. all[i + 2]]
-            spot.picked = last and now - last < C.PICKED_FADE and last or nil
+            spot.picked = last and now - last < Respawn.Fade(id, kind) and last or nil
             most = math.max(most, spot.value)
             spots[#spots + 1] = spot
         end

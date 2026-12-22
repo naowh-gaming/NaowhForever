@@ -32,6 +32,7 @@
     <Script file="Data\Fishing.lua"/>
     <Script file="Data\Writs.lua"/>
     <Script file="Data\Orders.lua"/>
+    <Script file="Respawn.lua"/>
     <Script file="Farm.lua"/>
     <Script file="FarmMode.lua"/>
     <Script file="Decisions.lua"/>

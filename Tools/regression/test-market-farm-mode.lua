@@ -69,6 +69,15 @@ local function Session(opts)
         t.wakes[#t.wakes + 1] = timer
         return timer
     end
+    t.tickers = {}
+    env.C_Timer.NewTicker = function(_, fn)
+        local ticker = { fn = fn, Cancel = function(self) self.cancelled = true end }
+        t.tickers[#t.tickers + 1] = ticker
+        return ticker
+    end
+    env.InCombatLockdown = function() return t.combat or false end
+    env.UnitIsDeadOrGhost = function() return t.dead or false end
+    env.UnitOnTaxi = function() return t.taxi or false end
     env.Minimap = {}
     t.M.Style = { ROUND = "round", GOLD_RGB = { r = 1, g = 0.82, b = 0 }, BORDER_RGB = { r = 0, g = 0, b = 0 },
         HERB_RGB = { r = 0, g = 1, b = 0 }, ORE_RGB = { r = 1, g = 0.5, b = 0 }, SKIN_RGB = {}, FISH_RGB = { r = 0, g = 0, b = 1 } }
@@ -248,6 +257,55 @@ after.combat = false
 after.Fire("PLAYER_REGEN_ENABLED")
 Check("and do when it ends", after.count == 5)
 
+-- Coming back to a spot you gathered.
+local back = Session({})
+back.Start(1)
+Check("with nothing gathered no ticker runs", #back.tickers == 0)
+back.x, back.y = 0.3, 0.3
+back.M.Runs.Record(COPPER, "ore", "a", { [2770] = 1 })
+local watch = back.tickers[1]
+Check("a gather starts one", #back.tickers == 1)
+local function Counts(id)
+    local node = back.account.marketRespawns and back.account.marketRespawns[id]
+    return node and node.up[1] or 0, node and node.empty[1] or 0
+end
+local function Go(x)
+    back.x, back.now = x, back.now + 10
+    watch.fn()
+end
+back.M.Runs.Record(COPPER, "ore", "a", { [2770] = 1 })
+Go(0.31)
+Go(0.3)
+Check("a vein mined again before you leave it counts nothing", Counts(COPPER) == 0 and select(2, Counts(COPPER)) == 0)
+Go(0.4)
+Go(0.3)
+Check("you are at it, which says nothing yet", select(2, Counts(COPPER)) == 0)
+Go(0.4)
+Check("leaving it with nothing gathered is an empty visit", select(2, Counts(COPPER)) == 1)
+Go(0.32)
+Go(0.4)
+Check("a pass farther than a stop's reach is no visit", select(2, Counts(COPPER)) == 1)
+for _, state in ipairs({ "combat", "dead", "taxi" }) do
+    Go(0.3)
+    back[state] = true
+    Go(0.31)
+    back[state] = false
+    Go(0.4)
+end
+Check("nor is one cut into by a fight, a death or a flight", select(2, Counts(COPPER)) == 1)
+Go(0.3)
+back.M.Runs.Record(COPPER, "ore", "b", { [2770] = 1 })
+Go(0.4)
+Check("a gather when you come back is an up visit, and no empty one", Counts(COPPER) == 1 and select(2, Counts(COPPER)) == 1)
+back.Route()
+watch.fn()
+Check("the ticker stops with the loop", watch.cancelled)
+back.Start(1)
+Check("and starts with the next, for what you gathered before it", #back.tickers == 2 and not back.tickers[2].cancelled)
+back.now = back.now + 3600
+back.tickers[2].fn()
+Check("until an hour after your last gather", back.tickers[2].cancelled)
+
 -- Pools.
 local fish = Session({})
 fish.M.FISH_CATCHES = { [1] = { 6291, 100 } }
@@ -259,6 +317,7 @@ Check("a fishing loop shows its pools, the one just fished faded", fish.count ==
     and not fish.Mode.Faded(fish.Spot(SCHOOL, 0.6)))
 table.insert(fish.account.marketPools[1], { id = SCHOOL, x = 0.8, y = 0.8, last = START })
 fish.F.Gathered()
+Check("pools are not watched", #fish.tickers == 0)
 Check("a pool found on the way joins them", fish.count == 3 and fish.Mode.Faded(fish.Spot(SCHOOL, 0.8)))
 
 -- Camps.
