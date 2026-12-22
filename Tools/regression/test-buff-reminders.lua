@@ -2119,6 +2119,16 @@ do
     t.Fire("BAG_UPDATE_DELAYED")
     t.Advance(0.5)
     Check("none carried, none asked for", t.Shown(), "")
+    t = Fixture({ units = { player = "MAGE" }, bags = { 277502, 277485 }, weapons = { [16] = false },
+        levels = { [277502] = 46, [277485] = 16 } })
+    t.state.subclasses[t.env.GetInventoryItemID("player", 16)] = 10
+    t.state.level = 30
+    t.Login()
+    Check("a scroll above your level gives way to one you can use", Click(t), "/use item:277485\n/use 16")
+    t.state.bags = { 277502 }
+    t.Fire("BAG_UPDATE_DELAYED")
+    t.Advance(0.5)
+    Check("only one above your level: no reminder", t.Shown(), "")
 end
 
 -- Soulstone: only in a group, counts your stone on anyone in it, and names who has it while timers are on.

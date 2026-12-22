@@ -928,10 +928,13 @@ local function OnScroll(list, family, warn)
     local slot = MissingSlot(family.weapons, warn, IMBUE)
     if not slot then return end
     local _, _, _, _, _, _, subclass = C_Item.GetItemInfoInstant(GetInventoryItemID("player", slot))
-    local items = family.fits[subclass]
-    local item = items and FirstCarried(items)
-    if not item then return end
-    list[#list + 1] = { icon = ItemIcon(item), key = family, items = items, item = item, slot = slot }
+    local items = {}
+    for _, id in ipairs(family.fits[subclass] or {}) do
+        local need = select(REQUIRED_LEVEL, C_Item.GetItemInfo(id)) or 0
+        if C_Item.GetItemCount(id) > 0 and need <= Level() then items[#items + 1] = id end
+    end
+    if not items[1] then return end
+    list[#list + 1] = { icon = ItemIcon(items[1]), key = family, items = items, item = items[1], slot = slot }
 end
 
 local function CustomBuffs()

@@ -304,7 +304,7 @@ NaowhForever_Combat/AuraBuffs/
 - Imbue Scroll (`imbueScroll`, Noemi's ask) is a mage's Scroll of Imbue: a one-hour `Imbue` weapon enchant (use
   spell effect 360, wago.tools build 1.60.1.71542), not an aura, and its spell is never known, so typing its ID in
   Spell IDs cannot work. Each scroll goes on one weapon type (`D.IMBUE_SCROLLS`, by weapon subclass from
-  SpellEquippedItems), so only those that fit the main hand are offered, and with none carried it stays quiet.
+  SpellEquippedItems), so only those that fit the main hand and your level are offered, and with none carried it stays quiet.
 - Soulstone (`soulstone`, Neixi's ask) is `group`: it looks for your Soulstone Resurrection (20707, 20762 to 20765)
   on every visible group member, dead ones included since the stone outlasts death, and only while you are in a
   group. A member out of sight leaves it unknown, so it stays quiet rather than nag about a stone it cannot see.
