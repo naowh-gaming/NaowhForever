@@ -452,6 +452,16 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   Closing a window still protected in combat makes it transparent instead of hiding it, and
   resizing waits for combat to end, for the same reason. It cannot be dragged in combat either, and a
   drag still going when combat starts ends there.
+- The window has the shared corner grip (`Parts.ZoomGrip`), hidden in combat, which also ends a resize
+  still going. Letting go gives Blizzard's window the same scale: it lies under ours, invisible but
+  still taking clicks, so at full size it would reach out past a smaller one, and the tabs take their
+  size from it. The panel manager can fit it back to its own scale before a SetPoint, so that hook
+  scales it again. Its top left corner stays put, and it gets its own scale back when ours steps aside.
+  Its SetScale comes from the metatable too, or the Shifter would put its own saved scale back. Opened
+  in combat, when Blizzard's window cannot be scaled, ours is at least as large until combat ends.
+- The size is per account but the place per profile, kept in UIParent's units so it stands at any
+  scale. A resized window with no place yet is itself brought on screen like its tabs. A docked
+  Shopping List keeps its own scale and is as tall as the window.
 - With the Forever skin each overview card is drawn on the game's card art for its profession
   (`profession-overview-card-<profession>-c60`, the Cooking, Fishing and First Aid ones
   `-generic-`), through the shared `Parts.ForeverCard`; a profession the game has no card for, or an
