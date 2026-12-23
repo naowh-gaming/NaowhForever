@@ -38,6 +38,8 @@ local ITEMS = {
     [36] = { "INVTYPE_WEAPONMAINHAND", { ITEM_MOD_HIT_RATING_SHORT = 30 } },
     [37] = { "INVTYPE_HOLDABLE", { ITEM_MOD_HIT_RATING_SHORT = 30, ITEM_MOD_AGILITY_SHORT = 10 } },
     [38] = { "INVTYPE_HOLDABLE", { ITEM_MOD_HIT_RATING_SHORT = 50 } },
+    [40] = { "INVTYPE_WEAPONMAINHAND", { ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 1.1 } },
+    [41] = { "INVTYPE_WEAPONMAINHAND", { ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 2.1 } },
 }
 
 -- A secret number: any arithmetic or comparison on it fails, as in the game.
@@ -71,7 +73,7 @@ local function Fixture(class)
     local env = setmetatable({
         _G = { NaowhForever = ns },
         UnitClass = function() return class, class end,
-        UnitLevel = function() return 60 end,
+        UnitLevel = function() return state.level or 60 end,
         -- While state.secret, your stats come back secret, as the game hands them out then.
         UnitStat = function() if state.secret then return SECRET, SECRET end return 50, 50 end,
         UnitAttackSpeed = function()
@@ -475,6 +477,33 @@ do
     check("one with no stat we read is refused", not SW.Import('( Pawn: v1: "x": SpellPen=1 )', key))
     check("a line that is not ours is refused", not SW.Import("hello") and not SW.Import("NFSW1:nobody:agi=1")
         and not SW.Import("NFSW1:combat-rogue:agi=x"))
+end
+
+-------------------------------------------------------------------------------
+--  Before talents: a plain weapon that hits harder, for a caster with no Weapon DPS weight
+-------------------------------------------------------------------------------
+do
+    local ns, state = Fixture("SHAMAN")
+    local SW = ns.StatWeights
+    state.level, state.worn = 5, { [16] = 40 }
+    local key = SW.ActiveSpec()
+    check("no talents yet: a shaman is weighed as Elemental, which has no Weapon DPS weight",
+        key == "elemental-shaman" and SW.For(key).dps == nil)
+    local function Gain(id) return SW.BestGain(id, "item:" .. id, SW.For(key), SW.Power(SW.For(key))) end
+    check("a mace with no stats that hits harder is an upgrade", math.abs(Gain(41)
+        - 100 * (2.1 - 1.1) / SW.Power(SW.For(key))) < 1e-6)
+    state.worn = { [16] = 41 }
+    check("one that hits softer is not", Gain(40) == nil)
+    check("the weights themselves are not changed", SW.For(key).dps == nil)
+    state.worn = { [16] = 40 }
+    SW.Set(key, "dps", 3)
+    check("your own Weapon DPS weight is used instead", math.abs(Gain(41)
+        - 100 * 3 * (2.1 - 1.1) / SW.Power(SW.For(key))) < 1e-6)
+    SW.Set(key, "dps", nil)
+    state.level = 9
+    check("still at level 9", Gain(41) ~= nil)
+    state.level = 10
+    check("from level 10 the spec's own weights decide", Gain(41) == nil)
 end
 
 -------------------------------------------------------------------------------
@@ -1337,6 +1366,9 @@ do
     local lines = table.concat(Lines(10), " ")
     check("its own line, beside the healing one", lines:find("% mana|r", 1, true) and lines:find("Holy", 1, true))
     check("nothing for an item with no mana", not table.concat(Lines(1), " "):find("mana", 1, true))
+    env.UnitLevel, state.worn[16] = function() return 5 end, 40
+    check("nor for a weapon that only hits harder, before talents", SW.BestGain(41, "item:41", mana, SW.Power(mana)) == nil)
+    env.UnitLevel, state.worn[16] = function() return 60 end, nil
     SW.PickSpec("shadow-priest")
     check("not for a damage spec", not table.concat(Lines(10), " "):find("mana", 1, true))
 end

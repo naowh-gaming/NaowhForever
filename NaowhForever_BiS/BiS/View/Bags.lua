@@ -21,6 +21,7 @@ local PLAIN_QUALITY = 1
 local PLAIN_LEVEL_RGB = { r = 1, g = 0.82, b = 0 }
 local BIND_GAP = 1
 local RANK_GAP = 2
+local WEIGHTS_WAIT = 0.5
 local FOREVER_KIND = B.C.FOREVER_KIND
 local SETTINGS = { enabled = true, bis = true, bisBagMarks = true, bisSetMarks = true }
 
@@ -31,6 +32,7 @@ local bagnon = {}
 local baganator, bagnonHooked
 local installed, registered = false, false
 local weights, power, readAt
+local weightsQueued = false
 local setItems, setWatch
 
 local function On()
@@ -209,10 +211,23 @@ local function ListChanged()
     if On() then Repaint() end
 end
 
+local function RepaintWeights()
+    weightsQueued = false
+    ListChanged()
+end
+
+local function WeightsChanged()
+    readAt = nil
+    if weightsQueued or not On() then return end
+    weightsQueued = true
+    C_Timer.After(WEIGHTS_WAIT, RepaintWeights)
+end
+
 local function Install()
     installed = true
     Bags.OnGameUpdate(GameBag)
     B.OnListChange(ListChanged)
+    SW.OnChange(WeightsChanged)
 end
 
 local function Release()

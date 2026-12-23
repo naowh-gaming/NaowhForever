@@ -93,7 +93,7 @@ function SW.ManaWeights()
     if manaWeights then return manaWeights end
     if not read then Read() end
     if not spiritMp5 then return nil end
-    manaWeights = { mp5 = 1, spi = spiritMp5, int = PER_FIVE * MANA_PER_INTELLECT / S.Get("fightLength") }
+    manaWeights = { mp5 = 1, dps = 0, spi = spiritMp5, int = PER_FIVE * MANA_PER_INTELLECT / S.Get("fightLength") }
     return manaWeights
 end
 

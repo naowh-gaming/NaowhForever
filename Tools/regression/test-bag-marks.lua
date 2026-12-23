@@ -65,7 +65,7 @@ function Frame(parent)
 end
 
 local WHITE = { r = 1, g = 1, b = 1 }
-local state = { bags = {}, values = {}, listeners = {}, lists = {}, overlays = {}, refreshed = 0 }
+local state = { bags = {}, values = {}, listeners = {}, lists = {}, overlays = {}, refreshed = 0, waits = {} }
 
 -- Items: 101 a helm, your BiS and new in Forever; 102 a chest, on no list; 500 a potion.
 local GEAR = { [101] = "INVTYPE_HEAD", [102] = "INVTYPE_CHEST" }
@@ -122,6 +122,7 @@ ns.StatWeights = {
     ActiveSpec = function() return "assassination-rogue" end,
     For = function() return WEIGHTS end,
     Power = function() state.powerReads = (state.powerReads or 0) + 1; return 100 end,
+    OnChange = function(fn) state.weightsChanged = fn end,
     BestGain = function(id, _, weights, power)
         return weights == WEIGHTS and power == 100 and state.upgrades[id] or nil
     end,
@@ -165,7 +166,7 @@ local env = setmetatable({
         return f
     end,
     securecallfunction = function(fn, ...) return fn(...) end,
-    C_Timer = { After = function(_, fn) fn() end },
+    C_Timer = { After = function(delay, fn) if delay > 0 then state.waits[#state.waits + 1] = fn else fn() end end },
     hooksecurefunc = function(a, b, c)
         local original = a[b]
         a[b] = function(...) original(...); c(...) end
@@ -262,6 +263,18 @@ RANK[102] = 2
 for _, fn in ipairs(state.lists) do fn() end
 check("a new list paints the stars again", chest.rank.text ~= "")
 RANK[102] = nil
+
+-- Your weights or your spec changed: the arrows again, once for a burst of changes.
+state.upgrades[101] = 2
+state.weightsChanged()
+state.weightsChanged()
+check("changed weights queue one repaint", #state.waits == 1 and helm.up.shown == false)
+table.remove(state.waits)()
+check("then the arrow shows, with no bag update", helm.up.shown == true)
+state.upgrades[101] = nil
+state.weightsChanged()
+table.remove(state.waits)()
+check("and goes when the item is no upgrade any more", helm.up.shown == false)
 
 -------------------------------------------------------------------------------
 --  EllesmereUI's bags
