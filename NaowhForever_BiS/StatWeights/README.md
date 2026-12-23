@@ -141,6 +141,14 @@ StatWeights/
 - While the game keeps your stats secret, a gain is measured against your stats' worth and weapon
   speeds from just before; they are forgotten when your gear or level changes, so no gain is shown
   from numbers that no longer hold.
+- Below level 10 (`FIRST_TALENT_LEVEL`) a spec with no Weapon DPS weight, every caster and healer, counts a point of it as
+  `EARLY_DPS` (1) in `SW.BestGain`: the defaults are for level 60, and before talents everyone swings a weapon, so a
+  plain mace that hits harder is an upgrade. The weights themselves stay as they are, so the BiS List's own picks do not
+  move, and Mana Upgrades, which counts mana only, sets its weapon dps to 0.
+- Below level 10 (`FIRST_TALENT_LEVEL`) a spec with no Weapon DPS weight, every caster and healer, counts a point of it as
+  `EARLY_DPS` (1) in `SW.BestGain`: the defaults are for level 60, and before talents everyone swings a weapon, so a
+  plain mace that hits harder is an upgrade. The weights themselves stay as they are, so the BiS List's own picks do not
+  move, and Mana Upgrades, which counts mana only, sets its weapon dps to 0.
 - Under `MIN_GAIN` (half a percent) is no upgrade. A ring or trinket is weighed against the weaker of
   the two you wear, a two-hander against both hands. A weapon is weighed in the off hand only when
   `CanDualWield`. The game files a cloak under cloth; everyone wears one, so its subclass is read as

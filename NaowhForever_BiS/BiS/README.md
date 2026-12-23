@@ -281,6 +281,8 @@ Other modules call in through `ns`: `ns.IsBisItem` (the Journal, Bag Space, the 
   Trinkets. The IDs are read once, on the first paint, and again after `EQUIPMENT_SETS_CHANGED`, which is
   listened to only while the marks are on. A second copy of an item in a set is marked too: the sets keep
   IDs, not which copy.
+- Bag Marks repaint `WEIGHTS_WAIT` (half a second) after your weights or your spec change, however many changes
+  come in that time: Healer Mana reports one with every change of your stats.
 - Bag Marks: ours is a frame over each bag button, kept in our own table (nothing stored on theirs),
   painted after the bag paints the slot. Off, nothing is hooked or made; turned off after being on,
   ours hide and EllesmereUI's overlay hook is let go. Baganator gets the same marks through the

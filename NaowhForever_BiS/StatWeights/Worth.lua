@@ -23,6 +23,7 @@ local ITEM_EVENT = "GET_ITEM_INFO_RECEIVED"
 local BAG_EVENTS = { "BAG_UPDATE", "BAG_UPDATE_DELAYED" }
 local PARTNERS_ONLY = { BAG_UPDATE = true, BAG_UPDATE_DELAYED = true, GET_ITEM_INFO_RECEIVED = true }
 local DPS = "dps"
+local FIRST_TALENT_LEVEL, EARLY_DPS = 10, 1
 local FACT_CLASS, FACT_SUBCLASS, FACT_REQUIRED = 1, 2, 4
 local DPS_SHARE = { [16] = 1, [17] = 0.5 }
 local OTHER_HAND = { [16] = 17, [17] = 16 }
@@ -44,6 +45,7 @@ local lastMain, lastOff
 local lastPower = setmetatable({}, { __mode = "k" })
 local partners = setmetatable({}, { __mode = "k" })
 local forgetter, bagsWatched
+local early = setmetatable({}, { __mode = "k" })
 local facts = {}
 local noPartners = { [MAIN_HAND] = {}, [OFF_HAND] = {} }
 
@@ -376,9 +378,19 @@ function SW.CountHit(stats, weights)
     end
 end
 
+local function WithDps(weights)
+    local mine = early[weights]
+    if mine then return mine end
+    mine = { dps = EARLY_DPS }
+    for stat, worth in pairs(weights) do mine[stat] = worth end
+    early[weights] = mine
+    return mine
+end
+
 function SW.BestGain(id, link, weights, power)
     local slots = Items.SlotsFor(id)
     if not (slots and weights) then return nil end
+    if weights.dps == nil and SW.Level() < FIRST_TALENT_LEVEL then weights = WithDps(weights) end
     if Wearing(id, slots) or not Usable(id, link) then return nil end
     local twoHand = Items.IsTwoHand(id)
     local main = Items.WornID(MAIN_HAND)
