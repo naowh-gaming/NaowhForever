@@ -117,6 +117,18 @@ Click("All")
 Check("All is all you carry again", Sell.Quantity(Sell.Focus()) == 200 and S.Get("sellQuantityTrade") == 0
     and S.Get("sellNumberTrade") == 40)
 
+S.Set("marketTools", true)
+local remembered = M.HouseData("marketQuantities", true)
+remembered[ORE], remembered[BAR] = 10, 5
+ore = Pick(ORE)
+Check("a remembered quantity is the item's own, so no chip is lit", Sell.Quantity(ore) == 10 and not Lit("All")
+    and not Lit("40") and not Lit("1"))
+Click("All")
+Check("a chip clicked forgets it", Sell.Quantity(ore) == 200 and remembered[ORE] == nil and Lit("All"))
+Check("and leaves other items' alone", Sell.Quantity(Pick(BAR)) == 5)
+S.Set("marketTools", false)
+Pick(ORE)
+
 local worth = Sell.Focus().worth
 Click("1")
 t.Fire("BAG_UPDATE_DELAYED")

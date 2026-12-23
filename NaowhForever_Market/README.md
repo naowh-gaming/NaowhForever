@@ -1331,6 +1331,8 @@ NaowhForever_Market/
 - A quantity typed in the box is for that post only: the default stays, no chip is lit, and the next post of
   the item is back on the default. No quantity is ever more than you carry. Up Next's worth and the totals
   still count all of an item, since what is left stays in the queue.
+- Advice > Remember quantity (Market Tools) keeps a quantity for one item, over its type's default, so no chip is
+  lit for it either. A chip clicked for that item forgets it: the last choice made on the form is the one used.
 - The chips sit on the form's label line, over the quantity box and right-aligned to the form, as
   `Parts.Pill`s. Beside the box they do not fit: the price boxes, the quantity box and "of N" leave under 130
   of the panel's 360 pixels, and a row of their own would cost Up Next a row.
@@ -1751,7 +1753,8 @@ The quantity chips on Sell:
 110. Right-click the number chip, type 40 and Save: the chip reads 40 and the quantity is 40. A potion's
      number chip still reads 20.
 111. Type 7 in the quantity box and post: 7 are posted, no chip is lit while it is typed, and the next ore
-     offers the default again.
+     offers the default again. With Market Tools on, Advice > Remember quantity 7 keeps 7 for that ore; clicking
+     All offers all of it again.
 112. The Market's settings, Selling: Default Quantity lists each type's default, and Reset puts them all back
      to All.
 

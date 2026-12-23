@@ -68,7 +68,7 @@ end
 
 local function Paint(_, entry)
     local count = Sell.QuantityNumber(entry)
-    local picked = not Sell.QuantityTyped(entry) and Sell.DefaultQuantity(entry)
+    local picked = not Sell.OwnQuantity(entry) and Sell.DefaultQuantity(entry)
     PaintChip(all, TEXT_ALL, ALL, picked)
     PaintChip(number, tostring(count), count, picked)
     PaintChip(one, TEXT_ONE, ONE, picked)
