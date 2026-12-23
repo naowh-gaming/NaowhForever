@@ -18,10 +18,8 @@ local HEADER, FOOTER = St.WINDOW_HEADER, St.WINDOW_FOOTER
 local BUTTON_W, BUTTON_H = 64, 22
 local ACTION_W = 120
 local START_W, START_H = 400, 300
-local PAD, ARROW_W, ARROW_SIZE = 8, 22, 18
+local PAD = C.BAG_PAD
 local ROW_H = PAD + C.BAR_SLOT
-local WHITE = { r = 1, g = 1, b = 1 }
-local TITLE_GAP = 10
 local GRIP_SIZE, GRIP_INSET = 16, 3
 local GOLD_INSET = GRIP_SIZE + 2 * GRIP_INSET
 local FLYOUT_GAP = 4
@@ -144,7 +142,7 @@ local function TitleNeed()
 end
 
 local function WindowWidth(columns)
-    return math.max(Grid.Width(columns) + 2 * PAD, C.SEARCH_MIN_W + PAD + ARROW_W
+    return math.max(Grid.Width(columns) + 2 * PAD, C.SEARCH_MIN_W + PAD + C.BAR_ARROW_W
         + BagBar.Width(barBags) + BagBar.Width(ALL_BAGS) + 2 * PAD, TitleNeed())
 end
 
@@ -535,12 +533,7 @@ local function BuildBar()
     summary = BagBar.New(window, Picked, Hovered)
     summary:SetPoint("TOPRIGHT", window, "TOPRIGHT", -PAD, -(HEADER + PAD))
     summary.free, summary.enter, summary.leave = Free, EnterBar, LeaveBar
-    arrow = CreateFrame("Button", nil, window)
-    arrow:SetSize(ARROW_W, C.BAR_SLOT)
-    arrow:SetPoint("RIGHT", summary, "LEFT")
-    arrow.label = ns.Font(arrow, ARROW_SIZE, nil, WHITE)
-    arrow.label:SetPoint("CENTER")
-    arrow:SetScript("OnClick", ToggleBar)
+    arrow = BagBar.Arrow(window, summary, ToggleBar)
     arrow:SetScript("OnEnter", EnterBar)
     arrow:SetScript("OnLeave", LeaveBar)
     bar = BagBar.New(window, Picked, Hovered)
@@ -556,14 +549,7 @@ local function Build()
     window.padPage = Page
     window.padPassBack = B.Takeover.GameOpen
     local close = Parts.TitleBar(window, TEXT_TITLE, "", PAGE)
-    window.title:ClearAllPoints()
-    if window.forever then
-        window.title:SetPoint("LEFT", window, "TOPLEFT", St.FOREVER_PORTRAIT_ROOM, -HEADER / 2)
-    else
-        window.logo:ClearAllPoints()
-        window.logo:SetPoint("LEFT", window, "TOPLEFT", PAD, -HEADER / 2)
-        window.title:SetPoint("LEFT", window.logo, "RIGHT", TITLE_GAP, 0)
-    end
+    BagBar.AlignTitle(window, HEADER)
     local sort = TitleButton(TEXT_SORT, close, nil, TEXT_SORT)
     sort:SetPoint("RIGHT", close, "LEFT", -St.BAR_GAP, 0)
     sort:RegisterForClicks("LeftButtonUp", "RightButtonUp")

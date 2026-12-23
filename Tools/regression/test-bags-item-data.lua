@@ -37,7 +37,7 @@ local B
 local Layout = { New = Region, Reset = noop, Dim = noop, Forget = noop, DimAll = noop, Placed = function() return {} end,
     Categories = function() for slot = 1, #SLOTS do B.Items.Facts(BAG, slot) end return 100 end,
     Done = function() draws = draws + 1 end }
-B = { C = setmetatable({ BAGS = { 0, 1 }, REAGENT_BAG = 5, KEYRING = -2, TOOLS = {} }, { __index = function() return 1 end }),
+B = { C = setmetatable({ BAGS = { 0, 1 }, BAG_PAD = 8, REAGENT_BAG = 5, KEYRING = -2, TOOLS = {} }, { __index = function() return 1 end }),
     Settings = { Get = function(key) return settings[key] end, OnChange = function(fn) changed = fn end },
     Grid = { Size = function(bag) return bag == BAG and #SLOTS or 0 end, Width = function() return 300 end, Hide = noop },
     Button = {}, Layout = Layout, Sorter = {}, Lock = { OnChange = noop, Is = noop }, Themes = { Paint = noop },
@@ -51,6 +51,12 @@ local function Labelled()
     local b = Region()
     b.label = Region()
     return b
+end
+B.BagBar.AlignTitle = noop
+B.BagBar.Arrow = function(_, _, click)
+    local arrow = Labelled()
+    arrow:SetScript("OnClick", click)
+    return arrow
 end
 local function Window()
     local w = Region()

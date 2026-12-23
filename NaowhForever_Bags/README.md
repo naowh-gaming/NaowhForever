@@ -161,6 +161,9 @@ NaowhForever_Bags/
   or the game closes the bank (`BankFrameTemplates.lua`), so it is faded like the bags, and this window's close
   button and Escape close the bank through `C_Bank.CloseBankFrame`. Right-click deposits and withdraws through
   the game's own item click. The account bank button shows only while `C_Bank.CanViewBank` says it is open.
+- The bank opens with a single bag showing free slots over total capacity. The white arrow or
+  the count expands the row to the left, keeping the search and the window width. Collapsing
+  clears a single-bag filter. Buy Slots sits next to Sort when Account is unavailable.
 - Bank bag slots on the bar drag and drop through the game's bank bag container
   (`Enum.BagIndex.Characterbanktab`), as the game's bank does; unbought ones show grey.
   `C_Bank.PurchaseBankTab` is refused from addon code, so Buy Slots and a click on a grey slot are
