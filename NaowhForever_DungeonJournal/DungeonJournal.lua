@@ -93,6 +93,7 @@ local S = ns.UI.ModuleSettings("journal", {
     splitsAlpha = 1,
     splitsScale = 1,
     splitsWidth = 340,
+    splitsEveryRaid = false,
     splitsHideBest = false, splitsHideDelta = false, splitsHidePending = false,
     splitsTitleFont = "", splitsTitleFontSize = 16, splitsTitleOutline = "",
     splitsTimerFont = "", splitsTimerFontSize = 28, splitsTimerOutline = "OUTLINE",

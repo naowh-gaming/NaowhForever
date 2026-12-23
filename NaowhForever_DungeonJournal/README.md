@@ -1186,9 +1186,11 @@ in the pull request it opens.
   boss splits no full clear could beat.
 - A run is compared against the bests saved when it started (`vs`), so a new best on the way does not
   turn its own deltas to zero. Reset drops the run and keeps nothing; while it is running it asks first.
-- The run is saved, so it carries on past a reload, a death or a disconnect. The panel shows inside a
-  raid and while a run is going; closing it keeps it closed until you next zone into a raid. In a raid
-  other than the one a finished run was in, it shows that raid's bests instead of the old run.
+- The run is saved, so it carries on past a reload, a death or a disconnect. The panel shows inside
+  Hyjal Summit, the raid people speedrun, or in every raid with Show in Every Raid on, and while a run is
+  going, except in another raid than the run's (a run finished in one stays up until you leave);
+  closing it keeps it closed until you next zone into a raid it opens in, or turn Show in Every Raid on. In a
+  raid other than the one a finished run was in, it shows that raid's bests instead of the old run.
 - The panel updates its clock from a one-second ticker while a run is visible and active. The saved
   start time keeps it accurate across reloads. Boss rows redraw on kills, controls and settings changes.
 - Raid Tools > Speedrun Splits uses the same clock, progress bar and rows for its running and
