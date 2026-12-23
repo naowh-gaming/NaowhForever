@@ -430,6 +430,7 @@ ns.FEATURES = {
     },
     raidDebuffs = {
         enabled = false, missingOnly = false, growLeft = false,
+        classOnly = false, warnGlow = false, classGlow = false,
     },
     raidTools = {
         enabled = true,

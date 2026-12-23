@@ -19,7 +19,7 @@ local function Frame(kind)
     function f:Hide() self.shown = false end
     function f:SetShown(on) self.shown = on and true or false end
     function f:SetSize(w, h) self.w, self.h = w, h end
-    function f:SetPoint(_, _, _, x, y) self.x, self.y = x, y end
+    function f:SetPoint(point, _, _, x, y) self.point, self.x, self.y = point, x, y end
     function f:IsShown() return self.shown end
     function f:SetAlphaFromBoolean(b, yes, no) self.alpha = b and yes or no end
     function f:SetAllPoints(other) self.over = other end
@@ -40,7 +40,12 @@ local function Frame(kind)
     function f:SetFrameLevel(level) self.level = level end
     function f:CreateTexture() return Frame("Texture") end
     function f:CreateFontString() return Frame("FontString") end
-    function f:SetDurationText(_, options) self.timerOptions = options end
+    function f:SetDurationText(text, options)
+        self.bindings = (self.bindings or 0) + 1
+        self.bound, self.timerOptions = text, options
+    end
+    function f:SetHideCountdownNumbers(hidden) self.hidden = hidden end
+    function f:GetCountdownFontString() return self end
     function f:AddAuraSlot(key, filter, opts)
         local button = Frame("AuraButton")
         opts.initializeFrame(button)
@@ -109,6 +114,17 @@ local function Fixture(saved)
     env.UnitExists = function() return env.hasTarget end
     env.UnitCanAttack = function() return env.hostile end
     env.issecretvalue = function(v) return v == "secret" end
+    env.UnitClass = function() return "Warlock", "WARLOCK" end
+    env.UnitName = function(unit) return unit end
+    env.auras = {}
+    env.C_UnitAuras = { GetAuraDataByIndex = function(_, index)
+        assert(not env.secret and not env.combat)
+        return env.auras[index]
+    end }
+    env.CreateColor = function(...) return { ... } end
+    env.C_CurveUtil = { CreateColorCurve = function()
+        return { SetType = none, AddPoint = function(self, at, rgba) self[at] = rgba end }
+    end }
     env.UIParent = Frame("Frame")
     env.Enum = { SecondsFormatterAbbreviation = {}, SecondsFormatterIntervalWhitespace = {},
         SecondsFormatterInterval = {}, SecondsFormatterRounding = {}, LuaCurveType = {},
@@ -322,6 +338,73 @@ do
     local holder = env.Find("AuraContainer").parent
     Check(not holder.shown and env.Find("AuraContainer").enabled == false, "turned off, the bar goes")
     Check(not env.Listening(), "and stops listening")
+end
+
+do
+    local env, ns = Fixture({ enabled = true, stackPoint = "BOTTOMLEFT", classOnly = true })
+    local slots = env.Find("AuraContainer").slots
+    local own, other = slots.curseOfElements.frame, slots.judgementOfLight.frame
+    local set = ns.RaidDebuffSettings.Set
+    Check(own.timeText.point == "CENTER" and own.countText.point == "BOTTOMLEFT", "independent timer and stack anchors")
+    Check(slots.faerieFire.enabled and slots.curseOfElements.enabled and not slots.judgementOfLight.enabled,
+        "class filter keeps shared and class effects from all casters")
+    set("stackPoint", "invalid")
+    Check(own.countText.point == "TOPRIGHT", "invalid imported stack position uses the default")
+    set("classOnly", false)
+    Check(slots.judgementOfLight.enabled, "class filtering preserves picks")
+    set("sortBy", "class")
+    Check(other.over.x < own.over.x, "class groups in alphabetical order")
+    set("sortBy", "spell")
+    set("firstSpell", "curseOfElements")
+    Check(own.over.x == 0 and slots.sunderArmor.frame.over.x > 0, "first spell overrides alphabetical order")
+    env.auras = { { spellId = 20185, sourceUnit = "Zed", expirationTime = 20 },
+        { spellId = 402792, sourceUnit = "Alice", expirationTime = 5 },
+        { spellId = 402791, sourceUnit = "Zoe", expirationTime = 10 } }
+    set("sortBy", "player")
+    Check(other.over.x == 0, "sort by the caster of the longest coverage")
+    env.auras[3].sourceUnit = "Ana"
+    env.secret = true
+    env.Fire("UNIT_AURA")
+    Check(other.over.x == 0, "no secret reordering")
+    env.secret, env.combat = false, true
+    env.Fire("PLAYER_TARGET_CHANGED")
+    Check(other.over.x == 0, "no combat reordering")
+    env.combat = false
+    env.Fire("PLAYER_REGEN_ENABLED")
+    Check(own.over.x == 0, "refresh names after combat")
+    env.auras[3].spellId = "secret"
+    env.auras[2].sourceUnit = "Zoe"
+    env.Fire("UNIT_AURA")
+    Check(own.over.x == 0, "a restricted ID cannot partially reorder the bar")
+    env.auras[3].spellId = 402791
+    env.auras[3].sourceUnit = "secret"
+    env.Fire("UNIT_AURA")
+    Check(other.over.x == 0, "unknown names go last")
+    set("warn", true)
+    set("warnBlink", true)
+    set("warnGlow", true)
+    set("classGlow", true)
+    local curve = own.timerOptions.textColor.curve
+    Check(own.bound == own.glowText and curve[0][4] == 1 and curve[3][4] == 0 and own.swipe.hidden == false,
+        "glow binding and native countdown")
+    Check(other.bound == other.timeText and not other.timerOptions.textColor.curve[0.5], "other classes stay steady")
+    local bindings = own.bindings
+    set("stackPoint", "TOP")
+    Check(own.bindings == bindings, "no new glow binding when moving the count")
+    set("warnAt", 5)
+    Check(own.bindings == bindings + 1 and own.timerOptions.textColor.curve[5][4] == 0, "new threshold reaches glow")
+    set("timer", false)
+    Check(not own.timeText.shown and own.swipe.hidden and not own.glowText.shown, "timer off hides both clocks and the glow")
+    for _, row in ipairs(env.pages["Raid Debuffs/Settings"].cards[1].rows) do
+        if row.key == "warnGlow" or row.key == "classGlow" or row.key == "warnAt" then
+            Check(not row.needs(), "timer off disables " .. row.key)
+        end
+    end
+    set("timer", true)
+    Check(own.bound == own.glowText and own.glowText.shown, "reenabling time restores glow")
+    set("warnGlow", false)
+    Check(own.bound == own.timeText and own.swipe.hidden and not own.glowText.shown
+        and own.timerOptions.textColor.curve[0.5], "normal blink binding restored")
 end
 
 -- The settings page
