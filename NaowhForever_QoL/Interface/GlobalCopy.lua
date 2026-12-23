@@ -441,6 +441,7 @@ Settings.Page("QoL/Interface", S):Card({
           search = "/ncopy ncopy" },
         Group("Position"),
         { key = "tooltipPosition", label = "Tooltip Position", choice = POSITIONS, always = true,
+          needs = ns.GamepadFree, why = ns.GamepadWhy,
           help = "Default leaves tooltips where the game puts them; At Cursor puts them at the mouse; Hybrid puts "
               .. "them at the mouse out of combat and at your Edit Mode spot in combat.",
           search = "anchor cursor mouse edit mode" },

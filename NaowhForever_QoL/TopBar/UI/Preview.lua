@@ -437,9 +437,11 @@ local function PaintSystem(preview)
     local sys = preview.sys
     Look.SystemFont(sys)
     Look.SystemText(sys, SAMPLE_FPS, SAMPLE_MS)
+    preview.sysHit.under = nil
     if not Look.PlaceClock(preview, preview.clock, sys) then
         sys:ClearAllPoints()
         sys:SetPoint("TOP", preview, "BOTTOM", 0, -SYS_DROP)
+        preview.sysHit.under = preview
     end
     sys:SetShown(S.Get("showSystem"))
     preview.sysHit:SetShown(S.Get("showSystem"))

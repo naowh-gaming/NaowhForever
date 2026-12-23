@@ -79,6 +79,7 @@ local function UpdateResting()
 end
 
 local function AnchorSystem()
+    bar.sys.under = nil
     if bar:IsShown() and Look.PlaceClock(bar, clockText, bar.sys) then
         bar.sys:SetFrameLevel(bar:GetFrameLevel() + SYS_RAISE)
         return
@@ -86,6 +87,7 @@ local function AnchorSystem()
     bar.sys:ClearAllPoints()
     if bar:IsShown() then
         bar.sys:SetPoint("TOP", bar, "BOTTOM", 0, -SYS_DROP)
+        bar.sys.under = bar
     else
         bar.sys:SetPoint("CENTER", bar, "CENTER")
     end

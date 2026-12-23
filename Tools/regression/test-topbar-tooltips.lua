@@ -1,15 +1,17 @@
 -- Loads the Top Bar's tooltips (NaowhForever_QoL/TopBar/UI/Tooltips.lua) against a stub GameTooltip and checks
 -- where they open: below a bar in the top half of the screen and above one in the bottom half, so a bar at the
--- bottom never has its tooltips over its own buttons, for the bar's own tooltips and a broker's.
+-- bottom never has its tooltips over its own buttons, for the bar's own tooltips and a broker's. The FPS / MS readout
+-- hangs under the bar, so its tooltip opens above the bar itself.
 -- Run from the repo root: lua Tools/regression/test-topbar-tooltips.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
 
 local SCREEN_H = 1080
-local anchor
+local anchor, point
 local function noop() end
 local GameTooltip = setmetatable({
-    SetOwner = function(_, _, where) anchor = where end,
+    SetOwner = function(_, _, where) anchor, point = where, nil end,
+    SetPoint = function(_, ...) point = { ... } end,
     GetScale = function() return 1 end,
 }, { __index = function() return noop end })
 
@@ -48,5 +50,14 @@ Tooltips.Broker(top, "x")
 Check("a broker's tooltip opens below a bar at the top", anchor == "ANCHOR_BOTTOM")
 Tooltips.Broker(bottom, "x")
 Check("and above a bar at the bottom", anchor == "ANCHOR_TOP")
+
+local bar = {}
+bottom.under = bar
+Tooltips.Clock(bottom)
+Check("under a bar at the bottom, a tooltip opens above the bar", anchor == "ANCHOR_NONE" and point[1] == "BOTTOM"
+    and point[2] == bar and point[3] == "TOP")
+top.under = bar
+Tooltips.Clock(top)
+Check("under a bar at the top, it opens below", anchor == "ANCHOR_BOTTOM" and point == nil)
 
 print(("PASS top bar tooltips: %d checks"):format(checks))

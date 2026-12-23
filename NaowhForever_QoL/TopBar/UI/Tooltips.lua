@@ -44,12 +44,22 @@ local function Side(owner)
     return "ANCHOR_BOTTOM"
 end
 
+local function Own(owner)
+    local side = Side(owner)
+    if side == "ANCHOR_TOP" and owner.under then
+        GameTooltip:SetOwner(owner, "ANCHOR_NONE")
+        GameTooltip:SetPoint("BOTTOM", owner.under, "TOP")
+    else
+        GameTooltip:SetOwner(owner, side)
+    end
+end
+
 local function OwnTooltip(owner)
     if not tipHooked then
         tipHooked = true
         GameTooltip:HookScript("OnHide", TipHidden)
     end
-    GameTooltip:SetOwner(owner, Side(owner))
+    Own(owner)
     tipBase = tipBase or GameTooltip:GetScale()
     GameTooltip:SetScale(tipBase * S.Get("tooltipScale") / PERCENT)
 end

@@ -2,8 +2,9 @@
 -- default anchor, and checks: Default hooks and registers nothing; At Cursor puts a default-anchored tooltip at the
 -- cursor in and out of combat; Hybrid puts it at the cursor out of combat and at the game's own spot in combat,
 -- moving an open tooltip when combat starts or ends without clearing it; the hold key moves an open tooltip to the
--- game's spot and back out of combat and does nothing in combat; a tooltip placed by its owner is never moved; and it
--- works with the Tooltips card's switch off.
+-- game's spot and back out of combat and does nothing in combat; a tooltip placed by its owner is never moved; it
+-- works with the Tooltips card's switch off; a tooltip at the cursor hides where the game would fade it; a forbidden
+-- owner and a secret point are left alone; and it stands down in the Gamepad interface style.
 -- Run from the repo root: lua Tools/regression/test-tooltip-position.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -12,15 +13,21 @@ local SPOT = { "BOTTOMRIGHT", "EditModeSpot", "BOTTOMRIGHT", -20, 80 }
 local settings = { enabled = true, tooltipDisplay = false, tooltipPosition = "default", tooltipHoldKey = "none" }
 local combat, shift, ctrl, alt = false, false, false, false
 local hooks, frames = 0, {}
+local gamepad, secret = false, {}
+local function Owner(name, forbidden) return { name = name, IsForbidden = function() return forbidden == true end } end
+local UNIT = Owner("unit")
 
 local GameTooltip = { shown = false, lines = 0, scripts = {} }
 function GameTooltip:SetOwner(owner, anchor)
+    assert(type(owner) ~= "table" or not owner:IsForbidden() or anchor == "ANCHOR_NONE", "owned to a forbidden frame")
     self.owner, self.anchor, self.lines, self.point = owner, anchor, 0, nil
 end
 function GameTooltip:SetAnchorType(anchor) self.anchor = anchor end
 function GameTooltip:ClearAllPoints() self.point = nil end
 function GameTooltip:SetPoint(...) self.point = { ... } end
 function GameTooltip:GetPoint() if self.point then return unpack(self.point) end end
+function GameTooltip:IsForbidden() return false end
+function GameTooltip:FadeOut() self.fading = true end
 function GameTooltip:IsShown() return self.shown end
 function GameTooltip:HookScript(name, fn) self.scripts[name] = fn end
 function GameTooltip:AddLine() self.lines = self.lines + 1 end
@@ -47,6 +54,7 @@ function env.CreateFrame()
     frames[#frames + 1] = f
     return f
 end
+env.issecretvalue = function(value) return value ~= nil and secret[value] == true end
 env.InCombatLockdown = function() return combat end
 env.IsShiftKeyDown = function() return shift end
 env.IsControlKeyDown = function() return ctrl end
@@ -56,7 +64,8 @@ env.GameTooltip = GameTooltip
 local apply
 local S = { Get = function(k) return settings[k] end }
 function S.Set(k, v) settings[k] = v end
-local ns = { QoLSettings = S, OnApply = function(fn) apply = fn end }
+local ns = { QoLSettings = S, OnApply = function(fn) apply = fn end,
+    GamepadStandDown = function() return gamepad end }
 env._G = { NaowhForever = ns }
 setmetatable(env, { __index = _G })
 local chunk = assert(loadfile("NaowhForever_QoL/Interface/TooltipPosition.lua"))
@@ -65,7 +74,8 @@ chunk()
 
 local function Set(k, v) S.Set(k, v) end
 local function Hover(owner)
-    env.GameTooltip_SetDefaultAnchor(GameTooltip, owner or "unit")
+    GameTooltip.fading = nil
+    env.GameTooltip_SetDefaultAnchor(GameTooltip, owner or UNIT)
     GameTooltip:AddLine("Name")
     GameTooltip:Show()
 end
@@ -90,7 +100,7 @@ GameTooltip:Hide()
 -- At Cursor, with the Tooltips card's switch off.
 Set("tooltipPosition", "cursor")
 Hover()
-Check("At Cursor puts the tooltip at the cursor, with the card's switch off", AtCursor() and GameTooltip.owner == "unit")
+Check("At Cursor puts the tooltip at the cursor, with the card's switch off", AtCursor() and GameTooltip.owner == UNIT)
 Check("At Cursor listens for no events", next(frames[1].events) == nil)
 GameTooltip:Hide()
 combat = true
@@ -102,6 +112,18 @@ combat = false
 GameTooltip:SetOwner("bag item", "ANCHOR_RIGHT")
 GameTooltip:Show()
 Check("a tooltip that sets its own anchor is left alone", GameTooltip.anchor == "ANCHOR_RIGHT")
+GameTooltip:Hide()
+
+Hover()
+GameTooltip:FadeOut()
+Check("a tooltip at the cursor hides at once instead of fading there", not GameTooltip.shown)
+GameTooltip:SetOwner("bag item", "ANCHOR_RIGHT")
+GameTooltip:Show()
+GameTooltip:FadeOut()
+Check("a tooltip placed by its owner still fades", GameTooltip.shown and GameTooltip.fading)
+GameTooltip:Hide()
+Hover(Owner("nameplate aura", true))
+Check("a forbidden owner's tooltip stays at the game's spot", AtSpot())
 GameTooltip:Hide()
 
 -- Hybrid: cursor out of combat, the game's spot in combat, moved while open.
@@ -130,6 +152,26 @@ GameTooltip:Show()
 combat = true
 Fire("PLAYER_REGEN_DISABLED")
 Check("combat starting never moves a tooltip placed by its owner", GameTooltip.anchor == "ANCHOR_BOTTOM")
+combat = false
+Fire("PLAYER_REGEN_ENABLED")
+GameTooltip:Hide()
+
+combat = true
+Fire("PLAYER_REGEN_DISABLED")
+Hover()
+GameTooltip:FadeOut()
+combat = false
+Fire("PLAYER_REGEN_ENABLED")
+Check("a tooltip fading at the game's spot stays there when combat ends", GameTooltip.shown and AtSpot())
+GameTooltip:Hide()
+secret.hidden = true
+local readable = SPOT[1]
+SPOT[1] = "hidden"
+Hover()
+SPOT[1] = readable
+combat = true
+Fire("PLAYER_REGEN_DISABLED")
+Check("a secret point is never used: the last readable one is", AtSpot() and GameTooltip.point[1] == readable)
 combat = false
 Fire("PLAYER_REGEN_ENABLED")
 GameTooltip:Hide()
@@ -184,5 +226,11 @@ Set("tooltipPosition", "cursor")
 Set("enabled", false)
 Hover()
 Check("with QoL off the tooltip stays at the game's spot", AtSpot())
+
+GameTooltip:Hide()
+gamepad = true
+Set("enabled", true)
+Hover()
+Check("in the Gamepad interface style too", AtSpot())
 
 print(("PASS tooltip position: %d checks"):format(checks))

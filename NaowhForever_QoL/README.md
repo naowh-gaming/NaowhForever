@@ -953,7 +953,12 @@ NaowhForever_QoL/
   `SetAnchorType` and `SetPoint`, never `SetOwner`, so it keeps its lines. On Default nothing is hooked or
   registered; the hooks are made the first time another mode is picked and do nothing on Default after
   that. Hybrid listens for combat starting and ending, and for modifier changes only with a hold key. It
-  doesn't need the card's switch, which is for the ID lines.
+  doesn't need the card's switch, which is for the ID lines. It stands down in the Gamepad interface style.
+- The game fades a default-anchored tooltip out, and at the cursor the fading tooltip would follow the
+  mouse, so there it is hidden instead, as the game does for its own tooltips at the cursor.
+- A tooltip owned by a forbidden frame (nameplate auras) keeps the game's spot: an addon can't own a
+  tooltip to one. The point of a tooltip for something in the world can be secret; the last readable one
+  is used then, as every default-anchored tooltip hangs on the same Edit Mode frame.
 - Chat Zones: the game never sends a stranger's zone, so a name is tagged only once it shows up
   in the Group Finder results, the guild roster, the friends list, your group, a /who you ran, or
   an answer from another player running the addon (asked with an addon whisper the first time

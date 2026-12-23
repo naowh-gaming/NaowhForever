@@ -2,6 +2,7 @@
 local ns = _G.NaowhForever
 
 local InCombatLockdown = InCombatLockdown
+local issecretvalue = issecretvalue
 
 local S = ns.QoLSettings
 
@@ -29,13 +30,21 @@ local function Place(tip)
 end
 
 local function Anchored(tip, parent)
-    if mode == DEFAULT or tip ~= GameTooltip then return end
-    point[1], point[2], point[3], point[4], point[5] = tip:GetPoint(1)
+    if mode == DEFAULT or tip ~= GameTooltip or tip:IsForbidden() or parent:IsForbidden() then return end
+    local from, frame, to, x, y = tip:GetPoint(1)
+    if not (issecretvalue(from) or issecretvalue(frame)) then
+        point[1], point[2], point[3], point[4], point[5] = from, frame, to, x, y
+    end
     if AtCursor() then tip:SetOwner(parent, AT_CURSOR) end
     defaulted = true
 end
 
 local function Owned()
+    defaulted = false
+end
+
+local function Faded()
+    if defaulted and AtCursor() then GameTooltip:Hide() end
     defaulted = false
 end
 
@@ -53,7 +62,7 @@ local function OnEvent(_, event)
 end
 
 local function Apply()
-    local want = S.Get("enabled") and S.Get("tooltipPosition")
+    local want = S.Get("enabled") and not ns.GamepadStandDown() and S.Get("tooltipPosition")
     mode = (want == CURSOR_MODE or want == HYBRID) and want or DEFAULT
     held = mode == HYBRID and HELD[S.Get("tooltipHoldKey")] or nil
     if mode == DEFAULT then
@@ -65,6 +74,7 @@ local function Apply()
         hooked = true
         hooksecurefunc("GameTooltip_SetDefaultAnchor", Anchored)
         hooksecurefunc(GameTooltip, "SetOwner", Owned)
+        hooksecurefunc(GameTooltip, "FadeOut", Faded)
         GameTooltip:HookScript("OnHide", Owned)
         events = CreateFrame("Frame")
         events:SetScript("OnEvent", OnEvent)
