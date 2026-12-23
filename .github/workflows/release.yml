@@ -213,7 +213,14 @@ jobs:
           rm -f "$key"
           echo "Tagged $version."
 
+  forever:
+    if: github.event_name == 'push'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/wow-checks.yml  # zizmor: ignore[self-repository] -- actionlint 1.7.12 rejects $/
+
   release:
+    needs: forever
     # Run workflow's tag push starts its own run, which publishes the release.
     if: github.event_name == 'push'
 

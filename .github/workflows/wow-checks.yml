@@ -1,0 +1,51 @@
+name: Forever compatibility
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout NF and the first parent of the PR merge
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Checkout the WoW analyzers
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: RdyGaming/hated-wow-mcp
+          ref: 2df2009cf1662b96cddff15afb6736ed2ccf33fd # v0.10.1
+          path: .wow-mcp
+          persist-credentials: false
+
+      - name: Build with the upstream lockfile
+        working-directory: .wow-mcp
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+
+      - name: Refresh the Forever index for a tagged release
+        if: github.ref_type == 'tag'
+        working-directory: .wow-mcp
+        run: |
+          if ! node dist/index.js sync api -- forever ||
+             ! node -e 'const a = require("./data/api-forever.json"); if (a.failures.length || a.unavailable?.length || !a.counts.functions || !a.counts.events || !a.counts.cvars) process.exit(1)'; then
+            echo "::warning::Incomplete API refresh. Checking against the pinned snapshot."
+            git restore -- data/api-forever.json data/ui.xsd data/manifest.json
+          fi
+
+      - name: Check Forever Lua, TOCs and XML
+        env:
+          NF_WOW_MCP: .wow-mcp
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            node Tools/hooks/check-wow.mjs HEAD^1
+          else
+            node Tools/hooks/check-wow.mjs
+          fi

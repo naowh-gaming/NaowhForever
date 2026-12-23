@@ -159,12 +159,34 @@ comment, sent back for changes, or merged and fixed up by me.
 - A new global the addon writes goes in `globals` in `.luacheckrc`, a new game API it
   reads in `read_globals`.
 
+## Forever API checks
+
+Before using a game API, check the Forever signature and event payload against the target
+client build and Blizzard's own UI. Both wow-api and hated-wow-mcp accept `forever`.
+Record any build mismatch in the PR. Exercise protected actions and secret values in game.
+
+To repeat the GitHub check locally, use Node 20+ and a separate checkout of
+[RdyGaming/hated-wow-mcp](https://github.com/RdyGaming/hated-wow-mcp) at the revision
+in `.github/workflows/wow-checks.yml`. In that checkout run `npm ci --ignore-scripts`
+and `npm run build`. Set `NF_WOW_MCP` to its absolute path. From the NF root run
+`node Tools/hooks/check-wow.mjs origin/main` on a branch based on current main, or
+omit the base to scan the whole release. Stage new files so Git lists them.
+
+After a game patch, run `node dist/index.js sync api -- forever` and
+`node dist/index.js sync ui-source -- forever` in the tool checkout. Review the API
+diff against the previous build, including removed calls and changed payloads, then
+repeat the full NF scan. Refresh the artwork index with
+`node dist/index.js sync game-data -- --full`. PRs use the pinned upstream snapshot.
+Tag builds refresh the Forever API index and warn if they fall back to the pinned copy.
+Review the new findings when updating the pin and check the Forever interface target.
+
 ## Checks
 
 Every pull request runs these on GitHub. Get them green before you ask for a review.
 
 | Check | What it looks at |
 | --- | --- |
+| `forever` | Checks TOC and XML errors and the Forever interface. PRs check changed Lua for new analyzer errors and unknown events. Review the other findings in the log. Before packaging, the full Lua scan reports existing risks for review. |
 | `pre-commit` | luacheck; CRLF and ASCII in addon files; every TOC file exists with the right letter case; valid XML and YAML; merge markers, trailing whitespace, mixed line endings, private keys and files over 5 MB; the workflows through actionlint and zizmor. The list is in `.pre-commit-config.yaml`. |
 | `tests` | Every test in `Tools/regression` on Lua 5.1, including `test-syntax.lua`, which compiles every file the TOCs load, so `goto` or `//` fails here instead of at login; and the tools' Python tests in `Tools/tests`. |
 | `pr-rules` | Addon changes have a changelog line under `## Changelog` in the PR description, and the TOC `## Version` and `ns.CODE_BUILD` stay as they are. Label the PR `no changelog` when nothing changes for players, or `release` for the release commit. Editing the description re-runs it. |

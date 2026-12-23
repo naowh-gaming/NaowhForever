@@ -13,6 +13,9 @@ concurrency:
 
 jobs:
 
+  forever:
+    uses: ./.github/workflows/wow-checks.yml  # zizmor: ignore[self-repository] -- actionlint 1.7.12 rejects $/
+
   pre-commit:
     name: pre-commit
     runs-on: ubuntu-24.04
