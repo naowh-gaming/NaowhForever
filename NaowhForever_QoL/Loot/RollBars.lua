@@ -900,7 +900,6 @@ local function OnSetup(f)
     if fresh then
         s.rollID, s.drop, s.who, s.won = f.rollID, nil, nil, nil
         s.ends = GetTime() + (GetLootRollTimeLeft(f.rollID) or 0) / MS
-        picked[f.rollID] = nil
         seq = seq + 1
         s.seq = seq
         if not warned and not S.Get("lootRollBarsEuiOff") and C_AddOns.IsAddOnLoaded(EUI_SKIN) then

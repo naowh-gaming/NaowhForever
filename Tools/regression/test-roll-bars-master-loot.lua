@@ -297,6 +297,16 @@ cancelsInPick = nil
 Flush()
 live:Show()
 live.rollID = live.rollID + 1
+env.RollOnLoot(live.rollID, 2)
+env.GroupLootFrame_SetupItemDisplay(live)
+live:Hide()
+Send("CANCEL_LOOT_ROLL", live.rollID)
+check("picked by another addon before the popup opened: the row waits on the timer",
+    Result() and Last().seconds == 175)
+
+Flush()
+live:Show()
+live.rollID = live.rollID + 1
 env.GroupLootFrame_SetupItemDisplay(live)
 events.scripts.OnEvent(events, "CANCEL_LOOT_ROLL", live.rollID)
 live:Hide()
