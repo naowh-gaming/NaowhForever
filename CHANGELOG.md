@@ -2,6 +2,52 @@
 
 ## Unreleased
 
+## 2.9.0
+
+### Added
+- Bags: Sort can fill your last bag first and leave the empty slots in your first bags (/nf > Bags,
+  Loot & Mail > Bag Window > Sorting > Start From the Last Bag, off by default).
+- Filter debuffs by your class or sort by class, player or spell with a first spell of your choice.
+- Glow When Red can replace blinking and limit the warning to effects your class can maintain.
+- Bags can show gold in the header or at the bottom right under Bags, Loot & Mail > Bag Window.
+- Use the eye in HUD Editor > Elements to hide an element while you move one behind it. Closing the
+  editor clears these choices.
+- Choose separate fonts and sizes for the countdown and stacks in Raid Tools > Debuff Bar.
+- Dungeon Journal: Hide Unavailable Quests leaves off the quests Forever does not offer yet, such as
+  Attunement to the Core (/nf > Dungeons & Groups > Dungeon Journal > What It Lists, or the
+  Journal's Filters menu).
+- Resize the profession window by dragging its bottom right corner; right-click the corner to reset
+  it (/nf > Crafting & Market > Crafting).
+
+### Changed
+- Find Debuff Bar and Debuffs in Raid Tools > Debuff Bar, with centered timers and movable stack
+  counts.
+- The free count beside the keyring and its arrow expand the bag row while keeping your search.
+- Open all bank bags with the arrow beside the free and total slot count.
+- Speedrun Splits only opens by itself in Hyjal Summit. To time Onyxia's Lair or The Barrow Deeps
+  too, turn on Show in Every Raid (/nf > Raid Tools > Speedrun Splits, off by default).
+- Bags: a new section's search rule prompt offers Skip instead of Cancel.
+- Bags: Main Bags Only is on by default, so the free count leaves out the reagent bag.
+
+### Fixed
+- Professions: learning a recipe or using another item from your bags is no longer blocked after you
+  open the bank beside the profession window.
+- Roll Bars: after you pick, a roll stays up until it has a winner instead of sometimes disappearing
+  after about 5 seconds (/nf > Bags, Loot & Mail > Roll Bars > Show Winner).
+- The Market: clicking 1, 20 or All on Sell now replaces a quantity you saved for that item with
+  Advice > Remember quantity, instead of still offering the saved one.
+- The Market: a number typed after right-clicking Sell's number chip goes to the item you opened it
+  on, even if the next item has come up since.
+- Bags: Square Icons no longer show the game's rounded border inside the square one, zoom in less,
+  and square off empty slots and quest items too.
+- Buy Slots now sits beside Sort when the Account button is hidden.
+- The Total Craft Timer no longer jumps up and down by several seconds on long batches (/nf >
+  Crafting & Market > Crafting > Total Craft Timer).
+- The Market no longer puts shopping list results over the purchase confirmation, where they blocked
+  Accept and Cancel.
+- Bags: items such as recipes, quest items and your Hearthstone can be used from the bag window
+  after you first opened it in a fight.
+
 ## 2.8.0
 
 ### Added
