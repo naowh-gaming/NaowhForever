@@ -1,11 +1,15 @@
 -- Grid.lua: the item buttons of every bag, made once per slot and kept, and placed by the layouts.
 local ns = _G.NaowhForever
 
+local GetContainerNumFreeSlots = C_Container.GetContainerNumFreeSlots
 local GetContainerNumSlots = C_Container.GetContainerNumSlots
 
 local B = ns.Bags
 local S = B.Settings
+local C = B.C
 local Button = B.Button
+
+local PLAIN_BAG = 0
 
 local holders, buttons = {}, {}
 
@@ -55,6 +59,12 @@ end
 function Grid.Ready(parent, bag)
     HolderOf(parent, bag)
     for slot = #buttons[bag] + 1, Grid.Size(bag) do Grid.Slot(bag, slot):Hide() end
+end
+
+function Grid.Free(bag)
+    local free, family = GetContainerNumFreeSlots(bag)
+    if family ~= PLAIN_BAG and bag ~= C.REAGENT_BAG then return 0 end
+    return free or 0
 end
 
 function Grid.Put(button, parent, left, top)

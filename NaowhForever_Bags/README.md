@@ -29,7 +29,8 @@ NaowhForever_Bags/
                           clicks through
   View/
     Button.lua            one item button on the game's bag button template, drawing it, its free-slots count
-    Grid.lua              every bag's buttons, made once per slot, placed by the layouts (Bags.Grid)
+    Grid.lua              every bag's buttons, made once per slot, placed by the layouts, and the free slots any
+                          item fits in (Bags.Grid)
     Layout.lua            a set of bags drawn as one grid under your By Bag sections or as category sections, and
                           dimmed by search
     BuySlots.lua          Buy Slots passed to the game's own purchase button, and its question in the NF look
@@ -87,11 +88,15 @@ NaowhForever_Bags/
 - None of the window's frames are protected, so it opens, lays out and grows in combat.
 - Main Bags Only is on by default: the reagent bag takes only reagents, so counting its slots as free made a
   full backpack look like it had room.
-- The footer's brand in the bag and bank windows and the gold, wherever Gold Position puts it, are sized by Gold and
-  Free Space Size and colored by `Themes.FooterColors`: the theme's text, accent and muted colors, moved toward
+- The footer's brand in the bag and bank windows and the gold, wherever Gold Position puts it, are sized by Gold Size
+  and colored by `Themes.FooterColors`: the theme's text, accent and muted colors, moved toward
   white (or black) just enough to reach 7:1 against the bag theme's background, so every letter is readable on every
   theme. A textured theme is measured against its tint darkened by the texture (`TEXTURE_SHADE`), an estimate of
   what shows.
+- The free count on the bag bar button, in the bank and on the folded Empty slot counts only bags any item fits
+  in, and the reagent bag unless Main Bags Only is on. A profession, ammo or soul bag's empty slots don't count, as
+  in the Top Bar's Bag Slots, since a looted or mailed item can't go in them. With one bag picked on the bar, the
+  folded Empty slot counts that bag's own, whatever it is.
 - Sort is NF's own (`Rules/Sorter.lua`): it merges part stacks (splitting off just enough when two won't fit in
   one, as the game swaps them otherwise), packs the plain bags to the front (from the last slot
   back with Start From the Last Bag on), then fills each special bag with what

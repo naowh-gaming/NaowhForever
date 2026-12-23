@@ -1,8 +1,6 @@
 -- Window.lua: the bag window: a search box and bag bar, your bags as one grid or by category, the keyring beside it, vendor and bank actions, gold and free space.
 local ns = _G.NaowhForever
 
-local GetContainerNumFreeSlots = C_Container.GetContainerNumFreeSlots
-
 local Shared = ns.Shared
 local Parts, St = Shared.Parts, Shared.Style
 local B = ns.Bags
@@ -80,7 +78,7 @@ end
 
 local function Free()
     local free = 0
-    for _, bag in ipairs(S.Get("mainFree") and C.BAGS or ALL_BAGS) do free = free + (GetContainerNumFreeSlots(bag) or 0) end
+    for _, bag in ipairs(S.Get("mainFree") and C.BAGS or ALL_BAGS) do free = free + Grid.Free(bag) end
     return free
 end
 

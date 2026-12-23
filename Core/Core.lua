@@ -1736,11 +1736,11 @@ end
 function ns.ResetProfileNamed(name)
     local sv = DB()
     if type(sv.profiles[name]) ~= "table" then return false, ns.L(ERR_NO_PROFILE) end
+    ns.EmptyProfile(sv.profiles[name])
     if name == sv.charActive[CharKey()] then
-        ns.SettingsRoot().tankReminder = nil
-        return true
+        ns.QueueReapply()
+        if ns.ReconcileModules then ns.ReconcileModules(true) end
     end
-    sv.profiles[name].tankReminder = nil
     return true
 end
 
