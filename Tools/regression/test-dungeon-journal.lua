@@ -5564,9 +5564,12 @@ do
     S.Set("itemSources", true)
     ns.Apply()
     check("and only once", #state.itemTips == 1)
-    local lines, owner = {}, nil
+    local lines, owner, wrapped = {}
     local tooltip = {
-        AddLine = function(_, text) lines[#lines + 1] = text end,
+        AddLine = function(_, text, _, _, _, wrap)
+            lines[#lines + 1] = text
+            wrapped = wrap
+        end,
         GetOwner = function() return owner end,
     }
     local post = state.itemTips[1]
@@ -5589,6 +5592,13 @@ do
     lines = {}
     post(tooltip, { id = 647 })
     check("anything else shows its known source", #lines == 1 and lines[1] == "Source: World drop")
+    for _ = 1, 2 do
+        lines, wrapped = {}, nil
+        post(tooltip, { id = 226907 })
+        check("Deathmist Bracers keep their quest source on each refresh",
+            #lines == 1 and lines[1] == "Source: " .. ns.Journal.ItemSources[226907])
+        check("the source can wrap within the item tooltip", wrapped == true)
+    end
     lines = {}
     post(tooltip, { id = 888 })
     check("a boss drop shows its boss, not the known source too",
