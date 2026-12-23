@@ -36,7 +36,6 @@ for _, name in ipairs({ "BuyMerchantItem", "BuybackItem", "TakeInboxMoney", "Tak
     "SendMail" }) do
     env[name] = function() end
 end
-env.C_Container.UseContainerItem = function() end
 env.C_MerchantFrame.SellAllJunkItems = function() end
 Load({ "NaowhForever_Market/Ledger.lua", "NaowhForever_Market/Resale.lua", "NaowhForever_Market/UI/Tooltip.lua" }, env)
 
@@ -62,7 +61,7 @@ S.Set("enabled", true)
 S.Set("ledger", true)
 t.Fire("PLAYER_LOGIN")
 ns.Apply()
-Check("the post calls are hooked with the rest", #t.hooks == 14)
+Check("the post calls are hooked with the rest", #t.hooks == 13)
 
 env.C_AuctionHouse.PostCommodity(Slot(0, 3), 2, 40, 10)
 t.Fire("AUCTION_HOUSE_AUCTION_CREATED", 2)

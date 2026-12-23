@@ -40,7 +40,6 @@ local BAG_WARN_MINUTES = 15
 local ATTRACTOR_ZONES = { none = true, party = true }
 local HOUR = 3600
 local STORE_SLOP = 60
-local SKILL_LINE = 7
 local PET_HAPPY = 3
 local FEED_PET_EFFECT = 1539
 local TEXT_HOURS = "%dh"
@@ -605,8 +604,9 @@ local function Attractor(list, buffs, zone)
 end
 
 local function AddSkill(index)
-    local line = index and select(SKILL_LINE, GetProfessionInfo(index))
-    if line then skillLines[line] = true end
+    if not index then return end
+    local _, _, rank, _, _, _, line = GetProfessionInfo(index)
+    if line then skillLines[line] = rank or 0 end
 end
 
 local function ReadSkills()
@@ -628,17 +628,29 @@ end
 
 local function OpenRecipeCooldown(cooldown)
     if not C_TradeSkillUI.IsTradeSkillReady() or C_TradeSkillUI.IsTradeSkillLinked()
-        or C_TradeSkillUI.IsTradeSkillGuild() or C_TradeSkillUI.IsNPCCrafting() then return nil end
+        or C_TradeSkillUI.IsTradeSkillGuild() or C_TradeSkillUI.IsTradeSkillGuildMember()
+        or C_TradeSkillUI.IsNPCCrafting() then return nil end
     local base = C_TradeSkillUI.GetBaseProfessionInfo()
     if not (base and base.professionID == cooldown.skill) then return nil end
     local info = C_TradeSkillUI.GetRecipeInfo(cooldown.spell)
-    if not (info and info.learned) then return nil end
+    if not info or info.learned == nil then return nil end
+    if not info.learned then
+        if cooldown.shares then return nil end
+        return false
+    end
     return C_TradeSkillUI.GetRecipeCooldown(cooldown.spell) or 0
 end
 
 local function OwnCooldown(cooldown, saved)
-    if cooldown.skill and not next(skillLines) then return nil end
-    if cooldown.skill and not skillLines[cooldown.skill] then return false end
+    if cooldown.skill then
+        local rank = skillLines[cooldown.skill]
+        if not next(skillLines) then return nil end
+        if not rank then return false end
+        if cooldown.minRank then
+            if rank == 0 then return nil end
+            if rank < cooldown.minRank then return false end
+        end
+    end
     if cooldown.item then
         if C_Item.GetItemCount(cooldown.item, true) == 0 then return false end
         return ItemCooldown(cooldown.item)
@@ -647,7 +659,7 @@ local function OwnCooldown(cooldown, saved)
     if left == nil then return nil end
     if cooldown.hours then
         local open = OpenRecipeCooldown(cooldown)
-        if open then return open end
+        if open ~= nil then return open end
         if left == 0 and saved[cooldown.key] then left = math.max(saved[cooldown.key] - time(), 0) end
     end
     if C_SpellBook.IsSpellKnown(cooldown.spell) then return left end

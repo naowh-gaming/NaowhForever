@@ -34,7 +34,8 @@ local npcName = "Bob"
 env.issecretvalue = function(v) return v == SECRET end
 env.UnitName = function(unit) return unit == "npc" and npcName or "Me" end
 env.GetTitleText = function() return "Wanted" end
-env.C_Container.UseContainerItem = function() end
+local function UseItem() end
+env.C_Container.UseContainerItem = UseItem
 env.C_MerchantFrame = {
     GetItemInfo = function(i) return merchant[i] end,
     SellAllJunkItems = function() end,
@@ -92,22 +93,34 @@ Check("before logging in it waits", t.account.marketLedger == nil)
 loggedIn = true
 ns.Apply()
 local hooks = #t.hooks
-Check("turning it on hooks the game's calls once", hooks == 14)
+Check("turning it on hooks the game's calls once", hooks == 13)
+Check("the ledger leaves protected bag use alone", env.C_Container.UseContainerItem == UseItem)
+Check("no item locks watched away from vendors", not t.Listening("ITEM_LOCKED"))
 ns.Apply()
 Check("and applying again hooks nothing more", #t.hooks == hooks)
 Check("its gold is noted when it starts", Data().gold[1] == 1010 and Data().name == "Me" and Data().class == "MAGE")
 
 t.Fire("MERCHANT_SHOW")
-t.bags[0] = { World.Stack(2589, 5) }
+Check("the ledger watches locks at the vendor", t.Listening("ITEM_LOCKED"))
+t.bags[0] = { World.Stack(2589, 5), World.Stack(2589, 5) }
+t.Fire("ITEM_LOCKED", 1)
+t.Fire("ITEM_LOCKED", -1, 1)
 t.vendor[2589] = 10
-env.C_Container.UseContainerItem(0, 1)
+t.counts[2589] = 10
+t.Fire("ITEM_LOCKED", 0, 1)
+Gold(5)
+t.RunTimers()
+Check("moving a stack cannot take credit for gold", Last().item == 0)
+t.Fire("ITEM_LOCKED", 0, 1)
 Gold(50)
+t.counts[2589] = 5
+t.RunTimers()
 local row = Last()
 Check("a stack sold to a vendor is a vendor sale with its merchant", row.kind == "vendor" and row.item == 2589
     and row.qty == 5 and row.amount == 50 and row.who == "Bob")
 Check("and it is a sale", Ledger.View(row.kind, row.amount) == "sales")
 
-env.C_Container.UseContainerItem(0, 1)
+t.Fire("ITEM_LOCKED", 0, 1)
 clock = clock + 11
 Gold(5)
 Check("a sale the gold never came for is forgotten, and gold at a merchant no call explains is a vendor sale",
@@ -129,24 +142,30 @@ Check("a buyback is a vendor purchase", Last().kind == "vendor" and Last().item 
 
 t.bags[1] = { World.Stack(3000, 2, { quality = 0 }), World.Stack(3001, 1, { quality = 1 }) }
 t.vendor[3000], t.vendor[3001] = 7, 9
+t.counts[3000] = 2
+t.Fire("ITEM_LOCKED", 1, 1)
 env.C_MerchantFrame.SellAllJunkItems()
+t.counts[3000] = 0
 Gold(14)
 Check("Sell All Junk records the junk only", Last().item == 3000 and Last().amount == 14 and Last().qty == 2)
 
-env.C_Container.UseContainerItem(0, 1)
-env.C_Container.UseContainerItem(0, 1)
+t.counts[2589] = 10
+t.Fire("ITEM_LOCKED", 0, 1)
+t.Fire("ITEM_LOCKED", 0, 2)
+t.counts[2589] = 0
 local before = Rows()
 Gold(100)
 Check("two sales paid at once are each recorded", Rows() == before + 2 and Last().amount == 50 and Last(1).amount == 50)
 
 t.Fire("MERCHANT_CLOSED")
+Check("no lock listener during the grace period", not t.Listening("ITEM_LOCKED"))
 clock = clock + 1
 Gold(-3)
 Check("just after the merchant closes it still counts", Last().kind == "repair")
 clock = clock + 5
 Gold(-3)
 Check("later, gold no window explains is Other", Last().kind == "other" and Last().who == "")
-env.C_Container.UseContainerItem(0, 1)
+t.Fire("ITEM_LOCKED", 0, 1)
 Gold(50)
 Check("using an item away from a merchant is not a sale", Last().kind == "other")
 
@@ -307,7 +326,7 @@ Check("repeat auction purchases qualify for suggestions", #often > 0 and often[1
 local chars = Ledger.Characters({})
 Check("the account's characters are listed", #chars == 1 and chars[1].guid == "Player-1")
 local sum = Ledger.Summary(chars, 0)
-Check("sales add up vendor and auction sales", sum.sales == 50 + 5 + 14 + 100 + 950 + 950 + 40 + 950)
+Check("sales add up vendor and auction sales", sum.sales == 5 + 50 + 5 + 14 + 100 + 950 + 950 + 40 + 950)
 Check("purchases add up what was bought", sum.purchases == 40 + 75 + 500 + 1234 + 500 + 100)
 Check("the top sale is the item that earned most", sum.topSale == "Linen Cloth")
 Check("the top purchase too", sum.topPurchase == 2770)
@@ -340,7 +359,7 @@ before = Rows()
 Gold(5)
 Check("turned off, nothing more is recorded", Rows() == before)
 t.Fire("MERCHANT_SHOW")
-env.C_Container.UseContainerItem(0, 1)
+t.Fire("ITEM_LOCKED", 0, 1)
 local whoCount = #Data().at
 local kept = { Data().who[whoCount - 1], Data().who[whoCount] }
 Data().who[whoCount - 2] = nil

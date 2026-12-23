@@ -137,13 +137,18 @@ local function Here()
     if place and (not placeEnds or GetTime() <= placeEnds) then return place end
 end
 
-local function Expect(kind, item, qty, amount, sign, who, key)
-    if key then
-        if taken[key] then return end
-        taken[key] = true
+local function Expect(kind, item, qty, amount, sign, who, key, before)
+    local p = key and taken[key]
+    if p then
+        if before then
+            p.at, p.qty, p.amount, p.who, p.before = GetTime(), qty, amount, who, before
+        end
+        return
     end
-    pending[#pending + 1] = { at = GetTime(), kind = kind, item = item, qty = qty, amount = amount, sign = sign,
-        who = who, key = key }
+    p = { at = GetTime(), kind = kind, item = item, qty = qty, amount = amount, sign = sign,
+        who = who, key = key, before = before }
+    if key then taken[key] = p end
+    pending[#pending + 1] = p
 end
 
 local function Settle(i)
@@ -152,16 +157,17 @@ local function Settle(i)
     return p
 end
 
-local function OnMoney()
-    local money = GetMoney()
-    local left = money - last
-    last = money
-    NoteGold(money)
-    if left == 0 then return end
+local function RecordChange(left, retry)
     local now, i = GetTime(), 1
     while i <= #pending do
         local p = pending[i]
         if now - p.at > C.LEDGER_PENDING then
+            Settle(i)
+        elseif left > 0 and p.before and C_Item.GetItemCount(p.item) > p.before - p.qty then
+            if retry then
+                C_Timer.After(0, function() if recording then RecordChange(left, false) end end)
+                return
+            end
             Settle(i)
         elseif left ~= 0 and (p.sign > 0) == (left > 0) then
             local take = p.amount
@@ -177,6 +183,14 @@ local function OnMoney()
     local here = Here()
     local kind = (left > 0 and EARNED or SPENT)[here] or OTHER
     Add(kind, 0, 0, left, here and placeWho)
+end
+
+local function OnMoney()
+    local money = GetMoney()
+    local left = money - last
+    last = money
+    NoteGold(money)
+    if left ~= 0 then RecordChange(left, true) end
 end
 
 local function ItemOf(name)
@@ -303,11 +317,16 @@ local function SellValue(info)
     if price and price > 0 then return price * info.stackCount end
 end
 
-local function OnUse(bag, slot)
-    if not (recording and Here() == "merchant" and not placeEnds) then return end
-    local info = GetContainerItemInfo(bag, slot)
+local function ExpectSale(bag, slot, info)
     local value = SellValue(info)
-    if value then Expect("vendor", info.itemID, info.stackCount, value, 1, placeWho) end
+    if not value then return end
+    local key = "vendor:" .. bag .. ":" .. slot .. ":" .. info.itemID
+    Expect("vendor", info.itemID, info.stackCount, value, 1, placeWho, key, C_Item.GetItemCount(info.itemID))
+end
+
+local function OnLocked(bag, slot)
+    if place ~= "merchant" or placeEnds or not slot or bag < FIRST_BAG or bag > LAST_BAG then return end
+    ExpectSale(bag, slot, GetContainerItemInfo(bag, slot))
 end
 
 local function OnSellJunk()
@@ -315,8 +334,7 @@ local function OnSellJunk()
     for bag = FIRST_BAG, LAST_BAG do
         for slot = 1, GetContainerNumSlots(bag) do
             local info = GetContainerItemInfo(bag, slot)
-            local value = info and info.quality == JUNK and SellValue(info)
-            if value then Expect("vendor", info.itemID, info.stackCount, value, 1, placeWho) end
+            if info and info.quality == JUNK then ExpectSale(bag, slot, info) end
         end
     end
 end
@@ -383,7 +401,6 @@ end
 local function Hook()
     if hooked then return end
     hooked = true
-    hooksecurefunc(C_Container, "UseContainerItem", OnUse)
     hooksecurefunc(C_MerchantFrame, "SellAllJunkItems", OnSellJunk)
     hooksecurefunc(_G, "BuyMerchantItem", OnBuy)
     hooksecurefunc(_G, "BuybackItem", OnBuyback)
@@ -400,6 +417,9 @@ local function Hook()
 end
 
 local function OnEvent(_, event, ...)
+    if event == "ITEM_LOCKED" then return OnLocked(...) end
+    if event == "MERCHANT_SHOW" then events:RegisterEvent("ITEM_LOCKED") end
+    if event == "MERCHANT_CLOSED" then events:UnregisterEvent("ITEM_LOCKED") end
     if event == "PLAYER_MONEY" then return OnMoney() end
     if event == "MAIL_INBOX_UPDATE" then return OnInbox() end
     if POST_EVENTS[event] then return OnPostEvent(event, ...) end

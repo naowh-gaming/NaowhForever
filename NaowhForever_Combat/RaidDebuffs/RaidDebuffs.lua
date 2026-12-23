@@ -13,7 +13,7 @@ local MERGED = { exposeArmor = "sunderArmor", demoralizingRoar = "demoralizingSh
 
 local DEFAULTS = {
     enabled = F.enabled, missingOnly = F.missingOnly, growLeft = F.growLeft, perRow = #SPELLS,
-    show = "raid", highlightMissing = false, stackPoint = "TOPRIGHT",
+    show = "raid", highlightMissing = false, stackPoint = "TOPRIGHT", stackX = 0, stackY = 0,
     sortBy = "default", firstSpell = "none", classOnly = F.classOnly,
     warnGlow = F.warnGlow, classGlow = F.classGlow,
     timerFont = "", timerSize = 0, stackFont = "", stackSize = 0,

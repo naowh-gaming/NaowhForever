@@ -113,6 +113,18 @@ local function GlowOptions(size, at)
     return glowOptions
 end
 
+local function PlaceStacks(slot)
+    local point, inset = S.Get("stackPoint"), St.TEXT_INSET
+    if not RD.STACK_POINTS[point] then point = "TOPRIGHT" end
+    local x = point:find("LEFT") and inset or point:find("RIGHT") and -inset or 0
+    local y = point:find("BOTTOM") and inset or point:find("TOP") and -inset or 0
+    local dx, dy = S.Get("stackX"), S.Get("stackY")
+    if type(dx) == "number" then x = x + dx end
+    if type(dy) == "number" then y = y + dy end
+    slot.countText:ClearAllPoints()
+    slot.countText:SetPoint(point, x, y)
+end
+
 local function StyleText(slot, entry, size)
     local steady = S.Get("warnGlow") and S.Get("warn") and S.Get("timer")
     local glow = steady and (not S.Get("classGlow") or RD.MyClass(entry))
@@ -123,12 +135,7 @@ local function StyleText(slot, entry, size)
     Icon.Style(slot, steady, glow, fonts)
     slot.timeText:ClearAllPoints()
     slot.timeText:SetPoint("CENTER")
-    local point, inset = S.Get("stackPoint"), St.TEXT_INSET
-    if not RD.STACK_POINTS[point] then point = "TOPRIGHT" end
-    local x = point:find("LEFT") and inset or point:find("RIGHT") and -inset or 0
-    local y = point:find("BOTTOM") and inset or point:find("TOP") and -inset or 0
-    slot.countText:ClearAllPoints()
-    slot.countText:SetPoint(point, x, y)
+    PlaceStacks(slot)
     if not glow then return end
     if not slot.glowText then
         slot.glowText = slot:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -377,14 +384,19 @@ end
 
 local function OnSettingChanged(key)
     if key == "pos" then return end
-    if not fonts[key] or not RD.On() or InCombatLockdown() or C_Secrets.ShouldAurasBeSecret() then
+    local moveStacks = key == "stackPoint" or key == "stackX" or key == "stackY"
+    if not (moveStacks or fonts[key]) or not RD.On() or InCombatLockdown() or C_Secrets.ShouldAurasBeSecret() then
         return Apply()
+    end
+    if moveStacks then
+        for _, entry in ipairs(ordered) do PlaceStacks(slots[entry.key]) end
+        return
     end
     ResolveFonts()
     for _, entry in ipairs(ordered) do
         local slot = slots[entry.key]
         Icon.SetFonts(slot, fonts)
-        if slot.glowText and slot.glowText:IsShown() then SetCountdownFont(slot) end
+        if glowOptions and slot.timerSignature == glowOptions then SetCountdownFont(slot) end
     end
 end
 
