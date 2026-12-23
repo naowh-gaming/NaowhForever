@@ -22,6 +22,7 @@ local COVERS = {
     healingTaken = ns.L("Mortal Strike, Wound Poison, Hex of Weakness or a crocolisk's Dismember."),
 }
 local TEXT_RANGE = { 0, 32, 1 }
+local OFFSET_RANGE = { -50, 50, 1 }
 local SIZE_RANGE, WARN_RANGE = { 20, 64, 1 }, { 1, 10, 1 }
 local ORDER_BAR, ORDER_DEBUFFS = 10, 20
 local SHOW = { { raid = "In a Raid", group = "In a Group", always = "Always" }, { "raid", "group", "always" } }
@@ -96,6 +97,8 @@ page:Card({
         Group("Stacks"),
         { key = "count", label = "Show Stacks", toggle = true, needs = Enabled, why = OFF },
         { key = "stackPoint", label = "Stack Position", choice = STACK, needs = Needs("count"), why = NEEDS_STACKS },
+        { key = "stackX", label = "X Offset", slider = OFFSET_RANGE, needs = Needs("count"), why = NEEDS_STACKS },
+        { key = "stackY", label = "Y Offset", slider = OFFSET_RANGE, needs = Needs("count"), why = NEEDS_STACKS },
         { key = "stackFont", label = "Stack Font", font = true, needs = Needs("count"), why = NEEDS_STACKS },
         { key = "stackSize", label = "Stack Text Size", slider = TEXT_RANGE, needs = Needs("count"), why = NEEDS_STACKS,
           help = "Set to 0 to scale the stack count with the icon." },

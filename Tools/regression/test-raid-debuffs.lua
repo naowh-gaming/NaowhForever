@@ -19,7 +19,10 @@ local function Frame(kind)
     function f:Hide() self.shown = false end
     function f:SetShown(on) self.shown = on and true or false end
     function f:SetSize(w, h) self.w, self.h = w, h end
-    function f:SetPoint(point, _, _, x, y) self.point, self.x, self.y = point, x, y end
+    function f:SetPoint(point, relative, anchor, x, y)
+        if type(relative) == "number" then x, y = relative, anchor end
+        self.point, self.x, self.y = point, x, y
+    end
     function f:IsShown() return self.shown end
     function f:SetAlphaFromBoolean(b, yes, no) self.alpha = b and yes or no end
     function f:SetAllPoints(other) self.over = other end
@@ -422,6 +425,39 @@ do
         and own.timerOptions.textColor.curve[0.5], "normal blink binding restored")
 end
 
+-- Stack offsets are relative to the selected anchor and leave the countdown alone.
+do
+    local env, ns = Fixture({ enabled = true, sortBy = "player", warn = true, warnGlow = true })
+    local set = ns.RaidDebuffSettings.Set
+    local slot = env.Find("AuraContainer").slots.sunderArmor.frame
+    local count, reads, bindings = slot.countText, env.auraReads, slot.bindings
+    Check(count.x == -2 and count.y == -2, "existing profiles keep the top right inset")
+    set("stackX", 7)
+    set("stackY", -5)
+    local anchors = { TOPLEFT = { 2, -2 }, TOP = { 0, -2 }, TOPRIGHT = { -2, -2 }, RIGHT = { -2, 0 },
+        BOTTOMRIGHT = { -2, 2 }, BOTTOM = { 0, 2 }, BOTTOMLEFT = { 2, 2 }, LEFT = { 2, 0 } }
+    for point, offset in pairs(anchors) do
+        set("stackPoint", point)
+        Check(count.point == point and count.x == offset[1] + 7 and count.y == offset[2] - 5, point .. " offsets")
+    end
+    Check(env.auraReads == reads and slot.bindings == bindings and slot.timeText.point == "CENTER",
+        "moving stacks leaves the aura scan, glow and countdown alone")
+    set("stackPoint", "TOP")
+    env.combat = true
+    set("stackX", -3)
+    Check(count.x == 7, "horizontal movement waits for combat")
+    env.combat, env.secret = false, true
+    env.Fire("PLAYER_REGEN_ENABLED")
+    set("stackY", 4)
+    Check(count.x == 7 and count.y == -7, "stack movement waits for aura access")
+    env.secret = false
+    env.Fire("ADDON_RESTRICTION_STATE_CHANGED")
+    Check(count.x == -3 and count.y == 2, "both offsets apply after restrictions")
+    set("stackX", 0)
+    set("stackY", 0)
+    Check(count.x == 0 and count.y == -2, "zero restores the original anchor")
+end
+
 -- Countdown and stack text
 do
     local env, ns = Fixture({ enabled = true })
@@ -472,10 +508,15 @@ do
     end
     set("count", false)
     Check(not rows.stackFont.needs() and not rows.stackSize.needs(), "stack controls require stacks")
+    Check(not rows.stackX.needs() and not rows.stackY.needs(), "offset controls require stacks")
     Check(rows.timerFont.needs() and rows.timerSize.needs(), "countdown controls stay available")
     set("count", true)
     set("timer", false)
     Check(not rows.timerFont.needs() and not rows.timerSize.needs(), "countdown controls require time left")
+    for _, row in ipairs({ rows.stackX, rows.stackY }) do
+        Check(row.needs() and row.slider[1] == -50 and row.slider[2] == 50 and row.slider[3] == 1,
+            "stack offset sliders work independently of the countdown")
+    end
     Check(rows.stackFont.needs() and rows.stackSize.needs() and count.font == "custom/Second"
         and count.fontSize == 12, "reenabling stacks preserves their style")
 end
