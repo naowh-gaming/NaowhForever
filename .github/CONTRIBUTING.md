@@ -165,6 +165,18 @@ Before using a game API, check the Forever signature and event payload against t
 client build and Blizzard's own UI. Both wow-api and hated-wow-mcp accept `forever`.
 Record any build mismatch in the PR. Exercise protected actions and secret values in game.
 
+For changes involving auras, units, widget state or protected actions, use
+[Koodattu](https://github.com/Koodattu/wow-addon-api-mcp) alongside those tools. Use
+`list_versions` and select `channel=forever` and the exact client version when available.
+Check `lookup_api` and `search_restrictions` for secret arguments and returns.
+Trace downstream uses such as branching on `ScriptRegion:IsShown()`. Review aliases,
+callbacks and changed consumers even when the call site stayed the same.
+
+The PR check uses Koodattu's pinned 1.60.1.71542 data to flag changed calls for review.
+Method matches can refer to unrelated objects. Recheck the snapshot pin and SHA-256
+after patches. To include this check locally, set `NF_WOW_SNAPSHOT` to the absolute
+path of `data/forever/snapshots/1.60.1.json.gz` from wow-addon-api-mcp 0.6.0.
+
 To repeat the GitHub check locally, use Node 20+ and a separate checkout of
 [RdyGaming/hated-wow-mcp](https://github.com/RdyGaming/hated-wow-mcp) at the revision
 in `.github/workflows/wow-checks.yml`. In that checkout run `npm ci --ignore-scripts`

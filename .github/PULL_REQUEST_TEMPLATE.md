@@ -33,6 +33,7 @@
 - [ ] Cheap while on: event-driven, no polling, no table churn in hot paths
 - [ ] Works with any other module turned off: no reads of another module's `ns` fields unless it's a declared dependency or the read is guarded
 - [ ] Checked changed APIs and events against the target Forever build and reviewed the Forever check output
+- [ ] Reviewed changed API and widget calls for secret values, including how their returns are used in combat
 - [ ] Tested in the Forever client, no Lua errors in or out of combat
 - [ ] Help text and tooltips are one short sentence
 

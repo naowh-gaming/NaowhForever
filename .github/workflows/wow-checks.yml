@@ -45,6 +45,15 @@ jobs:
           NF_WOW_MCP: .wow-mcp
         run: |
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            # Read the pinned Forever documentation as data. No npm install or game client required.
+            snapshot="$RUNNER_TEMP/forever.json.gz"
+            url=https://raw.githubusercontent.com/Koodattu/wow-addon-api-mcp/456db41d71ead6d05d5cee64ca3d5c625228290d/data/forever/snapshots/1.60.1.json.gz
+            digest=f0c32f54b9caf001fea38d000c06ed3340db09ef386090656dbd6962273f6a57
+            if curl -fsSL --retry 2 --max-time 25 -o "$snapshot" "$url" && echo "$digest  $snapshot" | sha256sum --check; then
+              export NF_WOW_SNAPSHOT="$snapshot"
+            else
+              echo "::warning::No verified Koodattu snapshot. Review changed calls manually for secret values."
+            fi
             node Tools/hooks/check-wow.mjs HEAD^1
           else
             node Tools/hooks/check-wow.mjs

@@ -2,6 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
 import { pathToFileURL } from "node:url";
 
 const root = process.env.NF_WOW_MCP;
@@ -9,6 +10,7 @@ if (!root) throw new Error("Set NF_WOW_MCP to the built hated-wow-mcp directory.
 const load = file => import(pathToFileURL(join(root, "dist", file)));
 const { FLAVORS } = await load("config.js");
 const { analyzeLua } = await load("lua/analyze.js");
+const { codeTokens, tokenize } = await load("lua/tokenizer.js");
 const { validateToc } = await load("toc/parse.js");
 const { validateXml } = await load("xml/validate.js");
 const flavor = FLAVORS.forever;
@@ -22,8 +24,48 @@ const counts = { lua: 0, toc: 0, xml: 0 };
 let errors = 0;
 let review = 0;
 
+// A method name can have multiple owners. A match is a prompt to check the
+// receiver and data flow in game, never proof that this call returns a secret.
+function secretRules(path) {
+    const snapshot = JSON.parse(gunzipSync(readFileSync(path)));
+    if (snapshot.source.channel !== "forever" || !snapshot.functions?.length) throw new Error("Expected a Forever snapshot");
+    console.log("Reviewing secret values against Forever", snapshot.source.version);
+    const rules = new Map();
+    for (const fn of snapshot.functions) {
+        const flags = Object.entries(fn.metadata).filter(([name, value]) => value &&
+            (/^Secret(Returns|When|In)/.test(name) || name === "RequiresUnitAuraAccess" ||
+                (name === "SecretArguments" && value === "NotAllowed")));
+        const reasons = flags.map(([name, value]) => value === true ? name : name + "=" + value);
+        if (fn.returns.some(r => r.ConditionalSecret || r.ConditionalSecretContents)) reasons.push("ConditionalSecret");
+        if (!reasons.length) continue;
+        const key = fn.owner ? ":" + fn.name : fn.fullName;
+        if (!rules.has(key)) rules.set(key, new Set());
+        for (const reason of reasons) rules.get(key).add(reason);
+    }
+    if (!rules.has(":IsShown")) throw new Error("Missing Forever widget restrictions");
+    return rules;
+}
+
+const snapshot = process.env.NF_WOW_SNAPSHOT;
+const rules = base && snapshot && secretRules(snapshot);
+if (base && !rules) console.warn("No NF_WOW_SNAPSHOT. Review changed calls manually with Koodattu.");
+
 function lua(source, file) {
-    return analyzeLua(source, { file, flavor }).diagnostics;
+    const issues = analyzeLua(source, { file, flavor }).diagnostics;
+    if (!rules) return issues;
+    const tokens = codeTokens(tokenize(source).tokens);
+    for (let i = 0; i < tokens.length; i++) {
+        const token = tokens[i];
+        if (token.type !== "name") continue;
+        const separator = tokens[i - 1]?.value;
+        let key = token.value;
+        if (separator === ".") key = tokens[i - 2]?.value + "." + key;
+        else if (separator === ":") key = ":" + key;
+        if (!rules.has(key) || (separator !== "." && tokens[i + 1]?.value !== "(")) continue;
+        issues.push({ rule: "review/secret-value", severity: "info", line: token.line,
+            message: key + " - " + [...rules.get(key)].join(", ") });
+    }
+    return issues;
 }
 
 // Match the line of code, not its number. Moving an unchanged line is harmless.
