@@ -73,6 +73,7 @@ local function Fixture(opts)
         ranges = opts.ranges or {}, rangeReads = 0, tickers = {}, rangePaints = 0,
         cooldowns = {},                             -- itemID -> { start, duration }, or SECRET
         spellCooldowns = {},                        -- spellID -> { start, duration }
+        ranks = opts.ranks or {},
         professions = opts.professions or {},       -- skill line IDs of the professions you have
         -- the open profession window: { profession = skill line, learned = { [recipe] = true },
         -- cooldowns = { [recipe] = seconds left } }, or nil while closed
@@ -236,7 +237,10 @@ local function Fixture(opts)
         GetTime = function() return state.now end,
         time = function() return state.epoch + math.floor(state.now - 1000) end,
         GetProfessions = function() return state.professions[1] and 1, state.professions[2] and 2 end,
-        GetProfessionInfo = function(index) return "x", nil, 1, 300, 0, 0, state.professions[index] end,
+        GetProfessionInfo = function(index)
+            local line = state.professions[index]
+            return "x", nil, state.ranks[line] or 300, 300, 0, 0, line
+        end,
         InCombatLockdown = function() return state.combat end,
         RegisterStateDriver = function(f, kind, rule) state.drivers[f] = kind .. " " .. rule end,
         UnregisterStateDriver = function(f) state.drivers[f] = nil end,
@@ -347,12 +351,15 @@ local function Fixture(opts)
             IsTradeSkillReady = function() return state.tradeSkill ~= nil end,
             IsTradeSkillLinked = function() return false end,
             IsTradeSkillGuild = function() return false end,
+            IsTradeSkillGuildMember = function() return state.tradeSkill.guildMember end,
             IsNPCCrafting = function() return false end,
             GetBaseProfessionInfo = function()
                 return state.tradeSkill and { professionID = state.tradeSkill.profession }
             end,
             GetRecipeInfo = function(id)
-                return state.tradeSkill and { learned = state.tradeSkill.learned[id] == true }
+                if state.tradeSkill and state.tradeSkill.learned then
+                    return { learned = state.tradeSkill.learned[id] == true }
+                end
             end,
             GetRecipeCooldown = function(id) return state.tradeSkill and state.tradeSkill.cooldowns[id] end,
         },
@@ -3628,6 +3635,11 @@ do
     t.state.spellCooldowns[ARCANITE] = { t.state.now, 47 * HOUR }
     t.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 17559); t.Advance(0.5)
     Check("another transmute starts the shared cooldown", t.Shown(), "")
+    t.state.tradeSkill = { profession = 171, learned = {}, cooldowns = {} }
+    t.Fire("TRADE_SKILL_LIST_UPDATE"); t.Advance(0.5)
+    Check("unlearned Arcanite keeps a shared transmute timer",
+        t.ns.AccountSettings().professionCooldowns["Tester-Realm"].ready.arcanite > t.env.time(), true)
+    t.state.tradeSkill = nil
 
     t.state.known[STUDY] = true
     t.Fire("SPELLS_CHANGED"); t.Advance(0.5)
@@ -3645,6 +3657,52 @@ do
     t.state.instance = "party"
     t.Fire("PLAYER_ENTERING_WORLD"); t.Advance(0.5)
     Check("not in a dungeon", t.Shown(), "")
+end
+
+-- An under-skilled tailor must not leave a ready Mooncloth on this character or on alts.
+do
+    local MOONCLOTH, TAILORING = 18560, 197
+    local t = Fixture({ settings = { personalBuffs = false, elementalAttractor = false, professionCooldowns = true },
+        professions = { 171, TAILORING }, ranks = { [TAILORING] = 204 }, known = { [MOONCLOTH] = true } })
+    local records = {
+        ["Tester-Realm"] = { name = "Tester", ready = { mooncloth = t.env.time() } },
+        ["Alt-Realm"] = { name = "Alt", ready = { mooncloth = t.env.time() } },
+    }
+    t.ns.AccountSettings().professionCooldowns = records
+    t.Login()
+    Check("204 Tailoring: only the alt's Mooncloth", t.Shown(), "spell:" .. MOONCLOTH)
+    Check("the stale local reminder is forgotten", records["Tester-Realm"], nil)
+    Check("the alt's time survives", records["Alt-Realm"].ready.mooncloth, t.env.time())
+    local listed = 0
+    t.ns.AuraBuffs.Buffs.EachProfessionCooldown(function() listed = listed + 1 end)
+    Check("the Top Bar has no local Mooncloth either", listed, 0)
+    t.Set("professionCooldownAlts", false)
+    t.state.ranks[TAILORING] = 229
+    t.Fire("SKILL_LINES_CHANGED"); t.Advance(0.5)
+    Check("229 Tailoring still cannot make Mooncloth", t.Shown(), "")
+    t.state.ranks[TAILORING] = 230
+    t.Fire("SKILL_LINES_CHANGED"); t.Advance(0.5)
+    Check("230 Tailoring with the recipe", t.Shown(), "spell:" .. MOONCLOTH)
+    t.state.known[MOONCLOTH] = nil
+    t.state.ranks[TAILORING] = 0
+    t.Fire("SKILL_LINES_CHANGED"); t.Advance(0.5)
+    Check("unknown rank preserves the timer", records["Tester-Realm"].ready.mooncloth ~= nil, true)
+    t.state.ranks[TAILORING] = 230
+    t.state.tradeSkill = { profession = TAILORING }
+    t.Fire("TRADE_SKILL_LIST_UPDATE"); t.Advance(0.5)
+    Check("a missing recipe result preserves the timer", t.Shown(), "spell:" .. MOONCLOTH)
+    t.state.tradeSkill = { profession = TAILORING, learned = {}, cooldowns = {}, guildMember = true }
+    t.Fire("TRADE_SKILL_LIST_UPDATE"); t.Advance(0.5)
+    Check("a guild member's recipes cannot clear yours", t.Shown(), "spell:" .. MOONCLOTH)
+    t.state.tradeSkill.guildMember = false
+    t.Fire("TRADE_SKILL_LIST_UPDATE"); t.Advance(0.5)
+    Check("unlearned in your own Tailoring list overrides a saved time", t.Shown(), "")
+    t.state.tradeSkill = nil
+    t.Fire("BAG_UPDATE_DELAYED"); t.Advance(0.5)
+    Check("closing Tailoring cannot resurrect the old time", t.Shown(), "")
+    t.state.tradeSkill = { profession = TAILORING, learned = { [MOONCLOTH] = true }, cooldowns = {} }
+    t.Fire("TRADE_SKILL_LIST_UPDATE"); t.Advance(0.5)
+    Check("learning Mooncloth restores the reminder", t.Shown(), "spell:" .. MOONCLOTH)
 end
 
 -- A recipe's cooldown can read 0 from the spell API: the cast saves when it is ready, and the open profession

@@ -449,8 +449,12 @@ NaowhForever_Combat/AuraBuffs/
   (1225469, the ability; the other spells of that name are its passive ranks), in `D.PROFESSION_COOLDOWNS`. The
   IDs and cooldowns are the client's (build 1.60.1.71037): 47, 71, 95 and 23 hours. Arcanite's cooldown is the
   one every transmute shares (`shares`, the spells in its cooldown category), so any transmute starts it and
-  refreshes the row. A recipe needs its profession (`skill`, the skill line from `GetProfessions`); the Salt
+  refreshes the row. A recipe needs its profession (`skill`, the skill line from `GetProfessions`). The Salt
   Shaker needs Leatherworking and to be in your bags or bank.
+- Mooncloth needs Tailoring 230 even if the spellbook or an old saved time suggests it is ready. A lower rank
+  or an explicit unlearned result in your own Tailoring window clears that character's saved Mooncloth time.
+  A missing rank or recipe result leaves the saved time alone. An unlearned Arcanite recipe cannot rule out
+  another transmute on the same cooldown.
 - Whether `C_SpellBook.IsSpellKnown` is true for a recipe on Forever is unconfirmed, so a recipe also counts as
   known once its cooldown has been seen running or it was saved for this character before; dropping the
   profession forgets it. Dedicated Study has no profession, so it counts only while known, and unlearning it
