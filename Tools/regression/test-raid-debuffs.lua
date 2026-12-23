@@ -387,6 +387,18 @@ do
     set("warnBlink", true)
     set("warnGlow", true)
     set("classGlow", true)
+    set("size", 36)
+    local markup = own.timerOptions.textFormat.formatString
+    local path = markup:match("^|TInterface\\AddOns\\(.+%.tga):45:45|t$")
+    Check(path, "36px glow uses a compact addon texture")
+    local file = assert(io.open(path:gsub("\\", "/"), "rb"))
+    local tga = file:read("*a")
+    file:close()
+    local function Alpha(x, y) return tga:byte(18 + (y * 64 + x) * 4 + 4) end
+    Check(tga:byte(3) == 2 and tga:byte(13) == 64 and tga:byte(15) == 64 and tga:byte(17) == 32,
+        "uncompressed 64px RGBA glow")
+    Check(Alpha(32, 32) == 0 and Alpha(0, 0) == 0 and Alpha(6, 32) > 200 and Alpha(32, 57) > 200,
+        "the warning lights the edges and leaves the icon and surroundings clear")
     local curve = own.timerOptions.textColor.curve
     Check(own.bound == own.glowText and curve[0][4] == 1 and curve[3][4] == 0 and own.swipe.hidden == false,
         "glow binding and native countdown")
