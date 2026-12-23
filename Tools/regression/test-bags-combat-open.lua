@@ -75,7 +75,7 @@ B = { C = setmetatable({ BAGS = { BACKPACK, FIRST_BAG }, REAGENT_BAG = REAGENT, 
         Plain = DrawBags, ByBag = DrawByBag },
     BagBar = { New = Region, Arrow = Labelled, AlignTitle = noop, Set = noop, Paint = noop, Width = function() return 100 end },
     Mover = { Where = noop }, Takeover = {}, Sections = { Any = noop } }
-local ns = { Bags = B, L = function(text) return text end, Button = Labelled, Border = noop,
+local ns = { Bags = B, L = function(text) return text end, Button = Labelled, Tooltip = noop, Border = noop,
     UIScale = function() return 1 end,
     Shared = { Style = setmetatable({}, { __index = function() return 1 end }), Bags = { AddOwn = noop, OwnUpdated = noop },
         Parts = setmetatable({ Window = Window, TitleBar = Region, FooterBrand = Region, FooterNote = Note, SearchBox = Region,

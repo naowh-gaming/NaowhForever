@@ -191,7 +191,7 @@ B.BankWindow = { IsOpen = function() return true end, Searched = noop }
 B.GuildBank = { Searched = noop }
 B.Window.Refresh()
 NextFrame()
-local button, height = buttons["Sell Matches"], B.Window.Frame().h
+local button, bankHeight = buttons["Sell Matches"], B.Window.Frame().h
 check("the bank action waits for a search", button.tipTitle == "Deposit Matches" and not button.enabled and button.alpha < 1)
 draws = 0
 B.Window.Search("cloth")
@@ -200,7 +200,7 @@ B.Window.Search("linen")
 check("changing the query changes the preview", button.tip() == "Items  1    Slots  1")
 B.Window.Search("")
 check("clearing search disables the action", not button.enabled and button.alpha < 1)
-check("typing and clearing keep the window height and grid stable", draws == 0 and B.Window.Frame().h == height)
+check("typing and clearing keep the window height and grid stable", draws == 0 and B.Window.Frame().h == bankHeight)
 
 env.MerchantFrame = { IsShown = function() return true end }
 B.Window.Refresh()
