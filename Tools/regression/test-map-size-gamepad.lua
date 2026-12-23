@@ -14,7 +14,12 @@ local function Widget()
 end
 local function Move() moved = moved + 1 end
 local built = {}
-local map = { scale = 1, ClearAllPoints = Move, SetPoint = Move, HookScript = noop }
+local screen = { w = 1365, h = 768 }
+function screen:GetWidth() return self.w end
+function screen:GetHeight() return self.h end
+local map = { scale = 1, ClearAllPoints = Move, HookScript = noop }
+function map:SetPoint(_, _, _, x, y) self.x, self.y = x * self.scale, y * self.scale Move() end
+function map:GetWidth() return 1000 end
 function map:GetScale() return self.scale end
 function map:SetScale(scale) self.scale = scale Move() end
 local point = { "TOPLEFT", {}, "TOPLEFT", 10, -10 }
@@ -32,6 +37,7 @@ local globalHooks = {}
 local env = setmetatable({
  NaowhForever = ns,
  WorldMapFrame = map,
+ UIParent = screen,
  CreateFrame = function() local w = Widget() built[#built + 1] = w return w end,
  hooksecurefunc = function(t, name) if type(t) == "string" then globalHooks[t] = name end end,
  UpdateUIPanelPositions = noop,
@@ -68,8 +74,22 @@ point = { "TOPLEFT", {}, "TOPLEFT", 20, -100 }
 Setup()
 home = env.Home()
 assert(home and home[4] == 20 and home[5] == -100, "the map put back in the game's slot without a panel layout (Minimize's RestoreUIPanelArea) is noted as home too")
+local function PlacedAt(x, y)
+ settings.mapSizePos = { x = x, y = y }
+ Setup()
+ return math.floor(map.x + 0.5), math.floor(map.y + 0.5)
+end
+local x, y = PlacedAt(100, 500)
+assert(x == 100 and y == 500, "a spot on the screen is kept as it is")
+x, y = PlacedAt(100, 1100)
+assert(x == 100 and y == 768, "a spot above the screen, saved at a smaller UI scale, brings the title bar back on")
+x, y = PlacedAt(2000, 500)
+assert(x == 1305 and y == 500, "a spot right of the screen is brought back on")
+x, y = PlacedAt(-3000, 500)
+assert(x == 60 - (1000 - 80) * 1.2 and y == 500, "a spot left of the screen leaves the part of the title bar that drags in reach")
+assert(settings.mapSizePos.x == -3000, "the saved spot itself is left alone")
 openMap = true
 Setup()
 assert(map.scale == 1, "with OpenMap loaded the map is handed back at its own scale")
 assert(not built[2].shown and not built[3].shown, "the grip and handle stay off the map with OpenMap loaded")
-print("9 map window checks passed")
+print("14 map window checks passed")
