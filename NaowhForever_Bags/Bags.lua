@@ -25,6 +25,7 @@ local S = ns.UI.ModuleSettings("bags", {
     layout = "flow",
     sorter = "nf",
     sortOrder = "type",
+    sortFromEnd = false,
     autoSort = false,
     markLevel = true,
     markBound = true,

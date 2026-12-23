@@ -42,7 +42,7 @@ ns.Bags.C = {
     MARK_SIZE = 11,
     MARK_IN = 2,
     MARK_ICON = 14,
-    ICON_ZOOM = 0.12,
+    ICON_ZOOM = 0.08,
     FISHING_POLE = 20,
     TOOLS = {
         [6948] = true, [5060] = true, [2901] = true, [6206] = true, [7005] = true, [12709] = true, [6256] = true,

@@ -122,6 +122,8 @@ page:Card({
           help = "NF's sort merges stacks and fills special bags first; the game's uses Blizzard's order." },
         { key = "sortOrder", label = "Order", choice = ORDERS, needs = Enabled, why = OFF,
           help = "What NF's sort orders items by." },
+        { key = "sortFromEnd", label = "Start From the Last Bag", toggle = true, needs = Enabled, why = OFF,
+          help = "NF's sort fills your last bag first, so the empty slots end up in your first bags." },
         { key = "autoSort", label = "Sort on Close", toggle = true, needs = Enabled, why = OFF,
           help = "Sorts your bags each time you close the window, out of combat." },
     },
