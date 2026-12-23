@@ -161,7 +161,8 @@ function B.Items.Facts(bag, slot)
     local id = At(bag, slot)
     if not id then return nil end
     local item = ITEMS[id]
-    return { id = id, name = item.name:lower(), classID = item.class, quality = item.quality, type = "" }
+    return { id = id, count = bags[bag][slot].count, name = item.name:lower(), classID = item.class,
+        quality = item.quality, type = "" }
 end
 function B.Items.Fresh(f) return f end
 
@@ -610,6 +611,7 @@ ns.Button = function(_, text, _, _, click)
     buttonsBy[text], b.click = b, click
     return b
 end
+ns.Tooltip = function(button, _, body) button.tip = body end
 ns.UIScale = function() return 1 end
 ns.Shared.Bags = { AddOwn = function() end, OwnUpdated = function() end }
 ns.Shared.Style.SEARCH_H, ns.Shared.Style.BAR_GAP = 20, 4
@@ -627,7 +629,9 @@ end, AlignTitle = function() end, Arrow = function(_, _, click)
     bankArrow.click = click
     return bankArrow
 end, Set = function(b, list) b.list = list end, Paint = function() end, Width = function() return 0 end }
-B.Mover, B.Window, B.Themes.Paint = {}, {}, function() end
+Load("NaowhForever_Bags/Rules/Mover.lua")
+B.Window = { Bags = function() return { 0 } end, UpdateMatches = function() end }
+B.Themes.Paint = function() end
 B.Themes.OnChange, B.Themes.FooterColors = function() end, function() end
 B.Grid.Holder = function(_, bag) hidden[bag] = false end
 B.Grid.Hide = function(bag) hidden[bag] = true end
@@ -654,6 +658,13 @@ for _, f in ipairs(made) do
     if f ~= listener and f.scripts and f.scripts.OnEvent then bankEvents = f end
 end
 bankWindow.scripts.OnShow()
+B.matcher = ns.Shared.Search.Matcher("potion")
+Check("withdraw preview uses the open bank", buttonsBy["Withdraw Matches"].tip() == "Items  5    Slots  2")
+bags[0] = { size = 1 }
+Put(0, 1, 2447, 11)
+Check("trade deposit preview reads the bags", buttonsBy["Deposit Trade Goods"].tip() == "Items  11    Slots  1")
+bags[0] = nil
+B.matcher = nil
 local function Flush()
     while #timers > 0 do table.remove(timers, 1)() end
 end

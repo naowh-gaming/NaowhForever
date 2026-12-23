@@ -140,7 +140,7 @@ local function Draw(drawn)
     window:SetSize(width, HEADER + ROW_H + top + PAD + C.TOOL_H + FOOTER)
     Layout.Dim(view)
     PaintBar()
-    withdraw:SetEnabled(B.matcher ~= nil)
+    B.Window.UpdateMatches(withdraw)
     groups:SetShown(ns.BankGroups ~= nil and ns.BankGroups.On())
     ns.Shared.Bags.OwnUpdated(own)
 end
@@ -260,24 +260,36 @@ local function SortClick(_, mouse)
     Sorter.Undo(SORT_KIND, Sorted)
 end
 
+local function WithdrawTip()
+    return Mover.Preview("bank", bags, B.matcher)
+end
+
 local function Withdraw()
-    if B.matcher then Mover.Run(bags, B.matcher, Refresh) end
+    Mover.Run("bank", bags, B.matcher, Refresh)
 end
 
 local function Quest(f)
     return f.quest == true
 end
 
+local function QuestTip()
+    return Mover.Preview("bank", bags, Quest)
+end
+
 local function WithdrawQuests()
-    Mover.Run(bags, Quest, Refresh)
+    Mover.Run("bank", bags, Quest, Refresh)
 end
 
 local function Trade(f)
     return TRADE[f.classID] == true and not f.bound
 end
 
+local function TradeTip()
+    return Mover.Preview("bank", B.Window.Bags(), Trade)
+end
+
 local function DepositTrade()
-    Mover.Run(B.Window.Bags(), Trade, Refresh)
+    Mover.Run("bank", B.Window.Bags(), Trade, Refresh)
 end
 
 local function Groups()
@@ -400,10 +412,13 @@ local function Build()
     actions:SetPoint("BOTTOMRIGHT", -PAD, FOOTER)
     quests = ns.Button(actions, TEXT_QUEST, ACTION_W, BUTTON_H, WithdrawQuests)
     quests:SetPoint("LEFT")
+    ns.Tooltip(quests, TEXT_QUEST, QuestTip)
     withdraw = ns.Button(actions, TEXT_WITHDRAW, ACTION_W, BUTTON_H, Withdraw)
     withdraw:SetPoint("LEFT", quests, "RIGHT", C.BAR_GAP, 0)
+    ns.Tooltip(withdraw, TEXT_WITHDRAW, WithdrawTip)
     trade = ns.Button(actions, TEXT_TRADE, ACTION_W, BUTTON_H, DepositTrade)
     trade:SetPoint("LEFT", withdraw, "RIGHT", C.BAR_GAP, 0)
+    ns.Tooltip(trade, TEXT_TRADE, TradeTip)
     groups = ns.Button(actions, TEXT_GROUPS, ACTION_W, BUTTON_H, Groups)
     groups:SetPoint("LEFT", trade, "RIGHT", C.BAR_GAP, 0)
     function own.IsShown() return window:IsShown() end
@@ -477,7 +492,7 @@ end
 
 function Bank.Searched(text)
     if search and search:GetText() ~= text then search:SetText(text) end
-    if window and window:IsShown() then withdraw:SetEnabled(B.matcher ~= nil) end
+    if window and window:IsShown() then B.Window.UpdateMatches(withdraw) end
 end
 
 S.OnChange(function(key)

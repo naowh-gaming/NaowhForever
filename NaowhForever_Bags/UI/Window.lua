@@ -15,6 +15,7 @@ local SPOT = { "BOTTOMRIGHT", -90, 110 }
 local HEADER, FOOTER = St.WINDOW_HEADER, St.WINDOW_FOOTER
 local BUTTON_W, BUTTON_H = 64, 22
 local ACTION_W = 120
+local DISABLED_ALPHA = 0.55
 local START_W, START_H = 400, 300
 local PAD = C.BAG_PAD
 local ROW_H = PAD + C.BAR_SLOT
@@ -38,6 +39,7 @@ local TEXT_SEARCH = ns.L("Search")
 local TEXT_SEARCH_TIP = ns.L("Names, types, sections, quality, boe, quest, junk, locked, bis, set, ilvl>40; & and | "
     .. "to combine, ! to leave out.")
 local TEXT_SELL_JUNK = ns.L("Sell Junk %s")
+local TEXT_JUNK = ns.L("Sell Junk")
 local TEXT_SELL = ns.L("Sell Matches")
 local TEXT_DEPOSIT = ns.L("Deposit Matches")
 local TEXT_ATTACH = ns.L("Attach Matches")
@@ -118,16 +120,35 @@ local function MoveText(where)
     return TEXT_ATTACH
 end
 
+local function JunkTip()
+    return Mover.Preview("vendor", ALL_BAGS, Mover.Junk)
+end
+
+local function MatchesTip()
+    return Mover.Preview(actions.where, ALL_BAGS, B.matcher)
+end
+
+function Window.UpdateMatches(button)
+    local active = B.matcher ~= nil
+    button:SetEnabled(active)
+    if not ns.foreverSkin then button:SetAlpha(active and 1 or DISABLED_ALPHA) end
+end
+
 local function Actions()
     local where = Mover.Where()
-    local junk = where == "vendor" and Mover.JunkValue(ALL_BAGS) or 0
-    sellJunk:SetShown(junk > 0)
-    if junk > 0 then sellJunk.label:SetText(TEXT_SELL_JUNK:format(Parts.Coins(junk))) end
-    moveMatches:SetShown(where ~= nil and B.matcher ~= nil)
-    if where then moveMatches.label:SetText(MoveText(where)) end
-    local shown = sellJunk:IsShown() or moveMatches:IsShown()
-    actions:SetShown(shown)
-    return shown and C.TOOL_H or 0
+    local junk = 0
+    if where == "vendor" then junk = Mover.JunkValue(ALL_BAGS) end
+    sellJunk:SetShown(junk ~= 0)
+    if junk ~= 0 then sellJunk.label:SetText(junk and TEXT_SELL_JUNK:format(Parts.Coins(junk)) or TEXT_JUNK) end
+    if where and actions.where ~= where then
+        local title = MoveText(where)
+        moveMatches.label:SetText(title)
+        ns.Tooltip(moveMatches, title, MatchesTip)
+    end
+    actions.where = where
+    Window.UpdateMatches(moveMatches)
+    actions:SetShown(where ~= nil)
+    return where and C.TOOL_H or 0
 end
 
 local function TitleNeed()
@@ -343,7 +364,7 @@ local function OnEvent(_, event, bag, slot)
     elseif event == "GET_ITEM_INFO_RECEIVED" then
         local item, success = bag, slot
         if not (success and B.Items.Waiting(item)) then return end
-        if S.Get("categories") then Refresh() elseif Still() then RedrawAll() end
+        if S.Get("categories") then Refresh() elseif Still() or actions.where == "vendor" then RedrawAll() end
     else
         if event == "EQUIPMENT_SETS_CHANGED" then B.Items.SetsChanged() end
         if Still() then RedrawAll() else Refresh() end
@@ -429,7 +450,9 @@ function Window.Search(text)
     if search and search:GetText() ~= text then search:SetText(text) end
     B.matcher = Shared.Search.Matcher(text)
     Layout.DimAll()
-    if Window.IsShown() and Actions() ~= actions.was then Draw() end
+    if Window.IsShown() then
+        if actions.where ~= Mover.Where() then Draw() else Window.UpdateMatches(moveMatches) end
+    end
     B.BankWindow.Searched(text)
     B.GuildBank.Searched()
 end
@@ -472,12 +495,11 @@ local function SearchEnter(self)
 end
 
 local function SellJunk()
-    Mover.Run(ALL_BAGS, Mover.Junk, Refresh)
+    Mover.Run("vendor", ALL_BAGS, Mover.Junk, Refresh)
 end
 
 local function MoveMatching()
-    local matcher = B.matcher
-    if matcher then Mover.Run(ALL_BAGS, matcher, Refresh) end
+    Mover.Run(actions.where, ALL_BAGS, B.matcher, Refresh)
 end
 
 local function GoldEnter(self)
@@ -514,6 +536,7 @@ local function BuildActions()
     actions:SetHeight(C.TOOL_H)
     sellJunk = ns.Button(actions, "", ACTION_W * 2, BUTTON_H, SellJunk)
     sellJunk:SetPoint("LEFT")
+    ns.Tooltip(sellJunk, TEXT_JUNK, JunkTip)
     moveMatches = ns.Button(actions, TEXT_SELL, ACTION_W, BUTTON_H, MoveMatching)
     moveMatches:SetPoint("RIGHT")
     actions:Hide()

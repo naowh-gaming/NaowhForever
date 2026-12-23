@@ -29,6 +29,8 @@ local function Region()
     function r:SetPoint(point, relative) self.point, self.relative = point, relative end
     function r:GetStringWidth() return self.value and #self.value * 10 or 10 end
     function r:SetWidth(w) self.w = w end
+    function r:SetEnabled(on) self.enabled = on end
+    function r:SetAlpha(alpha) self.alpha = alpha end
     return r
 end
 
@@ -47,10 +49,13 @@ B = { C = setmetatable({ BAGS = { 0, 1 }, BAG_PAD = 8, REAGENT_BAG = 5, KEYRING 
         bars[#bars + 1] = bar
         return bar
     end, Set = function(bar, bags) bar.bags = bags end, Paint = noop, Width = function() return 100 end },
-    Mover = { Where = noop }, Takeover = {}, Sections = { Any = function() return false end } }
-local function Labelled()
+    Takeover = {}, Sections = { Any = function() return false end } }
+local buttons, reads, moved = {}, 0, 0
+local function Labelled(_, title, _, _, click)
     local b = Region()
     b.label = Region()
+    b.click = click
+    if title then buttons[title] = b end
     return b
 end
 B.BagBar.AlignTitle = noop
@@ -71,7 +76,8 @@ local function Note()
     return n
 end
 local ns = { Bags = B, L = function(text) return text end, Button = Labelled, Border = noop, Font = Region,
-    UIScale = function() return 1 end,
+    Tooltip = function(b, title, body) b.tipTitle, b.tip = title, body end,
+    UI = { HideWidgetTooltip = noop }, Print = noop, UIScale = function() return 1 end,
     Shared = { Style = setmetatable({}, { __index = function() return 1 end }), Bags = { AddOwn = noop, OwnUpdated = noop },
         Parts = setmetatable({ Window = Window, TitleBar = Region, FooterNote = Note,
             FooterBrand = function() brand = Region() return brand end,
@@ -86,9 +92,13 @@ local env = setmetatable({
     end,
     C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }, GetMoney = function() return money end,
     Enum = { ItemQuality = { Poor = 0 }, ItemClass = { Weapon = 2, Armor = 4, Questitem = 12 } },
-    C_Container = { GetContainerNumFreeSlots = function() return 0 end, GetContainerItemQuestInfo = noop,
-        GetContainerItemInfo = function(_, slot)
-            local id = SLOTS[slot]
+    InCombatLockdown = function() return false end, GetCursorInfo = noop,
+    C_Container = { GetContainerNumSlots = function(bag) return bag == BAG and #SLOTS or 0 end,
+        GetContainerNumFreeSlots = function() return 0 end, GetContainerItemQuestInfo = noop,
+        UseContainerItem = function(bag, slot) assert(bag == BAG and slot == 1); moved = moved + 1 end,
+        GetContainerItemInfo = function(bag, slot)
+            reads = reads + 1
+            local id = bag == BAG and SLOTS[slot]
             return id and { itemID = id, hyperlink = "item:" .. id, stackCount = 1, quality = 1 }
         end },
     C_Item = { GetItemInfoInstant = function(id) return id, "Trade Goods", "Cloth", "", 1, 7, 5 end,
@@ -96,7 +106,8 @@ local env = setmetatable({
     C_NewItems = { IsNewItem = function() return false end }, C_EquipmentSet = { GetEquipmentSetIDs = function() return {} end },
 }, { __index = _G })
 env._G = env
-for _, path in ipairs({ "NaowhForever_Bags/Rules/Items.lua", "NaowhForever_Bags/UI/Window.lua" }) do
+for _, path in ipairs({ "Shared/Game/Search.lua", "NaowhForever_Bags/Rules/Items.lua",
+    "NaowhForever_Bags/Rules/Mover.lua", "NaowhForever_Bags/UI/Window.lua" }) do
     setfenv(assert(loadfile(path)), env)()
 end
 
@@ -168,4 +179,32 @@ settings.barMode = "hover"
 B.Window.Relayout()
 NextFrame()
 check("profile changes restore the new mode", not slots.shown)
+
+B.BankWindow = { IsOpen = function() return true end, Searched = noop }
+B.GuildBank = { Searched = noop }
+B.Window.Refresh()
+NextFrame()
+local button, height = buttons["Sell Matches"], B.Window.Frame().h
+check("the bank action waits for a search", button.tipTitle == "Deposit Matches" and not button.enabled and button.alpha < 1)
+draws = 0
+B.Window.Search("cloth")
+check("the current query selects both stacks", button.enabled and button.alpha == 1 and button.tip() == "Items  2    Slots  2")
+B.Window.Search("linen")
+check("changing the query changes the preview", button.tip() == "Items  1    Slots  1")
+B.Window.Search("")
+check("clearing search disables the action", not button.enabled and button.alpha < 1)
+check("typing and clearing keep the window height and grid stable", draws == 0 and B.Window.Frame().h == height)
+
+env.MerchantFrame = { IsShown = function() return true end }
+B.Window.Refresh()
+NextFrame()
+reads, draws = 0, 0
+B.Window.Search("lin")
+B.Window.Search("linen")
+check("typing at a vendor does not rescan junk", reads == 0 and draws == 0)
+check("the button now previews selling", button.tipTitle == "Sell Matches" and button.tip():find("Vendor Price"))
+button.click()
+check("click uses the preview's query", moved == 1)
+NextFrame()
+
 print(("test-bags-item-data: %d checks passed"):format(checks))

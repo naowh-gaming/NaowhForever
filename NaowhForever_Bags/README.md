@@ -154,9 +154,12 @@ NaowhForever_Bags/
   next bag key then closes it and opens the window, which is what the key should do. On a gamepad B does as
   Escape does (`padPassBack`).
 - Sell Junk, Move Matches and the bank's deposit and withdraw tools use the game's `C_Container.UseContainerItem`,
-  six items every quarter second, and stop when the vendor, bank or mailbox closes. Locked items are never
+  six slots every quarter second, and stop when the vendor, bank or mailbox closes. Locked items are never
   moved. Deposit All from the game (`C_Bank.AutoDepositItemsIntoBank`) is not used: what it moves isn't clear
   from the game's code.
+- Hovering a bulk action shows how many items and slots match across its source bags. Mail counts only
+  what fits in the free attachment slots. Selling skips items with no vendor value. The counts are estimates
+  because the game can refuse a move. Keeping the Matches button in place keeps the grid still during search.
 - Saved copies (`Rules/Saved.lua`) are kept only while Bags is on, in the shared inventory store's records
   (`slots`, `money`, `guild`) and its `guilds`, as item strings with counts. The Characters window reads them
   with `Items.FromLink`, so offline items land in the same sections.
