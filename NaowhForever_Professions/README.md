@@ -1030,6 +1030,8 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   1s: closing the profession window is thought to send it while the batch casts on. If that cast is
   still on, the check runs again 1s after it finishes, so a cancel that lets it finish still ends. Its
   hooks are installed the first time it is switched on and stay, idle while it is off.
+- The Total Craft Timer averages the pause between crafts over the batch, its 0.3s guess counting as
+  10 crafts. The last pause alone, times 100 crafts left, moved the time by 5 to 30 seconds a craft.
 - The Total Craft Timer's pips mark where each craft ends: a finished craft where it finished, the
   rest where the timer expects them, so the fill meets a pip as the count goes up. Under 8px a craft
   (more than 52 crafts) they run together, so a batch that long shows none.
