@@ -167,7 +167,10 @@ NaowhForever_Market/
   beside it; others missed the one big window, so Full Window brings it back as a setting, off by default.
   The panel is anchored to the right edge of Blizzard's window, top to bottom, on its strata and
   scale, so it follows wherever the panel manager places it; Blizzard's frames are never anchored to it.
-- With the panel beside it, Blizzard's window is lifted to `HIGH` (`AH_STRATA`), the strata of The Market's
+- With Auctionator loaded, The Market leaves the auction house on its own layer and skips the paired
+  click raises. Auctionator's Shopping confirmation and price rows share the auction house as an ancestor.
+  Changing its layer can leave the rows over the confirmation buttons. Our dock follows the house's layer.
+- Otherwise, with the panel beside it, Blizzard's window is lifted to `HIGH` (`AH_STRATA`), the strata of The Market's
   and the Shopping List's free windows, so Shift + drag over unit frames and action bars keeps it on top. It
   gets its own strata back when The Market lets go of it, and under Full Window, which covers it one up.
 - Blizzard's own windows (the character pane, the spellbook) stay `MEDIUM`, so while the panel manager has one
