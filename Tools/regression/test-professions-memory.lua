@@ -295,6 +295,7 @@ local professionsFrame = Widget()
 professionsFrame.CraftingPage = { CreateButton = Widget(), SchematicForm = {} }
 function professionsFrame.CraftingPage.SchematicForm.GetRecipeInfo() return professionsFrame.CraftingPage.picked end
 function professionsFrame.CraftingPage.SelectRecipe(self, info) self.picked = info end
+function professionsFrame.CraftingPage.ValidateControls(self) self.CreateButton.enabled = false end
 professionsFrame.CraftingPage.transaction = {
     GetEnchantAllocation = function(self) return self.enchantItem end,
     SetEnchantAllocation = function(self, item) self.enchantItem = item end,
@@ -1194,6 +1195,23 @@ account.profRecipeCosts[vendorRecipe.recipe] = nil
 state.selectedID = otherRecipe.spell
 Redraw()
 check("a learned recipe no vendor sells shows no sellers", detail:IsShown() and not soldBy:IsShown())
+do
+    local page, slots = professionsFrame.CraftingPage, ns.Professions.EnchantSlots
+    check("picking a recipe here leaves Blizzard's selection alone", page.picked == nil)
+    local R = ns.Professions.Recipes
+    local craftable = R.Craftable
+    R.Craftable = function() return 0 end
+    page:ValidateControls()
+    check("Blizzard's Create button stays off without the materials", not page.CreateButton.enabled)
+    R.Craftable = function() return 1 end
+    page:ValidateControls()
+    check("Blizzard's Create button is on for a recipe you can make", page.CreateButton.enabled)
+    local kept = slots[otherRecipe.spell]
+    slots[otherRecipe.spell] = "wrist"
+    page:ValidateControls()
+    check("an enchant with no item chosen leaves Blizzard's Create button off", not page.CreateButton.enabled)
+    slots[otherRecipe.spell], R.Craftable = kept, craftable
+end
 professionsFrame.CraftingPage.CreateButton.hooks.PreClick[1]()
 check("Blizzard's Create button crafts the recipe picked here",
     (professionsFrame.CraftingPage.picked or {}).recipeID == otherRecipe.spell)

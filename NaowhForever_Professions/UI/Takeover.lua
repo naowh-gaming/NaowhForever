@@ -699,11 +699,18 @@ local function OnBlizzardCreate()
     if changed and page.ValidateControls then page:ValidateControls() end
 end
 
-P.SyncBlizzardCreate = OnBlizzardCreate
+local function EnableBlizzardCreate()
+    if W.linked or not (win and win:IsShown()) then return end
+    local info = R.SelectedInfo()
+    if not info or R.Craftable(info) == 0 then return end
+    if P.EnchantSlots[info.recipeID] and not P.EnchantSlot.Location(info.recipeID) then return end
+    ProfessionsFrame.CraftingPage.CreateButton:SetEnabled(true)
+end
 
 local function HookBlizzard()
     hooked = true
     ProfessionsFrame.CraftingPage.CreateButton:HookScript("PreClick", OnBlizzardCreate)
+    hooksecurefunc(ProfessionsFrame.CraftingPage, "ValidateControls", EnableBlizzardCreate)
     ProfessionsFrame:HookScript("OnShow", OnBlizzardShow)
     ProfessionsFrame:HookScript("OnHide", OnBlizzardHide)
     ProfessionsFrame:HookScript("OnSizeChanged", Queue)
