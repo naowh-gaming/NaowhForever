@@ -1271,22 +1271,7 @@ end
 -------------------------------------------------------------------------------
 --  Cost: counting over every dungeon, as the list and the page header do
 -------------------------------------------------------------------------------
-local function Measure(label, budget, fn)
-    local slack = dofile("Tools/regression/timing_slack.lua")
-    fn()   -- warm up
-    local runs = 200
-    collectgarbage("collect")
-    collectgarbage("stop")
-    local before = collectgarbage("count")
-    local start = os.clock()
-    for _ = 1, runs do fn() end
-    local ms = (os.clock() - start) * 1000 / runs
-    local kb = (collectgarbage("count") - before) / runs
-    collectgarbage("restart")
-    print(("  %s: %.3f ms, %.3f KB"):format(label, ms, kb))
-    check(label .. " takes under " .. budget .. " ms", ms < budget * slack)
-    check(label .. " makes no garbage", kb < 0.01)
-end
+local Measure = dofile("Tools/regression/measure.lua")(check)
 
 do
     local ns, state = fixture()
