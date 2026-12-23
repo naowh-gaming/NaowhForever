@@ -126,6 +126,13 @@ check("late data for a bag item redraws the window once", Drawn(UNCACHED, true) 
 check("and its facts are read again", B.Items.Facts(BAG, 2).name == "frostweave cloth")
 check("after which it waits for nothing", not B.Items.Waiting(UNCACHED) and Drawn(UNCACHED, true) == 0)
 
+draws = 0
+for _, f in ipairs(frames) do
+    if f.events.PLAYER_LEVEL_CHANGED then f.scripts.OnEvent(f, "PLAYER_LEVEL_CHANGED", 39, 40, true) end
+end
+NextFrame()
+check("a level change repaints the open bags", draws == 1)
+
 local window = B.Window.Frame()
 local height = window.h
 local summary, slots = bars[1], bars[2]

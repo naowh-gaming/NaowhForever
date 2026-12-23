@@ -83,8 +83,11 @@ NaowhForever_Bags/
   individual bags to the left and shortens search. Collapsed starts closed and Mouseover opens on hover.
 - Gold Position defaults to Bottom Right. Header puts the same money tooltip beside Characters
   and removes the footer. The main grid and search use an eight-pixel inset.
-- The BiS List's Bag Marks draw the item level when they are on, so the window hands them its own text size
-  (`LevelFont` on the frame given to `Shared.Bags.AddOwn`).
+- Gear above the player's level or outside their class restrictions has a red icon and item level. Compare
+  the required level and keep the displayed item level unchanged. Use `ClassCanWear` so lighter armor works.
+  The game resets the icon color on cooldown updates, so apply the warning after each update.
+- The BiS List's Bag Marks draw the item level when they are on. The window passes them the text size and
+  the same warning color through `LevelFont` on the frame given to `Shared.Bags.AddOwn`.
 - None of the window's frames are protected, so it opens, lays out and grows in combat.
 - Main Bags Only is on by default: the reagent bag takes only reagents, so counting its slots as free made a
   full backpack look like it had room.

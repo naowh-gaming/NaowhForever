@@ -126,8 +126,12 @@ function Button.Texture(button, texture)
     if button.square then Crop(button.icon, C.ICON_ZOOM) end
 end
 
-function Button.LevelFont(text)
+function Button.LevelFont(text, button)
     ns.Shared.Parts.HudFont(text, S.Get("font"), S.Get("markSize"), "OUTLINE")
+    if button and button.marks.unwearable then
+        local c = St.RED_RGB
+        text:SetTextColor(c.r, c.g, c.b)
+    end
 end
 
 local function CooldownFont(cooldown)
@@ -199,17 +203,27 @@ end
 
 function Button.Mark(button, f)
     local set = button.marks
+    if not f and set.unwearable then button.icon:SetVertexColor(1, 1, 1) end
+    set.unwearable = f and Items.Unwearable(f)
     if not f then return set:Hide() end
     set:Show()
     local level = S.Get("markLevel") and f.ilvl and f.ilvl > 1 and not TheyDrawLevel()
     set.level:SetText(level and f.ilvl or "")
     if level then
-        local c = f.quality and ITEM_QUALITY_COLORS[f.quality] or T.fg
+        local c = set.unwearable and St.RED_RGB or f.quality and ITEM_QUALITY_COLORS[f.quality] or T.fg
         set.level:SetTextColor(c.r, c.g, c.b)
     end
     set.bind:SetShown(S.Get("markBound") and f.boe == true)
     set.junk:SetShown(S.Get("markJunk") and f.junk == true and not TheyDrawJunk())
     set.lock:SetShown(S.Get("markLock") and f.locked == true)
+end
+
+local function Cooldown(button, hasItem)
+    button:UpdateCooldown(hasItem)
+    if button.marks.unwearable then
+        local c = St.RED_RGB
+        button.icon:SetVertexColor(c.r, c.g, c.b)
+    end
 end
 
 function Button.Draw(button)
@@ -223,12 +237,12 @@ function Button.Draw(button)
     local quest = info and GetContainerItemQuestInfo(bag, slot)
     local wanted = quest and (quest.isQuestItem or quest.questID)
     Button.Edge(button, quality, wanted and S.Get("squareIcons") and St.FOREVER_GOLD_RGB or Specialty(bag))
-    button:UpdateCooldown(info ~= nil)
+    button.facts = info and Items.Facts(bag, slot) or nil
+    Button.Mark(button, button.facts)
+    Cooldown(button, info ~= nil)
     button:UpdateNewItem(quality)
     button:UpdateJunkItem(quality, info and info.hasNoValue)
     button:UpdateQuestItem(quest and quest.isQuestItem, quest and quest.questID, quest and quest.isActive)
-    button.facts = info and Items.Facts(bag, slot) or nil
-    Button.Mark(button, button.facts)
     return info ~= nil
 end
 
@@ -253,7 +267,7 @@ function Button.Dim(button, dim)
 end
 
 function Button.Cooldown(button)
-    button:UpdateCooldown(button:HasItem())
+    Cooldown(button, button:HasItem())
 end
 
 function Button.Locked(button)

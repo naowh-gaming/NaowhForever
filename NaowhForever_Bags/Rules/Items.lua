@@ -15,6 +15,9 @@ local POOR = Enum.ItemQuality.Poor
 local BIND_ON_EQUIP = 2
 local GEAR = { [Enum.ItemClass.Weapon] = true, [Enum.ItemClass.Armor] = true }
 local SET_JOIN = " "
+local FACT_CLASS, FACT_SUBCLASS, FACT_REQUIRED = 1, 2, 4
+local ANY_SUBCLASS, COSMETIC = 0, 5
+local gearFacts = {}
 
 local facts = {}
 local sets, setsDirty = {}, true
@@ -62,7 +65,7 @@ local function Read(f, info, bag, slot)
     f.name = Lower(name or info.itemName)
     f.type, f.subtype = Lower(itemType), Lower(subType)
     f.slot = Lower(equipLoc and _G[equipLoc])
-    f.classID, f.subclassID = classID, subclassID
+    f.classID, f.subclassID, f.equipLoc = classID, subclassID, equipLoc
     f.level = level
     f.price = price or 0
     f.ilvl = GEAR[classID] and GetDetailedItemLevelInfo(info.hyperlink) or nil
@@ -74,6 +77,20 @@ local function Read(f, info, bag, slot)
     f.gear = GEAR[classID] == true
     f.tool = Items.Tool(id, classID, subclassID)
     f.complete = name ~= nil
+end
+
+function Items.Unwearable(f)
+    if not (f.gear and f.equipLoc and f.equipLoc ~= "" and f.level and f.subclassID) then return false end
+    local level = UnitLevel("player")
+    if level < f.level then return true end
+    local _, class, classID = UnitClass("player")
+    local classes = ns.Shared.ClassLocks[f.id]
+    if classes and math.floor(classes / 2 ^ (classID - 1)) % 2 == 0 then return true end
+    if f.tool or (f.classID == Enum.ItemClass.Armor and f.subclassID == COSMETIC) then return false end
+    gearFacts[FACT_CLASS] = f.classID
+    gearFacts[FACT_SUBCLASS] = f.equipLoc == "INVTYPE_CLOAK" and ANY_SUBCLASS or f.subclassID
+    gearFacts[FACT_REQUIRED] = f.level
+    return not ns.ClassCanWear(class, gearFacts, level)
 end
 
 local function Junk(f)
@@ -122,6 +139,7 @@ function Items.FromLink(link, count)
     local _, itemType, subType, equipLoc, _, classID, subclassID = GetItemInfoInstant(id)
     local name, _, quality, _, level, _, _, _, _, _, price, _, _, bindType = GetItemInfo(link)
     f.id, f.link, f.count, f.quality = id, link, count or 1, quality
+    f.equipLoc = equipLoc
     f.name = Lower(name)
     f.type, f.subtype = Lower(itemType), Lower(subType)
     f.slot = Lower(equipLoc and _G[equipLoc])

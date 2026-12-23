@@ -250,6 +250,11 @@ check("the shade behind a number or a star only", helm.shade.shown == true and p
 check("the upgrade arrow on gear better than what you wear, BiS or not; none on the rest",
     chest.up.shown == true and helm.up.shown == false and potion.up.shown == false)
 check("your gear's worth read once a frame, not once a slot", state.powerReads == 1)
+local levelOwner
+bagFrame.LevelFont = function(text, button) if text == helm.level then levelOwner = button end end
+bagFrame:UpdateItems()
+check("NF Bags can color the BiS level for its own slot", levelOwner == bagFrame.items[1])
+bagFrame.LevelFont = nil
 state.now = 1
 state.bags[1] = nil
 bagFrame:UpdateItems()
