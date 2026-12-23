@@ -565,6 +565,28 @@ Relayout()
 Check("and only once", Label(healsName) == "Heals (1)" and not Layout.NeedsPlace(bagView, { [0] = true }))
 Sec.SetFolded("bags", heals, false)
 
+-- The folded Empty tile counts slots any item fits in, or those of the one bag shown.
+do
+    local GridFree, ButtonFree, tile = B.Grid.Free, B.Button.Free, nil
+    B.Grid.Free = function(bag) return bag == 1 and 0 or 2 end
+    B.Button.Free = function(button, count) if count then tile = { bag = button.bag, count = count } end end
+    values.foldEmpty = true
+    Reset({ [0] = 3, [1] = 4 })
+    local view = Layout.New(NewFrame(), "bags")
+    local function Draw(only)
+        tile = nil
+        Layout.Reset(view)
+        Layout.Categories(view, { 1, 0 }, 8, 0, only)
+        Layout.Done(view)
+    end
+    Draw()
+    Check("a special bag's empty slots are left out of the folded Empty count", tile.bag == 0 and tile.count == 3)
+    Draw(1)
+    Check("with only that bag shown, its own empty slots are counted", tile and tile.bag == 1 and tile.count == 4)
+    values.foldEmpty = nil
+    B.Grid.Free, B.Button.Free = GridFree, ButtonFree
+end
+
 -- The bank window itself: a bag that changes size is laid out again, and a sort ends in bag order.
 local hidden, timers, made = {}, {}, {}
 local newFrame = env.CreateFrame

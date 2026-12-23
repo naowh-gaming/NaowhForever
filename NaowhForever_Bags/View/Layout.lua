@@ -436,7 +436,7 @@ local function Gather(v, bags, only, drawn)
     for _, bag in ipairs(bags) do
         if not only or bag == only then
             local size = Grid.Size(bag)
-            local counts = Grid.Free(bag) > 0 and not (mainOnly and bag == C.REAGENT_BAG)
+            local counts = only or Grid.Free(bag) > 0 and not (mainOnly and bag == C.REAGENT_BAG)
             Grid.Holder(v.content, bag)
             for slot = 1, size do
                 local button = Grid.Slot(bag, slot)

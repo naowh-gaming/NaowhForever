@@ -90,7 +90,8 @@ NaowhForever_Bags/
   full backpack look like it had room.
 - The free count on the bag bar button, in the bank and on the folded Empty slot counts only bags any item fits
   in, and the reagent bag unless Main Bags Only is on. A profession, ammo or soul bag's empty slots don't count, as
-  in the Top Bar's Bag Slots, since a looted or mailed item can't go in them.
+  in the Top Bar's Bag Slots, since a looted or mailed item can't go in them. With one bag picked on the bar, the
+  folded Empty slot counts that bag's own, whatever it is.
 - Sort is NF's own (`Rules/Sorter.lua`): it merges part stacks (splitting off just enough when two won't fit in
   one, as the game swaps them otherwise), packs the plain bags to the front (from the last slot
   back with Start From the Last Bag on), then fills each special bag with what
