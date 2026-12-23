@@ -7,7 +7,7 @@ local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
 
 local prices, counts, bankCounts, done = {}, {}, {}, {}
-local money, ahShown = 100000, true
+local money, ahShown, enabled = 100000, true, true
 local character = {}
 local frames, hooks, applies = {}, {}, {}
 local now, clock = 1000, 0
@@ -36,7 +36,7 @@ local ns = {
             [9601] = { Horde = 900, Alliance = 901 }, [9602] = { Horde = 900, Alliance = 901 } },
         ORDER_NPCS = { [801] = { 10, 1, 1, "A" }, [802] = { 20, 1, 1, "B" }, [803] = { 10, 2, 2, "C" },
             [805] = { 30, 1, 1, "E" }, [900] = { 40, 5, 5, "Dokimi" } },
-        Orders = { On = function() return true end },
+        Orders = { On = function() return enabled end },
         Purchase = { OnBought = function(fn) bought = fn end },
         Settings = { OnChange = function() end },
     },
@@ -46,7 +46,8 @@ local env = setmetatable({
     _G = { NaowhForever = ns },
     C_Item = { GetItemCount = function(id, bank) return (counts[id] or 0) + (bank and bankCounts[id] or 0) end },
     C_QuestLog = { IsQuestFlaggedCompleted = function(quest) return done[quest] == true end },
-    C_Container = { GetContainerItemID = function(bag, slot) return bag * 100 + slot end },
+    NUM_BAG_SLOTS = 4,
+    C_Container = { GetContainerItemID = function(bag, slot) return 700 + slot end },
     CreateFrame = function()
         local f = { events = {} }
         function f:RegisterEvent(e) self.events[e] = true end
@@ -72,6 +73,10 @@ local function Fire(event, ...) events.onEvent(events, event, ...) end
 local changes = 0
 Plan.OnChange(function() changes = changes + 1 end)
 applies[1]()
+check("pouch tracking leaves protected bag use alone", not hooks.UseContainerItem and events.events.ITEM_LOCKED)
+Fire("ITEM_LOCKED", 1)
+Fire("ITEM_LOCKED", 7, 1)
+check("equipment and bank locks do not start a payout", not events.events.PLAYER_MONEY)
 
 local function Ids(plan)
     local ids = {}
@@ -200,20 +205,43 @@ counts[501], prices[51] = 1, 10
 check("a plan of the writ you carry", Plan.Make("writs", 0, Plan.CHEAPEST) ~= nil)
 Fire("QUEST_TURNED_IN", 9501)
 check("a writ handed in keeps its pouch", Plan.Current() == nil and Plan.Runs()[1].done[1].pouch == 701)
-hooks.UseContainerItem(7, 1)
+counts[701] = 1
+Fire("ITEM_LOCKED", 0, 1)
+money = money + 10
+Fire("PLAYER_MONEY")
+Fire("BAG_UPDATE_DELAYED")
+check("moving a pouch cannot claim unrelated gold", Plan.PouchAverage(501) == nil)
+check("idle after the move", not events.events.BAG_UPDATE_DELAYED and not events.events.PLAYER_MONEY)
+Fire("ITEM_LOCKED", 0, 1)
 money = money - 200
 Fire("PLAYER_MONEY")
+check("the pouch still waits for a gain", events.events.PLAYER_MONEY)
 check("gold leaving first is not the pouch", Plan.Runs()[1].done[1].paid == nil)
+counts[701] = 0
 money = money + 3500
 Fire("PLAYER_MONEY")
 local paid = Plan.Runs()[1].done[1].paid
 check("opening its Coin Pouch records what it paid", paid == 3500)
 check("and averages the pouch for the next plan", Plan.PouchAverage(501) == 3500 and Plan.PouchAverage(503) == nil)
-hooks.UseContainerItem(7, 1)
+counts[701] = 1
+Fire("ITEM_LOCKED", 0, 1)
+counts[701] = 0
 clock = 10
 money = money + 900
 Fire("PLAYER_MONEY")
 check("gold long after opening a pouch is not its", Plan.PouchAverage(501) == 3500)
+counts[702] = 1
+Fire("ITEM_LOCKED", 0, 2)
+money = money + 200
+Fire("PLAYER_MONEY")
+counts[702] = 0
+Fire("BAG_UPDATE_DELAYED")
+check("a payout can precede the bag update", Plan.PouchAverage(504) == 200)
+enabled = false
+Plan.Apply()
+check("disabled orders stop tracking bag locks", not events.events.ITEM_LOCKED)
+enabled = true
+Plan.Apply()
 plan = Plan.Make("writs", 0, Plan.CHEAPEST)
 check("a plan's Coin Pouches, from what yours paid", Plan.Pouches(plan) == 3500)
 Plan.Clear()

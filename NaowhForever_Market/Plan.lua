@@ -10,6 +10,8 @@ local SKIP = "marketWritSkip"
 local RUNS_KEPT = 20
 local MAX_ORDERS = 40
 local POUCH_WAIT = 5
+local FIRST_BAG = 0
+local LAST_BAG = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS
 local FASTEST_LIMIT = 1.5
 local PRICE_SLACK = 1.1
 
@@ -18,7 +20,7 @@ Market.Plan = Plan
 
 local events = CreateFrame("Frame")
 local listeners = {}
-local pouches, hooked, pending, money
+local pouches, pending, money
 
 local function Mine(create)
     local mine = ns.Shared.CharacterData(STORE, create)
@@ -360,28 +362,39 @@ local function Paid(pouch, amount)
     Changed()
 end
 
+local function CheckPouch(now)
+    if not pending then return end
+    if GetTime() - pending.at > POUCH_WAIT then
+        pending = nil
+        return
+    end
+    if not pending.amount and now and now > pending.money then pending.amount = now - pending.money end
+    if now then pending.money = now end
+    if GetItemCount(pending.pouch) >= pending.count then
+        if not now then pending = nil end
+        return
+    end
+    if pending.amount then
+        Paid(pending.pouch, pending.amount)
+        pending = nil
+    end
+end
+
 local function OnMoney()
     local now = GetMoney()
-    if pending and GetTime() - pending.at > POUCH_WAIT then pending = nil end
-    if pending then
-        if now > pending.money then
-            Paid(pending.pouch, now - pending.money)
-            pending = nil
-        else
-            pending.money = now
-        end
-    end
+    CheckPouch(now)
     local plan = Plan.Current()
     if plan and money and now < money and ns.AuctionHouseShown() then plan.spent = plan.spent + money - now end
     money = now
 end
 
-local function OnUse(bag, slot)
-    if not Market.Orders.On() then return end
+local function OnLocked(bag, slot)
+    if not slot or bag < FIRST_BAG or bag > LAST_BAG then return end
     local item = C_Container.GetContainerItemID(bag, slot)
     if item and pouches[item] then
-        pending = { pouch = item, money = GetMoney(), at = GetTime() }
+        pending = { pouch = item, count = GetItemCount(item), money = GetMoney(), at = GetTime() }
         events:RegisterEvent("PLAYER_MONEY")
+        events:RegisterEvent("BAG_UPDATE_DELAYED")
     end
 end
 
@@ -391,22 +404,30 @@ local function Held()
     for item in pairs(plan.buy) do Plan.Left(plan, item) end
 end
 
-events:SetScript("OnEvent", function(_, event, quest)
-    if event == "QUEST_TURNED_IN" then return TurnedIn(quest) end
-    if event == "BAG_UPDATE_DELAYED" then return Held() end
-    OnMoney()
-    if not Plan.Current() then events:UnregisterEvent("PLAYER_MONEY") end
+events:SetScript("OnEvent", function(_, event, ...)
+    if event == "ITEM_LOCKED" then return OnLocked(...) end
+    if event == "QUEST_TURNED_IN" then return TurnedIn(...) end
+    if event == "BAG_UPDATE_DELAYED" then
+        CheckPouch()
+        Held()
+    else
+        OnMoney()
+    end
+    if not pending and not Plan.Current() then
+        events:UnregisterEvent("PLAYER_MONEY")
+        events:UnregisterEvent("BAG_UPDATE_DELAYED")
+    end
 end)
 
 function Plan.Apply()
     events:UnregisterAllEvents()
+    pending = nil
     if not Market.Orders.On() then return end
-    if not hooked then
-        hooked = true
+    if not pouches then
         pouches = {}
         for _, pouch in pairs(Market.WRIT_POUCH) do pouches[pouch] = true end
-        hooksecurefunc(C_Container, "UseContainerItem", OnUse)
     end
+    events:RegisterEvent("ITEM_LOCKED")
     if Plan.Current() then
         money = GetMoney()
         events:RegisterEvent("QUEST_TURNED_IN")

@@ -809,9 +809,13 @@ NaowhForever_Market/
   as "": SavedVariables writes a secret as nil, and the hole broke the name filter (Vector, 2026-11-24).
   Rows already saved with a nil `who` are filled with "" at login before the oldest are dropped, since
   dropping shifts each column by its own length.
-- Every change in gold (`PLAYER_MONEY`) is recorded. Hooks on the game's own calls say what it was for: a
-  sale to a vendor (`C_Container.UseContainerItem` with a merchant open, `C_MerchantFrame.SellAllJunkItems`),
-  a vendor purchase or buyback (`BuyMerchantItem`, `BuybackItem`), an auction house purchase
+- The Ledger and Crates & Writs leave the protected `C_Container.UseContainerItem` alone. A bag click
+  was blocked with The Market named in the error. Both features now watch `ITEM_LOCKED` instead.
+  A lock can also mean moving a stack, so a sale needs a drop in the number carried. Only watch for
+  sales at a merchant. When the gold arrives first, check the count again next frame.
+  Sell All Junk and a lock on the same slot share one pending sale.
+- Every change in gold (`PLAYER_MONEY`) is recorded. Hooks on the game's own calls identify bulk sales
+  (`C_MerchantFrame.SellAllJunkItems`), a vendor purchase or buyback (`BuyMerchantItem`, `BuybackItem`), an auction house purchase
   (`C_AuctionHouse.PlaceBid`, `C_AuctionHouse.ConfirmCommoditiesPurchase`) and gold taken from mail
   (`TakeInboxMoney`, `AutoLootMailItem`) or sent (`SendMail`). Each leaves an amount expected, and only gold that then changes
   the same way within `LEDGER_PENDING` (10) seconds records it, so an item the vendor refused is never
@@ -1121,9 +1125,9 @@ NaowhForever_Market/
   quest and the event does not say which went in, so it takes the first planned one of them, and the run logs that
   one's cost. Handing in the last one, or Clear Plan with any
   handed in, ends the plan and logs the run, the last `RUNS_KEPT` (20). Gold that leaves while the auction house is
-  open during a plan counts as spent there, deposits included. A Coin Pouch opened from your bags
-  (`C_Container.UseContainerItem`, post-hooked once Crates & Writs is on) records the gold that came with it, on
-  the oldest hand-in of that pouch not yet paid and in the pouch's average, which prices a later plan's pouches:
+  open during a plan counts as spent there, deposits included. A Coin Pouch needs both a gain in gold
+  and fewer pouches in the bags. If the gold arrives first, check again on `BAG_UPDATE_DELAYED`.
+  The gold counts toward the oldest hand-in of that pouch not yet paid and in the pouch's average, which prices a later plan's pouches:
   the first gain within `POUCH_WAIT` (5 seconds) of opening it, past any gold that leaves meanwhile.
 - A character has one plan at a time: a new one, of either kind, ends the old one and logs what it handed in. A
   writ or crate you carry whose missing goods are not in your scans is left out, as it cannot be priced.
