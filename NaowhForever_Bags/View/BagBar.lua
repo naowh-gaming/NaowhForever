@@ -16,6 +16,7 @@ local EDGE_OUT = 1
 local TEXT_SHOW_ONE = ns.L("Click to show only this bag.")
 local TEXT_SHOW_ALL = ns.L("Click to show every bag.")
 local TEXT_KEYRING_TIP = ns.L("Click to show your keyring.")
+local TEXT_FREE = ns.L("%d free")
 local TEXT_TOGGLE = ns.L("Bags")
 local TEXT_TOGGLE_TIP = ns.L("Click to show or hide your bag slots.")
 local TEXT_EMPTY = ns.L("Empty bag slot")
@@ -79,7 +80,7 @@ local function OnClick(button, mouse)
 end
 
 local function OnEnter(button)
-    if button.bar.hover then button.bar:SetAlpha(1) end
+    if button.bar.enter then button.bar.enter() end
     GameTooltip:SetOwner(button, "ANCHOR_BOTTOM")
     if Bagish(button) and GetInventoryItemTexture("player", button.inv) then
         GameTooltip:SetInventoryItem("player", button.inv)
@@ -91,6 +92,7 @@ local function OnEnter(button)
         GameTooltip:SetText(TEXT_KEYRING)
     elseif button.kind == KIND_TOGGLE then
         GameTooltip:SetText(TEXT_TOGGLE)
+        GameTooltip:AddLine(TEXT_FREE:format(button.bar.free()), 1, 1, 1)
     elseif button.kind == KIND_BANK then
         GameTooltip:SetText(button.bought and TEXT_BANK or TEXT_UNBOUGHT)
     elseif button.kind == KIND_REAGENT then
@@ -112,7 +114,7 @@ local function OnEnter(button)
 end
 
 local function OnLeave(button)
-    if button.bar.hover and not button.bar:IsMouseOver() then button.bar:SetAlpha(0) end
+    if button.bar.leave then button.bar.leave() end
     GameTooltip:Hide()
     button.bar.onHover(nil)
 end
@@ -167,11 +169,11 @@ local function SetBuy(button, index)
 end
 
 local function EnterBar(bar)
-    if bar.hover then bar:SetAlpha(1) end
+    if bar.enter then bar.enter() end
 end
 
 local function LeaveBar(bar)
-    if bar.hover and not bar:IsMouseOver() then bar:SetAlpha(0) end
+    if bar.leave then bar.leave() end
 end
 
 function BagBar.New(parent, onPick, onHover)
@@ -229,7 +231,9 @@ local function Paint(button)
     button.reagent:SetShown(button.kind == KIND_REAGENT)
     local size = (button.kind == KIND_KEYRING or button.kind == KIND_TOGGLE) and 0 or GetContainerNumSlots(button.bag)
     button.size = size
-    if size > 0 then
+    if button.kind == KIND_TOGGLE then
+        button.count:SetText(button.bar.free())
+    elseif size > 0 then
         button.count:SetText(size - (GetContainerNumFreeSlots(button.bag) or 0) .. "/" .. size)
     else
         button.count:SetText("")
@@ -258,7 +262,7 @@ function BagBar.Width(bags)
     return math.max(0, #bags * (C.BAR_SLOT + C.BAR_GAP) - C.BAR_GAP)
 end
 
-function BagBar.Set(bar, bags, bought)
+function BagBar.Set(bar, bags, bought, deferPaint)
     for i, bag in ipairs(bags) do
         local button = bar.buttons[i] or New(bar)
         bar.buttons[i] = button
@@ -279,7 +283,7 @@ function BagBar.Set(bar, bags, bought)
         if bar.buttons[i].buy then bar.buttons[i].buy:Hide() end
     end
     bar:SetWidth(math.max(1, BagBar.Width(bags)))
-    BagBar.Paint(bar)
+    if not deferPaint then BagBar.Paint(bar) end
 end
 
 function BagBar.Paint(bar)

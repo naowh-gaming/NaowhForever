@@ -5,7 +5,7 @@ local F = ns.FEATURES.bags
 local S = ns.UI.ModuleSettings("bags", {
     enabled = F.enabled,
     columns = 10,
-    barMode = "always", mainFree = F.mainFree, squareIcons = F.squareIcons,
+    barMode = "always", goldPosition = "bottom", mainFree = F.mainFree, squareIcons = F.squareIcons,
     specialtyColors = F.specialtyColors,
     reagentColor = { r = 0.2, g = 0.9, b = 0.6 },
     ammoColor = { r = 1, g = 0.72, b = 0.2 },

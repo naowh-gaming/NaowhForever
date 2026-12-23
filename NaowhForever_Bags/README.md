@@ -71,8 +71,10 @@ NaowhForever_Bags/
   frame off and the icon doesn't look zoomed.
 - The keyring's bar icon is a solid black square with no frame, so it is drawn with `ADD`, which drops the black,
   and is never zoomed.
-- With the Bag Bar set to Hidden, the bar keeps one bag button (`C.BAG_TOGGLE`, no real bag's ID) and the keyring;
-  the bag button shows or hides the bag slots until you reload.
+- The bag button beside the keyring shows total free space. Clicking it or the arrow expands the
+  individual bags to the left and shortens search. Collapsed starts closed and Mouseover opens on hover.
+- Gold Position defaults to Bottom Right. Header puts the same money tooltip beside Characters
+  and removes the footer. The main grid and search use an eight-pixel inset.
 - The BiS List's Bag Marks draw the item level when they are on, so the window hands them its own text size
   (`LevelFont` on the frame given to `Shared.Bags.AddOwn`).
 - None of the window's frames are protected, so it opens, lays out and grows in combat.

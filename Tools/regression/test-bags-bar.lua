@@ -10,6 +10,7 @@ end
 local function New() return setmetatable({ scripts = {} }, Region) end
 function Region:CreateTexture() return New() end
 function Region:SetPoint(_, _, _, x) self.x = x end
+function Region:SetText(text) self.value = text end
 function Region:SetWidth(w) self.w = w end
 function Region:SetTexCoord(c) self.crop = c end
 function Region:SetBlendMode(mode) self.blend = mode end
@@ -40,11 +41,13 @@ setfenv(assert(loadfile("NaowhForever_Bags/View/BagBar.lua")), env)()
 
 local picked
 local bar = B.BagBar.New(New(), function(_, kind) picked = kind end)
+bar.free = function() return 63 end
 local list = { 0, BAG, REAGENT, TOGGLE, KEYRING }
 B.BagBar.Set(bar, list)
 for i, button in ipairs(bar.buttons) do assert(button.x == (i - 1) * 34, "every slot has the same gap") end
 assert(bar.w == 166 and B.BagBar.Width(list) == 166 and B.BagBar.Width({}) == 0)
 local bag, toggle, keyring = bar.buttons[2], bar.buttons[4], bar.buttons[5]
+assert(toggle.count.value == 63 and bag.count.value == "6/8", "total free slots and each bag's own count")
 assert(bag.icon.crop == 0 and bag.edgeAlpha == nil and keyring.icon.blend == "ADD" and bag.icon.blend == "BLEND")
 
 settings.squareIcons = true
