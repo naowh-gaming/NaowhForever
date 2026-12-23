@@ -16,6 +16,7 @@ local DEFAULTS = {
     show = "raid", highlightMissing = false, stackPoint = "TOPRIGHT",
     sortBy = "default", firstSpell = "none", classOnly = F.classOnly,
     warnGlow = F.warnGlow, classGlow = F.classGlow,
+    timerFont = "", timerSize = 0, stackFont = "", stackSize = 0,
     size = 32, timer = true, count = true, warn = false, warnAt = 3, warnBlink = false,
     pos = { point = "CENTER", relPoint = "CENTER", x = 0, y = 220 },
 }

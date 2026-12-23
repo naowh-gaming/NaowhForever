@@ -72,6 +72,29 @@ local function Build()
     holder.mover = UI.AttachMover(holder, MOVER_LABEL, SavePosition, RD.PAGE, CARD)
 end
 
+local fonts = {}
+
+local function FontPath(name)
+    return name and name ~= "" and UI.FontPath(name) or ns.UIFontPath()
+end
+
+local function TextSize(value, ratio)
+    if type(value) == "number" and value > 0 then return value end
+    return Icon.TextSize(ratio)
+end
+
+local function ResolveFonts()
+    fonts.timerFont = FontPath(S.Get("timerFont"))
+    fonts.stackFont = FontPath(S.Get("stackFont"))
+    fonts.timerSize = TextSize(S.Get("timerSize"), St.TIME_SIZE)
+    fonts.stackSize = TextSize(S.Get("stackSize"), St.COUNT_SIZE)
+end
+
+local function SetCountdownFont(slot)
+    local countdown = slot.swipe:GetCountdownFontString()
+    countdown:SetFont(fonts.timerFont, fonts.timerSize, St.OUTLINE)
+end
+
 local glowOptions, glowSize, glowAt
 
 local function GlowOptions(size, at)
@@ -97,7 +120,7 @@ local function StyleText(slot, entry, size)
         slot.glowText:Hide()
         slot.swipe:SetHideCountdownNumbers(true)
     end
-    Icon.Style(slot, steady, glow)
+    Icon.Style(slot, steady, glow, fonts)
     slot.timeText:ClearAllPoints()
     slot.timeText:SetPoint("CENTER")
     local point, inset = S.Get("stackPoint"), St.TEXT_INSET
@@ -115,8 +138,7 @@ local function StyleText(slot, entry, size)
     end
     slot.timeText:Hide()
     slot.swipe:SetHideCountdownNumbers(false)
-    local countdown = slot.swipe:GetCountdownFontString()
-    countdown:SetFont(ns.UIFontPath(), Icon.TextSize(St.TIME_SIZE), St.OUTLINE)
+    SetCountdownFont(slot)
     slot.glowText:Show()
     local options = GlowOptions(size, S.Get("warnAt"))
     if slot.timerSignature ~= options then
@@ -234,6 +256,7 @@ local function QueueSync()
 end
 
 local function Layout()
+    ResolveFonts()
     local columns = math.max(1, S.Get("perRow"))
     local left = S.Get("growLeft")
     missingOnly = S.Get("missingOnly") and not unlocked
@@ -353,7 +376,16 @@ local function OnEvent(_, event)
 end
 
 local function OnSettingChanged(key)
-    if key ~= "pos" then Apply() end
+    if key == "pos" then return end
+    if not fonts[key] or not RD.On() or InCombatLockdown() or C_Secrets.ShouldAurasBeSecret() then
+        return Apply()
+    end
+    ResolveFonts()
+    for _, entry in ipairs(ordered) do
+        local slot = slots[entry.key]
+        Icon.SetFonts(slot, fonts)
+        if slot.glowText and slot.glowText:IsShown() then SetCountdownFont(slot) end
+    end
 end
 
 local function OnUnlock()

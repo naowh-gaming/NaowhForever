@@ -8,6 +8,7 @@ local Settings = ns.Shared.Settings
 local Group = Settings.Group
 
 local OFF = ns.L("Turn on Raid Debuffs")
+local NEEDS_STACKS = ns.L("Needs Show Stacks")
 local NEEDS_TIMER = ns.L("Needs Show Time Left")
 local NEEDS_WARN = ns.L("Needs Warn Before It Ends")
 local TEXT_SUMMARY = ns.L("%d debuffs, %s")
@@ -20,6 +21,7 @@ local COVERS = {
     hitChance = ns.L("Scorpid Sting or Insect Swarm."),
     healingTaken = ns.L("Mortal Strike, Wound Poison, Hex of Weakness or a crocolisk's Dismember."),
 }
+local TEXT_RANGE = { 0, 32, 1 }
 local SIZE_RANGE, WARN_RANGE = { 20, 64, 1 }, { 1, 10, 1 }
 local ORDER_BAR, ORDER_DEBUFFS = 10, 20
 local SHOW = { { raid = "In a Raid", group = "In a Group", always = "Always" }, { "raid", "group", "always" } }
@@ -91,12 +93,19 @@ page:Card({
         { key = "perRow", label = "Debuffs per Row", slider = { 1, #SPELLS, 1 }, needs = Enabled, why = OFF },
         { key = "growLeft", label = "Grow Left", toggle = true, needs = Enabled, why = OFF },
         { key = "size", label = "Icon Size", slider = SIZE_RANGE, needs = Enabled, why = OFF },
+        Group("Stacks"),
         { key = "count", label = "Show Stacks", toggle = true, needs = Enabled, why = OFF },
-        { key = "stackPoint", label = "Stack Position", choice = STACK, needs = Needs("count"), why = ns.L("Needs Show Stacks") },
+        { key = "stackPoint", label = "Stack Position", choice = STACK, needs = Needs("count"), why = NEEDS_STACKS },
+        { key = "stackFont", label = "Stack Font", font = true, needs = Needs("count"), why = NEEDS_STACKS },
+        { key = "stackSize", label = "Stack Text Size", slider = TEXT_RANGE, needs = Needs("count"), why = NEEDS_STACKS,
+          help = "Set to 0 to scale the stack count with the icon." },
         Group("Time Left"),
         { key = "timer", label = "Show Time Left", toggle = true, needs = Enabled, why = OFF },
         { key = "warn", label = "Warn Before It Ends", toggle = true, needs = Needs("timer"), why = NEEDS_TIMER,
           help = "The time left turns yellow, then red near the end, so you see a debuff about to drop." },
+        { key = "timerFont", label = "Countdown Font", font = true, needs = Needs("timer"), why = NEEDS_TIMER },
+        { key = "timerSize", label = "Countdown Text Size", slider = TEXT_RANGE, needs = Needs("timer"), why = NEEDS_TIMER,
+          help = "Set to 0 to scale the countdown with the icon." },
         { key = "warnAt", label = "Red Under", slider = WARN_RANGE, unit = "s", needs = Warning,
           why = NEEDS_WARN, help = "The seconds left when the time turns red; it turns yellow at twice that." },
         { key = "warnGlow", label = "Glow When Red", toggle = true, needs = Warning, why = NEEDS_WARN,

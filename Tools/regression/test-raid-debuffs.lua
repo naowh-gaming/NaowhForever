@@ -44,6 +44,7 @@ local function Frame(kind)
         self.bindings = (self.bindings or 0) + 1
         self.bound, self.timerOptions = text, options
     end
+    function f:SetFont(path, size) self.font, self.fontSize = path, size end
     function f:SetHideCountdownNumbers(hidden) self.hidden = hidden end
     function f:GetCountdownFontString() return self end
     function f:AddAuraSlot(key, filter, opts)
@@ -116,9 +117,10 @@ local function Fixture(saved)
     env.issecretvalue = function(v) return v == "secret" end
     env.UnitClass = function() return "Warlock", "WARLOCK" end
     env.UnitName = function(unit) return unit end
-    env.auras = {}
+    env.auras, env.auraReads = {}, 0
     env.C_UnitAuras = { GetAuraDataByIndex = function(_, index)
         assert(not env.secret and not env.combat)
+        env.auraReads = env.auraReads + 1
         return env.auras[index]
     end }
     env.CreateColor = function(...) return { ... } end
@@ -139,6 +141,7 @@ local function Fixture(saved)
     ns.Border = function() return Frame("Border") end
     env.pages = {}
     ns.UI = { AttachMover = function() return Frame("Mover") end,
+        FontPath = function(name) return "custom/" .. name end,
         ModuleSettings = function(key, defaults)
             assert(key == "raidDebuffs", "Raid Debuffs' settings are its own")
             for k, v in pairs(defaults) do
@@ -405,6 +408,64 @@ do
     set("warnGlow", false)
     Check(own.bound == own.timeText and own.swipe.hidden and not own.glowText.shown
         and own.timerOptions.textColor.curve[0.5], "normal blink binding restored")
+end
+
+-- Countdown and stack text
+do
+    local env, ns = Fixture({ enabled = true })
+    local set = ns.RaidDebuffSettings.Set
+    local slot = env.Find("AuraContainer").slots.sunderArmor.frame
+    local time, count = slot.timeText, slot.countText
+    Check(time.font == "font" and time.fontSize == 11, "original countdown defaults")
+    Check(count.font == "font" and count.fontSize == 10, "original stack defaults")
+    set("sortBy", "player")
+    local reads = env.auraReads
+    set("timerFont", "First")
+    set("timerSize", 19)
+    Check(reads > 0 and env.auraReads == reads, "editing countdown text does not rescan player auras")
+    set("size", 50)
+    Check(time.font == "custom/First" and time.fontSize == 19, "fixed countdown size survives resizing")
+    Check(count.font == "font" and count.fontSize == 15, "stacks still follow icon size")
+    reads = env.auraReads
+    set("stackFont", "Second")
+    set("stackSize", 12)
+    Check(env.auraReads == reads, "editing stack text preserves player sorting without a scan")
+    set("warn", true)
+    set("warnGlow", true)
+    Check(slot.swipe.font == "custom/First" and slot.swipe.fontSize == 19, "glow uses the countdown style")
+    Check(count.font == "custom/Second" and count.fontSize == 12, "distinct stack style")
+    local bindings = slot.bindings
+    set("timerSize", 0)
+    set("timerFont", "")
+    Check(slot.swipe.font == "font" and slot.swipe.fontSize == 17 and slot.bindings == bindings,
+        "resetting the glow countdown restores scaling without rebinding")
+    env.combat = true
+    set("timerFont", "Third")
+    Check(slot.swipe.font == "font", "font change waits for combat to end")
+    env.combat = false
+    env.Fire("PLAYER_REGEN_ENABLED")
+    Check(slot.swipe.font == "custom/Third", "deferred font reaches the glow countdown")
+    env.secret = true
+    set("stackSize", 16)
+    Check(count.fontSize == 12, "stack size waits while auras are restricted")
+    env.secret = false
+    env.Fire("ADDON_RESTRICTION_STATE_CHANGED")
+    Check(count.fontSize == 16, "deferred stack size applied after restrictions")
+    set("stackSize", 12)
+    set("warnGlow", false)
+    Check(time.font == "custom/Third" and time.fontSize == 17, "normal countdown keeps the new style")
+    local rows = {}
+    for _, row in ipairs(env.pages["Raid Debuffs/Settings"].cards[1].rows) do
+        if row.key then rows[row.key] = row end
+    end
+    set("count", false)
+    Check(not rows.stackFont.needs() and not rows.stackSize.needs(), "stack controls require stacks")
+    Check(rows.timerFont.needs() and rows.timerSize.needs(), "countdown controls stay available")
+    set("count", true)
+    set("timer", false)
+    Check(not rows.timerFont.needs() and not rows.timerSize.needs(), "countdown controls require time left")
+    Check(rows.stackFont.needs() and rows.stackSize.needs() and count.font == "custom/Second"
+        and count.fontSize == 12, "reenabling stacks preserves their style")
 end
 
 -- The settings page

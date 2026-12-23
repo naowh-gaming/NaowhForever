@@ -15,6 +15,8 @@ Only Show Missing leaves each active debuff's place blank while the game permits
 slots. During restricted periods the bar uses Highlight Missing until access returns.
 
 The countdown is centered. Stack Position places the count on any edge or corner.
+Choose a font and text size separately for the countdown and stacks. A size of 0 follows the icon size.
+The countdown keeps its font and size when Glow When Red is on.
 Only My Class keeps selected effects the character's class can maintain, from any caster.
 Class groups shared effects together. Spell can pin one selected spell before the alphabetical list.
 Player uses the caster of the longest remaining effect, with unknown names last. The order freezes

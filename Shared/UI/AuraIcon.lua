@@ -78,11 +78,17 @@ function ns.Shared.AuraIcon(S, St)
         return WHITE_RGBA
     end
 
-    function Icon.Style(button, steady, customTimer)
+    function Icon.SetFonts(button, fonts)
+        button.timeText:SetFont(fonts and fonts.timerFont or ns.UIFontPath(),
+            fonts and fonts.timerSize or Icon.TextSize(TIME_SIZE), OUTLINE)
+        button.countText:SetFont(fonts and fonts.stackFont or ns.UIFontPath(),
+            fonts and fonts.stackSize or Icon.TextSize(COUNT_SIZE), OUTLINE)
+    end
+
+    function Icon.Style(button, steady, customTimer, fonts)
         local size = Icon.Size()
         button:SetSize(size, size)
-        button.timeText:SetFont(ns.UIFontPath(), Icon.TextSize(TIME_SIZE), OUTLINE)
-        button.countText:SetFont(ns.UIFontPath(), Icon.TextSize(COUNT_SIZE), OUTLINE)
+        Icon.SetFonts(button, fonts)
         button.timeText:SetShown(S.Get("timer") == true)
         button.countText:SetShown(S.Get("count") == true)
         if not button.aura or customTimer then return end
