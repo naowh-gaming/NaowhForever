@@ -351,7 +351,8 @@ function Sell.PriceAt(entry, i)
 end
 
 local function Remembered(entry)
-    local saved = Market.Tools and Market.Tools() and Market.HouseData(QUANTITIES)
+    if Limit(entry) or not (Market.Tools and Market.Tools()) then return end
+    local saved = Market.HouseData(QUANTITIES)
     return saved and saved[entry.itemID]
 end
 
@@ -366,8 +367,7 @@ end
 function Sell.SetDefaultQuantity(entry, quantity)
     S.Set(QuantityType(entry).quantity, quantity)
     quantitySet[entry.key] = nil
-    local saved = Market.HouseData(QUANTITIES)
-    if saved then saved[entry.itemID] = nil end
+    if Remembered(entry) then Market.HouseData(QUANTITIES)[entry.itemID] = nil end
 end
 
 function Sell.QuantityNumber(entry)

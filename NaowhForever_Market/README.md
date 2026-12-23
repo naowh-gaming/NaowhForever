@@ -1333,6 +1333,8 @@ NaowhForever_Market/
   still count all of an item, since what is left stays in the queue.
 - Advice > Remember quantity (Market Tools) keeps a quantity for one item, over its type's default, so no chip is
   lit for it either. A chip clicked for that item forgets it: the last choice made on the form is the one used.
+  While Market Tools is off, or a group's limits set the quantity, it is not in use and a chip leaves it alone.
+- The number chip's prompt keeps the item it was opened on, by key, since a post can bring up the next item meanwhile.
 - The chips sit on the form's label line, over the quantity box and right-aligned to the form, as
   `Parts.Pill`s. Beside the box they do not fit: the price boxes, the quantity box and "of N" leave under 130
   of the panel's 360 pixels, and a row of their own would cost Up Next a row.
