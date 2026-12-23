@@ -40,6 +40,7 @@
     <Script file="Interface\SpellEfficiency.lua"/>
     <Script file="Interface\SpellEfficiencyReport.lua"/>
     <Script file="Interface\GlobalCopy.lua"/>
+    <Script file="Interface\TooltipPosition.lua"/>
     <Script file="Interface\HideClutter.lua"/>
     <Script file="Interface\MinimapButtons.lua"/>
     <Script file="Interface\UnitNames.lua"/>

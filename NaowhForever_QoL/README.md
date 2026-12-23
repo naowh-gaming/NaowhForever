@@ -40,6 +40,7 @@ NaowhForever_QoL/
     SpellEfficiency.lua Mana Efficiency on spell tooltips, its Preview Tooltip and the Tooltips card's preview; ns.SpellEfficiencyOf, the numbers both it and the report show
     SpellEfficiencyReport.lua  the Mana Efficiency window (ns.OpenSpellEfficiencyReport, /nf efficiency): every rank of your mana spells
     GlobalCopy.lua      /copy, and tooltip IDs with their copy shortcut (the card is Shared/UI/CopyCard.lua)
+    TooltipPosition.lua Tooltip Position on the Tooltips card: default-anchored tooltips at the cursor, always or out of combat
     HideClutter.lua     UI Clutter
     MinimapButtons.lua  Minimap Buttons: other addons' minimap buttons in one flyout beside the minimap
     UnitNames.lua       Names Over Heads: guild names, guild titles, player titles, and pet, guardian and totem names
@@ -945,6 +946,19 @@ NaowhForever_QoL/
   Wowhead link") and is made once per key.
 - While a copy card is open its edit box owns the keyboard, even if combat starts; the keyboard
   watch goes back on when it closes.
+- Tooltip Position moves only `GameTooltip` when the game gives it its default anchor
+  (`GameTooltip_SetDefaultAnchor`); a tooltip whose owner picks its own anchor is left where it is. The
+  Edit Mode spot is the point the game just set, read before the tooltip goes to the cursor, so nothing is
+  saved and a new Edit Mode placement takes effect on the next tooltip. An open tooltip is moved with
+  `SetAnchorType` and `SetPoint`, never `SetOwner`, so it keeps its lines. On Default nothing is hooked or
+  registered; the hooks are made the first time another mode is picked and do nothing on Default after
+  that. Hybrid listens for combat starting and ending, and for modifier changes only with a hold key. It
+  doesn't need the card's switch, which is for the ID lines. It stands down in the Gamepad interface style.
+- The game fades a default-anchored tooltip out, and at the cursor the fading tooltip would follow the
+  mouse, so there it is hidden instead, as the game does for its own tooltips at the cursor.
+- A tooltip owned by a forbidden frame (nameplate auras) keeps the game's spot: an addon can't own a
+  tooltip to one. The point of a tooltip for something in the world can be secret; the last readable one
+  is used then, as every default-anchored tooltip hangs on the same Edit Mode frame.
 - Chat Zones: the game never sends a stranger's zone, so a name is tagged only once it shows up
   in the Group Finder results, the guild roster, the friends list, your group, a /who you ran, or
   an answer from another player running the addon (asked with an addon whisper the first time

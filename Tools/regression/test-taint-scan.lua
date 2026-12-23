@@ -21,8 +21,8 @@ local FRAME_ALLOWED = {
             ["CharacterFrame:SetHeight"] = 1, ["CharacterModelScene:ClearAllPoints"] = 1,
             ["CharacterModelScene:SetAllPoints"] = 1, ["CharacterModelScene:SetPoint"] = 1,
             ["CharacterMainHandSlot:ClearAllPoints"] = 1, ["CharacterMainHandSlot:SetPoint"] = 1 } },
-    ["NaowhForever_QoL/TopBar/UI/Tooltips.lua"] = { why = "the bar's own tooltip size, put back on hide",
-        calls = { ["GameTooltip:SetScale"] = 1 } },
+    ["NaowhForever_QoL/TopBar/UI/Tooltips.lua"] = { why = "the bar's own tooltip size, put back on hide; places the tooltip it owns above the bar",
+        calls = { ["GameTooltip:SetScale"] = 1, ["GameTooltip:SetPoint"] = 1 } },
     ["NaowhForever_QoL/TopBar/UI/Widgets.lua"] = {
         why = "the top-centre scores (no secure frames, only GhostFrame hangs from them) moved below the bar, put back when it goes",
         calls = { ["UIWidgetTopCenterContainerFrame:ClearAllPoints"] = 1, ["UIWidgetTopCenterContainerFrame:SetPoint"] = 1 } },

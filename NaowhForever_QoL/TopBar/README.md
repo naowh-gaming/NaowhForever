@@ -144,6 +144,10 @@ Each layer uses only the ones above it. The bar hands its buttons the function t
   list asks at most every 10 seconds, the badges every 15.
 - The tooltips are shown at Tooltip Size; `GameTooltip`'s own scale comes back when it hides. That
   hook is made with the bar's first tooltip, not at load.
+- The tooltips open below a bar in the top half of the screen and above one in the bottom half, as the
+  Friends and Guild panel does, so a bar at the bottom never has its tooltip clamped over its own buttons. The
+  FPS / MS readout can hang under the bar, so above means above the bar (`under`). A broker with its own
+  `OnEnter` places its own tooltip.
 - The addon memory scan is a frame spike, so it runs at most every 30 seconds; a click on the
   readout runs it again.
 - The resting "zzz" is an 8-frame flipbook, 16 columns across the top half of its texture.
