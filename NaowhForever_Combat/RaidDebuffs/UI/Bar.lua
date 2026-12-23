@@ -396,7 +396,7 @@ local function OnSettingChanged(key)
     for _, entry in ipairs(ordered) do
         local slot = slots[entry.key]
         Icon.SetFonts(slot, fonts)
-        if slot.glowText and slot.glowText:IsShown() then SetCountdownFont(slot) end
+        if glowOptions and slot.timerSignature == glowOptions then SetCountdownFont(slot) end
     end
 end
 

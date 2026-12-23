@@ -72,6 +72,8 @@ Recklessness, Curse of the Elements and the Judgements of Light, Wisdom and the 
   or Curse of Shadow.
 - When several debuffs fill one icon, the slot sorts by expiration, longest left first, so the time
   and its warning are those of the effect rather than of the debuff that ends first.
+- A glow label can return a secret boolean from IsShown even when editing fonts outside combat.
+  The slot's timer signature tells us whether the native glow countdown needs its font updated.
 - Duration text draws inline textures with normal alpha blending. The action button border's black
   background covered the icon there. WarningGlow has a clear center and a soft edge at 80% of its width,
   so drawing it at 1.25 times the icon size puts the bright line on the border.

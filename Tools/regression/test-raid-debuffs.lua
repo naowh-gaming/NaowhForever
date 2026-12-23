@@ -483,6 +483,7 @@ do
     Check(slot.swipe.font == "custom/First" and slot.swipe.fontSize == 19, "glow uses the countdown style")
     Check(count.font == "custom/Second" and count.fontSize == 12, "distinct stack style")
     local bindings = slot.bindings
+    function slot.glowText:IsShown() error("glow visibility can be secret") end
     set("timerSize", 0)
     set("timerFont", "")
     Check(slot.swipe.font == "font" and slot.swipe.fontSize == 17 and slot.bindings == bindings,
@@ -501,6 +502,9 @@ do
     Check(count.fontSize == 16, "deferred stack size applied after restrictions")
     set("stackSize", 12)
     set("warnGlow", false)
+    set("stackSize", 1)
+    Check(count.fontSize == 1 and not slot.glowText.shown, "stack resize with a previously active glow")
+    set("stackSize", 12)
     Check(time.font == "custom/Third" and time.fontSize == 17, "normal countdown keeps the new style")
     local rows = {}
     for _, row in ipairs(env.pages["Raid Debuffs/Settings"].cards[1].rows) do
