@@ -380,7 +380,12 @@ HUD Editor
   through `UI.SetMoverFollows` while it does, and counts as following it like an anchored one: a
   drag of that element does not snap to it, and a selection of both moves it once.
 - Size and position changes are queued and handled once a frame.
-- Reminders Only (`placement.only`, a page's first part) fades every other element's frame to alpha 0
+- The eye beside each lock in Elements fades that element until the editor closes. Its row stays
+  available to show it again. Session choices follow the label across view changes and rebinds,
+  and never enter a profile or a layout. A press on a faded plate uses the top visible mover
+  underneath for the whole drag, keeping clicks away from the module's own buttons. A press
+  that starts in empty space stays empty. Alerts added to a hidden stack fade on registration.
+- Reminders Only (`placement.view`) fades every other element's frame to alpha 0
   (`H.Fade`). Its plate stays shown and keeps the mouse, so it still covers its element and no click
   reaches the module's own frame, maybe a secure one; the editor ignores hover, clicks and drags on it.
   Mouse switches are left alone because a plate anchored to a protected frame cannot change them in combat.
