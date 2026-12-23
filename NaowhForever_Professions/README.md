@@ -333,11 +333,14 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
 - It goes to zero alpha in its own OnShow, before it is drawn: ours takes over on the next frame, and
   Blizzard's window, put back to full alpha whenever it closes, showed for that frame on every open.
 - Macros click `ProfessionsFrame.CraftingPage.CreateButton`, which crafts the recipe selected in
-  Blizzard's hidden window. Its PreClick hands it our selected recipe first. Never do that on render:
+  Blizzard's hidden window. Its PreClick hands it our selected recipe first, then puts back the quantity
+  a macro typed, which selecting a recipe resets. Never select on render:
   the bags read that selection (`ItemButtonUtil.GetItemContext`) as they open, so opening the bank beside
   our window left `BankPanel.bankType` tainted, and right-clicking a recipe in your bags was then
-  forbidden until a reload. A disabled button ignores a macro's Click, so a `ValidateControls` hook
-  enables it for our recipe instead.
+  forbidden until a reload. A disabled button ignores a macro's Click, so each render and a
+  `ValidateControls` hook set Create and Create All on or off for our recipe instead. That runs every
+  0.75 seconds, so it asks `EnchantSlot.Valid`: `EnchantSlot.Location` closes the item picker when no
+  item is chosen.
 - Under Forever's Gamepad interface style (`ns.GamepadStandDown()`) the recipe window, Train Favorites
   and Favorite Recipe Marks stay off and the game's own windows are used. That style drives the
   profession, trainer and merchant windows with the D-pad from secure code, which the invisible

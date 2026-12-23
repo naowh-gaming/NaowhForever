@@ -685,6 +685,7 @@ local function OnBlizzardCreate()
     local info = win and win:IsShown() and R.SelectedInfo()
     if not info then return end
     local page = ProfessionsFrame.CraftingPage
+    local count = page.CreateMultipleInputBox:GetValue()
     local shown = page.SchematicForm:GetRecipeInfo()
     local changed = not (shown and shown.recipeID == info.recipeID)
     if changed then page:SelectRecipe(info) end
@@ -696,20 +697,28 @@ local function OnBlizzardCreate()
         transaction:SetEnchantAllocation(guid and Item:CreateFromItemGUID(guid))
         changed = true
     end
-    if changed and page.ValidateControls then page:ValidateControls() end
+    if not changed then return end
+    page:ValidateControls()
+    if count > 1 and not guid then page.CreateMultipleInputBox:SetValue(count) end
 end
 
 local function EnableBlizzardCreate()
-    if W.linked or not (win and win:IsShown()) then return end
+    if not hooked or W.linked or not (win and win:IsShown()) then return end
     local info = R.SelectedInfo()
-    if not info or R.Craftable(info) == 0 then return end
-    if P.EnchantSlots[info.recipeID] and not P.EnchantSlot.Location(info.recipeID) then return end
-    ProfessionsFrame.CraftingPage.CreateButton:SetEnabled(true)
+    if not info then return end
+    local page = ProfessionsFrame.CraftingPage
+    local enchant = P.EnchantSlots[info.recipeID] ~= nil
+    local can = R.Craftable(info) > 0 and (not enchant or P.EnchantSlot.Valid(info.recipeID))
+    page.CreateButton:SetEnabled(can)
+    page.CreateAllButton:SetEnabled(can and not enchant and info.canCreateMultiple == true)
 end
+
+P.EnableBlizzardCreate = EnableBlizzardCreate
 
 local function HookBlizzard()
     hooked = true
     ProfessionsFrame.CraftingPage.CreateButton:HookScript("PreClick", OnBlizzardCreate)
+    ProfessionsFrame.CraftingPage.CreateAllButton:HookScript("PreClick", OnBlizzardCreate)
     hooksecurefunc(ProfessionsFrame.CraftingPage, "ValidateControls", EnableBlizzardCreate)
     ProfessionsFrame:HookScript("OnShow", OnBlizzardShow)
     ProfessionsFrame:HookScript("OnHide", OnBlizzardHide)
