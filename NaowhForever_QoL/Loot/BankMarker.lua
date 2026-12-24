@@ -63,6 +63,11 @@ function Bank.IsMarked(id)
     return Bank.On() and Bank.HasMark(id)
 end
 
+local function KeepsJunk(bag)
+    if bag == BACKPACK_CONTAINER then return C_Container.GetBackpackSellJunkDisabled() end
+    return C_Container.GetBagSlotFlag(bag, Enum.BagSlotFlags.ExcludeJunkSell)
+end
+
 local function SellGreyStep()
     greyPending = false
     if not greyRunning or not S.Get("enabled") or not S.Get("sellJunk") or InCombatLockdown()
@@ -71,7 +76,7 @@ local function SellGreyStep()
         return
     end
     while greyBag <= LAST_BAG do
-        while greySlot <= GetContainerNumSlots(greyBag) do
+        while greySlot <= (KeepsJunk(greyBag) and 0 or GetContainerNumSlots(greyBag)) do
             local bag, slot = greyBag, greySlot
             greySlot = slot + 1
             local info = GetContainerItemInfo(bag, slot)

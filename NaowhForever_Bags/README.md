@@ -149,14 +149,17 @@ NaowhForever_Bags/
 - A locked item's button stops taking the click that would lose the item (`RegisterForClicks`): right-clicks while a
   vendor, trade, mailbox or auction house is open, and every click while Disenchant waits for its target. The
   game's click code then never runs, so nothing covers the button or replaces its script, and it works in combat.
-  Dragging still picks the item up: that is the way to sell or mail one on purpose. `OnMouseUp` still comes, so the
+  Dragging still picks the item up: that is the way to sell or mail one on purpose. While Disenchant waits it is
+  off too (`RegisterForDrag`), as the game runs a drag as a left-click. `OnMouseUp` still comes, so the
   menu, Ctrl-right-click and the chat line work on a blocked button. It unlocks a frame later, or the same release
   would reach `OnClick`, by then allowed again, and lock the item back.
 - Deleting is stopped at `DELETE_ITEM_CONFIRM` by emptying the cursor: the game's dialogs close themselves
   once it is empty, except in the Gamepad UI, where they are hidden a frame later.
 - The vendor's Sell All Junk (`C_MerchantFrame.SellAllJunkItems`) sells every grey item and can't leave one
   out, so while your bags hold a locked grey item a button of NF's covers it and sells the rest one by one. QoL's
-  Auto Sell Junk does the same through `ns.LockedJunk`.
+  Auto Sell Junk does the same through `ns.LockedJunk`. Both leave out the bags the game's own bag menu leaves out.
+  The Gamepad UI picks buttons without looking at what covers them, so there the game's button is marked as
+  ignored, outside combat, as the game refuses that mark in combat.
 - In sections, a locked item dragged onto another item in the same section keeps that spot (`catSpots`, item ID
   to its place in the section) as other items come and go; the rest fill around it by quality. The drag itself
   is the game's: the two items swap slots in your bags. Which button it came from is noted by post-hooks on the

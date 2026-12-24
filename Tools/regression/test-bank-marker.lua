@@ -48,12 +48,14 @@ ns.Shared.View.NewKinds = function() return {} end
 ns.Shared.View.New = function(_, _, mixin)
     return setmetatable({ Clear = Nothing, Add = Nothing, Fit = Nothing }, { __index = mixin })
 end
+local keepsJunk = false
 local env = setmetatable({ _G = { NaowhForever = ns, EUI_BankFrame = ellesmereFrame }, wipe = Wipe, CreateFrame = Frame,
     UnitGUID = function() return "Player-1" end, InCombatLockdown = function() return combat end,
     GetCursorInfo = function() return cursor and "item" or nil end, GetTime = function() return now end,
     BankFrame = bankFrame, MerchantFrame = { IsShown = function() return merchantOpen end },
     BACKPACK_CONTAINER = 0, NUM_TOTAL_EQUIPPED_BAG_SLOTS = 1,
-    Enum = { BankType = { Character = 0 }, BagIndex = { CharacterBankTab_1 = 6, CharacterBankTab_9 = 14 } },
+    Enum = { BankType = { Character = 0 }, BagIndex = { CharacterBankTab_1 = 6, CharacterBankTab_9 = 14 },
+        BagSlotFlags = { ExcludeJunkSell = 32 } },
     C_Bank = { CanUseBank = function(kind) assert(kind == 0); return usable end },
     C_Container = {
         GetContainerNumSlots = function(bag)
@@ -61,6 +63,7 @@ local env = setmetatable({ _G = { NaowhForever = ns, EUI_BankFrame = ellesmereFr
             return bag == 6 and bankReady and bankSlots or 0
         end,
         GetContainerNumFreeSlots = function() return 0, bankFamily end,
+        GetBackpackSellJunkDisabled = function() return keepsJunk end, GetBagSlotFlag = function() return false end,
         GetContainerItemInfo = function(bag, slot)
             if bags[bag] then return bags[bag][slot] end
             if bag == 6 then
@@ -193,6 +196,13 @@ Bank.SellGreys()
 Advance(1)
 assert(bags[0][1] and not bags[0][3] and #greySales == 2, "grey selling without bank marks still keeps locked items")
 ns.ItemLocked = nil
+keepsJunk = true
+Put(3, 302)
+Bank.SellGreys()
+Advance(1)
+assert(bags[0][3] and #greySales == 2, "a bag left out of the game's Sell All Junk is left out here too")
+keepsJunk = false
+Put(3)
 Set("bankMarker", true)
 merchantOpen = false
 Fire("MERCHANT_CLOSED")

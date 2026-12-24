@@ -21,6 +21,7 @@ local function Region()
     function r:RegisterEvent(event) self.events[event] = true end
     function r:UnregisterAllEvents() self.events = {} end
     function r:RegisterForClicks(...) self.clicks = { ... } end
+    function r:RegisterForDrag(...) self.drag = ... end
     function r:SetShown(on) self.shown = on end
     function r:GetFrameLevel() return 1 end
     function r:GetFont() return "font", 12, "" end
@@ -31,6 +32,7 @@ end
 
 local alt, ctrl, cursor, targeting, current, gamepad = false, false, nil, false, nil, false
 local account = {}
+local keeps, combat, skipped = false, false, false
 local B = {
     C = { BAGS = { 0 }, REAGENT_BAG = 5, SLOT = 37, MARK_IN = 2, MARK_SIZE = 10, MARK_ICON = 12, ICON_ZOOM = 0.08 },
     Settings = { Get = function(key) return key == "markSize" and 12 or key == "slotSize" and 37 or key == "stackSize" and 0
@@ -39,7 +41,7 @@ local B = {
     Items = { Unwearable = noop },
     Mover = { Run = function(where, bags, test)
         for _, item in ipairs(slots) do
-            if test(item) and not account.bagsLocked[item.id] then sold[#sold + 1] = item.id end
+            if bags[1] == 0 and test(item) and not account.bagsLocked[item.id] then sold[#sold + 1] = item.id end
         end
         return where, bags
     end },
@@ -54,7 +56,7 @@ local ns = {
     Shared = { Style = { RED_RGB = {} }, Parts = { HudFont = noop } },
 }
 local env = setmetatable({
-    Enum = { ItemQuality = { Poor = 0 } }, BACKPACK_CONTAINER = 0, ITEM_QUALITY_COLORS = {},
+    Enum = { ItemQuality = { Poor = 0 }, BagSlotFlags = { ExcludeJunkSell = 32 } }, BACKPACK_CONTAINER = 0, ITEM_QUALITY_COLORS = {},
     C_Container = {
         GetContainerNumSlots = function(bag) return bag == 0 and #slots or 0 end,
         GetContainerItemInfo = function(bag, slot)
@@ -62,11 +64,15 @@ local env = setmetatable({
             return item and { itemID = item.id, quality = item.quality, hyperlink = "item:" .. item.id } or nil
         end,
         GetContainerItemQuestInfo = noop,
+        GetBackpackSellJunkDisabled = function() return keeps end, GetBagSlotFlag = function() return false end,
     },
     C_Item = { GetItemIDByGUID = function(guid) return tonumber(guid) end },
     C_Spell = { IsCurrentSpell = function(spell) return spell == current end },
     C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end },
     InputUtil = { IsGamepadUIEnabled = function() return gamepad end },
+    InCombatLockdown = function() return combat end,
+    SmartNavigation_MarkFrameIgnored = function(_, only) assert(only and not combat); skipped = true end,
+    SmartNavigation_ClearIgnoreStatus = function() assert(not combat); skipped = false end,
     StaticPopup_Hide = function() hidden = hidden + 1 end,
     SpellIsTargeting = function() return targeting end,
     IsAltKeyDown = function() return alt end, IsControlKeyDown = function() return ctrl end, IsModifierKeyDown = noop,
@@ -178,6 +184,22 @@ B.Lock.Set(GREY, true)
 Check("locking a grey item covers it", Cover() and Cover().shown == true)
 Cover().scripts.OnClick()
 Check("and the cover sells only the other grey items", #sold == 1 and sold[1] == 4)
+Check("without the Gamepad UI its buttons are left alone", not skipped)
+keeps = true
+Cover().scripts.OnClick()
+Check("a bag the game leaves out of Sell All Junk is left out too", #sold == 1 and not ns.LockedJunk())
+keeps = false
+gamepad = true
+Fire("BAG_UPDATE_DELAYED")
+Check("in the Gamepad UI the button under the cover can't be picked", skipped)
+combat = true
+B.Lock.Set(GREY, false)
+Check("nothing is changed in combat", skipped)
+combat = false
+Fire("BAG_UPDATE_DELAYED")
+Check("and it is put back after", not skipped)
+gamepad = false
+B.Lock.Set(GREY, true)
 B.Lock.Set(GREY, false)
 Check("unlocking it uncovers the game's button", Cover().shown == false)
 B.Lock.Set(GREY, true)
@@ -193,12 +215,13 @@ Check("so does leaving", Cover().shown == false and Takes(grey, "RightButton"))
 targeting, current = true, 13262
 Fire("CURRENT_SPELL_CAST_CHANGED")
 Check("Disenchant waiting for its target: a locked item takes no click", #sword.clicks == 0 and Takes(cloth, "LeftButton"))
+Check("nor a drag, which the game runs as a click", sword.drag == nil)
 prints = {}
 Click(sword, "LeftButton")
 Check("and says why", #prints == 1)
 current = 7418
 Fire("CURRENT_SPELL_CAST_CHANGED")
-Check("another spell may target it", Takes(sword, "LeftButton"))
+Check("another spell may target it", Takes(sword, "LeftButton") and sword.drag == "LeftButton")
 targeting = false
 
 cursor, prints = SWORD, {}

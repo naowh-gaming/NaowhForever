@@ -90,6 +90,7 @@ function Button.Guard(button)
     if guard == button.guard then return end
     button.guard = guard
     button:RegisterForClicks(unpack(CLICKS[guard]))
+    if guard == "all" then button:RegisterForDrag() else button:RegisterForDrag("LeftButton") end
 end
 
 function Button.Take()

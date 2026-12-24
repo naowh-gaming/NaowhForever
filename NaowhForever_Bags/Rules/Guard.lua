@@ -19,7 +19,7 @@ local TEXT_COVER = ns.L("Sell Junk")
 local TEXT_COVER_TIP = ns.L("Sells your grey items, except the ones you locked.")
 
 local at = {}
-local events, cover, mode
+local events, cover, ignored, mode
 
 local Guard = {}
 B.Guard = Guard
@@ -32,9 +32,14 @@ function Guard.Say(item)
     ns.Print(TEXT_LOCKED:format(item))
 end
 
+local function KeepsJunk(bag)
+    if bag == BACKPACK_CONTAINER then return C_Container.GetBackpackSellJunkDisabled() end
+    return C_Container.GetBagSlotFlag(bag, Enum.BagSlotFlags.ExcludeJunkSell)
+end
+
 function ns.LockedJunk()
     for bag = BACKPACK_CONTAINER, C.REAGENT_BAG do
-        for slot = 1, GetContainerNumSlots(bag) do
+        for slot = 1, KeepsJunk(bag) and 0 or GetContainerNumSlots(bag) do
             local info = GetContainerItemInfo(bag, slot)
             if info and info.quality == POOR and not info.hasNoValue and Lock.Is(info.itemID) then return true end
         end
@@ -47,7 +52,11 @@ local function Grey(f)
 end
 
 local function SellRest()
-    Mover.Run("vendor", B.Window.Bags(), Grey)
+    local bags = {}
+    for _, bag in ipairs(B.Window.Bags()) do
+        if not KeepsJunk(bag) then bags[#bags + 1] = bag end
+    end
+    Mover.Run("vendor", bags, Grey)
 end
 
 local function Cover()
@@ -58,7 +67,15 @@ local function Cover()
         cover:SetScript("OnClick", function() ns.Confirm(TEXT_SELL, SellRest) end)
         ns.Tooltip(cover, TEXT_COVER, TEXT_COVER_TIP)
     end
-    if cover then cover:SetShown(on) end
+    if not cover then return end
+    cover:SetShown(on)
+    if on == ignored or InCombatLockdown() or not InputUtil.IsGamepadUIEnabled() then return end
+    ignored = on
+    if on then
+        SmartNavigation_MarkFrameIgnored(MerchantSellAllJunkButton, true)
+    else
+        SmartNavigation_ClearIgnoreStatus(MerchantSellAllJunkButton)
+    end
 end
 
 local function Update()
