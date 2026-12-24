@@ -23,8 +23,9 @@ local TEXT_PICK = ns.L("Right-click to choose the items yourself.")
 local TEXT_PICK_ONE = ns.L("Click: %s")
 local TEXT_STOP = ns.L("Right-click to stop choosing.")
 local TEXT_COMBAT = ns.L("Quick Actions don't work in combat.")
+local TEXT_REFUSED = ns.L("The game refused %s. Right-click or press Escape to cancel the item cursor.")
 
-local buttons, seen = {}, {}
+local buttons, row, seen = {}, {}, {}
 local bar, over, events, picking, hovered, held
 
 local QuickBar = {}
@@ -61,15 +62,18 @@ local function Aim(button, action, r)
     if r and Quick.Casting(action) then r = nil end
     button.aimed = r
     button:SetAttribute("type1", r and "macro" or nil)
-    button:SetAttribute("macrotext", r and MACRO:format(Name(action)) or nil)
-    button:SetAttribute("target-bag", r and r.bag or nil)
-    button:SetAttribute("target-slot", r and r.slot or nil)
+    button:SetAttribute("macrotext1", r and MACRO:format(Name(action)) or nil)
+    button:SetAttribute("target-bag1", r and r.bag or nil)
+    button:SetAttribute("target-slot1", r and r.slot or nil)
 end
 
 local function Clicked(button)
     if InCombatLockdown() then return ns.Print(TEXT_COMBAT) end
-    if button.aimed then Quick.Tried(button.aimed) end
+    local r = button.aimed
+    if not r then return end
     button.aimed = nil
+    Quick.Tried(r)
+    if SpellIsTargeting() then ns.Print(TEXT_REFUSED:format(r.link)) end
 end
 
 local function Enter(button)
@@ -175,16 +179,18 @@ Button.OnHover(Hover)
 local function Arrange()
     local x = 0
     for _, button in ipairs(buttons) do
-        local count = #button.action.items
-        if count > 0 then seen[button.action] = true end
-        button:SetShown(seen[button.action] == true)
-        if seen[button.action] then
-            Label(button)
-            button:SetAlpha(count > 0 and 1 or EMPTY_ALPHA)
-            button:ClearAllPoints()
-            button:SetPoint("LEFT", x, 0)
-            x = x + button:GetWidth() + C.BAR_GAP
+        if #button.action.items > 0 and not seen[button] then
+            seen[button] = true
+            row[#row + 1] = button
         end
+        button:SetShown(seen[button] == true)
+    end
+    for _, button in ipairs(row) do
+        Label(button)
+        button:SetAlpha(#button.action.items > 0 and 1 or EMPTY_ALPHA)
+        button:ClearAllPoints()
+        button:SetPoint("LEFT", x, 0)
+        x = x + button:GetWidth() + C.BAR_GAP
     end
     bar:SetWidth(math.max(x, 1))
     return x > 0
@@ -219,6 +225,7 @@ end
 function QuickBar.Reset()
     if not bar then return end
     wipe(seen)
+    wipe(row)
     hovered, held = nil, nil
     if picking or B.pick then Pick(nil) end
     bar:Hide()

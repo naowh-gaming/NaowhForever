@@ -160,11 +160,13 @@ NaowhForever_Bags/
   Disenchant and Pick Lock you know, once your bags hold something for it. One click does one item, as the game casts
   only on a click. The next item is the one tried least, then the lowest quality, so one the game refuses doesn't
   hold up the rest. While the mouse is on the row the window doesn't get shorter (`QuickBar.Hold`), and a
-  button that ran out stays until the window closes, so the next click never lands on a bag item.
+  button that ran out stays until the window closes, and one that turns up later goes to the right, so the next
+  click never lands on a bag item or another spell.
 - Its buttons are `InsecureActionButtonTemplate`, as Buy Slots is, so the window stays unprotected. The template
-  targets `target-bag` and `target-slot` only while the spell can take an item, so a cast that didn't start never
-  uses or equips one. Right-clicking a button lets you choose: one overlay moves onto the item you point at, and
-  it goes in combat or as the window closes.
+  targets `target-bag1` and `target-slot1` only while the spell can take an item, so a cast that didn't start never
+  uses or equips one. Without the 1 a right-click would aim a spell that is already waiting at the last slot. When
+  the game refuses an item its cursor stays up and only the player can cancel it, so the chat says so. Right-clicking a
+  button lets you choose: one overlay moves onto the item you point at, and it goes in combat or as the window closes.
 - Locked items are left out, and Disenchant follows the Disenchant window's kept items, gear sets and BiS list
   (`P.Disenchant`). Scrolls and lockboxes above your Comprehension or Lockpicking are left out. A lockbox counts
   only while its tooltip has the game's `LOCKED` line, the one place that says so.

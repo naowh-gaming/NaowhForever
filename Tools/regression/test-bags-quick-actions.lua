@@ -29,6 +29,7 @@ local function New(kind, name, parent, template)
     function f:SetAlpha(a) self.alpha = a end
     function f:SetWidth(w) self.w = w end
     function f:GetWidth() return self.w end
+    function f:SetPoint(_, x) self.x = x end
     function f:SetAllPoints(on) self.on = on end
     function f:GetFrameLevel() return 1 end
     function f:IsMouseOver() return self.over == true end
@@ -119,7 +120,8 @@ end
 local function Click(button, mouse)
     button.scripts.PreClick(button, mouse or "LeftButton")
     local a = button.attributes
-    local at = a.type1 and a["target-slot"] or nil
+    local at = mouse ~= "RightButton" and a.type1 and a["target-slot1"] or nil
+    check("a right-click aims at nothing", a["target-slot"] == nil and a["target-bag"] == nil)
     button.scripts.PostClick(button, mouse or "LeftButton")
     return at
 end
@@ -139,13 +141,16 @@ check("made so the window stays unprotected", scroll.template == "InsecureAction
 check("counted", scroll.shown and scroll.label.text == "Spell1296017 (2)")
 check("not for spells you don't know", not dis.shown and not lock.shown)
 
-check("a click does one item", Click(scroll) == 1 and scroll.attributes.macrotext == "/stopspelltarget\n/cast Spell1296017")
+check("a click does one item", Click(scroll) == 1 and scroll.attributes.macrotext1 == "/stopspelltarget\n/cast Spell1296017")
 check("the next click the other, though the first is still there", Click(scroll) == 2)
 check("then around again", Click(scroll) == 1)
 casting = COMPREHEND
 check("a click during the cast does nothing", Click(scroll) == nil)
 targeting = true
+printed = {}
 check("a cast still waiting for a target may be aimed again", Click(scroll) == 2)
+check("and one the game refused says the cursor is still up", #printed == 1 and printed[1]:find("item:" .. SCROLL, 1, true))
+printed = {}
 casting, targeting = nil, false
 Put(3, HARD_SCROLL)
 Update()
@@ -178,6 +183,20 @@ check("lockboxes you can open", lock.label.text == "Spell1804 (1)" and Click(loc
 opened[7] = true
 Update()
 check("an opened one is done", lock.label.text == "Spell1804 (0)")
+
+QuickBar.Reset()
+opened[7] = false
+local greens = { slots[4], slots[5], slots[6] }
+slots[1], slots[2], slots[4], slots[5], slots[6] = nil, nil, nil, nil, nil
+Update()
+local x = lock.x
+slots[4], slots[5], slots[6] = greens[1], greens[2], greens[3]
+Update()
+check("a button that turns up later goes to the right, so none moves under the mouse", x == 0 and lock.x == 0 and dis.x > 0)
+opened[7] = true
+Put(1, SCROLL)
+Put(2, SCROLL)
+Update()
 
 combat = true
 check("in combat a click only says so", Click(dis) and #printed == 1)
