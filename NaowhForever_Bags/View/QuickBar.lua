@@ -71,7 +71,7 @@ local function Clicked(button)
     if InCombatLockdown() then return ns.Print(TEXT_COMBAT) end
     local r = button.aimed
     if not r then return end
-    button.aimed = nil
+    Aim(button, button.action or picking, nil)
     Quick.Tried(r)
     if SpellIsTargeting() then ns.Print(TEXT_REFUSED:format(r.link)) end
 end
@@ -113,10 +113,17 @@ local function PostClick(button, mouse)
     if GameTooltip:IsOwned(button) then Enter(button) end
 end
 
+local function Selected()
+    local r = picking and Quick.At(picking, over.bag, over.slot)
+    if r and r.guid == over.guid then return r end
+end
+
 local function OverPreClick(_, mouse)
     if mouse ~= "LeftButton" or InCombatLockdown() then return end
     Quick.Scan()
-    Aim(over, picking, Quick.At(picking, over.bag, over.slot))
+    local r = Selected()
+    Aim(over, picking, r)
+    if not r then over:Hide() end
 end
 
 local function OverPostClick(_, mouse)
@@ -166,8 +173,9 @@ end
 local function Hover(button)
     if not picking then return end
     local bag, slot = button:GetParent():GetID(), button:GetID()
-    if not Quick.At(picking, bag, slot) then return end
-    over.bag, over.slot = bag, slot
+    local r = Quick.At(picking, bag, slot)
+    if not r then return end
+    over.bag, over.slot, over.guid = bag, slot, r.guid
     over:ClearAllPoints()
     over:SetAllPoints(button)
     over:SetFrameLevel(button:GetFrameLevel() + OVER_LEVEL)
@@ -209,7 +217,10 @@ function QuickBar.Update(window, bottom)
     local shown = Arrange()
     bar:SetShown(shown)
     bar:SetPoint("BOTTOMLEFT", C.BAG_PAD, bottom)
-    if over:IsShown() and not Quick.At(picking, over.bag, over.slot) then over:Hide() end
+    if over:IsShown() and not Selected() then
+        Aim(over, picking, nil)
+        over:Hide()
+    end
     if hovered or picking then Layout.DimAll() end
     for _, button in ipairs(buttons) do
         if GameTooltip:IsOwned(button) then Enter(button) end

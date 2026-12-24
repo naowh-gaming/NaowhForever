@@ -1,4 +1,4 @@
--- Sensor.lua: the raid cooldowns' shared helpers: a spell-filtered aura container per unit and whether it holds an aura, talent ranks, class colours, spell names and pixel-snapped sizes.
+-- Sensor.lua: the raid cooldowns' shared helpers: readable unit auras, talent ranks, class colours, spell names and pixel-snapped sizes.
 local ns = _G.NaowhForever
 
 local CD = ns.RaidTools.Cooldowns
@@ -28,43 +28,49 @@ function CD.SpecID()
     return id
 end
 
-function CD.HasTemplate(name)
-    local X = _G.C_XMLUtil
-    if not (X and X.GetTemplateInfo) then return false end
-    local ok, info = pcall(X.GetTemplateInfo, name)
-    return ok and info ~= nil
+function CD.ReadableTable(value)
+    return not IsSecret(value) and type(value) == "table" and not (issecrettable and issecrettable(value))
 end
 
-do
-    local function InitSensorButton(b)
-        pcall(b.SetSize, b, 1, 1)
-        pcall(b.SetMouseClickEnabled, b, false)
-        pcall(b.SetMouseMotionEnabled, b, false)
-    end
+local function Allowed(fn, ...)
+    if not fn then return false end
+    local ok, restricted = pcall(fn, ...)
+    return ok and not IsSecret(restricted) and restricted == false
+end
 
-    local function AddSensorGroup(container, key, filter, include, stride)
-        return pcall(container.AddAuraGroup, container, key, filter, {
-            maxFrameCount = 1,
-            candidateFilters = { includeSpellIDs = include },
-            initializeFrame = InitSensorButton,
-            layout = { elementWidth = stride, elementHeight = 1, elementSpacing = 0, lineSpacing = 0 },
-        })
-    end
+function CD.AurasReadable()
+    return C_UnitAuras and C_UnitAuras.GetUnitAuraBySpellID and C_Secrets
+        and C_Secrets.ShouldSpellAuraBeSecret and Allowed(C_Secrets.ShouldAurasBeSecret)
+end
 
-    function CD.NewUnitSensor(host, unit, key, include, filter)
-        local ok, c = pcall(CreateFrame, "AuraContainer", nil, host, "CustomAuraContainerTemplate")
-        if not ok or not c then return nil, "the client refused the AuraContainer frame" end
-        c:SetSize(1, 1)
-        c:SetPoint("TOPLEFT", _G.UIParent, "TOPLEFT", -11, 0)
-        pcall(c.EnableMouse, c, false)
-        local okG, err = AddSensorGroup(c, key, filter or "HELPFUL", include, 50000)
-        if not okG then return nil, tostring(err) end
-        pcall(c.SetUnit, c, unit)
-        pcall(c.SetEnabled, c, false)
-        return c
+function CD.SensorLit(c, readable)
+    if not c or not c.on then return nil end
+    if readable == nil then readable = CD.AurasReadable() end
+    if not readable or not CD.Ask(UnitIsVisible, c.unit) then return nil end
+    local limit = c.filters.maxDuration
+    local unknown = false
+    for id in pairs(c.filters.includeSpellIDs) do
+        if not Allowed(C_Secrets.ShouldSpellAuraBeSecret, id) then
+            unknown = true
+        else
+            local ok, aura = pcall(C_UnitAuras.GetUnitAuraBySpellID, c.unit, id)
+            if not ok or IsSecret(aura) then
+                unknown = true
+            elseif aura ~= nil then
+                if not CD.ReadableTable(aura) then
+                    unknown = true
+                elseif not limit then
+                    return true
+                elseif IsSecret(aura.duration) or type(aura.duration) ~= "number" then
+                    unknown = true
+                elseif aura.duration <= limit then
+                    return true
+                end
+            end
+        end
     end
-
-    function CD.SensorLit(c) return c:IsMouseOver(1e5, -1e5, 0, 0) end
+    if unknown then return nil end
+    return false
 end
 
 do

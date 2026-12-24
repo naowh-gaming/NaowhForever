@@ -19,6 +19,7 @@ local function Region()
     function r:SetScript(name, fn) self.scripts[name] = fn end
     function r:HookScript(name, fn) self.scripts[name] = fn end
     function r:RegisterEvent(event) self.events[event] = true end
+    function r:UnregisterEvent(event) self.events[event] = nil end
     function r:UnregisterAllEvents() self.events = {} end
     function r:RegisterForClicks(...) self.clicks = { ... } end
     function r:RegisterForDrag(...) self.drag = ... end
@@ -39,7 +40,7 @@ local B = {
         or key == "font" and "" or false end },
     Themes = { Slot = function() return {} end, Dim = noop },
     Items = { Unwearable = noop },
-    Mover = { Run = function(where, bags, test)
+    Mover = { Cancel = noop, Run = function(where, bags, test)
         for _, item in ipairs(slots) do
             if bags[1] == 0 and test(item) and not account.bagsLocked[item.id] then sold[#sold + 1] = item.id end
         end
@@ -56,7 +57,7 @@ local ns = {
     Shared = { Style = { RED_RGB = {} }, Parts = { HudFont = noop } },
 }
 local env = setmetatable({
-    Enum = { ItemQuality = { Poor = 0 }, BagSlotFlags = { ExcludeJunkSell = 32 } }, BACKPACK_CONTAINER = 0, ITEM_QUALITY_COLORS = {},
+    Enum = { BagIndex = { ReagentBag = 5 }, ItemQuality = { Poor = 0 }, BagSlotFlags = { ExcludeJunkSell = 32 } }, BACKPACK_CONTAINER = 0, ITEM_QUALITY_COLORS = {},
     C_Container = {
         GetContainerNumSlots = function(bag) return bag == 0 and #slots or 0 end,
         GetContainerItemInfo = function(bag, slot)
@@ -101,6 +102,35 @@ function B.Items.Facts(_, slot)
     local item = slots[slot]
     return { id = item.id, link = "item:" .. item.id, quality = item.quality }
 end
+setfenv(assert(loadfile("Shared/Game/Bags.lua")), env)()
+account.bagsLocked = { [GREY] = true }
+Check("saved locks work before Bags loads", ns.ItemLocked(GREY) and not ns.ItemLocked(CLOTH) and ns.LockedJunk())
+slots[1].quality = nil
+Check("a locked item awaiting quality blocks bulk sale", ns.LockedJunk())
+slots[1].quality = 0
+do
+    local f = assert(io.open("NaowhForever_QoL/Loot/Restock.lua", "rb"))
+    local body = assert(f:read("*a"):match("(local function SellJunk%(%)%s+.-)local function Bundles"))
+    f:close()
+    local bulk, selective = 0, 0
+    local merchant = {
+        IsSellAllJunkEnabled = function() return true end, GetNumJunkItems = function() return 1 end,
+        SellAllJunkItems = function() bulk = bulk + 1 end,
+    }
+    local sell = setfenv(assert(loadstring(body .. "return SellJunk")), {
+        ns = ns, C_MerchantFrame = merchant, S = { Get = function(key) return key == "sellJunk" end },
+    })()
+    sell()
+    Check("no bulk sale when selective selling is unavailable", bulk == 0)
+    ns.BankMarker = { On = function() return false end, SellGreys = function() selective = selective + 1 end }
+    sell()
+    Check("locked grey routes to selective sale with Bags unloaded", bulk == 0 and selective == 1)
+    account.bagsLocked = nil
+    sell()
+    Check("bulk sale remains available without locks", bulk == 1)
+    ns.BankMarker = nil
+end
+Check("no locks allow bulk sale", not ns.LockedJunk())
 for _, path in ipairs({ "Rules/Lock.lua", "Rules/Guard.lua", "View/Button.lua" }) do
     setfenv(assert(loadfile("NaowhForever_Bags/" .. path)), env)()
 end
@@ -131,6 +161,9 @@ local function Click(button, click)
 end
 local events
 local function Fire(event, ...)
+    local service = { MERCHANT = "MerchantFrame", TRADE = "TradeFrame", MAIL = "MailFrame", AUCTION_HOUSE = "AuctionHouseFrame" }
+    local frame = service[event:match("^(.*)_SHOW$") or event:match("^(.*)_CLOSED$")]
+    if frame then env[frame] = { IsShown = function() return event:find("_SHOW$") ~= nil end } end
     if events.events[event] then events.scripts.OnEvent(events, event, ...) end
 end
 
@@ -153,6 +186,9 @@ for _, place in ipairs({ "MERCHANT", "TRADE", "MAIL", "AUCTION_HOUSE" }) do
     Fire(place .. "_SHOW")
     Check(place .. " open: a locked item takes no right-click", not Takes(sword, "RightButton") and Takes(sword, "LeftButton"))
     Check(place .. " open: other items do", Takes(cloth, "RightButton"))
+    B.Guard.Apply(false)
+    B.Guard.Apply(true)
+    Check(place .. " open after re-enable", not Takes(sword, "RightButton"))
     Fire(place .. "_CLOSED")
     Check(place .. " closed: it takes right-clicks again", Takes(sword, "RightButton"))
 end
@@ -182,6 +218,9 @@ Check("no locked grey item, so Sell All Junk is the game's", Cover() == nil)
 slots[4] = { id = 4, quality = 0 }
 B.Lock.Set(GREY, true)
 Check("locking a grey item covers it", Cover() and Cover().shown == true)
+B.Guard.Apply(false)
+B.Guard.Apply(true)
+Check("re-enabling at an open merchant restores both guards", Cover().shown and not Takes(sword, "RightButton"))
 Cover().scripts.OnClick()
 Check("and the cover sells only the other grey items", #sold == 1 and sold[1] == 4)
 Check("without the Gamepad UI its buttons are left alone", not skipped)
@@ -196,8 +235,8 @@ combat = true
 B.Lock.Set(GREY, false)
 Check("nothing is changed in combat", skipped)
 combat = false
-Fire("BAG_UPDATE_DELAYED")
-Check("and it is put back after", not skipped)
+Fire("PLAYER_REGEN_ENABLED")
+Check("restored on combat exit without a bag change", not skipped and not events.events.PLAYER_REGEN_ENABLED)
 gamepad = false
 B.Lock.Set(GREY, true)
 B.Lock.Set(GREY, false)

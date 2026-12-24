@@ -110,6 +110,13 @@ now = now + 10
 Step(0.03)
 check("nothing to draw: the update stops", tracker.scripts.OnUpdate == nil)
 
+local hidden = {}
+env.issecretvalue = function(v) return v == hidden end
+local texture = env.C_Spell.GetSpellTexture
+env.C_Spell.GetSpellTexture = function() error("restricted spell reached the icon lookup") end
+Fire("UNIT_SPELLCAST_START", "player", "Cast-X", hidden)
+Fire("UNIT_SPELLCAST_SUCCEEDED", "player", hidden, 1752)
+env.C_Spell.GetSpellTexture = texture
 Fire("UNIT_SPELLCAST_SENT", "player", "", "Cast-1", 1752)
 check("a cast being sent wakes it", tracker.scripts.OnUpdate ~= nil)
 gcdUntil = now + 1.5

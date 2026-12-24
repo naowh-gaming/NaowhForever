@@ -255,7 +255,11 @@ local env = setmetatable({
         end
         return object
     end,
+    ItemLocation = { CreateEmpty = function()
+        return { SetBagAndSlot = function(self, bag, slot) self.key = bag * 100 + slot end }
+    end },
     C_Item = {
+        GetItemGUID = function(location) return location.key end,
         GetItemInfoInstant = function(id)
             local item = ITEMS[id]
             if not item then return nil end
@@ -535,6 +539,12 @@ check("a second item marked", state.account.scrapItems[206] == true)
 check("Baganator not loaded: nothing registered, no refresh asked, after marking",
     next(BAGANATOR.widgets) == nil and next(BAGANATOR.junk) == nil and BAGANATOR.refreshes == 0)
 state.loaded.Baganator = true
+local registerJunk, refresh = BAGANATOR.API.RegisterJunkPlugin, BAGANATOR.API.RequestItemButtonsRefresh
+BAGANATOR.API.RegisterJunkPlugin, BAGANATOR.API.RequestItemButtonsRefresh = nil, nil
+ns.Apply()
+ns.ScrapMarker.Refresh()
+check("a widget works without the junk and refresh APIs", BAGANATOR.widgets.NaowhForeverScrap and not next(BAGANATOR.junk))
+BAGANATOR.API.RegisterJunkPlugin, BAGANATOR.API.RequestItemButtonsRefresh = registerJunk, refresh
 ns.Apply()
 ns.Apply()
 local widget, junk = BAGANATOR.widgets.NaowhForeverScrap, BAGANATOR.junk.NaowhForeverScrap
@@ -805,6 +815,21 @@ check("Ask First's tooltip line says offered", (function()
 end)())
 ask.buttons["Not Now"].onClick()
 check("Not Now closes it, selling nothing", ask.shown == false and #state.sold == 0)
+Scrap.ShowAsk()
+ask.buttons.Sell.onClick()
+state.bags[0][9] = 206
+RunTimers()
+check("a different marked stack cannot replace an approved stack", #state.sold == 11 and state.bags[0][9] == 206)
+wipe(state.sold)
+Refill()
+local beforeRefusal = #state.printed
+state.keep = true
+Scrap.ShowAsk()
+ask.buttons.Sell.onClick()
+RunTimers()
+RunTimers()
+check("refused requests produce no sale or income", #state.sold == 0 and #state.printed == beforeRefusal)
+state.keep = false
 Scrap.ShowAsk()
 ask.buttons.Sell.onClick()
 RunTimers()

@@ -10,19 +10,13 @@ local listeners = {}
 local Lock = {}
 B.Lock = Lock
 
-local function List(create)
-    local account = ns.AccountSettings()
-    if create and type(account[KEY]) ~= "table" then account[KEY] = {} end
-    return account[KEY]
-end
-
-function Lock.Is(id)
-    local list = List()
-    return id ~= nil and list ~= nil and list[id] == true
-end
+Lock.Is = ns.ItemLocked
 
 function Lock.Set(id, on)
-    List(true)[id] = on or nil
+    local account = ns.AccountSettings()
+    if type(account[KEY]) ~= "table" then account[KEY] = {} end
+    account[KEY][id] = on or nil
+    if ns.Shared.Settings then ns.Shared.Settings.WarnLockedJunk() end
     for i = 1, #listeners do listeners[i](id) end
     if ns.ScrapMarker then ns.ScrapMarker.Refresh() end
 end
@@ -34,5 +28,3 @@ end
 function Lock.OnChange(fn)
     listeners[#listeners + 1] = fn
 end
-
-ns.ItemLocked = Lock.Is

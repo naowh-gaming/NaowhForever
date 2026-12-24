@@ -135,8 +135,8 @@ function ns.PriceShareFree()
 end
 
 local function Apply()
-    local on = S.Get("ahShare")
-    if on and _G.Auctionator == nil and not Installed() then
+    local on = S.Get("enabled") and S.Get("ahShare") and not Installed()
+    if on and _G.Auctionator == nil then
         _G.Auctionator = stand
     elseif not on and _G.Auctionator == stand then
         _G.Auctionator = nil
@@ -144,7 +144,7 @@ local function Apply()
 end
 
 hooksecurefunc(S, "Set", function(key)
-    if key == "ahShare" then Apply() end
+    if key == "enabled" or key == "ahShare" then Apply() end
 end)
 ns.OnApply(Apply)
 Apply()

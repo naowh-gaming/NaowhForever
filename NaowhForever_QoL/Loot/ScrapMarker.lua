@@ -1,5 +1,6 @@
 -- ScrapMarker.lua: the QoL Junk Marker (ns.ScrapMarker): junk marks and rules, sold at the next vendor.
 local ns = _G.NaowhForever
+local BagGUID = ns.Shared.Items and ns.Shared.Items.BagGUID
 
 local S = ns.QoLSettings
 local T = ns.THEME
@@ -104,11 +105,12 @@ local TEXT_MAIL_TIP = ns.L("Mail: attached when you open the Send tab")
 
 local marks, hooked, bagOf, slotOf = {}, {}, {}, {}
 local installed, registered, events = false, false, nil
-local baganator
+local baganator, junkPlugin
 local owners = {}
 local atMerchant, offerPending = false, false
 local selling, generation, scheduledFor, pending = false, 0, 0, false
-local nextBag, nextSlot, sold, earned, spared = 0, 1, 0, 0, 0
+local sale, saleSize, nextSlot, checked, saleMode = {}, 0, 1, 0
+local sold, earned, spared = 0, 0, 0
 local showMark = true
 local setItems, setsDirty, watchingSets = {}, true, false
 local guid, class
@@ -388,7 +390,9 @@ local function Repaint()
     if not installed then return end
     Bags.RepaintGame(GameBag)
     if registered then Bags.RefreshEllesmere() end
-    if baganator then baganator.RequestItemButtonsRefresh() end
+    if baganator and type(baganator.RequestItemButtonsRefresh) == "function" then
+        baganator.RequestItemButtonsRefresh()
+    end
 end
 
 local function Changed()
@@ -541,10 +545,21 @@ local function AtMerchant()
 end
 
 local function CanSell()
-    return selling and On() and S.Get("scrapMarkerVendor") ~= "none" and AtMerchant()
+    return selling and On() and S.Get("scrapMarkerVendor") == saleMode and AtMerchant() and not GetCursorInfo()
+end
+
+local function Observe()
+    while checked < nextSlot - 1 do
+        checked = checked + 1
+        local row = sale[checked]
+        if row.requested and not GetContainerItemID(row.bag, row.slot) then
+            sold, earned = sold + 1, earned + row.value
+        end
+    end
 end
 
 local function Finish()
+    Observe()
     if sold > 0 then
         local line = (sold == 1 and TEXT_SOLD_ONE or TEXT_SOLD):format(sold, Parts.Coins(earned))
         if spared > 0 then line = line .. TEXT_KEPT:format(spared) end
@@ -565,47 +580,48 @@ end
 
 local function Sell()
     if AskPanel then AskPanel:Hide() end
-    if not AtMerchant() then return end
+    if selling or not AtMerchant() or S.Get("scrapMarkerVendor") ~= saleMode then return end
     generation = generation + 1
     selling, sold, earned, spared = true, 0, 0, 0
-    nextBag, nextSlot = BACKPACK_CONTAINER, 1
+    nextSlot, checked = 1, 0
     scheduledFor = generation
     Step()
 end
 
-local function SellSlot(bag, slot)
+local function SellSlot(row)
+    local bag, slot = row.bag, row.slot
     local info = GetContainerItemInfo(bag, slot)
     local id = Sellable(info)
-    if not id then return false end
+    if id ~= row.id or (info.stackCount or 1) ~= row.count or info.hyperlink ~= row.link
+        or (BagGUID and (not row.guid or row.guid ~= BagGUID(bag, slot))) then return false end
     if Protection(id) then
         spared = spared + 1
         return false
     end
     if not CanSell() or GetContainerItemID(bag, slot) ~= id then return nil end
-    local price = SellPrice(id)
+    row.requested = true
     C_Container.UseContainerItem(bag, slot)
-    sold = sold + 1
-    earned = earned + (price or 0) * (info.stackCount or 1)
     return true
 end
 
 function Step()
     pending = false
     if scheduledFor ~= generation or not selling then return end
+    Observe()
     local sales = 0
-    while nextBag <= LAST_BAG do
-        local slots = GetContainerNumSlots(nextBag)
-        while nextSlot <= slots do
-            local bag, slot = nextBag, nextSlot
-            nextSlot = slot + 1
-            local sale = SellSlot(bag, slot)
-            if sale == nil then return Finish() end
-            if sale then
-                sales = sales + 1
-                if sales >= BATCH then return Schedule() end
-            end
+    while nextSlot <= saleSize do
+        local row = sale[nextSlot]
+        nextSlot = nextSlot + 1
+        local sent = SellSlot(row)
+        if sent == nil then return Finish() end
+        if sent then
+            sales = sales + 1
+            if sales >= BATCH then return Schedule() end
         end
-        nextBag, nextSlot = nextBag + 1, 1
+    end
+    for i = checked + 1, nextSlot - 1 do
+        local row = sale[i]
+        if row.requested and GetContainerItemID(row.bag, row.slot) == row.id then return Schedule() end
     end
     Finish()
 end
@@ -619,7 +635,8 @@ local function CountText(n)
     return text
 end
 
-local function CollectSale()
+local function CollectSale(mode)
+    saleSize, saleMode = 0, mode
     wipe(askIDs)
     wipe(askCount)
     wipe(askValue)
@@ -628,8 +645,14 @@ local function CollectSale()
         for slot = 1, GetContainerNumSlots(bag) do
             local info = GetContainerItemInfo(bag, slot)
             local id = Sellable(info)
-            if id and not Protection(id) then
+            if id and (mode == "sell" or not Protection(id)) then
                 local count, value = info.stackCount or 1, (SellPrice(id) or 0) * (info.stackCount or 1)
+                saleSize = saleSize + 1
+                local row = sale[saleSize] or {}
+                sale[saleSize] = row
+                row.bag, row.slot, row.id, row.link = bag, slot, id, info.hyperlink
+                row.guid = BagGUID and BagGUID(bag, slot)
+                row.count, row.value, row.requested = count, value, false
                 if not askCount[id] then
                     askIDs[#askIDs + 1] = id
                     askCount[id], askValue[id] = 0, 0
@@ -666,7 +689,8 @@ local function HideAsk()
 end
 
 local function ShowAsk()
-    local total = CollectSale()
+    if selling then return end
+    local total = CollectSale(S.Get("scrapMarkerVendor"))
     if #askIDs == 0 then return end
     if not AskPanel then
         AskPanel = Parts.SidePanel({ { TEXT_SELL, Sell }, { TEXT_NOT_NOW, HideAsk } }, NewAskView, One)
@@ -682,6 +706,8 @@ local function Offer()
     if not AtMerchant() or not On() then return end
     local mode = S.Get("scrapMarkerVendor")
     if mode == "sell" then
+        if selling then return end
+        CollectSale(mode)
         Sell()
     elseif mode == "ask" then
         ShowAsk()
@@ -753,13 +779,16 @@ local function Apply()
             bags.UnregisterItemOverlayIcon(OVERLAY)
         end
     end
-    local api = active and not baganator and Bags.Baganator()
-    if api then
+    local api = active and Bags.Baganator()
+    if api and baganator ~= api and type(api.RegisterCornerWidget) == "function" then
         baganator = api
         api.RegisterCornerWidget(TEXT_BAGANATOR, OVERLAY, BaganatorPaint, BaganatorInit, BAGANATOR_CORNER, true)
+    end
+    if api and junkPlugin ~= api and type(api.RegisterJunkPlugin) == "function" then
+        junkPlugin = api
         api.RegisterJunkPlugin(TEXT_BAGANATOR, OVERLAY, BaganatorJunk)
     end
-    if selling and not (on and S.Get("scrapMarkerVendor") ~= "none") then Finish() end
+    if selling and not (on and S.Get("scrapMarkerVendor") == saleMode) then Finish() end
     if AskPanel and not (on and S.Get("scrapMarkerVendor") == "ask") then AskPanel:Hide() end
     if not active then
         for _, mark in pairs(marks) do mark:Hide() end
@@ -786,7 +815,11 @@ end
 S.OnChange(function(key)
     if key == "enabled" or key:find("^scrap") or key:find("^bankMarker") or key == "mailMarker" then Apply() end
 end)
-ns.OnApply(Apply)
+ns.OnApply(function()
+    if selling then Finish() end
+    if AskPanel then AskPanel:Hide() end
+    Apply()
+end)
 
 local Group = Shared.Settings.Group
 

@@ -68,7 +68,10 @@ function frameMethods:Show()
     if self.hooks.OnShow then self.hooks.OnShow(self) end
 end
 
-local timer = { After = function(_, fn) fn() end }
+local timeout
+local timer = { After = function(delay, fn)
+    if delay > 0 then timeout = fn else fn() end
+end }
 local professionsFrame = { shown = true, IsShown = function(self) return self.shown end }
 local spell = {
     GetSpellName = function(id) return "Recipe " .. id end,
@@ -263,6 +266,21 @@ assert(#crafts == craftedBefore + 1 and queue.Active().started,
     "Craft Next did not craft after the player opened the profession")
 professionsFrame.shown = false
 event(frames[1], "TRADE_SKILL_CLOSE")
+assert(queue.Active().started and timeout)
+professionsFrame.shown = true
+queue.Click()
+assert(#crafts == craftedBefore + 1, "no duplicate request while waiting for the previous result")
+local lateRecipe = queue.Active().recipeID
+event(frames[1], "UNIT_SPELLCAST_SUCCEEDED", "player", "late", lateRecipe)
+assert(queue.Count(lateRecipe) == 0, "a matching success after close completes the craft")
+timeout()
+queue.Clear()
+queue.Add(tradeSkill.GetRecipeInfo(100), 1)
+queue.Click()
+queue.Click()
+professionsFrame.shown = false
+event(frames[1], "TRADE_SKILL_CLOSE")
+timeout()
 assert(queue.Running() and not queue.Active().started,
     "closing the profession did not return the active batch to a ready state")
 craftedBefore = #crafts

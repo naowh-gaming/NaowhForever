@@ -40,7 +40,7 @@ local B
 local Layout = { New = Region, Reset = noop, Dim = noop, Forget = noop, DimAll = noop, Placed = function() return {} end,
     Categories = function() for slot = 1, #SLOTS do B.Items.Facts(BAG, slot) end return 100 end,
     Done = function() draws = draws + 1 end }
-B = { C = setmetatable({ BAGS = { 0, 1 }, BAG_PAD = 8, REAGENT_BAG = 5, KEYRING = -2, TOOLS = {} }, { __index = function() return 1 end }),
+B = { On = function() return true end, C = setmetatable({ BAGS = { 0, 1 }, BAG_PAD = 8, REAGENT_BAG = 5, KEYRING = -2, TOOLS = {} }, { __index = function() return 1 end }),
     Settings = { Get = function(key) return settings[key] end, OnChange = function(fn) changed = fn end },
     Grid = { Size = function(bag) return bag == BAG and #SLOTS or 0 end, Width = function() return 300 end, Hide = noop,
         Free = function() return 0 end },
@@ -102,7 +102,8 @@ local env = setmetatable({
             local id = bag == BAG and SLOTS[slot]
             return id and { itemID = id, hyperlink = "item:" .. id, stackCount = 1, quality = 1 }
         end },
-    C_Item = { GetItemInfoInstant = function(id) return id, "Trade Goods", "Cloth", "", 1, 7, 5 end,
+    ItemLocation = { CreateFromBagAndSlot = function(_, _, slot) return slot end },
+    C_Item = { GetItemGUID = function(slot) return tostring(slot) end, GetItemInfoInstant = function(id) return id, "Trade Goods", "Cloth", "", 1, 7, 5 end,
         GetItemInfo = function(link) return names[tonumber(link:match("%d+"))] end, GetDetailedItemLevelInfo = noop },
     C_NewItems = { IsNewItem = function() return false end }, C_EquipmentSet = {
         GetEquipmentSetIDs = function()

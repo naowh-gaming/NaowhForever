@@ -63,6 +63,17 @@ local function EllesmereOn(key)
     return on == true
 end
 
+local warned
+function Settings.WarnLockedJunk()
+    local locks = ns.AccountSettings().bagsLocked
+    if type(locks) ~= "table" or not next(locks) or not EllesmereOn("sellJunk") then
+        warned = nil
+    elseif not warned then
+        warned = true
+        ns.Print(ns.L("EllesmereUI can sell grey items locked in Naowh Forever. Turn off Auto Sell Junk in EllesmereUI to protect them."))
+    end
+end
+
 local function Find(key)
     for _, page in pairs(Settings.pages) do
         for _, card in pairs(page.cards) do
@@ -111,6 +122,7 @@ local function Snapshot()
 end
 
 local function OnWindowHidden()
+    Settings.WarnLockedJunk()
     local keys = {}
     for _, key in ipairs(ORDER) do
         if not before[key] and EllesmereOn(key) and OnHere(key) then keys[#keys + 1] = key end
@@ -128,6 +140,7 @@ local function WatchWindow()
 end
 
 function Settings.WatchEllesmere()
+    Settings.WarnLockedJunk()
     if hooked or not EllesmereUI then return end
     hooked = true
     for _, name in ipairs(WINDOW_OPENERS) do

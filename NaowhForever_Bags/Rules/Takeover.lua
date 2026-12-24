@@ -133,11 +133,13 @@ local function Hook()
     if BankFrame then BankFrame:HookScript("OnShow", FadeBank) end
 end
 
-local function Apply()
+local function Apply(reapply)
     local on = B.On()
     local bank = on and S.Get("bank") == true
     local guild = on and S.Get("guildBank") == true
-    if on == active and bank == bankOn and guild == guildOn then return end
+    local changed = on ~= active or bank ~= bankOn or guild ~= guildOn
+    if active and (changed or reapply) then B.Mover.Cancel() end
+    if not changed then return end
     active, bankOn, guildOn = on, bank, guild
     Restore()
     Window.Apply(on)
@@ -162,6 +164,16 @@ end
 
 S.OnChange(function(key)
     if key == "enabled" or key == "bank" or key == "guildBank" then Apply() end
+end)
+
+ns.OnApply(function()
+    B.Sections.Invalidate()
+    B.Items.SetsChanged()
+    Apply(true)
+    if active then
+        Window.Relayout()
+        B.BankWindow.Relayout()
+    end
 end)
 
 local boot = CreateFrame("Frame")

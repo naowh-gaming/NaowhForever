@@ -1,5 +1,6 @@
 -- LeftoverQuests.lua: Leftover Quest Items: quest items in your bags whose every known quest is handed in, deleted one stack a click.
 local ns = _G.NaowhForever
+local BagGUID = ns.Shared.Items and ns.Shared.Items.BagGUID
 
 local UI = ns.UI
 local T = ns.THEME
@@ -99,9 +100,9 @@ local function Scan()
             local info = C_Container.GetContainerItemInfo(bag, slot)
             local id = info and info.itemID
             local quests = id and QuestBound(id) and not StartsOpenQuest(bag, slot) and SpentQuests(store, id)
-            if quests then
+            if quests and not (ns.ItemLocked and ns.ItemLocked(id)) then
                 entries[#entries + 1] = { bag = bag, slot = slot, id = id, link = info.hyperlink,
-                    count = info.stackCount, quests = quests, name = Items.Name(id) }
+                    guid = BagGUID and BagGUID(bag, slot), count = info.stackCount, quests = quests, name = Items.Name(id) }
             end
         end
     end
@@ -111,6 +112,8 @@ end
 local function StillThere(e)
     local info = C_Container.GetContainerItemInfo(e.bag, e.slot)
     return info and info.itemID == e.id and info.stackCount == e.count and not info.isLocked
+        and not (ns.ItemLocked and ns.ItemLocked(e.id)) and info.hyperlink == e.link
+        and (not BagGUID or (e.guid and e.guid == BagGUID(e.bag, e.slot)))
         and not StartsOpenQuest(e.bag, e.slot) and SpentQuests(QuestItems.Store(), e.id) ~= nil
 end
 
@@ -138,7 +141,7 @@ end
 
 local function Armed(e)
     return armed and armed.bag == e.bag and armed.slot == e.slot and armed.id == e.id and armed.count == e.count
-        and GetTime() < armedUntil
+        and armed.guid == e.guid and armed.link == e.link and GetTime() < armedUntil
 end
 
 local function OnDeleteClick(row)

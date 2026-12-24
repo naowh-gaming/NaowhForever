@@ -663,10 +663,16 @@ Onboarding
   the saved lists: addons cannot see the account's character list.
 - A character's key (`ns.CharKey`) is its whole name with the surname, then the realm: `UnitName`
   gives only the first name on Forever, and two characters sharing one switched each other's
-  profile. An entry saved under the first name is copied to the whole name on first login and
-  removed when its `charGuid` is this character's, so a second character with that first name keeps
-  the profile too. `ns.CharKey(store)` moves a module's first-name entry instead, so a cleared entry
-  does not come back.
+  profile. A matching GUID moves the legacy profile to the whole name. A different GUID leaves the
+  old profile and module data for their owner. Without a recorded GUID, a realm-qualified first-name
+  profile can still be copied. `legacyOwners` retains the original GUID after the profile moves.
+  A character without a surname gets a numbered key if another GUID owns the same name. While the
+  game hides a required GUID, the profile stays provisional and the old assignment stays in place.
+  A module that loads later can check ownership before `ns.CharKey(store)` moves its data.
+- Deleting an active profile applies the fallback module switches. Deletion clears all specialization
+  assignments to that name so another profile can safely reuse it.
+- Also Import covers automatic summons, resurrections, battleground releases and marked bank moves.
+  Without consent, marked items use Ask First and the three other actions stay off.
 - Since Forever build 71037 `GetRealmName()` returns "" to addons. `ns.RealmName()` is the realm every
   saved key and per-realm store uses instead: the game's while it gives one, else the realm saved in
   `charGuid` for a character on the same server (the number in `Player-<server>-<id>`), else that

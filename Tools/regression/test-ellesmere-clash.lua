@@ -40,6 +40,9 @@ local env = setmetatable({
     end,
 }, { __index = _G })
 env._G = env
+local account, warnings = {}, 0
+ns.AccountSettings = function() return account end
+ns.Print = function(text) assert(text:find("Auto Sell Junk")); warnings = warnings + 1 end
 local source = Read("Shared/Settings/Ellesmere.lua")
 local chunk = assert(loadstring(source, "Ellesmere"))
 setfenv(chunk, env)
@@ -57,6 +60,17 @@ Clash(restock, "autoRepair")
 check("nothing while its QoL addon is not loaded", #asked == 0)
 
 loaded.EllesmereUIQoL = true
+account.bagsLocked = { [1] = true }
+Settings.WatchEllesmere()
+Settings.WarnLockedJunk()
+check("warn once even with NF auto sell off", warnings == 1 and env.EllesmereUIDB.autoSellJunk == nil)
+env.EllesmereUIDB.autoSellJunk = false
+Settings.WarnLockedJunk()
+check("no warning when disabled", warnings == 1)
+env.EllesmereUIDB.autoSellJunk = nil
+Settings.WarnLockedJunk()
+check("a new conflict warns again", warnings == 2)
+account.bagsLocked = nil
 Clash(restock, "autoRepair")
 check("on in both after a click: asks", #asked == 1
     and Last().text == "Auto Repair is on in both EllesmereUI and Naowh Forever. Turn one of them off."

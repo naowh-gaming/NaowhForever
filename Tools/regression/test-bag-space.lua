@@ -455,6 +455,14 @@ do
     Check("an auction value over the cap is kept", t.Row(), "Coyote Meat")
 end
 
+do
+    local t = Fixture({ bags = { [0] = Bag(16, { { 1, 3 }, { 2, 11 } }) } })
+    t.ns.AccountSettings = function() return { bagsLocked = { [1] = true } } end
+    setfenv(assert(loadfile("Shared/Game/Bags.lua")), t.env)()
+    t.Click(1, "LeftButton", true)
+    assert(t.Count(1) == 3, "a lock applied after drawing prevents deletion")
+end
+
 -- Ctrl-click deletes; middle-click ignores with the time it happened.
 do
     local t = Fixture({ bags = { [0] = Bag(16, { { 1, 3 }, { 2, 11 } }) } })

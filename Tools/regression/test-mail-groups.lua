@@ -151,7 +151,10 @@ local function Load()
         cursorItem, cursorBag, cursorSlot = nil, nil, nil
     end
     env.HasSendMailItem = function(i) return mail[i] ~= nil end
-    env.GetSendMailItem = function(i) return "item", mail[i], 0, 1, 1 end
+    env.GetSendMailItem = function(i)
+        local from = mailFrom[i]
+        return "item", mail[i], 0, from and bags[from[1]][from[2]].stackCount or 1, 1
+    end
     env.ClickSendMailItemButton = function(i)
         if not cursorItem or mail[i] or landSlot == i then return end
         local item = cursorItem
@@ -280,6 +283,27 @@ Case("off by default: no frame and no event until Mail by Group is on", function
     assert(not buttons["Send Groups"], "no Send Groups button while off")
 end)
 
+Case("group mail leaves NF-locked stacks in the bags", function(ns)
+    ns.ItemLocked = function(id) return id == HERB end
+    SetRule(ns, "Herbs", "Alt Bee")
+    Open()
+    Press()
+    assert(#sent == 0 and not mail[1])
+    SetRule(ns, "Ore", "Alt Bee")
+    Press()
+    assert(#sent == 1 and #sent[1].items == 3 and Count(sent[1].items, HERB) == 0)
+end)
+
+Case("a lock applied during attachment stops the letter", function(ns)
+    SetRule(ns, "Herbs", "Alt Bee")
+    Open()
+    mode = "async"
+    Press()
+    ns.ItemLocked = function() return true end
+    Land()
+    assert(not landSlot and #sent == 0)
+end)
+
 Case("rules are saved account-wide under this realm and faction, and listed in the menu", function(ns)
     Standard(ns)
     local rules = account.mailGroups[REALM]
@@ -350,6 +374,27 @@ Case("async landing: the letter is sent only once its last stack has landed", fu
     assert(#sent == 1 and #sent[1].items == 2, "sent after the last landing")
 end)
 
+for _, change in ipairs({ "extra", "missing", "replacement", "size" }) do
+    Case("a changed letter stays unsent: " .. change, function(ns)
+        Standard(ns)
+        Open()
+        mode = "async"
+        Press()
+        Land()
+        if change == "extra" then
+            mail[4], mailFrom[4] = POTION, { 0, 16 }
+        elseif change == "missing" then
+            mail[1] = nil
+        elseif change == "replacement" then
+            mail[1], mailFrom[1] = HERB, { 0, 1 }
+        else
+            bags[1][2].stackCount = 10
+        end
+        Land()
+        assert(#sent == 0, "sent a changed letter")
+    end)
+end
+
 Case("closing the mailbox mid-letter sends nothing", function(ns)
     Standard(ns)
     Open()
@@ -358,7 +403,7 @@ Case("closing the mailbox mid-letter sends nothing", function(ns)
     Fire("MAIL_CLOSED")
     env.MailFrame.shown = false
     Land()
-    Land()
+    assert(not landSlot, "a late update cannot start the next pickup")
     assert(#sent == 0, "no letter after the mailbox closed")
 end)
 

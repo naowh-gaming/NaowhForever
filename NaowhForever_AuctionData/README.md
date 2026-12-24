@@ -38,3 +38,8 @@ NaowhForever_AuctionData/
   packaging, with the repository's Blizzard API client. Build one from the repo root with
   `BLIZZARD_CLIENT_ID` and `BLIZZARD_CLIENT_SECRET` set, `python Tools/build/auction_feed.py`; don't
   commit the result (the `auction-data-placeholder` pre-commit hook refuses it).
+- Tagged builds validate the timestamp and require prices in both regions for houses and faction
+  middles. An ordinary release can reuse the previous release's validated feed if generation fails.
+  A price-only release needs a fresh build. Data at least a day old produces a warning. The package
+  check compares the archived feed against the validated file. Run `python Tools/build/auction_feed.py --check`
+  to check a populated feed offline.

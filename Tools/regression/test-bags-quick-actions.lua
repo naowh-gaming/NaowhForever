@@ -120,10 +120,11 @@ end
 local function Click(button, mouse)
     button.scripts.PreClick(button, mouse or "LeftButton")
     local a = button.attributes
+    local macro = a.macrotext1
     local at = mouse ~= "RightButton" and a.type1 and a["target-slot1"] or nil
     check("a right-click aims at nothing", a["target-slot"] == nil and a["target-bag"] == nil)
     button.scripts.PostClick(button, mouse or "LeftButton")
-    return at
+    return at, macro
 end
 
 Put(1, SCROLL)
@@ -141,7 +142,8 @@ check("made so the window stays unprotected", scroll.template == "InsecureAction
 check("counted", scroll.shown and scroll.label.text == "Spell1296017 (2)")
 check("not for spells you don't know", not dis.shown and not lock.shown)
 
-check("a click does one item", Click(scroll) == 1 and scroll.attributes.macrotext1 == "/stopspelltarget\n/cast Spell1296017")
+local first, macro = Click(scroll)
+check("a click does one item", first == 1 and macro == "/stopspelltarget\n/cast Spell1296017")
 check("the next click the other, though the first is still there", Click(scroll) == 2)
 check("then around again", Click(scroll) == 1)
 casting = COMPREHEND
@@ -199,7 +201,7 @@ Put(2, SCROLL)
 Update()
 
 combat = true
-check("in combat a click only says so", Click(dis) and #printed == 1)
+check("in combat a click only says so", Click(dis) == nil and #printed == 1)
 combat = false
 
 dis.scripts.OnEnter(dis)
@@ -232,6 +234,15 @@ hover(Item(1))
 check("an item the spell can't take is left alone", not over.shown)
 hover(Item(4))
 check("one it can is covered, and a click casts on that one", over.shown and Click(over) == 4)
+Put(4, RING, 3)
+check("same ID but another copy before refresh", Click(over) == nil and not over.shown)
+Update()
+hover(Item(4))
+Put(4, RING + 7, 3)
+Update()
+check("a different eligible item needs a new hover", not over.shown and not over.attributes.type1)
+hover(Item(4))
+check("a fresh selection works", Click(over) == 4)
 Put(4)
 Update()
 check("the cover goes with the item", not over.shown)

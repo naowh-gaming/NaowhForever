@@ -1067,6 +1067,26 @@ Case("Announce Quest Progress speaks in party chat for you, so it is named and l
     assert(w.db.profiles[w.switched].qol.questProgress == nil, "left out")
 end)
 
+Case("automatic actions need opt-in, including marked bank moves", function()
+    local old = DEFAULTS.qol
+    DEFAULTS.qol = { enabled = true, acceptSummons = false, acceptResurrects = false,
+        battlegroundRelease = false, bankMarker = false, bankMarkerMode = "ask" }
+    local w = World()
+    w.db.profiles.Default.qol = { enabled = true, acceptSummons = true, acceptResurrects = true,
+        battlegroundRelease = true, bankMarker = true, bankMarkerMode = "move" }
+    local payload = assert(w.ns.DecodeProfile(assert(w.ns.ExportProfile({ settings = true }))))
+    assert(#w.ns.ProfileActing(payload) == 4)
+    w.ns.ImportProfile(payload, { settings = true }, "Safe")
+    local safe = w.db.profiles.Safe.qol
+    assert(not safe.acceptSummons and not safe.acceptResurrects and not safe.battlegroundRelease)
+    assert(safe.bankMarker and safe.bankMarkerMode == "ask")
+    w.ns.ImportProfile(payload, { settings = true, acting = true }, "Opted")
+    local opted = w.db.profiles.Opted.qol
+    assert(opted.acceptSummons and opted.acceptResurrects and opted.battlegroundRelease)
+    assert(opted.bankMarker and opted.bankMarkerMode == "move")
+    DEFAULTS.qol = old
+end)
+
 Case("a Junk Marker that sells comes along asking first, unless Also Import is ticked", function()
     local w = World()
     w.db.profiles.Default.qol.scrapMarker = true

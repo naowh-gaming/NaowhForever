@@ -462,6 +462,7 @@ local function OnBank(_, event)
         Open()
     else
         bankOpen = false
+        Mover.Cancel("bank")
         Shut()
     end
 end

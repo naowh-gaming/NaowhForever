@@ -72,17 +72,24 @@ local function On()
     return S.Get("enabled") and S.Get("gcdTracker")
 end
 
+local function Secret(value)
+    return issecretvalue and issecretvalue(value)
+end
+
 local function Blocked(spellID)
     return blocked[spellID]
 end
 
 local function GCDActive()
     local info = C_Spell.GetSpellCooldown(ns.GCDSpell())
-    return info and info.isOnGCD == true
+    return not Secret(info) and info and not Secret(info.isOnGCD) and info.isOnGCD == true
 end
 
 local function Casting()
-    return UnitCastingInfo("player") ~= nil or UnitChannelInfo("player") ~= nil
+    local cast = UnitCastingInfo("player")
+    if not Secret(cast) and cast ~= nil then return true end
+    local channel = UnitChannelInfo("player")
+    return not Secret(channel) and channel ~= nil
 end
 
 local function Busy()
@@ -374,6 +381,8 @@ local function Place()
 end
 
 local function OnCast(event, guid, spellID)
+    if event == "UNIT_SPELLCAST_CHANNEL_STOP" then channelName = nil; return end
+    if Secret(guid) or Secret(spellID) or not spellID then return end
     if event == "UNIT_SPELLCAST_START" then
         if not Blocked(spellID) then Add(spellID, true, guid) end
     elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
@@ -382,12 +391,11 @@ local function OnCast(event, guid, spellID)
         OnFailed(guid)
     elseif event == "UNIT_SPELLCAST_CHANNEL_START" then
         channelName = C_Spell.GetSpellName(spellID)
-    elseif event == "UNIT_SPELLCAST_CHANNEL_STOP" then
-        channelName = nil
     end
 end
 
 local function OnEvent(_, event, unit, guid, spellID)
+    if Secret(unit) then return end
     if unit == "player" then Wake() end
     if event == "PLAYER_REGEN_DISABLED" then
         CombatStart()

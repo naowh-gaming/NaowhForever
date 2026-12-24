@@ -266,7 +266,12 @@ local function AutoImport()
         Pending.events:RegisterEvent("PLAYER_REGEN_ENABLED")
         return
     end
+    if GetCursorInfo() then
+        Pending.events:RegisterEvent("CURSOR_CHANGED")
+        return
+    end
     A.autoWaiting = false
+    if not AutoImportDue() then return end
     ns.Shared.CharacterData(AUTO_STORE, true).imported = true
     ImportSet(A.AutoImportName())
 end
@@ -290,8 +295,9 @@ local function OnEvent(_, event)
         AutoImport()
     elseif event == "LEARNED_SPELL_IN_SKILL_LINE" then
         Pending.events:RegisterEvent("SPELLS_CHANGED")
-    elseif event == "SPELLS_CHANGED" or event == "PLAYER_REGEN_ENABLED" then
-        if event == "PLAYER_REGEN_ENABLED" then AutoImport() end
+    elseif event == "SPELLS_CHANGED" or event == "PLAYER_REGEN_ENABLED" or event == "CURSOR_CHANGED" then
+        if event == "CURSOR_CHANGED" and GetCursorInfo() then return end
+        if event ~= "SPELLS_CHANGED" then AutoImport() end
         Pending.SpellsReady(event)
     elseif event == "PLAYER_LOGOUT" then
         SaveOnLogout()

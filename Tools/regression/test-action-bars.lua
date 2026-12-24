@@ -732,6 +732,19 @@ Case("a profile switch suspends pending slots and resumes them on return", funct
     alt.apply()
     assert(alt.events.registered.LEARNED_SPELL_IN_SKILL_LINE)
 end)
+Case("learning a spell during a drag waits for an empty cursor", function()
+    local alt = Alt()
+    alt.opts.fillLater = true
+    alt.run("import P")
+    alt.learn(6064)
+    alt.events.handler(alt.events, "LEARNED_SPELL_IN_SKILL_LINE", 6064)
+    alt.cursor = { kind = "item", id = 42 }
+    alt.events.handler(alt.events, "SPELLS_CHANGED")
+    assert(alt.cursor.id == 42 and not alt.bars[2] and alt.events.registered.CURSOR_CHANGED)
+    alt.cursor = nil
+    alt.events.handler(alt.events, "CURSOR_CHANGED")
+    assert(alt.bars[2] and not alt.events.registered.CURSOR_CHANGED)
+end)
 Case("a spell learned later goes into its slot when Fill In is on", function()
     local alt = Alt()
     alt.opts.fillLater = true

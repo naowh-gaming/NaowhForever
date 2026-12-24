@@ -157,7 +157,7 @@ local function ShowTip(frame, hint)
 end
 
 local function CanPost(entry)
-    if not entry or not Post.Ready() then return false end
+    if not entry or not Post.Ready() or (ns.ItemLocked and ns.ItemLocked(entry.itemID)) then return false end
     local _, why = Sell.Price(entry)
     local state = Listings.state
     if why == "held" or why == "unpriced" or why == "stale" then return false end
@@ -561,7 +561,9 @@ end
 local function PostAsked()
     asking = nil
     local entry = Market.Bags.Get(ask.key)
-    if not (entry and Post.Ready() and ask.count <= entry.count) then return Page.Draw() end
+    if not (entry and Post.Ready() and ask.count <= entry.count and Sell.Duration() == ask.duration) then
+        return Page.Draw()
+    end
     Send(entry, ask.count, ask.price, ask.bid)
 end
 
@@ -590,6 +592,7 @@ local function DoPost()
         end
     end
     if not risk and not warning then return Send(entry, count, price, startBid) end
+    ask.duration = Sell.Duration()
     ask.key, ask.count, ask.price, ask.bid = entry.key, count, price, startBid
     local question = warning and (warning .. " Post " .. ItemName(entry) .. " at " .. Coins(price) .. " each?")
         or ASKS[risk]:format(ItemName(entry), Coins(price), Coins(ref))

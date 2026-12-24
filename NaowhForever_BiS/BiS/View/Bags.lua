@@ -197,7 +197,9 @@ local function RepaintBagnon()
 end
 
 local function RefreshBaganator()
-    if baganator then baganator.RequestItemButtonsRefresh() end
+    if baganator and type(baganator.RequestItemButtonsRefresh) == "function" then
+        baganator.RequestItemButtonsRefresh()
+    end
 end
 
 local function Repaint()
@@ -239,9 +241,8 @@ local function Release()
 end
 
 local function RegisterBaganator(on)
-    if baganator or not on then return end
-    local api = Bags.Baganator()
-    if not api then return end
+    local api = on and Bags.Baganator()
+    if not api or api == baganator or type(api.RegisterCornerWidget) ~= "function" then return end
     baganator = api
     api.RegisterCornerWidget(TEXT_BAGANATOR, WIDGET, BaganatorSlot, BaganatorInit, BAGANATOR_CORNER, true)
 end

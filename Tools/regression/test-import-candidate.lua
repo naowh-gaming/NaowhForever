@@ -15,6 +15,7 @@ end
 
 local code = assert(src:match("\n(local MODULE_KEY = .-\n)\nlocal ns = {}\n"), "Core constants")
     .. Slice("local function CharKey()", "function ns.DB()")
+    .. Slice("local function OnNameKnown(self)", "local nameWatch =") .. "ns.IdentityReady = OnNameKnown\n"
     .. Slice("function ns.MarkSeen()", "function ns.ListProfiles()")
 
 local function Login(sv, name, clock, guid, surname, realm)
@@ -27,6 +28,7 @@ local function Login(sv, name, clock, guid, surname, realm)
         for k, v in pairs(t) do out[k] = v end
         return out
     end
+    env.issecretvalue = function(value) return value == "restricted" end
     env._G = env
     env.NaowhForeverDB = sv
     setmetatable(env, { __index = _G })
@@ -34,7 +36,7 @@ local function Login(sv, name, clock, guid, surname, realm)
     setfenv(chunk, env)
     chunk()
     env.ns.SettingsRoot()
-    return env.ns
+    return env.ns, env
 end
 
 do
@@ -193,6 +195,43 @@ local function Zyros()
         charGuid = { ["Zyro-Forever"] = TAPS_GUID } }
 end
 
+for _, restricted in ipairs({ false, true }) do
+    local sv = Zyros()
+    local ns, env = Login(sv, "Zyro", 200, restricted and "restricted" or nil, "Taps")
+    ns.MarkSeen()
+    check("no assignment before ownership is known", not sv.charActive["Zyro Taps-Forever"]
+        and sv.charActive["Zyro-Forever"] == "Caster" and not sv.charGuid["Zyro Taps-Forever"])
+    local stopped, queued = false, 0
+    local watcher = { UnregisterAllEvents = function() stopped = true end }
+    ns.QueueReapply = function() queued = queued + 1 end
+    ns.IdentityReady(watcher)
+    check("keep watching while the GUID is hidden", not stopped and queued == 0)
+    env.UnitGUID = function() return TAPS_GUID end
+    ns.IdentityReady(watcher)
+    check("a late GUID resolves without a reload", ns.SettingsRoot() == sv.profiles.Caster and stopped and queued == 1)
+    sv = Zyros()
+    Login(sv, "Zyro", 210, nil, "Taps")
+    Login(sv, "Zyro", 220, TAPS_GUID, "Taps")
+    check("a reload retains the original assignment", sv.charActive["Zyro Taps-Forever"] == "Caster")
+end
+
+do
+    local sv = Zyros()
+    local store = { ["Zyro-Forever"] = { pending = true } }
+    local unknown = Login(sv, "Zyro", 150)
+    unknown.MarkSeen()
+    check("a pending identity cannot claim another character's data", not store[unknown.CharKey(store)])
+    local other = Login(sv, "Zyro", 200, SLAMS_GUID)
+    other.MarkSeen()
+    local key = other.CharKey(store)
+    check("the same name with a different GUID is separate", not store[key] and sv.charActive[key] == "Default"
+        and sv.charGuid[key] == SLAMS_GUID and sv.charGuid["Zyro-Forever"] == TAPS_GUID)
+    local owner = Login(sv, "Zyro", 300, TAPS_GUID, "Taps")
+    check("the alias stays separate after migration", Login(sv, "Zyro", 400, SLAMS_GUID).CharKey(store) == key)
+    check("the owner keeps both profile and pending data", sv.charActive["Zyro Taps-Forever"] == "Caster"
+        and store[owner.CharKey(store)].pending)
+end
+
 do
     local sv = Zyros()
     local ns = Login(sv, "Zyro", 200, TAPS_GUID, "Taps")
@@ -208,15 +247,19 @@ end
 do
     local sv = Zyros()
     sv.charGuid["Zyro-Forever"] = SLAMS_GUID
-    Login(sv, "Zyro", 200, TAPS_GUID, "Taps")
-    check("another character's first-name entry is copied, not taken", sv.charActive["Zyro Taps-Forever"] == "Caster"
+    local ns = Login(sv, "Zyro", 200, TAPS_GUID, "Taps")
+    local store = { ["Zyro-Forever"] = { pending = true } }
+    check("a different GUID leaves pending actions alone", not store[ns.CharKey(store)] and store["Zyro-Forever"])
+    check("a different GUID gets the default profile", sv.charActive["Zyro Taps-Forever"] == "Default"
         and sv.charActive["Zyro-Forever"] == "Caster")
-    Login(sv, "Zyro", 300, SLAMS_GUID, "Slams")
+    local owner = Login(sv, "Zyro", 300, SLAMS_GUID, "Slams")
+    check("late module migration still checks ownership", not store[ns.CharKey(store)] and store["Zyro-Forever"])
+    check("only the owner can claim the pending actions", store[owner.CharKey(store)].pending and not store["Zyro-Forever"])
     check("so the other character keeps its profile too", sv.charActive["Zyro Slams-Forever"] == "Caster"
         and sv.charActive["Zyro-Forever"] == nil)
     sv.charActive["Zyro Slams-Forever"] = "Melee"
     Login(sv, "Zyro", 400, TAPS_GUID, "Taps")
-    check("two characters with one first name keep their own profile", sv.charActive["Zyro Taps-Forever"] == "Caster"
+    check("two characters with one first name keep their own profile", sv.charActive["Zyro Taps-Forever"] == "Default"
         and sv.charActive["Zyro Slams-Forever"] == "Melee")
 end
 

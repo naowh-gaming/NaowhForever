@@ -1,5 +1,6 @@
 -- BagSpace.lua: Bag Space, the cheapest things in your bags on a card, to delete, sell or ignore.
 local ns = _G.NaowhForever
+local BagGUID = ns.Shared.Items and ns.Shared.Items.BagGUID
 
 local GetContainerItemID = C_Container.GetContainerItemID
 local GetContainerNumSlots = C_Container.GetContainerNumSlots
@@ -163,9 +164,12 @@ end
 
 local function AuctionEach(itemID, link)
     local ah = ns.AuctionPrice and ns.AuctionPrice(itemID)
-    if not ah and TSM_API and TSM_API.GetCustomPriceValue then
-        local ok, value = pcall(TSM_API.GetCustomPriceValue, "dbminbuyout", TSM_API.ToItemString(link))
-        if ok then ah = value end
+    if not ah and TSM_API and TSM_API.GetCustomPriceValue and type(TSM_API.ToItemString) == "function" then
+        local converted, item = pcall(TSM_API.ToItemString, link)
+        if converted and item then
+            local ok, value = pcall(TSM_API.GetCustomPriceValue, "dbminbuyout", item)
+            if ok then ah = value end
+        end
     end
     return ah
 end
@@ -291,6 +295,7 @@ local function Offer(n, bag, slot, info, quality, classID, name, minLevel, vendo
     pool[n] = e
     e.bag, e.slot, e.itemID, e.link = bag, slot, info.itemID, info.hyperlink
     e.icon, e.count, e.quality = info.iconFileID, count, quality
+    e.guid = BagGUID and BagGUID(bag, slot)
     e.vendor = vendor
     e.value = value
     e.old = classID == ITEM_CLASS.CONSUMABLE and (minLevel or 0) > 0 and scanLevel - minLevel >= OUTLEVEL
@@ -363,11 +368,13 @@ local RequestScan, Update
 local function StillThere(p)
     local info = C_Container.GetContainerItemInfo(p.bag, p.slot)
     return info and info.itemID == p.itemID and (info.stackCount or 1) == p.count and not info.isLocked
+        and not (ns.ItemLocked and ns.ItemLocked(p.itemID)) and info.hyperlink == p.link
+        and (not BagGUID or (p.guid and p.guid == BagGUID(p.bag, p.slot)))
 end
 
 local function Snapshot(e)
     return { bag = e.bag, slot = e.slot, itemID = e.itemID, link = e.link, count = e.count, value = e.value,
-        quest = e.quest, quality = e.quality }
+        quest = e.quest, quality = e.quality, guid = e.guid }
 end
 
 local function Label(p)
@@ -405,11 +412,13 @@ end
 local armedItem, armedUntil = nil, 0
 
 local function ConfirmQuestDelete(p)
-    if not p.quest or (armedItem == p.itemID and GetTime() < armedUntil) then
+    if not p.quest or (armedItem and armedItem.itemID == p.itemID and armedItem.count == p.count
+        and armedItem.bag == p.bag and armedItem.slot == p.slot and armedItem.guid == p.guid
+        and GetTime() < armedUntil) then
         armedItem = nil
         return true
     end
-    armedItem, armedUntil = p.itemID, GetTime() + QUEST_CONFIRM
+    armedItem, armedUntil = Snapshot(p), GetTime() + QUEST_CONFIRM
     ns.Print(TEXT.QUEST_DELETE:format(p.link, QuestText(p.quest), QUEST_CONFIRM))
     return false
 end

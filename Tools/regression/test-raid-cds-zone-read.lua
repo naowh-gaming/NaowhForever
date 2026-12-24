@@ -14,14 +14,14 @@ local function Slice(from, to)
     local last = assert(source:find(to, first, true))
     return source:sub(first, last - 1)
 end
-local chunk = Slice("zone.Read = function(s, t, sig)", "local function ZoneLit(o, sig)")
+local chunk = Slice("zone.Buffer = function(sig)", "local function ZoneLit(o, sig)")
     .. Slice("zone.Churn = function(info)", "local function AimPair(s, j, def)")
 
 local SLOTS, MAX = 40, 8
 local now, sensed, woke = 1, 0, 0
 local assigned = {}
 local env = {
-    zone = { want = {}, lit = {}, owners = {}, mine = {} },
+    zone = { want = {}, lit = {}, owners = {}, mine = {}, at = {} },
     JUST_CAST = 3,
     slots = {},
     MAX = MAX,
@@ -34,6 +34,7 @@ local env = {
     Park = function(h) h.on = false end,
     Wake = function() woke = woke + 1 end,
     CD = {
+        AurasReadable = function() return true end,
         SensorLit = function(h) sensed = sensed + 1; return h.lit end,
         AuraPayloadChurns = function(info) return info end,
         Assigned = function(caster, spell) return spell == 29166 and assigned[caster] or nil end,
@@ -57,7 +58,8 @@ for _, i in ipairs(owners) do slots[i].any[1], slots[i].tr[1] = "pi", {} end
 slots[12].here = false
 zone.want.pi = { id = 29166, filters = "pi" }
 assigned.G9 = "G20"
-slots[2].member.shares = true
+slots[2].member.shares = { [29166] = true }
+slots[5].member.shares = { [740] = true }
 zone.Aim()
 
 local owned = {}

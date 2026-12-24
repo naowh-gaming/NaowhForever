@@ -59,7 +59,7 @@ local qBag, qSlot, qItem = {}, {}, {}
 local qHead, qCount = 1, 0
 local pendingSlot, pendingItem, pendingBag, pendingBagSlot
 local clicking = false
-local onDone
+local onDone, queueOwner
 local counts, labels, order = {}, {}, {}
 local events = CreateFrame("Frame")
 
@@ -168,14 +168,14 @@ local function StopAttaching()
     qHead, qCount = 1, 0
     pendingSlot, pendingItem, pendingBag, pendingBagSlot = nil, nil, nil, nil
     clicking = false
-    onDone = nil
+    onDone, queueOwner = nil, nil
     events:UnregisterEvent("MAIL_SEND_INFO_UPDATE")
     events:UnregisterEvent("MAIL_SEND_SUCCESS")
 end
 
 local function Mailable(bag, slot, marked)
     local itemID = C_Container.GetContainerItemID(bag, slot)
-    if not itemID then return end
+    if not itemID or (ns.ItemLocked and ns.ItemLocked(itemID)) then return end
     local _, _, subType, _, _, classID, subClassID = C_Item.GetItemInfoInstant(itemID)
     if marked then
         if not Marker.HasMark(itemID) then return end
@@ -224,7 +224,8 @@ end
 
 local function AttachOne(slot, bag, bagSlot, itemID)
     local info = C_Container.GetContainerItemInfo(bag, bagSlot)
-    if not (info and info.itemID == itemID and not info.isLocked and not info.isBound) then return true end
+    if not (info and info.itemID == itemID and not info.isLocked and not info.isBound)
+        or (ns.ItemLocked and ns.ItemLocked(itemID)) then return true end
     C_Container.PickupContainerItem(bag, bagSlot)
     local held, kind = OnCursor(itemID)
     if not held then
@@ -245,7 +246,8 @@ local function AttachOne(slot, bag, bagSlot, itemID)
 end
 
 local function AttachNext()
-    if clicking then return end
+    if clicking or not queueOwner then return end
+    if not On(queueOwner) then return StopAttaching() end
     while true do
         if pendingSlot and StillPending() then return end
         if qHead > qCount or GetCursorInfo() then
@@ -278,7 +280,7 @@ local function Attach(key)
         end
     end
     if n == 0 then return end
-    qHead, qCount = 1, n
+    qHead, qCount, queueOwner = 1, n, key == "marked" and "mailMarker" or "mailQuickAttach"
     events:RegisterEvent("MAIL_SEND_INFO_UPDATE")
     events:RegisterEvent("MAIL_SEND_SUCCESS")
     AttachNext()
@@ -287,7 +289,7 @@ end
 function ns.MailAttach(bags, slots, items, n, done)
     StopAttaching()
     for i = 1, n do qBag[i], qSlot[i], qItem[i] = bags[i], slots[i], items[i] end
-    qHead, qCount, onDone = 1, n, done
+    qHead, qCount, onDone, queueOwner = 1, n, done, "mailGroups"
     events:RegisterEvent("MAIL_SEND_INFO_UPDATE")
     events:RegisterEvent("MAIL_SEND_SUCCESS")
     AttachNext()
@@ -411,13 +413,17 @@ local function OnEvent(_, event, isLogin)
 end
 
 local function Apply()
-    if On("mailAlts") or On("mailQuickAttach") or On("mailMarker") then
+    local buttons = On("mailAlts") or On("mailQuickAttach") or On("mailMarker")
+    if queueOwner and not On(queueOwner) then StopAttaching() end
+    if buttons then
         Build()
         events:RegisterEvent("MAIL_SHOW")
+    else
+        events:UnregisterEvent("MAIL_SHOW")
+    end
+    if buttons or On("mailGroups") then
         events:RegisterEvent("MAIL_CLOSED")
     else
-        StopAttaching()
-        events:UnregisterEvent("MAIL_SHOW")
         events:UnregisterEvent("MAIL_CLOSED")
     end
     Place()
@@ -439,9 +445,13 @@ end
 events:SetScript("OnEvent", OnEvent)
 
 hooksecurefunc(S, "Set", function(key)
-    if key == "enabled" or key == "mailAlts" or key == "mailQuickAttach" or key == "mailMarker" then Apply() end
+    if key == "enabled" or key == "mailAlts" or key == "mailQuickAttach" or key == "mailMarker"
+        or key == "mailGroups" then Apply() end
 end)
-ns.OnApply(Apply)
+ns.OnApply(function()
+    if queueOwner then StopAttaching() end
+    Apply()
+end)
 
 local boot = CreateFrame("Frame")
 boot:RegisterEvent("PLAYER_LOGIN")

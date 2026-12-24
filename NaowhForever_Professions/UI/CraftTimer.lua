@@ -239,17 +239,23 @@ end
 local function OnStart()
     job.stoppedAt = nil
     local _, _, _, startMS, endMS = UnitCastingInfo("player")
+    if issecretvalue and (issecretvalue(startMS) or issecretvalue(endMS)) then return end
     if not (startMS and endMS) then return end
     job.cast = (endMS - startMS) / MS
     Resync(endMS / MS - GetTime())
     Look.Pips(bar, job.count, job.done, PipAt)
 end
 
+local function CastingRecipe(recipeID)
+    local id = select(CASTING_SPELL, UnitCastingInfo("player"))
+    return not (issecretvalue and issecretvalue(id)) and id == recipeID
+end
+
 local function CastStopped()
     local stopped = job
     stopped.stoppedAt = GetTime()
     C_Timer.After(STOP_GRACE, function()
-        if job == stopped and job.stoppedAt and select(CASTING_SPELL, UnitCastingInfo("player")) ~= job.recipeID then
+        if job == stopped and job.stoppedAt and not CastingRecipe(job.recipeID) then
             Stop()
         end
     end)
@@ -271,10 +277,10 @@ local function OnEvent(_, event, _, _, spellID)
     if not job then return end
     -- Closing the profession window can send this while the batch casts on.
     if event == "UPDATE_TRADESKILL_CAST_STOPPED" then return CastStopped() end
-    if spellID ~= job.recipeID then return end
+    if (issecretvalue and issecretvalue(spellID)) or spellID ~= job.recipeID then return end
     if event == "UNIT_SPELLCAST_START" then return OnStart() end
     if event == "UNIT_SPELLCAST_SUCCEEDED" then return OnSucceeded() end
-    if event == "UNIT_SPELLCAST_FAILED" and select(CASTING_SPELL, UnitCastingInfo("player")) == job.recipeID then
+    if event == "UNIT_SPELLCAST_FAILED" and CastingRecipe(job.recipeID) then
         return
     end
     Stop()

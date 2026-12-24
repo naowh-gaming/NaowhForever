@@ -641,9 +641,12 @@ local function UnitPrice(link, vendor, auction)
         local price = ns.AuctionPrice((C_Item.GetItemInfoInstant(link)), link)
         if price then return price end
     end
-    if source == "tsm" and TSM_API and TSM_API.GetCustomPriceValue then
-        local ok, value = pcall(TSM_API.GetCustomPriceValue, TSM_SOURCE, TSM_API.ToItemString(link))
-        if ok and value then return value end
+    if source == "tsm" and TSM_API and TSM_API.GetCustomPriceValue and type(TSM_API.ToItemString) == "function" then
+        local converted, item = pcall(TSM_API.ToItemString, link)
+        if converted and item then
+            local ok, value = pcall(TSM_API.GetCustomPriceValue, TSM_SOURCE, item)
+            if ok and value then return value end
+        end
     end
     return vendor or 0
 end

@@ -84,10 +84,9 @@ Check(table.concat(labels, " ") == "Druid 1484:29166 Warrior 1491:871 1491:12975
     "each class heads its own spells, kept on their saved keys")
 local list = Named(CD.COOLDOWNS_PAGE, "Raid Cooldowns")
 ns.RaidTools.On = function() return true end
-CD.CDUnavailable = function() return true end
-Check(list.switchWhy():find("can't read cooldown timers", 1, true),
-    "on a client that can't read the timers the switch says why the list can't run")
-CD.CDUnavailable = function() return false end
-Check(list.switchWhy() == nil, "otherwise the switch is free")
+Check(list.switchWhy() == nil, "casts and shared timers work without aura data")
+Check(First(CD.COOLDOWNS_PAGE).lines[1].text:find("cooldown is unknown", 1, true), "explains the unknown marker")
+ns.RaidTools.On = function() return false end
+Check(list.switchWhy() == "Turn on Raid Tools", "the parent switch still gates the list")
 
 print(("test-raid-cooldowns-off: %d checks passed"):format(checks))

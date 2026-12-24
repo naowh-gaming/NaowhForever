@@ -229,6 +229,13 @@ local function Case(name, fn)
     end
 end
 
+Case("Quick Attach respects NF locks", function()
+    NS().ItemLocked = function(id) return id == 2592 end
+    Click("Cloth")
+    assert(Attached() == 2)
+    for _, id in pairs(mail) do assert(id ~= 2592) end
+end)
+
 Case("menu counts stacks, says so, and leaves out bound and locked items", function()
     local texts = {}
     for _, e in ipairs(OpenMenu()) do if e.text then texts[#texts + 1] = e.text end end

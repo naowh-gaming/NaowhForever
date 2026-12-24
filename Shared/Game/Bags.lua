@@ -40,6 +40,29 @@ end
 local Bags = {}
 ns.Shared.Bags = Bags
 
+function ns.ItemLocked(id)
+    local list = ns.AccountSettings().bagsLocked
+    return id ~= nil and type(list) == "table" and list[id] == true
+end
+
+function Bags.KeepsJunk(bag)
+    if bag == BACKPACK_CONTAINER then return C_Container.GetBackpackSellJunkDisabled() end
+    return C_Container.GetBagSlotFlag(bag, Enum.BagSlotFlags.ExcludeJunkSell)
+end
+
+function ns.LockedJunk()
+    local list = ns.AccountSettings().bagsLocked
+    if type(list) ~= "table" or not next(list) then return false end
+    for bag = BACKPACK_CONTAINER, Enum.BagIndex.ReagentBag do
+        for slot = 1, Bags.KeepsJunk(bag) and 0 or C_Container.GetContainerNumSlots(bag) do
+            local info = C_Container.GetContainerItemInfo(bag, slot)
+            if info and list[info.itemID] and not info.hasNoValue
+                and (info.quality == nil or info.quality == Enum.ItemQuality.Poor) then return true end
+        end
+    end
+    return false
+end
+
 function Bags.OnGameUpdate(painter)
     if ns.GamepadStandDown() then return end
     if #painters == 0 then HookGameBags() end
@@ -67,7 +90,7 @@ end
 
 function Bags.Baganator()
     local api = _G.Baganator and _G.Baganator.API
-    return C_AddOns.IsAddOnLoaded(BAGANATOR_ADDON) and api and api.RegisterCornerWidget and api or nil
+    return C_AddOns.IsAddOnLoaded(BAGANATOR_ADDON) and type(api) == "table" and api or nil
 end
 
 function Bags.Bagnon()

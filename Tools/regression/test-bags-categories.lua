@@ -36,6 +36,7 @@ local function Load(path)
 end
 Load("Shared/Game/Search.lua")
 Load("NaowhForever_Bags/Bags.lua")
+Load("Shared/Game/Bags.lua")
 Load("NaowhForever_Bags/Rules/Lock.lua")
 Load("NaowhForever_Bags/Rules/Categories.lua")
 local Cat = ns.Bags.Categories

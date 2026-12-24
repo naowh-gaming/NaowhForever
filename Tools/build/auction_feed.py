@@ -15,6 +15,7 @@ import gzip
 import http.client
 import json
 import os
+import re
 import sys
 import time
 import urllib.parse
@@ -200,12 +201,42 @@ def lua(feed, at):
     return "\r\n".join(lines)
 
 
+def check_feed(text, now):
+    """Check a generated or recovered release feed without evaluating Lua."""
+    text = text.replace("\r\n", "\n")
+    stamp = re.search(r"^    time = ([0-9]+),$", text, re.M)
+    if not stamp or not 0 < int(stamp[1]) <= now:
+        raise ValueError("missing, zero or future auction timestamp")
+    if not text.endswith("\n}\n"):
+        raise ValueError("incomplete auction feed")
+    houses, separator, middles = text.partition("    middles = {\n")
+    if not separator:
+        raise ValueError("missing auction price middles")
+    for region, number in REGIONS.items():
+        for section, label in ((houses, "houses"), (middles, "middles")):
+            block = re.search(rf"^        \[{number}\] = \{{\n(.*?)^        \}},$", section, re.M | re.S)
+            if not block or not re.search(r' = "[1-9a-z][0-9a-z]*:[1-9a-z][0-9a-z]*[0-9a-z:,]*"', block[1]):
+                raise ValueError(f"no {region} prices in {label}")
+    return int(stamp[1])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--summary", action="store_true", help="print what Blizzard sends, write nothing")
     parser.add_argument("--region", choices=sorted(REGIONS), action="append")
     parser.add_argument("--out", type=Path, default=OUT)
+    parser.add_argument("--check", action="store_true", help="verify an existing release feed without downloading")
     args = parser.parse_args()
+    if args.check:
+        now = int(time.time())
+        try:
+            stamp = check_feed(args.out.read_text(encoding="ascii"), now)
+        except (OSError, ValueError) as error:
+            sys.exit(f"Invalid release feed {args.out}: {error}")
+        hours = (now - stamp) // 3600
+        prefix = "::warning::" if hours >= 24 else ""
+        print(f"{prefix}Auction prices verified for US and EU. Oldest data is {hours} hours old.")
+        return
     access = token(os.environ["BLIZZARD_CLIENT_ID"], os.environ["BLIZZARD_CLIENT_SECRET"])
     feed = {region: houses(access, region, args.summary) for region in args.region or sorted(REGIONS)}
     if args.summary:

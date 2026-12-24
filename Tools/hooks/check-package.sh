@@ -46,8 +46,13 @@ while IFS= read -r dir; do
     echo "$list" | grep -q "^NaowhForever/$dir/." || fail "library missing: $dir"
 done < <(tr -d '\r' < .pkgmeta | sed -n 's/^  \(Libs\/[^:]*\):.*/\1/p')
 
-shipped_tooling=$(echo "$list" | grep -E '^NaowhForever/(Tools/|\.github/|\.luacheckrc|\.pre-commit-config)' || true)
+shipped_tooling=$(echo "$list" | grep -Ei '\.(whl|zip|exe|dll|bat|cmd|ps1|py|pyc|sh)$|^NaowhForever/(Tools/|\.github/|\.luacheckrc|\.pre-commit-config)' || true)
 [ -z "$shipped_tooling" ] || fail "tooling in the package: $(echo "$shipped_tooling" | head -3 | tr '\n' ' ')"
+
+if [ -n "${TAG:-}" ]; then
+    feed=NaowhForever_AuctionData/Prices.lua
+    unzip -p "$zip" "$feed" | cmp -s - "$feed" || fail "auction prices differ from the validated release feed"
+fi
 
 if [ "$problems" -eq 0 ]; then
     echo "Package: OK ($(echo "$list" | wc -l) entries)"

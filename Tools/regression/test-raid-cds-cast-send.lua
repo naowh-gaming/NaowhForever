@@ -8,12 +8,14 @@ local f = assert(io.open("NaowhForever_RaidTools/Cooldowns/RaidCDs.lua", "rb"))
 local source = f:read("*a"):gsub("\r\n", "\n")
 f:close()
 local first = assert(source:find("    events:SetScript(\"OnEvent\", function(_, event, a, b, c, d, e)", 1, true))
-local last = assert(source:find("    CD.OnReady(function()", first, true))
+local last = assert(source:find("    local syncing, casts, registered", first, true))
 local chunk = source:sub(first, last - 1) .. "return events.handler"
 
 local sends, names, grouped = 0, 0, true
 local SECRET = {}
 local env = {
+    Enabled = function() return true end,
+    OwnTaunt = function() end,
     castRoot = { [740] = 740, [8918] = 740 },
     sync = { names = { Tranquility = true }, mine = { cast = {} } },
     secret = function(v) return v == SECRET end,

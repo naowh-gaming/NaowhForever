@@ -90,6 +90,25 @@ Case("a bag item that starts a quest not yet done counts as open", function()
     w.done[40] = true
     assert(not StartsOpenQuest(0, 1))
 end)
+Case("a lock or stack replacement between quest clicks prevents pickup", function()
+    local info = { itemID = 500, stackCount = 1, hyperlink = "link" }
+    local locked, guid = false, "first"
+    local env = setmetatable({
+        ns = { ItemLocked = function() return locked end },
+        BagGUID = function() return guid end, StartsOpenQuest = function() return false end,
+        QuestItems = { Store = function() end }, SpentQuests = function() return true end,
+        C_Container = { GetContainerItemInfo = function() return info end },
+    }, { __index = _G })
+    local i = assert(source:find("local function StillThere", 1, true))
+    local validCode = source:sub(i, assert(source:find("local function Delete(", i, true)) - 1)
+    local valid = setfenv(assert(loadstring(validCode .. "return StillThere")), env)()
+    local e = { id = 500, count = 1, link = "link", guid = guid }
+    assert(valid(e))
+    locked = true
+    assert(not valid(e))
+    locked, guid = false, "replacement"
+    assert(not valid(e))
+end)
 Case("Delete takes a second click on the same stack within the window", function()
     local deleted, printed, now = {}, 0, 100
     local env = setmetatable({

@@ -43,14 +43,15 @@ local function Send()
     local channel = Channel()
     if not channel then return end
     local me = UnitGUID("player")
-    if C_ChatInfo.InChatMessagingLockdown() or CD.IsSecret(me) then
+    if C_ChatInfo.InChatMessagingLockdown() or CD.IsSecret(me) or not me then
         pending = true
         return
     end
     local parts = { PROTOCOL, me }
     for _, r in ipairs(CD.REQUESTS) do
         local target = CD.Settings()[r.store].target
-        if target ~= "" and C_SpellBook.IsSpellKnown(r.spell) then
+        if ns.RaidTools.On() and CD.Settings()[r.store].enabled and CD.ValidRequestName(target)
+            and C_SpellBook.IsSpellKnown(r.spell) then
             local guid, hidden = GroupGUID(target)
             if hidden then
                 pending = true
@@ -160,8 +161,9 @@ CD.OnReady(function()
     events:RegisterEvent("ENCOUNTER_END")
 end)
 
+CD.Listen("Reapply", SendSoon)
 CD.Listen("SettingsChanged", function(store, key)
-    if key ~= "target" then return end
+    if key ~= "target" and key ~= "enabled" then return end
     for _, r in ipairs(CD.REQUESTS) do
         if r.store == store then SendSoon() end
     end

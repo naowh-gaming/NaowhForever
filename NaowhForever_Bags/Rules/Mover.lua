@@ -11,8 +11,8 @@ local Items = B.Items
 local BATCH = 6
 local STEP_DELAY = 0.25
 local MAIL_SLOTS = ATTACHMENTS_MAX_SEND or 12
-local TEXT_SOLD = ns.L("Sold %d items for %s.")
-local TEXT_MOVED = ns.L("Moved %d items.")
+local TEXT_SELL = ns.L("Requested sale of %d items worth %s.")
+local TEXT_MOVE = ns.L("Requested transfer of %d items.")
 local TEXT_ITEMS = ns.L("Items")
 local TEXT_SLOTS = ns.L("Slots")
 local TEXT_FREE = ns.L("Free Slots")
@@ -42,10 +42,10 @@ local function Finish()
     local done = job
     job = nil
     if not done then return end
-    if done.where == "vendor" and done.n > 0 then
-        ns.Print(TEXT_SOLD:format(done.n, ns.Shared.Parts.Coins(done.value)))
-    elseif done.n > 0 then
-        ns.Print(TEXT_MOVED:format(done.n))
+    if done.where == "vendor" and done.requested > 0 then
+        ns.Print(TEXT_SELL:format(done.requested, ns.Shared.Parts.Coins(done.value)))
+    elseif done.requested > 0 then
+        ns.Print(TEXT_MOVE:format(done.requested))
     end
     if done.onDone then done.onDone() end
 end
@@ -64,28 +64,27 @@ local function Match(bag, slot, test, where)
     if f and not f.locked and test(f) then return f end
 end
 
-local function Step()
-    if not job then return end
-    if Mover.Where() ~= job.where or GetCursorInfo() then return Finish() end
+function Mover.Cancel(where)
+    if job and (not where or job.where == where) then Finish() end
+end
+
+local function Step(run)
+    if job ~= run then return end
+    if not B.On() or Mover.Where() ~= run.where or GetCursorInfo() then return Finish() end
     local moved = 0
-    while job.i <= #job.bags do
-        local bag = job.bags[job.i]
-        local size = GetContainerNumSlots(bag)
-        while job.slot <= size do
-            local slot = job.slot
-            job.slot = slot + 1
-            local f = Match(bag, slot, job.test, job.where)
-            if f then
-                if job.where == "mail" and MailFull() then return Finish() end
-                local count = f.count or 1
-                UseContainerItem(bag, slot)
-                job.n = job.n + count
-                job.value = job.value + (f.price or 0) * count
-                moved = moved + 1
-                if moved >= BATCH then return C_Timer.After(STEP_DELAY, Step) end
-            end
+    while run.i <= #run.items do
+        local item = run.items[run.i]
+        run.i = run.i + 1
+        local f = Match(item.bag, item.slot, run.test, run.where)
+        if f and (f.count or 1) == item.count and C_Item.GetItemGUID(item.location) == item.guid then
+            if run.where == "mail" and MailFull() then return Finish() end
+            UseContainerItem(item.bag, item.slot)
+            if job ~= run then return end
+            run.requested = run.requested + item.count
+            run.value = run.value + (f.price or 0) * item.count
+            moved = moved + 1
+            if moved >= BATCH then return C_Timer.After(STEP_DELAY, run.resume) end
         end
-        job.i, job.slot = job.i + 1, 1
     end
     Finish()
 end
@@ -95,10 +94,25 @@ local function CanStart(where, test)
 end
 
 function Mover.Run(where, bags, test, onDone)
-    if not CanStart(where, test) then return false end
+    if not B.On() or not CanStart(where, test) then return false end
     ns.UI.HideWidgetTooltip()
-    job = { bags = { unpack(bags) }, test = test, where = where, i = 1, slot = 1, n = 0, value = 0, onDone = onDone }
-    Step()
+    local items = {}
+    for _, bag in ipairs(bags) do
+        for slot = 1, GetContainerNumSlots(bag) do
+            local f = Match(bag, slot, test, where)
+            if f then
+                local location = ItemLocation:CreateFromBagAndSlot(bag, slot)
+                local guid = C_Item.GetItemGUID(location)
+                if guid then
+                    items[#items + 1] = { bag = bag, slot = slot, location = location, guid = guid, count = f.count or 1 }
+                end
+            end
+        end
+    end
+    local run = { items = items, test = test, where = where, i = 1, requested = 0, value = 0, onDone = onDone }
+    run.resume = function() Step(run) end
+    job = run
+    Step(run)
     return true
 end
 

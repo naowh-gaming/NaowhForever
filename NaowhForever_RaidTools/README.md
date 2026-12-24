@@ -195,16 +195,18 @@ NaowhForever_RaidTools/
   `PRT INN` and `PRT INN ME` macro names, so players on either addon share cooldowns, targets and kick
   blocks.
 - The raid cooldowns start nothing until Raid Tools and one of their five switches are on; then every
-  file's `CD.OnReady` runs once. Turning them all off again stops their displays and most events, and a
-  reload stops the addon-message listeners.
+  file's `CD.OnReady` runs once. Turning off the cooldown list or Raid Tools cancels queued sync
+  messages and unregisters the sync listeners. Taunt Alerts can still watch the player's own casts
+  independently. Interrupt tracking follows both switches and can resume during a raid encounter.
 - Their saved settings are read through `CD.Settings()`, one table per store that falls back to the
   store's defaults. A default that is a table (`off`, `order`, a colour, a position) is copied into the
   profile on first read, so changing it never changes the default.
-- The cooldown list knows another player's buff without reading it: each member gets an `AuraContainer`
-  filtered to the tracked spell IDs, and whether the container laid out an aura (`IsMouseOver` over its
-  bounds) says the buff is there. `EvaluateColorValueFromBoolean` carries timer state the same way; the
-  `/prt cd door` value check says whether this client returns those values exactly. Both still work while aura
-  data is secret, and either may stop working in a client update.
+- The cooldown list reads visible units' buffs by spell ID when the client allows it. Missing access,
+  hidden data or an invisible unit produces an unknown reading. A question mark marks an unknown cooldown
+  unless a running timer or a shared cooldown supplies the state. Tracking resumes with a fresh reading
+  after restrictions change, so an already active buff does not start a new timer.
+- The player's charge count goes directly to the text label. When the count is hidden, the icon stays
+  neutral. The radial timer uses elapsed time. The command `/prt cd door` reports aura availability.
 - Forever has one specialization per class, and its spells are ranked: each tracked spell lists every
   rank's buff and cast ID. castOnly spells (interrupts, stuns, AOE taunts) leave no buff, so other
   members' are timed from their casts, which the game can hide in boss fights. Frost Trap shares
@@ -218,14 +220,22 @@ NaowhForever_RaidTools/
   the player if they just cast it, else to a member who shared that target, else to the member it
   landed on if their spell was ready, else to the first member with it ready, else the closest to ready.
 - Players with the addon share their own cooldowns (`C2;id:left,...`, 0 when ready), and a shared state
-  replaces what their row guessed from buffs and casts. The game hides your own cooldowns in any combat,
-  so in combat yours are timed from your last cast; a cast GUID names its spell when the spell ID is
-  hidden. Messages wait out the chat lockdown of boss fights and go at `ENCOUNTER_END`.
+  replaces what their row guessed from buffs and casts. In combat the estimate uses readable casts and
+  previously known timers. A hidden cooldown without a running estimate is omitted. Other spells can
+  still be shared. The receiver keeps existing timers for omitted spells and resumes local tracking.
+  Messages wait out chat lockdown.
+- Shared aura tracking samples each unit once per aura signature per frame. Roster and restriction
+  changes invalidate the readings. An unavailable reading remains distinct from an absent aura.
 - Your cooldowns are sent after a cast only when it is a tracked spell, shares a tracked spell's name,
   is hidden, or is Cold Snap (`sync.resets`, 12472), which finishes Ice Block's cooldown; a held send also
   goes at your next cast.
 - The cooldown list keeps a diagnostic log, `cdLog` (600 lines) and `cdBoss` (200, boss starts, ends and
   held messages), in `raidTools` in the account settings, so testers can send their SavedVariables file.
+- Request alerts and macros follow the active profile and Raid Tools switch. Macro edits during combat
+  use the latest enabled settings at combat exit. Clearing a name leaves a placeholder in the existing
+  macro slot. A matching name alone is insufficient to change a macro. The body must also match the
+  generated cast or whisper. Names with control characters or macro delimiters cannot become cast
+  targets or whisper recipients. Use Target leaves the saved name alone if the name or realm is hidden.
 - The request popups answer any whisper during chat lockdown, since the sender and text are secret then;
   the popup shows the sender, which can be drawn but not read. A secret cooldown read shows the request
   anyway. Macro names set from your target keep the realm so cross-realm whispers resolve. The macro

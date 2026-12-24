@@ -211,6 +211,10 @@ function Sections.Holds(kind, bag, slot)
     return id ~= nil and Sections.NoSort(kind, id)
 end
 
+function Sections.Invalidate()
+    stale.bags, stale.bank = true, true
+end
+
 S.OnChange(function(key)
-    if key == LIST then stale.bags, stale.bank = true, true end
+    if key == LIST then Sections.Invalidate() end
 end)

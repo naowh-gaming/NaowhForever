@@ -12,6 +12,7 @@ local V = P.Vendors
 local MAX_DEPTH = 4
 local PLAN_VERSION = 2
 local QUEUE_DELAY = C.QUEUE_DELAY
+local CLOSE_GRACE, MS = 2, 1000
 local TEXT_NOTHING = ns.L("Nothing in the crafting queue can be crafted with the materials in your bags.")
 local TEXT_OPEN_REQUIRED = ns.L("Open the required profession manually, then click Craft Next again.")
 local TEXT_REQUIRES = ns.L("Requires: %s")
@@ -395,22 +396,44 @@ local function Continue()
     end)
 end
 
-local function OnCraftEvent(_, event, unit, _, spellID)
+local function AwaitResult()
+    local batch, done = active, active.done
+    batch.closing = true
+    local delay = CLOSE_GRACE
+    if UnitCastingInfo then
+        local _, _, _, _, ends, _, _, _, spell = UnitCastingInfo("player")
+        if not (issecretvalue and (issecretvalue(ends) or issecretvalue(spell)))
+            and spell == batch.recipeID and type(ends) == "number" then
+            delay = delay + math.max(0, ends / MS - GetTime())
+        end
+    end
+    C_Timer.After(delay, function()
+        if active ~= batch or not batch.closing or batch.done ~= done then return end
+        local entry = Bucket(batch.prerequisite)[batch.recipeID]
+        if not entry then return Stop() end
+        batch.requested = math.min(batch.requested - done, tonumber(entry.count) or 1)
+        batch.done, batch.started, batch.closing = 0, false, nil
+        Redraw()
+    end)
+end
+
+local function OnCraftEvent(_, event, unit, guid, spellID)
     if not (running and active) then return end
     if event == "BAG_UPDATE_DELAYED" then return SyncShopping() end
-    if event == "TRADE_SKILL_CLOSE" then
-        if active.started then
-            local entry = Bucket(active.prerequisite)[active.recipeID]
-            active.requested = entry and (tonumber(entry.count) or 1) or active.requested
-            active.done, active.started = 0, false
-        end
-        return Redraw()
-    end
     if not active.started then return end
+    if event == "TRADE_SKILL_CLOSE" then
+        if not active.closing then AwaitResult() end
+        return
+    end
+    if issecretvalue and (issecretvalue(unit) or issecretvalue(spellID)) then return end
     if unit ~= "player" or spellID ~= active.recipeID then return end
+    if issecretvalue and issecretvalue(guid) then guid = nil end
     if event == "UNIT_SPELLCAST_SUCCEEDED" then
+        if guid and active.lastSuccess == guid then return end
+        active.lastSuccess = guid
         FinishActive()
-        if active.done >= active.requested then Continue() end
+        if active.done >= active.requested then Continue()
+        elseif active.closing then AwaitResult() end
     elseif event == "UNIT_SPELLCAST_FAILED" or event == "UNIT_SPELLCAST_INTERRUPTED" then
         Stop()
     end
@@ -466,7 +489,7 @@ local function OnCraftRequested(recipeID, count)
     if not entry then return Stop() end
     if not CraftContextReady(entry) then return end
     active.requested = math.min(tonumber(count) or 1, tonumber(entry.count) or 1)
-    active.done, active.started = 0, true
+    active.done, active.started, active.closing = 0, true, nil
     Redraw()
 end
 

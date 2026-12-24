@@ -48,6 +48,7 @@ end
 local function Add(action, bag, slot, link, quality)
     local location = ItemLocation:CreateFromBagAndSlot(bag, slot)
     local r = { bag = bag, slot = slot, link = link, quality = quality or 0, guid = C_Item.GetItemGUID(location) }
+    if not r.guid then return end
     action.items[#action.items + 1] = r
     action.at[Key(bag, slot)] = r
 end

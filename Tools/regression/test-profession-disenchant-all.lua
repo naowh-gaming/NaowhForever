@@ -144,6 +144,17 @@ _G.IsShiftKeyDown = function() return false end
 _G.HandleModifiedItemClick = Noop
 _G.hooksecurefunc = Noop
 
+local apply, change, guard, enabled = nil, nil, nil, true
+_G.NaowhForever.OnApply = function(fn) apply = fn end
+_G.NaowhForever.Professions.Settings.OnChange = function(fn) change = fn end
+_G.NaowhForever.Professions.Settings.Get = function() return enabled end
+_G.RegisterStateDriver = function(frame, state, rule)
+    assert(state == "combat" and rule == "[combat] on; off")
+    guard = frame
+end
+function methods.SetFrameRef(self, key, frame) self[key] = frame end
+function methods.GetFrameRef(self, key) return self[key] end
+
 dofile("NaowhForever_Professions/UI/Disenchant.lua")
 
 local function Fire(event, ...)
@@ -276,5 +287,25 @@ assert(secureButton:GetAttribute("type") == "macro", "the button was not armed b
 _G.NaowhForever.ToggleDisenchant()
 assert(secureButton:GetAttribute("type") == nil and secureButton:GetAttribute("target-slot") == nil,
     "the key binding could still disenchant a stale bag slot with the window closed")
+
+_G.NaowhForever.OpenDisenchant()
+enabled = false
+secureButton.scripts.PreClick(secureButton, "LeftButton", false)
+assert(not secureButton:GetAttribute("type"), "disable before the next click must disarm")
+change("disenchant")
+assert(not guard.window:IsShown())
+enabled = true
+_G.NaowhForever.OpenDisenchant()
+enabled = false
+apply()
+assert(not guard.window:IsShown() and not secureButton:GetAttribute("type"))
+enabled = true
+_G.NaowhForever.OpenDisenchant()
+assert(secureButton:GetAttribute("type") == "macro")
+_G.InCombatLockdown = function() return true end
+local snippet = assert(loadstring(guard:GetAttribute("_onstate-combat")))
+setfenv(snippet, { self = guard, newstate = "on" })()
+assert(not guard.window:IsShown() and not secureButton:GetAttribute("type")
+    and not secureButton:GetAttribute("target-slot") and not secureButton:GetAttribute("macrotext"))
 
 print("Profession disenchant all regression test: PASS")

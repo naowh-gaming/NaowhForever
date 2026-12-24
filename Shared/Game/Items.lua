@@ -10,6 +10,13 @@ local GetItemInfoInstant = C_Item.GetItemInfoInstant
 local Items = ns.Shared.Items
 local St = ns.Shared.Style
 
+local bagLocation
+function Items.BagGUID(bag, slot)
+    bagLocation = bagLocation or ItemLocation:CreateEmpty()
+    bagLocation:SetBagAndSlot(bag, slot)
+    return C_Item.GetItemGUID(bagLocation)
+end
+
 local KEPT_SHADE = 200
 local SLEEPING_BAG = 211527
 local UNKNOWN_QUALITY_CODE = "|cffffffff"

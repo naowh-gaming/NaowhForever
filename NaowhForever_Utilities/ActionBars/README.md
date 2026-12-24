@@ -106,7 +106,9 @@ table (the frame, `Show` and `Redraw`) when it builds them.
 - Every slot ends as it was saved: a slot the set keeps empty is cleared, and so is one whose
   action cannot come back. A slot left out of the set, or holding something no set can import (a
   mount, a pet, a flyout), is left as it is. Keys the set leaves free keep what they do.
-- Fill In As You Learn: the spellbook takes a new spell on the `SPELLS_CHANGED` after
+- Automatic startup imports and filling newly learned spells wait for the cursor to clear. The
+  temporary `CURSOR_CHANGED` listener lets a player finish dragging an item first.
+- Fill In As You Learn picks up a new spell on the `SPELLS_CHANGED` after
   `LEARNED_SPELL_IN_SKILL_LINE`, and in combat the placing waits for `PLAYER_REGEN_ENABLED`. A slot
   the player filled meanwhile is theirs. The game may put a spell on the bars when it is learned;
   a copy in a slot the set keeps empty is taken off.

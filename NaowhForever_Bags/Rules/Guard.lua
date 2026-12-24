@@ -1,11 +1,7 @@
 -- Guard.lua: a locked item isn't sold, traded, mailed, auctioned, disenchanted or deleted by a click (Bags.Guard).
 local ns = _G.NaowhForever
 
-local GetContainerItemInfo = C_Container.GetContainerItemInfo
-local GetContainerNumSlots = C_Container.GetContainerNumSlots
-
 local B = ns.Bags
-local C = B.C
 local Lock, Mover = B.Lock, B.Mover
 
 local DISENCHANT = 13262
@@ -18,8 +14,9 @@ local TEXT_SELL = ns.L("Sell your junk, except the items you locked?")
 local TEXT_COVER = ns.L("Sell Junk")
 local TEXT_COVER_TIP = ns.L("Sells your grey items, except the ones you locked.")
 
+local FRAMES = { vendor = "MerchantFrame", trade = "TradeFrame", mail = "MailFrame", auction = "AuctionHouseFrame" }
 local at = {}
-local events, cover, ignored, mode
+local events, cover, ignored, mode, active
 
 local Guard = {}
 B.Guard = Guard
@@ -32,21 +29,6 @@ function Guard.Say(item)
     ns.Print(TEXT_LOCKED:format(item))
 end
 
-local function KeepsJunk(bag)
-    if bag == BACKPACK_CONTAINER then return C_Container.GetBackpackSellJunkDisabled() end
-    return C_Container.GetBagSlotFlag(bag, Enum.BagSlotFlags.ExcludeJunkSell)
-end
-
-function ns.LockedJunk()
-    for bag = BACKPACK_CONTAINER, C.REAGENT_BAG do
-        for slot = 1, KeepsJunk(bag) and 0 or GetContainerNumSlots(bag) do
-            local info = GetContainerItemInfo(bag, slot)
-            if info and info.quality == POOR and not info.hasNoValue and Lock.Is(info.itemID) then return true end
-        end
-    end
-    return false
-end
-
 local function Grey(f)
     return f.quality == POOR
 end
@@ -54,7 +36,7 @@ end
 local function SellRest()
     local bags = {}
     for _, bag in ipairs(B.Window.Bags()) do
-        if not KeepsJunk(bag) then bags[#bags + 1] = bag end
+        if not ns.Shared.Bags.KeepsJunk(bag) then bags[#bags + 1] = bag end
     end
     Mover.Run("vendor", bags, Grey)
 end
@@ -69,7 +51,11 @@ local function Cover()
     end
     if not cover then return end
     cover:SetShown(on)
-    if on == ignored or InCombatLockdown() or not InputUtil.IsGamepadUIEnabled() then return end
+    if on == (ignored == true) or (on and not InputUtil.IsGamepadUIEnabled()) then return end
+    if InCombatLockdown() then
+        events:RegisterEvent("PLAYER_REGEN_ENABLED")
+        return
+    end
     ignored = on
     if on then
         SmartNavigation_MarkFrameIgnored(MerchantSellAllJunkButton, true)
@@ -80,7 +66,7 @@ end
 
 local function Update()
     local now = next(at) and "use" or nil
-    if SpellIsTargeting() and C_Spell.IsCurrentSpell(DISENCHANT) then now = "all" end
+    if active and SpellIsTargeting() and C_Spell.IsCurrentSpell(DISENCHANT) then now = "all" end
     if now == mode then return end
     mode = now
     B.Grid.Guard()
@@ -99,22 +85,31 @@ local function KeepFromDelete(name, guid)
 end
 
 local function OnEvent(_, event, ...)
+    if event == "PLAYER_REGEN_ENABLED" then
+        events:UnregisterEvent(event)
+        return Cover()
+    end
     if event == "DELETE_ITEM_CONFIRM" then
         local name, _, _, _, guid = ...
         return KeepFromDelete(name, guid)
     end
     if OPENED[event] then at[OPENED[event]] = true end
-    if CLOSED[event] then at[CLOSED[event]] = nil end
+    if CLOSED[event] then
+        at[CLOSED[event]] = nil
+        Mover.Cancel(CLOSED[event])
+    end
     if event == "MERCHANT_SHOW" or event == "MERCHANT_CLOSED" or event == "BAG_UPDATE_DELAYED" then Cover() end
     Update()
 end
 
 function Guard.Apply(on)
+    active = on
     if on then
         if not events then
             events = CreateFrame("Frame")
             events:SetScript("OnEvent", OnEvent)
             Lock.OnChange(function()
+                if not active then return end
                 Cover()
                 B.Grid.Guard()
             end)
@@ -124,6 +119,13 @@ function Guard.Apply(on)
         events:RegisterEvent("CURRENT_SPELL_CAST_CHANGED")
         events:RegisterEvent("DELETE_ITEM_CONFIRM")
         events:RegisterEvent("BAG_UPDATE_DELAYED")
+        for key, name in pairs(FRAMES) do
+            local frame = _G[name]
+            local shown = frame and frame:IsShown()
+            at[key] = ((issecretvalue and issecretvalue(shown)) or shown) and true or nil
+        end
+        Cover()
+        Update()
     elseif events then
         events:UnregisterAllEvents()
         wipe(at)

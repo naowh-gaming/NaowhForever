@@ -14,7 +14,7 @@ local chunk = source:sub(first, last - 1)
 
 local SLOTS, MAX, SIGS = 45, 8, { "a", "b", "c", "d" }
 local env = {
-    zone = { want = {}, lit = {}, owners = {} },
+    zone = { want = {}, lit = {}, owners = {}, at = {} },
     slots = {},
     wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
     MAX = MAX,

@@ -398,6 +398,9 @@ NaowhForever_Market/
   (`undercutAmount`, saved in copper, set in whole silver from 1 to 500) under it. Both go through the same
   rounding as the other choices, down to the item's step, so no price goes under one step; your own
   cheapest listing is still matched.
+- Market requires an unlocked item to post. On a game warning, acceptance rechecks the original
+  bag slot, stack GUID, quantity, item variant and eligibility. A change cancels the request. The
+  price, bid and duration come from the original request.
 - Starting Bid (`startingBid`, off) adds a bid box to Sell for an item that is not a commodity, with
   copper when its price box has it. It is the bid for one item, `PostItem`'s fourth argument, before the
   buyout, and the same bid answers the game's own confirm (`ConfirmPostItem`). Blank or zero posts a buyout

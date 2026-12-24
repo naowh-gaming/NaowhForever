@@ -1236,17 +1236,40 @@ local activeRoot, provisional
 
 local function CharKey()
     local name, surname = UnitFullName("player")
-    if surname and surname ~= "" then name = name .. " " .. surname end
-    return name .. "-" .. ns.RealmName()
+    local realm = ns.RealmName()
+    if surname and surname ~= "" then return name .. " " .. surname .. "-" .. realm end
+
+    local sv = _G.NaowhForeverDB
+    local key, number = name .. "-" .. realm, 1
+    while sv do
+        local owner = (type(sv.charGuid) == "table" and sv.charGuid[key])
+            or (type(sv.legacyOwners) == "table" and sv.legacyOwners[key])
+        if not owner then break end
+        local guid = UnitGUID("player")
+        if (issecretvalue and issecretvalue(guid)) or not guid then return name .. " (?)-" .. realm, true end
+        if guid == owner then break end
+        number = number + 1
+        key = name .. " (" .. number .. ")-" .. realm
+    end
+    return key
 end
 
 function ns.CharKey(store)
-    local key = CharKey()
+    local key, pending = CharKey()
+    if pending then return key end
     if store and store[key] == nil then
         local first = UnitName("player") .. "-"
         local old = first .. ns.RealmName()
         if store[old] == nil then old = first end
-        if old ~= key then store[key], store[old] = store[old], nil end
+        if old ~= key and store[old] ~= nil then
+            local sv = _G.NaowhForeverDB
+            local owner = sv and ((type(sv.charGuid) == "table" and sv.charGuid[old])
+                or (type(sv.legacyOwners) == "table" and sv.legacyOwners[old]))
+            local guid = owner and UnitGUID("player")
+            if not owner or (not (issecretvalue and issecretvalue(guid)) and owner == guid) then
+                store[key], store[old] = store[old], nil
+            end
+        end
     end
     return key
 end
@@ -1290,6 +1313,7 @@ do
             return realm
         end
         local guid = UnitGUID("player")
+        if issecretvalue and issecretvalue(guid) then return "" end
         local server = type(guid) == "string" and guid:match(GUID_PATTERN)
         if not server then return "" end
         realm = SavedRealm(server) or server
@@ -1305,15 +1329,22 @@ local function ProvisionalRoot(sv)
 end
 
 local function AssignedProfile(sv)
-    local key, first = CharKey(), UnitName("player") .. "-"
+    local key, pending = CharKey()
+    if pending or ns.RealmName() == "" then return nil end
+    local first = UnitName("player") .. "-"
     for _, old in ipairs({ first .. ns.RealmName(), first }) do
-        local mine = type(sv.charGuid) == "table" and sv.charGuid[old] == UnitGUID("player")
-        if key ~= old and sv.charActive[old] ~= nil and (mine or old ~= first) then
+        local owner = type(sv.charGuid) == "table" and sv.charGuid[old]
+        local guid = owner and UnitGUID("player")
+        if owner and ((issecretvalue and issecretvalue(guid)) or not guid) then return nil end
+        local mine = owner and owner == guid
+        if key ~= old and sv.charActive[old] ~= nil and (mine or (not owner and old ~= first)) then
             if sv.charActive[key] == nil then
                 sv.charActive[key] = sv.charActive[old]
                 if type(sv.charAsk) == "table" then sv.charAsk[key] = sv.charAsk[old] end
             end
             if mine then
+                if type(sv.legacyOwners) ~= "table" then sv.legacyOwners = {} end
+                sv.legacyOwners[old] = owner
                 sv.charActive[old], sv.charGuid[old] = nil, nil
                 if type(sv.charSeen) == "table" then sv.charSeen[old] = nil end
                 if type(sv.charAsk) == "table" then sv.charAsk[old] = nil end
@@ -1339,6 +1370,7 @@ function ns.SettingsRoot()
     local sv = DB()
     if UnitName("player") == UNKNOWNOBJECT then return ProvisionalRoot(sv) end
     local name = AssignedProfile(sv)
+    if not name then return ProvisionalRoot(sv) end
     if type(sv.profiles[name]) ~= "table" then sv.profiles[name] = {} end
     activeRoot = sv.profiles[name]
     return activeRoot
@@ -1386,9 +1418,15 @@ end
 
 local function OnNameKnown(self)
     if UnitName("player") == UNKNOWNOBJECT then return end
+    local previous = provisional
+    local root = ns.SettingsRoot()
+    if not activeRoot then return end
     self:UnregisterAllEvents()
-    if provisional and ns.SettingsRoot() ~= provisional then ns.QueueReapply() end
     provisional = nil
+    if previous then
+        ns.MarkSeen()
+        if root ~= previous then ns.QueueReapply() end
+    end
 end
 
 local nameWatch = CreateFrame("Frame")
@@ -1550,12 +1588,14 @@ end
 function ns.MarkSeen()
     if UnitName("player") == UNKNOWNOBJECT then return end
     local sv = DB()
+    local key, pending = CharKey()
+    if pending or ns.RealmName() == "" then return end
     if type(sv.charSeen) ~= "table" then sv.charSeen = {} end
-    sv.charSeen[CharKey()] = time()
+    sv.charSeen[key] = time()
     local guid = UnitGUID("player")
-    if type(guid) ~= "string" then return end
+    if (issecretvalue and issecretvalue(guid)) or type(guid) ~= "string" then return end
     if type(sv.charGuid) ~= "table" then sv.charGuid = {} end
-    sv.charGuid[CharKey()] = guid
+    sv.charGuid[key] = guid
 end
 
 function ns.MarkAsked()
@@ -1769,9 +1809,15 @@ function ns.DeleteProfile(name)
     for char, active in pairs(sv.charActive) do
         if active == name then sv.charActive[char] = fallback end
     end
+    if type(sv.specProfile) == "table" then
+        for spec, profile in pairs(sv.specProfile) do
+            if profile == name then sv.specProfile[spec] = nil end
+        end
+    end
     if wasMine then
         activeRoot = nil
         ns.QueueReapply()
+        if ns.ReconcileModules then ns.ReconcileModules() end
     end
     return true
 end

@@ -47,7 +47,7 @@ local function AddSlot(bag, slot, info)
 end
 
 local function Holds(entry, info)
-    return info and info.itemID == entry.itemID and not info.isLocked
+    return info and info.itemID == entry.itemID and not info.isLocked and not info.isBound
         and (entry.commodity or info.hyperlink == entry.link)
 end
 
@@ -90,7 +90,30 @@ end
 function Bags.Location(entry, keep)
     local bag, slot = Find(entry)
     if not bag then return end
-    if keep then return ItemLocation:CreateFromBagAndSlot(bag, slot) end
+    if keep then return ItemLocation:CreateFromBagAndSlot(bag, slot), bag, slot end
     here:SetBagAndSlot(bag, slot)
     return here
+end
+
+function Bags.CanPost(entry, bag, slot, quantity, location)
+    if ns.ItemLocked and ns.ItemLocked(entry.itemID) then return false end
+    local info = GetContainerItemInfo(bag, slot)
+    if not Holds(entry, info) or not C_AuctionHouse.IsSellItemValid(location, false) then return false end
+    local status = C_AuctionHouse.GetItemCommodityStatus(location)
+    if status == UNKNOWN or (status == COMMODITY) ~= entry.commodity then return false end
+    if info.stackCount >= quantity then return true, info.stackCount end
+    local total = 0
+    for b = FIRST_BAG, LAST_BAG do
+        for i = 1, GetContainerNumSlots(b) do
+            local other = GetContainerItemInfo(b, i)
+            if Holds(entry, other) then
+                here:SetBagAndSlot(b, i)
+                if C_AuctionHouse.IsSellItemValid(here, false) then
+                    total = total + other.stackCount
+                    if total >= quantity then return true, info.stackCount end
+                end
+            end
+        end
+    end
+    return false
 end

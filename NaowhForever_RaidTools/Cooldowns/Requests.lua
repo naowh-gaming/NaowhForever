@@ -17,12 +17,22 @@ local REQUESTS = {
         targetCommand = "inn", requestCommand = "reqinn" },
 }
 
-local function WriteMacro(name, icon, body)
+local EMPTY = "#showtooltip\n#NaowhForever"
+
+local function WriteMacro(name, icon, body, pattern, spell)
     local index = GetMacroIndexByName(name)
     if index > 0 then
-        EditMacro(index, name, icon, body)
+        local old = GetMacroBody(index)
+        if not old then return false end
+        if old ~= EMPTY then
+            local match = old:match(pattern)
+            if not match or (spell and match ~= spell) then return false end
+        end
+        body = body or EMPTY
+        if old ~= body then EditMacro(index, name, icon, body) end
         return true
     end
+    if not body then return false end
     local _, perCharacter = GetNumMacros()
     if perCharacter >= 30 then
         CD.Print("no free character macro slot for " .. name)
@@ -33,10 +43,16 @@ local function WriteMacro(name, icon, body)
 end
 
 function CD.TargetName()
-    if not UnitIsPlayer("target") then return nil end
+    local player = UnitIsPlayer("target")
+    if CD.IsSecret(player) or not player then return nil end
     local name, realm = UnitName("target")
+    if CD.IsSecret(name) or CD.IsSecret(realm) or not name or name == "" then return nil end
     if realm and realm ~= "" then return name .. "-" .. realm end
     return name
+end
+
+function CD.ValidRequestName(name)
+    return type(name) == "string" and name:find("%S") ~= nil and not name:find("[%c%[%],;/|]")
 end
 
 local function SetName(store, key, arg, what)
@@ -47,7 +63,7 @@ local function SetName(store, key, arg, what)
         return
     end
     local name = arg ~= "" and arg or CD.TargetName()
-    if not name then
+    if not CD.ValidRequestName(name) then
         CD.Print("target a player or give a name")
         return
     end
@@ -59,7 +75,11 @@ local function Requester(r)
     local db
     local popup
     local hideTimer
-    local macroPending
+    local events = CreateFrame("Frame")
+
+    local function Enabled()
+        return db and db.enabled and ns.RaidTools.On()
+    end
 
     local function SpellName()
         return C_Spell.GetSpellName(r.spell) or r.name
@@ -70,26 +90,31 @@ local function Requester(r)
         local info = C_Spell.GetSpellCooldown(r.spell)
         if CD.IsSecret(info) then return true end
         if info == nil then return false end
+        if issecrettable and issecrettable(info) then return true end
         if CD.IsSecret(info.isActive) or CD.IsSecret(info.isOnGCD) then return true end
         return not info.isActive or info.isOnGCD
     end
 
     local function UpdateMacros(key)
+        events:UnregisterEvent("PLAYER_REGEN_ENABLED")
+        if not Enabled() then return end
         if InCombatLockdown() then
-            macroPending = true
+            events:RegisterEvent("PLAYER_REGEN_ENABLED")
             return
         end
-        macroPending = nil
         local icon = C_Spell.GetSpellTexture(r.spell)
-        if (key == nil or key == "target") and db.target ~= "" and C_SpellBook.IsSpellKnown(r.spell) then
-            local body = ("#showtooltip %s\n/cast [@%s,help,nodead][] %s"):format(SpellName(), db.target, SpellName())
-            if WriteMacro(r.castMacro, icon, body) and key then
+        if (key == nil or key == "target") and C_SpellBook.IsSpellKnown(r.spell) then
+            local spell = SpellName()
+            local body = CD.ValidRequestName(db.target) and ("#showtooltip %s\n/cast [@%s,help,nodead][] %s"):format(spell, db.target, spell)
+            local pattern = "^#showtooltip ([^\n]+)\n/cast %[@[^,\n]+,help,nodead%]%[%] %1$"
+            if WriteMacro(r.castMacro, icon, body, pattern, spell) and key and body then
                 CD.Print(('macro "%s" now casts on %s'):format(r.castMacro, db.target))
             end
         end
-        local from = db[r.from]
-        if (key == nil or key == r.from) and from ~= "" then
-            if WriteMacro(r.requestMacro, icon, "/w " .. from .. " " .. r.short) and key then
+        if key == nil or key == r.from then
+            local from = db[r.from]
+            local body = CD.ValidRequestName(from) and ("/w " .. from .. " " .. r.short)
+            if WriteMacro(r.requestMacro, icon, body, "^/w [^\n]+ " .. r.short .. "$") and key and body then
                 CD.Print(('macro "%s" now whispers %s'):format(r.requestMacro, from))
             end
         end
@@ -166,10 +191,9 @@ local function Requester(r)
         return text:find("%f[%w]" .. r.word .. "%f[%W]") ~= nil or text:find(r.name:lower(), 1, true) ~= nil
     end
 
-    local events = CreateFrame("Frame")
     events:SetScript("OnEvent", function(_, event, text, sender)
         if event == "PLAYER_REGEN_ENABLED" then
-            if macroPending then UpdateMacros() end
+            UpdateMacros()
         elseif event == "SPELL_UPDATE_COOLDOWN" then
             if popup and popup:IsShown() and not Ready() then Hide() end
         elseif IsInGroup() and Ready() and IsRequest(sender, text) then
@@ -179,32 +203,45 @@ local function Requester(r)
 
     local WHISPERS = { "CHAT_MSG_WHISPER", "SPELL_UPDATE_COOLDOWN" }
 
-    local function RegisterEvents()
-        local listen = db.enabled and C_SpellBook.IsSpellKnown(r.spell)
+    local spells = CreateFrame("Frame")
+    local listening
+    local function Refresh(key)
+        local enabled = Enabled()
+        local listen = enabled and C_SpellBook.IsSpellKnown(r.spell)
+        if enabled then spells:RegisterEvent("SPELLS_CHANGED") else spells:UnregisterEvent("SPELLS_CHANGED") end
         for _, event in ipairs(WHISPERS) do
             if listen then events:RegisterEvent(event) else events:UnregisterEvent(event) end
         end
-        if not listen then Hide() end
+        if not listen or not key then
+            Hide()
+            if popup and (not enabled or not CD.IsUnlocked(r.store)) then
+                popup.mover:SetShown(false)
+                popup:Hide()
+            end
+        end
+        if not key or key == "enabled" or listening ~= listen then
+            UpdateMacros()
+        elseif key == "target" or key == r.from then
+            UpdateMacros(key)
+        end
+        listening = listen
     end
 
-    local spells = CreateFrame("Frame")
-    spells:SetScript("OnEvent", RegisterEvents)
+    spells:SetScript("OnEvent", function() Refresh("spells") end)
     CD.OnReady(function()
         db = CD.Settings()[r.store]
-        events:RegisterEvent("PLAYER_REGEN_ENABLED")
-        spells:RegisterEvent("SPELLS_CHANGED")
-        RegisterEvents()
-        UpdateMacros()
+        Refresh()
     end)
-
+    CD.Listen("Reapply", function()
+        Refresh()
+        if popup and Enabled() then CD.Place(popup, r.store) end
+    end)
     CD.Listen("SettingsChanged", function(store, key)
-        if store ~= r.store or not db then return end
-        if key == "target" or key == r.from then UpdateMacros(key) end
-        RegisterEvents()
+        if store == r.store and db then Refresh(key) end
     end)
 
     CD.Listen("Unlocked", function()
-        local on = CD.IsUnlocked(r.store)
+        local on = Enabled() and CD.IsUnlocked(r.store) or false
         if on and not hideTimer then
             Fill(SAMPLE_SENDER)
         elseif not on and popup and not hideTimer then

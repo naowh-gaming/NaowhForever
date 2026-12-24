@@ -21,6 +21,7 @@ local refreshes, pushes = 0, 0
 local slot, member
 local env = {
     PROTOCOL = "C2",
+    wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
     SPELLS = { [740] = {}, [29166] = {} },
     secret = secret,
     stats = { synced = 0 },
@@ -68,6 +69,11 @@ check("a shared spell with no row rebuilds the list once", refreshes == 1)
 check("and lands from the same message", member.tr[29166] and pushes == 2)
 Receive("C2;740:230,29166:290", "RAID", "Bob")
 check("the next message does not rebuild again", refreshes == 1)
+local timer = member.tr[740].slot[member.tr[740].cur]
+Receive("C2;29166:280", "RAID", "Bob")
+check("an omitted spell keeps its timer", timer.v == 1 and member.tr[740].slot[member.tr[740].cur] == timer)
+check("local tracking resumes only for the omitted spell", not member.shares[740] and member.shares[29166]
+    and not member.tr[740].shared and member.tr[29166].shared)
 
 pushes = 0
 Receive("C2;740:100", "RAID", "Carl")

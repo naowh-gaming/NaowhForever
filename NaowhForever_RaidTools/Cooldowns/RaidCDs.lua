@@ -20,62 +20,8 @@ local format = string.format
 local wipe = wipe
 
 local secret = CD.IsSecret
-local EvalBool = _G.C_CurveUtil and _G.C_CurveUtil.EvaluateColorValueFromBoolean
-
-local DOOR_SLACK, DOOR_PASSES = 1e-6, 16
-local DOOR_BYTES = { 0, 1, 48, 85, 127, 200, 254, 255 }
-
-local function TestDoor()
-    local d = { state = "error" }
-    if not EvalBool then
-        d.detail = "the client has no EvaluateColorValueFromBoolean"
-        return d
-    end
-    local off = 0
-    for _, k in ipairs(DOOR_BYTES) do
-        local want = k / 255
-        local v = want
-        for pass = 1, DOOR_PASSES do
-            local ok, w
-            if pass % 2 == 1 then ok, w = pcall(EvalBool, true, v, 0) else ok, w = pcall(EvalBool, false, 0, v) end
-            if not ok then
-                d.detail = tostring(w)
-                return d
-            end
-            if secret(w) then
-                d.state = "hidden"
-                return d
-            end
-            if type(w) ~= "number" then
-                d.detail = "the answer was a " .. type(w) .. ", not a number"
-                return d
-            end
-            v = w
-            local gap = abs(v - want)
-            if gap >= off then off, d.sent, d.got = gap, want, v end
-        end
-    end
-    d.off = off
-    d.state = off == 0 and "exact" or (off <= DOOR_SLACK and "close" or "coarse")
-    return d
-end
-
-local door = TestDoor()
-local HAS_WIDGETS = CD.HasTemplate("CustomAuraContainerTemplate")
-
-local function DoorOpen() return door.state == "exact" or door.state == "close" or door.state == "hidden" end
-
-local unavailable = not (HAS_WIDGETS and DoorOpen())
-
 local function DoorLine()
-    if door.state == "exact" then return "whole steps come back exact" end
-    if door.state == "close" then return format("whole steps come back, off by %.1e at most", door.off) end
-    if door.state == "hidden" then return "the answer is hidden, so it cannot be checked from here" end
-    if door.state == "coarse" then
-        return format("|cffff5555even whole steps are rounded: sent %.10f, got %.10f (off by %.1e)|r",
-            door.sent, door.got, door.off)
-    end
-    return "|cffff5555refused: " .. tostring(door.detail) .. "|r"
+    return CD.AurasReadable() and "checking readable auras only" or "aura data unavailable"
 end
 
 local TOKENS = { "player", "party1", "party2", "party3", "party4" }
@@ -88,8 +34,6 @@ local CD_MIN, CD_MAX = 5, 3600
 local CODES, LINGER = 254, 4
 local JUST_CAST = 3
 local DIM, GREY = 0.5, 0.5
-local ARC = 256
-local PROBE = { 0.25, 0.5, 0.375, 0.625 }
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 
 local SPELLS = {
@@ -269,16 +213,15 @@ end
 local T0 = GetTime() - 1024
 local function Now() return floor(GetTime() - T0 + 0.5) end
 
-local holder, layer, meter, sensHost, arcHost
+local holder, layer, meter
 local QueueRefresh, RefreshSoon
 
-local swipe = { failHidden = 0, failOpen = 0, hidden = 0, checks = 0, bad = 0, last = 0, try = 0 }
+local swipe = { failures = 0 }
 local slots, members = {}, {}
-local built, failed, waitBuild, pending, fought = false, nil, false, false, false
-local selfSensors = false
+local fought = false
 local ticker, lastN
 local stats = { reads = 0, secret = 0, errors = 0, edges = 0, own = 0, ownHidden = 0, quick = 0, quickEdges = 0,
-    zoneGiven = 0, zoneMine = 0, zoneHidden = 0, zoneShared = 0, group = 0, groupHidden = 0, fromGuid = 0,
+    zoneGiven = 0, zoneMine = 0, zoneHidden = 0, zoneShared = 0, group = 0, groupHidden = 0,
     synced = 0, syncSent = 0, zoneUndone = 0 }
 local specByGUID = {}
 
@@ -290,8 +233,8 @@ end
 local swaps = { byGUID = {}, stale = {}, ids = {}, all = {}, bySpec = {}, misses = {}, reads = 0, asks = 0 }
 local zone = { want = {}, seen = {}, at = {}, known = {}, last = {}, synced = {}, mine = {}, lit = {}, owners = {} }
 local sync = {}
-local charge = { try = 0, pool = {}, LO = -0.02, HI = 1.02, H = 520 }
-local exact = { on = {}, want = {}, updates = 0, reads = 0, ev = { other = 0, named = 0, charges = 0, all = 0 } }
+local charge = {}
+local exact = { on = {}, want = {}, updates = 0, ev = { other = 0, named = 0, charges = 0, all = 0 } }
 
 do
     local Want = CD.TalentWant
@@ -515,23 +458,6 @@ local GLOW_EDGES = {
     { "TOPLEFT", "BOTTOMLEFT", "SetWidth" }, { "TOPRIGHT", "BOTTOMRIGHT", "SetWidth" },
 }
 
-local function NewArc(wide)
-    local arc = CreateFrame("StatusBar", nil, wide and layer or arcHost)
-    arc:SetStatusBarTexture(WHITE)
-    arc:SetStatusBarColor(0, 0, 0, 0)
-    arc:SetOrientation("VERTICAL")
-    if wide then arc:SetSize(1, ARC) else arc:SetSize(1 / ARC, 1) end
-    arc:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 0)
-    arc:SetMinMaxValues(0, 1)
-    arc:SetValue(1)
-    local gap = arcHost:CreateTexture(nil, "BACKGROUND")
-    gap:SetColorTexture(0, 0, 0, 0)
-    gap:SetPoint("BOTTOM", arc:GetStatusBarTexture(), "TOP", 0, 0)
-    gap:SetPoint("TOP", arc, "TOP", 0, 0)
-    gap:SetWidth(1 / ARC)
-    return arc, gap
-end
-
 -- SetPropagateMouseClicks is blocked in combat; cells built mid-fight (roster change) wait for regen.
 local propWait = setmetatable({}, { __mode = "k" })
 local propEvents = CreateFrame("Frame")
@@ -588,6 +514,9 @@ local function NewCell(row)
         edge[e[3]](edge, 2)
     end
     c.glow = glow
+    c.unknown = c:CreateFontString(nil, "OVERLAY")
+    c.unknown:SetPoint("CENTER")
+    c.unknown:Hide()
 
     local clip = CreateFrame("Frame", nil, layer)
     clip:SetClipsChildren(true)
@@ -600,7 +529,6 @@ local function NewCell(row)
     c.clip, c.win, c.cover = clip, win, cover
     c.pos, c.fill, c.text, c.strip, c.shade, c.dim = {}, {}, {}, {}, {}, {}
     c.veil, c.grey, c.gate = {}, {}, {}
-    c.arc, c.gap = {}, {}
     for k = 1, 2 do
         local pos = CreateFrame("StatusBar", nil, layer)
         pos:SetStatusBarTexture(WHITE)
@@ -651,7 +579,6 @@ local function Scrap(c)
     for k = 1, 2 do
         c.pos[k]:Hide()
         c.gate[k]:Hide()
-        if c.arc[k] then c.arc[k]:Hide() end
     end
 end
 
@@ -685,10 +612,12 @@ local function Dress(c, def, cfg, size, text)
     local font, ts = CD.GetFont(), text or cfg.textSize or 12
     local step, one, gap = LineMetrics(font, ts)
     c.ts = ts
+    c.unknown:SetFont(font, ts, "OUTLINE")
+    c.unknown:SetText("?")
     local chg = def.charges and true or false
     local radial = swipe.on == true
     local sig = tconcat({ tostring(font), ts, def.cd, size, format("%.3f", step), format("%.3f", one),
-        radial and (swipe.wide and "w" or "r") or "f", swipe.turn and "t" or "", swipe.mirror and "m" or "",
+        radial and "r" or "f",
         chg and "c" or "" }, "|")
     if c.sig == sig then return end
     local cd, u = def.cd, Unit(def.cd)
@@ -727,23 +656,19 @@ local function Dress(c, def, cfg, size, text)
         veil:SetPoint("TOP", edge, "TOP", 0, (cd - 1) * jump + size + 1)
         veil:SetWidth(jump)
         if radial then
-            if c.arcWide ~= swipe.wide or not c.arc[k] then
-                if c.arc[k] then c.arc[k]:Hide() end
-                c.arc[k], c.gap[k] = NewArc(swipe.wide)
-            end
-            dim:SetRotation(swipe.turn and 0 or pi)
-            dim:SetRadialProgressBarReverse(not swipe.mirror)
+            dim:SetRotation(pi)
+            dim:SetRadialProgressBarReverse(true)
             dim:SetRadialProgressBarPercent(1)
             dim:Show()
         else
-            if c.arc[k] then
+            if c.radial then
                 dim:ClearRadialProgressBar()
                 dim:SetRotation(0)
             end
             dim:Hide()
         end
     end
-    if radial then c.arcWide = swipe.wide end
+    c.radial = radial
     c.sig = sig
 end
 
@@ -778,8 +703,7 @@ local function Clear(t, n)
     b.c, b.v, b.epoch = 1, 0, n
     t.cur = 1
     if t.charges then
-        t.b, t.a0, t.a1, t.a2, t.f1, t.f2, t.legacy = 0, 0, 0, 1, nil, nil, nil
-        charge.WriteCmp(t)
+        t.b, t.a0, t.a1, t.a2, t.legacy = 0, 0, 0, 1, nil
     end
 end
 
@@ -814,34 +738,20 @@ end
 local function Clock() return GetTime() - T0 + 0.5 end
 
 local function Sweep(c, k, sl, t, now)
-    local span = 255 * t.u
-    local m = 1 - (now - sl.epoch) / span
-    c.arc[k]:SetMinMaxValues(m, m + t.cd / span)
-    local h = c.gap[k]:GetHeight()
-    if secret(sl.c) then
-        c.dim[k]:SetRadialProgressBarPercent(h)
-        swipe.hidden = swipe.hidden + 1
-        return
-    end
     local r = (t.cd - (now - sl.epoch) + t.u * (255 - floor(sl.c * 255 + 0.5))) / t.cd
     if r < 0 then r = 0 elseif r > 1 then r = 1 end
     c.dim[k]:SetRadialProgressBarPercent(r)
-    if type(h) == "number" and not secret(h) then
-        swipe.checks, swipe.last = swipe.checks + 1, abs(h - r)
-        if swipe.last > 0.05 then swipe.bad = swipe.bad + 1 end
-    end
 end
 
 local function Arc(c, k, sl, t, now)
     local ok, err = pcall(Sweep, c, k, sl, t, now)
-    local key = secret(sl.c) and "failHidden" or "failOpen"
     if ok then
-        swipe[key] = 0
+        swipe.failures = 0
         return
     end
     Fault(err)
-    swipe[key] = swipe[key] + 1
-    if swipe[key] >= 5 then
+    swipe.failures = swipe.failures + 1
+    if swipe.failures >= 5 then
         swipe.on, swipe.why = false, tostring(err)
         QueueRefresh()
     end
@@ -856,15 +766,17 @@ local function WriteSlot(c, k, sl, u, n)
     c.veil[k]:SetAlpha(sl.v)
     c.shade[k]:SetAlpha(sl.v)
     Range(c, k, sl, u, n)
-    local arc = c.arc[k]
-    if arc then
-        arc:SetMinMaxValues(0, 1)
-        arc:SetValue(sl.c)
-    end
+end
+
+local function ShowUnknown(t, unknown)
+    t.unknown = unknown
+    local show = unknown and t.slot[1].v == 0 and t.slot[2].v == 0 or false
+    if t.cell then t.cell.unknown:SetShown(show) end
+    if t.twin then t.twin.unknown:SetShown(show) end
 end
 
 local function PushCell(t, c, n)
-    local arc = swipe.on and c.arc[1] and (not c.chg or charge.Wedge(t, c))
+    local arc = swipe.on and c.radial and (not c.chg or charge.Wedge(t, c))
     for k = 1, 2 do
         local ok, err = pcall(WriteSlot, c, k, t.slot[k], t.u, n)
         if not ok then Fault(err) end
@@ -878,6 +790,7 @@ end
 
 local function Push(t)
     t.redraw = nil
+    ShowUnknown(t, t.unknown)
     local n = Now()
     if t.cell then PushCell(t, t.cell, n) end
     if t.twin then PushCell(t, t.twin, n) end
@@ -889,39 +802,6 @@ local function StartPlain(t, n)
     sl.c, sl.v, other.v = Stamp(t, n), 1, 0
 end
 
-local function Plain(v)
-    if secret(v) then return "hidden" end
-    if type(v) == "number" then return format("%.3f", v) end
-    return tostring(v)
-end
-
-local function CheckSwipe()
-    local want = swipe.want
-    if want then
-        for _, pr in ipairs(swipe.probe) do
-            local ok, h = pcall(pr.gap.GetHeight, pr.gap)
-            pr.got = ok and h or nil
-            if ok and type(h) == "number" and not secret(h) and abs(h - (1 - want)) < 0.02 then
-                swipe.on, swipe.wide = true, pr.wide
-                QueueRefresh()
-                return
-            end
-        end
-        if swipe.try >= #PROBE then
-            swipe.on = false
-            swipe.why = format("a bar set to %.3f read back as %s and %s", 1 - want, Plain(swipe.probe[1].got), Plain(swipe.probe[2].got))
-            QueueRefresh()
-            return
-        end
-    end
-    swipe.try = swipe.try + 1
-    swipe.want = PROBE[swipe.try]
-    for _, pr in ipairs(swipe.probe) do
-        pr.arc:SetMinMaxValues(0, 1)
-        pr.arc:SetValue(swipe.want)
-    end
-end
-
 local function SweepAll()
     local now = Clock()
     for i = 1, #slots do
@@ -929,14 +809,14 @@ local function SweepAll()
         for j = 1, MAX do
             local t = s.tr[j]
             local c = t and t.cell
-            if c and c.arc[1] and (not c.chg or charge.Wedge(t, c)) then
+            if c and c.radial and (not c.chg or charge.Wedge(t, c)) then
                 for k = 1, 2 do
                     local sl = t.slot[k]
                     if secret(sl.v) or sl.v ~= 0 then Arc(c, k, sl, t, now) end
                 end
             end
             local w = t and t.twin
-            if w and w.arc[1] and not w.chg then
+            if w and w.radial and not w.chg then
                 for k = 1, 2 do
                     local sl = t.slot[k]
                     if secret(sl.v) or sl.v ~= 0 then Arc(w, k, sl, t, now) end
@@ -949,17 +829,11 @@ end
 local function SwipeLine()
     if swipe.on == nil then return "not checked yet" end
     if not swipe.on then return "off: " .. tostring(swipe.why) end
-    return format("on (%s bar) | open timers checked %d, off by over 5%% %d, last off by %.4f | hidden timers drawn %d",
-        swipe.wide and "screen-size" or "small", swipe.checks, swipe.bad, swipe.last, swipe.hidden)
+    return "on"
 end
 
 local function Tick()
     local n = Now()
-    if swipe.on == nil and swipe.probe then CheckSwipe() end
-    if charge.ok == nil and charge.probe then
-        local ok, err = pcall(charge.Check)
-        if not ok then charge.ok, charge.why = false, tostring(err) end
-    end
     if swipe.on then SweepAll() end
     if n == lastN then return end
     lastN = n
@@ -973,7 +847,6 @@ local function Tick()
                 any = true
                 if Roll(t, n) then Push(t) end
                 if t.exact then
-                    exact.Read(t)
                     exact.Update(t)
                 elseif t.charges then
                     local moved, refused = charge.Try(charge.Tick, t, n)
@@ -1007,6 +880,7 @@ local function Tick()
         local m = s.member
         if i > 1 and m and not m.fake then
             if CD.Ask(_G.UnitIsVisible, s.unit) == false or CD.Ask(_G.UnitIsConnected, s.unit) == false then
+                if not s.away then zone.Stale(s) end
                 s.away = true
             elseif s.away then
                 s.away = nil
@@ -1027,119 +901,24 @@ local function EnsureTicker()
     if not ticker then ticker = C_Timer.NewTicker(TICK, Tick) end
 end
 
-local function Pick(cur, dual, short, a, b)
-    if not dual then return EvalBool(cur, a, b) end
-    if dual == "any" then
-        local r = EvalBool(cur, a, b)
-        for i = 1, short.n do r = EvalBool(short[i], a, r) end
-        return r
-    end
-    return EvalBool(cur, EvalBool(short, b, a), b)
-end
-
 local function State(cur, dual, short)
-    if secret(cur) then return false, false end
+    if secret(cur) or cur == nil then return false, false end
     if dual == "any" then
         local up = cur and true or false
         for i = 1, short.n do
             local v = short[i]
-            if secret(v) then return false, false end
+            if secret(v) or v == nil then return false, false end
             if v then up = true end
         end
         return true, up
     end
-    if secret(short) then return false, false end
+    if secret(short) or (dual and short == nil) then return false, false end
     return true, (cur and not (dual and short)) and true or false
-end
-
-charge.New = function()
-    local cmp = tremove(charge.pool)
-    if cmp then return cmp end
-    local bar = CreateFrame("StatusBar", nil, layer)
-    bar:SetStatusBarTexture(WHITE)
-    bar:SetStatusBarColor(0, 0, 0, 0)
-    bar:SetOrientation("VERTICAL")
-    bar:SetSize(1, charge.H)
-    bar:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 0)
-    bar:SetMinMaxValues(charge.LO, charge.HI)
-    bar:SetValue(1)
-    local probe = CreateFrame("Frame", nil, layer)
-    probe:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 0)
-    probe:SetPoint("TOPRIGHT", bar:GetStatusBarTexture(), "TOPRIGHT", 0, 0)
-    return { bar = bar, probe = probe }
-end
-
-charge.Free = function(t)
-    local cmp = t.cmp
-    if not cmp then return end
-    t.cmp = nil
-    local pool = charge.pool
-    pool[#pool + 1] = cmp[1]
-    pool[#pool + 1] = cmp[2]
-    pool[#pool + 1] = cmp.b
-end
-
-charge.Ensure = function(t)
-    if t.cmp then return end
-    t.cmp = { charge.New(), charge.New(), b = charge.New() }
-    charge.WriteCmp(t)
-end
-
-charge.WriteCmp = function(t)
-    local cmp = t.cmp
-    if not cmp then return end
-    for k = 1, 2 do
-        local ok, err = pcall(cmp[k].bar.SetValue, cmp[k].bar, t.slot[k].c)
-        if not ok then Fault(err) end
-    end
-    local ok, err = pcall(cmp.b.bar.SetValue, cmp.b.bar, t.b or 0)
-    if not ok then Fault(err) end
-end
-
-charge.Past = function(cmp, v)
-    local bottom = cmp.bar:GetBottom()
-    local _, y = _G.GetCursorPosition()
-    local es = cmp.probe:GetEffectiveScale()
-    if type(bottom) ~= "number" or secret(bottom) or type(y) ~= "number" or secret(y)
-        or type(es) ~= "number" or secret(es) or es <= 0 then
-        return nil
-    end
-    local at = bottom + charge.H * (v - charge.LO) / (charge.HI - charge.LO)
-    return cmp.probe:IsMouseOver(y / es - at, -1e5, -1e5, 1e5)
-end
-
-charge.Th = function(t, sl, n)
-    local th = (254.5 - floor((n - sl.epoch - t.cd) / t.u)) / 255
-    if th > 254.5 / 255 then th = 254.5 / 255 end
-    return th
 end
 
 charge.Fin = function(t, k, n)
     local sl = t.slot[k]
-    if not secret(sl.c) then
-        if sl.c == 1 or Left(t, sl, n) <= 0 then return true end
-        if not secret(sl.v) and sl.v == 0 then return true end
-        return false
-    end
-    local cmp = t.cmp and t.cmp[k]
-    if charge.ok ~= true or not cmp then return nil end
-    return charge.Past(cmp, charge.Th(t, sl, n))
-end
-
-charge.Has = function(t)
-    if not secret(t.b) then return (t.b or 0) > 0.5 end
-    local cmp = t.cmp and t.cmp.b
-    if charge.ok ~= true or not cmp then return nil end
-    return charge.Past(cmp, 0.5)
-end
-
-charge.Plain = function(t)
-    if secret(t.b) then return false end
-    for k = 1, 2 do
-        local sl = t.slot[k]
-        if secret(sl.c) or secret(sl.v) then return false end
-    end
-    return true
+    return sl.v == 0 or sl.c == 1 or Left(t, sl, n) <= 0
 end
 
 charge.Count = function(t, n)
@@ -1153,7 +932,6 @@ charge.Start = function(t, n)
     if not t.charges then return end
     t.b = 1
     charge.Count(t, n)
-    charge.WriteCmp(t)
 end
 
 charge.Try = function(fn, t, ...)
@@ -1164,7 +942,7 @@ charge.Try = function(fn, t, ...)
     return nil, true
 end
 
-charge.UsePlain = function(t, n)
+charge.Use = function(t, n)
     Roll(t, n)
     if charge.Fin(t, 1, n) and charge.Fin(t, 2, n) then
         local sl, other = t.slot[t.cur], t.slot[3 - t.cur]
@@ -1173,42 +951,10 @@ charge.UsePlain = function(t, n)
         t.b = 1
     end
     charge.Count(t, n)
-    charge.WriteCmp(t)
-end
-
-charge.Use = function(t, cur, dual, short, prev, prevShort, open, n)
-    if open and charge.Plain(t) then
-        charge.UsePlain(t, n)
-        return true
-    end
-    local f1, f2 = charge.Fin(t, 1, n), charge.Fin(t, 2, n)
-    if f1 == nil or f2 == nil then
-        t.legacy = true
-        return false
-    end
-    local sl, other = t.slot[t.cur], t.slot[3 - t.cur]
-    local c = EvalBool(f1, EvalBool(f2, Stamp(t, n), sl.c), sl.c)
-    local v = EvalBool(f1, EvalBool(f2, 1, sl.v), sl.v)
-    local o = EvalBool(f1, EvalBool(f2, 0, other.v), other.v)
-    local b = EvalBool(f1, EvalBool(f2, 0, 1), 1)
-    local a1 = EvalBool(f1, EvalBool(f2, 1, 0), 0)
-    local function Set(old, new)
-        local x = new
-        if not open then x = Pick(cur, dual, short, Pick(prev, dual, prevShort, old, new), old) end
-        return x
-    end
-    sl.c, sl.v, other.v = Set(sl.c, c), Set(sl.v, v), Set(other.v, o)
-    t.a0, t.a1, t.a2, t.b = Set(t.a0, b), Set(t.a1, a1), Set(t.a2, 0), Set(t.b, b)
-    charge.WriteCmp(t)
     return true
 end
 
-charge.Fall = function(t, a, x)
-    local q = EvalBool(t.f1, EvalBool(t.f2, a, x), x)
-    return EvalBool(t.p1, EvalBool(t.p2, x, q), q)
-end
-
-charge.TickPlain = function(t, n)
+charge.Tick = function(t, n)
     local moved = false
     if (t.b or 0) > 0.5 then
         local run, fin = false, nil
@@ -1234,45 +980,12 @@ charge.TickPlain = function(t, n)
     local a0, a1, a2 = t.a0, t.a1, t.a2
     charge.Count(t, n)
     if a0 ~= t.a0 or a1 ~= t.a1 or a2 ~= t.a2 then moved = true end
-    t.f1, t.f2 = charge.Fin(t, 1, n), charge.Fin(t, 2, n)
-    if moved then charge.WriteCmp(t) end
     return moved
-end
-
-charge.Tick = function(t, n)
-    if charge.Plain(t) then
-        t.legacy = nil
-        return charge.TickPlain(t, n)
-    end
-    if t.legacy then return false end
-    local f1, f2, has = charge.Fin(t, 1, n), charge.Fin(t, 2, n), charge.Has(t)
-    if f1 == nil or f2 == nil or has == nil then
-        if charge.ok ~= nil then
-            t.legacy = true
-            return true
-        end
-        return false
-    end
-    local p1, p2 = t.f1, t.f2
-    t.f1, t.f2 = f1, f2
-    if p1 == nil or p2 == nil then return false end
-    t.p1, t.p2 = p1, p2
-    local sl, other = t.slot[t.cur], t.slot[3 - t.cur]
-    local Fall = charge.Fall
-    sl.c = Fall(t, EvalBool(has, Stamp(t, n), sl.c), sl.c)
-    sl.v = Fall(t, EvalBool(has, 1, sl.v), sl.v)
-    other.v = Fall(t, EvalBool(has, 0, other.v), other.v)
-    t.a0 = Fall(t, 0, t.a0)
-    t.a1 = Fall(t, EvalBool(has, 1, 0), t.a1)
-    t.a2 = Fall(t, EvalBool(has, 0, 1), t.a2)
-    t.b = Fall(t, 0, t.b)
-    charge.WriteCmp(t)
-    return true
 end
 
 charge.Reload = function(t, c, n)
     local at
-    if not t.legacy and charge.Plain(t) then
+    if not t.legacy then
         for k = 1, 2 do
             local sl = t.slot[k]
             if sl.v ~= 0 and sl.c ~= 1 then
@@ -1291,7 +1004,7 @@ charge.Reload = function(t, c, n)
 end
 
 charge.Wedge = function(t, c)
-    if not t.exact and (t.legacy or not charge.Plain(t)) then
+    if not t.exact and t.legacy then
         c.wz = nil
         return true
     end
@@ -1361,50 +1074,8 @@ charge.NewClock = function(c)
     return rc
 end
 
-charge.Check = function()
-    local pr = charge.probe
-    local want = charge.want
-    if want then
-        local okA, a = pcall(charge.Past, pr, want - 0.05)
-        local okB, b = pcall(charge.Past, pr, want + 0.05)
-        if not (okA and okB) then
-            charge.ok, charge.why = false, tostring(okA and b or a)
-            return
-        end
-        if secret(a) or secret(b) then
-            charge.ok, charge.note = true, "the answer is hidden, so it cannot be checked from here"
-            return
-        end
-        if a == true and b == false then
-            charge.pass = (charge.pass or 0) + 1
-            if charge.pass >= 2 then
-                charge.ok = true
-                return
-            end
-        else
-            charge.pass = 0
-            if charge.try >= 6 then
-                charge.ok = false
-                charge.why = format("a bar set to %.2f read as %s / %s against %.2f / %.2f",
-                    want, tostring(a), tostring(b), want - 0.05, want + 0.05)
-                return
-            end
-        end
-    end
-    charge.try = charge.try + 1
-    charge.want = charge.try % 2 == 1 and 0.3 or 0.7
-    pr.bar:SetValue(charge.want)
-end
-
-charge.Line = function()
-    if charge.ok == nil then return charge.probe and "not checked yet" or "not built" end
-    if charge.ok then return charge.note or "read check passed" end
-    return "|cffff5555off, a hidden use is timed from the latest one: " .. tostring(charge.why) .. "|r"
-end
-
 charge.Say = function(t, n)
     if t.legacy then return "charges not counted, timed from the latest use" end
-    if not charge.Plain(t) then return swipe.on and "charges hidden from addons, reload drawn as the wedge" or "charges hidden from addons, no reload (wedge off)" end
     local left
     for k = 1, 2 do
         local sl = t.slot[k]
@@ -1415,57 +1086,34 @@ charge.Say = function(t, n)
     return format("1 charge, the other back in %d s", left)
 end
 
-local function Feed(t, cur, dual, short, n)
-    if t.primed then
-        if Roll(t, n) then Push(t) end
-        local prev, prevShort = t.prev, t.prevShort
-        local curKnown, up = State(cur, dual, short)
-        local prevKnown, was = State(prev, dual, prevShort)
-        local idle = (curKnown and not up) or (prevKnown and was)
-        if not idle then
-            local known = curKnown and prevKnown
-            if not (t.charges and charge.Try(charge.Use, t, cur, dual, short, prev, prevShort, known, n)) then
-                if known then
-                    StartPlain(t, n)
-                else
-                    local sl, other = t.slot[t.cur], t.slot[3 - t.cur]
-                    sl.c = Pick(cur, dual, short, Pick(prev, dual, prevShort, sl.c, Stamp(t, n)), sl.c)
-                    sl.v = Pick(cur, dual, short, Pick(prev, dual, prevShort, sl.v, 1), sl.v)
-                    other.v = Pick(cur, dual, short, Pick(prev, dual, prevShort, other.v, 0), other.v)
-                end
-            end
-            if known then stats.edges = stats.edges + 1 end
-            Push(t)
-        end
-    end
-    t.prev, t.prevShort, t.primed = cur, short, true
-end
-
 local function ReadOne(s, j, t, n, glowOn)
-    local cur = not t.def.spell.others and CD.SensorLit(s.sens[j])
+    local sig = s.any[j]
+    local cur = false
+    if not t.def.spell.others then
+        if sig then cur = zone.Sample(sig, s.index, s.sens[j]) else cur = CD.SensorLit(s.sens[j]) end
+    end
     local dual, short = s.dual[j], false
     if dual then short = CD.SensorLit(s.short[j]) end
-    local sig = s.any[j]
     local settled = false
     if sig then
         settled = zone.Settle(sig, n)
         dual, short = "any", zone.Read(s, t, sig)
     end
     stats.reads = stats.reads + 1
-    if secret(cur) then stats.secret = stats.secret + 1 end
-    if settled or s.member.shares then
-        if Roll(t, n) then Push(t) end
-        t.prev, t.prevShort, t.primed = cur, short, true
-    else
-        local edges = stats.edges
-        Feed(t, cur, dual, short, n)
-        if stats.edges > edges and sync.Note then sync.Note("buff started " .. t.def.id .. " on " .. sync.Who(s)) end
+    local known, up = State(cur, dual, short)
+    if not known then stats.secret = stats.secret + 1 end
+    if Roll(t, n) then Push(t) end
+    if known and not settled and not (s.member.shares and s.member.shares[t.def.id]) and t.primed and up and not t.prev then
+        if not (t.charges and charge.Try(charge.Use, t, n)) then StartPlain(t, n) end
+        stats.edges = stats.edges + 1
+        Push(t)
+        if sync.Note then sync.Note("buff started " .. t.def.id .. " on " .. sync.Who(s)) end
     end
-    t.last = cur
+    t.prev, t.prevShort, t.primed, t.last = up, short, known, cur
+    ShowUnknown(t, not known and not t.shared)
     local c = t.cell
     if not c then return end
-    local lit = 0
-    if glowOn then lit = Pick(cur, dual, short, 1, 0) end
+    local lit = glowOn and known and up and 1 or 0
     c.glow:SetAlpha(lit)
     if t.twin then t.twin.glow:SetAlpha(lit) end
 end
@@ -1532,12 +1180,8 @@ local function Wake()
     driver:Show()
 end
 
-local function OwnCast(s, spellID, castGUID)
+local function OwnCast(s, spellID)
     local mine = s.index == 1
-    if secret(spellID) and not secret(castGUID) and type(castGUID) == "string" then
-        spellID = tonumber(castGUID:match("^Cast%-%d+%-%d+%-%d+%-%d+%-(%d+)%-"))
-        if spellID then stats.fromGuid = stats.fromGuid + 1 end
-    end
     if secret(spellID) then
         if mine then stats.ownHidden = stats.ownHidden + 1 else stats.groupHidden = stats.groupHidden + 1 end
         return
@@ -1549,7 +1193,7 @@ local function OwnCast(s, spellID, castGUID)
         if mine then stats.own, stats.ownLast = stats.own + 1, spellID else stats.group = stats.group + 1 end
         if mine and t.def.spell.zone then zone.mine[t.def.spell.sig] = GetTime() end
         local n = Now()
-        if not (t.charges and charge.Try(charge.Use, t, true, false, false, false, false, true, n)) then
+        if not (t.charges and charge.Try(charge.Use, t, n)) then
             StartPlain(t, n)
         end
         Push(t)
@@ -1578,60 +1222,58 @@ for i, unit in ipairs(TOKENS) do
                 end
             end
         else
-            OwnCast(s, b, a)
+            OwnCast(s, b)
         end
     end)
     slots[i] = s
 end
 
 local function NewSensor(unit)
-    local c, why = CD.NewUnitSensor(sensHost, unit, "cd", {})
-    if not c then failed = why end
-    return c
+    return { unit = unit }
 end
 
-local function Aim(c, sig, filters, who)
-    local hot = InCombatLockdown() and true or nil
-    local fresh = false
-    if c.aim ~= sig then
-        if not pcall(c.SetAuraGroupCandidateFilters, c, "cd", filters) then
-            pending = true
-            return false
-        end
-        c.aim, fresh = sig, true
-    end
-    if not c.on then
-        c.on, fresh = true, true
-        pcall(c.SetEnabled, c, true)
-    end
-    if fresh or not who or c.who ~= who or (c.hot and not hot) then
-        stats.aims = (stats.aims or 0) + 1
-        if pcall(c.UpdateAllAuras, c) then
-            c.who, c.hot = who, hot
-        else
-            c.who = nil
-        end
-    else
-        stats.aimSkips = (stats.aimSkips or 0) + 1
-    end
+local function Aim(c, _, filters)
+    c.filters, c.on = filters, true
     return true
 end
 
 zone.Stale = function(s)
-    for _, list in ipairs({ s.sens, s.short }) do
-        for j = 1, MAX do
-            local c = list[j]
-            if c then c.who = nil end
+    for j = 1, MAX do
+        local t = s.tr[j]
+        if t and s.live[j] then
+            t.primed, t.shared, t.last = false, nil, nil
+            ShowUnknown(t, true)
         end
     end
-    for _, h in pairs(s.zone) do h.who = nil end
 end
 
 local function Park(c)
-    if c and c.on then
-        c.on = false
-        pcall(c.SetEnabled, c, false)
+    if c then c.on = false end
+end
+
+zone.Buffer = function(sig)
+    local read = zone.lit[sig]
+    if not read then
+        read = { slot = {}, lit = {}, n = 0, own = {}, to = {}, taken = {}, guids = {},
+            sampled = {}, values = {}, snapshots = { { lit = {}, who = {} }, { lit = {}, who = {} } } }
+        zone.lit[sig] = read
     end
+    return read
+end
+
+zone.Sample = function(sig, i, sensor)
+    if not sensor or not sensor.on then return nil end
+    local read, now = zone.Buffer(sig), GetTime()
+    if read.sampleAt ~= now then
+        read.sampleAt = now
+        read.readable = CD.AurasReadable() == true
+        wipe(read.sampled)
+    end
+    if not read.sampled[i] then
+        read.sampled[i] = true
+        read.values[i] = CD.SensorLit(sensor, read.readable)
+    end
+    return read.values[i]
 end
 
 zone.Read = function(s, t, sig)
@@ -1641,11 +1283,7 @@ zone.Read = function(s, t, sig)
         t.zl = lists
     end
     local list = lists[1] == t.prevShort and lists[2] or lists[1]
-    local read = zone.lit[sig]
-    if not read then
-        read = { slot = {}, lit = {}, n = 0, own = {}, to = {}, taken = {}, guids = {} }
-        zone.lit[sig] = read
-    end
+    local read = zone.Buffer(sig)
     local now = GetTime()
     if read.at ~= now then
         read.at = now
@@ -1654,7 +1292,7 @@ zone.Read = function(s, t, sig)
             local h = slots[i].zone[sig]
             if h and h.on then
                 k = k + 1
-                read.slot[k], read.lit[k] = i, CD.SensorLit(h)
+                read.slot[k], read.lit[k] = i, zone.Sample(sig, i, h)
             end
         end
         read.n = k
@@ -1672,7 +1310,7 @@ zone.Read = function(s, t, sig)
             end
             local m = o.member
             if own[i] and m then
-                if not m.shares then read.rest = read.rest or i end
+                if not (m.shares and m.shares[spell]) then read.rest = read.rest or i end
                 local at = m.guid and guids[CD.Assigned(m.guid, spell) or ""]
                 if at and not taken[at] then to[i], taken[at] = at, true end
             end
@@ -1698,9 +1336,9 @@ end
 
 local function ZoneLit(o, sig)
     local h = o.zone[sig]
-    if h and h.on then return CD.SensorLit(h) end
+    if h and h.on then return zone.Sample(sig, o.index, h) end
     for j = 1, MAX do
-        if o.any[j] == sig and o.live[j] and o.sens[j] then return CD.SensorLit(o.sens[j]) end
+        if o.any[j] == sig and o.live[j] and o.sens[j] then return zone.Sample(sig, o.index, o.sens[j]) end
     end
     return nil
 end
@@ -1725,7 +1363,7 @@ local function JustCast(sp)
     end
     if not id then return false end
     local ok, info = pcall(C_Spell.GetSpellCooldown, id)
-    if not ok or type(info) ~= "table" then return false end
+    if not ok or not CD.ReadableTable(info) then return false end
     local active, gcd, start = info.isActive, info.isOnGCD, info.startTime
     if secret(active) or secret(gcd) or secret(start) or not active or gcd or type(start) ~= "number" then return false end
     if GetTime() - start > JUST_CAST or sp.claimed == start then return false end
@@ -1751,7 +1389,7 @@ local function ZoneGive(sig, target, n)
     for k = 1, #slots do
         local o = slots[k]
         local m = o.member
-        if m and not m.fake and k > 1 and not m.shares then
+        if m and not m.fake and k > 1 and not (m.shares and m.shares[spell]) then
             for j = 1, MAX do
                 local t = o.tr[j]
                 if t and o.any[j] == sig then
@@ -1787,12 +1425,14 @@ zone.Settle = function(sig, n)
     if zone.at[sig] == now then return zone.known[sig] end
     zone.at[sig] = now
     local was = zone.seen[sig]
-    local lit, who = {}, {}
+    local buffers = zone.Buffer(sig).snapshots
+    local current = buffers[1] == was and buffers[2] or buffers[1]
+    local lit, who = wipe(current.lit), wipe(current.who)
     for i = 1, #slots do
         local o = slots[i]
         if o.here and o.who then
             local v = ZoneLit(o, sig)
-            if secret(v) then
+            if secret(v) or (v == nil and not o.away) then
                 stats.zoneHidden = stats.zoneHidden + 1
                 zone.seen[sig], zone.known[sig] = nil, false
                 return false
@@ -1800,14 +1440,12 @@ zone.Settle = function(sig, n)
             who[i] = o.who
             if o.away then
                 lit[i] = nil
-            elseif v == nil then
-                if was and was.who[i] == o.who then lit[i] = was.lit[i] end
             else
                 lit[i] = v and true or false
             end
         end
     end
-    zone.seen[sig], zone.known[sig] = { lit = lit, who = who }, true
+    zone.seen[sig], zone.known[sig] = current, true
     if was then
         for i, on in pairs(lit) do
             if on and was.lit[i] == false and was.who[i] == who[i] then ZoneGive(sig, i, n) end
@@ -1833,6 +1471,7 @@ end
 zone.Aim = function()
     local want = zone.want
     wipe(zone.lit)
+    wipe(zone.at)
     wipe(zone.owners)
     local held, sets = {}, {}
     for k = 1, #slots do
@@ -1854,12 +1493,8 @@ zone.Aim = function()
             if need then need = s.here == true end
             local h = s.zone[sig]
             if need and not h then
-                if InCombatLockdown() or failed then
-                    pending = true
-                else
-                    h = NewSensor(s.unit)
-                    s.zone[sig] = h
-                end
+                h = NewSensor(s.unit)
+                s.zone[sig] = h
             end
             if h then
                 if need and Aim(h, sig, sp.filters, s.who) then lit = true else Park(h) end
@@ -1910,10 +1545,6 @@ local function AimPair(s, j, def)
         return true, false
     end
     if not main then
-        if InCombatLockdown() or failed then
-            pending = true
-            return false, false
-        end
         main = NewSensor(s.unit)
         s.sens[j] = main
     end
@@ -1927,10 +1558,6 @@ local function AimPair(s, j, def)
     end
     local sh = s.short[j]
     if not sh then
-        if InCombatLockdown() or failed then
-            pending = true
-            return true, false
-        end
         sh = NewSensor(s.unit)
         s.short[j] = sh
         if not sh then return true, false end
@@ -1988,7 +1615,7 @@ exact.Can = function(def)
     if not (DU and DU.CreateDurationTextBinding) then return nil end
     local id = exact.Id(def)
     local ok, info = pcall(S.GetSpellCooldown, id)
-    if not ok or type(info) ~= "table" then return nil end
+    if not ok or (not secret(info) and type(info) ~= "table") then return nil end
     return id
 end
 
@@ -2007,7 +1634,6 @@ exact.Build = function(c)
     ex.cnt:SetJustifyH("RIGHT")
     ex.rc = charge.NewClock(c)
     ex.bind = CD.DurationTextBinding(ex.text, exact.Fmt)
-    ex.cmp = charge.New()
     c.ex = ex
     return ex
 end
@@ -2022,7 +1648,7 @@ exact.Drop = function(c, t)
     ex.cntF:Hide()
     ex.rc:Clear()
     ex.rc:Hide()
-    ex.due, ex.max = nil, nil
+    ex.max = nil
     if ex.bind then pcall(ex.bind.SetEnabled, ex.bind, false) end
 end
 
@@ -2101,14 +1727,26 @@ exact.Update = function(t)
     if not (ex and id) then return end
     local S = _G.C_Spell
     local ok, info = pcall(S.GetSpellCooldown, id)
-    if not ok or type(info) ~= "table" then return end
     exact.updates = exact.updates + 1
-    if secret(info.isActive) or secret(info.isOnGCD) then return end
-    local on = info.isActive == true and info.isOnGCD ~= true
-    if ex.idle and not on then return end
     local okC, ch = pcall(S.GetSpellCharges, id)
-    local max = okC and type(ch) == "table" and ch.maxCharges or nil
-    if type(max) == "number" and not secret(max) and max > 1 then
+    local max
+    if okC and not secret(ch) and ch ~= nil then
+        okC = CD.ReadableTable(ch)
+        if okC then max = ch.maxCharges end
+    end
+    if not ok or not CD.ReadableTable(info) or secret(info.isActive) or secret(info.isOnGCD)
+        or not okC or secret(ch) or secret(max) then
+        ex.idle, ex.max = nil, nil
+        exact.Clock(ex, nil, false)
+        exact.Bind(ex, nil)
+        exact.Grey(c, ex, 0.5, GREY)
+        ex.cntF:SetAlpha(0)
+        ShowUnknown(t, true)
+        return
+    end
+    ShowUnknown(t, false)
+    local on = info.isActive == true and info.isOnGCD ~= true
+    if type(max) == "number" and max > 1 then
         ex.max, ex.idle = max, nil
         local d
         if not secret(ch.isActive) and ch.isActive == true and S.GetSpellChargeDuration then
@@ -2118,22 +1756,17 @@ exact.Update = function(t)
         exact.Clock(ex, d, true)
         exact.Bind(ex, d)
         local cc = ch.currentCharges
-        pcall(ex.cnt.SetText, ex.cnt, cc)
-        ex.cntF:SetAlpha(1)
-        if type(cc) == "number" and not secret(cc) then
-            ex.due = nil
+        local drawn = pcall(ex.cnt.SetText, ex.cnt, cc)
+        ex.cntF:SetAlpha(drawn and 1 or 0)
+        if not drawn then ShowUnknown(t, true) end
+        if not secret(cc) and type(cc) == "number" then
             exact.Zero(c, ex, cc < 1)
         else
-            ex.cmp.bar:SetMinMaxValues(charge.LO * max, charge.HI * max)
-            pcall(ex.cmp.bar.SetValue, ex.cmp.bar, cc)
-            ex.due = GetTime() + 0.05
-            if not exact.later then
-                exact.later = true
-                C_Timer.After(0.1, exact.ReadAll)
-            end
+            exact.Grey(c, ex, 0.5, GREY)
         end
     else
-        ex.max, ex.due = nil, nil
+        if ex.idle and not on then return end
+        ex.max = nil
         ex.cntF:SetAlpha(0)
         local d
         if on then
@@ -2145,22 +1778,6 @@ exact.Update = function(t)
         exact.Zero(c, ex, on)
         ex.idle = not on or nil
     end
-end
-
-exact.Read = function(t)
-    local c = t.cell
-    local ex = c and c.ex
-    if not (ex and ex.due and ex.max) or GetTime() < ex.due or charge.ok ~= true then return end
-    local ok, has = pcall(charge.Past, ex.cmp, 0.5 / ex.max)
-    if not ok or type(has) == "nil" then return end
-    exact.reads = exact.reads + 1
-    local okG, err = pcall(exact.Grey, c, ex, EvalBool(has, 0, 1), EvalBool(has, 1, GREY))
-    if not okG then Fault(err) end
-end
-
-exact.ReadAll = function()
-    exact.later = nil
-    for t in pairs(exact.on) do exact.Read(t) end
 end
 
 exact.Hit = function(t, id)
@@ -2226,7 +1843,7 @@ end
 local function AssignSlot(s, m, list, cfg, now)
     local n = list and mmin(#list, MAX) or 0
     local fake = m and m.fake or false
-    local sensored = s.sensored and not fake and built and not failed
+    local sensored = s.sensored and not fake
     local watch, fast = false, false
     s.who = (m and m.guid) or (s.index == 1 and "player") or nil
     wipe(s.byCast)
@@ -2248,7 +1865,6 @@ local function AssignSlot(s, m, list, cfg, now)
                 Clear(t, Now())
             end
             t.def = def
-            if t.charges and sensored then charge.Ensure(t) elseif not t.charges then charge.Free(t) end
             local look, cs, ct, c = cfg, size, text, s.cells[j]
             if not c or not pcall(Dress, c, def, look, cs, ct) then
                 if c then Scrap(c) end
@@ -2266,6 +1882,7 @@ local function AssignSlot(s, m, list, cfg, now)
                 c.glow:SetAlpha(0)
             end
             t.cell = c
+            if old ~= t then t.unknown = sensored and not def.spell.castOnly and not t.shared end
             local live, dual, any = false, false, nil
             if (sensored and def.spell.castOnly) or (not sensored and not fake and s.index > 1) then
                 exact.Drop(c, t)
@@ -2402,7 +2019,7 @@ local function Layout(cfg)
         end
     end
     holder:SetSize(x + width, mmax(size, tallest))
-    local moving = CD.IsUnlocked("cds")
+    local moving = ns.RaidTools.On() and CD.IsUnlocked("cds")
     holder:SetShown(#list > 0 or moving)
     holder.bg:SetShown(moving)
     holder.mover:SetShown(moving)
@@ -2528,43 +2145,18 @@ local function EnsureFrame()
     meter = layer:CreateFontString(nil, "OVERLAY")
     meter:SetPoint("CENTER", layer, "CENTER", 0, 0)
     meter:SetAlpha(0)
-    arcHost = CreateFrame("Frame", nil, UIParent)
-    arcHost:SetSize(1, 1)
-    arcHost:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 0)
-    pcall(arcHost.SetScale, arcHost, ARC)
     local probe = layer:CreateTexture(nil, "BACKGROUND")
     probe:Hide()
     if probe.SetRadialProgressBarPercent and probe.SetRadialProgressBarReverse and probe.ClearRadialProgressBar then
-        swipe.probe = {}
-        for i, wide in ipairs({ true, false }) do
-            local arc, gap = NewArc(wide)
-            swipe.probe[i] = { arc = arc, gap = gap, wide = wide }
-        end
+        swipe.on = true
     else
         swipe.on, swipe.why = false, "this client cannot draw a texture as a clock wipe"
     end
-    charge.probe = charge.New()
     ApplyPosition()
 end
 
-local function EnsureEngine()
-    if failed or unavailable then return end
-    if InCombatLockdown() then
-        waitBuild = true
-        return
-    end
-    waitBuild = false
-    if not sensHost then
-        sensHost = CreateFrame("Frame", nil, UIParent)
-        sensHost:SetSize(1, 1)
-        sensHost:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 0, 0)
-    end
-    for i, s in ipairs(slots) do s.sensored = i > 1 or selfSensors end
-    built = true
-end
-
 local function Live(cfg)
-    if not cfg.enabled or unavailable then return false end
+    if not cfg.enabled or not ns.RaidTools.On() then return false end
     return CD.ShowHere(cfg.showIn)
 end
 
@@ -2580,7 +2172,6 @@ local function Refresh()
     local now = GetTime()
     local on = Live(cfg)
     local seen, cells, reads = {}, false, false
-    pending = false
     fought = InCombatLockdown() and true or false
     wipe(zone.want)
     wipe(exact.on)
@@ -2625,7 +2216,6 @@ local function Refresh()
         if not seen[m] then
             for _, t in pairs(m.tr) do
                 t.cell = nil
-                charge.Free(t)
             end
             members[key] = nil
         end
@@ -2668,18 +2258,14 @@ end
 
 local evt = CreateFrame("Frame")
 local LIVE_EVENTS = {
-    "GROUP_ROSTER_UPDATE", "PLAYER_REGEN_ENABLED", "INSPECT_READY", "PLAYER_SPECIALIZATION_CHANGED",
+    "PLAYER_ENTERING_WORLD", "ADDON_RESTRICTION_STATE_CHANGED", "GROUP_ROSTER_UPDATE", "PLAYER_REGEN_ENABLED", "INSPECT_READY", "PLAYER_SPECIALIZATION_CHANGED",
     "PLAYER_ROLES_ASSIGNED", "TRAIT_CONFIG_UPDATED", "PLAYER_TALENT_UPDATE", "READY_CHECK",
 }
 local listening = false
 
 local function Apply()
     local cfg = GetCfg()
-    if door.state ~= "exact" and door.state ~= "close" then
-        door = TestDoor()
-        unavailable = not (HAS_WIDGETS and DoorOpen())
-    end
-    local wanted = (cfg.enabled and ns.RaidTools.On() and not CD.STANDALONE_ON and not unavailable) and true or false
+    local wanted = (cfg.enabled and ns.RaidTools.On() and not CD.STANDALONE_ON) and true or false
     if wanted ~= listening then
         listening = wanted
         for _, e in ipairs(LIVE_EVENTS) do
@@ -2690,7 +2276,6 @@ local function Apply()
     if not (wanted or holder) then return end
     EnsureFrame()
     ApplyPosition()
-    if wanted then EnsureEngine() end
     Refresh()
 end
 
@@ -2700,23 +2285,29 @@ CD.OnReady(function()
     local db = CD.SettingsStore("cds").DB()
     if db.groupOnly == false and db.showIn == nil then db.showIn = "always" end
     db.groupOnly = nil
-    evt:RegisterEvent("PLAYER_ENTERING_WORLD")
     ApplySoon()
 end)
 evt:SetScript("OnEvent", function(_, event, arg1)
-    if event == "PLAYER_ENTERING_WORLD" then
+    if event == "PLAYER_ENTERING_WORLD" or event == "ADDON_RESTRICTION_STATE_CHANGED" then
+        wipe(zone.seen)
+        wipe(zone.at)
+        wipe(zone.lit)
         for i = 1, #slots do zone.Stale(slots[i]) end
+        if event == "ADDON_RESTRICTION_STATE_CHANGED" then
+            for t in pairs(exact.on) do exact.Update(t) end
+            for _, s in ipairs(slots) do
+                if s.member and s.event == "UNIT_AURA" then s.reads = READS_AFTER end
+            end
+            Wake()
+            return
+        end
         if CD.InInstance() then swaps.Again() end
         C_Timer.After(0.5, ApplySoon)
         return
     end
-    if not GetCfg().enabled then return end
+    if not listening then return end
     if event == "PLAYER_REGEN_ENABLED" then
-        if waitBuild or pending then
-            ApplySoon()
-        elseif fought then
-            QueueRefresh()
-        end
+        if fought then QueueRefresh() end
     elseif event == "INSPECT_READY" then
         if secret(arg1) or not arg1 then return end
         for _, s in ipairs(slots) do
@@ -2739,6 +2330,7 @@ evt:SetScript("OnEvent", function(_, event, arg1)
                     specByGUID[m.guid] = nil
                     m.spec, m.tries = nil, nil
                     wipe(m.has)
+                    m.shares = nil
                     swaps.Stale(m)
                 end
             end
@@ -2774,13 +2366,11 @@ local function Status(p)
         end
     end
     p("shown =", cfg.enabled and "on" or "off", "| moving =", CD.IsUnlocked("cds") and "yes" or "no",
-        "| widgets =", HAS_WIDGETS and "ok" or "|cffff5555no aura container widgets|r",
-        "| sensors =", built and (watching .. " watching") or "not built")
-    p("value check =", DoorLine(), unavailable and "| |cffff5555tracking is off because of this|r" or "")
-    p("swipe =", SwipeLine(), "| charges =", charge.Line())
+        "| sensors =", watching, "|", DoorLine())
+    p("swipe =", SwipeLine())
     p("reads =", stats.reads, "| hidden =", stats.secret, "| starts seen in the open =", stats.edges,
         "| errors =", stats.errors, "| your casts =", stats.own, "| hidden casts =", stats.ownHidden)
-    p("group casts read =", stats.group, "| group casts hidden =", stats.groupHidden, "| read from cast GUID =", stats.fromGuid)
+    p("group casts read =", stats.group, "| group casts hidden =", stats.groupHidden)
     p("shared cooldowns: received =", stats.synced, "| sent =", stats.syncSent, "| guesses undone =", stats.zoneUndone,
         sync.pending and "| waiting to send" or "")
     p("shared buffs: given to one caster =", stats.zoneGiven, "| by shared target =", stats.zoneShared, "| your own =", stats.zoneMine, "| hidden reads =", stats.zoneHidden)
@@ -2835,55 +2425,23 @@ local function Status(p)
             if m.gated then p("   not shown, talent not taken: " .. m.gated) end
         end
     end
-    if failed then p("|cffff5555buff sensors stopped, timing from casts and shared cooldowns: " .. failed .. "|r") end
-    if waitBuild then p("the sensors are built when combat ends; until then, timing from casts and shared cooldowns") end
-    if pending then p("some buff lists are applied when combat ends") end
     if stats.lastErr then p("last error: " .. stats.lastErr) end
 end
 
-local function DoorDump(p)
-    door = TestDoor()
-    p("value check =", DoorLine())
-    if not EvalBool then return end
-    for _, v in ipairs({ 0.5, 0.123456789, 37 / 255, 1 / 3, 1 / 255, 254 / 255, 1.5, 300, -0.25 }) do
-        local ok, r = pcall(EvalBool, true, v, 0)
-        local got
-        if not ok then
-            got = "refused: " .. tostring(r)
-        elseif secret(r) then
-            got = "hidden"
-        elseif type(r) == "number" then
-            got = format("%.10f (off by %.1e)", r, abs(r - v))
-        else
-            got = type(r)
-        end
-        p(format("   %.10f ->", v), got)
-    end
-end
-
 local function TestTimers(p)
-    local n, count, through = Now(), 0, 0
+    local n, count = Now(), 0
     for _, s in ipairs(slots) do
         for j = 1, MAX do
             local t = s.tr[j]
             if t and not t.exact then
                 charge.Start(t, n)
-                if EvalBool and not t.loop then
-                    local sl = t.slot[t.cur]
-                    local ok1, c = pcall(EvalBool, true, sl.c, 0)
-                    local ok2, v = pcall(EvalBool, true, 1, 0)
-                    if ok1 and ok2 then
-                        sl.c, sl.v = c, v
-                        through = through + 1
-                    end
-                end
                 Push(t)
                 count = count + 1
             end
         end
     end
     EnsureTicker()
-    p("started", count, "timers by hand,", through, "of them through the value check")
+    p("started", count, "timers by hand")
 end
 
 CD.commands.cd = function(rest)
@@ -2911,7 +2469,7 @@ CD.commands.cd = function(rest)
             p("scale takes a number from 0.5 to 2")
         end
     elseif cmd == "door" then
-        DoorDump(p)
+        p(DoorLine())
     elseif cmd == "test" then
         TestTimers(p)
     else
@@ -2929,6 +2487,7 @@ CD.Listen("SettingsChanged", function(store)
     if store == "cds" then ApplySoon() end
 end)
 CD.Listen("Unlocked", ApplySoon)
+CD.Listen("Reapply", ApplySoon)
 
 table.insert(CD.tests, function() TestTimers(function() end) end)
 
@@ -2995,10 +2554,11 @@ do
         end
         if not known then return nil end
         local info = C_Spell.GetSpellCooldown(known)
-        if secret(info) or type(info) ~= "table" then return false end
+        if not CD.ReadableTable(info) then return false end
         local start, dur, gcd = info.startTime, info.duration, info.isOnGCD
         if secret(start) or secret(dur) or secret(gcd) then return false end
-        if gcd or type(dur) ~= "number" or dur <= 1.5 then return 0, 0 end
+        if type(dur) ~= "number" or type(start) ~= "number" then return false end
+        if gcd or dur <= 1.5 then return 0, 0 end
         local ends = start + dur
         return mmax(0, ends - GetTime()), floor(ends + 0.5), dur
     end
@@ -3012,16 +2572,21 @@ do
 
     function sync.mine.Guess(id)
         local now = GetTime()
-        local own = slots[1].member and slots[1].member.tr[id]
+        local own = slots[1] and slots[1].member and slots[1].member.tr[id]
         local cd = sync.mine.length[id] or (own and own.cd) or SPELLS[id].cd
         local e, cast = sync.mine.ends[id], sync.mine.cast[id]
         if cast and cd and (not e or cast + cd > e) then e = cast + cd end
-        if not e or e <= now then return 0, 0 end
+        if not e or e <= now then return nil end
         return e - now, floor(e + 0.5)
+    end
+
+    local function Enabled()
+        return ns.RaidTools.On() and GetCfg().enabled
     end
 
     local function Send()
         sync.timer = nil
+        if not Enabled() then return end
         local force = sync.force
         sync.force = nil
         local channel = IsInRaid() and "RAID" or IsInGroup() and "PARTY" or nil
@@ -3036,17 +2601,15 @@ do
         for _, e in ipairs(list) do
             local id = type(e) == "table" and e[1] or e
             local left, at, dur = CdLeft(SPELLS[id])
-            if left ~= nil then
-                if left ~= false and not InCombatLockdown() then
-                    sync.mine.Learn(id, left, dur)
-                else
-                    left, at = sync.mine.Guess(id)
-                end
-            end
             if left == false then
-                if not sync.pending then Note("send held: cooldown hidden for " .. id, true) end
-                sync.pending = true
-                return
+                left, at = sync.mine.Guess(id)
+            elseif left ~= nil then
+                if not InCombatLockdown() then
+                    sync.mine.Learn(id, left, dur)
+                elseif left == 0 then
+                    local estimate, finish = sync.mine.Guess(id)
+                    if estimate then left, at = estimate, finish end
+                end
             end
             if left then
                 parts[#parts + 1] = format("%d:%d", id, ceil(left))
@@ -3067,6 +2630,7 @@ do
     end
 
     local function SendSoon(delay, force)
+        if not Enabled() then return end
         if force then sync.force = true end
         if sync.timer then return end
         sync.timer = C_Timer.NewTimer(delay, Send)
@@ -3114,6 +2678,7 @@ do
     end
 
     local function Shared(t, left, n)
+        t.shared, t.unknown = true, false
         if left <= 0 then
             t.slot[1].v, t.slot[2].v = 0, 0
         else
@@ -3139,15 +2704,19 @@ do
         if not s then return end
         stats.synced = stats.synced + 1
         local m = s.member
-        m.shares = true
+        m.shares = m.shares and wipe(m.shares) or {}
         local grow = false
         for id in body:gmatch("(%d+):%d+") do
             id = tonumber(id)
+            if SPELLS[id] then m.shares[id] = true end
             if SPELLS[id] and not m.has[id] then
                 m.has[id] = true
                 local t = m.tr[id]
                 if not (t and t.cell) then grow = true end
             end
+        end
+        for id, tracker in pairs(m.tr) do
+            if not m.shares[id] then tracker.shared = nil end
         end
         if grow then
             Refresh()
@@ -3179,10 +2748,23 @@ do
         EnsureTicker()
     end
 
+    local function OwnTaunt(id)
+        local guid, name = UnitGUID("player"), UnitName("player")
+        if secret(guid) or secret(name) or not guid then return end
+        CD.TauntAlert(guid, name, ClassOf("player"), id)
+    end
+
     local events = CreateFrame("Frame")
     events:SetScript("OnEvent", function(_, event, a, b, c, d, e)
+        if not Enabled() then
+            if event == "UNIT_SPELLCAST_SUCCEEDED" and ns.RaidTools.On() and CD.Settings().taunt.enabled
+                and not secret(c) and castRoot[c] then
+                OwnTaunt(castRoot[c])
+            end
+            return
+        end
         if event == "CHAT_MSG_ADDON" then
-            if a == PREFIX then Receive(b, c, d) end
+            if not secret(a) and a == PREFIX then Receive(b, c, d) end
         elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
             local name
             if not secret(c) then
@@ -3195,7 +2777,7 @@ do
             end
             if not secret(c) and castRoot[c] then
                 sync.mine.cast[castRoot[c]] = GetTime()
-                CD.TauntAlert(UnitGUID("player"), UnitName("player"), ClassOf("player"), castRoot[c])
+                OwnTaunt(castRoot[c])
             end
             if IsInGroup() and (sync.pending or secret(c) or castRoot[c] or sync.resets[c] or (name and sync.names[name])) then
                 SendSoon(0.3)
@@ -3212,7 +2794,7 @@ do
                 sync.fight = nil
                 local parts = {}
                 for _, k in ipairs({ "synced", "syncSent", "zoneUndone", "zoneGiven", "zoneShared", "zoneMine",
-                    "zoneHidden", "group", "groupHidden", "fromGuid", "own", "ownHidden", "reads", "secret", "errors" }) do
+                    "zoneHidden", "group", "groupHidden", "own", "ownHidden", "reads", "secret", "errors" }) do
                     parts[#parts + 1] = k .. " " .. ((stats[k] or 0) - (was[k] or 0))
                 end
                 Note(format("boss end: %s, %s; %s", secret(b) and "?" or tostring(b),
@@ -3227,15 +2809,43 @@ do
         end
     end)
 
-    CD.OnReady(function()
-        C_ChatInfo.RegisterAddonMessagePrefix(PREFIX)
+    local syncing, casts, registered
+    local function Reconcile()
+        local on = Enabled() and true or false
+        local wantCasts = on or (ns.RaidTools.On() and CD.Settings().taunt.enabled) or false
+        if syncing == on and casts == wantCasts then return end
+        syncing, casts = on, wantCasts
+        events:UnregisterAllEvents()
+        if casts then events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player") end
+        if not on then
+            if sync.timer then sync.timer:Cancel() end
+            if sync.askTimer then sync.askTimer:Cancel() end
+            sync.timer, sync.askTimer, sync.pending, sync.askLater = nil, nil, nil, nil
+            sync.force, sync.sig, sync.fight = nil, nil, nil
+            wipe(sync.mine.cast)
+            wipe(sync.mine.ends)
+            return
+        end
+        if not registered then
+            C_ChatInfo.RegisterAddonMessagePrefix(PREFIX)
+            registered = true
+        end
         events:RegisterEvent("CHAT_MSG_ADDON")
-        events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
         events:RegisterEvent("GROUP_ROSTER_UPDATE")
         events:RegisterEvent("PLAYER_ENTERING_WORLD")
         events:RegisterEvent("PLAYER_REGEN_ENABLED")
         events:RegisterEvent("ENCOUNTER_START")
         events:RegisterEvent("ENCOUNTER_END")
+        if IsInGroup() then
+            SendSoon(3, true)
+            sync.askTimer = C_Timer.NewTimer(3, sync.Ask)
+        end
+    end
+
+    CD.OnReady(function()
+        CD.Listen("SettingsChanged", Reconcile)
+        CD.Listen("Reapply", Reconcile)
+        Reconcile()
     end)
 end
 
@@ -3275,4 +2885,3 @@ do
 end
 
 CD.CDReset = function() ResetAll(HOLD) end
-CD.CDUnavailable = function() return unavailable end

@@ -779,7 +779,9 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   cheaper prerequisites before the final craft and puts its missing auction-house materials on the
   Shopping List. Start Queue only selects the next ready entry, and each Craft Next hardware click starts
   one batch because Blizzard does not allow automated profession opening or unattended crafting. The
-  window stays open when the profession window closes.
+  window stays open when the profession window closes. A started batch waits through the visible
+  cast and two seconds for late results before another request is allowed. Success reduces the
+  remaining quantity once per cast GUID.
 - The Crafting Queue footer widens Clear and Start to their labels on every render, since a font the
   game has not loaded yet measures 0 wide when the buttons are made. When Add Missing then has no room
   between them, as in Russian, it moves to its own row above them.
@@ -1101,6 +1103,8 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   right-click does nothing on them; to disenchant one, take it off the set or list or cast Disenchant by hand.
   Sets match by item ID, so a spare copy is kept too. A list or lock changed with the window open has no
   event here, so a click on Disenchant All reads the bags again before the secure cast.
+- The button rechecks its switch on release. Disabling it closes the window. A secure state driver
+  clears the action and bag target on entering combat, including for direct key bindings.
 - Enchanting's profession ID is 333; the window's Disenchant button shows for your own Enchanting only.
 - Trade Enchants is off by default. On, it listens to the trade events and to whisper, party and
   instance chat; only while a trade is open does it listen to the profession, bag and combat events. Its

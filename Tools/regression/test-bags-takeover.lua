@@ -72,8 +72,9 @@ end
 
 local window = { shown = false, opens = 0 }
 local values = { enabled = false }
-local listeners = {}
+local listeners, apply = {}, nil
 local ns = {
+    OnApply = function(fn) apply = fn end,
     FEATURES = { bags = { enabled = false } },
     UI = { ModuleSettings = function(_, defaults)
         return { Get = function(k) if values[k] == nil then return defaults[k] end return values[k] end,
@@ -109,11 +110,15 @@ Load("NaowhForever_Bags/Bags.lua")
 Load("NaowhForever_Bags/Constants.lua")
 local B = ns.Bags
 local bankApplied, savedApplied, guildApplied, windowApplied, guardApplied
-B.BankWindow = { Apply = function(on) bankApplied = on end, IsOpen = function() return false end }
+B.Mover = { Cancel = function() end }
+B.Items = { SetsChanged = function() end }
+B.Sections = { Invalidate = function() end }
+B.BankWindow = { Relayout = function() end, Apply = function(on) bankApplied = on end, IsOpen = function() return false end }
 B.Guard = { Apply = function(on) guardApplied = on end }
 B.Saved = { Apply = function(on) savedApplied = on end }
 B.GuildBank = { Apply = function(on) guildApplied = on end }
 B.Window = {
+    Relayout = function() end,
     IsShown = function() return window.shown end,
     Open = function() window.shown, window.opens = true, window.opens + 1 end,
     Close = function() window.shown = false end,
@@ -151,6 +156,12 @@ Check("a protected frame is left as it is", locked.mouse)
 Check("on, the bank window listens for the banker", bankApplied == true)
 Check("on, the bag window is made ready before a fight", windowApplied == true)
 Check("on, locked items are guarded", guardApplied == true)
+values.bank, values.guildBank = false, false
+apply()
+Check("profile switches both banks off", not bankApplied and not guildApplied)
+values.bank, values.guildBank = true, true
+apply()
+Check("profile switches both banks on", bankApplied and guildApplied)
 bank:Show()
 Check("bank bought through native controls", bank.alpha == 0 and not purchase.mouse and B.Takeover.ShowBank()
     and bank.alpha == 1 and purchase.mouse and not item.mouse)

@@ -18,6 +18,18 @@ import auction_feed  # noqa: E402
 
 
 class AuctionFeedTest(unittest.TestCase):
+    def test_release_feed(self):
+        house = {1: {"faction": "Horde", "prices": {12: 34}}}
+        both = {"us": house, "eu": house}
+        valid = auction_feed.lua(both, 100)
+        self.assertEqual(auction_feed.check_feed(valid, 120), 100)
+        for bad in ("ns.AuctionFeed = { time = 0, regions = {} }", auction_feed.lua(both, 0),
+                    auction_feed.lua(both, 121), valid[:-5], auction_feed.lua({"us": house}, 100),
+                    auction_feed.lua({"us": {}, "eu": house}, 100), valid.replace('prices = "c:y"', 'prices = ""'),
+                    valid.replace('Horde = "c:y"', 'Horde = ""')):
+            with self.subTest(feed=bad), self.assertRaises(ValueError):
+                auction_feed.check_feed(bad, 120)
+
     def test_lowest_price_for_one(self):
         auctions = [{"item": {"id": 2589}, "quantity": 20, "buyout": 600},
                     {"item": {"id": 2589}, "quantity": 5, "buyout": 125},

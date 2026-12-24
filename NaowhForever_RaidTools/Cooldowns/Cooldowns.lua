@@ -236,10 +236,13 @@ local function OnLogin(self)
     SlashCmdList.NAOWHFOREVERPRT = OnSlash
     hooksecurefunc(ns, "ShowUnlockMode", function() SetUnlocked(true) end)
     hooksecurefunc(ns, "HideUnlockMode", function() SetUnlocked(false) end)
+    local function Reapply()
+        if ready then CD.Fire("Reapply") else Boot() end
+    end
     hooksecurefunc(RT.Settings, "Set", function(key)
-        if key == "enabled" then Boot() end
+        if key == "enabled" then Reapply() end
     end)
-    ns.OnApply(Boot)
+    ns.OnApply(Reapply)
     Boot()
 end
 

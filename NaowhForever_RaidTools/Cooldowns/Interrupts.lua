@@ -222,7 +222,7 @@ end
 
 local function Watch(practice)
     Unwatch()
-    if not practice and not Cfg().enabled then return false end
+    if not ns.RaidTools.On() or (not practice and not Cfg().enabled) then return false end
     rot = Interrupts.Rotation()
     if not rot then return false end
     unit = practice and "focus" or Interrupts.Unit(rot)
@@ -263,6 +263,8 @@ local function OnCastStart()
 end
 
 events:SetScript("OnEvent", function(_, event)
+    if not ns.RaidTools.On() or (not practicing and not Cfg().enabled) then return Unwatch() end
+    if not watching and event ~= "ENCOUNTER_START" then return end
     if event == "ENCOUNTER_START" then
         if select(2, GetInstanceInfo()) == "raid" then Watch() end
     elseif event == "ENCOUNTER_END" then
@@ -328,13 +330,28 @@ CD.Listen("Unlocked", function()
     end
     if box then box.mover:SetShown(on) end
 end)
-CD.Listen("SettingsChanged", function()
+local function Reconcile()
+    if not ns.RaidTools.On() or not Cfg().enabled then
+        events:UnregisterEvent("ENCOUNTER_START")
+        events:UnregisterEvent("ENCOUNTER_END")
+        Unwatch()
+        if hideTimer then hideTimer:Cancel(); hideTimer = nil end
+        if box and not CD.IsUnlocked("interrupt") then HideBox() end
+        return
+    end
+    events:RegisterEvent("ENCOUNTER_START")
+    events:RegisterEvent("ENCOUNTER_END")
+    if not watching and select(2, GetInstanceInfo()) == "raid"
+        and CD.Ask(C_InstanceEncounter.IsEncounterInProgress) then Watch() end
     if box and box:IsShown() then
         if CD.IsUnlocked("interrupt") then Sample() elseif watching then Show() end
     end
-end)
+end
 
 CD.OnReady(function()
-    events:RegisterEvent("ENCOUNTER_START")
-    events:RegisterEvent("ENCOUNTER_END")
+    CD.Listen("SettingsChanged", function(store)
+        if store == "interrupt" then Reconcile() end
+    end)
+    CD.Listen("Reapply", Reconcile)
+    Reconcile()
 end)

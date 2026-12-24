@@ -49,13 +49,12 @@ local WHERE = Choices({ "raid", "group", "always" }, { "Raids", "Any Group", "An
 local TAUNT_WHERE = Choices({ "party", "raid", "both" }, { "Groups", "Raids", "Groups & Raids" })
 
 local OFF_WHY = "Turn on Raid Tools"
-local UNAVAILABLE_WHY = "Your game client can't read cooldown timers exactly, so the list can't run"
+
 local WARNING = ns.Shared.Style.RED_RGB
-local TEXT_CDS_WARNING = "Raid Cooldowns will not work in restricted content (raid boss fights and battlegrounds). "
-    .. "Other players in your group need this feature turned on to work."
-local TEXT_SHARED = "Spells that buff other players, like Blessing of Protection or Innervate, can't be tied to who "
-    .. "cast them. When two players have the same one, your own casts are always yours and the rest go to whoever "
-    .. "had it ready. In a boss fight the game can hide these buffs, and then both show it as used."
+local TEXT_CDS_WARNING = "Boss fights and battlegrounds can hide buffs and casts. A ? means the cooldown is unknown. "
+    .. "Other players in your group need this feature turned on to share their cooldowns."
+local TEXT_SHARED = "Buffs like Blessing of Protection or Innervate can't be tied to who cast them with certainty. "
+    .. "When several players have the spell, the list estimates who used it until a shared cooldown arrives."
 local TEXT_REQUESTS_WARNING = "In restricted areas any whisper brings up the popup, since the addon can't read the message."
 local TEXT_NOTE_TITLE = "Kick Block"
 local TEXT_NOTE_HELP = "Paste it from intstart to intend. Start a line with Boss1: to Boss5: or Focus: to say what it "
@@ -92,7 +91,7 @@ listPage:Info({ id = "warning", name = "Where It Works", order = 1, open = true,
 
 listPage:Card({
     id = "list", name = "Raid Cooldowns", order = 10, switch = "enabled",
-    switchWhy = function() return SwitchWhy() or (CD.CDUnavailable() and UNAVAILABLE_WHY or nil) end,
+    switchWhy = SwitchWhy,
     help = "Defensives, externals, combat res, taunts and interrupts for everyone in the group, with their cooldowns.",
     rows = {
         { key = "sort", label = "Sort By", choice = SORT },

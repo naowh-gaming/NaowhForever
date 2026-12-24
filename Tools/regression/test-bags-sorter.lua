@@ -121,6 +121,7 @@ local function Load(path)
 end
 Load("NaowhForever_Bags/Bags.lua")
 Load("NaowhForever_Bags/Constants.lua")
+Load("Shared/Game/Bags.lua")
 Load("NaowhForever_Bags/Rules/Lock.lua")
 Load("NaowhForever_Bags/Rules/Sections.lua")
 local Sorter

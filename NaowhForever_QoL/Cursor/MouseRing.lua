@@ -473,8 +473,8 @@ end
 local function ReadCast()
     state.castPending = false
     local _, _, _, startMs, endMs = UnitCastingInfo("player")
-    if not startMs then _, _, _, startMs, endMs = UnitChannelInfo("player") end
-    if startMs and not Secret(startMs) and not Secret(endMs) then
+    if not Secret(startMs) and not startMs then _, _, _, startMs, endMs = UnitChannelInfo("player") end
+    if not Secret(startMs) and not Secret(endMs) and startMs and endMs then
         local already = state.casting
         state.casting, state.castStart, state.castEnd = true, startMs / MS, endMs / MS
         if not already then castDelay = DelaySwipe("castSwipeAllowed", castDelay, AllowCastSwipe) end
@@ -487,7 +487,8 @@ end
 
 local function ReadGCD()
     local info = C_Spell.GetSpellCooldown(ns.GCDSpell())
-    if info and info.isOnGCD and not Secret(info.duration) and not Secret(info.startTime)
+    if not Secret(info) and info and not Secret(info.isOnGCD) and info.isOnGCD
+        and not Secret(info.duration) and not Secret(info.startTime)
         and not Secret(info.modRate) then
         local wasReady = state.gcd == nil
         if wasReady or state.gcd.startTime ~= info.startTime then

@@ -152,6 +152,7 @@ values.bagSplits = true
 Load("Shared/Game/Search.lua")
 Load("NaowhForever_Bags/Bags.lua")
 Load("NaowhForever_Bags/Constants.lua")
+Load("Shared/Game/Bags.lua")
 Load("NaowhForever_Bags/Rules/Lock.lua")
 
 -- Item facts and buttons as the game's would read them, from the fake bags.

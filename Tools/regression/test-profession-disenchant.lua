@@ -170,8 +170,20 @@ _G.IsShiftKeyDown = function() return false end
 _G.HandleModifiedItemClick = Noop
 _G.hooksecurefunc = function() end
 
+local apply, change, guard, enabled = nil, nil, nil, true
+_G.NaowhForever.OnApply = function(fn) apply = fn end
+_G.NaowhForever.Professions.Settings.OnChange = function(fn) change = fn end
+_G.NaowhForever.Professions.Settings.Get = function() return enabled end
+_G.RegisterStateDriver = function(frame, state, rule)
+    assert(state == "combat" and rule == "[combat] on; off")
+    guard = frame
+end
+function methods.SetFrameRef(self, key, frame) self[key] = frame end
+function methods.GetFrameRef(self, key) return self[key] end
+
 dofile("NaowhForever_Professions/UI/Disenchant.lua")
 _G.NaowhForever.OpenDisenchant()
+assert(guard and change and apply, "secure guard and settings callbacks are registered")
 assert(secureButton and eventFrame, "the disenchant secure button or event frame was not built")
 assert(secureButton:GetAttribute("type") == "macro", "the next item was not armed")
 local macro = secureButton:GetAttribute("macrotext")

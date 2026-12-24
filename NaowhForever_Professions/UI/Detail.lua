@@ -417,10 +417,15 @@ local function EndBatch()
     if batchEvents then batchEvents:UnregisterAllEvents() end
 end
 
+local function CastingRecipe(recipeID)
+    local id = select(CASTING_SPELL, UnitCastingInfo("player"))
+    return not (issecretvalue and issecretvalue(id)) and id == recipeID
+end
+
 local function BatchStopped()
     local stopped = batch
     C_Timer.After(STOP_GRACE, function()
-        if batch == stopped and select(CASTING_SPELL, UnitCastingInfo("player")) ~= stopped.recipeID then
+        if batch == stopped and not CastingRecipe(stopped.recipeID) then
             EndBatch()
         end
     end)
@@ -429,7 +434,7 @@ end
 local function OnBatchEvent(_, event, _, _, spellID)
     if not batch then return end
     if event == "UPDATE_TRADESKILL_CAST_STOPPED" then return BatchStopped() end
-    if spellID ~= batch.recipeID then return end
+    if (issecretvalue and issecretvalue(spellID)) or spellID ~= batch.recipeID then return end
     if event == "UNIT_SPELLCAST_INTERRUPTED" then return EndBatch() end
     if win.qty:HasFocus() or win.qty:GetText() ~= tostring(batch.left) then return EndBatch() end
     batch.left = batch.left - 1

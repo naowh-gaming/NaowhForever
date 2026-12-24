@@ -147,6 +147,12 @@ Set("bankMarkerSave", true)
 Set("bankMarkerMode", "move")
 Put(1, 202, 10)
 Bank.Mark(202)
+ns.ItemLocked = function(id) return id == 202 end
+Fire("BANKFRAME_OPENED")
+Advance(1)
+assert(not pending and #requests == 1, "a locked item is never queued for automatic deposit")
+Fire("BANKFRAME_CLOSED")
+ns.ItemLocked = nil
 Fire("BANKFRAME_OPENED")
 Advance(1)
 Settle(4)
@@ -186,7 +192,10 @@ Put(1, 301)
 Put(2, 302)
 Bank.Mark(301)
 Bank.SellGreys()
+Put(3, 303)
 Advance(1)
+assert(bags[0][3].itemID == 303, "a new grey stays until the next sale")
+bags[0][3] = nil
 assert(bags[0][1] and not bags[0][2] and #greySales == 1 and greySales[1] == 302,
     "selective grey selling protects bank marks and sells other greys")
 Set("bankMarker", false)

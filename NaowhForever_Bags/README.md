@@ -155,9 +155,9 @@ NaowhForever_Bags/
   so there the option is greyed out and says why.
 - Panels are placed by three layouts, Flow, Columns and Rows, plus a per-section "Start a New Row" (offered in
   Flow only, the one layout where sections share a row), rather than dragged and sized freely on a grid.
-- Lock is account-wide (`bagsLocked` in the account settings), so a locked item holds on every character. QoL's
-  Junk Marker, Bag Space and Destroy Cheapest read it through `ns.ItemLocked`, guarded, so they behave as before
-  when Bags isn't loaded.
+- Lock is account-wide (`bagsLocked` in the account settings). Shared reads saved locks for QoL and
+  The Market even when Bags is unloaded. Bags provides the lock editor and guards its own buttons.
+  EllesmereUI sells independently. NF warns when its Auto Sell Junk could sell locked greys.
 - A locked item's button stops taking the click that would lose the item (`RegisterForClicks`): right-clicks while a
   vendor, trade, mailbox or auction house is open, and every click while Disenchant waits for its target. The
   game's click code then never runs, so nothing covers the button or replaces its script, and it works in combat.
@@ -175,7 +175,8 @@ NaowhForever_Bags/
   targets `target-bag1` and `target-slot1` only while the spell can take an item, so a cast that didn't start never
   uses or equips one. Without the 1 a right-click would aim a spell that is already waiting at the last slot. When
   the game refuses an item its cursor stays up and only the player can cancel it, so the chat says so. Right-clicking a
-  button lets you choose: one overlay moves onto the item you point at, and it goes in combat or as the window closes.
+  button lets you choose an item. The overlay remembers the item GUID and checks it again on refresh and
+  click. If that slot changes, point at the new item to select it.
 - Locked items are left out, and Disenchant follows the Disenchant window's kept items, gear sets and BiS list
   (`P.Disenchant`). Scrolls and lockboxes above your Comprehension or Lockpicking are left out. A lockbox counts
   only while its tooltip has the game's `LOCKED` line, the one place that says so.
@@ -199,9 +200,10 @@ NaowhForever_Bags/
   next bag key then closes it and opens the window, which is what the key should do. On a gamepad B does as
   Escape does (`padPassBack`).
 - Sell Junk, Move Matches and the bank's deposit and withdraw tools use the game's `C_Container.UseContainerItem`,
-  six slots every quarter second, and stop when the vendor, bank or mailbox closes. Locked items are never
-  moved. Deposit All from the game (`C_Bank.AutoDepositItemsIntoBank`) is not used: what it moves isn't clear
-  from the game's code.
+  six slots every quarter second. The click records each eligible stack's bag, slot, GUID and count.
+  A later batch skips changed or locked stacks and checks the filter again. Closing the service,
+  disabling Bags or applying a profile cancels the remaining work. Chat totals count requests,
+  since the game can refuse a move.
 - Hovering a bulk action shows how many items and slots match across its source bags. Mail counts only
   what fits in the free attachment slots. Selling skips items with no vendor value. The counts are estimates
   because the game can refuse a move. Keeping the Matches button in place keeps the grid still during search.

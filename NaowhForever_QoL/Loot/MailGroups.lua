@@ -32,7 +32,8 @@ local TEXT_STACK, TEXT_STACKS = ns.L("stack"), ns.L("stacks")
 local button, summary, events
 local qBag, qSlot, qItem, qTo, qGroup = {}, {}, {}, {}, {}
 local qCount = 0
-local lBag, lSlot, lItem = {}, {}, {}
+local lBag, lSlot, lItem, lCount = {}, {}, {}, {}
+local planned
 local kept, perTo = {}, {}
 local target, subject, open, listening
 
@@ -58,7 +59,7 @@ end
 
 local function Queue(bag, slot, itemID, rule, group)
     local info = C_Container.GetContainerItemInfo(bag, slot)
-    if not info or info.isBound or info.isLocked then return end
+    if not info or info.isBound or info.isLocked or (ns.ItemLocked and ns.ItemLocked(itemID)) then return end
     local have = kept[itemID] or 0
     if have < (rule.keep or 0) then
         kept[itemID] = have + info.stackCount
@@ -108,7 +109,19 @@ local function Refresh()
 end
 
 local function SendLetter()
-    if not target then return end
+    if not target or not open or not On() then return end
+    local expected = planned
+    planned = nil
+    if not expected or expected == 0 then return end
+    for i = 1, ATTACHMENTS_MAX_SEND do
+        if i <= expected then
+            if not HasSendMailItem(i) then return end
+            local _, id, _, count = GetSendMailItem(i)
+            if id ~= lItem[i] or count ~= lCount[i] or (ns.ItemLocked and ns.ItemLocked(id)) then return end
+        elseif HasSendMailItem(i) then
+            return
+        end
+    end
     SetSendMailCOD(0)
     SetSendMailMoney(0)
     SendMail(target, subject, "")
@@ -127,10 +140,13 @@ local function Send()
         if k < n and qTo[i] == to then
             k = k + 1
             lBag[k], lSlot[k], lItem[k] = qBag[i], qSlot[i], qItem[i]
+            local info = C_Container.GetContainerItemInfo(lBag[k], lSlot[k])
+            if not info or info.itemID ~= lItem[k] or not info.stackCount then return end
+            lCount[k] = info.stackCount
             if k == 1 then subject = qGroup[i] end
         end
     end
-    target = to
+    target, planned = to, k
     ns.MailAttach(lBag, lSlot, lItem, k, SendLetter)
 end
 

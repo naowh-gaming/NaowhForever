@@ -15,7 +15,7 @@ local reported = {}
 
 local function Setup(on, opts)
     opts = opts or {}
-    local values = { ahShare = on }
+    local values = { enabled = true, ahShare = on }
     local S = { Get = function(key) return values[key] end }
     function S.Set(key, value) values[key] = value end
     local prices = { [HERB] = { 150, NOW - 2 * DAY - 5 }, [OLD] = { 90, NOW - 22 * DAY },
@@ -163,8 +163,13 @@ env, ns, S = Setup(false)
 Check("off by default, nothing is set", env.Auctionator == nil)
 S.Set("ahShare", true)
 Check("a click turns it on", env.Auctionator ~= nil)
+S.Set("enabled", false)
+ns.Apply()
+Check("disabling QoL releases the global", env.Auctionator == nil)
+S.Set("enabled", true)
+Check("enabling QoL restores sharing", env.Auctionator ~= nil)
 S.Set("ahShare", false)
-S.Get = function(key) return key == "ahShare" end
+S.Get = function(key) return key == "enabled" or key == "ahShare" end
 ns.Apply()
 Check("a profile with it on turns it on", env.Auctionator ~= nil)
 
@@ -172,8 +177,13 @@ env, ns = Setup(true, { installed = true })
 Check("not set while Auctionator is installed and enabled", env.Auctionator == nil)
 Check("and the setting says it cannot be turned on", ns.PriceShareFree() == false)
 
-env = Setup(true, { installed = false })
+local provider = { installed = false }
+env, ns = Setup(true, provider)
 Check("set while Auctionator is installed but disabled", env.Auctionator ~= nil)
+
+provider.installed = true
+ns.Apply()
+Check("a newly enabled provider takes precedence", env.Auctionator == nil)
 
 local theirs = { API = { v1 = {} } }
 env, ns, S = Setup(true, { existing = theirs })

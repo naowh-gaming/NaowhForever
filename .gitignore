@@ -36,3 +36,4 @@ __pycache__/
 !/Tools/tests/test_rxp_contract.py
 !/Tools/tests/test_sync_badges.py
 /Tools/regression/test-damage-meter.lua
+*.whl

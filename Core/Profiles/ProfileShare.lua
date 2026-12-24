@@ -479,6 +479,12 @@ local function SellsScrap(values)
 end
 
 local ACTING = {
+    { module = "qol", key = "acceptSummons", label = "Accept Summons" },
+    { module = "qol", key = "acceptResurrects", label = "Accept Resurrections" },
+    { module = "qol", key = "battlegroundRelease", label = "Release in Battlegrounds" },
+    { module = "qol", key = "bankMarker", label = "Move marked items automatically",
+        when = function(values) return values.bankMarkerMode == "move" end,
+        calm = function(values) values.bankMarkerMode = "ask" end },
     { module = "qol", key = "whisperInvite", label = "Whisper Invite" },
     { module = "qol", key = "declineRequests", label = "Decline Requests" },
     { module = "qol", key = "questAccept", label = "Accept Quests" },

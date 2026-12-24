@@ -39,7 +39,10 @@ local function Watch()
     end
     events:UnregisterEvent("LEARNED_SPELL_IN_SKILL_LINE")
     events:UnregisterEvent("SPELLS_CHANGED")
-    if not A.autoWaiting then events:UnregisterEvent("PLAYER_REGEN_ENABLED") end
+    if not A.autoWaiting then
+        events:UnregisterEvent("PLAYER_REGEN_ENABLED")
+        events:UnregisterEvent("CURSOR_CHANGED")
+    end
 end
 
 local function Remember(key, result, always)
@@ -98,7 +101,10 @@ local function SpellsReady(event)
     events:UnregisterEvent(event)
     if InCombatLockdown() then
         events:RegisterEvent("PLAYER_REGEN_ENABLED")
+    elseif GetCursorInfo() then
+        events:RegisterEvent("CURSOR_CHANGED")
     else
+        events:UnregisterEvent("CURSOR_CHANGED")
         FillPending()
     end
 end

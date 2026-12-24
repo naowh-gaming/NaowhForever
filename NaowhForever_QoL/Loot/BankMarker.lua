@@ -1,5 +1,6 @@
 -- BankMarker.lua: marked bag items deposited in the character bank (ns.BankMarker).
 local ns = _G.NaowhForever
+local BagGUID = ns.Shared.Items and ns.Shared.Items.BagGUID
 
 local GetContainerItemInfo = C_Container.GetContainerItemInfo
 local GetContainerNumSlots = C_Container.GetContainerNumSlots
@@ -31,7 +32,7 @@ local TEXT_SUMMARY_ONE, TEXT_SUMMARY = ns.L("%d item marked"), ns.L("%d items ma
 local events, panel, bankOpen, offered, offerPending
 local ids, counts, remaining, held, seen = {}, {}, {}, {}, {}
 local guid
-local greyBag, greySlot, greyRunning, greyPending
+local greys, greySlot, greyRunning, greyPending = {}, 1
 local Offer, Deposit
 
 local Bank = {}
@@ -68,6 +69,13 @@ local function KeepsJunk(bag)
     return C_Container.GetBagSlotFlag(bag, Enum.BagSlotFlags.ExcludeJunkSell)
 end
 
+local function SellableGrey(info)
+    if not info or info.isLocked or info.hasNoValue or Bank.IsMarked(info.itemID)
+        or (ns.ItemLocked and ns.ItemLocked(info.itemID)) then return false end
+    local _, _, quality, _, _, _, _, _, _, _, price = GetItemInfo(info.itemID)
+    return quality == POOR and price and price > 0
+end
+
 local function SellGreyStep()
     greyPending = false
     if not greyRunning or not S.Get("enabled") or not S.Get("sellJunk") or InCombatLockdown()
@@ -75,30 +83,40 @@ local function SellGreyStep()
         greyRunning = false
         return
     end
-    while greyBag <= LAST_BAG do
-        while greySlot <= (KeepsJunk(greyBag) and 0 or GetContainerNumSlots(greyBag)) do
-            local bag, slot = greyBag, greySlot
-            greySlot = slot + 1
-            local info = GetContainerItemInfo(bag, slot)
-            if info and not info.isLocked and not info.hasNoValue and not Bank.IsMarked(info.itemID)
-                and not (ns.ItemLocked and ns.ItemLocked(info.itemID)) then
-                local _, _, quality, _, _, _, _, _, _, _, price = GetItemInfo(info.itemID)
-                if quality == POOR and price and price > 0 then
-                    if InCombatLockdown() or not MerchantFrame:IsShown() or GetCursorInfo() then return end
-                    C_Container.UseContainerItem(bag, slot)
-                    greyPending = true
-                    C_Timer.After(OPEN_DELAY, SellGreyStep)
-                    return
-                end
+    while greySlot <= #greys do
+        local row = greys[greySlot]
+        greySlot = greySlot + 1
+        local bag, slot = row.bag, row.slot
+        local info = GetContainerItemInfo(bag, slot)
+        if SellableGrey(info) and not KeepsJunk(bag) and info.itemID == row.id
+            and info.stackCount == row.count and info.hyperlink == row.link
+            and (not BagGUID or (row.guid and row.guid == BagGUID(bag, slot))) then
+            if InCombatLockdown() or not MerchantFrame:IsShown() or GetCursorInfo() then
+                greyRunning = false
+                return
             end
+            C_Container.UseContainerItem(bag, slot)
+            greyPending = true
+            C_Timer.After(OPEN_DELAY, SellGreyStep)
+            return
         end
-        greyBag, greySlot = greyBag + 1, 1
     end
     greyRunning = false
 end
 
 function Bank.SellGreys()
-    greyBag, greySlot, greyRunning = BACKPACK_CONTAINER, 1, true
+    if greyRunning then return end
+    wipe(greys)
+    for bag = BACKPACK_CONTAINER, LAST_BAG do
+        for slot = 1, (KeepsJunk(bag) and 0 or GetContainerNumSlots(bag)) do
+            local info = GetContainerItemInfo(bag, slot)
+            if SellableGrey(info) then
+                greys[#greys + 1] = { bag = bag, slot = slot, id = info.itemID, count = info.stackCount,
+                    link = info.hyperlink, guid = BagGUID and BagGUID(bag, slot) }
+            end
+        end
+    end
+    greySlot, greyRunning = 1, true
     if not greyPending then SellGreyStep() end
 end
 
@@ -161,7 +179,7 @@ local function Collect()
     for bag = BACKPACK_CONTAINER, LAST_BAG do
         for slot = 1, GetContainerNumSlots(bag) do
             local info = GetContainerItemInfo(bag, slot)
-            if info and Bank.IsMarked(info.itemID) then
+            if info and Bank.IsMarked(info.itemID) and not (ns.ItemLocked and ns.ItemLocked(info.itemID)) then
                 local id = info.itemID
                 if not counts[id] then ids[#ids + 1] = id; counts[id] = 0 end
                 counts[id] = counts[id] + (info.stackCount or 1)
@@ -171,7 +189,7 @@ local function Collect()
 end
 
 local function Allowed(id)
-    return S.Get("bankMarkerMode") ~= "none" and Bank.IsMarked(id)
+    return S.Get("bankMarkerMode") ~= "none" and Bank.IsMarked(id) and not (ns.ItemLocked and ns.ItemLocked(id))
 end
 
 local function Deposited(full, stacks)

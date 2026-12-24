@@ -238,6 +238,10 @@ M.Sell.Keep()
 local done = {}
 M.Post.onDone = function(key, quantity, each, ok) done[#done + 1] = { key = key, quantity = quantity, price = each, ok = ok } end
 t.heldCommodity = t.env.ItemLocation:CreateFromBagAndSlot(0, 1)
+setfenv(assert(loadfile("Shared/Game/Bags.lua")), t.env)()
+t.account.bagsLocked = { [2770] = true }
+Check("NF locks also block Market", not M.Post.Send(M.Sell.Focus(), 20, 59, 2) and #t.posts == 0)
+t.account.bagsLocked = nil
 Check("a post goes up as a commodity with its price, count and duration",
     M.Post.Send(M.Sell.Focus(), 20, 59, 2) and t.posts[1].kind == "commodity" and t.posts[1].quantity == 20
     and t.posts[1].price == 59 and t.posts[1].duration == 2 and t.posts[1].loc.bag == 0)
@@ -274,6 +278,20 @@ Check("a post the game refuses before it is confirmed frees the post line", #don
     and M.Post.Ready())
 t.dialog.OnAccept(t.dialog, nil)
 Check("and a late Accept confirms nothing", #t.confirms == 1)
+for _, change in ipairs({ "replace", "split", "lock", "guid" }) do
+    local held = t.bags[0][3]
+    local guid = "first"
+    t.env.C_Item.GetItemGUID = function() return guid end
+    assert(M.Post.Send(M.Sell.Focus(), 2, 9, 1))
+    if change == "replace" then t.bags[0][3] = Stack(4306, 2)
+    elseif change == "split" then t.bags[0][3] = Stack(5555, 1)
+    elseif change == "lock" then t.ns.ItemLocked = function() return true end
+    else guid = "replacement" end
+    t.dialog.OnAccept(t.dialog, nil)
+    Check("warning cancels after " .. change, #t.confirms == 1 and M.Post.Ready() and not done[#done].ok)
+    t.bags[0][3], t.ns.ItemLocked, t.env.C_Item.GetItemGUID = held, nil, nil
+    table.remove(done)
+end
 t.needsConfirm = false
 M.Post.Send(M.Sell.Focus(), 2, 9, 1)
 t.RunTimers()

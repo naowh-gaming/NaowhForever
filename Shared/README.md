@@ -40,7 +40,8 @@ Shared/
                    short ("1h Sword"), what a class can use (ns.ClassCanUse)
   Game/Bags.lua    the item buttons in your bags, the game's, NF Bags' (Bags.AddOwn), EllesmereUI's,
                    Baganator's and Bagnon's, for the marks painted on them (Bag Marks, Junk Marker), and
-                   which other bag addon is loaded (Bags.OtherAddon), the one the Bags module steps aside for
+                   which other bag addon is loaded (Bags.OtherAddon), the one the Bags module steps aside for.
+                   Reads account locks for NF actions even with Bags unloaded (ns.ItemLocked, ns.LockedJunk).
   Game/Inventory.lua what each character holds in its bags, bank and mail as last seen, by GUID, kept only while
                    a reader asks for it (Shared.Inventory.Want): Alt Item Counts, the Loot Feed's bank count,
                    Bag Worth's bank and Professions' Gather; it moved them off `alts` and `marketBank`, which it
@@ -525,7 +526,8 @@ What a comment in the code used to say, in short. The house rules behind it are 
   and each update repainted every slot once per module, so the paint waits for the next frame and runs
   once for however many updates came in that frame. EllesmereUI's bags are painted through the
   `RegisterItemOverlayIcon` hook it offers other addons. `Bags.Baganator` hands back Baganator's
-  public `Baganator.API` when it is loaded; a module registers its own corner widget there.
+  public `Baganator.API` when it is loaded. Each module checks for its widget, junk and refresh
+  functions separately so a partial API can still supply the available features.
   `Bags.Bagnon` hands back the `Bagnon` addon table when it is loaded; a module hooks its
   `Item.UpdateSecondary`, the method Bagnon keeps for plugins, with `hooksecurefunc`.
 - The guild list's tooltip is GameTooltip, so our lines go on it. The Friends list's tooltip has

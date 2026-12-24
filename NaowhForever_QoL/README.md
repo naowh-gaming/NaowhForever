@@ -868,7 +868,7 @@ NaowhForever_QoL/
   answers Auctionator's price calls: auction price, age and exactness by item ID and link, vendor and
   disenchant price by item ID and link, and `RegisterForDBUpdate`. Nothing else of Auctionator's is there
   (no searches, no shopping lists), so an addon that calls more than the prices errors in its own code.
-- It is set only while `Auctionator` is unset and Auctionator is not installed and enabled for this character
+- It is set only while QoL is enabled, `Auctionator` is unset and Auctionator is not installed and enabled for this character
   (`C_AddOns.IsAddOnLoadable` with the player's GUID, as Blizzard's `AddOnUtil` asks). Auctionator makes its
   global anew in its first file, so even if it loads after us its own table replaces ours.
 - It is set when QoL loads, not at login, because some addons look for Auctionator as they load; one that
@@ -1943,12 +1943,22 @@ NaowhForever_QoL/
 - Mail by Group reads The Market's item groups (`ns.Market.Groups`) only when it runs, so with The Market off it says to make groups there and sends nothing.
 - Its rules (`account.mailGroups`) are kept per realm and faction, as the alts are: a name is a different character on another realm, and the items would go to them.
 - A rule is keyed by the group's name, and `Groups.OnChange` does not say which group was renamed, so a renamed group needs its rule set again. While the mailbox is open, that callback redraws the summary.
+- Quick Attach, marked mail and Send Groups skip items locked in Bags, including items locked after the scan.
+  Send Groups checks each attachment slot against the planned item and stack count before sending.
+  A missing, extra, changed or locked attachment stops the send and leaves the letter open for review.
+  Closing the mailbox, disabling the active feature or applying a profile cancels the attachment queue.
 - A press fills one letter from a scan made at the click, for the first recipient by name, through Quick Attach's chain (`ns.MailAttach`), and `SendMail` goes once the last stack has landed. `SendMail` is not hardware-protected (only blocked from /run), so it can go from that event. One press is one letter, so the player chooses each one.
 - C.O.D. and gold are set to 0 before each send, whatever the Send tab's money box holds.
 - Stacks are never split, so Keep keeps whole stacks: at least that many of each item, the first stacks in bag order.
 - A letter is sent only into empty attachment slots, so nothing the player put there goes with it, and never to the character you are on, whatever a rule set on another character says.
 
 ### Junk Marker and Junk List
+- Ask First records the stacks in the review. Automatic junk sales and selective grey sales record
+  their stacks at the start of the sale. Each step checks the slot, item GUID, quantity and locks.
+  New arrivals wait for another batch. The sale summary counts requests whose slots cleared by
+  the next check. Slow server updates can leave that total low.
+- Account locks also apply to marked bank deposits, Bag Space actions and Leftover Quest Items.
+  Each destructive action rechecks the stack and its lock even if the list is already open.
 - Players see Junk Marker and Junk List; the code, setting keys (`scrap*`), saved marks, the `NFSCRAP:1:` share
   string and Baganator's plugin id (`NaowhForeverScrap`) keep the old Scrap name, so saved settings, marks and
   shared lists carry over. `/nf scrap` still opens the list.
