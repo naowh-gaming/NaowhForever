@@ -160,7 +160,7 @@ NaowhForever_QoL/
     LootFeed.lua        the Loot Feed, gold per hour and quick loot (ns.ResetLootFeedSession, ns.LootFeed)
     GoldPerHourCard.lua the Gold per Hour Box as a card: rate or session total, clock and zone, earnings in coin columns, kills, a stripe of value by quality
     LootAlert.lua       Loot Alert: a toast, a chat line and a sound when one loot is worth at least the amount set for its quality or for money (LF.Alert)
-    LootZones.lua       Start in Farm Zones: the session starts as you enter a farm zone, pauses as you leave
+    LootZones.lua       the farm zones: Start in Farm Zones and the box's Only in Farm Zones
     LootFeedSettings.lua the Loot Feed's settings card and the live preview it edits
     LootSession.lua     the Loot Session window: the session's breakdown, the mobs killed, every item gold per hour counted, the
                         farm history by day, zone and mob, Prices, Report and Reset Instances (ns.OpenLootSession)
@@ -642,6 +642,11 @@ NaowhForever_QoL/
   for a zone not on the list pauses it. A session you start or pause yourself inside or outside the list
   stays as you left it until the next crossing. Its first check waits for `PLAYER_ENTERING_WORLD`, after
   the session saved at logout is restored.
+- The Show or Hide Gold per Hour key also starts or pauses the session, so time spent with the box hidden
+  is not counted. With Only in Farm Zones on, its choice holds until you next cross a farm zone's edge;
+  otherwise it is the Gold per Hour Box switch. A paused session is saved at logout even with the box
+  off, or a /reload while it is hidden would lose the farm. A reset drops the saved session too, or it
+  would come back at the next login. The HUD Editor shows the box in any zone.
 - The bag and bank counts read each slot's item ID and stack count through one reused item location,
   not `C_Container.GetContainerItemInfo`, which builds a new table per slot on every bag change.
 - The mail scan (attachments, letters waiting, the soonest expiry) waits a second for a burst of

@@ -28,6 +28,7 @@ local TEXT_FADES = ns.L("Each line fades out after %ss.")
 local TEXT_SUMMARY = ns.L("%d lines, %s%s")
 local TEXT_NO_BACKGROUND, TEXT_LIGHT, TEXT_DARK = ns.L("no background"), ns.L("light"), ns.L("dark")
 local TEXT_GPH = ns.L(", gold per hour")
+local TEXT_NEEDS_ZONES = ns.L("Needs Only in Farm Zones or Start in Farm Zones")
 local TEXT_EDIT = ns.L("Edit the Feed")
 local TEXT_LINES_SHOW = ns.L("Lines Show")
 local TEXT_GLOW = ns.L("Glow")
@@ -467,6 +468,10 @@ local function ResetGPH()
     ns.ResetLootFeedSession()
 end
 
+local function UsesZones()
+    return S.Get("lootFeedAutoStart") or S.Get("lootFeedGPHBox") and S.Get("lootFeedGPHZones")
+end
+
 local function LootFeedSummary(store)
     local style = store.Get("lootFeedStyle")
     style = style == "none" and TEXT_NO_BACKGROUND or style == "light" and TEXT_LIGHT or TEXT_DARK
@@ -514,15 +519,19 @@ ns.Shared.Settings.Page("QoL/Loot & Items", S):Card({
           help = "Keeps gold per hour on screen; hover it for what you looted, at auction and vendor prices." },
         { key = "lootFeedGPHLook", label = "Box Look", choice = BOX_LOOK, needs = "lootFeedGPHBox",
           help = "Card shows the session's clock, earnings and kills; Line is the rate on one line." },
+        { key = "lootFeedGPHZones", label = "Only in Farm Zones", toggle = true, needs = "lootFeedGPHBox",
+          help = "Shows the box as you enter one of your farm zones, and hides it as you leave." },
+        { label = "Show or Hide Gold per Hour", binding = "NAOWHFOREVER_GOLDPERHOUR",
+          help = "Shows the box and starts gold per hour; press it again to pause and hide it." },
         { key = "lootFeedKeepSession", label = "Keep Session After Logout", toggle = true,
           help = "Gold per hour carries on from where it was when you log back in." },
         { key = "lootFeedManualStart", label = "Start Manually", toggle = true,
           help = "Gold per hour waits for you to start it, from the box or its item list." },
         { key = "lootFeedAutoStart", label = "Start in Farm Zones", toggle = true,
           help = "Starts or resumes gold per hour as you enter one of your farm zones, and pauses it as you leave." },
-        { key = "lootFeedZones", label = "Farm Zones", text = true, wide = true, needs = "lootFeedAutoStart",
+        { key = "lootFeedZones", label = "Farm Zones", text = true, wide = true, needs = UsesZones, why = TEXT_NEEDS_ZONES,
           help = "Zone names, separated by commas." },
-        { label = "Add This Zone", button = AddZone, buttonText = "Add", needs = "lootFeedAutoStart",
+        { label = "Add This Zone", button = AddZone, buttonText = "Add", needs = UsesZones, why = TEXT_NEEDS_ZONES,
           help = "Adds the zone you're in to Farm Zones." },
         { key = "lootFeedHistory", label = "Keep Farm History", toggle = true,
           help = "Keeps each finished session, by day and zone, in the Loot Session window's History tab." },

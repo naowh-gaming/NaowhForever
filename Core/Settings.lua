@@ -87,7 +87,7 @@ local S = UI.ModuleSettings("qol", {
     lootFeedQuestBorderColor = false, lootFeedQuestBorderBrightness = 1,
     lootFeedValue = true, lootFeedBank = true, lootFeedPrice = "vendor", lootFeedGPH = false,
     lootFeedGPHBox = false, lootFeedKeepSession = false, lootFeedManualStart = false, lootFeedHistory = false,
-    lootFeedGPHLook = "card", lootFeedPerHour = false, lootFeedAutoStart = false, lootFeedZones = "",
+    lootFeedGPHLook = "card", lootFeedPerHour = false, lootFeedAutoStart = false, lootFeedZones = "", lootFeedGPHZones = false,
     lootFeedAlert = false, lootFeedAlertPoor = 5, lootFeedAlertCommon = 5, lootFeedAlertUncommon = 5,
     lootFeedAlertRare = 5, lootFeedAlertEpic = 5, lootFeedAlertMoney = 5, lootFeedAlertToast = true,
     lootFeedAlertChat = false, lootFeedAlertSound = true,

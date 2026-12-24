@@ -799,4 +799,75 @@ ns.LootFeed.SetIgnored(2592, false)
 Loot(WOOL)
 check("stop ignoring it and it counts again", Value() == total + usual)
 
+defaults.lootFeedGPHZones, defaults.lootFeedManualStart, defaults.lootFeedGPHBox = false, false, true
+local firstFrame = #frames + 1
+box = Reload(true)
+local zones = assert(loadfile("NaowhForever_QoL/Loot/LootZones.lua"))
+setfenv(zones, env)
+zones()
+local function Shown() return box:IsShown() == true end
+local function Enter(name)
+    zone = name
+    ZoneEvent()
+end
+local Press = env.NaowhForever_ToggleGoldPerHour
+S.Set("lootFeedGPHBox", false)
+ns.ResetLootFeedSession()
+now = 50000
+Press()
+check("the key shows the box and starts the session", Shown() and S.Get("lootFeedGPHBox") and Running())
+now = 50600
+Press()
+running, paused = Running()
+check("pressed again it hides the box and pauses", not Shown() and not S.Get("lootFeedGPHBox") and not running and paused)
+now = 60000
+check("no time counts while it is hidden", select(3, ns.LootFeed.Session()) == 600)
+for i = firstFrame, #frames do
+    if frames[i].events.PLAYER_LOGOUT then frames[i].scripts.OnEvent(frames[i], "PLAYER_LOGOUT") end
+end
+check("a session the key paused is saved with the box off", account.lootFeedSessions["Me-Realm"].time == 600)
+Press()
+check("and the key carries it on", Shown() and Running() and select(3, ns.LootFeed.Session()) == 600)
+
+ns.ResetLootFeedSession()
+check("a reset drops the saved session too", account.lootFeedSessions["Me-Realm"] == nil)
+ns.LootFeed.StartStop()
+
+S.Set("lootFeedZones", "Westfall, Duskwood")
+Enter("Elwynn Forest")
+S.Set("lootFeedGPHZones", true)
+check("Only in Farm Zones hides the box off the list", not Shown())
+Enter("Westfall")
+check("and shows it in a farm zone", Shown())
+check("without starting or pausing anything by itself", Running())
+Press()
+check("the key hides it in a farm zone, with the switch left on", not Shown() and S.Get("lootFeedGPHBox"))
+Enter("Duskwood")
+check("which holds from one farm zone to the next", not Shown())
+Enter("Elwynn Forest")
+Press()
+check("the key shows it off the list", Shown() and Running())
+Enter("Stormwind City")
+check("which holds until you reach a farm zone", Shown())
+Enter("Westfall")
+Enter("Elwynn Forest")
+check("then the zones decide again", not Shown())
+ns.ShowUnlockMode()
+check("the HUD Editor shows it anywhere", Shown())
+ns.HideUnlockMode()
+check("and puts it away after", not Shown())
+S.Set("lootFeedGPHBox", false)
+Press()
+check("with the switch off, the key turns it on and shows it off the list", Shown() and S.Get("lootFeedGPHBox"))
+S.Set("lootFeedGPHZones", false)
+S.Set("lootFeedGPHBox", false)
+local listening = false
+for _, f in ipairs(frames) do if f.events.ZONE_CHANGED_NEW_AREA then listening = true end end
+check("with both zone options off, no zone event is listened for", not listening)
+local told
+ns.Print = function(line) told = line end
+S.Set("lootFeed", false)
+Press()
+check("the key says so while the Loot Feed is off", told ~= nil and not Shown())
+
 print(("test-loot-feed-items: %d checks passed"):format(checks))
