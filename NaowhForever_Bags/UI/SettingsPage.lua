@@ -75,6 +75,8 @@ page:Card({
           help = "Shows your bank in the same style when you visit a banker." },
         { key = "guildBank", label = "Use for the Guild Bank", toggle = true, needs = Enabled, why = OFF,
           help = "Shows your guild bank in the same style, with search, the money log and a tab sort." },
+        { key = "quickActions", label = "Quick Actions", toggle = true, needs = Enabled, why = OFF,
+          help = "Adds a button that disenchants, comprehends or picks the lock of the next item with each click." },
         { key = "dock", label = "Dock Bag Space", toggle = true, needs = Enabled, why = OFF,
           help = "Bag Space sits against the bag window while it is open." },
     },

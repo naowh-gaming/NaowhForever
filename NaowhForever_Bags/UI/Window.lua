@@ -53,7 +53,7 @@ local READY_EVENTS = { "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED" }
 local RELAYOUT_KEYS = { barMode = true, goldPosition = true, mainFree = true, goldSize = true, freeSize = true, bagCountSize = true,
     specialtyColors = true, reagentColor = true, ammoColor = true, soulColor = true, otherColor = true, columns = true, reagentSection = true, keyringSection = true, categories = true,
     layout = true, foldEmpty = true, fillTopDown = true, markLevel = true, markBound = true, markJunk = true,
-    markLock = true, catOrder = true, catHidden = true, catFolded = true, catNames = true, catCustom = true,
+    markLock = true, quickActions = true, catOrder = true, catHidden = true, catFolded = true, catNames = true, catCustom = true,
     catPins = true, catBreak = true, catSpots = true, sortOrder = true, bagSections = true, bagPins = true }
 local RESIZE_KEYS = { squareIcons = true, font = true, stackSize = true, markSize = true, cooldownSize = true,
     slotSize = true, spacing = true }
@@ -148,7 +148,8 @@ local function Actions()
     actions.where = where
     Window.UpdateMatches(moveMatches)
     actions:SetShown(where ~= nil)
-    return where and C.TOOL_H or 0
+    local height = where and C.TOOL_H or 0
+    return height + B.QuickBar.Update(window, footerHeight + height)
 end
 
 local function TitleNeed()
@@ -216,7 +217,7 @@ local function Draw(drawn)
     local width = WindowWidth(columns)
     content:SetSize(width, top + PAD)
     actions.was = Actions()
-    window:SetSize(width, HEADER + ROW_H + top + PAD + actions.was + footerHeight)
+    window:SetSize(width, B.QuickBar.Hold(HEADER + ROW_H + top + PAD + actions.was + footerHeight, window))
     Layout.Dim(view)
     PaintBags()
     LayoutFlyout()
@@ -391,6 +392,7 @@ local function OnHide()
     events:UnregisterAllEvents()
     Grid.Each(ClearNew, MINE)
     B.focus = nil
+    B.QuickBar.Reset()
     if barMode == "hover" then expanded = false end
     if only then
         only = nil

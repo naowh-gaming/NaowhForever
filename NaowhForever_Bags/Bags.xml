@@ -9,6 +9,7 @@
     <Script file="Rules\Sorter.lua"/>
     <Script file="Rules\Mover.lua"/>
     <Script file="Rules\Guard.lua"/>
+    <Script file="Rules\Quick.lua"/>
     <Script file="Rules\Saved.lua"/>
     <Script file="Rules\Themes.lua"/>
     <Script file="View\Button.lua"/>
@@ -16,6 +17,7 @@
     <Script file="View\Layout.lua"/>
     <Script file="View\BuySlots.lua"/>
     <Script file="View\BagBar.lua"/>
+    <Script file="View\QuickBar.lua"/>
     <Script file="UI\Window.lua"/>
     <Script file="UI\BankWindow.lua"/>
     <Script file="UI\Menus.lua"/>

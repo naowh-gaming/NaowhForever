@@ -25,6 +25,8 @@ NaowhForever_Bags/
                           folds, Ignore Sort (Bags.Sections)
     Sorter.lua            NF's sort: merges stacks, special bags first, ignored bags, Undo (Bags.Sorter)
     Mover.lua             many items moved at a pace: Sell Junk, Move Matches, deposit and withdraw (Bags.Mover)
+    Quick.lua             the bag items Comprehend Scroll, Disenchant and Pick Lock can take, and the next one
+                          (Bags.Quick)
     Saved.lua             each character's slots, gold and guild banks in the inventory store (Bags.Saved)
     Themes.lua            the looks, NF, Blizzard-like, Flat Dark and paid ones locked (Bags.Themes)
     Takeover.lua          the game's bag keys open the window; the game's bag and bank frames are faded and let
@@ -37,6 +39,7 @@ NaowhForever_Bags/
                           dimmed by search
     BuySlots.lua          Buy Slots passed to the game's own purchase button, and its question in the NF look
     BagBar.lua            the bag row: how full each bag is, hover lights it, click shows only it, drag to swap
+    QuickBar.lua          Quick Actions: the row of spell buttons, and choosing items one by one (Bags.QuickBar)
   UI/
     Window.lua            the bag window: search, bag bar, the grid or sections, the keyring flyout, Sort (right-click undoes),
                           vendor, bank and mail actions, gold
@@ -153,6 +156,18 @@ NaowhForever_Bags/
   off too (`RegisterForDrag`), as the game runs a drag as a left-click. `OnMouseUp` still comes, so the
   menu, Ctrl-right-click and the chat line work on a blocked button. It unlocks a frame later, or the same release
   would reach `OnClick`, by then allowed again, and lock the item back.
+- Quick Actions (`quickActions`, off by default) adds a button above the vendor row for each of Comprehend Scroll,
+  Disenchant and Pick Lock you know, once your bags hold something for it. One click does one item, as the game casts
+  only on a click. The next item is the one tried least, then the lowest quality, so one the game refuses doesn't
+  hold up the rest. While the mouse is on the row the window doesn't get shorter (`QuickBar.Hold`), and a
+  button that ran out stays until the window closes, so the next click never lands on a bag item.
+- Its buttons are `InsecureActionButtonTemplate`, as Buy Slots is, so the window stays unprotected. The template
+  targets `target-bag` and `target-slot` only while the spell can take an item, so a cast that didn't start never
+  uses or equips one. Right-clicking a button lets you choose: one overlay moves onto the item you point at, and
+  it goes in combat or as the window closes.
+- Locked items are left out, and Disenchant follows the Disenchant window's kept items, gear sets and BiS list
+  (`P.Disenchant`). Scrolls and lockboxes above your Comprehension or Lockpicking are left out. A lockbox counts
+  only while its tooltip has the game's `LOCKED` line, the one place that says so.
 - Deleting is stopped at `DELETE_ITEM_CONFIRM` by emptying the cursor: the game's dialogs close themselves
   once it is empty, except in the Gamepad UI, where they are hidden a frame later.
 - The vendor's Sell All Junk (`C_MerchantFrame.SellAllJunkItems`) sells every grey item and can't leave one

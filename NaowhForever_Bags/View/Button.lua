@@ -32,7 +32,7 @@ local PAD_HINTS = {
     { keys = { "PAD2" }, text = ns.L("Back") },
 }
 
-local onMenu, onDrop, held, cooldownFont
+local onMenu, onDrop, onHover, held, cooldownFont
 
 local Button = {}
 B.Button = Button
@@ -73,6 +73,10 @@ local function OnClick(button, mouse)
     if mouse == "LeftButton" then Moved(button) end
 end
 
+local function OnEnter(button)
+    if onHover then onHover(button) end
+end
+
 local function PadMenu(button)
     if onMenu and button.facts then onMenu(button) end
 end
@@ -83,6 +87,10 @@ end
 
 function Button.OnDrop(fn)
     onDrop = fn
+end
+
+function Button.OnHover(fn)
+    onHover = fn
 end
 
 function Button.Guard(button)
@@ -216,6 +224,7 @@ function Button.New(holder, bag, slot)
     button.padSecure, button.padHints, button.padMenu = PAD_KEYS, PAD_HINTS, PadMenu
     button.marks = Marks(button)
     button.guard = "free"
+    button:HookScript("OnEnter", OnEnter)
     button:HookScript("OnClick", OnClick)
     button:HookScript("OnMouseUp", OnMouseUp)
     button:HookScript("OnDragStart", Moved)

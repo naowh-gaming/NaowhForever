@@ -585,6 +585,7 @@ function Layout.Categories(v, bags, columns, top, only, drawn)
 end
 
 local function Lit(button, bag)
+    if B.pick then return B.pick(bag, button:GetID()) end
     if B.focus and B.focus ~= bag then return false end
     if not B.matcher then return true end
     local f = button.facts or Items.Facts(bag, button:GetID())

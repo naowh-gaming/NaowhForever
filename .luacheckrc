@@ -150,7 +150,7 @@ read_globals = {
     "GetMinimapShape", "GetPlayerFacing", "Minimap", "MinimapBackdrop",
     "C_MapExplorationInfo", "CreateTexturePool",
     "MAX_PARTY_MEMBERS", "MAX_RAID_MEMBERS", "InputIconTextureSetUtility", "InputIconTextureState", "Menu", "MenuResponse", "MenuUtil", "MenuVariants",
-    "MerchantFrame", "MerchantSellAllJunkButton", "MERCHANT_ITEMS_PER_PAGE", "Mixin", "MovieFrame", "NumTaxiNodes",
+    "LOCKED", "MerchantFrame", "MerchantSellAllJunkButton", "MERCHANT_ITEMS_PER_PAGE", "Mixin", "MovieFrame", "NumTaxiNodes",
     "NUM_BAG_SLOTS", "NUM_CHAT_WINDOWS", "NUM_PET_ACTION_SLOTS",
     "NUM_TOTAL_EQUIPPED_BAG_SLOTS", "OTHER", "PetHasActionBar", "PickupAction", "PickupInventoryItem", "PickupMacro", "PlaceAction",
     "PutItemInBackpack", "PutItemInBag", "ShowCloak", "ShowHelm",

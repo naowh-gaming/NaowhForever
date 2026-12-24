@@ -49,7 +49,7 @@ B = { C = setmetatable({ BAGS = { 0, 1 }, BAG_PAD = 8, REAGENT_BAG = 5, KEYRING 
         bars[#bars + 1] = bar
         return bar
     end, Set = function(bar, bags) bar.bags = bags end, Paint = noop, Width = function() return 100 end },
-    Takeover = {}, Sections = { Any = function() return false end } }
+    QuickBar = { Update = function() return 0 end, Hold = function(height) return height end, Reset = noop }, Takeover = {}, Sections = { Any = function() return false end } }
 local buttons, reads, moved = {}, 0, 0
 local function Labelled(_, title, _, _, click)
     local b = Region()

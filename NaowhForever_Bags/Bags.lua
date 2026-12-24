@@ -6,7 +6,7 @@ local S = ns.UI.ModuleSettings("bags", {
     enabled = F.enabled,
     columns = 10,
     barMode = "always", goldPosition = "bottom", mainFree = F.mainFree, squareIcons = F.squareIcons,
-    specialtyColors = F.specialtyColors,
+    specialtyColors = F.specialtyColors, quickActions = F.quickActions,
     reagentColor = { r = 0.2, g = 0.9, b = 0.6 },
     ammoColor = { r = 1, g = 0.72, b = 0.2 },
     soulColor = { r = 0.76, g = 0.45, b = 1 },
