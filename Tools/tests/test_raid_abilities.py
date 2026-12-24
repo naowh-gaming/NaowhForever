@@ -23,6 +23,7 @@ function mod:GetOptions()
 \t\t222, -- Toss
 \t\t{333, "CASTBAR"}, -- Squall
 \t\t--444, -- Pools
+\t\t666, -- Remains
 \t}
 end
 function mod:OnEncounterStart()
@@ -35,6 +36,9 @@ function mod:Squall()
 \tself:Message(333, "cyan")
 \tself:CastBar(333, 10)
 \tself:Message("stages", "cyan")
+end
+function mod:OnWin()
+\tself:Message(666, "red")
 end
 """
 
@@ -58,6 +62,10 @@ class RaidAbilities(unittest.TestCase):
         _, abilities, _, _ = self.read(MODULE)
         self.assertNotIn(444, abilities)
         self.assertTrue(all(isinstance(k, int) for k in abilities))
+
+    def test_a_key_only_sent_on_a_win_is_left_out(self):
+        _, abilities, _, _ = self.read(MODULE)
+        self.assertNotIn(666, abilities)
 
     def test_every_npc_the_module_enables_on(self):
         _, _, _, npcs = self.read(MODULE)

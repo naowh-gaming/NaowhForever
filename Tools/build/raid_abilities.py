@@ -5,7 +5,8 @@ Reads a checkout of https://github.com/BigWigsMods/BigWigs_Forever and rewrites 
 module uses: its options in their order, then any other key it sends a bar or message for. Keys it
 only sends a message or cast bar for (no BigWigs_Timer) go in `messageOnly`, so a reminder made on
 one starts as a message reminder. Named keys ("stages", "adds", "berserk") are typed into the
-editor's BigWigs Key instead. A fight whose module enables on more than one NPC lists them all in `npcs`,
+editor's BigWigs Key instead. Keys only sent on a win (OnWin) are left out, since reminders stop with
+the fight. A fight whose module enables on more than one NPC lists them all in `npcs`,
 so Only While Tanking the Boss and cast reminders know a second boss or mount; ADDS are left out, since a
 module also enables on adds a tank holds. A boss with no module, or a module with no
 keys, keeps what it has.
@@ -24,6 +25,7 @@ KEY = r"(-?\d+|\"[^\"]+\")"
 # Calls that send BigWigs_Timer, the ones a bar reminder fires on (CastBar sends BigWigs_CastTimer).
 TIMER_CALLS = re.compile(r":(?:CDBar|Bar)\(\s*" + KEY)
 MESSAGE_CALLS = re.compile(r":(?:Message|TargetMessage|PersonalMessage|StackMessage|CastBar)\(\s*" + KEY)
+ON_WIN = re.compile(r"^function mod:OnWin\(.*?^end", re.S | re.M)
 ADDS = {12129}  # Onyxian Warder
 ENABLE_MOBS = re.compile(r"RegisterEnableMob\(([\d,\s]+)\)")
 BOSS_LINE = re.compile(r"^(\s*\{ name = .*?encounter = (\d+), abilities = \{)([^}]*)(\}.*)$")
@@ -46,7 +48,7 @@ def numeric(keys):
 
 
 def read_module(path):
-    code = strip_comments(open(path, encoding="utf-8").read())
+    code = ON_WIN.sub("", strip_comments(open(path, encoding="utf-8").read()))
     found = re.search(r"SetEncounterID\((\d+)\)", code)
     if not found:
         return None
