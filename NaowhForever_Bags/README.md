@@ -112,7 +112,8 @@ NaowhForever_Bags/
   plain bags with the rest in order. What is in the reagent bag stays there, sorted among itself, even an item
   the game doesn't flag as a crafting reagent (soul shards); from outside, only crafting reagents fill its free slots.
   Forever's reagent bag slot also holds profession, ammo and soul bags. Those report a family there and a reagent
-  bag reports 0, so one with a family is filled by its type like any other special bag. Each pass sends every move whose slots no other move touches, then waits for
+  bag reports 0, so one with a family is filled by its type like any other special bag.
+  `GetItemFamily` on a bag gives what it holds, so a spare one is kept out by its item class. Each pass sends every move whose slots no other move touches, then waits for
   `BAG_UPDATE_DELAYED` and the locks to clear before reading the bags again, as the bags still show the old
   layout until then. A pass that changes nothing three times running stops it and names the item. It never moves an item into a bag that refuses it,
   never moves an item you locked (its slot is left out, like an ignored bag's), skips bags you set to Ignore in

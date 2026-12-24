@@ -27,8 +27,10 @@ local SELL_PRICE = 11
 local PLAIN = 0
 local REAGENTS_ONLY = -1
 local CRAFTING_REAGENT = 17
+local ITEM_CLASS = 6
 local CHAR_KEY = "bagsChar"
 local GEAR = { [Enum.ItemClass.Weapon] = true, [Enum.ItemClass.Armor] = true }
+local BAGS = { [Enum.ItemClass.Container] = true, [Enum.ItemClass.Quiver] = true }
 local NO_CLASS = 99
 local TEXT_STOPPED = ns.L("Sort stopped: combat, a vendor, mailbox or trade window, or something on your cursor.")
 local TEXT_NOTHING = ns.L("Nothing to undo.")
@@ -114,7 +116,8 @@ end
 local function Fits(id, family)
     if family == PLAIN then return true end
     if family == REAGENTS_ONLY then return id ~= nil and (taken[id] or Reagent(id)) end
-    local itemFamily = id and GetItemFamily(id)
+    if not id or BAGS[select(ITEM_CLASS, GetItemInfoInstant(id))] then return false end
+    local itemFamily = GetItemFamily(id)
     return itemFamily ~= nil and bit.band(itemFamily, family) ~= 0
 end
 
