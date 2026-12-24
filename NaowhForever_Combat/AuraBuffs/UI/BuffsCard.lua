@@ -37,7 +37,7 @@ local NEEDS_PROFESSIONS = ns.L("Needs Profession Cooldown Reminders")
 local NEEDS_ROW = ns.L("Needs Consumables on Their Own Row")
 local TEXT_WEAPON = "Weapon Enhancement"
 local TEXT_AT_60 = "Hide in the World at Level 60"
-local TEXT_BATTLEGROUND = "Addons cannot read your buffs during a battleground, so these reminders do not update there."
+local TEXT_BATTLEGROUND = "In battlegrounds an icon can stay up, with your buff drawn over it while you have it."
 local TEXT_CARRIED = "Off: a reminder even with none in your bags, so you know to buy some."
 local TEXT_PICK = "Off: no reminder for this kind."
 local TEXT_GROUP_PICK = "Off: no reminder for this group, even with one in your bags."
@@ -356,7 +356,8 @@ rows[#rows + 1] = { key = "raidBuffsDungeon", label = "Show in Dungeons", toggle
 rows[#rows + 1] = { key = "raidBuffsRaid", label = "Show in Raids", toggle = true, needs = RaidBuffsOn,
     why = NEEDS_RAID }
 rows[#rows + 1] = { key = "raidBuffsPvP", label = "Show in Battlegrounds", toggle = true, needs = RaidBuffsOn,
-    why = NEEDS_RAID, help = TEXT_BATTLEGROUND }
+    why = NEEDS_RAID,
+    help = "In battlegrounds, raid buffs the game hides show only for you, and only ones you can cast." }
 rows[#rows + 1] = { key = "raidBuffsMaxHide", label = TEXT_AT_60, toggle = true, needs = RaidBuffsOn,
     why = NEEDS_RAID, help = "At level 60, raid buff reminders stay out of the open world." }
 rows[#rows + 1] = { key = "raidBuffsOwn", label = "Only Buffs I Can Cast", toggle = true, needs = RaidBuffsOn,

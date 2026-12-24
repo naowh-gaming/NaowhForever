@@ -11578,4 +11578,5 @@ L["Your last scan has it for %s each on the auction house."] = "Sua última veri
 L["Kept: in a gear set"] = "Mantido: em um conjunto de equipamentos"
 L["Kept: on your BiS list"] = "Mantido: na sua lista BiS"
 L["Kept: locked in your bags"] = "Mantido: bloqueado nas suas bolsas"
-L["Addons cannot read your buffs during a battleground, so these reminders do not update there."] = "Os addons não conseguem ler seus bônus durante um campo de batalha, então estes lembretes não são atualizados lá."
+L["In battlegrounds an icon can stay up, with your buff drawn over it while you have it."] = "Em campos de batalha, um ícone pode continuar visível, com o seu bônus desenhado por cima enquanto você o tiver."
+L["In battlegrounds, raid buffs the game hides show only for you, and only ones you can cast."] = "Em campos de batalha, os bônus de raide que o jogo oculta aparecem só para você, e só os que você pode lançar."

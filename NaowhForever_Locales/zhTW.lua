@@ -11580,4 +11580,5 @@ L["Your last scan has it for %s each on the auction house."] = "你上次掃描�
 L["Kept: in a gear set"] = "保留：屬於裝備設定"
 L["Kept: on your BiS list"] = "保留：在你的BiS清單中"
 L["Kept: locked in your bags"] = "保留：已在背包中鎖定"
-L["Addons cannot read your buffs during a battleground, so these reminders do not update there."] = "戰場中插件無法讀取你的增益效果，因此這些提醒不會在戰場中更新。"
+L["In battlegrounds an icon can stay up, with your buff drawn over it while you have it."] = "在戰場中，圖示可能會一直顯示；你擁有該增益時，增益會覆蓋在圖示上。"
+L["In battlegrounds, raid buffs the game hides show only for you, and only ones you can cast."] = "在戰場中，被遊戲隱藏的團隊增益只針對你自己顯示，且僅限你能施放的增益。"

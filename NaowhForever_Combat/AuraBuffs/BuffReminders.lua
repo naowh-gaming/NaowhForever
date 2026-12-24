@@ -7,6 +7,7 @@ local D = ns.BuffReminderData
 local Camp = A.CampData
 
 local MAX_AURAS = 40
+local HELD = { sourceUnit = "player" }
 local SECONDS = A.C.SECONDS
 local GCD = A.C.GCD
 local TIME_WRAP = A.C.TIME_WRAP
@@ -83,6 +84,7 @@ for _, icon in pairs(D.WEAPON_ICONS) do CLASSIC_WEAPON_ICON[icon] = true end
 
 local buffPool, members, memberCount, classes, partyClasses = {}, {}, 0, {}, {}
 local fresh = {}
+local spellReads, readUnit = {}, {}
 local missingUnits = {}
 local groupUnits, subgroupOf, subgroupMissing = {}, {}, {}
 local requested = {}
@@ -103,7 +105,52 @@ local function Secret(v)
     return issecretvalue and issecretvalue(v)
 end
 
+local function InPvP()
+    local _, zone = IsInInstance()
+    return zone == "pvp" or zone == "arena"
+end
+
+local function Frozen()
+    return InCombatLockdown() or C_Secrets.ShouldAurasBeSecret() and not InPvP()
+end
+
+local function IsMe(unit)
+    local same = UnitIsUnit(unit, "player")
+    return not Secret(same) and same
+end
+
+local BY_SPELL = { __index = function(reads, id)
+    if C_Secrets.ShouldSpellAuraBeSecret(id) then return nil end
+    local unit = readUnit[reads]
+    local aura
+    if unit == "player" then
+        aura = C_UnitAuras.GetPlayerAuraBySpellID(id)
+    else
+        aura = C_UnitAuras.GetUnitAuraBySpellID(unit, id)
+    end
+    if Secret(aura) then return HELD end
+    return aura
+end }
+
+local function BySpell(unit)
+    local reads = spellReads[unit]
+    if not reads then
+        reads = setmetatable({}, BY_SPELL)
+        spellReads[unit], readUnit[reads] = reads, unit
+    end
+    return reads
+end
+
+local function Unread(buffs, ids)
+    if getmetatable(buffs) ~= BY_SPELL then return false end
+    for _, id in ipairs(ids) do
+        if C_Secrets.ShouldSpellAuraBeSecret(id) then return true end
+    end
+    return false
+end
+
 local function Buffs(unit)
+    if C_Secrets.ShouldAurasBeSecret() then return BySpell(unit) end
     local buffs = buffPool[unit]
     if buffs and fresh[unit] then return buffs end
     if buffs then wipe(buffs) else buffs = {}; buffPool[unit] = buffs end
@@ -252,17 +299,19 @@ local function WatchSet(auras)
 end
 
 local function Consumable(list, buffs, group, item, icon, last, onlyCarried, timed)
-    local aura = Find(buffs, group.auras) or group.wellFed and WellFed(buffs)
+    local ids = group.wellFed and D.WELL_FED or group.auras
+    local aura = Find(buffs, ids) or group.wellFed and WellFed(buffs)
+    local unread = not aura and Unread(buffs, ids)
     local left = aura and Left(aura)
     local warn = S.Get("consumablesMinutes") * SECONDS
-    local up = aura and not (left and left <= warn)
+    local up = unread or aura and not (left and left <= warn)
     if up and left then Wake(left - warn) end
-    timed = timed and S.Get("consumableTimers")
+    timed = unread or timed and S.Get("consumableTimers")
     if up and not timed then return end
-    if not up and not item and onlyCarried then return end
+    if (unread or not up) and not item and onlyCarried then return end
     local shown, used = Shown(group.items, last, item)
     list[#list + 1] = { icon = shown or icon, aura = aura, item = not up and used or nil, up = up or nil,
-        watch = timed and WatchSet(group.wellFed and D.WELL_FED or group.auras) or nil }
+        unread = unread or nil, watch = timed and WatchSet(ids) or nil }
 end
 
 local function ScanBags()
@@ -442,7 +491,7 @@ local function AddMember(unit, playerBuffs, near)
     classes[class] = true
     if near then partyClasses[class] = true end
     if not Seen(unit) then return end
-    local buffs = UnitIsUnit(unit, "player") and playerBuffs or Buffs(unit)
+    local buffs = IsMe(unit) and playerBuffs or Buffs(unit)
     if not buffs then return end
     memberCount = memberCount + 1
     local member = members[memberCount]
@@ -508,7 +557,13 @@ local function RaidBuffs(list, playerBuffs)
     for _, family in ipairs(D.RAID) do
         local picked = Picked(family) and not (hideBlessings and family.class == "PALADIN")
         local spell = picked and Knows(family.spells)
-        if picked and (spell or not (own or family.talent) and (family.party and partyClasses or classes)[family.class]) then
+        local ids = family.auras or family.spells
+        if picked and Unread(playerBuffs, ids) then
+            if spell then
+                list[#list + 1] = { icon = C_Spell.GetSpellTexture(family.spells[1]), key = family, spell = spell,
+                    unit = "player", up = true, unread = true, watch = WatchSet(ids) }
+            end
+        elseif picked and (spell or not (own or family.talent) and (family.party and partyClasses or classes)[family.class]) then
             local units
             if S.Get("raidBuffRange") and not family.party then
                 units = missingUnits[family.key]
@@ -529,11 +584,11 @@ local function RaidBuffs(list, playerBuffs)
             end
             if missing > 0 then
                 local watch = family.party and not (family.skip and family.skip[playerClass])
-                    and not Find(playerBuffs, family.auras or family.spells)
+                    and not Find(playerBuffs, ids)
                 list[#list + 1] = { icon = C_Spell.GetSpellTexture(group or family.spells[1]), key = family,
                     spell = spell or nil, unit = spell and first or nil, count = memberCount > 1 and missing,
                     single = missing == 1, solo = memberCount == 1, rangeUnits = units, rangeSpell = units and spell,
-                    watch = watch and WatchSet(family.auras or family.spells) or nil }
+                    watch = watch and WatchSet(ids) or nil }
             end
         end
     end
@@ -755,6 +810,7 @@ end
 
 local function SlotEnchanted(weaponSlot, warn, kind)
     for _, enchant in pairs(C_Item.GetWeaponEnchantInfo(weaponSlot)) do
+        if Secret(enchant.hasEnchant) then return true end
         if enchant.hasEnchant and enchant.enchantType == kind and Lasts(enchant.timeLeft / 1000, warn) then return true end
     end
     return false
@@ -835,7 +891,7 @@ local function OnTanks(list, family, buffs, warn, spell)
     for i = 1, GetNumGroupMembers() do
         local unit = GroupUnit(i)
         if IsTank(unit) then
-            local tankBuffs = Seen(unit) and (UnitIsUnit(unit, "player") and buffs or Buffs(unit))
+            local tankBuffs = Seen(unit) and (IsMe(unit) and buffs or Buffs(unit))
             if tankBuffs then
                 local has, aura = Has(family, tankBuffs, warn)
                 if not has then
@@ -848,7 +904,7 @@ local function OnTanks(list, family, buffs, warn, spell)
     if missing > 0 then
         list[#list + 1] = { icon = C_Spell.GetSpellTexture(spell), aura = firstAura, key = family, spell = spell,
             unit = first, count = missing > 1 and missing, single = missing == 1,
-            solo = missing == 1 and UnitIsUnit(first, "player") }
+            solo = missing == 1 and IsMe(first) }
     end
 end
 
@@ -857,7 +913,7 @@ local function OnGroup(list, family, buffs, warn, spell)
     for i = 1, GetNumGroupMembers() do
         local unit = GroupUnit(i)
         local unitBuffs = UnitIsConnected(unit) and UnitIsVisible(unit)
-            and (UnitIsUnit(unit, "player") and buffs or Buffs(unit))
+            and (IsMe(unit) and buffs or Buffs(unit))
         local aura = unitBuffs and Find(unitBuffs, family.auras, true)
         if aura then
             local duration = not Secret(aura.duration) and aura.duration or nil
@@ -968,11 +1024,17 @@ local function PersonalBuffs(list, buffs)
     if UnitIsDeadOrGhost("player") or S.Get("hideResting") and IsResting() then return end
     local _, class = UnitClass("player")
     local warn = PersonalWarn()
+    local restricted = C_Secrets.ShouldAurasBeSecret()
     for _, family in ipairs(D.PERSONAL) do
+        local ids = family.auras or family.spells
         local picked = family.class == class and PersonalPicked(family)
         if picked and family.fits then OnScroll(list, family, warn) end
         local spell = picked and not family.fits and Knows(family.spells)
         if spell and family.tankTalent and not (C_SpellBook.IsSpellKnown(family.tankTalent) or IsTank("player")) then
+            spell = nil
+        end
+        local unread = spell and not family.weapons and Unread(buffs, ids)
+        if restricted and (family.target or family.pet) or unread and (family.group or TankOnly(family)) then
             spell = nil
         end
         if spell and TankOnly(family) and GetNumGroupMembers() > 0 then
@@ -997,7 +1059,9 @@ local function PersonalBuffs(list, buffs)
             end
             local has, aura = Has(family, buffs, family.seconds and S.Get(family.seconds) or warn)
             if family.lines and aura then lastArmor = aura.spellId end
-            local timed = S.Get("personalBuffTimers") and not (family.weapons or family.target or family.toggle)
+            unread = unread and not aura
+            local timed = unread
+                or S.Get("personalBuffTimers") and not (family.weapons or family.target or family.toggle)
             if not has or timed then
                 local choices
                 if family.lines then
@@ -1012,20 +1076,21 @@ local function PersonalBuffs(list, buffs)
                 end
                 local entry = { icon = C_Spell.GetSpellTexture(spell), aura = aura, key = family }
                 if timed then
-                    entry.up, entry.watch = has or nil, WatchSet(family.auras or family.spells)
+                    entry.up, entry.unread, entry.watch = has or unread or nil, unread or nil, WatchSet(ids)
                 end
                 if choices and #choices > 1 then entry.spells = choices end
                 if family.items then
                     entry.items, entry.item = family.items, FirstCarried(family.items)
                     entry.slot = MissingSlot(family.weapons, warn, IMBUE)
                     if family.conjure and not entry.item then entry.spell, entry.unit = spell, "player" end
-                else
+                elseif not (unread and family.toggle) then
                     entry.spell, entry.unit = spell, family.target and "target" or "player"
                 end
                 list[#list + 1] = entry
             end
         end
     end
+    if restricted then return end
     for _, family in ipairs(CustomBuffs()) do
         local spell = Knows(family.spells)
         if spell then
@@ -1053,6 +1118,9 @@ Reminders.CustomBuffs = CustomBuffs
 Reminders.PetFoods = PetFoods
 Reminders.Secret = Secret
 Reminders.ShowsHere = ShowsHere
+Reminders.InPvP = InPvP
+Reminders.Frozen = Frozen
+Reminders.IsMe = IsMe
 
 function Reminders.WatchesLevel()
     return (S.Get("consumablesMaxHide") or S.Get("raidBuffsMaxHide") or S.Get("personalBuffsMaxHide")
@@ -1066,10 +1134,10 @@ end
 
 function Reminders.InRange(entry)
     local count = 0
-    if not entry.rangeSpell or InCombatLockdown() or C_Secrets.ShouldAurasBeSecret() then return count end
+    if not entry.rangeSpell or Frozen() then return count end
     for _, unit in ipairs(entry.rangeUnits) do
         if UnitIsConnected(unit) and not UnitIsDeadOrGhost(unit) and UnitIsVisible(unit) then
-            if UnitIsUnit(unit, "player") then
+            if IsMe(unit) then
                 count = count + 1
             else
                 local inRange = C_Spell.IsSpellInRange(entry.rangeSpell, unit)
@@ -1299,7 +1367,7 @@ function Reminders.Hide(key)
 end
 
 function Reminders.Collect()
-    if InCombatLockdown() or C_Secrets.ShouldAurasBeSecret() then return nil end
+    if Frozen() then return nil end
     local buffs = Buffs("player")
     if not buffs then return nil end
     local list = {}

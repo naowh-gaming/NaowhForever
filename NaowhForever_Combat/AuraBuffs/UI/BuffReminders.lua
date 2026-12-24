@@ -56,6 +56,7 @@ local claimGUID, claimCell
 local cells = {}
 local events = CreateFrame("Frame")
 local petEvents = CreateFrame("Frame")
+local pvpEvents = CreateFrame("Frame")
 local Queue
 
 local function OnCellHide(cell)
@@ -198,7 +199,7 @@ end
 
 local function OnRangeTick()
     if not R.On() or not S.Get("raidBuffRange") or not frame:IsShown() then return StopRange() end
-    if InCombatLockdown() or C_Secrets.ShouldAurasBeSecret() then return end
+    if R.Frozen() then return end
     for _, entry in ipairs(rangeList) do
         if entry.rangeUnits then
             local inRange = R.InRange(entry)
@@ -211,7 +212,7 @@ end
 local function RangeMoves(entry)
     if not (entry.rangeUnits and entry.rangeSpell) then return false end
     for _, unit in ipairs(entry.rangeUnits) do
-        if not UnitIsUnit(unit, "player") then return true end
+        if not R.IsMe(unit) then return true end
     end
     return false
 end
@@ -241,7 +242,7 @@ local function Show(list)
     local moving, shown, bag, main, extra = false, 0, false, 0, 0
     for _, entry in ipairs(list) do
         local inRange = entry.rangeUnits and R.InRange(entry)
-        if not Hides(entry, inRange) then
+        if not (Hides(entry, inRange) or entry.unread and watchUnavailable) then
             shown = shown + 1
             local cell = GetCell(shown)
             local below = split and entry.consumable
@@ -260,6 +261,7 @@ local function Show(list)
             cell.stock = entry.items and not entry.up and Stock(entry.items) or nil
             ShowTimer(cell, entry.aura)
             SetWatch(cell, entry.watch)
+            if entry.unread and watchUnavailable then return Show(list) end
             cell:SetAlpha(1)
             cell:Show()
             PaintRange(cell, entry, inRange)
@@ -476,6 +478,9 @@ local function Listen()
         events:RegisterEvent("SKILL_LINES_CHANGED")
         events:RegisterEvent("TRADE_SKILL_LIST_UPDATE")
     end
+    pvpEvents:RegisterUnitEvent("UNIT_AURA", "player")
+    if S.Get("raidBuffs") then pvpEvents:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player") end
+    pvpEvents:RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED")
     events:RegisterEvent("PLAYER_ENTERING_WORLD")
     events:RegisterEvent("PLAYER_REGEN_ENABLED")
     events:RegisterEvent("PLAYER_UPDATE_RESTING")
@@ -504,6 +509,7 @@ function Apply()
     Menu.Hide()
     events:UnregisterAllEvents()
     petEvents:UnregisterAllEvents()
+    pvpEvents:UnregisterAllEvents()
     StopWake()
     StopRange()
     if not (R.On() or unlocked) then
@@ -549,6 +555,9 @@ petEvents:SetScript("OnEvent", function(_, event)
     if event == "UNIT_HEALTH" and not UnitIsDeadOrGhost("pet") then return end
     if event == "UNIT_AURA" and InCombatLockdown() then return end
     Queue()
+end)
+pvpEvents:SetScript("OnEvent", function()
+    if R.InPvP() and not InCombatLockdown() then Queue() end
 end)
 hooksecurefunc(S, "Set", OnSet)
 ns.OnApply(Apply)

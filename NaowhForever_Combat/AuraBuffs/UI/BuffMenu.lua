@@ -156,9 +156,7 @@ local function Anchor(cell, height)
 end
 
 function Menu.Open(cell)
-    if Menu.unlocked or InCombatLockdown() or C_Secrets.ShouldAurasBeSecret() or not (cell.items or cell.spells) then
-        return
-    end
+    if Menu.unlocked or R.Frozen() or not (cell.items or cell.spells) then return end
     if not popup then Build() end
     popup.owner = cell
     local count = cell.items and Fill(cell.items, cell.slot, cell.feed, cell.consumable) or FillSpells(cell.spells)

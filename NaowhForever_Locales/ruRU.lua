@@ -11578,4 +11578,5 @@ L["Your last scan has it for %s each on the auction house."] = "По после�
 L["Kept: in a gear set"] = "Сохранено: в комплекте экипировки"
 L["Kept: on your BiS list"] = "Сохранено: в вашем списке BiS"
 L["Kept: locked in your bags"] = "Сохранено: заблокировано в сумках"
-L["Addons cannot read your buffs during a battleground, so these reminders do not update there."] = "На полях боя аддоны не могут считывать ваши баффы, поэтому эти напоминания там не обновляются."
+L["In battlegrounds an icon can stay up, with your buff drawn over it while you have it."] = "На полях боя значок может оставаться на экране, а ваш бафф рисуется поверх него, пока он действует."
+L["In battlegrounds, raid buffs the game hides show only for you, and only ones you can cast."] = "На полях боя рейдовые баффы, скрытые игрой, показываются только для вас и только те, которые вы можете наложить."

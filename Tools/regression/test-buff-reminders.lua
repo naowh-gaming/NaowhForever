@@ -37,7 +37,8 @@ end
 local function Fixture(opts)
     local settings = opts.settings or {}
     local state = {
-        now = 1000, secret = false, combat = false, resting = false, drivers = {},
+        readable = opts.readable or {},             -- spellID -> true when never secret
+        now = 1000, secret = opts.secret or false, combat = false, resting = false, drivers = {},
         instance = opts.instance or "none",
         bags = opts.bags or {},                     -- flat list of item IDs
         -- unit -> list of { spellID, seconds left at the start, duration, caster (default player) }
@@ -80,6 +81,16 @@ local function Fixture(opts)
         tradeSkill = nil,
         epoch = 100000,                             -- time()'s clock
     }
+    function state.AuraByID(unit, id)
+        if state.secret and not state.readable[id] then error("asked for a secret aura") end
+        if state.auras[unit] == SECRET then return SECRET end
+        for _, a in ipairs(state.auras[unit] or {}) do
+            if a[1] == id then
+                return { spellId = id, name = SPELL_NAMES[id], duration = a[3] or 0,
+                    expirationTime = a[2] and 1000 + a[2] or 0, sourceUnit = a[4] or "player" }
+            end
+        end
+    end
     local timers, frames = {}, {}
 
     local function NewFrame(template)
@@ -262,6 +273,7 @@ local function Fixture(opts)
         GetPartyAssignment = function(_, unit) return state.mainTanks[unit] end,
         UnitIsVisible = function() return true end,
         UnitIsUnit = function(a, b)
+            if state.unitsSecret then return SECRET end
             return a == b or state.me ~= nil and (a == state.me and b == "player" or a == "player" and b == state.me)
         end,
         UnitInRaid = function(unit)
@@ -284,7 +296,8 @@ local function Fixture(opts)
             return state.weapons[slot] ~= nil and 1000 + slot or nil
         end,
         GetInstanceInfo = function() return "x", state.instance, nil, nil, nil, nil, nil, state.instanceID end,
-        C_Secrets = { ShouldAurasBeSecret = function() return state.secret end },
+        C_Secrets = { ShouldAurasBeSecret = function() return state.secret end,
+            ShouldSpellAuraBeSecret = function(id) return state.secret and not state.readable[id] end },
         issecretvalue = function(v) return v == SECRET end,
         C_UnitAuras = {
             GetAuraDataByIndex = function(unit, i)
@@ -295,6 +308,8 @@ local function Fixture(opts)
                 return { spellId = a[1], name = SPELL_NAMES[a[1]], duration = a[3] or 0,
                     expirationTime = a[2] and 1000 + a[2] or 0, sourceUnit = a[4] or "player" }
             end,
+            GetPlayerAuraBySpellID = function(id) return state.AuraByID("player", id) end,
+            GetUnitAuraBySpellID = function(unit, id) return state.AuraByID(unit, id) end,
         },
         C_Container = {
             GetContainerNumSlots = function() return #state.bags end,
@@ -3787,6 +3802,124 @@ do
     Check("the card's preview puts a consumable on the second row", shot.cells[1].y, -40)
     Check("and its personal buff on the first", shot.personal.y, 0)
     Check("two rows tall", shot.row.height, 76)
+end
+
+-- Battlegrounds: auras are secret for the whole match. A buff the client never hides is read by its spell ID; for the
+-- rest the icon stays in the row under Blizzard's aura display, which covers it while the buff is up.
+do
+    local function IconCell(t, texture)
+        for _, f in ipairs(t.frames) do
+            if rawget(f, "icon") and rawget(f, "count") and f.shown and f.icon.texture == texture then return f end
+        end
+    end
+    local function Watched(t, texture)
+        local cell = IconCell(t, texture)
+        return cell ~= nil and rawget(cell, "watch") ~= nil and cell.watch.enabled == true
+    end
+    local function Readable(...)
+        local ids = {}
+        for _, id in ipairs({ ... }) do ids[id] = true end
+        return ids
+    end
+    local SHIELDS = Readable(324, 325, 905, 945, 8134, 10431, 10432, 408510)
+    local INTELLECT = Readable(10157, 10156, 1461, 1460, 1459, 23028)
+
+    local t = Fixture({ instance = "pvp", secret = true, units = { player = "SHAMAN" }, known = { [325] = true },
+        settings = { buffGlow = true } })
+    t.Login()
+    Check("hidden buff: its icon shows", t.Shown(), "spell:325")
+    Check("under the aura display", Watched(t, "spell:325"), true)
+    Check("with no glow, since nobody can tell it is missing", t.state.glows[IconCell(t, "spell:325")], nil)
+    Check("a click casts it", IconCell(t, "spell:325").attributes.spell1, 325)
+    Check("no aura was listed", t.state.reads, 0)
+    t.state.combat = true
+    t.Fire("PLAYER_REGEN_DISABLED")
+    t.Fire("UNIT_AURA", SECRET, SECRET)
+    Check("in combat nothing is queued", t.Pending(), 0)
+
+    t = Fixture({ instance = "pvp", secret = true, units = { player = "SHAMAN" }, known = { [325] = true },
+        readable = SHIELDS, settings = { buffGlow = true } })
+    t.Login()
+    Check("readable and missing: a normal reminder", t.Shown() .. "|" .. tostring(Watched(t, "spell:325")),
+        "spell:325|false")
+    Check("which glows", t.state.glows[IconCell(t, "spell:325")] ~= nil, true)
+    t.state.auras.player = { { 325, 500, 600 } }
+    t.Fire("UNIT_AURA", SECRET, SECRET)
+    t.Advance(0.5)
+    Check("readable and up: gone, though the event was secret", t.Shown(), "")
+    t.Advance(400)
+    Check("and back as it runs out", t.Shown(), "spell:325(t)")
+
+    t = Fixture({ instance = "pvp", units = { player = "SHAMAN" }, known = { [325] = true } })
+    t.state.auras.player = { { 325, 500, 600 } }
+    t.Login()
+    Check("before the auras are hidden: up, nothing shows", t.Shown(), "")
+    t.state.secret = true
+    t.Fire("ADDON_RESTRICTION_STATE_CHANGED", 3, 2)
+    t.Advance(0.5)
+    Check("once they are: the icon joins the row", Watched(t, "spell:325"), true)
+    t.state.secret = false
+    t.Fire("ADDON_RESTRICTION_STATE_CHANGED", 3, 0)
+    t.Advance(0.5)
+    Check("and leaves it after the match", t.Shown(), "")
+
+    t = Fixture({ instance = "party", secret = true, units = { player = "SHAMAN" }, known = { [325] = true } })
+    t.Login()
+    t.Fire("ADDON_RESTRICTION_STATE_CHANGED", 1, 2)
+    t.Advance(0.5)
+    Check("a boss pull still freezes the row", t.Shown(), "")
+
+    t = Fixture({ instance = "pvp", secret = true, bags = { 13510, 13931 }, settings = { consumablesPvP = true } })
+    t.Login()
+    Check("carried consumables show", t.Shown(), "item:13931 item:13510")
+    Check("under the display", Watched(t, "item:13931") and Watched(t, "item:13510"), true)
+    Check("a click drinks nothing, as the flask may be up", IconCell(t, "item:13510").attributes.item1, nil)
+    Check("the hover menu can", IconCell(t, "item:13510").items ~= nil, true)
+    t.state.bags = {}
+    t.Fire("BAG_UPDATE_DELAYED"); t.Advance(0.5)
+    Check("none carried: nothing", t.Shown(), "")
+
+    t = Fixture({ instance = "pvp", secret = true, units = { player = "ROGUE" }, known = { [2842] = true },
+        weapons = { [16] = false, [17] = 1800 } })
+    t.Login()
+    Check("poisons are not auras: read as anywhere", t.Shown() .. "|" .. tostring(Watched(t, "spell:2842")),
+        "spell:2842|false")
+    t.state.weapons[16] = 1800
+    t.Fire("WEAPON_ENCHANT_CHANGED"); t.Advance(0.5)
+    Check("both poisoned: gone", t.Shown(), "")
+
+    t = Fixture({ instance = "pvp", secret = true, units = { player = "HUNTER" }, target = "elite",
+        known = { [13165] = true, [1130] = true }, settings = { personalBuffExtra = "20906" } })
+    t.Login()
+    Check("Hunter's Mark and typed spells cannot be told: left out", t.Shown(), "spell:13165")
+    Check("an aspect's click would turn it off, so it has none", IconCell(t, "spell:13165").attributes.spell1, nil)
+
+    t = Fixture({ instance = "pvp", secret = true, group = "raid", me = "raid1", known = { [9910] = true },
+        units = { raid1 = "DRUID", raid2 = "WARRIOR", player = "DRUID" }, roles = { raid2 = "TANK" },
+        settings = { thornsTankOnly = true } })
+    t.Login()
+    Check("Thorns on tanks: left out", t.Shown(), "")
+
+    local function Raid(readable, auras)
+        return Fixture({ instance = "pvp", secret = true, group = "raid", me = "raid1", known = { [10157] = true },
+            units = { raid1 = "MAGE", raid2 = "PRIEST", raid3 = "DRUID" }, readable = readable, auras = auras,
+            settings = { raidBuffs = true, personalBuffs = false } })
+    end
+    t = Raid({}, { player = {} })
+    t.state.units.player = "MAGE"
+    t.Login()
+    Check("a hidden raid buff you cast: your own copy only", t.Shown() .. "|" .. tostring(Watched(t, "spell:10157")),
+        "spell:10157|true")
+    Check("cast on you", IconCell(t, "spell:10157").attributes.unit1, "player")
+    t = Raid(INTELLECT, { player = {}, raid1 = {}, raid2 = {}, raid3 = SECRET })
+    t.state.unitsSecret = true
+    t.Login()
+    Check("a readable one counts who is missing it, not who cannot be told", t.Shown(), "spell:10157x2")
+
+    t = Fixture({ instance = "pvp", secret = true, noAuraContainer = true, units = { player = "SHAMAN" },
+        known = { [325] = true, [8017] = true }, weapons = { [16] = false } })
+    t.Login()
+    Check("no aura display: hidden buffs are left out, the imbue stays", t.Shown(), "spell:8017")
 end
 
 if failures > 0 then
