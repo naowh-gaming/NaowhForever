@@ -567,7 +567,7 @@ local function ShipTime(seconds, kind)
     return (kind == "arrival" and "Arrives in %d:%02d" or "Departs in %d:%02d"):format(math.floor(rounded / 60),
         rounded % 60)
 end
-local UNTIMED = "|cff4db5f5Not timed yet|r"
+local UNTIMED = "|cff4db5f5Ride it once to time it.|r"
 Check(#zoneTimers == 0, "the Zone Timer is not built while it is off")
 playerMap = 1454
 ns.QoLSettings.Set("transportZone", true)
@@ -581,7 +581,7 @@ Check(zone.shown and zone.names.text == "Zeppelin to Grom'gol\nZeppelin to Under
     "in Orgrimmar it lists Durotar's two zeppelins, with no minimap pins: " .. tostring(zone.names.text))
 local seconds, kind = Times.Dock(SHIP, 1, now)
 local shown = Lines(zone.times.text)
-Check(#shown == 2 and shown[1] == UNTIMED, "a ship nobody has timed says so: " .. shown[1])
+Check(#shown == 2 and shown[1] == UNTIMED, "a ship nobody has timed says how to time it: " .. shown[1])
 Check(shown[2]:find(ShipTime(seconds, kind), 1, true) and shown[2]:find("^|cff%x%x%x%x%x%x"),
     "a timed ship counts down in its color: " .. shown[2])
 Check(not zone.mover.shown, "no mover outside Unlock Mode")

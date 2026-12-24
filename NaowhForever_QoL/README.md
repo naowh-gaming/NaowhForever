@@ -194,7 +194,6 @@ NaowhForever_QoL/
     LavaJumps.lua       Lava Jumps: the countdown to the next lava tick, its jump window and each jump's grade
     TransportData.lua   each boat and zeppelin stop with its period and dwell, generated from Journeys data
     TransportRoutes.lua each timed ship: cycle, zones, docks and trigger segments (ns.TransportRoutes), generated
-    TransportSchedule.lua a timing of each ship from a ride on Forever, used until it is timed in game (ns.TransportSchedule)
     TransportTimes.lua  saved per-realm server-clock sightings and ride timings (ns.TransportTimes)
     TransportRide.lua   times a ship as the player rides along one of its trigger segments (ns.TransportRide)
     TransportShare.lua  ride timings sent to and kept from your group and guild
@@ -1844,18 +1843,12 @@ NaowhForever_QoL/
   its map is shown. Disable unregisters the events and hides the pins; nothing is built until the
   feature is first on in a zone with a stop.
 - Forever is one world, and a ship stands at the same place on every shard, so one timing of a ship
-  holds for every player. `TransportSchedule.lua` keeps one cycle start per ship (server clock),
-  from a ride on Forever, and `TransportTimes.Dock` uses it when no ride or shared timing is saved:
-  those ships count down from the first login. A timing of your own, or one shared with you,
-  replaces it, and the schedule is never sent on as yours.
-- The schedule uses the ships' cycles from `TransportRoutes.lua`. It holds the Horde zeppelins,
-  timed on 2026-10-21; a ship is added once it has been ridden on Forever. Whether a server restart
-  moves the ships is not known yet: if it does, the schedule is off until the next ride corrects it.
-  A cycle 0.1 s off adds about 25 s a day, so a ride a day or more after its timing checks it.
-- A schedule row is used for `SCHEDULE_CYCLES` (300) cycles after its timing, about a day, and then
-  shows as out of date: past that, a cycle 0.1 s off has drifted by 30 s, the yellow-to-red warning
-  window. A row can carry its own measured `period`, used in place of the route's. A ride or shared
-  timing has no such limit, because each new one corrects it.
+  holds for every player.
+- No timing ships with the addon. The Horde zeppelins had one from 2026-10-21, good for 300 cycles
+  (about a day), so every release since showed them as out of date. The ships kept their times
+  through the weekly restarts from 2026-11-24 to 12-21, but moved between 11-20 and 11-24, which a
+  shipped timing cannot follow.
+- A ship nobody has timed says how to time it in the Zone Timer, which has no tooltip to say it in.
 - The world map's dock pins are the town map's Boats & Zeppelins (`TownMap.lua`), so the times show
   there only with both switched on and need no switch of their own. Each pin finds its stops by its
   map and labels (`<map>:<label>`, the key `TransportData.lua` uses); a label with no stop of its own

@@ -209,8 +209,8 @@ local function DrawTimes(fit)
     if listed[1] then
         local now = GetServerTime()
         for i, key in ipairs(listed) do
-            local text, color = TimeText(key, now)
-            times[i] = Tinted(text, color)
+            local text, color, untimed = TimeText(key, now)
+            times[i] = Tinted(untimed or text, color)
         end
     else
         times[1] = Tinted(Countdown(SAMPLE_WAIT, DEPARTURE, true), DOCKED_RGB)
