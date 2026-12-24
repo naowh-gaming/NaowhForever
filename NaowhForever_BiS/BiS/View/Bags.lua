@@ -86,7 +86,7 @@ local function Paint(set, id, link)
     set:Show()
     local gear = Items.SlotsFor(id) ~= nil
     local level = gear and GetDetailedItemLevelInfo(link or id) or nil
-    local upgrade = gear and SW.BestGain(id, link, Weights()) ~= nil
+    local upgrade = gear and (SW.BestGain(id, link, Weights()) ~= nil or SW.FillsEmpty(id, link))
     local shown = Parts.PaintItemMarks(set, level, ns.IsBisItem(id), Parts.IsForever(FOREVER_KIND, id), upgrade,
         gear and InSet(id))
     if shown then PaintLevel(set, id) end

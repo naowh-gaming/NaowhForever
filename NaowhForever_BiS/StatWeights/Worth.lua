@@ -1,4 +1,4 @@
--- Worth.lua: what an item is worth to your weights, and how much stronger it makes you (SW.Gain, SW.BestGain).
+-- Worth.lua: what an item is worth to your weights, and how much stronger it makes you (SW.Gain, SW.BestGain, SW.FillsEmpty).
 local ns = _G.NaowhForever
 
 local GetItemStats = C_Item.GetItemStats
@@ -415,6 +415,24 @@ function SW.BestGain(id, link, weights, power)
     end
     if not (best and best >= MIN_GAIN) then return nil end
     return best, partner, partnerInBank
+end
+
+function SW.FillsEmpty(id, link)
+    local slots = Items.SlotsFor(id)
+    if not slots or Wearing(id, slots) or not Usable(id, link) then return false end
+    local main = Items.WornID(MAIN_HAND)
+    for i = 1, #slots do
+        local slot = slots[i]
+        local free = not Items.WornID(slot)
+        if slot == MAIN_HAND and Items.IsTwoHand(id) then
+            free = free and not Items.WornID(OFF_HAND)
+        elseif slot == OFF_HAND then
+            free = free and not (main and Items.IsTwoHand(main))
+                and (SW.CanDualWield() or not NeedsDualWield(id, slot))
+        end
+        if free then return true end
+    end
+    return false
 end
 
 local function OnSetting(key)

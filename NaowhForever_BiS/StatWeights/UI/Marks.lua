@@ -45,6 +45,11 @@ local function Gain(item)
     return SW.BestGain(id, type(item) == "string" and item or nil, Weights())
 end
 
+local function FillsEmpty(item)
+    local id = GetItemInfoInstant(item)
+    return id ~= nil and SW.FillsEmpty(id, type(item) == "string" and item or nil)
+end
+
 local function FitRow(set, anchor)
     set.row = true
     set.level:ClearAllPoints()
@@ -66,15 +71,16 @@ end
 
 local function Paint(owner, anchor, item, coin, row)
     local gain = item and On() and Gain(item) or nil
+    local up = gain ~= nil or (item and On() and FillsEmpty(item)) or false
     local set = sets[owner]
-    if not (gain or coin) then
+    if not (up or coin) then
         if set then set:Hide() end
         return
     end
     set = set or NewSet(owner, anchor, row)
-    Parts.PaintItemMarks(set, nil, nil, false, gain ~= nil)
+    Parts.PaintItemMarks(set, nil, nil, false, up)
     set.level:SetText(gain and GAIN_TEXT:format(math.floor(gain + ROUND)) or "")
-    set.shade:SetShown(gain ~= nil and not set.row)
+    set.shade:SetShown(up and not set.row)
     set.coin:SetShown(coin == true)
     set:Show()
 end

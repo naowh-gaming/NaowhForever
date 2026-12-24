@@ -126,6 +126,7 @@ ns.StatWeights = {
     BestGain = function(id, _, weights, power)
         return weights == WEIGHTS and power == 100 and state.upgrades[id] or nil
     end,
+    FillsEmpty = function(id) return state.fills == id end,
 }
 state.upgrades = { [102] = 4 }
 ns.BiS = {
@@ -268,6 +269,14 @@ RANK[102] = 2
 for _, fn in ipairs(state.lists) do fn() end
 check("a new list paints the stars again", chest.rank.text ~= "")
 RANK[102] = nil
+
+-- Your head is bare: the helm is an upgrade whatever its stats.
+state.fills = 101
+bagFrame:UpdateItems()
+check("an item for an empty slot gets the arrow", helm.up.shown == true and potion.up.shown == false)
+state.fills = nil
+bagFrame:UpdateItems()
+check("and loses it once the slot is filled", helm.up.shown == false)
 
 -- Your weights or your spec changed: the arrows again, once for a burst of changes.
 state.upgrades[101] = 2

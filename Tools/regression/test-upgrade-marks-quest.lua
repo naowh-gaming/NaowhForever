@@ -16,7 +16,7 @@ local applies = {}
 
 local made = {}
 local function Region()
-    return { SetShown = function(self, on) self.shown = on end, SetText = Noop, SetTextColor = Noop,
+    return { SetShown = function(self, on) self.shown = on end, SetText = function(self, text) self.text = text end, SetTextColor = Noop,
         SetSize = Noop, SetFont = Noop, ClearAllPoints = Noop, SetPoint = Noop }
 end
 local Parts = {
@@ -27,11 +27,12 @@ local Parts = {
         return set
     end,
     ItemBadge = function(_, _, atlas) local badge = Region(); badge.atlas = atlas; return badge end,
-    PaintItemMarks = Noop,
+    PaintItemMarks = function(set, _, _, _, up) set.arrow = up end,
 }
 
+local fills
 local ns = {
-    StatWeights = { Settings = S },
+    StatWeights = { Settings = S, FillsEmpty = function(id) return id == fills end },
     Shared = { Parts = Parts, Items = { SlotsFor = function() return nil end },
         Style = { UPGRADE_RGB = { r = 0, g = 1, b = 0 } } },
     OnApply = function(fn) applies[#applies + 1] = fn end,
@@ -109,7 +110,12 @@ check("the next quest moves the coin to its own best seller", Coin(2) and not Co
 FirstOpen({ ROD })
 check("a single choice gets no coin", not Coin(1))
 
+fills = BOOTS
 FirstOpen({ ROD, BOOTS })
+local boots, rod = made[rewardsFrame.RewardButtons[2]], made[rewardsFrame.RewardButtons[1]]
+check("a reward for an empty slot gets the arrow", boots.shown and boots.arrow == true)
+check("with no percent, as the weights give it no worth", boots.level.text == "")
+check("the other choice gets none", rod.arrow == false)
 settings.upgradeMarks = false
 for _, fn in ipairs(listeners) do fn("upgradeMarks") end
 check("switching it off hides the coin", not Coin(1))
