@@ -1,7 +1,7 @@
 -- Loads the Bags module's sorter (NaowhForever_Bags/Rules/Sorter.lua) against fake bags whose pickups move items at
 -- once (two part stacks too big to join trade places, as in game), and checks: part stacks merge or fill; a herb bag
 -- takes herbs first and never anything it refuses; the rest lands in order with empty slots last; the reagent bag
--- only takes crafting reagents; ignored bags and locked items are left alone, as is an item the game holds locked;
+-- only takes crafting reagents, and a herb bag in its slot only herbs; ignored bags and locked items are left alone, as is an item the game holds locked;
 -- Start From the Last Bag fills from the last slot back; ties in an order fall back to type then name; a move the game keeps refusing stops it with the item named; it
 -- refuses in combat; Undo puts it back.
 -- Run from the repo root: lua Tools/regression/test-bags-sorter.lua
@@ -11,6 +11,7 @@ local function Check(label, ok) assert(ok, label); checks = checks + 1 end
 local HERB_FAMILY = 32
 local ITEMS = {
     [2447] = { name = "Peacebloom", stack = 20, family = HERB_FAMILY, class = 7, quality = 1 },
+    [2449] = { name = "Earthroot", stack = 20, family = HERB_FAMILY, class = 7, quality = 1 },
     [118] = { name = "Minor Healing Potion", stack = 5, family = 0, class = 0, quality = 1 },
     [2488] = { name = "Gladius", stack = 1, family = 0, class = 2, quality = 2 },
     [6265] = { name = "Soul Shard", stack = 1, family = 4, class = 15, quality = 1 },
@@ -79,7 +80,11 @@ local env = setmetatable({
     bit = { band = function(a, b) return (a % (2 * b) >= b) and b or 0 end },
     C_Container = {
         GetContainerNumSlots = function(bag) return bags[bag] and bags[bag].size or 0 end,
-        GetContainerNumFreeSlots = function(bag) return 0, bags[bag].family end,
+        GetContainerNumFreeSlots = function(bag)
+            local free = 0
+            for slot = 1, bags[bag].size do if not bags[bag][slot] then free = free + 1 end end
+            return free, bags[bag].family
+        end,
         GetContainerItemInfo = function(bag, slot)
             local item = bags[bag][slot]
             return item and { itemID = item.id, hyperlink = Link(item.id), stackCount = item.count,
@@ -224,6 +229,22 @@ Sorter.Run("bags", { 0, 1, 2, REAGENT_BAG })
 Run()
 Check("a soul shard outside the reagent bag isn't pulled in, a crafting reagent is", At(0, 1) == 6265
     and At(REAGENT_BAG, 1) == 4865 and At(REAGENT_BAG, 2) == nil)
+
+for bag = 0, REAGENT_BAG do for slot = 1, bags[bag].size do Put(bag, slot, nil) end end
+bags[REAGENT_BAG].family = HERB_FAMILY
+Put(0, 1, 4865, 1); Put(0, 2, 2449, 3)
+Sorter.Run("bags", { 0, 1, REAGENT_BAG })
+Run()
+Check("a herb bag in the reagent bag's slot takes herbs and no other reagent", At(REAGENT_BAG, 1) == 2449
+    and At(REAGENT_BAG, 2) == nil and At(0, 1) == 4865 and not Sorter.Running())
+Check("nor is another reagent offered a free slot there", Sorter.FreeSlot({ REAGENT_BAG }, 4865) == nil
+    and Sorter.FreeSlot({ REAGENT_BAG }, 2449) == REAGENT_BAG)
+bags[REAGENT_BAG].family = 0
+Put(REAGENT_BAG, 1, nil); Put(0, 1, 2449, 3)
+Sorter.Run("bags", { 0, 1, REAGENT_BAG })
+Run()
+Check("and what it held isn't pulled into a reagent bag put there later", At(0, 1) == 2449
+    and At(REAGENT_BAG, 1) == nil)
 
 for bag = 0, REAGENT_BAG do for slot = 1, bags[bag].size do Put(bag, slot, nil) end end
 Put(0, 1, 2488, 1); Put(0, 2, 118, 1); Put(0, 4, 118, 1)

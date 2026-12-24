@@ -80,17 +80,23 @@ local function Reverse(list)
     for i = 1, math.floor(n / 2) do list[i], list[n + 1 - i] = list[n + 1 - i], list[i] end
 end
 
+local function FamilyOf(bag)
+    local _, family = GetContainerNumFreeSlots(bag)
+    family = family or PLAIN
+    if bag == C.REAGENT_BAG and family == PLAIN then return REAGENTS_ONLY end
+    return family
+end
+
 local function Read(bags, kind)
     wipe(slots)
     for _, bag in ipairs(bags) do
         if not Sorter.Ignored(bag) then
-            local _, family = GetContainerNumFreeSlots(bag)
-            if bag == C.REAGENT_BAG then family = REAGENTS_ONLY end
+            local family = FamilyOf(bag)
             for slot = 1, GetContainerNumSlots(bag) do
                 local info = GetContainerItemInfo(bag, slot)
-                if info and bag == C.REAGENT_BAG then taken[info.itemID] = true end
+                if info and family == REAGENTS_ONLY then taken[info.itemID] = true end
                 if not Kept(kind, info, bag, slot) then
-                    slots[#slots + 1] = { bag = bag, slot = slot, family = family or PLAIN,
+                    slots[#slots + 1] = { bag = bag, slot = slot, family = family,
                         link = info and info.hyperlink, id = info and info.itemID, count = info and info.stackCount,
                         locked = info and info.isLocked, quality = info and info.quality,
                         name = info and info.itemName }
@@ -114,9 +120,7 @@ end
 
 function Sorter.FreeSlot(bags, id)
     for _, bag in ipairs(bags) do
-        local free, family = GetContainerNumFreeSlots(bag)
-        if bag == C.REAGENT_BAG then family = REAGENTS_ONLY end
-        if (free or 0) > 0 and Fits(id, family or PLAIN) then
+        if (GetContainerNumFreeSlots(bag) or 0) > 0 and Fits(id, FamilyOf(bag)) then
             for slot = 1, GetContainerNumSlots(bag) do
                 if not GetContainerItemInfo(bag, slot) then return bag, slot end
             end
