@@ -222,7 +222,7 @@ local function OnEvent(_, event)
     end
     if event == "PLAYER_LOGOUT" then
         local c = Mine()
-        if c then c.seen = time() end
+        if c and not (pending.xp or pending.all) then c.seen = time() end
         return
     end
     local what = READS[event]
