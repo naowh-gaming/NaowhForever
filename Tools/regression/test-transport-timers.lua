@@ -142,6 +142,7 @@ for name, route in pairs(ns.TransportRoutes) do
     local last = 0
     for _, dock in ipairs(route.docks) do
         Check(ns.TransportData[dock.stop], name .. " docks at a known stop: " .. dock.stop)
+        Check(math.abs(dock.leave - dock.arrive - 60) < .001, name .. " waits a minute at " .. dock.stop)
         Check(english:find('L["' .. dock.place .. '"]', 1, true), "dock place is in enUS: " .. dock.place)
         Check(ns.TransportData[dock.stop].side == ns.TransportData[route.docks[1].stop].side,
             name .. "'s docks serve the same side")
@@ -342,6 +343,8 @@ ns.QoLSettings = {
 }
 dofile("NaowhForever_QoL/Travel/TransportRide.lua")
 dofile("NaowhForever_QoL/Travel/TransportCalls.lua")
+local atDock
+ns.TransportPeers = { AtDock = function(near, untimed) atDock = { near = near, untimed = untimed } end }
 dofile("NaowhForever_QoL/Travel/Transport.lua")
 Check(made == 0 and mapReads == 0 and layers == 0 and #tickers == 0,
     "default off builds no frames, reads no maps and watches no rides")
@@ -719,5 +722,27 @@ Tick()
 Check(not zone.shown, "on again, still only near the dock")
 ns.QoLSettings.Set("transportZoneNear", false)
 Check(#DockChecks() == 0 and zone.shown, "turning the option off lists the zone again")
+
+-- Share Timings: the same watch tells the peers when you are at a dock, and if a ship there is not timed.
+ns.QoLSettings.Set("transportZone", false)
+Check(#DockChecks() == 0, "with the Zone Timer and sharing off, nothing watches the docks")
+account.transportRides = nil
+ns.QoLSettings.Set("transportShare", true)
+Check(#DockChecks() == 1 and not zone.shown, "sharing watches them without the Zone Timer")
+Tick()
+Check(atDock.near == false, "across the city is not at the dock")
+playerWorld = { harborDock.x, harborDock.y - 300 }
+Tick()
+Check(atDock.near and atDock.untimed, "in range of a ship nobody has timed")
+Times.Ride("Stormwind Harbor - Auberdine", now - 10)
+Tick()
+Check(atDock.near and not atDock.untimed, "and of one that is timed")
+playerMap = 1429
+Event("ZONE_CHANGED_NEW_AREA")
+Check(#DockChecks() == 0 and not atDock.near, "leaving the zone ends the watch and leaves the dock")
+playerMap = 1453
+Event("ZONE_CHANGED_NEW_AREA")
+ns.QoLSettings.Set("transportShare", false)
+Check(#DockChecks() == 0, "turning sharing off stops it")
 ns.QoLSettings.Set("transportTimers", false)
 print("transport timers: " .. checks .. " checks passed")

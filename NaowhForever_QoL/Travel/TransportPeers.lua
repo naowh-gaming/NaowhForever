@@ -5,7 +5,6 @@ local GetServerTime, GetTime = GetServerTime, GetTime
 local S = ns.QoLSettings
 local Times = ns.TransportTimes
 local Routes = ns.TransportRoutes
-local SameMap = ns.Shared.Places.SameMap
 
 local FOREVER_PREFIX, NAUTICUS_PREFIX = "FTrans2", "NauticSync"
 local FOREVER_ASK = "Q|5"
@@ -23,17 +22,18 @@ local HASH_FIRST, HASH_SECOND, HASH_THIRD, HASH_PAD = 16776193, 8372226, 3932164
 local LEGACY_BRAVERY = 5
 local MS = 1000
 local ASK_GAP = 120
-local GUILD, YELL, PARTY, RAID, PLAYER = "GUILD", "YELL", "PARTY", "RAID", "player"
+local GUILD, YELL, PARTY, RAID = "GUILD", "YELL", "PARTY", "RAID"
 local HEARD = { PARTY = true, RAID = true, GUILD = true, YELL = true, WHISPER = true }
 local EVENTS = { "CHAT_MSG_ADDON", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "GROUP_ROSTER_UPDATE" }
 
+local Peers = {}
+ns.TransportPeers = Peers
+
 local events
+local atDock = false
 local asked = {}
-local named, docked, digit = {}, {}, {}
-for name, route in pairs(Routes) do
-    named[route.nauticus] = name
-    for _, dock in ipairs(route.docks) do docked[ns.TransportData[dock.stop].map] = true end
-end
+local named, digit = {}, {}
+for name, route in pairs(Routes) do named[route.nauticus] = name end
 local base = #NAUTICUS_DIGITS
 for i = 1, base do digit[NAUTICUS_DIGITS:byte(i)] = i - 1 end
 
@@ -117,6 +117,11 @@ local function Ask(channel)
     C_ChatInfo.SendAddonMessage(NAUTICUS_PREFIX, nauticusAsk, channel)
 end
 
+function Peers.AtDock(near, untimed)
+    if near and (untimed or not atDock) and not IsInInstance() then Ask(YELL) end
+    atDock = near
+end
+
 local function OnEvent(_, event, prefix, message, channel)
     if event == "CHAT_MSG_ADDON" then
         if issecretvalue(prefix) or issecretvalue(message) or issecretvalue(channel) or not HEARD[channel] then return end
@@ -131,8 +136,6 @@ local function OnEvent(_, event, prefix, message, channel)
     end
     if event == "GROUP_ROSTER_UPDATE" then return end
     if IsInGuild() then Ask(GUILD) end
-    local map = C_Map.GetBestMapForUnit(PLAYER)
-    if map and docked[SameMap(map)] and not IsInInstance() then Ask(YELL) end
 end
 
 local function Apply()

@@ -35,14 +35,13 @@ _G.C_ChatInfo = {
 local SECRET = {}
 _G.issecretvalue = function(value) return value == SECRET end
 _G.GetNetStats = function() return 0, 0, 50 end
-local guild, party, instance, map = true, false, false, 1411
+local guild, party, instance = true, false, false
 _G.IsInGuild = function() return guild end
 _G.IsInRaid = function() return false end
 _G.IsInGroup = function() return party end
 _G.IsInInstance = function() return instance end
 _G.LE_PARTY_CATEGORY_HOME = 1
 _G.IsLoggedIn = function() return true end
-_G.C_Map = { GetBestMapForUnit = function() return map end }
 _G.hooksecurefunc = function(target, key, fn)
     local original = target[key]
     target[key] = function(...) original(...); fn(...) end
@@ -98,30 +97,40 @@ end
 local NAUTICUS_ASK = Known("1,2,3,4,6,7,8,B,C,D,E")
 Check(Sent("FTrans2", "GUILD") == "Q|5" and Sent("NauticSync", "GUILD") == NAUTICUS_ASK,
     "turned on while logged in, it asks the guild: " .. tostring(Sent("NauticSync", "GUILD")))
-Check(Sent("FTrans2", "YELL") == "Q|5" and Sent("NauticSync", "YELL") == NAUTICUS_ASK,
-    "and those nearby, at a zeppelin tower")
+Check(not Sent("FTrans2", "YELL"), "but not those nearby, away from a dock")
 local function Fire(event, ...) events.scripts.OnEvent(events, event, ...) end
 local before = #sent
 Fire("ZONE_CHANGED_NEW_AREA")
 Check(#sent == before, "it asks each channel at most every two minutes")
 clock = clock + 121
-map = 1429
-Fire("ZONE_CHANGED_NEW_AREA")
-Check(Sent("FTrans2", "GUILD") and #sent == before + 2, "away from a dock it does not ask those nearby")
-clock = clock + 121
-map, instance = 1411, true
 before = #sent
-Fire("PLAYER_ENTERING_WORLD")
-Check(#sent == before + 2, "nor in an instance")
+Fire("ZONE_CHANGED_NEW_AREA")
+Check(#sent == before + 2 and sent[#sent][3] == "GUILD", "a new zone asks the guild, and only the guild")
 clock = clock + 121
-instance, party = false, true
+party = true
 before = #sent
 Fire("GROUP_ROSTER_UPDATE")
 Check(#sent == before + 2 and sent[#sent][3] == "PARTY", "joining a group asks the party, and only the party")
-map = 2665
+
+-- At a dock: those nearby are asked as you arrive, and again while a ship there is not timed.
+local AtDock = ns.TransportPeers.AtDock
+local function Asks(near, untimed)
+    local was = #sent
+    AtDock(near, untimed)
+    return #sent - was
+end
+Check(Asks(true, false) == 2 and Sent("FTrans2", "YELL") == "Q|5" and Sent("NauticSync", "YELL") == NAUTICUS_ASK,
+    "coming to a dock asks those nearby, on both addons' prefixes")
+Check(Asks(true, true) == 0, "it asks them at most every two minutes too")
 clock = clock + 121
-Fire("ZONE_CHANGED_NEW_AREA")
-Check(sent[#sent][3] == "YELL", "Zephras Isle's second map counts as the island's dock zone")
+Check(Asks(true, false) == 0, "with every ship there timed it does not ask again while you wait")
+Check(Asks(true, true) == 2, "with one untimed it does")
+clock = clock + 121
+Check(Asks(false, false) == 0 and Asks(true, false) == 2, "leaving and coming back asks again")
+clock = clock + 121
+instance = true
+Check(Asks(true, true) == 0, "it never yells in an instance")
+instance = false
 
 -- ForeverTransport: A|route|dock|arrival|observed|quality, one dock's arrival on the server clock.
 local SHIP = "The Thundercaller"

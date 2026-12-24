@@ -12,6 +12,7 @@ local Data = ns.TransportData
 local Routes = ns.TransportRoutes
 local Ride = ns.TransportRide
 local Calls = ns.TransportCalls
+local Peers = ns.TransportPeers
 
 local PIN_SIZE = 16
 local MAX_PINS = 3
@@ -68,6 +69,10 @@ end
 
 local function ZoneOn()
     return On() and S.Get("transportZone") == true
+end
+
+local function ShareOn()
+    return On() and S.Get("transportShare") == true
 end
 
 local function NearOnly()
@@ -245,19 +250,38 @@ local function DrawZone()
     hud:Show()
 end
 
-local function OnNearTick()
-    if ListStops() then DrawZone() end
+local function AskNearby()
+    local now = GetServerTime()
+    local x, y, _, continent = UnitPosition(PLAYER)
+    local near, untimed = false, false
+    for _, key in ipairs(zoneSpots) do
+        if Near(Data[key], x, y, continent) then
+            near = true
+            untimed = untimed or not Times.Next(key, now)
+        end
+    end
+    Peers.AtDock(near, untimed)
 end
 
-local function ShowZone()
-    if not hud then return end
-    local wanted = ZoneOn() and NearOnly() and zoneSpots[1] ~= nil
+local function OnNearTick()
+    if ShareOn() then AskNearby() end
+    if hud and ZoneOn() and NearOnly() and ListStops() then DrawZone() end
+end
+
+local function WatchDocks()
+    local wanted = zoneSpots[1] ~= nil and (ShareOn() or ZoneOn() and NearOnly())
     if wanted and not nearTicker then
         nearTicker = C_Timer.NewTicker(UPDATE_EVERY, OnNearTick)
     elseif not wanted and nearTicker then
         nearTicker:Cancel()
         nearTicker = nil
+        Peers.AtDock(false)
     end
+end
+
+local function ShowZone()
+    WatchDocks()
+    if not hud then return end
     ListStops()
     DrawZone()
 end
@@ -388,7 +412,7 @@ local function Apply()
 end
 
 local function OnSetting(key)
-    if key == "enabled" or key == "transportTimers" or key == "transportZone" then
+    if key == "enabled" or key == "transportTimers" or key == "transportShare" or key == "transportZone" then
         Apply()
     elseif hud and key:find("^transportZone") and key ~= "transportZonePos" then
         RestyleZone()
