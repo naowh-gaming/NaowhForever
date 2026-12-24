@@ -1724,7 +1724,8 @@ events:SetScript("OnEvent", function(_, event, ...)
         SyncZone(not login and not reload)
         QueueSheet()
     elseif event == "PLAYER_LOGOUT" then
-        TouchChar()
+        local row = Mine(false)
+        if row then row.seen = time() end
         local open = OpenRun()
         if open then
             NoteGroup(open)

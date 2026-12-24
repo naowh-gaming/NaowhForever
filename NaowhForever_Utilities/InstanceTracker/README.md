@@ -42,6 +42,8 @@ NaowhForever_Utilities/InstanceTracker/
 - Durability is its own scan, on UPDATE_INVENTORY_DURABILITY, so a kill does not walk every
   equipped slot. The sheet is written at once and the open page follows a second later, so a bag
   update does not rebuild it slot by slot.
+- Logging out saves only the time you left. The game no longer reports experience or rested at
+  `PLAYER_LOGOUT`: reading the sheet there saved zeros, and both disappeared from your other characters.
 - A leave summary in group chat is one message up to 255 characters, else a second complete one
   split between facts. It goes to raid chat only with Send to Raid Chat on; alone, nothing is sent.
 - Nova Instance Tracker talks on the `NIT` prefix: `<command> <version> <instance>` (the name keeps
