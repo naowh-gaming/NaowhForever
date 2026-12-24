@@ -7,9 +7,11 @@ local STALE_CYCLES = 6
 local REFINE_BAND = 0.15
 local RIDE_MISS = 3
 local RIDE_BAND = 0.02
+local FIRST_RETIMING, LAST_RETIMING = 2, 3
 
 local Times = {}
-Times.Retimed = { ["Stormwind Harbor - Auberdine"] = true, ["Zephras Isle - Mulgore"] = true, ["Zephras Isle - Dalaran"] = true }
+Times.Retimed = { ["The Moonspray"] = 3, ["Stormwind Harbor - Auberdine"] = 3, ["Zephras Isle - Mulgore"] = 2,
+    ["Zephras Isle - Dalaran"] = 2 }
 ns.TransportTimes = Times
 
 local docks = {}
@@ -31,10 +33,14 @@ end
 
 local function DropRetimed()
     local account = ns.AccountSettings()
-    if account.transportRidesRetimed then return end
-    account.transportRidesRetimed = true
+    local seen = account.transportRidesRetimed
+    if seen == LAST_RETIMING then return end
+    account.transportRidesRetimed = LAST_RETIMING
+    if seen == true then seen = FIRST_RETIMING end
     for _, rides in pairs(account.transportRides or {}) do
-        for name in pairs(Times.Retimed) do rides[name] = nil end
+        for name, retiming in pairs(Times.Retimed) do
+            if retiming > (seen or 0) then rides[name] = nil end
+        end
     end
 end
 
