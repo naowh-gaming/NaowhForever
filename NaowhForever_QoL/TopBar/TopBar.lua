@@ -7,6 +7,7 @@ local OLD_ADDON = "NaowhForever_TopBar"
 local S = ns.UI.ModuleSettings("topBar", {
     enabled = F.enabled,
     showClock = F.showClock,
+    altRested = true, altGold = true, altIlvl = true,
     iconSize = 22, clockSize = 27, clockFont = "Gotham Narrow Ultra", clockOutline = "NONE", use24h = false,
     font = "", outline = "OUTLINE",
     bgAlpha = 85, look = "classic", iconColor = { r = 1, g = 1, b = 1 }, clockColor = { r = 1, g = 1, b = 1 },

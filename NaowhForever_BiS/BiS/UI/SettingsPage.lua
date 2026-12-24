@@ -140,7 +140,7 @@ page:Card({
           help = "Your list's rank on the items in it.",
           search = "alt shift click alt+shift-click add remove item link" },
         { key = "bisBagMarks", label = "Bag Marks", toggle = true, needs = "bis", why = BIS_OFF,
-          help = "Item level, your BiS, Forever's mark, and an upgrade arrow on bag items." },
+          help = "Show item marks in bags, including the Naowh Forever Marks widget in Baganator." },
         { key = "bisSetMarks", label = "Gear Set Marks", toggle = true, needs = BagMarksOn, why = BAG_MARKS_OFF,
           help = "A hanger on bag items that are in one of your gear sets." },
         { key = "bisTooltipSpecs", label = "Other Specs on Tooltips", toggle = true, needs = "bis", why = BIS_OFF,

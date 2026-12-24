@@ -122,11 +122,12 @@ NaowhForever_Combat/AuraBuffs/
     says who else lacks it. The camp and stronger versions cover it too, and it is left out while you are dead.
     A readable raid buff counts a member who only has a secret camp or stronger version as missing it: taking that as
     unknown would drop the group count of every raid buff with a camp version.
-  - Hunter's Mark, Feed Pet and typed Spell IDs (matched by name), and Soulstone and Thorns on tanks when secret,
-    are left out.
+  - Hunter's Mark, Feed Pet and typed Spell IDs (matched by name), and Soulstone, Thorns on tanks and Soul Link
+    (which can be on the demon) when secret, are left out.
 - In a battleground `pvpEvents` refreshes the row on your own `UNIT_AURA`, whose secret unit the main handler drops,
-  and when the restrictions start or end (`ADDON_RESTRICTION_STATE_CHANGED`, also just after you leave). A teammate's
-  buff ending is seen on the next refresh; your own casts bring one while a reminder watches the group.
+  and when the restrictions start or end (`ADDON_RESTRICTION_STATE_CHANGED`). It listens only in one (`ListenPvP`);
+  leaving while auras are still secret is `waitingForAuras`' case. A teammate's buff ending is seen on the next
+  refresh; your own casts bring one while a reminder watches the group.
 - The Campfire reads your auras once a frame, on the frame after however many `UNIT_AURA` arrive in it
   (`auraQueued`). The Sleeping Bag answers `BAG_UPDATE_COOLDOWN`, which any item's cooldown fires, only
   while it shows; it reads its cooldown again each time it is shown.
@@ -684,3 +685,26 @@ NaowhForever_Combat/AuraBuffs/
 - `lua Tools/regression/test-icon-look.lua`: Low Health's text.
 - `lua Tools/regression/test-robin-final.lua`: the Round campfire.
 - `lua Tools/regression/test-combat-perf.lua`: the buff reminders' cost in a raid.
+
+## Choosing reminders
+
+Open /nfbuffs and select Buffs & Consumables.
+
+- For consumables only in raids, enable Show in Raids and disable Show in the World,
+  Show in Dungeons and Show in Battlegrounds. Class buffs have separate zone switches.
+- Open World Overrides can show or hide one category when Show in the World is on.
+  Use Normal Setting restores the usual category choice. The preview follows the same selection.
+- Enter item and spell IDs separately under Display Only. A grey icon still has a tooltip.
+  Its main and hover buttons cannot use that ID. Other choices remain clickable.
+  During combat, changes take effect when combat ends. If auras are still restricted, NF
+  clears blocked actions first and waits for a readable row before restoring allowed actions.
+  Blocking Feed Pet covers every food macro. Blocking just one food leaves other choices usable.
+- Warlocks can enable Soul Link under Personal Buffs to Remind. It requires the learned spell
+  and a living demon. Hide Sacrifice With Soul Link follows the learned spell even if the
+  aura drops. It preserves the Demonic Sacrifice preference. Soul Link only appears while missing,
+  including when Personal Buff Timers is on.
+- Profession Cooldown Reminders can include Other Characters. Set Remind With Hours Left to
+  zero for a notification when ready, or choose a lead time.
+- For mages, the Mana Gem reminder conjures a missing gem. To use the best gem you carry,
+  enable NF Mana Gem in Smart Macros under Kept Current. Include Runes and Runes First
+  are independent choices in Mana Gem Macro.

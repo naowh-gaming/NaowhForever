@@ -13,6 +13,12 @@ local PAGE = "Bags/Settings"
 local POSITION = "bagsWindow"
 local SPOT = { "BOTTOMRIGHT", -90, 110 }
 local HEADER, FOOTER = St.WINDOW_HEADER, St.WINDOW_FOOTER
+local COMPACT_H, CLOSE_INSET = 34, 8
+local REAL_CURRENCY, REAL_ITEM = 3469, 226404
+local TEXT_REALS = ns.L("Tarnished Undermine Reals")
+local TEXT_MORE, TEXT_QUICK = ns.L("More"), ns.L("Quick")
+local TEXT_SETTINGS, TEXT_UNDO = ns.L("Bag Settings"), ns.L("Undo Sort")
+local TEXT_QUICK_TIP = ns.L("Show or hide the Quick Actions row.")
 local BUTTON_W, BUTTON_H = 64, 22
 local ACTION_W = 120
 local DISABLED_ALPHA = 0.55
@@ -21,7 +27,6 @@ local PAD = C.BAG_PAD
 local ROW_H = PAD + C.BAR_SLOT
 local GRIP_SIZE, GRIP_INSET = 16, 3
 local GOLD_INSET = GRIP_SIZE + 2 * GRIP_INSET
-local FLYOUT_GAP = 4
 local SORT_KIND = "bags"
 local TEXT_TITLE = ns.L("Bags")
 local TEXT_SORT = ns.L("Sort")
@@ -48,13 +53,15 @@ local TEXT_STEPPED = ns.L("Bags steps aside while %s is loaded.")
 local EVENTS = { "BAG_UPDATE", "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "BAG_UPDATE_COOLDOWN", "PLAYER_MONEY",
     "MERCHANT_SHOW", "MERCHANT_CLOSED", "QUEST_ACCEPTED", "QUEST_REMOVED", "BAG_NEW_ITEMS_UPDATED",
     "PLAYER_REGEN_ENABLED", "EQUIPMENT_SETS_CHANGED", "MAIL_SHOW", "MAIL_CLOSED", "BANKFRAME_OPENED",
-    "BANKFRAME_CLOSED", "GET_ITEM_INFO_RECEIVED", "PLAYER_LEVEL_CHANGED" }
+    "BANKFRAME_CLOSED", "GET_ITEM_INFO_RECEIVED", "PLAYER_LEVEL_CHANGED", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" }
 local READY_EVENTS = { "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED" }
-local RELAYOUT_KEYS = { barMode = true, goldPosition = true, mainFree = true, goldSize = true, freeSize = true, bagCountSize = true,
+local RELAYOUT_KEYS = { compactHeader = true, showCharacters = true, showView = true, showSort = true,
+    quickShortcut = true, ammoSection = true, ammoFolded = true, showReals = true, balanceIDs = true,
+    bagCorner = true, bagX = true, bagY = true, barMode = true, goldPosition = true, mainFree = true, goldSize = true, freeSize = true, bagCountSize = true,
     specialtyColors = true, reagentColor = true, ammoColor = true, soulColor = true, otherColor = true, columns = true, reagentSection = true, keyringSection = true, categories = true, splitSets = true,
     layout = true, foldEmpty = true, fillTopDown = true, markLevel = true, markBound = true, markJunk = true,
     markLock = true, quickActions = true, catOrder = true, catHidden = true, catFolded = true, catNames = true, catCustom = true,
-    catPins = true, catBreak = true, catSpots = true, sortOrder = true, bagSections = true, bagPins = true }
+    catPins = true, catBreak = true, catSpots = true, sortOrder = true, questLast = true, bagSections = true, bagPins = true }
 local RESIZE_KEYS = { squareIcons = true, font = true, stackSize = true, markSize = true, cooldownSize = true,
     slotSize = true, spacing = true }
 local REAGENT_LIST, KEYRING_LIST = { C.REAGENT_BAG }, { C.KEYRING }
@@ -69,6 +76,8 @@ local actions, sellJunk, moveMatches, firstTitleButton, titleNeed
 local queued, relayout, sizes, dirty, barBags = false, false, {}, {}, {}
 local only, expanded, summary, arrow, brand, footerHeight, goldWidth
 local barMode, collapsePending
+local titleButtons, balances, tracked = {}, {}, {}
+local close, fixed, dragStart
 local own, ownList = {}, {}
 
 local Window = {}
@@ -84,15 +93,133 @@ local function Free()
     return free
 end
 
+local function TrackBalance(id, item)
+    if not id or id < 1 or id > 2147483647 or #tracked >= 24 then return end
+    if item and id == REAL_ITEM and S.Get("showReals") then return end
+    for _, entry in ipairs(tracked) do
+        if entry.id == id and entry.item == item then return end
+    end
+    tracked[#tracked + 1] = { id = id, item = item }
+end
+
+local function WatchBalances()
+    wipe(tracked)
+    if S.Get("showReals") then TrackBalance(REAL_CURRENCY, false) end
+    for token in (S.Get("balanceIDs") or ""):gmatch("[^,%s]+") do
+        local item = token:match("^item:(%d+)$")
+        TrackBalance(tonumber(item or token:match("^(%d+)$") or ""), item ~= nil)
+    end
+    if #tracked > 0 then events:RegisterEvent("CURRENCY_DISPLAY_UPDATE")
+    else events:UnregisterEvent("CURRENCY_DISPLAY_UPDATE") end
+end
+
+local function Balance(entry)
+    local id = entry.id
+    if not entry.item then
+        local info = C_CurrencyInfo.GetCurrencyInfo(id)
+        if info then return info.name, info.quantity, info.iconFileID end
+        if id ~= REAL_CURRENCY then return end
+        id = REAL_ITEM
+    end
+    return id == REAL_ITEM and TEXT_REALS or C_Item.GetItemNameByID(id) or ("item:" .. id),
+        C_Item.GetItemCount(id, false), C_Item.GetItemIconByID(id)
+end
+
 local function Gold()
     local note = window.note
     Parts.FooterText(brand, note, S.Get("font"), S.Get("goldSize"), B.Themes.FooterColors())
-    note.text:SetText(Parts.Coins(GetMoney()))
+    local coins = Parts.Coins(GetMoney())
+    wipe(balances)
+    for _, entry in ipairs(tracked) do
+        local name, amount, icon = Balance(entry)
+        if name and amount then
+            local label = icon and ("|T%d:14|t"):format(icon) or name
+            balances[#balances + 1] = { name = name, value = amount, text = label .. " " .. amount }
+        end
+    end
+    note.text:SetText(coins)
+    if #balances > 0 then
+        local limit = math.max(note.text:GetStringWidth() + 34, Grid.Width(Columns()) * 0.55)
+        local prefix = ""
+        for i, entry in ipairs(balances) do
+            local candidate = prefix .. entry.text .. "  "
+            note.text:SetText(candidate .. (i < #balances and "...  " or "") .. coins)
+            if note.text:GetStringWidth() > limit then
+                note.text:SetText(prefix .. "...  " .. coins)
+                break
+            end
+            prefix = candidate
+        end
+    end
     goldWidth = math.max(1, math.ceil(note.text:GetStringWidth()))
     note:SetWidth(goldWidth)
 end
 
+function Window.ResetCorner()
+    if not window then return end
+    local saved = ns.AccountSettings()[POSITION]
+    window:ClearAllPoints()
+    if type(saved) == "table" then
+        window:SetPoint(saved[1], UIParent, saved[2], saved[3], saved[4])
+    else
+        window:SetPoint(SPOT[1], UIParent, SPOT[1], SPOT[2], SPOT[3])
+    end
+end
+
+local function Position()
+    local corner = S.Get("bagCorner")
+    if not corner or corner == "auto" then
+        if fixed then
+            fixed, window.fixedZoomAnchor = nil, nil
+            window:SetScript("OnDragStart", dragStart)
+            Window.ResetCorner()
+        end
+        return
+    end
+    if not fixed then
+        dragStart = window:GetScript("OnDragStart")
+        window:SetScript("OnDragStart", nil)
+    end
+    fixed, window.fixedZoomAnchor = corner, true
+    local x, y = S.Get("bagX"), S.Get("bagY")
+    window:ClearAllPoints()
+    window:SetPoint(corner, UIParent, corner, corner:find("RIGHT") and -x or x, corner:find("TOP") and -y or y)
+end
+
+local function Header()
+    local compact = S.Get("compactHeader")
+    HEADER = compact and COMPACT_H or St.WINDOW_HEADER
+    BagBar.AlignTitle(window, HEADER)
+    if window.logo and not window.forever then
+        local size = compact and 24 or St.LOGO_SIZE
+        window.logo:SetSize(size, size)
+    end
+    if window.headerRule then
+        window.headerRule:SetPoint("TOPLEFT", 0, -HEADER)
+        window.headerRule:SetPoint("TOPRIGHT", 0, -HEADER)
+    end
+    if window.backdrop.band then window.backdrop.band:SetHeight(HEADER) end
+    close:SetPoint("RIGHT", window, "TOPRIGHT", -CLOSE_INSET, -HEADER / 2)
+    summary:SetPoint("TOPRIGHT", window, "TOPRIGHT", -PAD, -(HEADER + PAD))
+    content:SetPoint("TOPLEFT", 0, -(HEADER + ROW_H))
+    local more = not (S.Get("showCharacters") and S.Get("showView") and S.Get("showSort"))
+    firstTitleButton, titleNeed = close, nil
+    for _, entry in ipairs(titleButtons) do
+        local button = entry.button
+        local shown = entry.key and S.Get(entry.key) or (not entry.key and more)
+        button:SetShown(shown)
+        if shown then
+            button:SetPoint("RIGHT", firstTitleButton, "LEFT", -C.BAR_GAP, 0)
+            firstTitleButton = button
+        end
+    end
+    window.subtitle:SetPoint("RIGHT", firstTitleButton, "LEFT", -St.BAR_GAP, 0)
+end
+
 local function Chrome()
+    Position()
+    Header()
+    WatchBalances()
     local header = S.Get("goldPosition") == "header"
     footerHeight = header and 0 or FOOTER
     brand:SetShown(not header)
@@ -180,6 +307,10 @@ local function Painted()
     Shared.Bags.OwnUpdated(own)
 end
 
+function Window.UpdateDock()
+    if B.Dock and window and window:IsShown() then B.Dock.Attach(window, flyout) end
+end
+
 local function LayoutFlyout()
     local size = Grid.Size(C.KEYRING)
     if not (flyout and flyout:IsShown()) or size == 0 then
@@ -209,7 +340,8 @@ local function Draw(drawn)
     elseif only then
         top = top + Layout.Plain(view, ALL_BAGS, columns, top, only, drawn)
     else
-        local reagents = S.Get("reagentSection") and Grid.Size(C.REAGENT_BAG) > 0
+        local reagents = Grid.Size(C.REAGENT_BAG) > 0 and (S.Get("reagentSection")
+            or (S.Get("ammoSection") and Layout.IsAmmoBag(C.REAGENT_BAG)))
         if not reagents then Grid.Hide(C.REAGENT_BAG) end
         top = top + Layout.ByBag(view, C.BAGS, columns, top, drawn, reagents and REAGENT_LIST or nil)
     end
@@ -275,6 +407,7 @@ local function Relayout()
     Expand(expanded, true)
     if not S.Get("keyringSection") then flyout:Hide() end
     Draw()
+    Window.UpdateDock()
 end
 
 local function Still()
@@ -289,7 +422,7 @@ local function Redraw()
         wipe(dirty)
         return Relayout()
     end
-    if S.Get("categories") or (Still() and Layout.NeedsPlace(view, dirty)) then
+    if S.Get("categories") or (not only and S.Get("ammoSection")) or (Still() and Layout.NeedsPlace(view, dirty)) then
         Draw(dirty)
     else
         for bag in pairs(dirty) do Grid.Redraw(bag) end
@@ -344,6 +477,16 @@ local function SortClick(_, mouse)
     Sorter.Undo(SORT_KIND, Sorted)
 end
 
+local function UpdateGold()
+    local before = goldWidth
+    Gold()
+    if footerHeight == 0 and before ~= goldWidth then
+        local width = WindowWidth(Columns())
+        content:SetWidth(width)
+        window:SetWidth(width)
+    end
+end
+
 local function OnEvent(_, event, bag, slot)
     if event == "BAG_UPDATE" then
         if MINE[bag] then dirty[bag] = true end
@@ -352,15 +495,10 @@ local function OnEvent(_, event, bag, slot)
         if button then Button.Locked(button) end
     elseif event == "BAG_UPDATE_COOLDOWN" then
         Grid.Each(Button.Cooldown, MINE)
-    elseif event == "PLAYER_MONEY" then
-        local before = goldWidth
-        Gold()
-        if footerHeight == 0 and before ~= goldWidth then
-            local width = WindowWidth(Columns())
-            content:SetWidth(width)
-            window:SetWidth(width)
-        end
+    elseif event == "PLAYER_MONEY" or event == "CURRENCY_DISPLAY_UPDATE" then
+        UpdateGold()
     elseif event == "BAG_UPDATE_DELAYED" then
+        if #tracked > 0 then UpdateGold() end
         RedrawSoon()
     elseif event == "GET_ITEM_INFO_RECEIVED" then
         local item, success = bag, slot
@@ -368,6 +506,7 @@ local function OnEvent(_, event, bag, slot)
         if S.Get("categories") then Refresh() else RedrawAll() end
     else
         if event == "EQUIPMENT_SETS_CHANGED" then B.Items.SetsChanged() end
+        if event == "QUEST_ACCEPTED" or event == "QUEST_REMOVED" then B.Items.QuestsChanged() end
         if Still() then RedrawAll() else Refresh() end
     end
 end
@@ -380,13 +519,13 @@ end
 local function OnShow()
     for _, name in ipairs(EVENTS) do events:RegisterEvent(name) end
     B.Items.SetsChanged()
+    B.Items.QuestsChanged()
     Layout.Forget(view)
     Relayout()
     if not titleNeed then
         relayout = true
         RedrawSoon()
     end
-    if B.Dock then B.Dock.Attach(window) end
 end
 
 local function OnHide()
@@ -463,7 +602,8 @@ end
 local function Picked(bag, kind)
     if kind == "keyring" then
         flyout:SetShown(not flyout:IsShown())
-        return LayoutFlyout()
+        LayoutFlyout()
+        return Window.UpdateDock()
     end
     if kind == "toggle" then return ToggleBar() end
     only = only ~= bag and bag or nil
@@ -507,6 +647,28 @@ end
 
 local function GoldEnter(self)
     if B.Alts then B.Alts.GoldTip(self) end
+    if #balances > 0 then
+        for _, entry in ipairs(balances) do GameTooltip:AddDoubleLine(entry.name, tostring(entry.value)) end
+        GameTooltip:Show()
+    end
+end
+
+local function More(self)
+    ns.ContextMenu(self, function(_, root)
+        if not S.Get("showCharacters") then root:CreateButton(TEXT_ALTS, OpenAlts) end
+        if not S.Get("showView") then root:CreateButton(S.Get("categories") and TEXT_BY_BAG or TEXT_BY_TYPE, FlipView) end
+        if not S.Get("showSort") then
+            root:CreateButton(TEXT_SORT, Sort)
+            if Sorter.CanUndo(SORT_KIND) then
+                root:CreateButton(TEXT_UNDO, function() SortClick(nil, "RightButton") end)
+            end
+        end
+        root:CreateButton(TEXT_SETTINGS, function() ns.OpenOptionsWindow(PAGE) end)
+    end)
+end
+
+local function ToggleQuick()
+    S.Set("quickActions", not S.Get("quickActions"))
 end
 
 local function TitleButton(text, anchor, onClick, tipTitle, tipText)
@@ -520,7 +682,7 @@ end
 
 local function BuildFlyout()
     flyout = CreateFrame("Frame", nil, window)
-    flyout:SetPoint("TOPRIGHT", window, "TOPLEFT", -FLYOUT_GAP, 0)
+    flyout:SetClampedToScreen(true)
     flyout:EnableMouse(true)
     local backdrop = Parts.Backdrop(flyout)
     backdrop:Paint(1)
@@ -573,8 +735,7 @@ local function Build()
     window:SetScript("OnKeyDown", OnKey)
     window.padPage = Page
     window.padPassBack = B.Takeover.GameOpen
-    local close = Parts.TitleBar(window, TEXT_TITLE, "", PAGE)
-    BagBar.AlignTitle(window, HEADER)
+    close = Parts.TitleBar(window, TEXT_TITLE, "", PAGE)
     local sort = TitleButton(TEXT_SORT, close, nil, TEXT_SORT)
     sort:SetPoint("RIGHT", close, "LEFT", -St.BAR_GAP, 0)
     sort:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -582,8 +743,11 @@ local function Build()
     sort:SetScript("OnEnter", SortEnter)
     viewButton = TitleButton(TEXT_BY_TYPE, sort, FlipView, TEXT_BY_TYPE, ViewTip)
     local alts = TitleButton(TEXT_ALTS, viewButton, OpenAlts, TEXT_ALTS, AltsTip)
-    firstTitleButton = alts
-    window.subtitle:SetPoint("RIGHT", alts, "LEFT", -St.BAR_GAP, 0)
+    local quick = TitleButton(TEXT_QUICK, alts, ToggleQuick, TEXT_QUICK, function() return TEXT_QUICK_TIP end)
+    local more = TitleButton(TEXT_MORE, quick, nil, TEXT_MORE, function() return TEXT_SETTINGS end)
+    more:SetScript("OnClick", More)
+    titleButtons = { { button = sort, key = "showSort" }, { button = viewButton, key = "showView" },
+        { button = alts, key = "showCharacters" }, { button = quick, key = "quickShortcut" }, { button = more } }
     brand = Parts.FooterBrand(window, PAGE)
     B.Themes.OnChange(function() if window:IsShown() then Gold() end end)
     window.note = Parts.FooterNote(window, "", GoldEnter)
@@ -601,6 +765,10 @@ local function Build()
     BuildActions()
     events = CreateFrame("Frame")
     events:SetScript("OnEvent", OnEvent)
+    window:HookScript("OnDragStop", Window.UpdateDock)
+    window:HookScript("OnSizeChanged", Window.UpdateDock)
+    window.resizeGrip:HookScript("OnMouseUp", Window.UpdateDock)
+    window.resizeGrip:HookScript("OnMouseDown", Window.UpdateDock)
     window:HookScript("OnShow", OnShow)
     window:HookScript("OnHide", OnHide)
     function own.IsShown() return window:IsShown() end
@@ -673,7 +841,10 @@ S.OnChange(function(key)
         Window.Relayout()
     elseif RELAYOUT_KEYS[key] then
         Window.Relayout()
+    elseif key == "dock" then
+        Window.UpdateDock()
     elseif key == "scale" and window then
         window:SetScale(ns.UIScale(window) * S.Get("scale"))
+        Window.UpdateDock()
     end
 end)

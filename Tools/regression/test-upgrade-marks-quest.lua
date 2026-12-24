@@ -30,8 +30,11 @@ local Parts = {
     PaintItemMarks = function(set, _, _, _, up) set.arrow = up end,
 }
 
-local fills
+local fills, event, evaluate, writeTip, listening, notice
+local auction, dialogue = "Blizzard_AuctionHouseUI", "DialogueUI"
+local loaded, installed, enabled = {}, { [auction] = true }, { [auction] = 2, [dialogue] = 0 }
 local ns = {
+    Print = function(message) notice = message end, L = tostring,
     StatWeights = { Settings = S, FillsEmpty = function(id) return id == fills end },
     Shared = { Parts = Parts, Items = { SlotsFor = function() return nil end },
         Style = { UPGRADE_RGB = { r = 0, g = 1, b = 0 } } },
@@ -46,11 +49,20 @@ local env = setmetatable({
     NaowhForever = ns,
     GetTime = function() return 1 end,
     C_Item = {
-        GetItemInfo = function(link) return "Item", link, 2, 1, 1, "", "", 1, "", 1, prices[link] end,
+        GetItemInfo = function(link) if link == "link:999" then return nil end return "Item", link, 2, 1, 1, "", "", 1, "", 1, prices[link] end,
         GetItemInfoInstant = function(link) return tonumber(tostring(link):match("%d+")) end,
     },
-    C_AddOns = { IsAddOnLoaded = function() return false end },
-    CreateFrame = function() return { RegisterEvent = Noop, UnregisterAllEvents = Noop, SetScript = Noop } end,
+    UnitName = function() return "Tester" end,
+    C_AddOns = {
+        IsAddOnLoaded = function(name) return loaded[name] end,
+        DoesAddOnExist = function(name) return installed[name] end,
+        GetAddOnEnableState = function(name, who) assert(who == "Tester") return enabled[name] end,
+    },
+    CreateFrame = function() return {
+        RegisterEvent = function(_, name) listening = name end,
+        UnregisterAllEvents = function() listening = nil end,
+        SetScript = function(_, _, fn) event = fn end,
+    } end,
     hooksecurefunc = function(target, name, fn)
         if type(target) == "string" then hooks[target] = name else hooks[name] = fn end
     end,
@@ -116,8 +128,54 @@ local boots, rod = made[rewardsFrame.RewardButtons[2]], made[rewardsFrame.Reward
 check("a reward for an empty slot gets the arrow", boots.shown and boots.arrow == true)
 check("with no percent, as the weights give it no worth", boots.level.text == "")
 check("the other choice gets none", rod.arrow == false)
+check("wait for enabled auction addon", listening == "ADDON_LOADED")
+env.AuctionHouseTableCellItemDisplayMixin = {}
+loaded[auction] = true
+event(nil, "ADDON_LOADED", auction)
+check("absent Dialogue UI does not keep listener", not listening and hooks.UpdateDisplay)
+installed[dialogue] = true
+for _, fn in ipairs(applies) do fn() end
+check("disabled Dialogue UI does not keep listener", not listening)
+enabled[dialogue] = 2
+for _, fn in ipairs(applies) do fn() end
+check("enabled but unloaded Dialogue UI", listening == "ADDON_LOADED")
 settings.upgradeMarks = false
 for _, fn in ipairs(listeners) do fn("upgradeMarks") end
+check("off unregisters while awaiting Dialogue UI", not listening)
+settings.upgradeMarks = true
+for _, fn in ipairs(listeners) do fn("upgradeMarks") end
+check("re-enable restores listener", listening == "ADDON_LOADED")
+loaded[dialogue] = true
+env.DialogueUIAPI = { AddItemEvaluator = function(name, evaluateItem, write)
+    assert(name == "NaowhForever" and not evaluate)
+    evaluate, writeTip = evaluateItem, write
+    return true
+end }
+event(nil, "ADDON_LOADED", "DialogueUI")
+event(nil, "ADDON_LOADED", "DialogueUI")
+check("late Dialogue UI registration, empty slot", evaluate("link:" .. BOOTS) and not evaluate("link:" .. ROD))
+check("registration ends listening", not listening)
+local up, ready = evaluate(nil)
+check("missing link requests retry", not up and ready == false)
+check("retry can show the upgrade", evaluate("link:" .. BOOTS))
+up, ready = evaluate("link:999")
+check("uncached items request a retry", not up and ready == false)
+ns.Shared.Items.SlotsFor = function() return { 1 } end
+ns.StatWeights.ActiveSpec = function() return nil end
+ns.StatWeights.BestGain = function(id) if id == ROD then return 12.7 end end
+local text
+local tip = { AddLine = function(_, line) text = line end }
+check("Dialogue UI uses NF gain", evaluate("link:" .. ROD) and writeTip(tip, "link:" .. ROD) and text == "NF +13%")
+check("no fabricated percent", not writeTip(tip, "link:" .. BOOTS))
+settings.upgradeMarks = false
+check("Dialogue UI callbacks disabled", not evaluate("link:" .. BOOTS) and not writeTip(tip, "link:" .. ROD))
+for _, fn in ipairs(listeners) do fn("upgradeMarks") end
 check("switching it off hides the coin", not Coin(1))
+check("reload notice after accepted registration", notice and notice:find("Reload", 1, true))
+up, ready = evaluate(nil)
+check("disabled does not request retries", not up and ready and not listening)
+settings.upgradeMarks = true
+for _, fn in ipairs(listeners) do fn("upgradeMarks") end
+check("re-enable reuses evaluator", not listening and evaluate("link:" .. ROD))
 
 print(("test-upgrade-marks-quest: %d checks passed"):format(checks))

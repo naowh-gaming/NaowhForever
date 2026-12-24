@@ -360,6 +360,7 @@ ns.FEATURES = {
         barCheckNotice = false,
     },
     auraBuffs = {
+        hideSacrificeWithLink = false,
         enabled = true,
         raidBuffs = false,
         raidBuffRange = false,
@@ -405,6 +406,7 @@ ns.FEATURES = {
     },
     bags = {
         enabled = false, squareIcons = false, specialtyColors = false, mainFree = true, quickActions = false,
+        questLast = false, ammoSection = false, compactHeader = false, quickShortcut = false, showReals = false,
         splitSets = false,
     },
     glimmer = {

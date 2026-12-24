@@ -274,3 +274,18 @@ StatWeights/
   ratings), your changes and new defaults, weight profiles, Pawn scales out and in, sharing, the gain math, the hit cap, a pair against a two-hander
   and its one read of your bags, the tooltip line and its
   hook only once on, a spec's line against its gear set, the window, Healer Mana, a healer's measured export and Mana Upgrades.
+
+## Dialogue UI and bag arrows
+
+Enable Upgrade Marks and Dialogue UI's Show Upgrade Arrow. When the public evaluator is
+available, NF uses the same gear comparison as the default quest frame. Dialogue UI draws
+the arrow. NF adds the rounded percentage to the reward tooltip when a gain is available.
+An empty slot may get an arrow without a percentage. Missing links and uncached items request
+another check.
+
+Dialogue UI supports one external evaluator. NF tries once and leaves an existing registration
+alone. Disabling Upgrade Marks stops NF results immediately. Reload the UI after disabling to
+restore Dialogue UI's built-in evaluator.
+
+For Baganator, enable BiS List and Bag Marks, then enable the Naowh Forever Marks corner
+widget in Baganator. Upgrade Marks controls quest and other reward displays separately.

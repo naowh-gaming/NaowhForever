@@ -68,7 +68,7 @@ page:Card({
     summary = Summary,
     rows = {
         { key = "categories", label = "Group by Type", toggle = true, needs = Enabled, why = OFF,
-          help = "Sorts items into sections such as Equipment, Consumables and Junk." },
+          help = "Drag section titles to reorder them or right-click one to add a section or edit its rule." },
         { key = "splitSets", label = "Separate Gear Sets", toggle = true, needs = Grouped, why = WhyNotGrouped,
           help = "Gives each of your equipment sets its own section." },
         { key = "columns", label = "Columns", slider = { B.C.MIN_COLUMNS, B.C.MAX_COLUMNS, 1 }, needs = Enabled, why = OFF,
@@ -78,6 +78,8 @@ page:Card({
         { key = "goldPosition", label = "Gold Position", choice = GOLD_POSITION, needs = Enabled, why = OFF },
         { key = "mainFree", label = "Main Bags Only", toggle = true, needs = Enabled, why = OFF,
           help = "Exclude the reagent bag from the folded Empty count and free space on the bag button." },
+        { key = "ammoSection", label = "Show Ammo Bag", toggle = true, needs = Enabled, why = OFF,
+          help = "Show quivers and ammo pouches in a collapsible By Bag row." },
         { key = "reagentSection", label = "Show Reagent Bag", toggle = true, needs = Enabled, why = OFF,
           help = "Shows your reagent bag below your bags when they are in one grid." },
         { key = "keyringSection", label = "Show Keyring Button", toggle = true, needs = Enabled, why = OFF,
@@ -90,6 +92,45 @@ page:Card({
           help = "Adds a button that disenchants, comprehends or picks the lock of the next item with each click." },
         { key = "dock", label = "Dock Bag Space", toggle = true, needs = Enabled, why = OFF,
           help = "Bag Space sits against the bag window while it is open." },
+    },
+})
+
+local CORNERS = { { auto = "Saved Position", TOPLEFT = "Top Left", TOPRIGHT = "Top Right",
+    BOTTOMLEFT = "Bottom Left", BOTTOMRIGHT = "Bottom Right" },
+    { "auto", "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" } }
+
+local function ResetCorner()
+    ns.AccountSettings().bagsWindow = nil
+    S.Set("bagX", 90)
+    S.Set("bagY", 110)
+    S.Set("bagCorner", "auto")
+    B.Window.ResetCorner()
+end
+
+page:Card({
+    id = "header", name = "Bag Header and Balances", order = 12,
+    rows = {
+        { key = "compactHeader", label = "Compact Header", toggle = true, needs = Enabled, why = OFF },
+        { key = "quickShortcut", label = "Quick Actions Shortcut", toggle = true, needs = Enabled, why = OFF,
+          help = "Add a header button to show or hide Quick Actions." },
+        { key = "showCharacters", label = "Characters Button", toggle = true, needs = Enabled, why = OFF },
+        { key = "showView", label = "By Type Button", toggle = true, needs = Enabled, why = OFF },
+        { key = "showSort", label = "Sort Button", toggle = true, needs = Enabled, why = OFF,
+          help = "Hidden header buttons are available from the More menu." },
+        { key = "showReals", label = "Tarnished Undermine Reals", toggle = true, needs = Enabled, why = OFF },
+        { key = "balanceIDs", label = "Other Balances", text = true, wide = true, needs = Enabled, why = OFF,
+          help = "Separate currency IDs with spaces or use item:123 to track a carried item." },
+    },
+})
+
+page:Card({
+    id = "corner", name = "Bag Position", order = 14,
+    rows = {
+        { key = "bagCorner", label = "Fixed Corner", choice = CORNERS, needs = Enabled, why = OFF,
+          help = "Keep one corner in place as the window grows or choose Saved Position to drag freely." },
+        { key = "bagX", label = "Horizontal Inset", slider = { 0, 1600, 1 }, needs = Enabled, why = OFF },
+        { key = "bagY", label = "Vertical Inset", slider = { 0, 1000, 1 }, needs = Enabled, why = OFF },
+        { key = "bagCorner", label = "Reset Position", button = ResetCorner, buttonText = "Reset" },
     },
 })
 
@@ -137,6 +178,8 @@ page:Card({
           help = "NF's sort merges stacks and fills special bags first; the game's uses Blizzard's order." },
         { key = "sortOrder", label = "Order", choice = ORDERS, needs = Enabled, why = OFF,
           help = "What NF's sort orders items by." },
+        { key = "questLast", label = "Quest Items Last", toggle = true, needs = Enabled, why = OFF,
+          help = "Sort quest items last in NF sort and within each By Type section." },
         { key = "sortFromEnd", label = "Start From the Last Bag", toggle = true, needs = Enabled, why = OFF,
           help = "NF's sort fills your last bag first, so the empty slots end up in your first bags." },
         { key = "autoSort", label = "Sort on Close", toggle = true, needs = Enabled, why = OFF,
@@ -155,6 +198,6 @@ page:Card({
         { key = "markJunk", label = "Junk Coin", toggle = true, needs = Enabled, why = OFF,
           help = "A coin on junk, unless the Junk Marker already shows one." },
         { key = "markLock", label = "Padlock", toggle = true, needs = Enabled, why = OFF,
-          help = "A padlock on locked items, which a click or tool can't sell, trade, mail, disenchant or delete." },
+          help = "Mark protected items and use Alt-right-click to set Protect and Pin separately." },
     },
 })

@@ -67,6 +67,7 @@ local env = setmetatable({
     end,
 }, { __index = _G })
 env._G = env
+setfenv(assert(loadfile("Shared/Game/Bags.lua")), env)()
 setfenv(assert(loadfile("Shared/Game/Gear.lua")), env)()
 setfenv(assert(loadfile("NaowhForever_Bags/Rules/Items.lua")), env)()
 setfenv(assert(loadfile("NaowhForever_Bags/View/Button.lua")), env)()

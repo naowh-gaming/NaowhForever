@@ -80,6 +80,10 @@ local env = setmetatable({
     wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
     bit = { band = function(a, b) return (a % (2 * b) >= b) and b or 0 end },
     C_Container = {
+        GetContainerItemQuestInfo = function(bag, slot)
+            local item = bags[bag][slot]
+            if item and item.id == 118 then return { questID = 123 } end
+        end,
         GetContainerNumSlots = function(bag) return bags[bag] and bags[bag].size or 0 end,
         GetContainerNumFreeSlots = function(bag)
             local free = 0
@@ -188,13 +192,30 @@ Check("an ignored bag is left alone", At(1, 4) == 2488 and Sorter.Ignored(1))
 Sorter.SetIgnored(1, false)
 for bag = 0, 2 do for slot = 1, bags[bag].size do Put(bag, slot, nil) end end
 Put(0, 4, 4865, 1); Put(1, 1, 2488, 1); Put(1, 2, 118, 1)
-ns.Bags.Lock.Set(4865, true)
+account.bagsLocked = { [4865] = true }
+account.bagsPinned = nil
+local Lock = ns.Bags.Lock
+Check("migrate both controls", Lock.Is(4865) and Lock.Pinned(4865))
+Lock.Protect(4865, false)
+Check("pin alone", Lock.Pinned(4865) and not ns.ItemLocked(4865))
 Sorter.Run("bags", { 0, 1, 2 })
 Run()
 Check("a locked item is never moved, and the rest sort around it", At(0, 4) == 4865 and At(0, 1) == 118
     and At(0, 2) == 2488 and At(1, 1) == nil)
 
-ns.Bags.Lock.Set(4865, false)
+Lock.Pin(4865, false)
+Lock.Protect(4865, true)
+Check("protect alone after migration", not Lock.Pinned(4865) and ns.ItemLocked(4865))
+values.questLast = true
+Sorter.Run("bags", { 0, 1, 2 })
+Run()
+Check("protection allows sorting and quest goes last", At(0, 1) == 2488 and At(0, 2) == 4865 and At(0, 3) == 118)
+values.questLast = false
+Lock.Toggle(4865)
+Check("shortcut clears both", not Lock.Is(4865) and not Lock.Pinned(4865))
+Lock.Toggle(4865)
+Check("shortcut sets both", Lock.Is(4865) and Lock.Pinned(4865))
+Lock.Set(4865, false)
 for bag = 0, REAGENT_BAG do for slot = 1, bags[bag].size do Put(bag, slot, nil) end end
 Put(0, 1, 4865, 6); Put(1, 1, 4865, 8)
 Sorter.Run("bags", { 0, 1 })
@@ -299,5 +320,26 @@ Sorter.Undo("bags")
 Run()
 Check("and Undo puts it back", At(0, 1) == 4865 and At(0, 2) == 2447 and At(0, 4) == 2488 and At(REAGENT_BAG, 1) == 6265
     and At(1, 4) == nil)
+
+values.questLast = true
+for _, order in ipairs({ "name", "type", "ilvl", "quality", "value" }) do
+    values.sortOrder = order
+    for _, reverse in ipairs({ false, true }) do
+        values.sortFromEnd = reverse
+        Put(0, 1, 118, 1); Put(0, 2, 2488, 1); Put(0, 3, nil); Put(0, 4, nil)
+        Sorter.Run("bags", { 0 })
+        Run()
+        Check("quest last " .. order .. tostring(reverse), At(0, reverse and 3 or 2) == 118
+            and At(0, reverse and 4 or 1) == 2488)
+        Sorter.Undo("bags")
+        Run()
+        Check("undo " .. order .. tostring(reverse), At(0, 1) == 118 and At(0, 2) == 2488)
+    end
+end
+Lock.Pin(118, true)
+Put(0, 4, 118, 1)
+Sorter.Run("bags", { 0 })
+Run()
+Check("pinned quest stacks stay separate", At(0, 1) == 118 and At(0, 4) == 118)
 
 print(("PASS bags sorter: %d checks"):format(checks))

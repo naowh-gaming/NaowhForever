@@ -69,4 +69,29 @@ slots = {}
 cooldowns = {}
 check("no professions says so", Tip() == "No professions learned| ")
 
+local options = { altRested = true, altGold = true, altIlvl = true }
+ns.TopBar.Settings = { Get = function(key) return options[key] end }
+ns.Shared = { Parts = { Coins = function(n) return n .. "c" end } }
+env.time = function() return 888 end
+env.wipe = function(t) for k in pairs(t) do t[k] = nil end end
+ns.OpenAltDashboard = function() opened = "dashboard" end
+setfenv(assert(loadfile("NaowhForever_QoL/TopBar/UI/AltDashboard.lua")), env)()
+check("empty dashboard", launcher.id == "AltDashboard" and Tip() == "No saved characters")
+local tracking = true
+ns.Characters = {
+    On = function() return tracking end,
+    List = function() return { { name = "Sam", realm = "A", money = 13, ilvl = 44 }, { name = "Sam", realm = "B" } } end,
+    Rested = function(c, now) if c.realm == "A" and now == 888 then return 1.25 end end,
+}
+tracking = false
+local disabled = Tip()
+check("disabled tracking hides stale snapshots", disabled:find("Turn on Characters", 1, true)
+    and not disabled:find("Sam", 1, true))
+tracking = true
+check("dashboard realm and rested over a level", Tip():find("Sam - A=125%   /   13c   /   44", 1, true))
+options.altRested, options.altGold = false, false
+check("only the chosen column and missing values", Tip() == "Item Level|Sam - A=44|Sam - B=-")
+launcher.open()
+check("launcher opens the dashboard", opened == "dashboard")
+
 print(("PASS top bar professions: %d checks"):format(checks))

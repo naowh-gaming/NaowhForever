@@ -74,7 +74,7 @@ end
 
 local function Kept(kind, info, bag, slot)
     if not info then return false end
-    return Lock.Is(info.itemID) or (kind ~= nil and Sections.Holds(kind, bag, slot))
+    return Lock.Pinned(info.itemID) or (kind ~= nil and Sections.Holds(kind, bag, slot))
 end
 
 local function Reverse(list)
@@ -161,7 +161,12 @@ local function Key(order, s)
     local _, _, _, _, _, classID, subclassID = GetItemInfoInstant(s.id)
     s.quality = s.quality or 0
     s.name = s.name or ""
-    return order(s, classID or NO_CLASS, subclassID or NO_CLASS)
+    local key = order(s, classID or NO_CLASS, subclassID or NO_CLASS)
+    if snapshot.questLast then
+        local quest = C_Container.GetContainerItemQuestInfo(s.bag, s.slot)
+        table.insert(key, 1, ns.Shared.Bags.IsQuest(quest, classID) and 1 or 0)
+    end
+    return key
 end
 
 local function Before(a, b)
@@ -414,6 +419,7 @@ function Sorter.Run(kind, bags, done)
     bags = { unpack(bags) }
     local game = S.Get("sorter") == "blizzard"
     local keep = not game and kind or nil
+    snapshot.questLast = S.Get("questLast")
     snapshot.fromEnd = S.Get("sortFromEnd")
     Read(bags, keep)
     Remember(kind, bags, keep)

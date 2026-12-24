@@ -45,6 +45,10 @@ function ns.ItemLocked(id)
     return id ~= nil and type(list) == "table" and list[id] == true
 end
 
+function Bags.IsQuest(quest, classID)
+    return (quest and (quest.isQuestItem or quest.questID ~= nil)) or classID == Enum.ItemClass.Questitem
+end
+
 function Bags.KeepsJunk(bag)
     if bag == BACKPACK_CONTAINER then return C_Container.GetBackpackSellJunkDisabled() end
     return C_Container.GetBagSlotFlag(bag, Enum.BagSlotFlags.ExcludeJunkSell)

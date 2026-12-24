@@ -294,7 +294,7 @@ function Categories.SetSpot(itemID, n)
 end
 
 B.Lock.OnChange(function(itemID)
-    if not B.Lock.Is(itemID) and Categories.Spot(itemID) then Categories.SetSpot(itemID, nil) end
+    if not B.Lock.Pinned(itemID) and Categories.Spot(itemID) then Categories.SetSpot(itemID, nil) end
 end)
 
 function Categories.Reset()

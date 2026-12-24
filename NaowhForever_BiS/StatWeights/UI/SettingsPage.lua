@@ -64,7 +64,7 @@ Settings.Page("BiS List/Settings"):Card({
         { key = "itemPercent", label = "Percent of Item Replaced", toggle = true,
           help = "Upgrade percents measured against the item you wear there, not your whole character." },
         { key = "upgradeMarks", label = "Upgrade Marks", toggle = true,
-          help = "An upgrade arrow and percent on quest rewards, merchants, loot and the auction house." },
+          help = "Show upgrades on rewards, loot, merchant items and auctions, including Dialogue UI rewards." },
         { key = "healerMana", label = "Healer Mana", toggle = true,
           help = "For a healer, works out Intellect and Spirit from your own mana regen and pool." },
         { key = "manaUpgrades", label = "Mana Upgrades", toggle = true,

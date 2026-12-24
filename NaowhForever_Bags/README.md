@@ -6,6 +6,32 @@ item marks and Lock, and Sell Junk and Move Matches at a vendor, bank or mailbox
 the same style, every character's bags, bank and mail to look through offline and search, and themes. Opened by
 the game's bag keys. Off by default, and it steps aside when another bag addon is loaded.
 
+## Bag controls
+
+Alt-right-click an item to change **Protect** and **Pin in Place** independently for that item ID on
+all characters. Ctrl-right-click still turns both on or off together. Protect blocks destructive NF
+actions and the padlock marks protected items. Pin keeps stacks in place during NF sorting. Pin to
+Section controls where the item appears in a grouped view. Existing locks start protected and pinned.
+
+- In **Bag Header and Balances**, hide individual buttons and use More to reach their actions.
+  The Quick shortcut toggles the existing Quick Actions row. Right-click an action to choose a slot.
+  Compact Header leaves the search field and close button available.
+- Turn on **Tarnished Undermine Reals** or enter up to 24 balances including Reals. Separate
+  currency IDs with spaces or commas. Use 'item:123' for the carried count of item 123.
+  Hover over gold for balances that do not fit. Reals use currency 3469 when available and
+  fall back to item 226404. NF never adds the two counts together for this toggle.
+- **Bag Position** can fix a corner at an inset from the screen edges. Choose Saved Position to
+  return to the previous draggable location. Reset restores the default bottom-right placement.
+  The keyring opens on the side with space. Docked Bag Space uses its card bounds to fit above,
+  below or beside the bags.
+- **Show Ammo Bag** in By Bag puts unassigned quiver and ammo pouch slots on their own row.
+  Click the count to fold or expand. The count covers only the slots left after custom sections.
+- **Quest Items Last** applies to NF sorting within legal bag destinations and to each By Type
+  section. Blizzard controls the order when using the game's sorter.
+  Opening bags or bank and accepting or removing a quest refreshes quest flags even for unchanged stacks.
+- In **Group by Type**, drag a title or right-click for Move Up, Move Down, New Section and
+  Edit Search Rule. Section order controls display. Item assignments and rules control membership.
+
 ## Layout
 
 ```
@@ -117,11 +143,11 @@ NaowhForever_Bags/
   `GetItemFamily` on a bag gives what it holds, so a spare one is kept out by its item class. Each pass sends every move whose slots no other move touches, then waits for
   `BAG_UPDATE_DELAYED` and the locks to clear before reading the bags again, as the bags still show the old
   layout until then. A pass that changes nothing three times running stops it and names the item. It never moves an item into a bag that refuses it,
-  never moves an item you locked (its slot is left out, like an ignored bag's), skips bags you set to Ignore in
+  never moves an item you pinned in place (its slot is left out, like an ignored bag's), skips bags you set to Ignore in
   Sort, and stops on combat, a vendor, mailbox or trade window, or something on the cursor. Before each sort it
   keeps where every item was, per character and by bag and slot, and right-clicking Sort moves them back;
   merged stacks stay merged. The setting "The Game's" uses `C_Container.SortBags` and `SortBank` instead, still
-  with undo, and the game's sort does move locked items. The account bank always uses the game's sort.
+  with undo, and the game's sort can move pinned items. The account bank always uses the game's sort.
 - Sections: the order, names, folds, hidden ones, your own sections and pins are profile settings
   (`catOrder`, `catNames`, `catFolded`, `catHidden`, `catCustom`, `catPins`, `catBreak`). A pin beats your
   rules, your rules beat the built-ins, and a hidden section's items go to the next section that fits, so an
@@ -154,13 +180,15 @@ NaowhForever_Bags/
   is left behind. A slot that joins the main grid then goes at its end, or, when it holds another stack of an item
   already there, in the first empty slot after that item, so nothing already there moves, whichever way it fills;
   opening the window or sorting puts it back in bag order.
-- Ignore Sort on a By Bag section leaves its slots out of NF's sort the way a locked item's are, and Undo works
+- Ignore Sort on a By Bag section leaves its slots out of NF's sort the way a pinned item's are, and Undo works
   around them. The game's sort (the Sort setting "The Game's", and always the account bank) can't leave slots out,
   so there the option is greyed out and says why.
 - Panels are placed by three layouts, Flow, Columns and Rows, plus a per-section "Start a New Row" (offered in
   Flow only, the one layout where sections share a row), rather than dragged and sized freely on a grid.
-- Lock is account-wide (`bagsLocked` in the account settings). Shared reads saved locks for QoL and
-  The Market even when Bags is unloaded. Bags provides the lock editor and guards its own buttons.
+- Protect is account-wide (`bagsLocked` in the account settings). Shared reads saved locks for QoL and
+  The Market even when Bags is unloaded. The first Pin read or edit copies existing locks to
+  `bagsPinned` only if that table is absent. An empty table means migration has already run.
+  Bags provides the lock editor and guards its own buttons.
   EllesmereUI sells independently. NF warns when its Auto Sell Junk could sell locked greys.
 - A locked item's button stops taking the click that would lose the item (`RegisterForClicks`): right-clicks while a
   vendor, trade, mailbox or auction house is open, and every click while Disenchant waits for its target. The
@@ -191,10 +219,10 @@ NaowhForever_Bags/
   Auto Sell Junk does the same through `ns.LockedJunk`. Both leave out the bags the game's own bag menu leaves out.
   The Gamepad UI picks buttons without looking at what covers them, so there the game's button is marked as
   ignored, outside combat, as the game refuses that mark in combat.
-- In sections, a locked item dragged onto another item in the same section keeps that spot (`catSpots`, item ID
+- In sections, a pinned item dragged onto another item in the same section keeps that spot (`catSpots`, item ID
   to its place in the section) as other items come and go; the rest fill around it by quality. The drag itself
   is the game's: the two items swap slots in your bags. Which button it came from is noted by post-hooks on the
-  button's `OnClick`, `OnDragStart` and `OnReceiveDrag`. Unlocking an item forgets its spot.
+  button's `OnClick`, `OnDragStart` and `OnReceiveDrag`. Unpinning an item forgets its spot.
 - NF's other bag marks (BiS Bag Marks, the Junk Marker, Bag Worth) paint the window's buttons through
   `Shared.Bags.AddOwn`. The window's own item level and junk coin step back when those modules already draw
   them. The game's own junk coin shows only at a vendor, so the window draws its own.
