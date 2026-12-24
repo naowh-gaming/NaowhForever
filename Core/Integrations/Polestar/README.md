@@ -34,7 +34,16 @@ and writes Polestar only through `Polestar.Theme.RegisterSkin`, `Polestar.Theme.
   `Dismiss`, version 1 minor 1), never Polestar's internals. `Target()` gives the point in C_Map's terms
   (0-1 of the map's live frame); Polestar's own points can be in another frame, so they are not read.
 - Polestar calls the feed back the frame after its target or route changes, many changes in one frame
-  as one call, so the feed registers no events and polls nothing while it follows.
+  as one call, so the feed polls nothing while it follows.
+- It says nothing when a waypoint or tracked quest of yours comes or goes, so while it follows the feed also
+  listens for those and for a death, and looks once the frame after. Off, it listens for nothing.
+- A quest you click, or a pin you place, keeps the way (`ns.GuideWaypointTaken`) until you clear it or
+  Polestar's goal changes. Polestar plans again as you walk, and its next stop and an area's spot move with it,
+  so the goal is the target's quest and kind (its title when it has no quest), not its place. Polestar tracks
+  no quest itself while the feed follows with `pin`, so any tracked quest but the target's own is yours.
+- As you die the pin rests so the game can point at your corpse. Polestar's death helper (on unless turned
+  off) then makes the corpse or the Spirit Healer its target, which is pinned like any other. On a quest of
+  yours that is left to the game: pinning it would end the journey waiting to resume.
 - `Follow` says the feed sets the game's waypoint (`pin`), so Polestar's own Blizzard waypoint steps
   aside, and whether it shows the target on screen (`shows`: the Navigator Bar is on), so Polestar may
   hide its arrow (Polestar's own option). Direct Navigator Bar changes and profile switches refresh

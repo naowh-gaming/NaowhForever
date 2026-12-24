@@ -7,6 +7,7 @@ local settings = { enabled = true, waypoints = true, waypointPolestar = false, w
     waypointNav = true }
 local current, writes, refreshes, tracking, available = nil, 0, 0, true, true
 local loggedIn = true
+local dead, taken, busy, rests, timers = false, false, false, 0, {}
 local S = { Get = function(k) return settings[k] end, Set = function(k, v) settings[k] = v end }
 local ns = { QoLSettings = S, L = function(s) return s end, Apply = function() end,
     WaypointPinOn = function() return settings.waypoints end,
@@ -16,6 +17,13 @@ local ns = { QoLSettings = S, L = function(s) return s end, Apply = function() e
     end,
     RefreshWaypointPin = function() refreshes = refreshes + 1 end,
     DismissGuideWaypoint = function() current = nil end,
+    GuideWaypointTaken = function() return taken end,
+    NoWaypoint = function() return current == nil and not busy end,
+    RestGuideWaypoint = function(d)
+        if not (current and current.details == d) then return false end
+        rests, current = rests + 1, nil
+        return true
+    end,
 }
 function ns.OnApply(fn) local was = ns.Apply ns.Apply = function(...) was(...) fn(...) end end
 ns.SetGuideWaypoint = function(title, map, x, y, details)
@@ -42,6 +50,8 @@ local function Tell() for _, f in pairs(followed) do f.fn() end end
 
 local env = setmetatable({ NaowhForever = ns,
     IsLoggedIn = function() return loggedIn end,
+    UnitIsDeadOrGhost = function() return dead end,
+    C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end },
     CreateFrame = function()
         local f = { events = {} }
         function f:SetScript(_, fn) self.handler = fn end
@@ -61,6 +71,11 @@ env._G = env
 local chunk = assert(loadfile("Core/Integrations/Polestar/Waypoint.lua")); setfenv(chunk, env); chunk()
 local function Fire(event, ...)
     for _, f in ipairs(frames) do if f.events[event] then f.handler(f, event, ...) end end
+end
+local function NextFrame()
+    local due = timers
+    timers = {}
+    for _, fn in ipairs(due) do fn() end
 end
 
 ns.Apply()
@@ -156,6 +171,94 @@ S.Set("waypointRestedXP", true)
 Check(current.title == "RestedXP's" and writes == writesBefore, "Follow RestedXP turned on: its destination is left to it")
 S.Set("waypointRestedXP", false)
 Check(current and current.title == "Inside", "and turned off: ours is placed again")
+
+-- A quest or pin of yours keeps the way while Polestar plans again for the same goal, and hands it back after.
+target = { map = 1429, x = 0.4, y = 0.4, title = "Slay wolves", kind = "kill", quest = 21 }
+Tell()
+local owns = current.details.ownsQuest
+Check(owns(21) and not owns(22), "the target's quest is the guide's own, another is not")
+local function Take(what)
+    current, taken, busy = what, true, true
+    Fire("SUPER_TRACKING_CHANGED")
+    Fire("USER_WAYPOINT_UPDATED")
+    NextFrame()
+end
+local function Clear()
+    current, taken, busy = nil, false, false
+    Fire("USER_WAYPOINT_UPDATED")
+    NextFrame()
+end
+local yours = { title = "Quest you clicked", details = {} }
+Take(yours)
+local kept = writes
+target = { map = 1429, x = 0.5, y = 0.4, title = "Slay wolves (2/8)", kind = "kill", quest = 21,
+    next = { map = 1429, x = 0.1, y = 0.1, kind = "walk", title = "Walk to the flight master" } }
+Tell()
+Check(current == yours and writes == kept, "planned again on the way, the same goal does not take it back")
+Clear()
+Check(writes == kept + 1 and current and current.title == "Walk to the flight master", "cleared, the guide is back where it is by now")
+Fire("USER_WAYPOINT_UPDATED")
+NextFrame()
+Check(writes == kept + 1, "once")
+current = nil
+Fire("USER_WAYPOINT_UPDATED")
+NextFrame()
+Check(current == nil and writes == kept + 1, "a pin the game cleared as you reached it is still not placed again")
+target = { map = 1429, x = 0.6, y = 0.4, title = "Hand in the pelts", kind = "turnin", quest = 21 }
+Tell()
+Take(yours)
+target = { map = 1429, x = 0.7, y = 0.4, title = "Slay bears", kind = "kill", quest = 23 }
+Tell()
+Check(current and current.title == "Slay bears", "the guide's next goal takes over, as with RestedXP")
+Take(yours)
+current, taken, busy = nil, false, false
+Tell()
+Check(current and current.title == "Slay bears", "a change of Polestar's own notices the way is free too")
+local rested = rests
+taken, busy = true, true
+Tell()
+Check(current == nil and rests == rested + 1, "a pin of ours left up beside your pick is taken down, whichever hears first")
+Clear()
+Check(current and current.title == "Slay bears", "and is back after")
+
+-- Dead, the pin rests: Polestar's death helper sends the corpse once you are a ghost, or nothing when it is off.
+dead = true
+Fire("PLAYER_DEAD")
+NextFrame()
+Tell()
+Check(current == nil, "dead: the pin makes way for the corpse, and the same goal does not bring it back")
+local living = target
+target = { map = 1429, x = 0.2, y = 0.2, title = "Your corpse", kind = "manual" }
+Tell()
+Check(current and current.title == "Your corpse", "the death helper's corpse is pinned")
+dead, target = false, living
+Tell()
+Check(current and current.title == "Slay bears", "alive, the goal again")
+dead = true
+Fire("PLAYER_DEAD")
+Fire("PLAYER_ALIVE")
+NextFrame()
+Check(current == nil, "with the helper off it stays away as a ghost")
+dead = false
+Fire("PLAYER_UNGHOST")
+NextFrame()
+Check(current and current.title == "Slay bears", "and comes back once alive")
+Take(yours)
+dead, current = true, nil
+Fire("PLAYER_DEAD")
+target = { map = 1429, x = 0.2, y = 0.2, title = "Your corpse", kind = "manual" }
+Tell()
+Check(current == nil, "on a quest of yours the corpse is left to the game, so the quest can come back")
+dead, target, current = false, living, yours
+Fire("PLAYER_UNGHOST")
+NextFrame()
+Tell()
+Check(current == yours, "and it keeps the way once alive")
+Clear()
+target = { map = 1429, x = 0.5, y = 0.5, title = "Inside" }
+Tell()
+Check(current and current.title == "Inside", "back to a plain target")
+
 local order = {}
 local realClear, realUnfollow = ns.ClearGuideWaypoint, api.Unfollow
 ns.ClearGuideWaypoint = function(...) order[#order + 1] = "clear"; return realClear(...) end
@@ -167,6 +270,7 @@ Check(order[1] == "clear" and order[2] == "unfollow", "ours is cleared before Po
 local before = writes
 Tell()
 Check(writes == before, "no work while off")
+for _, frame in ipairs(frames) do Check(next(frame.events) == nil, "and nothing listened for") end
 S.Set("waypointPolestar", true)
 Check(followed.NaowhForever and current and current.title == "Inside", "on again: follows and pins at once")
 S.Set("waypoints", false)
@@ -192,11 +296,16 @@ env.C_Map = {
     SetUserWaypoint = function(point) current = point end,
     GetUserWaypoint = function() return current end,
     ClearUserWaypoint = function() current = nil end,
+    HasUserWaypoint = function() return current ~= nil end,
 }
+env.Enum = { SuperTrackingType = { Quest = 0, UserWaypoint = 1, Corpse = 2, MapPin = 6 } }
+local questTracked, kindTracked = 0, nil
 env.C_SuperTrack = {
     IsSuperTrackingUserWaypoint = function() return tracking end,
     SetSuperTrackedUserWaypoint = function(on) tracking = on end,
     ClearAllSuperTracked = function() tracking = false end,
+    GetSuperTrackedQuestID = function() return questTracked end,
+    GetHighestPrioritySuperTrackingType = function() return kindTracked end,
 }
 local core = assert(loadfile("Core/Waypoint.lua")); setfenv(core, env); core()
 env.Polestar = { Nav = { API = api } }
@@ -232,4 +341,31 @@ Check(clearToken == previousDetails and journeyDetails == nil and current == nil
 S.Set("waypointPolestar", false)
 Check(journeyDetails == nil and current == nil and followed.NaowhForever == nil,
     "disabling after failed replacement leaves no old journey or pin")
+
+-- What counts as yours, and taking ours down for it, against the real core.
+ns.JourneyDetails, ns.JourneyCancel, ns.JourneyTo = nil, nil, nil
+local ours = { guide = true, ownsQuest = function(id) return id == 21 end }
+ns.SetGuideWaypoint("Ours", 1429, 40, 60, ours)
+Check(not ns.GuideWaypointTaken(ours), "our own pin is not")
+questTracked = 21
+Check(not ns.GuideWaypointTaken(ours), "nor the guide's own quest tracked")
+questTracked = 22
+Check(ns.GuideWaypointTaken(ours), "another quest is")
+questTracked, kindTracked = 0, 2
+Check(not ns.GuideWaypointTaken(ours), "your corpse is the game's")
+kindTracked = 6
+Check(ns.GuideWaypointTaken(ours), "a tracked map icon is yours")
+kindTracked = nil
+local journeyTo
+ns.JourneyDestination = function() return journeyTo end
+ns.JourneyDetails = function() return nil end
+ns.JourneyCancel = function() end
+journeyTo = 1429
+Check(ns.GuideWaypointTaken(ours), "a journey of yours is, before its first step is up")
+Check(not ns.RestGuideWaypoint(ours) and current, "and the pin is left for that step to replace: clearing it would end the journey")
+journeyTo = nil
+Check(ns.RestGuideWaypoint(ours) and not current, "with none, ours is taken down")
+Check(not ns.GuideWaypointTaken(ours), "nothing up is not yours either")
+ns.JourneyRecovering = function() return true end
+Check(ns.GuideWaypointTaken(ours) and not ns.NoWaypoint(), "a journey waiting to resume after a death is")
 print(("test-polestar-waypoint: %d checks passed"):format(checks))
