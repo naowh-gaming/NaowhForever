@@ -9,6 +9,7 @@ local RIDE_MISS = 3
 local RIDE_BAND = 0.02
 
 local Times = {}
+Times.Retimed = { ["Stormwind Harbor - Auberdine"] = true, ["Zephras Isle - Mulgore"] = true, ["Zephras Isle - Dalaran"] = true }
 ns.TransportTimes = Times
 
 local docks = {}
@@ -28,7 +29,17 @@ local function Rows()
     return Saved("transportSightings")
 end
 
+local function DropRetimed()
+    local account = ns.AccountSettings()
+    if account.transportRidesRetimed then return end
+    account.transportRidesRetimed = true
+    for _, rides in pairs(account.transportRides or {}) do
+        for name in pairs(Times.Retimed) do rides[name] = nil end
+    end
+end
+
 local function Rides()
+    DropRetimed()
     return Saved("transportRides")
 end
 

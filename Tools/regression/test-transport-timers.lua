@@ -196,6 +196,16 @@ Check(not Times.Ride(SHIP, 5000), "the same timing twice is not a new ride")
 Next(UC_DOCK, 5200, ship.docks[2].leave - 200, "departure")
 Check(Times.Record(UC_DOCK, "departure", 6000)
     and account.transportRides.Realm[SHIP].at == 6000 - ship.docks[2].leave, "a click at a dock times the whole ship")
+local SKYCUTTER = "Zephras Isle - Mulgore"
+account.transportRides.Other = { [SKYCUTTER] = { base = 5000, at = 5000, period = 347 }, [SHIP] = { base = 5000, at = 5000 } }
+account.transportRidesRetimed = nil
+Times.Prune(6000)
+Check(account.transportRides.Other[SKYCUTTER] == nil and account.transportRides.Other[SHIP],
+    "a timing saved with a retimed ship's old times is dropped on every realm, the others kept")
+Times.Ride(SKYCUTTER, 6000)
+Times.Prune(6010)
+Check(account.transportRides.Realm[SKYCUTTER], "only once: a new timing of it stays")
+account.transportRides.Other, account.transportRides.Realm[SKYCUTTER] = nil, nil
 local BRAVERY = "The Bravery"
 local bravery = ns.TransportRoutes[BRAVERY]
 Check(Times.Record("1424:Boat to Auberdine", "arrival", 7000)

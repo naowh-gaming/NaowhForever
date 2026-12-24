@@ -1784,6 +1784,11 @@ NaowhForever_QoL/
   stops. The same sum gives the classic ships' measured round trips to 2 ms. The recordings they
   replace had the Mulgore skycutter 31.7 s a trip short (its stop at the Windshapers Dock went from 30 s to
   60 s in build 71037) and Dalaran's dock 7.2 s early.
+- A saved cycle start was worked out from the old times, so the first read after 2.9.2 drops the saved
+  timings of the three ships that moved by more than `RIDE_MISS` (`Times.Retimed`):
+  Stormwind Harbor-Auberdine (3.8 s) and the skycutters to Dalaran (7.6 s) and Mulgore (32.9 s).
+  Those three go to your group and guild under a new name (`RETIMED_NAME`), so a version with the old
+  times neither sends us one nor keeps ours; the other ships are still shared with it.
 - 1.60.2 moves the docks at Auberdine and Rut'theran Village: the Stormwind Harbor boat's round trip
   becomes 247.9325 s, and the Moonspray's changes too. Rebuild the routes when it goes live.
 - The Forever ships (the Bravery, Stormwind Harbor-Auberdine, both Zephras Isle skycutters and
@@ -1899,8 +1904,9 @@ NaowhForever_QoL/
     lag (`GetNetStats`), as NauticusClassic does. The hash must match (its StringHash) and each field
     is its base-88 codec (`NautComms.lua`; the notice is in LICENSE.md). The Bravery's
     id is not taken: the original NauticusClassic, still in use on Forever, sends its two-dock
-    classic cycle under that id.
-  - Asks: ForeverTransport's `Q|5` and NauticusClassic's `KWN4` list of every id but the Bravery's,
+    classic cycle under that id. Nor are the ships in `Times.Retimed`: its cycle start for them comes from the
+    old dock times.
+  - Asks: ForeverTransport's `Q|5` and NauticusClassic's `KWN4` list of every id it is heard for,
     to the guild at login, the party or raid on joining a group, and those nearby (`YELL`) on coming
     within `DOCK_RANGE` (300 yards) of a dock, then again while a ship there is not timed. Each channel
     is asked at most once every `ASK_GAP` (120 s). Entering the zone was too early to ask: the dock was

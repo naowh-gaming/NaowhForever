@@ -16,12 +16,18 @@ local GUILD_ANSWER_GAP = 30
 local GUILD = "GUILD"
 local PLAYER = "player"
 local CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true, GUILD = true }
+local RETIMED_NAME = "%s #2"
 local EVENTS = { "CHAT_MSG_ADDON", "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UPDATE" }
 
 local events, own
 local inGroup, guildAsked = false, false
 local lastGuildAnswer
 local pending, answers = {}, {}
+local sentAs, heardAs = {}, {}
+for name in pairs(Routes) do
+    sentAs[name] = Times.Retimed[name] and RETIMED_NAME:format(name) or name
+    heardAs[sentAs[name]] = name
+end
 
 local function On()
     return S.Get("enabled") == true and S.Get("transportTimers") == true and S.Get("transportShare") == true
@@ -35,7 +41,7 @@ end
 
 local function Message(name)
     local at, period = Times.Latest(name)
-    if at and own then return TIMING_FORMAT:format(own, at, period or 0, name) end
+    if at and own then return TIMING_FORMAT:format(own, at, period or 0, sentAs[name]) end
 end
 
 local function SendTo(name, channel)
@@ -112,8 +118,8 @@ end
 local function Received(message, channel, sender)
     if message == ASK then return AnswerSoon(channel) end
     local guid, at, period, name = message:match(TIMING_PATTERN)
-    at, period = tonumber(at), tonumber(period)
-    if not guid or not own or guid == own or not at or not Routes[name] then return end
+    at, period, name = tonumber(at), tonumber(period), heardAs[name]
+    if not guid or not own or guid == own or not at or not name then return end
     if not ns.SenderIs(sender, channel, guid) then return end
     Times.Shared(name, at, period ~= 0 and period or nil, GetServerTime())
     Heard(name, at)

@@ -187,6 +187,15 @@ Check(Rides["The Moonspray"] == nil, "a sender who is not who the message says i
 trusted[MATE] = true
 Hear(Timing(OWN, now - 10, 0, "The Moonspray"), "GUILD")
 Check(Rides["The Moonspray"] == nil, "your own message coming back is ignored")
+local MULGORE = "Zephras Isle - Mulgore"
+Hear(Timing(MATE, now - 10, 0, MULGORE), "GUILD")
+Check(Rides[MULGORE] == nil, "a retimed ship's timing from a version with its old times is ignored")
+Hear(Timing(MATE, now - 10, 0, MULGORE .. " #2"), "GUILD")
+Check(Rides[MULGORE], "one from a version with its new times is kept")
+sent = {}
+Times.Ride(MULGORE, now - 5)
+Check(sent[1][2] == Timing(OWN, now - 5, 0, MULGORE .. " #2"), "and yours is sent the same way")
+Rides[MULGORE] = nil
 Hear(Timing(MATE, now - 10, 0, "Nobody's Boat"), "GUILD")
 Event("CHAT_MSG_ADDON", "OtherAddon", Timing(MATE, now - 10, 0, "The Moonspray"), "GUILD", "Someone-Realm")
 Event("CHAT_MSG_ADDON", "NaowhShips", Timing(MATE, now - 10, 0, "The Moonspray"), "WHISPER", "Someone-Realm")

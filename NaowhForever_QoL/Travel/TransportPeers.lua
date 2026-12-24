@@ -19,7 +19,7 @@ local NAUTICUS_FIELD = 8
 local NAUTICUS_MAX_SINCE = 3.2e10
 local HASH_START, HASH_STEP, HASH_WRAP, HASH_PRIME = 1, 8161, 4294967279, 4294967291
 local HASH_FIRST, HASH_SECOND, HASH_THIRD, HASH_PAD = 16776193, 8372226, 3932164, 256
-local LEGACY_BRAVERY = 5
+local BRAVERY = "The Bravery"
 local MS = 1000
 local ASK_GAP = 120
 local GUILD, YELL, PARTY, RAID = "GUILD", "YELL", "PARTY", "RAID"
@@ -32,8 +32,11 @@ ns.TransportPeers = Peers
 local events
 local atDock = false
 local asked = {}
-local named, digit = {}, {}
-for name, route in pairs(Routes) do named[route.nauticus] = name end
+local named, nauticus, digit = {}, {}, {}
+for name, route in pairs(Routes) do
+    named[route.nauticus] = name
+    if name ~= BRAVERY and not Times.Retimed[name] then nauticus[route.nauticus] = name end
+end
 local base = #NAUTICUS_DIGITS
 for i = 1, base do digit[NAUTICUS_DIGITS:byte(i)] = i - 1 end
 
@@ -71,9 +74,7 @@ end
 local nauticusAsk
 do
     local ids = {}
-    for id in pairs(named) do
-        if id ~= LEGACY_BRAVERY then ids[#ids + 1] = id end
-    end
+    for id in pairs(nauticus) do ids[#ids + 1] = id end
     table.sort(ids)
     for i, id in ipairs(ids) do ids[i] = Crunch(id) end
     local list = table.concat(ids, ",")
@@ -103,7 +104,7 @@ local function HeardNauticus(message, now)
     for entry in list:gmatch("[^,]+") do
         local id, since = entry:match(NAUTICUS_ENTRY)
         id, since = Uncrunch(id), Uncrunch(since)
-        local name = id ~= LEGACY_BRAVERY and named[id]
+        local name = nauticus[id]
         if name and since and since <= NAUTICUS_MAX_SINCE then
             Times.Shared(name, now - ((since + lag) / MS) % Routes[name].period, nil, now)
         end
