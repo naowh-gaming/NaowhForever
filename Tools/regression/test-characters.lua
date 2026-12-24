@@ -204,6 +204,9 @@ account.charactersOn = nil
 Apply()
 check("on in any profile from before: on for the account", account.charactersOn == true and C.On()
     and next(events.events) ~= nil)
+profiles.Alt.qol = { characters = false }
+Apply()
+check("a profile with it off doesn't turn it off", C.On())
 C.Switch.Set("characters", false)
 values.taskList = true
 check("off, the Task List still records", C.On() and not C.Switch.Get())
