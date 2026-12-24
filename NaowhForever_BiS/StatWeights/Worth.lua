@@ -420,6 +420,8 @@ end
 function SW.FillsEmpty(id, link)
     local slots = Items.SlotsFor(id)
     if not slots or Wearing(id, slots) or not Usable(id, link) then return false end
+    local _, _, _, _, required = GetItemInfo(link or id)
+    if not required or required > SW.Level() then return false end
     local main = Items.WornID(MAIN_HAND)
     for i = 1, #slots do
         local slot = slots[i]

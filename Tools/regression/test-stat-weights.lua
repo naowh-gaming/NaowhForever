@@ -154,7 +154,7 @@ local function Fixture(class)
                 id = tonumber(id) or tonumber(id:match("item:(%d+)"))
                 return id, "", "", ITEMS[id] and ITEMS[id][1], 0, 4, 2
             end,
-            GetItemInfo = function() return "name", "link", 3, 10, 0 end,
+            GetItemInfo = function() return "name", "link", 3, 10, state.required or 0 end,
             GetItemStats = function(link)
                 local item = ITEMS[tonumber(link:match("item:(%d+)"))]
                 return item and item[2]
@@ -535,6 +535,10 @@ do
     state.worn = { [11] = 3 }
     check("a second ring fills the other finger", Fills(4))
     check("the ring you wear does not", not Fills(3))
+    state.level, state.required = 6, 7
+    check("nothing above your level", not Fills(4))
+    state.level = 7
+    check("until you reach it", Fills(4))
     ns.ClassCanWear = function() return false end
     check("nothing you cannot wear", not Fills(41))
 end
