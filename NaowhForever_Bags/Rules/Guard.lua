@@ -88,7 +88,7 @@ local function OnEvent(_, event, ...)
     end
     if OPENED[event] then at[OPENED[event]] = true end
     if CLOSED[event] then at[CLOSED[event]] = nil end
-    if event == "MERCHANT_SHOW" or event == "MERCHANT_CLOSED" then Cover() end
+    if event == "MERCHANT_SHOW" or event == "MERCHANT_CLOSED" or event == "BAG_UPDATE_DELAYED" then Cover() end
     Update()
 end
 
@@ -106,6 +106,7 @@ function Guard.Apply(on)
         for event in pairs(CLOSED) do events:RegisterEvent(event) end
         events:RegisterEvent("CURRENT_SPELL_CAST_CHANGED")
         events:RegisterEvent("DELETE_ITEM_CONFIRM")
+        events:RegisterEvent("BAG_UPDATE_DELAYED")
     elseif events then
         events:UnregisterAllEvents()
         wipe(at)

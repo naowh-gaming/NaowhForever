@@ -181,6 +181,12 @@ Check("and the cover sells only the other grey items", #sold == 1 and sold[1] ==
 B.Lock.Set(GREY, false)
 Check("unlocking it uncovers the game's button", Cover().shown == false)
 B.Lock.Set(GREY, true)
+local bought = table.remove(slots, 1)
+Fire("BAG_UPDATE_DELAYED")
+Check("so does selling it by hand", Cover().shown == false)
+table.insert(slots, 1, bought)
+Fire("BAG_UPDATE_DELAYED")
+Check("and buying it back covers it again", Cover().shown == true)
 Fire("MERCHANT_CLOSED")
 Check("so does leaving", Cover().shown == false and Takes(grey, "RightButton"))
 
