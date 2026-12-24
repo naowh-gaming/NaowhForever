@@ -20,14 +20,16 @@ end
 
 local values = { enabled = true, characters = false, watchListItems = { "f:576", "c:1", "i:2" } }
 local listeners = {}
-local S = { Get = function(k) return values[k] end,
+local S = { Get = function(k) return values[k] end, Default = function() return false end,
     Set = function(k, v) values[k] = v; for _, fn in ipairs(listeners) do fn(k, v) end end,
     OnChange = function(fn) listeners[#listeners + 1] = fn end }
 
 local account = {}
 local applies = {}
+local profiles = { Main = { qol = values }, Alt = {} }
 local ns = { L = function(text) return text end, QoLSettings = S, AccountSettings = function() return account end,
     RealmName = function() return "Realm" end, OnApply = function(fn) applies[#applies + 1] = fn end,
+    ListProfiles = function() return { "Alt", "Main" } end, ProfileTable = function(name) return profiles[name] end,
     Shared = {} }
 function ns.Shared.CharacterData(key, create)
     account[key] = account[key] or (create and {} or nil)
@@ -99,8 +101,11 @@ C.homeChanged = function() updates = updates + 1 end
 
 for _, fn in ipairs(applies) do fn() end
 check("nothing is made or listened to while off", #frames == 0)
+check("no profile has it on: the account has no answer yet", account.charactersOn == nil and not C.On())
 
-S.Set("characters", true)
+C.Switch.Set("characters", true)
+check("switched on for the account, and in the profile for its exports", account.charactersOn == true
+    and values.characters == true)
 local events = frames[1]
 check("on: it listens", events and events.events.PLAYER_MONEY and events.events.UPDATE_FACTION)
 check("a reading waits for the burst to settle", #timers == 1)
@@ -186,7 +191,21 @@ C.ForgetGUID("Far-3")
 check("both ways to forget a character refresh Home", updates == previous + 2)
 check("forgotten from its own window", account.characters["Far-3"] == nil)
 
-S.Set("characters", false)
+values.characters = nil
+check("still on for a character on another profile", C.On())
+C.Switch.Set("characters", false)
 check("off: it stops listening and closes the dashboard", next(events.events) == nil and hidden)
+
+local function Apply() for _, fn in ipairs(applies) do fn() end end
+profiles.Alt.qol = { characters = true }
+Apply()
+check("turned off, a profile that has it on doesn't bring it back", account.charactersOn == false and not C.On())
+account.charactersOn = nil
+Apply()
+check("on in any profile from before: on for the account", account.charactersOn == true and C.On()
+    and next(events.events) ~= nil)
+C.Switch.Set("characters", false)
+values.taskList = true
+check("off, the Task List still records", C.On() and not C.Switch.Get())
 
 print("PASS characters: " .. checks .. " checks")

@@ -256,7 +256,7 @@ check("off, it hides and stops listening", not panel.shown and next(events.event
 
 local characterSource = Read("NaowhForever_QoL/Loot/Characters.lua")
 check("Characters records while the Task List is on",
-    characterSource:find('S.Get("characters") or S.Get("taskList")', 1, true) ~= nil)
+    characterSource:find('Switch.Get() or S.Get("taskList")', 1, true) ~= nil)
 local altsSource = Read("NaowhForever_QoL/Loot/Alts.lua")
 check("the mail roster records while the Task List is on", altsSource:find('or S.Get("taskList")', 1, true) ~= nil
     and altsSource:find("taskList = true", 1, true) ~= nil)

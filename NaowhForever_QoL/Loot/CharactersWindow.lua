@@ -297,7 +297,7 @@ end
 
 function ns.OpenCharacters()
     if not Characters.On() then
-        S.Set("characters", true)
+        Characters.Switch.Set("characters", true)
         ns.Print(TEXT_TURNED_ON)
     end
     if not window then Build() end
@@ -322,7 +322,7 @@ end
 local page = Shared.Settings.Page(PAGE, S)
 
 page:Card({
-    id = "characters", name = "Characters", order = 45, switch = "characters",
+    id = "characters", name = "Characters", order = 45, switch = "characters", store = Characters.Switch,
     help = "Keeps each character's level, gold, gear and more for the Characters window.",
     summary = Saved,
 })

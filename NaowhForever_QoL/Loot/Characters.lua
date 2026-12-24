@@ -8,6 +8,8 @@ local GetFactionDataByID = C_Reputation.GetFactionDataByID
 local S = ns.QoLSettings
 
 local STORE = "characters"
+local SWITCH = "characters"
+local ACCOUNT_SWITCH = "charactersOn"
 local NAME = "^[^-]+"
 local REALM_JOIN = "-"
 local FACTION_KEY = "^f:(%d+)$"
@@ -35,8 +37,37 @@ local list = {}
 local Characters = {}
 ns.Characters = Characters
 
+local Switch = { Default = S.Default, OnChange = S.OnChange }
+Characters.Switch = Switch
+
+function Switch.Raw()
+    return ns.AccountSettings()[ACCOUNT_SWITCH]
+end
+
+function Switch.Get()
+    local on = Switch.Raw()
+    if on == nil then return S.Default(SWITCH) end
+    return on
+end
+
+function Switch.Set(_, on)
+    ns.AccountSettings()[ACCOUNT_SWITCH] = on
+    S.Set(SWITCH, on)
+end
+
+local function AdoptProfiles()
+    if Switch.Raw() ~= nil then return end
+    for _, name in ipairs(ns.ListProfiles()) do
+        local profile = ns.ProfileTable(name)
+        if profile and type(profile.qol) == "table" and profile.qol[SWITCH] then
+            ns.AccountSettings()[ACCOUNT_SWITCH] = true
+            return
+        end
+    end
+end
+
 local function On()
-    return S.Get("enabled") and (S.Get("characters") or S.Get("taskList"))
+    return S.Get("enabled") and (Switch.Get() or S.Get("taskList"))
 end
 
 local function Mine()
@@ -181,7 +212,7 @@ end
 
 local function OnEvent(_, event)
     if event == "UPDATE_INSTANCE_INFO" then return ReadLocks() end
-    if event == "PLAYER_ENTERING_WORLD" and S.Get("characters") and RequestRaidInfo then RequestRaidInfo() end
+    if event == "PLAYER_ENTERING_WORLD" and Switch.Get() and RequestRaidInfo then RequestRaidInfo() end
     if event == "BANKFRAME_OPENED" then
         bankOpen = true
         event = "BAG_UPDATE_DELAYED"
@@ -200,6 +231,7 @@ local function OnEvent(_, event)
 end
 
 local function Apply()
+    AdoptProfiles()
     if not On() then
         if events then events:UnregisterAllEvents() end
         bankOpen = nil
@@ -265,6 +297,6 @@ function Characters.ForgetGUID(guid)
 end
 
 S.OnChange(function(key)
-    if key == "enabled" or key == "characters" or key == "taskList" then Apply() end
+    if key == "enabled" or key == SWITCH or key == "taskList" then Apply() end
 end)
 ns.OnApply(Apply)
