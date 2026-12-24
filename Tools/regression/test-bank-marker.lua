@@ -186,6 +186,14 @@ Bank.SellGreys()
 Advance(1)
 assert(bags[0][1] and not bags[0][2] and #greySales == 1 and greySales[1] == 302,
     "selective grey selling protects bank marks and sells other greys")
+Set("bankMarker", false)
+ns.ItemLocked = function(id) return id == 301 end
+Put(3, 302)
+Bank.SellGreys()
+Advance(1)
+assert(bags[0][1] and not bags[0][3] and #greySales == 2, "grey selling without bank marks still keeps locked items")
+ns.ItemLocked = nil
+Set("bankMarker", true)
 merchantOpen = false
 Fire("MERCHANT_CLOSED")
 Fire("BANKFRAME_CLOSED")

@@ -121,6 +121,12 @@ end
 
 B.Themes.OnChange(Grid.Theme)
 
+function Grid.Guard()
+    for _, list in pairs(buttons) do
+        for slot = 1, #list do Button.Guard(list[slot]) end
+    end
+end
+
 function Grid.At(bag, slot)
     local list = buttons[bag]
     return list and list[slot]

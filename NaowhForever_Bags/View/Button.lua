@@ -21,6 +21,7 @@ local OVERLAYS = { "IconBorder", "IconOverlay", "IconOverlay2", "IconQuestTextur
     "PushedTexture", "HighlightTexture", "NewItemTexture", "flash" }
 local MARK_LEVEL = 6
 local TEXT_BOE = ns.L("BoE")
+local CLICKS = { free = { "LeftButtonUp", "RightButtonUp" }, use = { "LeftButtonUp" }, all = {} }
 local PAD_KEYS = { PAD1 = "LeftButton", PAD3 = "RightButton" }
 local PAD_HINTS = {
     { keys = { "DIRPAD" }, text = ns.L("Move") },
@@ -47,8 +48,28 @@ local function Moved(button)
     if from and from ~= button and onDrop and not IsModifierKeyDown() then onDrop(from, button) end
 end
 
+local function OnMouseUp(button, mouse)
+    local guard, f = button.guard, button.facts
+    if guard == "free" or not f or not button:IsMouseOver() then return end
+    if mouse ~= "RightButton" and (mouse ~= "LeftButton" or guard ~= "all") then return end
+    if mouse == "RightButton" and IsAltKeyDown() then
+        if onMenu then onMenu(button) end
+    elseif mouse == "RightButton" and IsControlKeyDown() then
+        local id = f.id
+        C_Timer.After(0, function() B.Lock.Set(id, false) end)
+    else
+        B.Guard.Say(f.link)
+    end
+end
+
 local function OnClick(button, mouse)
-    if mouse == "RightButton" and IsAltKeyDown() and onMenu and button.facts then onMenu(button) end
+    if mouse == "RightButton" and button.facts then
+        if IsAltKeyDown() then
+            if onMenu then onMenu(button) end
+        elseif IsControlKeyDown() then
+            B.Lock.Toggle(button.facts.id)
+        end
+    end
     if mouse == "LeftButton" then Moved(button) end
 end
 
@@ -62,6 +83,13 @@ end
 
 function Button.OnDrop(fn)
     onDrop = fn
+end
+
+function Button.Guard(button)
+    local guard = button.facts and B.Lock.Is(button.facts.id) and B.Guard.Mode() or "free"
+    if guard == button.guard then return end
+    button.guard = guard
+    button:RegisterForClicks(unpack(CLICKS[guard]))
 end
 
 function Button.Take()
@@ -186,7 +214,9 @@ function Button.New(holder, bag, slot)
     Button.Dress(button)
     button.padSecure, button.padHints, button.padMenu = PAD_KEYS, PAD_HINTS, PadMenu
     button.marks = Marks(button)
+    button.guard = "free"
     button:HookScript("OnClick", OnClick)
+    button:HookScript("OnMouseUp", OnMouseUp)
     button:HookScript("OnDragStart", Moved)
     button:HookScript("OnReceiveDrag", Moved)
     Button.Size(button)
@@ -239,6 +269,7 @@ function Button.Draw(button)
     Button.Edge(button, quality, wanted and S.Get("squareIcons") and St.FOREVER_GOLD_RGB or Specialty(bag))
     button.facts = info and Items.Facts(bag, slot) or nil
     Button.Mark(button, button.facts)
+    Button.Guard(button)
     Cooldown(button, info ~= nil)
     button:UpdateNewItem(quality)
     button:UpdateJunkItem(quality, info and info.hasNoValue)

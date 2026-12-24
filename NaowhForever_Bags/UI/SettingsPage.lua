@@ -133,7 +133,7 @@ page:Card({
 
 page:Card({
     id = "marks", name = "Item Marks", order = 40,
-    help = "Marks on your items. Alt-right-click an item (Option on a Mac) to lock it, pin it to a section or mark it as junk.",
+    help = "Marks on your items. Ctrl-right-click an item to lock it. Alt-right-click (Option on a Mac) for its menu.",
     rows = {
         { key = "markLevel", label = "Item Level", toggle = true, needs = Enabled, why = OFF,
           help = "Item level on gear, unless the BiS List's Bag Marks already show it." },
@@ -142,6 +142,6 @@ page:Card({
         { key = "markJunk", label = "Junk Coin", toggle = true, needs = Enabled, why = OFF,
           help = "A coin on junk, unless the Junk Marker already shows one." },
         { key = "markLock", label = "Padlock", toggle = true, needs = Enabled, why = OFF,
-          help = "A padlock on locked items, which are never sold, junked, moved by Sort or offered for deletion." },
+          help = "A padlock on locked items, which a click or tool can't sell, trade, mail, disenchant or delete." },
     },
 })

@@ -1,4 +1,4 @@
--- Lock.lua: items you lock so they are never sold, junked, moved by Sort or offered for deletion, on every character (Bags.Lock).
+-- Lock.lua: the items you lock, on every character (Bags.Lock).
 local ns = _G.NaowhForever
 
 local B = ns.Bags

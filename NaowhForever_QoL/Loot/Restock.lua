@@ -415,7 +415,8 @@ local function Repair()
 end
 
 local function SellJunk()
-    if S.Get("sellJunk") and C_MerchantFrame.IsSellAllJunkEnabled() and ns.BankMarker and ns.BankMarker.On() then
+    if S.Get("sellJunk") and C_MerchantFrame.IsSellAllJunkEnabled() and ns.BankMarker
+        and (ns.BankMarker.On() or (ns.LockedJunk and ns.LockedJunk())) then
         ns.BankMarker.SellGreys()
         return
     end

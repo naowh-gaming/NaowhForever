@@ -15,8 +15,10 @@ NaowhForever_Bags/
   Bags.lua                its settings (UI.ModuleSettings "bags"), the module table (ns.Bags), and whether it runs
   Constants.lua           the sizes and bag IDs its files share (Bags.C)
   Rules/
-    Lock.lua              items locked against selling, junking, sorting and deleting, account-wide (Bags.Lock,
-                          ns.ItemLocked for QoL)
+    Lock.lua              the items you lock, account-wide (Bags.Lock, ns.ItemLocked for QoL)
+    Guard.lua             keeps a click from selling, trading, mailing, auctioning, disenchanting or deleting a
+                          locked item, and covers the vendor's Sell All Junk (Bags.Guard,
+                          ns.LockedJunk for QoL)
     Items.lua             one slot's item facts for search and categories, read once per item (Bags.Items)
     Categories.lua        the sections: built-in, your own by search rule, pins; order, names, folds (Bags.Categories)
     Sections.lua          your own By Bag sections, one set for the bags and one for the bank: order, rules, pins,
@@ -144,6 +146,17 @@ NaowhForever_Bags/
 - Lock is account-wide (`bagsLocked` in the account settings), so a locked item holds on every character. QoL's
   Junk Marker, Bag Space and Destroy Cheapest read it through `ns.ItemLocked`, guarded, so they behave as before
   when Bags isn't loaded.
+- A locked item's button stops taking the click that would lose the item (`RegisterForClicks`): right-clicks while a
+  vendor, trade, mailbox or auction house is open, and every click while Disenchant waits for its target. The
+  game's click code then never runs, so nothing covers the button or replaces its script, and it works in combat.
+  Dragging still picks the item up: that is the way to sell or mail one on purpose. `OnMouseUp` still comes, so the
+  menu, Ctrl-right-click and the chat line work on a blocked button. It unlocks a frame later, or the same release
+  would reach `OnClick`, by then allowed again, and lock the item back.
+- Deleting is stopped at `DELETE_ITEM_CONFIRM` by emptying the cursor: the game's dialogs close themselves
+  once it is empty, except in the Gamepad UI, where they are hidden a frame later.
+- The vendor's Sell All Junk (`C_MerchantFrame.SellAllJunkItems`) sells every grey item and can't leave one
+  out, so while your bags hold a locked grey item a button of NF's covers it and sells the rest one by one. QoL's
+  Auto Sell Junk does the same through `ns.LockedJunk`.
 - In sections, a locked item dragged onto another item in the same section keeps that spot (`catSpots`, item ID
   to its place in the section) as other items come and go; the rest fill around it by quality. The drag itself
   is the game's: the two items swap slots in your bags. Which button it came from is noted by post-hooks on the

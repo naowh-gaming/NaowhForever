@@ -108,8 +108,9 @@ end
 Load("NaowhForever_Bags/Bags.lua")
 Load("NaowhForever_Bags/Constants.lua")
 local B = ns.Bags
-local bankApplied, savedApplied, guildApplied, windowApplied
+local bankApplied, savedApplied, guildApplied, windowApplied, guardApplied
 B.BankWindow = { Apply = function(on) bankApplied = on end, IsOpen = function() return false end }
+B.Guard = { Apply = function(on) guardApplied = on end }
 B.Saved = { Apply = function(on) savedApplied = on end }
 B.GuildBank = { Apply = function(on) guildApplied = on end }
 B.Window = {
@@ -127,6 +128,7 @@ Check("off by default", S.Get("enabled") == false and not B.On())
 boot.scripts.OnEvent(boot, "PLAYER_LOGIN")
 Check("off, the bank is left to the game", bankApplied == false)
 Check("off, the bag window is not made ready", windowApplied == false)
+Check("off, locked items are not watched", guardApplied == false)
 Check("off, nothing is saved and the guild bank is left to the game", savedApplied == false and guildApplied == false)
 Press("ToggleAllBags")
 RunTimers()
@@ -148,6 +150,7 @@ Check("turned on, the game's open bags are faded and let clicks through", combin
 Check("a protected frame is left as it is", locked.mouse)
 Check("on, the bank window listens for the banker", bankApplied == true)
 Check("on, the bag window is made ready before a fight", windowApplied == true)
+Check("on, locked items are guarded", guardApplied == true)
 bank:Show()
 Check("bank bought through native controls", bank.alpha == 0 and not purchase.mouse and B.Takeover.ShowBank()
     and bank.alpha == 1 and purchase.mouse and not item.mouse)

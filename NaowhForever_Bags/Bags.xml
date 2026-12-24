@@ -8,6 +8,7 @@
     <Script file="Rules\Sections.lua"/>
     <Script file="Rules\Sorter.lua"/>
     <Script file="Rules\Mover.lua"/>
+    <Script file="Rules\Guard.lua"/>
     <Script file="Rules\Saved.lua"/>
     <Script file="Rules\Themes.lua"/>
     <Script file="View\Button.lua"/>

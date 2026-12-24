@@ -141,6 +141,7 @@ local function Apply()
     active, bankOn, guildOn = on, bank, guild
     Restore()
     Window.Apply(on)
+    B.Guard.Apply(on)
     B.BankWindow.Apply(bank)
     B.Saved.Apply(on)
     B.GuildBank.Apply(guild)
