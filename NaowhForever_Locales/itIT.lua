@@ -11578,3 +11578,4 @@ L["Your last scan has it for %s each on the auction house."] = "La tua ultima sc
 L["Kept: in a gear set"] = "Tenuto: in un set di equipaggiamento"
 L["Kept: on your BiS list"] = "Tenuto: nella tua lista BiS"
 L["Kept: locked in your bags"] = "Tenuto: bloccato nelle tue borse"
+L["Addons cannot read your buffs during a battleground, so these reminders do not update there."] = "Gli addon non possono leggere i tuoi benefici durante un campo di battaglia, quindi questi promemoria lì non si aggiornano."

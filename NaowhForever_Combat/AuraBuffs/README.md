@@ -100,6 +100,10 @@ NaowhForever_Combat/AuraBuffs/
   `PLAYER_REGEN_DISABLED` is handled, so that event is checked too.
 - The HUD Editor's preview is never kept that way: closing the editor while auras are secret, as they are for
   a whole battleground, empties the row instead of leaving the sample icons up.
+- So Show in Battlegrounds can keep a kind out of a battleground but cannot make the row update in one: it
+  keeps what it showed when you entered. The switches' help says so.
+- `C_Spell.GetSpellTexture` returns the original icon's ID second; the card's preview takes only the first,
+  or the second is drawn as the icon's count.
 - A `UNIT_AURA` unit arrives secret while auras are restricted; `PLAYER_REGEN_ENABLED` catches up.
 - The Campfire reads your auras once a frame, on the frame after however many `UNIT_AURA` arrive in it
   (`auraQueued`). The Sleeping Bag answers `BAG_UPDATE_COOLDOWN`, which any item's cooldown fires, only

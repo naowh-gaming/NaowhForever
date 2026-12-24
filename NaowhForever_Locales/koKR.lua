@@ -11578,3 +11578,4 @@ L["Your last scan has it for %s each on the auction house."] = "마지막 검색
 L["Kept: in a gear set"] = "보관: 장비 세트에 포함됨"
 L["Kept: on your BiS list"] = "보관: BiS 목록에 있음"
 L["Kept: locked in your bags"] = "보관: 가방에서 잠김"
+L["Addons cannot read your buffs during a battleground, so these reminders do not update there."] = "전장에서는 애드온이 강화 효과를 읽을 수 없어 이 알림이 갱신되지 않습니다."

@@ -11226,3 +11226,4 @@ L["Each friend's and guild member's note beside their name in the lists."] = tru
 L["Kept: in a gear set"] = true
 L["Kept: on your BiS list"] = true
 L["Kept: locked in your bags"] = true
+L["Addons cannot read your buffs during a battleground, so these reminders do not update there."] = true

@@ -333,7 +333,7 @@ local function Fixture(opts)
             end,
         },
         C_Spell = {
-            GetSpellTexture = function(id) return "spell:" .. id end,
+            GetSpellTexture = function(id) return "spell:" .. id, id end,
             IsSpellUsable = function(id) return not state.unusable[id], false end,
             GetSpellName = function(id) return SPELL_NAMES[id] end,
             GetSpellCooldown = function(id)
@@ -2718,6 +2718,7 @@ do
         return table.concat(out, " ")
     end
     Check("preview in the world", Preview("world"), "personal:spell:16362")
+    Check("the personal buff has no count: the original icon ID is not one", shot.personal.count.text or "", "")
     Check("preview resting", Preview("resting"), "")
     t.Set("personalBuffsWorld", false)
     Check("preview in the world, personal buffs kept out", Preview("world"), "")

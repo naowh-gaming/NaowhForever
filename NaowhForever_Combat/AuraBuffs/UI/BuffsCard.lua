@@ -37,6 +37,7 @@ local NEEDS_PROFESSIONS = ns.L("Needs Profession Cooldown Reminders")
 local NEEDS_ROW = ns.L("Needs Consumables on Their Own Row")
 local TEXT_WEAPON = "Weapon Enhancement"
 local TEXT_AT_60 = "Hide in the World at Level 60"
+local TEXT_BATTLEGROUND = "Addons cannot read your buffs during a battleground, so these reminders do not update there."
 local TEXT_CARRIED = "Off: a reminder even with none in your bags, so you know to buy some."
 local TEXT_PICK = "Off: no reminder for this kind."
 local TEXT_GROUP_PICK = "Off: no reminder for this group, even with one in your bags."
@@ -144,7 +145,7 @@ local function PaintPreview(shot, state)
     end
     if bag then Put(shot.bag, C_Item.GetItemIconByID(SLEEPING_BAG)) end
     shot.bag:SetShown(bag and true or false)
-    if personal then Put(shot.personal, C_Spell.GetSpellTexture(personal)) end
+    if personal then Put(shot.personal, (C_Spell.GetSpellTexture(personal))) end
     shot.personal:SetShown(personal and true or false)
     local raidCell = shot.cells[RAID_SAMPLE]
     if raid then
@@ -302,7 +303,8 @@ local rows = {
     { key = "consumablesWorld", label = "Show in the World", toggle = true, needs = Enabled, why = OFF },
     { key = "consumablesDungeon", label = "Show in Dungeons", toggle = true, needs = Enabled, why = OFF },
     { key = "consumablesRaid", label = "Show in Raids", toggle = true, needs = Enabled, why = OFF },
-    { key = "consumablesPvP", label = "Show in Battlegrounds", toggle = true, needs = Enabled, why = OFF },
+    { key = "consumablesPvP", label = "Show in Battlegrounds", toggle = true, needs = Enabled, why = OFF,
+      help = TEXT_BATTLEGROUND },
     { key = "consumablesMaxHide", label = TEXT_AT_60, toggle = true, needs = Enabled, why = OFF,
       help = "At level 60, consumable reminders stay out of the open world." },
     { key = "consumablesMinutes", label = "Warn With Minutes Left", slider = MINUTES_RANGE, unit = " min",
@@ -354,7 +356,7 @@ rows[#rows + 1] = { key = "raidBuffsDungeon", label = "Show in Dungeons", toggle
 rows[#rows + 1] = { key = "raidBuffsRaid", label = "Show in Raids", toggle = true, needs = RaidBuffsOn,
     why = NEEDS_RAID }
 rows[#rows + 1] = { key = "raidBuffsPvP", label = "Show in Battlegrounds", toggle = true, needs = RaidBuffsOn,
-    why = NEEDS_RAID }
+    why = NEEDS_RAID, help = TEXT_BATTLEGROUND }
 rows[#rows + 1] = { key = "raidBuffsMaxHide", label = TEXT_AT_60, toggle = true, needs = RaidBuffsOn,
     why = NEEDS_RAID, help = "At level 60, raid buff reminders stay out of the open world." }
 rows[#rows + 1] = { key = "raidBuffsOwn", label = "Only Buffs I Can Cast", toggle = true, needs = RaidBuffsOn,
@@ -381,7 +383,7 @@ rows[#rows + 1] = { key = "personalBuffsDungeon", label = "Show in Dungeons", to
 rows[#rows + 1] = { key = "personalBuffsRaid", label = "Show in Raids", toggle = true, needs = PersonalBuffsOn,
     why = NEEDS_PERSONAL }
 rows[#rows + 1] = { key = "personalBuffsPvP", label = "Show in Battlegrounds", toggle = true, needs = PersonalBuffsOn,
-    why = NEEDS_PERSONAL }
+    why = NEEDS_PERSONAL, help = TEXT_BATTLEGROUND }
 rows[#rows + 1] = { key = "personalBuffsMaxHide", label = TEXT_AT_60, toggle = true, needs = PersonalBuffsOn,
     why = NEEDS_PERSONAL, help = "At level 60, personal buff reminders stay out of the open world." }
 rows[#rows + 1] = { key = "personalBuffsSeconds", label = "Warn With Seconds Left", slider = SECONDS_RANGE, unit = " s",

@@ -11580,3 +11580,4 @@ L["Your last scan has it for %s each on the auction house."] = "你上次扫描�
 L["Kept: in a gear set"] = "保留：属于装备方案"
 L["Kept: on your BiS list"] = "保留：在你的BiS列表中"
 L["Kept: locked in your bags"] = "保留：已在背包中锁定"
+L["Addons cannot read your buffs during a battleground, so these reminders do not update there."] = "战场中插件无法读取你的增益效果，因此这些提醒不会在战场中更新。"
