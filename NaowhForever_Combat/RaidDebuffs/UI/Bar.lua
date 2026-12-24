@@ -26,7 +26,7 @@ local cells, slots = {}, {}
 local events = CreateFrame("Frame")
 
 local function InitButton(button)
-    Icon.New(button)
+    button.textLayer = Icon.New(button)
     button.aura = true
     button:SetIcon(button.icon)
     button:SetDurationCooldown(button.swipe)
@@ -95,6 +95,7 @@ local function SetCountdownFont(slot)
     countdown:SetFont(fonts.timerFont, fonts.timerSize, St.OUTLINE)
 end
 
+local ROUND = 0.5
 local glowOptions, glowSize, glowAt
 
 local function GlowOptions(size, at)
@@ -103,7 +104,7 @@ local function GlowOptions(size, at)
         curve:SetType(Enum.LuaCurveType.Step)
         curve:AddPoint(0, CreateColor(1, 1, 1, 1))
         curve:AddPoint(at, CreateColor(1, 1, 1, 0))
-        local side = math.floor(size * St.GLOW_SCALE)
+        local side = math.floor(size * St.GLOW_SCALE + ROUND)
         glowOptions = {
             textFormat = { formatString = St.GLOW_MARKUP:format(side, side), components = {} },
             textColor = { curve = curve, property = Enum.DurationTextBindingProperty.RemainingDuration },
@@ -138,7 +139,7 @@ local function StyleText(slot, entry, size)
     PlaceStacks(slot)
     if not glow then return end
     if not slot.glowText then
-        slot.glowText = slot:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        slot.glowText = slot.textLayer:CreateFontString(nil, "ARTWORK", "GameFontNormal")
         slot.glowText:SetPoint("CENTER")
         slot.swipe:SetMinimumCountdownDuration(0)
         slot.swipe:SetCountdownFormatter(Icon.Formatter())

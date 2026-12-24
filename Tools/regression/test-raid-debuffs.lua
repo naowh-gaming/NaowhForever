@@ -39,10 +39,14 @@ local function Frame(kind)
     function f:SetEnabled(on) self.enabled = on end
     function f:SetUnit(unit) self.unit = unit end
     function f:UpdateAllAuras() self.rebuilt = (self.rebuilt or 0) + 1 end
-    function f:GetFrameLevel() return 1 end
+    function f:GetFrameLevel() return self.level or 1 end
     function f:SetFrameLevel(level) self.level = level end
     function f:CreateTexture() return Frame("Texture") end
-    function f:CreateFontString() return Frame("FontString") end
+    function f:CreateFontString(_, layer)
+        local text = Frame("FontString")
+        text.parent, text.layer = self, layer
+        return text
+    end
     function f:SetDurationText(text, options)
         self.bindings = (self.bindings or 0) + 1
         self.bound, self.timerOptions = text, options
@@ -128,12 +132,13 @@ local function Fixture(saved)
     end }
     env.CreateColor = function(...) return { ... } end
     env.C_CurveUtil = { CreateColorCurve = function()
-        return { SetType = none, AddPoint = function(self, at, rgba) self[at] = rgba end }
+        return { SetType = function(self, kind) self.kind = kind end,
+            AddPoint = function(self, at, rgba) self[at] = rgba end }
     end }
     env.UIParent = Frame("Frame")
     env.Enum = { SecondsFormatterAbbreviation = {}, SecondsFormatterIntervalWhitespace = {},
-        SecondsFormatterInterval = {}, SecondsFormatterRounding = {}, LuaCurveType = {},
-        DurationTextBindingProperty = {} }
+        SecondsFormatterInterval = {}, SecondsFormatterRounding = {}, LuaCurveType = { Step = "step" },
+        DurationTextBindingProperty = { RemainingDuration = "remaining" } }
     env.C_StringUtil = { CreateSecondsFormatter = function()
         return setmetatable({}, { __index = function() return none end })
     end }
@@ -347,6 +352,39 @@ do
 end
 
 do
+    local env, ns = Fixture({ enabled = true, warn = true, warnGlow = true, classGlow = true })
+    env.UnitClass = function() return "Mage", "MAGE" end
+    local set = ns.RaidDebuffSettings.Set
+    set("debuff_fireVulnerability", true)
+    local slots = env.Find("AuraContainer").slots
+    local fire, other = slots.fireVulnerability.frame, slots.curseOfElements.frame
+    Check(slots.fireVulnerability.ids[22959] and fire.glowText and fire.bound == fire.glowText,
+        "a Mage gets the Fire Vulnerability warning")
+    local glow = fire.glowText
+    Check(glow.parent == fire.countText.parent and glow.parent:GetFrameLevel() > fire.swipe:GetFrameLevel()
+        and glow.layer == "ARTWORK" and fire.countText.layer == "OVERLAY", "glow above swipe and below stacks")
+    local options = fire.timerOptions
+    Check(options.textFormat.formatString == "|A:UI-CooldownManager-PandemicBorder:44:44|a",
+        "32px Mage warning uses the native border")
+    local color = options.textColor
+    Check(color.property == "remaining" and color.curve.kind == "step" and color.curve[0][4] == 1
+        and color.curve[3][4] == 0, "the border is visible below three seconds and clear on refresh")
+    Check(not fire.swipe.hidden and not fire.timeText.shown and other.bound == other.timeText,
+        "the Mage keeps the countdown and other classes keep plain timers")
+    set("classGlow", false)
+    Check(other.glowText and other.bound == other.glowText, "disabling the filter includes other classes")
+    set("classGlow", true)
+    Check(not other.glowText.shown and other.bound == other.timeText and fire.bound == glow,
+        "restoring the filter only drops the other class glow")
+    for _, pair in ipairs({ { 20, 28 }, { 64, 89 }, { 32, 44 } }) do
+        local size, side = pair[1], pair[2]
+        set("size", size)
+        Check(fire.glowText == glow and fire.timerOptions.textFormat.formatString ==
+            ("|A:UI-CooldownManager-PandemicBorder:%d:%d|a"):format(side, side), "resized Mage glow")
+    end
+end
+
+do
     local env, ns = Fixture({ enabled = true, stackPoint = "BOTTOMLEFT", classOnly = true })
     local slots = env.Find("AuraContainer").slots
     local own, other = slots.curseOfElements.frame, slots.judgementOfLight.frame
@@ -392,16 +430,7 @@ do
     set("classGlow", true)
     set("size", 36)
     local markup = own.timerOptions.textFormat.formatString
-    local path = markup:match("^|TInterface\\AddOns\\(.+%.tga):45:45|t$")
-    Check(path, "36px glow uses a compact addon texture")
-    local file = assert(io.open(path:gsub("\\", "/"), "rb"))
-    local tga = file:read("*a")
-    file:close()
-    local function Alpha(x, y) return tga:byte(18 + (y * 64 + x) * 4 + 4) end
-    Check(tga:byte(3) == 2 and tga:byte(13) == 64 and tga:byte(15) == 64 and tga:byte(17) == 32,
-        "uncompressed 64px RGBA glow")
-    Check(Alpha(32, 32) == 0 and Alpha(0, 0) == 0 and Alpha(6, 32) > 200 and Alpha(32, 57) > 200,
-        "the warning lights the edges and leaves the icon and surroundings clear")
+    Check(markup == "|A:UI-CooldownManager-PandemicBorder:50:50|a", "36px glow uses the native red expiry border")
     local curve = own.timerOptions.textColor.curve
     Check(own.bound == own.glowText and curve[0][4] == 1 and curve[3][4] == 0 and own.swipe.hidden == false,
         "glow binding and native countdown")

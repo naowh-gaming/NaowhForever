@@ -120,6 +120,7 @@ function ns.Shared.AuraIcon(S, St)
         frame.countText = text:CreateFontString(nil, "OVERLAY")
         frame.countText:SetPoint("TOPRIGHT", -TEXT_INSET, -TEXT_INSET)
         Icon.Style(frame)
+        return text
     end
 
     function Icon.SetClass(texture, coords)
