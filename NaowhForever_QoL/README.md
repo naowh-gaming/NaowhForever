@@ -616,7 +616,11 @@ NaowhForever_QoL/
   open another character's profession, and the Gear Score from the BiS List when it is loaded. A
   character's menu also plans its gear in the BiS List (`ns.PlanGearFor`) when the BiS List is loaded.
 - A record is read a second after a burst of events settles, and only the parts the events touched; the
-  logout writes the time you left at once, since nothing runs after it. A profession's cooldowns are read
+  logout writes only the time you left, at once, since nothing runs after it. The game no longer reports
+  experience, rested or resting at `PLAYER_LOGOUT`: reading them there saved zeros, and the rested line of
+  every character you were not playing disappeared. A change in the last second before logging out is not
+  saved, and the time stays put when an experience reading was still waiting, so the rested estimate never
+  counts from a later time than its numbers. A profession's cooldowns are read
   only while your own profession window lists them, from Professions' list of cooldown recipes, so they
   are kept only when Professions is loaded.
 - Rested is an estimate from the experience left and the time since you logged out: 5% of a level per

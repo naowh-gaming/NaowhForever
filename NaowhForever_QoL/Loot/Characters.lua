@@ -24,7 +24,7 @@ local EVENTS = { "UPDATE_INSTANCE_INFO", "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT
     "PLAYER_UPDATE_RESTING", "PLAYER_LEVEL_UP", "PLAYER_EQUIPMENT_CHANGED", "SKILL_LINES_CHANGED",
     "TRADE_SKILL_LIST_UPDATE", "UPDATE_FACTION", "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED" }
 local READS = {
-    PLAYER_ENTERING_WORLD = "all", PLAYER_LOGOUT = "xp", PLAYER_MONEY = "money", PLAYER_XP_UPDATE = "xp",
+    PLAYER_ENTERING_WORLD = "all", PLAYER_MONEY = "money", PLAYER_XP_UPDATE = "xp",
     UPDATE_EXHAUSTION = "xp", PLAYER_UPDATE_RESTING = "xp", PLAYER_LEVEL_UP = "xp", PLAYER_EQUIPMENT_CHANGED = "gear",
     SKILL_LINES_CHANGED = "profs", TRADE_SKILL_LIST_UPDATE = "cooldowns", UPDATE_FACTION = "reps",
     BAG_UPDATE_DELAYED = "bags",
@@ -220,11 +220,12 @@ local function OnEvent(_, event)
         bankOpen = nil
         return
     end
-    local what = READS[event]
     if event == "PLAYER_LOGOUT" then
-        pending[what] = true
-        return Flush()
+        local c = Mine()
+        if c and not (pending.xp or pending.all) then c.seen = time() end
+        return
     end
+    local what = READS[event]
     local waiting = next(pending) ~= nil
     pending[what] = true
     if not waiting then C_Timer.After(SETTLE, Flush) end

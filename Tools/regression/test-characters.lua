@@ -138,8 +138,19 @@ check("money and bag changes do not trigger extra Home scans", updates == 1)
 check("only what changed is read", me.money == 5 and me.seen == clock - 100)
 
 clock = clock + 50
+local UnitXP, UnitXPMax, GetXPExhaustion, IsResting = env.UnitXP, env.UnitXPMax, env.GetXPExhaustion, env.IsResting
+env.UnitXP, env.UnitXPMax = function() return 0 end, function() return 0 end
+env.GetXPExhaustion, env.IsResting = function() end, function() return false end
 events.scripts.OnEvent(events, "PLAYER_LOGOUT")
 check("logging out notes when you left, at once", me.seen == clock and #timers == 3)
+check("the game has no experience left to read at logout: the last reading stays", me.xp == 5000
+    and me.xpMax == 20000 and me.rested == 4000 and me.resting)
+clock = clock + 50
+events.scripts.OnEvent(events, "PLAYER_UPDATE_RESTING")
+events.scripts.OnEvent(events, "PLAYER_LOGOUT")
+check("a reading still waiting: the time stays with the numbers it goes with", me.seen == clock - 50)
+env.UnitXP, env.UnitXPMax, env.GetXPExhaustion, env.IsResting = UnitXP, UnitXPMax, GetXPExhaustion, IsResting
+timers[#timers]()
 tradeSkillOpen = false
 events.scripts.OnEvent(events, "PLAYER_ENTERING_WORLD")
 timers[#timers]()
