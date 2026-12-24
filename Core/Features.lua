@@ -405,6 +405,7 @@ ns.FEATURES = {
     },
     bags = {
         enabled = false, squareIcons = false, specialtyColors = false, mainFree = true, quickActions = false,
+        splitSets = false,
     },
     glimmer = {
         enabled = false,

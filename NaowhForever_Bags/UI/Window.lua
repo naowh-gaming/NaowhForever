@@ -51,7 +51,7 @@ local EVENTS = { "BAG_UPDATE", "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "BAG_U
     "BANKFRAME_CLOSED", "GET_ITEM_INFO_RECEIVED", "PLAYER_LEVEL_CHANGED" }
 local READY_EVENTS = { "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED" }
 local RELAYOUT_KEYS = { barMode = true, goldPosition = true, mainFree = true, goldSize = true, freeSize = true, bagCountSize = true,
-    specialtyColors = true, reagentColor = true, ammoColor = true, soulColor = true, otherColor = true, columns = true, reagentSection = true, keyringSection = true, categories = true,
+    specialtyColors = true, reagentColor = true, ammoColor = true, soulColor = true, otherColor = true, columns = true, reagentSection = true, keyringSection = true, categories = true, splitSets = true,
     layout = true, foldEmpty = true, fillTopDown = true, markLevel = true, markBound = true, markJunk = true,
     markLock = true, quickActions = true, catOrder = true, catHidden = true, catFolded = true, catNames = true, catCustom = true,
     catPins = true, catBreak = true, catSpots = true, sortOrder = true, bagSections = true, bagPins = true }
@@ -367,7 +367,10 @@ local function OnEvent(_, event, bag, slot)
         if not (success and B.Items.Waiting(item)) then return end
         if S.Get("categories") then Refresh() else RedrawAll() end
     else
-        if event == "EQUIPMENT_SETS_CHANGED" then B.Items.SetsChanged() end
+        if event == "EQUIPMENT_SETS_CHANGED" then
+            B.Items.SetsChanged()
+            B.BankWindow.Relayout()
+        end
         if Still() then RedrawAll() else Refresh() end
     end
 end
@@ -379,6 +382,7 @@ end
 
 local function OnShow()
     for _, name in ipairs(EVENTS) do events:RegisterEvent(name) end
+    B.Items.SetsChanged()
     Layout.Forget(view)
     Relayout()
     if not titleNeed then

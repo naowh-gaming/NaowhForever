@@ -8,6 +8,7 @@ local function noop() end
 local CACHED, UNCACHED, ELSEWHERE = 100, 200, 300
 local BAG, SLOTS = 0, { CACHED, UNCACHED }
 local names = { [CACHED] = "Linen Cloth" }
+local gearSets = {}
 local settings = { categories = true, columns = 10, scale = 1, barMode = "always", font = "", goldSize = 12 }
 
 local bars, search, brand, changed = {}
@@ -43,7 +44,7 @@ B = { C = setmetatable({ BAGS = { 0, 1 }, BAG_PAD = 8, REAGENT_BAG = 5, KEYRING 
     Settings = { Get = function(key) return settings[key] end, OnChange = function(fn) changed = fn end },
     Grid = { Size = function(bag) return bag == BAG and #SLOTS or 0 end, Width = function() return 300 end, Hide = noop,
         Free = function() return 0 end },
-    Button = {}, Layout = Layout, Sorter = {}, Lock = { OnChange = noop, Is = noop }, Themes = { Paint = noop, OnChange = noop, FooterColors = noop },
+    Button = {}, Categories = { SetsChanged = noop }, Layout = Layout, Sorter = {}, Lock = { OnChange = noop, Is = noop }, Themes = { Paint = noop, OnChange = noop, FooterColors = noop },
     BagBar = { New = function()
         local bar = Region()
         bars[#bars + 1] = bar
@@ -103,7 +104,13 @@ local env = setmetatable({
         end },
     C_Item = { GetItemInfoInstant = function(id) return id, "Trade Goods", "Cloth", "", 1, 7, 5 end,
         GetItemInfo = function(link) return names[tonumber(link:match("%d+"))] end, GetDetailedItemLevelInfo = noop },
-    C_NewItems = { IsNewItem = function() return false end }, C_EquipmentSet = { GetEquipmentSetIDs = function() return {} end },
+    C_NewItems = { IsNewItem = function() return false end }, C_EquipmentSet = {
+        GetEquipmentSetIDs = function()
+            local ids = {}
+            for i in ipairs(gearSets) do ids[i] = i end
+            return ids
+        end,
+        GetEquipmentSetInfo = function(i) return gearSets[i].name end, GetItemIDs = function(i) return gearSets[i].ids end },
 }, { __index = _G })
 env._G = env
 for _, path in ipairs({ "Shared/Game/Search.lua", "NaowhForever_Bags/Rules/Items.lua",
@@ -181,6 +188,26 @@ summary.enter()
 check("collapsed waits for a click", not slots.shown)
 arrow.scripts.OnClick()
 check("arrow opens the collapsed row", slots.shown)
+
+local relayouts = 0
+B.BankWindow = { IsOpen = noop, Relayout = function() relayouts = relayouts + 1 end }
+gearSets = { { name = "Tank", ids = { [1] = CACHED, [2] = UNCACHED, [11] = CACHED } }, { name = "Heal", ids = { [2] = UNCACHED, [3] = -1 } } }
+for _, f in ipairs(frames) do
+    if f.events.EQUIPMENT_SETS_CHANGED then f.scripts.OnEvent(f, "EQUIPMENT_SETS_CHANGED") end
+end
+NextFrame()
+local first, second = B.Items.Facts(BAG, 1), B.Items.Facts(BAG, 2)
+check("sets are named in the game's order", table.concat(B.Items.SetNames(), ",") == "Tank,Heal")
+check("an item worn twice in one set belongs to that set", first.set and first.onlySet == "Tank")
+check("one in two sets belongs to neither alone", second.set == "tank heal" and not second.onlySet)
+check("an open bank follows the set change", relayouts == 1)
+window:Hide()
+gearSets = { { name = "Heal", ids = { CACHED } } }
+window:Show()
+NextFrame()
+check("a set changed while the bags were closed is read on opening", B.Items.Facts(BAG, 1).onlySet == "Heal"
+    and B.Items.Facts(BAG, 2).set == nil)
+gearSets = {}
 
 settings.barMode = "hover"
 B.Window.Relayout()

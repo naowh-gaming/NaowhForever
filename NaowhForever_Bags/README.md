@@ -128,6 +128,13 @@ NaowhForever_Bags/
   stack, for the same reason.
   Built-in sections show only with items in them; your own show even when empty, as "Name (0)", so you can
   still edit or delete them.
+- Separate Gear Sets (`splitSets`, off by default) gives each equipment set a section, placed before Gear Sets until
+  you move it. An item in more than one set stays in Gear Sets, and so does one whose own set's section is hidden.
+  Sets are matched by item ID, so a spare copy of a set piece lands with the set. The section's ID is the set's
+  name (`set:Tank`), since set IDs belong to one character and these settings to a profile; renaming a set in the
+  game therefore starts a new section. Saving the order keeps the sections of sets this character doesn't have, so
+  moving one on an alt doesn't lose your main's order.
+- The window hears about set changes only while it is open, so it reads the sets again each time it opens.
 - By Bag sections are a separate store from By Type's (`bagSections` and `bagPins`, each split into `bags` and
   `bank`), so pinning an item in one view, or in one window, never moves it in another. A pin beats the rules, and
   the rules go in section order; anything left over stays in the main grid. Dragging a pinned item out of its

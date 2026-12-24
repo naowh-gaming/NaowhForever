@@ -7,6 +7,7 @@ local Settings = ns.Shared and ns.Shared.Settings
 if not Settings then return end
 
 local OFF = ns.L("Turn on Bags")
+local NOT_GROUPED = ns.L("Turn on Group by Type")
 local TEXT_OPEN = "Open Bags"
 local TEXT_STEPPED = ns.L("Stepping aside for %s")
 local TEXT_STEPPED_DETAIL = ns.L("Turn it off to use the Bags window.")
@@ -25,6 +26,14 @@ local ORDERS = { { type = "Type", quality = "Quality", ilvl = "Item Level", name
 
 local function Enabled()
     return B.On()
+end
+
+local function Grouped()
+    return B.On() and S.Get("categories")
+end
+
+local function WhyNotGrouped()
+    return B.On() and NOT_GROUPED or OFF
 end
 
 local function Headline()
@@ -60,6 +69,8 @@ page:Card({
     rows = {
         { key = "categories", label = "Group by Type", toggle = true, needs = Enabled, why = OFF,
           help = "Sorts items into sections such as Equipment, Consumables and Junk." },
+        { key = "splitSets", label = "Separate Gear Sets", toggle = true, needs = Grouped, why = WhyNotGrouped,
+          help = "Gives each of your equipment sets its own section." },
         { key = "columns", label = "Columns", slider = { B.C.MIN_COLUMNS, B.C.MAX_COLUMNS, 1 }, needs = Enabled, why = OFF,
           help = "Sets how many slots fit in a row." },
         { key = "barMode", label = "Bag Bar", choice = BAR_MODES, needs = Enabled, why = OFF,

@@ -1,7 +1,8 @@
 -- Loads the Bags module's categories (NaowhForever_Bags/Rules/Categories.lua) against stubbed settings and
 -- checks: built-in sections in their first order; moving a section to the top, up, down and before another;
 -- hiding a section sends its items to the next one that fits; your own sections by search rule come first,
--- and a pinned item beats every rule; renames, folds and Reset; a locked item's spot, cleared when it unlocks.
+-- and a pinned item beats every rule; renames, folds and Reset; a locked item's spot, cleared when it unlocks;
+-- Separate Gear Sets: a section per set, shared pieces in Gear Sets, and another character's sets kept in the order.
 -- Run from the repo root: lua Tools/regression/test-bags-categories.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -19,7 +20,7 @@ local ns = {
         function S.OnChange(fn) listeners[#listeners + 1] = fn end
         return S
     end },
-    FEATURES = { bags = { enabled = false } },
+    FEATURES = { bags = { enabled = false, splitSets = false } },
     Shared = { Bags = {} },
 }
 local env = setmetatable({
@@ -101,5 +102,52 @@ Cat.SetSpot(118, 3)
 Check("a locked item keeps its spot", Cat.Spot(118) == 3)
 ns.Bags.Lock.Set(118, false)
 Check("unlocking it clears the spot", Cat.Spot(118) == nil)
+
+local setNames = { "Tank", "Heal" }
+ns.Bags.Items = { SetNames = function() return setNames end }
+local function Sets(...)
+    setNames = { ... }
+    Cat.SetsChanged()
+end
+local helm = { id = 1, classID = 4, set = "tank", onlySet = "Tank" }
+local ring = { id = 2, classID = 4, set = "tank heal", onlySet = false }
+Cat.SetsChanged()
+Check("without the option every set piece is in Gear Sets", Cat.Of(helm) == "sets" and Cat.Of(ring) == "sets"
+    and not Ids():find("set:"))
+ns.Bags.Settings.Set("splitSets", true)
+Check("with it each set has a section before Gear Sets", Ids():find("quest,set:Tank,set:Heal,sets,gear") ~= nil)
+Check("named after the set, and not one of your own", Cat.Name("set:Tank") == "Tank" and not Cat.IsCustom("set:Tank")
+    and Cat.Exists("set:Tank"))
+Check("a set's own piece goes there, a shared one to Gear Sets", Cat.Of(helm) == "set:Tank" and Cat.Of(ring) == "sets")
+helm.new = true
+Check("a new one waits in New", Cat.Of(helm) == "new")
+helm.new = nil
+Check("a drop in no set stays in Equipment", Cat.Of(sword) == "gear")
+Cat.SetHidden("set:Tank", true)
+Check("a hidden set's pieces go to Gear Sets", Cat.Of(helm) == "sets")
+Cat.SetHidden("sets", true)
+Check("and past it when that is hidden too", Cat.Of(helm) == "gear")
+Cat.SetHidden("set:Tank", false)
+Cat.SetHidden("sets", false)
+Cat.Pin(potion.id, "set:Heal")
+Check("an item can be pinned to a set", Cat.Of(potion) == "set:Heal")
+
+Cat.MoveTo("set:Heal", 1)
+Check("a set's section moves", Ids():find("^set:Heal,new,quest,set:Tank,sets") ~= nil)
+Sets("Fury")
+Check("another character sees only its own sets", Ids():find("^new,quest,set:Fury,sets") ~= nil
+    and not Cat.Exists("set:Heal") and Cat.Of(potion) == "consumable")
+Cat.MoveTo("junk", 1)
+Sets("Tank", "Heal")
+Check("and moving a section there keeps this one's order", Ids():find("set:Heal,new,quest,set:Tank,sets") ~= nil
+    and Cat.Index("junk") == 1)
+Sets("Tank", "Heal", "Frost")
+Check("a set made later joins them before Gear Sets", Ids():find("quest,set:Tank,set:Frost,sets") ~= nil)
+Sets("Heal")
+Check("a deleted set's section goes", not Ids():find("set:Tank"))
+ns.Bags.Settings.Set("splitSets", false)
+Cat.MoveTo("junk", 2)
+ns.Bags.Settings.Set("splitSets", true)
+Check("moving sections with the option off keeps the sets' places", Cat.Index("set:Heal") < Cat.Index("quest"))
 
 print(("PASS bags categories: %d checks"):format(checks))

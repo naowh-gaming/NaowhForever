@@ -1,4 +1,4 @@
--- Categories.lua: the sections items land in: built-in ones, your own search rules and pinned items, in the order, names and folds you set, and the spots of locked items (Bags.Categories).
+-- Categories.lua: the sections items land in: built-in ones, one per gear set, your own search rules and pinned items, in the order, names and folds you set, and the spots of locked items (Bags.Categories).
 local ns = _G.NaowhForever
 
 local B = ns.Bags
@@ -7,7 +7,9 @@ local Class = Enum.ItemClass
 
 local ORDER, HIDDEN, FOLDED, NAMES, CUSTOM, PINS, BREAKS, SPOTS =
     "catOrder", "catHidden", "catFolded", "catNames", "catCustom", "catPins", "catBreak", "catSpots"
+local SPLIT_SETS = "splitSets"
 local CUSTOM_ID = "c%d"
+local SET_PREFIX = "set:"
 local BUILT_IN = {
     { id = "new", name = ns.L("New") },
     { id = "quest", name = ns.L("Quest") },
@@ -32,7 +34,7 @@ local BY_CLASS = {
 
 local builtIn = {}
 for _, cat in ipairs(BUILT_IN) do builtIn[cat.id] = cat end
-local ordered, rules, stale = {}, {}, true
+local ordered, rules, setSections, stale = {}, {}, {}, true
 
 local Categories = {}
 B.Categories = Categories
@@ -47,11 +49,35 @@ local function Map(key)
     return type(t) == "table" and t or nil
 end
 
+local function ReadSetSections()
+    wipe(setSections)
+    local list = {}
+    if not S.Get(SPLIT_SETS) then return list end
+    for i, name in ipairs(B.Items.SetNames()) do
+        local cat = { id = SET_PREFIX .. name, name = name }
+        list[i], setSections[cat.id] = cat, cat
+    end
+    return list
+end
+
+local function PlaceSets(list, seen)
+    local at = 1
+    while ordered[at].id ~= "sets" do at = at + 1 end
+    for _, cat in ipairs(list) do
+        if not seen[cat.id] then
+            table.insert(ordered, at, cat)
+            at = at + 1
+        end
+    end
+end
+
 local function Rebuild()
     stale = false
     wipe(ordered)
     wipe(rules)
     local all, seen = {}, {}
+    local setList = ReadSetSections()
+    for _, cat in ipairs(setList) do all[cat.id] = cat end
     for _, cat in ipairs(BUILT_IN) do all[cat.id] = cat end
     for _, cat in ipairs(Custom()) do all[cat.id] = cat end
     for _, id in ipairs(Map(ORDER) or {}) do
@@ -65,6 +91,7 @@ local function Rebuild()
     for _, cat in ipairs(Custom()) do
         if not seen[cat.id] then ordered[#ordered + 1], seen[cat.id] = cat, true end
     end
+    PlaceSets(setList, seen)
     local hidden = Map(HIDDEN) or {}
     for _, cat in ipairs(ordered) do
         if cat.rule and not hidden[cat.id] then
@@ -83,7 +110,7 @@ function Categories.Name(id)
     local names = Map(NAMES)
     local own = names and names[id]
     if own then return own end
-    local cat = builtIn[id]
+    local cat = builtIn[id] or setSections[id]
     if cat then return cat.name end
     for _, c in ipairs(Custom()) do
         if c.id == id then return c.name end
@@ -92,7 +119,7 @@ function Categories.Name(id)
 end
 
 function Categories.IsCustom(id)
-    return builtIn[id] == nil
+    return builtIn[id] == nil and id:find(SET_PREFIX, 1, true) ~= 1
 end
 
 function Categories.Rule(id)
@@ -102,7 +129,7 @@ function Categories.Rule(id)
 end
 
 function Categories.Exists(id)
-    if builtIn[id] then return true end
+    if builtIn[id] or setSections[id] then return true end
     for _, c in ipairs(Custom()) do
         if c.id == id then return true end
     end
@@ -145,18 +172,30 @@ function Categories.Rename(id, name)
     B.Changed(NAMES)
 end
 
-local function SaveOrder()
-    local list = B.Table(ORDER)
-    wipe(list)
-    for i, cat in ipairs(Categories.Ordered()) do list[i] = cat.id end
-    stale = true
-    B.Changed(ORDER)
-end
-
 function Categories.Index(id)
     for i, cat in ipairs(Categories.Ordered()) do
         if cat.id == id then return i end
     end
+end
+
+local function SaveOrder()
+    local list = B.Table(ORDER)
+    local absent, before = {}, {}
+    for _, id in ipairs(list) do
+        if Categories.Index(id) then
+            before[id], absent = absent, {}
+        elseif not Categories.IsCustom(id) then
+            absent[#absent + 1] = id
+        end
+    end
+    wipe(list)
+    for _, cat in ipairs(ordered) do
+        for _, id in ipairs(before[cat.id] or {}) do list[#list + 1] = id end
+        list[#list + 1] = cat.id
+    end
+    for _, id in ipairs(absent) do list[#list + 1] = id end
+    stale = true
+    B.Changed(ORDER)
 end
 
 function Categories.MoveTo(id, index)
@@ -266,11 +305,18 @@ local function Open(id)
     return id ~= nil and not Categories.Hidden(id)
 end
 
+local function SetSection(f)
+    local own = f.onlySet and SET_PREFIX .. f.onlySet
+    if own and setSections[own] and Open(own) then return own end
+    return Open("sets") and "sets" or nil
+end
+
 local function BuiltIn(f)
     if f.new and Open("new") then return "new" end
     if f.junk and Open("junk") then return "junk" end
     if f.quest and Open("quest") then return "quest" end
-    if f.set and Open("sets") then return "sets" end
+    local set = f.set and SetSection(f)
+    if set then return set end
     if f.tool and Open("tools") then return "tools" end
     local id = BY_CLASS[f.classID]
     if Open(id) then return id end
@@ -287,6 +333,10 @@ function Categories.Of(f)
     return BuiltIn(f)
 end
 
+function Categories.SetsChanged()
+    stale = true
+end
+
 S.OnChange(function(key)
-    if key == ORDER or key == HIDDEN or key == CUSTOM or key == NAMES then stale = true end
+    if key == ORDER or key == HIDDEN or key == CUSTOM or key == NAMES or key == SPLIT_SETS then stale = true end
 end)

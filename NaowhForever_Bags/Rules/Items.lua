@@ -20,7 +20,7 @@ local ANY_SUBCLASS, COSMETIC = 0, 5
 local gearFacts = {}
 
 local facts = {}
-local sets, setsDirty = {}, true
+local sets, onlySet, setNames, setsDirty = {}, {}, {}, true
 
 local Items = {}
 B.Items = Items
@@ -32,12 +32,16 @@ end
 local function ReadSets()
     setsDirty = false
     wipe(sets)
+    wipe(onlySet)
+    wipe(setNames)
     for _, setID in ipairs(C_EquipmentSet.GetEquipmentSetIDs()) do
         local name = C_EquipmentSet.GetEquipmentSetInfo(setID)
         local ids = C_EquipmentSet.GetItemIDs(setID)
+        setNames[#setNames + 1] = name
         for _, id in pairs(ids or {}) do
             if type(id) == "number" and id > 0 and name then
                 sets[id] = sets[id] and sets[id] .. SET_JOIN .. name:lower() or name:lower()
+                onlySet[id] = (onlySet[id] == nil or onlySet[id] == name) and name
             end
         end
     end
@@ -45,11 +49,17 @@ end
 
 function Items.SetsChanged()
     setsDirty = true
+    B.Categories.SetsChanged()
+end
+
+function Items.SetNames()
+    if setsDirty then ReadSets() end
+    return setNames
 end
 
 function Items.SetOf(id)
     if setsDirty then ReadSets() end
-    return sets[id]
+    return sets[id], onlySet[id]
 end
 
 function Items.Tool(id, classID, subclassID)
@@ -103,7 +113,7 @@ end
 function Items.Fresh(f)
     f.locked = B.Lock.Is(f.id)
     f.junk = Junk(f)
-    f.set = Items.SetOf(f.id)
+    f.set, f.onlySet = Items.SetOf(f.id)
     f.bis = ns.IsBisItem ~= nil and ns.IsBisItem(f.id) == true
     return f
 end
