@@ -309,7 +309,10 @@ local function Fixture(opts)
                     expirationTime = a[2] and 1000 + a[2] or 0, sourceUnit = a[4] or "player" }
             end,
             GetPlayerAuraBySpellID = function(id) return state.AuraByID("player", id) end,
-            GetUnitAuraBySpellID = function(unit, id) return state.AuraByID(unit, id) end,
+            GetUnitAuraBySpellID = function(unit, id)
+                state.lookups = (state.lookups or 0) + 1
+                return state.AuraByID(unit, id)
+            end,
         },
         C_Container = {
             GetContainerNumSlots = function() return #state.bags end,
@@ -3920,6 +3923,74 @@ do
         known = { [325] = true, [8017] = true }, weapons = { [16] = false } })
     t.Login()
     Check("no aura display: hidden buffs are left out, the imbue stays", t.Shown(), "spell:8017")
+
+    t = Raid({}, { player = {} })
+    t.state.units.player = "MAGE"
+    t.Login()
+    local ids = IconCell(t, "spell:10157").watchIDs
+    Check("the camp version covers a hidden raid buff too", ids[1229513] == true and ids[10157] == true, true)
+    t.state.dead = true
+    t.Fire("UNIT_AURA", SECRET, SECRET); t.Advance(0.5)
+    Check("dead: no raid buff icon", t.Shown(), "")
+
+    local all = {}
+    for _, id in ipairs({ 10157, 10156, 1461, 1460, 1459, 23028 }) do all[id] = true end
+    t = Raid(all, { player = {}, raid1 = {}, raid2 = {}, raid3 = {} })
+    t.Set("raidBuffRange", true)
+    t.Set("raidBuffGroupVersions", true)
+    t.state.known[23028] = true
+    t.Login()
+    t.state.lookups = 0
+    t.Fire("UNIT_AURA", SECRET, SECRET); t.Advance(0.5)
+    Check("a refresh asks for each spell on each member once", t.state.lookups, 2 * 6)
+    t.state.auras.raid2 = { { 10157, 500, 600 } }
+    t.Fire("UNIT_AURA", SECRET, SECRET); t.Advance(0.5)
+    Check("and the next one asks again", t.Shown(), "spell:23028x1/2")
+
+    t = Fixture({ instance = "pvp", secret = true, units = { player = "WARLOCK" }, known = { [18788] = true },
+        settings = { personalBuffPicks = { demonicSacrifice = true, demonArmor = false } } })
+    t.Login()
+    Check("Demonic Sacrifice stays up", Watched(t, "spell:18788"), true)
+    Check("but a click must not sacrifice another demon", IconCell(t, "spell:18788").attributes.spell1, nil)
+
+    t = Fixture({ instance = "pvp", secret = true, units = { player = "MAGE" }, readable = setmetatable({}, { __index = function() return true end }),
+        settings = { consumablesPvP = true, onlyIfCarried = false, personalBuffs = false, buffGlow = true,
+            consumablePicks = { flask = false, battle = false, scroll = false, guardian = false } } })
+    t.Login()
+    local food
+    for _, f in ipairs(t.frames) do
+        if rawget(f, "icon") and rawget(f, "count") and f.shown and rawget(f, "watch") and f.watch.enabled then food = f end
+    end
+    Check("food cannot be ruled out by name there, so it is under the display", food ~= nil, true)
+    Check("with no glow", food and t.state.glows[food], nil)
+
+    t = Fixture({ instance = "pvp", secret = true, bags = { 13452 }, readable = Readable(17538),
+        settings = { consumablesPvP = true, personalBuffs = false } })
+    t.Login()
+    local elixir = IconCell(t, "item:13452")
+    Check("an elixir a hidden buff may outrank is under the display", Watched(t, "item:13452"), true)
+    Check("which that buff covers too", elixir and elixir.watchIDs and elixir.watchIDs[1250986], true)
+
+    local THORNS = Readable(9910, 9756, 8914, 1075, 782, 467)
+    t = Fixture({ instance = "pvp", secret = true, group = "raid", me = "raid1", known = { [9910] = true }, readable = THORNS,
+        units = { raid1 = "DRUID", raid2 = "WARRIOR", raid3 = "WARRIOR", player = "DRUID" },
+        roles = { raid2 = "TANK", raid3 = "TANK" }, auras = { player = {}, raid1 = {}, raid2 = {}, raid3 = {} },
+        settings = { thornsTankOnly = true, raidBuffs = false } })
+    t.Login()
+    Check("two tanks lack Thorns", t.Shown(), "spell:9910x2")
+    t.state.auras.raid2 = { { 9910, 500, 600 } }
+    t.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", SECRET, SECRET); t.Advance(0.5)
+    Check("your cast on one moves the click to the other", IconCell(t, "spell:9910").attributes.unit1, "raid3")
+
+    t = Fixture({ instance = "pvp", secret = true, units = { player = "SHAMAN" }, known = { [325] = true } })
+    t.state.auras.player = { { 325, 500, 600 } }
+    t.Login()
+    t.state.instance = "none"
+    t.Fire("PLAYER_ENTERING_WORLD"); t.Advance(0.5)
+    Check("left while auras are still secret: the row is kept", t.Shown(), "spell:325")
+    t.state.secret = false
+    t.Fire("ADDON_RESTRICTION_STATE_CHANGED", 3, 0); t.Advance(0.5)
+    Check("and cleared once they are not", t.Shown(), "")
 end
 
 if failures > 0 then

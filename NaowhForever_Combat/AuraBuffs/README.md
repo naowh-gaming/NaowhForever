@@ -109,19 +109,24 @@ NaowhForever_Combat/AuraBuffs/
   - Weapon enhancements are not auras and work as anywhere.
   - A buff whose IDs are all `false` in `C_Secrets.ShouldSpellAuraBeSecret` is read by ID (`BySpell`), and
     reminds, counts and glows as usual. `GetAuraDataByIndex` errors there, so nothing is listed, and a read that
-    comes back secret means unknown, not missing (`HELD`).
+    comes back secret means unknown, not missing (`HELD`). Each lookup is kept for one refresh (`ForgetReads`), as a
+    40-player raid otherwise asks for the same spells several times.
   - A buff with any secret ID (`Unread`) keeps its icon in the row under the aura display that Consumable Timers
     uses: the client covers it while the buff is up. The addon cannot tell which it is, so there is no glow, count
-    or warning before it runs out, and no click that would drink a flask or turn off a toggle. The hover menu still
-    works. The display cannot tell whose buff it is, so another hunter's Aspect of the Pack covers yours.
-    Where the display cannot be set up, these icons are left out.
+    or warning before it runs out, and no click that would drink a flask, turn off a toggle or sacrifice another
+    demon (`sacrifice`). The hover menu still works. Food is always shown this way when none is found, since a Well
+    Fed missing from `D.WELL_FED` cannot be matched by name there. An elixir or scroll that a secret buff may outrank
+    is too, and that buff covers it as well. The display cannot tell whose buff it is, so another hunter's Aspect of
+    the Pack covers yours. Where the display cannot be set up, these icons are left out.
   - A secret raid buff is shown for yourself only, and only if you can cast it: the display is on you, and nothing
-    says who else lacks it.
+    says who else lacks it. The camp and stronger versions cover it too, and it is left out while you are dead.
+    A readable raid buff counts a member who only has a secret camp or stronger version as missing it: taking that as
+    unknown would drop the group count of every raid buff with a camp version.
   - Hunter's Mark, Feed Pet and typed Spell IDs (matched by name), and Soulstone and Thorns on tanks when secret,
     are left out.
 - In a battleground `pvpEvents` refreshes the row on your own `UNIT_AURA`, whose secret unit the main handler drops,
-  and when the restrictions start or end (`ADDON_RESTRICTION_STATE_CHANGED`). A teammate's buff ending is seen on
-  the next refresh; your own casts bring one while raid buffs are on.
+  and when the restrictions start or end (`ADDON_RESTRICTION_STATE_CHANGED`, also just after you leave). A teammate's
+  buff ending is seen on the next refresh; your own casts bring one while a reminder watches the group.
 - The Campfire reads your auras once a frame, on the frame after however many `UNIT_AURA` arrive in it
   (`auraQueued`). The Sleeping Bag answers `BAG_UPDATE_COOLDOWN`, which any item's cooldown fires, only
   while it shows; it reads its cooldown again each time it is shown.

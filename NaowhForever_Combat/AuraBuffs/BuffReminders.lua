@@ -84,7 +84,7 @@ for _, icon in pairs(D.WEAPON_ICONS) do CLASSIC_WEAPON_ICON[icon] = true end
 
 local buffPool, members, memberCount, classes, partyClasses = {}, {}, 0, {}, {}
 local fresh = {}
-local spellReads, readUnit = {}, {}
+local spellReads, readUnit, hiddenSpells = {}, {}, {}
 local missingUnits = {}
 local groupUnits, subgroupOf, subgroupMissing = {}, {}, {}
 local requested = {}
@@ -119,16 +119,27 @@ local function IsMe(unit)
     return not Secret(same) and same
 end
 
-local BY_SPELL = { __index = function(reads, id)
-    if C_Secrets.ShouldSpellAuraBeSecret(id) then return nil end
-    local unit = readUnit[reads]
-    local aura
-    if unit == "player" then
-        aura = C_UnitAuras.GetPlayerAuraBySpellID(id)
-    else
-        aura = C_UnitAuras.GetUnitAuraBySpellID(unit, id)
+local function HiddenSpell(id)
+    local isHidden = hiddenSpells[id]
+    if isHidden == nil then
+        isHidden = C_Secrets.ShouldSpellAuraBeSecret(id)
+        hiddenSpells[id] = isHidden
     end
-    if Secret(aura) then return HELD end
+    return isHidden
+end
+
+local BY_SPELL = { __index = function(reads, id)
+    local aura
+    if not HiddenSpell(id) then
+        local unit = readUnit[reads]
+        if unit == "player" then
+            aura = C_UnitAuras.GetPlayerAuraBySpellID(id)
+        else
+            aura = C_UnitAuras.GetUnitAuraBySpellID(unit, id)
+        end
+        if Secret(aura) then aura = HELD end
+    end
+    reads[id] = aura or false
     return aura
 end }
 
@@ -141,10 +152,19 @@ local function BySpell(unit)
     return reads
 end
 
+local function ForgetReads()
+    wipe(hiddenSpells)
+    for reads in pairs(readUnit) do wipe(reads) end
+end
+
+local function IsBySpell(buffs)
+    return getmetatable(buffs) == BY_SPELL
+end
+
 local function Unread(buffs, ids)
-    if getmetatable(buffs) ~= BY_SPELL then return false end
+    if not (ids and IsBySpell(buffs)) then return false end
     for _, id in ipairs(ids) do
-        if C_Secrets.ShouldSpellAuraBeSecret(id) then return true end
+        if HiddenSpell(id) then return true end
     end
     return false
 end
@@ -185,6 +205,7 @@ local function Named(buffs, name)
 end
 
 local function WellFed(buffs)
+    if IsBySpell(buffs) then return nil end
     wellFedName = wellFedName or C_Spell.GetSpellName(D.WELL_FED[1])
     for _, aura in pairs(buffs) do
         if aura.name == wellFedName then return aura end
@@ -289,19 +310,23 @@ local function GroupPicked(key)
     return S.Get("groupPicks")[key] ~= false
 end
 
-local function WatchSet(auras)
-    local set = watchSets[auras]
+local function WatchSet(auras, stronger, camp)
+    local key = stronger or auras
+    local set = watchSets[key]
     if set then return set end
     set = {}
     for _, id in ipairs(auras) do set[id] = true end
-    watchSets[auras] = set
+    for _, id in ipairs(stronger or {}) do set[id] = true end
+    if camp then set[camp] = true end
+    watchSets[key] = set
     return set
 end
 
 local function Consumable(list, buffs, group, item, icon, last, onlyCarried, timed)
     local ids = group.wellFed and D.WELL_FED or group.auras
     local aura = Find(buffs, ids) or group.wellFed and WellFed(buffs)
-    local unread = not aura and Unread(buffs, ids)
+    local unread = not aura and (group.wellFed and IsBySpell(buffs) or Unread(buffs, ids)
+        or Unread(buffs, group.stronger))
     local left = aura and Left(aura)
     local warn = S.Get("consumablesMinutes") * SECONDS
     local up = unread or aura and not (left and left <= warn)
@@ -311,7 +336,7 @@ local function Consumable(list, buffs, group, item, icon, last, onlyCarried, tim
     if (unread or not up) and not item and onlyCarried then return end
     local shown, used = Shown(group.items, last, item)
     list[#list + 1] = { icon = shown or icon, aura = aura, item = not up and used or nil, up = up or nil,
-        unread = unread or nil, watch = timed and WatchSet(ids) or nil }
+        unread = unread or nil, watch = timed and WatchSet(ids, unread and group.stronger) or nil }
 end
 
 local function ScanBags()
@@ -362,7 +387,7 @@ local function FamilyGroup(items, byItem)
         if need > bestNeed then best, bestNeed = i, need end
     end
     items[1], items[best] = items[best], items[1]
-    return { items = items, auras = byItem[items[1]] }, items[1]
+    return { items = items, auras = byItem[items[1]], stronger = D.OUTRANKED_BY[items[1]] }, items[1]
 end
 
 local function Families(list, buffs, carriedItems, byItem, last)
@@ -559,9 +584,10 @@ local function RaidBuffs(list, playerBuffs)
         local spell = picked and Knows(family.spells)
         local ids = family.auras or family.spells
         if picked and Unread(playerBuffs, ids) then
-            if spell then
+            if spell and not UnitIsDeadOrGhost("player") then
+                local stronger = family.outranked and family.outranked[spell]
                 list[#list + 1] = { icon = C_Spell.GetSpellTexture(family.spells[1]), key = family, spell = spell,
-                    unit = "player", up = true, unread = true, watch = WatchSet(ids) }
+                    unit = "player", up = true, unread = true, watch = WatchSet(ids, stronger, family.camp) }
             end
         elseif picked and (spell or not (own or family.talent) and (family.party and partyClasses or classes)[family.class]) then
             local units
@@ -1083,7 +1109,7 @@ local function PersonalBuffs(list, buffs)
                     entry.items, entry.item = family.items, FirstCarried(family.items)
                     entry.slot = MissingSlot(family.weapons, warn, IMBUE)
                     if family.conjure and not entry.item then entry.spell, entry.unit = spell, "player" end
-                elseif not (unread and family.toggle) then
+                elseif not (unread and (family.toggle or family.sacrifice)) then
                     entry.spell, entry.unit = spell, family.target and "target" or "player"
                 end
                 list[#list + 1] = entry
@@ -1368,6 +1394,7 @@ end
 
 function Reminders.Collect()
     if Frozen() then return nil end
+    ForgetReads()
     local buffs = Buffs("player")
     if not buffs then return nil end
     local list = {}

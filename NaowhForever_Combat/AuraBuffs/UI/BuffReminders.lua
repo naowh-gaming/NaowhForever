@@ -479,7 +479,9 @@ local function Listen()
         events:RegisterEvent("TRADE_SKILL_LIST_UPDATE")
     end
     pvpEvents:RegisterUnitEvent("UNIT_AURA", "player")
-    if S.Get("raidBuffs") then pvpEvents:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player") end
+    if S.Get("raidBuffs") or R.WatchesGroup() then
+        pvpEvents:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+    end
     pvpEvents:RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED")
     events:RegisterEvent("PLAYER_ENTERING_WORLD")
     events:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -556,8 +558,9 @@ petEvents:SetScript("OnEvent", function(_, event)
     if event == "UNIT_AURA" and InCombatLockdown() then return end
     Queue()
 end)
-pvpEvents:SetScript("OnEvent", function()
-    if R.InPvP() and not InCombatLockdown() then Queue() end
+pvpEvents:SetScript("OnEvent", function(_, event)
+    if InCombatLockdown() then return end
+    if event == "ADDON_RESTRICTION_STATE_CHANGED" or R.InPvP() then Queue() end
 end)
 hooksecurefunc(S, "Set", OnSet)
 ns.OnApply(Apply)
