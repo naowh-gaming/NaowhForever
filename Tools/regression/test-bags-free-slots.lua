@@ -37,8 +37,10 @@ Check("a plain bag's empty slots count", Grid.Free(2) == 3)
 Check("a quiver's empty slots don't count", Grid.Free(3) == 0)
 Check("a soul bag's empty slots don't count", Grid.Free(4) == 0)
 Check("the reagent bag's empty slots count", Grid.Free(REAGENT_BAG) == 4)
-bags[REAGENT_BAG].family = 1
-Check("the reagent bag counts whatever family the game gives it", Grid.Free(REAGENT_BAG) == 4)
+bags[REAGENT_BAG].family = nil
+Check("and count when the game gives it no family", Grid.Free(REAGENT_BAG) == 4)
+bags[REAGENT_BAG].family = MINING
+Check("a mining bag's in the reagent bag's slot don't", Grid.Free(REAGENT_BAG) == 0)
 Check("a bag the game doesn't know has none", Grid.Free(9) == 0)
 
 print(("PASS bags free slots: %d checks"):format(checks))

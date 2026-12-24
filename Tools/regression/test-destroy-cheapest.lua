@@ -649,6 +649,19 @@ do
     check(t.Offered(62) == nil, "a class-7 non-reagent does not activate the reagent-bag offer")
 end
 
+-- A profession bag in the reagent bag's slot is offered only for loot it takes.
+do
+    local t = Fixture()
+    t.settings.destroyCheapestReagentBag = true
+    t.Fill({ { 10 } })
+    t.bags[5], t.family[5] = { n = 1, [1] = { id = 62, count = 1 } }, 32
+    t.Open({ 60 })
+    check(t.Offered(62) == nil, "a herb bag's reagent is not offered for a reagent the bag refuses")
+    t.itemFamilies[60] = 32
+    t.D.Refresh()
+    check(t.Offered(62) ~= nil, "a herb bag's reagent is offered for an incoming herb")
+end
+
 -- Cost: a loot-slot change with the reagent-bag option on rescans every full ordinary bag and
 -- the reagent bag before repainting the popup.
 do
@@ -715,6 +728,7 @@ do
         { "an ordinary bag has a free slot", function(t) t.free[0] = 1 end },
         { "the incoming item no longer qualifies as a reagent", function(t) t.reagent[60] = false end },
         { "the candidate no longer qualifies as a reagent", function(t) t.reagent[62] = false end },
+        { "a herb bag took the reagent bag's slot", function(t) t.family[5] = 32 end },
     }
     for _, case in ipairs(changed) do
         local t = Fixture()

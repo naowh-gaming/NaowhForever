@@ -3,8 +3,10 @@ local ns = _G.NaowhForever
 
 local STACK_INDEX = 8
 local REAGENT_INDEX = 17
+local CLASS_INDEX = 6
 local DEFAULT_BAGS = 4
 local GENERAL_BAG = 0
+local BAGS = { [Enum.ItemClass.Container] = true, [Enum.ItemClass.Quiver] = true }
 
 local NONE = {}
 local bagStacks, bagLists, bagRecords, memo = {}, {}, {}, {}
@@ -14,9 +16,10 @@ local function SmallestFirst(a, b)
 end
 
 local function BagTakes(bag, family, isReagent)
-    if Enum.BagIndex and bag == Enum.BagIndex.ReagentBag then return isReagent end
     local _, bagType = C_Container.GetContainerNumFreeSlots(bag)
-    return (bagType or GENERAL_BAG) == GENERAL_BAG or bit.band(family, bagType) ~= 0
+    bagType = bagType or GENERAL_BAG
+    if bagType ~= GENERAL_BAG then return bit.band(family, bagType) ~= 0 end
+    return isReagent or bag ~= Enum.BagIndex.ReagentBag
 end
 
 local function StackSize(output)
@@ -78,7 +81,8 @@ local function BagRoom(output, made, reagents, limit)
     local stack = StackSize(output)
     if not stack or stack < 1 then return end
     made = math.max(made or 1, 1)
-    local family = C_Item.GetItemFamily and C_Item.GetItemFamily(output) or 0
+    local isBag = BAGS[select(CLASS_INDEX, C_Item.GetItemInfoInstant(output))]
+    local family = not isBag and C_Item.GetItemFamily(output) or 0
     local isReagent = select(REAGENT_INDEX, C_Item.GetItemInfo(output)) == true
     ResetStacks(reagents)
     local free, room = ReadBags(output, stack, family, isReagent)

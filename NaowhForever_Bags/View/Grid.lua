@@ -6,7 +6,6 @@ local GetContainerNumSlots = C_Container.GetContainerNumSlots
 
 local B = ns.Bags
 local S = B.Settings
-local C = B.C
 local Button = B.Button
 
 local PLAIN_BAG = 0
@@ -63,7 +62,7 @@ end
 
 function Grid.Free(bag)
     local free, family = GetContainerNumFreeSlots(bag)
-    if family ~= PLAIN_BAG and bag ~= C.REAGENT_BAG then return 0 end
+    if (family or PLAIN_BAG) ~= PLAIN_BAG then return 0 end
     return free or 0
 end
 

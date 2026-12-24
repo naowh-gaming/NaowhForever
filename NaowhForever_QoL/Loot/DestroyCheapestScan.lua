@@ -302,7 +302,7 @@ local function OfferReagentBag()
     local bag = D.ReagentBagIndex()
     if not bag or (GetContainerNumSlots(bag) or 0) <= 0 or D.ReagentFree() ~= 0 then return false end
     local loot = D.loots[D.lootIndex]
-    return loot and loot.isCraftingReagent and not loot.locked
+    return loot and loot.isCraftingReagent and not loot.locked and D.ReagentBagTakes(loot.itemID)
 end
 
 function D.Scan()

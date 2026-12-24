@@ -1498,7 +1498,8 @@ NaowhForever_QoL/
 - Reagent Bag When Full starts off. When both the ordinary bags and reagent bag are full, and the
   selected incoming item is available and marked `isCraftingReagent` by `C_Item.GetItemInfo`,
   it adds eligible reagents from the reagent bag to the same cheapest-first list. All Items still
-  requires those reagent-bag conditions. The second click checks free slots and both reagent
+  requires those reagent-bag conditions. A profession bag can sit in the reagent bag's slot; it reports a family,
+  where a reagent bag reports 0, and then the incoming reagent must be of that family. The second click checks free slots and both reagent
   classifications again before picking up the item.
 - Every quality, including poor and common, asks for a second click on that same button. The
   first click prepares the delete and the button names that item ("Click again to destroy"

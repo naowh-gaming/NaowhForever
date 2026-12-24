@@ -99,6 +99,12 @@ function D.ReagentBagIndex()
     return REAGENT_BAG_INDEX
 end
 
+function D.ReagentBagTakes(itemID)
+    local _, bagFamily = GetContainerNumFreeSlots(REAGENT_BAG_INDEX)
+    bagFamily = bagFamily or PLAIN
+    return bagFamily == PLAIN or bit.band(bagFamily, C_Item.GetItemFamily(itemID) or PLAIN) ~= 0
+end
+
 function D.ReagentFree()
     return GetContainerNumFreeSlots(REAGENT_BAG_INDEX)
 end
