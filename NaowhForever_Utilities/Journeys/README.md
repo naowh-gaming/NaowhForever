@@ -251,6 +251,16 @@ NaowhForever_Utilities/Journeys/
 - Tracking a quest (`SUPER_TRACKING_CHANGED`) starts a journey to the quest itself when that is over
   `QUEST_NEAR` yards away or on another continent. Close by, the game's quest arrow and area are better.
   On arrival the quest is tracked again, so the game shows its area.
+- Over a guide's journey, only a quest that is not the guide's own (`details.ownsQuest`) does: guides track
+  their steps' quests themselves. One close by rests the guide's pin instead, or its next step would take the
+  game's arrow back. Clearing or untracking the quest brings the guide back. A guide whose details have no
+  `ownsQuest` (Zygor, Polestar) keeps its route: Zygor's tracking cannot be told from yours, and Polestar's
+  feed is told only of its own changes, so nothing would bring its route back once you clear the quest.
+- Unselecting the quest ends its journey. The quest is only tracked until the journey's own waypoint goes up, which
+  with the world map open is when it closes: nothing at all tracked right after the quest was means you let it
+  go. Reaching the game's destination untracks it too, so `NAVIGATION_DESTINATION_REACHED` rules that out, as does
+  standing at a planned stop, where handing the quest in untracks it.
+- Death leaves a guide's journey to its feed (`ns.RestGuideWaypoint`): the feed knows the steps to do as a ghost.
 - The quest's own place comes first: its marker on your map, then on any zone's map. A quest the game
   marks nowhere uses the quest spots, from Wowhead: a completed quest uses its turn-in, an unfinished one
   uses a matching source, known approach or identified delivery. They are over a megabyte, so they ship in
