@@ -1201,6 +1201,8 @@ NaowhForever_QoL/
 - Daily Word First (`flightWordFirst`) opens the Daily Word ahead of the Quiz or Aim Trainer while
   today's word is not done. Only its close button hands over to the chosen game (`ns.FlightWordClosed`):
   a game button or landing also hides it, and that must not open a second game.
+- To check travel time before taking off, enable Flight Time on Map under Flight Timer.
+  Hover a reachable destination on the flight master's map to see its duration.
 - The Flight Timer has one icon button per game (the Quiz, the Aim Trainer's Gridshot and Reflex,
   Block Drop and the Daily Word), so a game opens in one click. Hexakill gave its button to Block
   Drop and stays in the Aim Trainer's Mode switch. A game whose feature is off keeps its button, greyed out,

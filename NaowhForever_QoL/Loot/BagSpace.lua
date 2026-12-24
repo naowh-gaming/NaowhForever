@@ -804,6 +804,7 @@ local function Layout(view, shown, headW)
     card:SetSize(w, h)
     view.cardX, view.cardY, view.cardW, view.cardH = x + w / 2, y - h / 2, w, h
     view:SetClampRectInsets(x + half, x + w - half, y - half, y - h + half)
+    if view == frame and ns.Bags and ns.Bags.Window then ns.Bags.Window.UpdateDock() end
 end
 
 local function Fill(b, e, icon, price, count, quality, old, quest)

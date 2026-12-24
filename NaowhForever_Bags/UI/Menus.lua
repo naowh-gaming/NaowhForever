@@ -27,8 +27,8 @@ local TEXT_DELETE_ASK = ns.L("Delete the %s section? Its items go back where the
 local TEXT_UNPIN = ns.L("Unpin %d Items")
 local TEXT_RESET = ns.L("Reset Sections")
 local TEXT_RESET_ASK = ns.L("Put every built-in section back in its first order, name and fold?")
-local TEXT_LOCK = ns.L("Lock")
-local TEXT_UNLOCK = ns.L("Unlock")
+local TEXT_PROTECT = ns.L("Protect")
+local TEXT_SORT_PIN = ns.L("Pin in Place (NF Sort)")
 local TEXT_PIN = ns.L("Pin to Section")
 local TEXT_UNPIN_ONE = ns.L("Unpin")
 local TEXT_JUNK = ns.L("Mark as Junk")
@@ -212,7 +212,11 @@ local function ItemMenu(button)
     local kind = not S.Get("categories") and button.view and button.view.kind
     ns.ContextMenu(button, function(_, root)
         root:CreateTitle(f.link or "")
-        root:CreateButton(Lock.Is(f.id) and TEXT_UNLOCK or TEXT_LOCK, function() Lock.Toggle(f.id) end)
+        local id = f.id
+        root:CreateCheckbox(TEXT_PROTECT, function() return Lock.Is(id) end,
+            function() Lock.Protect(id, not Lock.Is(id)) end)
+        root:CreateCheckbox(TEXT_SORT_PIN, function() return Lock.Pinned(id) end,
+            function() Lock.Pin(id, not Lock.Pinned(id)) end)
         if kind then
             SectionPick(root, f, kind)
         elseif S.Get("categories") then

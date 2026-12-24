@@ -239,7 +239,12 @@ for _, items in pairs(D.IMBUE_SCROLLS) do
     for _, id in ipairs(items) do imbueScrolls[#imbueScrolls + 1] = id end
 end
 
+D.SOUL_LINK = 19028
+D.LINK_BUFF = 25228
+
 D.PERSONAL = {
+    { key = "soulLink", name = "Soul Link", class = "WARLOCK", off = true, toggle = true,
+        help = "Remind me to link to my living demon.", spells = { D.SOUL_LINK }, auras = { D.SOUL_LINK, D.LINK_BUFF } },
     { key = "demonArmor", name = "Demon Armor", class = "WARLOCK",
         spells = { 11735, 11734, 11733, 1086, 706, 696, 687, 403619 } },
     { key = "demonicSacrifice", name = "Demonic Sacrifice", class = "WARLOCK", off = true,
@@ -260,7 +265,7 @@ D.PERSONAL = {
         spells = { 22783, 22782, 6117, 10220, 10219, 7320, 7302, 7301, 7300, 168 },
         lines = { { 22783, 22782, 6117 }, { 10220, 10219, 7320, 7302, 7301, 7300, 168 } } },
     { key = "manaGem", name = "Mana Gem", class = "MAGE", bags = true, off = true,
-        help = "Reminds you while a Mana Gem you can conjure is not in your bags; a click conjures it.",
+        help = "Click to conjure a gem, or use NF Mana Gem in Smart Macros to use your best one.",
         spells = { 10054, 10053, 3552, 759 }, items = { 8008, 8007, 5513, 5514 } },
     { key = "imbueScroll", name = "Imbue Scroll", class = "MAGE", weapons = { 16 }, fits = D.IMBUE_SCROLLS,
         help = "Reminds you while you carry a Scroll of Imbue that fits your main hand and no imbue is on it; "

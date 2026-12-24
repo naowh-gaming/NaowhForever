@@ -19,7 +19,7 @@ local FACT_CLASS, FACT_SUBCLASS, FACT_REQUIRED = 1, 2, 4
 local ANY_SUBCLASS, COSMETIC = 0, 5
 local gearFacts = {}
 
-local facts = {}
+local facts, questVersion = {}, 0
 local sets, onlySet, setNames, setsDirty = {}, {}, {}, true
 
 local Items = {}
@@ -66,11 +66,14 @@ function Items.Tool(id, classID, subclassID)
     return C.TOOLS[id] == true or (classID == Enum.ItemClass.Weapon and subclassID == C.FISHING_POLE)
 end
 
-local function Read(f, info, bag, slot)
+function Items.QuestsChanged()
+    questVersion = questVersion + 1
+end
+
+local function Read(f, info)
     local id = info.itemID
     local _, itemType, subType, equipLoc, _, classID, subclassID = GetItemInfoInstant(id)
     local name, _, _, _, level, _, _, _, _, _, price, _, _, bindType = GetItemInfo(info.hyperlink)
-    local quest = GetContainerItemQuestInfo(bag, slot)
     f.id, f.link, f.count, f.quality = id, info.hyperlink, info.stackCount or 1, info.quality
     f.name = Lower(name or info.itemName)
     f.type, f.subtype = Lower(itemType), Lower(subType)
@@ -81,8 +84,7 @@ local function Read(f, info, bag, slot)
     f.ilvl = GEAR[classID] and GetDetailedItemLevelInfo(info.hyperlink) or nil
     f.bound = info.isBound == true
     f.boe = not f.bound and bindType == BIND_ON_EQUIP
-    f.quest = quest ~= nil and (quest.isQuestItem or quest.questID ~= nil) or classID == Enum.ItemClass.Questitem
-    f.questID = quest and quest.questID
+    f.questVersion = nil
     f.noValue = info.hasNoValue == true
     f.gear = GEAR[classID] == true
     f.tool = Items.Tool(id, classID, subclassID)
@@ -129,7 +131,13 @@ function Items.Facts(bag, slot)
     if not (f and f.complete and f.link == info.hyperlink and f.count == info.stackCount) then
         f = f or {}
         facts[key] = f
-        Read(f, info, bag, slot)
+        Read(f, info)
+    end
+    if f.questVersion ~= questVersion then
+        local quest = GetContainerItemQuestInfo(bag, slot)
+        f.quest = ns.Shared.Bags.IsQuest(quest, f.classID)
+        f.questID = quest and quest.questID
+        f.questVersion = questVersion
     end
     f.new = IsNewItem(bag, slot) == true
     return Items.Fresh(f)

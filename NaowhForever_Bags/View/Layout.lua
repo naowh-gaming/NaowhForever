@@ -30,8 +30,10 @@ local SECTION_ORDERS = {
 local views = {}
 local kept, joined, spill = {}, {}, {}
 local fixed = {}
-local dragging, stale, keys
+local dragging, stale, keys, questLast
 
+local AMMO_KEY = "ammoBag"
+local TEXT_AMMO = ns.L("%s Ammo (%d/%d)")
 local Layout = {}
 B.Layout = Layout
 
@@ -93,6 +95,10 @@ local function PinHeld(header)
 end
 
 local function OnClick(header, mouse)
+    if header.ammo then
+        S.Set("ammoFolded", not S.Get("ammoFolded"))
+        return
+    end
     if not header.cat or PinHeld(header) then return end
     if mouse == "RightButton" then return header.store.Menu(header) end
     header.store.Fold(header)
@@ -169,6 +175,7 @@ local function Header(v, key, text, left, top, width, cat, store)
         header = NewHeader(v)
         v.headers[key] = header
     end
+    header.ammo = key == AMMO_KEY
     header.cat, header.store, header.kind = cat, store or STORES.categories, v.kind
     Paint(header, false)
     header.text:SetText(text)
@@ -200,7 +207,7 @@ local function Dropped(from, to)
     if not f then return end
     if from.cat and (v ~= to.view or from.cat ~= to.cat) then v.emptied = true end
     if v ~= to.view then return end
-    if f.locked and from.cat and from.cat == to.cat and to.spot then
+    if B.Lock.Pinned(f.id) and from.cat and from.cat == to.cat and to.spot then
         Categories.SetSpot(f.id, to.spot)
     elseif from.cat and from.cat ~= to.cat and Sections.PinOf(v.kind, f.id) == from.cat then
         v.from, v.to, v.moving = from, to, f.id
@@ -330,16 +337,23 @@ local function SectionOf(v, button)
     return button.facts and Sections.Of(v.kind, Items.Fresh(button.facts))
 end
 
-local function Claim(v, bags, drawn, rest)
+function Layout.IsAmmoBag(bag)
+    local _, family = C_Container.GetContainerNumFreeSlots(bag)
+    return bit.band(family or 0, 3) ~= 0
+end
+
+local function Claim(v, bags, drawn, rest, ammo)
     for _, bag in ipairs(bags) do
         local size = Grid.Size(bag)
+        local target = rest
+        if ammo and size > 0 and Layout.IsAmmoBag(bag) then target = ammo end
         Grid.Holder(v.content, bag)
         for slot = 1, size do
             local button = Grid.Slot(bag, slot)
             Draw(button, bag, drawn)
             Button.Free(button, nil)
             local id = SectionOf(v, button)
-            local list = id and v.claims[id] or rest
+            local list = id and v.claims[id] or target
             list[#list + 1] = button
         end
         Grid.HideFrom(bag, size + 1)
@@ -363,6 +377,22 @@ local function Shelve(v, id, list, columns, top)
     return top + Fill(v, list, columns, top, id)
 end
 
+local function AmmoRow(v, list, columns, top)
+    local folded, count = S.Get("ammoFolded"), 0
+    for _, button in ipairs(list) do
+        if button.facts then count = count + 1 end
+        if folded then
+            button:Hide()
+            button.stamp, button.view, button.cat, button.spot = v.stamp, v, nil, nil
+        end
+    end
+    local text = TEXT_AMMO:format(folded and "+" or "-", count, #list)
+    Header(v, AMMO_KEY, text, v.pad, top, Grid.Width(columns))
+    top = top + C.LABEL_H
+    if folded then return top end
+    return top + Fill(v, list, columns, top)
+end
+
 function Layout.ByBag(v, bags, columns, top, drawn, tail)
     Track(v, bags)
     if tail then Track(v, tail) end
@@ -372,15 +402,17 @@ function Layout.ByBag(v, bags, columns, top, drawn, tail)
         v.claims[section.id] = v.claims[section.id] or {}
     end
     local main, rest = {}, {}
-    Claim(v, bags, drawn, main)
-    if tail then Claim(v, tail, drawn, rest) end
+    local ammo = v.kind == "bags" and S.Get("ammoSection") and {}
+    Claim(v, bags, drawn, main, ammo)
+    if tail then Claim(v, tail, drawn, rest, ammo) end
     local y = top
     for _, section in ipairs(ordered) do
         y = Shelve(v, section.id, v.claims[section.id], columns, y) + C.SECTION_GAP
     end
     y = y + Fill(v, Steady(v, "main", main), columns, y)
+    if ammo and #ammo > 0 then y = AmmoRow(v, ammo, columns, y + C.SECTION_GAP) end
     if tail then
-        if #main > 0 and #rest > 0 then y = y + Grid.Gap() end
+        if (#main > 0 or (ammo and #ammo > 0)) and #rest > 0 then y = y + Grid.Gap() end
         y = y + Fill(v, Steady(v, "rest", rest), columns, y)
     end
     v.from, v.to, v.moving = nil, nil, nil
@@ -405,6 +437,7 @@ end
 
 local function InOrder(a, b)
     local fa, fb = a.facts, b.facts
+    if questLast and (not fa.quest) ~= (not fb.quest) then return not fa.quest end
     for i = 1, #keys do
         local field, way = keys[i][1], keys[i][2]
         local x, y = fa[field], fb[field]
@@ -473,7 +506,7 @@ end
 
 local function SpotOf(button)
     local f = button.facts
-    return f.locked and Categories.Spot(f.id)
+    return B.Lock.Pinned(f.id) and Categories.Spot(f.id)
 end
 
 local function BySpot(a, b)
@@ -549,6 +582,7 @@ function Layout.Categories(v, bags, columns, top, only, drawn)
     Track(v, bags, only)
     Gather(v, bags, only, drawn)
     local mode = S.Get("layout")
+    questLast = S.Get("questLast")
     keys = SECTION_ORDERS[S.Get("sortOrder")] or SECTION_ORDERS.type
     local at = { x = 0, top = top, lineH = 0 }
     local cols = { tops = {} }

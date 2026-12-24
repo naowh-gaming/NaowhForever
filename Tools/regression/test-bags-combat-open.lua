@@ -68,7 +68,7 @@ end
 B = { C = setmetatable({ BAGS = { BACKPACK, FIRST_BAG }, REAGENT_BAG = REAGENT, KEYRING = KEYRING },
         { __index = function() return 1 end }),
     Settings = { Get = function(key) return settings[key] end, OnChange = noop },
-    Button = { New = NewButton }, Items = { SetsChanged = noop }, Sorter = { Blocked = noop }, Lock = { OnChange = noop },
+    Button = { New = NewButton }, Items = { SetsChanged = noop, QuestsChanged = noop }, Sorter = { Blocked = noop }, Lock = { OnChange = noop },
     Themes = { Paint = noop, OnChange = noop, FooterColors = noop },
     Layout = { New = function(content) return { content = content } end, Reset = noop, Dim = noop, Forget = noop,
         Done = noop, Placed = function() return {} end, Section = function() return 0 end,

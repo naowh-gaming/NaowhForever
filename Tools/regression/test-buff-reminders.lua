@@ -96,6 +96,7 @@ local function Fixture(opts)
         function f:SetScript(key, fn) f.scripts[key] = fn; if key == "OnEvent" then f.handler = fn end end
         function f:RegisterEvent(e) f.events[e] = true end
         function f:RegisterUnitEvent(e) f.events[e] = true end
+        function f:UnregisterEvent(e) f.events[e] = nil end
         function f:UnregisterAllEvents() f.events = {} end
         function f:SetPoint(point, relativeTo, relativePoint, x, y)
             f.anchor, f.point, f.relativePoint, f.x, f.y = relativeTo, point, relativePoint, x, y
@@ -153,7 +154,7 @@ local function Fixture(opts)
     function S.Default(k) return defaults[k] end
 
     local account = {}
-    local ns = { AccountSettings = function() return account end, CharKey = function() return "Tester-Realm" end, L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower, MEDIA = dofile("Tools/regression/core_media.lua"),
+    local ns = { Print = function(text) state.notice = text end, AccountSettings = function() return account end, CharKey = function() return "Tester-Realm" end, L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower, MEDIA = dofile("Tools/regression/core_media.lua"),
         AuraBuffSettings = S,
         OnePixel = function() return opts.pixel or 1 end,
         Apply = function() end,
@@ -2672,7 +2673,7 @@ do
         if row.key == "personalBuffPicks" then fields[#fields + 1] = row.field end
     end
     Check("shaman picks come first, then every other class", table.concat(fields, " "),
-        "imbue shield demonArmor demonicSacrifice firestone spellstone soulstone mageArmor manaGem imbueScroll poisons battleShout innerFire shadowform aspect trueshot huntersMark feedPet thorns righteousFury paladinAura")
+        "imbue shield soulLink demonArmor demonicSacrifice firestone spellstone soulstone mageArmor manaGem imbueScroll poisons battleShout innerFire shadowform aspect trueshot huntersMark feedPet thorns righteousFury paladinAura")
     local extra
     for _, row in ipairs(card.rows) do
         if row.key == "personalBuffExtra" then extra = row end
@@ -2977,6 +2978,125 @@ local function CellOf(t, texture)
             return f
         end
     end
+end
+
+do
+    local t = Fixture({ settings = { personalBuffs = false, consumablesWorld = true, displayItems = "13510" },
+        instance = "none", bags = { 1712, 13510 } })
+    t.Login()
+    local flask = assert(CellOf(t, "item:13510"))
+    t.env.GameTooltip = setmetatable({}, { __index = function() return function() end end })
+    Check("display only flask remains visible", flask.attributes.type1, nil)
+    flask.scripts.OnEnter(flask)
+    for _, f in ipairs(t.frames) do
+        if rawget(f, "displayItem") == 13510 then Check("no flask action on hover", f.attributes.type1, nil) end
+    end
+    t.Set("displayItems", "")
+    Check("removed display rule restores use", flask.attributes.type1, "item")
+    t.state.secret = true
+    t.Set("displayItems", "13510")
+    Check("aura restrictions do not leave use enabled", flask.attributes.type1, nil)
+    Check("no item attribute on a frozen cell", flask.attributes.item1, nil)
+    Check("frozen tooltip retains identity", flask.displayItem, 13510)
+    t.Set("displayItems", "")
+    Check("wait for a readable row before restoring use", flask.attributes.type1, nil)
+    t.state.secret = false
+    t.Fire("ADDON_RESTRICTION_STATE_CHANGED")
+    t.Advance(0.5)
+    Check("readable row restores allowed actions", flask.attributes.type1, "item")
+    Check("no continuing restriction listener", t.Listening("ADDON_RESTRICTION_STATE_CHANGED"), false)
+    t.Set("worldConsumables", { scroll = "hide" })
+    t.state.combat = true
+    t.Set("displayItems", "13510")
+    Check("no secure write in combat", flask.attributes.type1, "item")
+    Check("pending feedback", t.state.notice ~= nil, true)
+    t.state.combat, t.state.secret = false, true
+    t.Fire("PLAYER_REGEN_ENABLED")
+    t.Advance(0.5)
+    Check("cleared after combat even with restricted auras", flask.attributes.type1, nil)
+    t.state.secret = false
+    t.Fire("ADDON_RESTRICTION_STATE_CHANGED")
+    t.Advance(0.5)
+    Check("still cleared after restrictions lift", flask.attributes.type1, nil)
+    Check("hide only world scrolls", t.Shown(), "item:13510")
+    t.state.instance = "raid"
+    t.Fire("PLAYER_ENTERING_WORLD")
+    t.Advance(0.5)
+    Check("restore scrolls in raids", t.Shown(), "item:13510 item:1712")
+end
+
+do
+    local t = Fixture({ settings = { personalBuffPicks = { feedPet = true }, petFoods = "117,4599",
+        displaySpells = "6991" }, units = { player = "HUNTER" }, known = { [6991] = true },
+        pet = { happiness = 2 }, bags = { 117, 4599 } })
+    t.Login()
+    t.env.GameTooltip = setmetatable({}, { __index = function() return function() end end })
+    local cell = assert(CellOf(t, "spell:6991"))
+    local function Choices()
+        cell.scripts.OnEnter(cell)
+        local choices = {}
+        for _, f in ipairs(t.frames) do
+            if f ~= cell and f.shown and (f.displayItem or f.itemID) then
+                choices[f.displayItem or f.itemID] = f.attributes
+            end
+        end
+        return assert(choices[117]), assert(choices[4599])
+    end
+    local first, second = Choices()
+    Check("blocked Feed Pet macro", cell.attributes.type1, nil)
+    Check("no macro on either food", first.macrotext1 or second.macrotext1, nil)
+    t.Set("displayItems", "117")
+    t.Set("displaySpells", "")
+    first, second = Choices()
+    Check("item-only block covers main and hover", cell.attributes.type1 or first.type1, nil)
+    Check("alternate food stays usable", second.type1, "macro")
+    t.Set("displayItems", "")
+    Check("unblocked pet macro restored", cell.attributes.type1, "macro")
+end
+
+do
+    local t = Fixture({ settings = { personalBuffPicks = { soulLink = true, demonicSacrifice = true },
+        displaySpells = "19028", hideSacrificeWithLink = true, personalBuffExtra = "19028,25228" },
+        units = { player = "WARLOCK" }, known = { [19028] = true, [18788] = true }, pet = {} })
+    t.Login()
+    Check("link only, no duplicate custom spell", t.Shown(), "spell:19028")
+    Check("blocked spell", CellOf(t, "spell:19028").attributes.type1, nil)
+    t.state.auras.pet = { { 25228, 1700, 1800 } }
+    t.Fire("UNIT_AURA", "pet")
+    t.Advance(0.5)
+    Check("pet link counts", t.Shown(), "")
+    t.Set("displaySpells", "")
+    t.Set("personalBuffTimers", true)
+    Check("pet link stays hidden with timers", t.Shown(), "")
+    t.state.auras.pet = { { SECRET } }
+    t.Fire("UNIT_AURA", "pet")
+    t.Advance(0.5)
+    Check("unreadable pet cannot trigger a recast", t.Shown(), "")
+    t.state.auras.pet = {}
+    t.state.pet.dead = true
+    t.Fire("UNIT_HEALTH", "pet")
+    t.Advance(0.5)
+    Check("dead demon", t.Shown(), "")
+    t.state.pet.dead = false
+    t.Fire("UNIT_HEALTH", "pet")
+    t.Advance(0.5)
+    Check("living demon again", t.Shown(), "spell:19028")
+    t.state.auras.player = { { 19028, 1700, 1800 } }
+    t.Fire("UNIT_AURA", "player")
+    t.Advance(0.5)
+    Check("player link counts with timers", t.Shown(), "")
+    t.Set("personalBuffTimers", false)
+    t.state.auras.player = {}
+    t.Fire("UNIT_AURA", "player")
+    t.state.pet = nil
+    t.state.auras.pet = {}
+    t.Fire("UNIT_PET", "player")
+    t.Advance(0.5)
+    Check("no link without demon", t.Shown(), "")
+    t.state.known[19028] = nil
+    t.Fire("SPELLS_CHANGED")
+    t.Advance(0.5)
+    Check("respec restores sacrifice", t.Shown(), "spell:18788")
 end
 
 -- Personal Buff Timers: a class buff that is up stays in the row under the game's own aura display, so one that

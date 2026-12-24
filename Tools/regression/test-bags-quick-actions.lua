@@ -56,7 +56,7 @@ local D = {
             if item and item.id >= RING then
                 if item.id < SCROLL and item.id ~= BOX and item.id ~= HARD_BOX then
                     n = n + 1
-                    records[n] = { bag = 0, slot = slot, link = "item:" .. item.id, quality = item.quality, kept = item.kept }
+                    records[n] = { bag = 0, slot = slot, link = "item:" .. item.id, quality = item.quality, kept = item.kept or locked[item.id] }
                 end
             end
         end
@@ -243,6 +243,10 @@ Update()
 check("a different eligible item needs a new hover", not over.shown and not over.attributes.type1)
 hover(Item(4))
 check("a fresh selection works", Click(over) == 4)
+hover(Item(4))
+locked[RING + 7] = true
+check("new protection after selection cancels the cast", Click(over) == nil and not over.shown)
+locked[RING + 7] = nil
 Put(4)
 Update()
 check("the cover goes with the item", not over.shown)

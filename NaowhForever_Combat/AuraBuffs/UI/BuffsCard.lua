@@ -137,7 +137,7 @@ local function PaintPreview(shot, state)
     end
     for i = 1, RAID_SAMPLE - 1 do
         local p = PREVIEW[i]
-        local on = consumables and R.ConsumablePicked(p.kind)
+        local on = consumables and R.ConsumablePicked(p.kind, state == "world")
         if on then
             Put(shot.cells[i], p.item and C_Item.GetItemIconByID(p.item) or C_Spell.GetSpellTexture(p.spell), p.count, true)
         end
@@ -198,6 +198,20 @@ local function ConsumableRow(category)
             for k, v in pairs(S.Get("consumablePicks")) do picks[k] = v end
             picks[category] = on
             S.Set("consumablePicks", picks)
+        end }
+end
+
+local WORLD_CHOICES = { { inherit = "Use Normal Setting", show = "Show", hide = "Hide" }, { "inherit", "show", "hide" } }
+local function WorldRow(category)
+    return { key = "worldConsumables", field = category, label = A.CATEGORY_NAMES[category], choice = WORLD_CHOICES,
+        needs = Enabled, why = OFF, help = "Applies only outdoors when Show in the World is on.",
+        get = function() return (S.Get("worldConsumables") or {})[category] or "inherit" end,
+        set = function(value)
+            local picks = {}
+            for k, v in pairs(S.Get("worldConsumables") or {}) do picks[k] = v end
+            if value == "inherit" then value = nil end
+            picks[category] = value
+            S.Set("worldConsumables", picks)
         end }
 end
 
@@ -300,7 +314,8 @@ end
 
 local rows = {
     Group("Consumables"),
-    { key = "consumablesWorld", label = "Show in the World", toggle = true, needs = Enabled, why = OFF },
+    { key = "consumablesWorld", label = "Show in the World", toggle = true, needs = Enabled, why = OFF,
+      help = "These zone switches affect consumables only, leaving class buffs alone." },
     { key = "consumablesDungeon", label = "Show in Dungeons", toggle = true, needs = Enabled, why = OFF },
     { key = "consumablesRaid", label = "Show in Raids", toggle = true, needs = Enabled, why = OFF },
     { key = "consumablesPvP", label = "Show in Battlegrounds", toggle = true, needs = Enabled, why = OFF,
@@ -331,6 +346,13 @@ local rows = {
     Group(TEXT_CONSUMABLE_PICKS),
 }
 for _, category in ipairs(A.CATEGORY_ORDER) do rows[#rows + 1] = ConsumableRow(category) end
+rows[#rows + 1] = Group("Open World Overrides", true)
+for _, category in ipairs(A.CATEGORY_ORDER) do rows[#rows + 1] = WorldRow(category) end
+rows[#rows + 1] = Group("Display Only", true)
+rows[#rows + 1] = { key = "displayItems", label = "Display Only Item IDs", text = true, wide = true,
+    needs = Enabled, why = OFF, help = "List item IDs separated by commas to keep reminders visible without using them on click." }
+rows[#rows + 1] = { key = "displaySpells", label = "Display Only Spell IDs", text = true, wide = true,
+    needs = Enabled, why = OFF, help = "List spell IDs separated by commas to prevent clicks from casting them." }
 rows[#rows + 1] = Group("Only If I Carry One")
 for _, category in ipairs(A.CATEGORY_ORDER) do
     if not D.DEFAULT_GROUPS[category].carried then
@@ -402,6 +424,11 @@ rows[#rows + 1] = { key = "personalBuffTimers", label = "Personal Buff Timers", 
 rows[#rows + 1] = Group(TEXT_PERSONAL_PICKS, true)
 for _, family in ipairs(ALL_PERSONAL) do
     rows[#rows + 1] = PersonalRow(family)
+    if family.key == "demonicSacrifice" then
+        rows[#rows + 1] = ClassRow({ key = "hideSacrificeWithLink", label = "Hide Sacrifice With Soul Link", toggle = true,
+            needs = PersonalBuffsOn, why = NEEDS_PERSONAL,
+            help = "Hide Demonic Sacrifice while you know Soul Link, even when the link is missing." }, family)
+    end
     if family.key == "thorns" then rows[#rows + 1] = TankRow(family) end
     if family.pet then
         for _, row in ipairs(PetFoodRows(family)) do rows[#rows + 1] = row end

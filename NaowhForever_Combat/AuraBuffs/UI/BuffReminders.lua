@@ -23,7 +23,8 @@ local CARD = A.PAGE .. ":buffs"
 local TEXT_MOVER = "Buff Reminders"
 local COMBAT_DRIVER = "[combat] hide; show"
 local KEYS = {
-    enabled = true, consumablesMinutes = true,
+    enabled = true, consumablesMinutes = true, worldConsumables = true,
+    displayItems = true, displaySpells = true, hideSacrificeWithLink = true,
     consumablesWorld = true, consumablesDungeon = true, consumablesRaid = true, consumablesPvP = true,
     raidBuffsWorld = true, raidBuffsDungeon = true, raidBuffsRaid = true, raidBuffsPvP = true,
     personalBuffsWorld = true, personalBuffsDungeon = true, personalBuffsRaid = true, personalBuffsPvP = true,
@@ -56,6 +57,7 @@ local claimGUID, claimCell
 local cells = {}
 local events = CreateFrame("Frame")
 local petEvents = CreateFrame("Frame")
+local petDead, waitingForAuras
 local Queue
 
 local function OnCellHide(cell)
@@ -63,7 +65,13 @@ local function OnCellHide(cell)
 end
 
 local function OnCellEnter(cell)
-    if cell.tip then
+    if cell.displayOnly then
+        GameTooltip:SetOwner(cell, "ANCHOR_BOTTOM")
+        if cell.displayItem then GameTooltip:SetItemByID(cell.displayItem)
+        elseif cell.spell then GameTooltip:SetSpellByID(cell.spell) end
+        GameTooltip:AddLine(ns.L("Display only"))
+        GameTooltip:Show()
+    elseif cell.tip then
         GameTooltip:SetOwner(cell, "ANCHOR_BOTTOM")
         GameTooltip:SetText(cell.tip)
         GameTooltip:Show()
@@ -77,6 +85,7 @@ local function OnCellLeave(cell)
 end
 
 local function OnCellUsed(cell, button, down)
+    if cell.displayOnly and button ~= "MiddleButton" then return end
     if button == "LeftButton" then
         if sentGUID and sentAt == GetTime() and sentSpell == cell.spell and not cell.items then
             claimGUID, claimCell = sentGUID, cell
@@ -89,7 +98,7 @@ local function OnCellUsed(cell, button, down)
 end
 
 local function OnCellDrop(cell)
-    if not cell.feed or InCombatLockdown() then return end
+    if not cell.feedSpell or InCombatLockdown() then return end
     local kind, itemID = GetCursorInfo()
     if kind == "item" and R.AddPetFood(itemID) then ClearCursor() end
 end
@@ -218,7 +227,7 @@ end
 
 local function SetAction(cell, entry)
     local slot = entry.slot and S.Get("leftClickMainHand") and MAIN_HAND or entry.slot
-    if entry.item and entry.feed then
+    if entry.item and entry.feedSpell then
         ItemBar.SetPetFood(cell, entry.item)
     elseif entry.item and slot then
         ItemBar.SetWeapon(cell, entry.item, slot)
@@ -255,8 +264,9 @@ local function Show(list)
             cell.rangeIn, cell.rangeMissing = nil, nil
             cell.items, cell.spells, cell.key, cell.tip = entry.items, entry.spells, entry.key, entry.tip
             cell.consumable = entry.consumable
-            cell.spell, cell.single, cell.solo, cell.feed = entry.spell, entry.single, entry.solo, entry.feed
+            cell.spell, cell.single, cell.solo, cell.feedSpell = entry.spell, entry.single, entry.solo, entry.feedSpell
             SetAction(cell, entry)
+            Menu.Guard(cell, entry.item, entry.spell or entry.feedSpell)
             cell.stock = entry.items and not entry.up and Stock(entry.items) or nil
             ShowTimer(cell, entry.aura)
             SetWatch(cell, entry.watch)
@@ -330,7 +340,20 @@ function Refresh()
     local list = R.Collect()
     if not list then
         if wasPreview then Show({}) end
+        for _, cell in ipairs(cells) do
+            if cell:IsShown() and not cell.displayOnly then
+                Menu.Guard(cell, cell.itemID, cell.spell or cell.feedSpell)
+            end
+        end
+        if not waitingForAuras then
+            waitingForAuras = true
+            events:RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED")
+        end
         return
+    end
+    if waitingForAuras then
+        waitingForAuras = nil
+        events:UnregisterEvent("ADDON_RESTRICTION_STATE_CHANGED")
     end
     Show(list)
     local wakeAt = R.WakeAt()
@@ -395,7 +418,8 @@ local function OnEvent(_, event, unit, arg2, arg3, arg4)
         return
     end
     if event == "UNIT_AURA" then R.AurasChanged(not Secret(unit) and unit or nil) end
-    if event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_REGEN_ENABLED" then
+    if event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_REGEN_ENABLED"
+        or event == "ADDON_RESTRICTION_STATE_CHANGED" then
         R.AurasChanged()
     end
     if event == "UNIT_AURA" and (InCombatLockdown() or Secret(unit)
@@ -457,6 +481,7 @@ local function Listen()
     if R.WatchesRole() then events:RegisterEvent("GROUP_ROSTER_UPDATE") end
     if R.WatchesLevel() then events:RegisterEvent("PLAYER_LEVEL_UP") end
     if R.WatchesPet() then
+        petDead = nil
         petEvents:RegisterUnitEvent("UNIT_HAPPINESS", "pet")
         petEvents:RegisterUnitEvent("UNIT_AURA", "pet")
         petEvents:RegisterUnitEvent("UNIT_HEALTH", "pet")
@@ -468,7 +493,7 @@ local function Listen()
     end
     if S.Get("personalBuffs") or S.Get("raidBuffs") then events:RegisterUnitEvent("UNIT_SPELLCAST_SENT", "player") end
     if S.Get("personalBuffs") or S.Get("raidBuffs") or R.WatchesImbue()
-        or not R.Carried("food") and R.ConsumablePicked("food")
+        or not R.Carried("food") and (R.ConsumablePicked("food") or R.ConsumablePicked("food", true))
         or S.Get("buffIconMode") == "last" or S.Get("professionCooldowns") then
         events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
     end
@@ -500,7 +525,7 @@ function Apply()
         end
         return
     end
-    held = nil
+    held, waitingForAuras = nil, nil
     Menu.Hide()
     events:UnregisterAllEvents()
     petEvents:UnregisterAllEvents()
@@ -527,6 +552,9 @@ function Apply()
 end
 
 local function OnSet(key)
+    if (key == "displayItems" or key == "displaySpells") and InCombatLockdown() and R.On() then
+        ns.Print(ns.L("Display Only changes will apply when combat ends."))
+    end
     if KEYS[key] then Apply() end
 end
 
@@ -546,8 +574,15 @@ A.BuffPreview = PREVIEW
 
 events:SetScript("OnEvent", OnEvent)
 petEvents:SetScript("OnEvent", function(_, event)
-    if event == "UNIT_HEALTH" and not UnitIsDeadOrGhost("pet") then return end
-    if event == "UNIT_AURA" and InCombatLockdown() then return end
+    if event == "UNIT_HEALTH" then
+        local dead = UnitIsDeadOrGhost("pet")
+        if Secret(dead) or petDead == dead then return end
+        petDead = dead
+    elseif event == "UNIT_PET" then
+        petDead = nil
+    end
+    R.AurasChanged("pet")
+    if InCombatLockdown() then return end
     Queue()
 end)
 hooksecurefunc(S, "Set", OnSet)

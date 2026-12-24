@@ -1400,6 +1400,19 @@ do
     Check(restored.nfZoom == 1.2 and ns.UIScale(restored) == ns.UIScale() * 1.2, "restored zoom respects global scale")
     scaleHandle.scripts.OnMouseDown(scaleHandle, "RightButton")
     Check(win.zoom == 1 and not account.windowZoom.demoGrid, "reset restores base scale")
+    local saved = account.demoGrid
+    win.fixedZoomAnchor = true
+    win:ClearAllPoints()
+    win:SetPoint("BOTTOMRIGHT", env.UIParent, "BOTTOMRIGHT", -90, 110)
+    scaleHandle.scripts.OnMouseDown(scaleHandle, "LeftButton")
+    x, y = 560, 380
+    scaleHandle.scripts.OnUpdate(scaleHandle)
+    scaleHandle.scripts.OnMouseUp(scaleHandle)
+    Check(win.points.BOTTOMRIGHT and not win.points.TOPLEFT and account.demoGrid == saved,
+        "fixed corner survives scaling without changing saved free position")
+    win.scripts.OnDragStop(win)
+    Check(account.demoGrid == saved, "a drag stop at a fixed corner preserves the saved free position")
+    win.fixedZoomAnchor = nil
     scaleHandle.scripts.OnMouseDown(scaleHandle, "LeftButton")
     scaleHandle.scripts.OnHide(scaleHandle)
     Check(not scaleHandle.scripts.OnUpdate, "hiding stops scale updates")

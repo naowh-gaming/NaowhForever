@@ -129,7 +129,9 @@ for _, row in ipairs(api.ROWS) do
     end
 end
 check("the standard groups after its own", table.concat(groups, ", ")
-    == "Clock, Buttons, FPS / MS, Size, Text, Background, Colors, Visibility")
+    == "Clock, Buttons, Alt Dashboard, FPS / MS, Size, Text, Background, Colors, Visibility")
+check("launcher column choices", groupOf.altRested == "Alt Dashboard" and groupOf.altGold == "Alt Dashboard"
+    and groupOf.altIlvl == "Alt Dashboard")
 check("Font, Outline and the clock's under Text", groupOf.font == "Text" and groupOf.outline == "Text"
     and groupOf.clockFont == "Text" and groupOf.clockSize == "Text" and groupOf.clockOutline == "Text"
     and groupOf.sysSize == "Text")

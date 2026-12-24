@@ -96,7 +96,7 @@ local env = setmetatable({
             for slot = 1, bags[bag] and bags[bag].size or 0 do
                 if not bags[bag][slot] then free = free + 1 end
             end
-            return free, 0
+            return free, bags[bag] and bags[bag].family or 0
         end,
         GetContainerItemInfo = function(bag, slot)
             local item = bags[bag] and bags[bag][slot]
@@ -168,6 +168,8 @@ end
 function B.Items.Fresh(f) return f end
 local setReads = 0
 function B.Items.SetsChanged() setReads = setReads + 1 end
+local questChanges = 0
+function B.Items.QuestsChanged() questChanges = questChanges + 1 end
 
 Load("NaowhForever_Bags/Rules/Categories.lua")
 Load("NaowhForever_Bags/Rules/Sections.lua")
@@ -376,6 +378,27 @@ for _, down in ipairs({ true, false }) do
         Before(bagView, 4) == After(bagView, 4))
 end
 values.fillTopDown = nil
+
+local oldBand = env.bit.band
+env.bit.band = function(a, b)
+    if b == 3 then return a % 4 end
+    return oldBand(a, b)
+end
+values.ammoSection, bags[1].family = true, 1
+After(bagView, 4)
+local ammo = bagView.headers.ammoBag
+Check("ammo row uses real slots", ammo and #Layout.Placed(bagView) == 13)
+ammo.scripts.OnClick(ammo, "LeftButton")
+After(bagView, 4)
+Check("ammo folds without losing normal or reagent slots", values.ammoFolded and #Layout.Placed(bagView) == 9)
+ammo.scripts.OnClick(ammo, "LeftButton")
+After(bagView, 4)
+Check("ammo expands", not values.ammoFolded and #Layout.Placed(bagView) == 13)
+bags[1].family, bags[REAGENT_BAG].family = 32, 2
+values.ammoFolded = true
+After(bagView, 4)
+Check("ammo in reagent slot folds, herb bag remains", #Layout.Placed(bagView) == 10)
+values.ammoSection, values.ammoFolded, env.bit.band = nil, nil, oldBand
 
 Reset({ [BANK_1] = 5, [BANK_2] = 5 })
 Put(BANK_1, 2, 2488); Put(BANK_2, 5, 118, 1)
@@ -662,6 +685,7 @@ for _, f in ipairs(made) do
 end
 bankWindow.scripts.OnShow()
 Check("the bank reads your gear sets when it opens", setReads == 1)
+Check("opening the bank invalidates quest flags", questChanges == 1)
 B.matcher = ns.Shared.Search.Matcher("potion")
 Check("withdraw preview uses the open bank", buttonsBy["Withdraw Matches"].tip() == "Items  5    Slots  2")
 bags[0] = { size = 1 }
@@ -672,6 +696,11 @@ B.matcher = nil
 local function Flush()
     while #timers > 0 do table.remove(timers, 1)() end
 end
+bankEvents.scripts.OnEvent(bankEvents, "QUEST_ACCEPTED")
+Flush()
+bankEvents.scripts.OnEvent(bankEvents, "QUEST_REMOVED")
+Flush()
+Check("open bank refreshes quest flags", questChanges == 3)
 local function Update(...)
     for _, bag in ipairs({ ... }) do bankEvents.scripts.OnEvent(bankEvents, "BAG_UPDATE", bag) end
     bankEvents.scripts.OnEvent(bankEvents, "BAG_UPDATE_DELAYED")

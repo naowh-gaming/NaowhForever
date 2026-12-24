@@ -662,3 +662,26 @@ NaowhForever_Combat/AuraBuffs/
 - `lua Tools/regression/test-icon-look.lua`: Low Health's text.
 - `lua Tools/regression/test-robin-final.lua`: the Round campfire.
 - `lua Tools/regression/test-combat-perf.lua`: the buff reminders' cost in a raid.
+
+## Choosing reminders
+
+Open /nfbuffs and select Buffs & Consumables.
+
+- For consumables only in raids, enable Show in Raids and disable Show in the World,
+  Show in Dungeons and Show in Battlegrounds. Class buffs have separate zone switches.
+- Open World Overrides can show or hide one category when Show in the World is on.
+  Use Normal Setting restores the usual category choice. The preview follows the same selection.
+- Enter item and spell IDs separately under Display Only. A grey icon still has a tooltip.
+  Its main and hover buttons cannot use that ID. Other choices remain clickable.
+  During combat, changes take effect when combat ends. If auras are still restricted, NF
+  clears blocked actions first and waits for a readable row before restoring allowed actions.
+  Blocking Feed Pet covers every food macro. Blocking just one food leaves other choices usable.
+- Warlocks can enable Soul Link under Personal Buffs to Remind. It requires the learned spell
+  and a living demon. Hide Sacrifice With Soul Link follows the learned spell even if the
+  aura drops. It preserves the Demonic Sacrifice preference. Soul Link only appears while missing,
+  including when Personal Buff Timers is on.
+- Profession Cooldown Reminders can include Other Characters. Set Remind With Hours Left to
+  zero for a notification when ready, or choose a lead time.
+- For mages, the Mana Gem reminder conjures a missing gem. To use the best gem you carry,
+  enable NF Mana Gem in Smart Macros under Kept Current. Include Runes and Runes First
+  are independent choices in Mana Gem Macro.

@@ -77,6 +77,7 @@ end
 
 local function DragStop(frame)
     frame:StopMovingOrSizing()
+    if frame.fixedZoomAnchor then return end
     local point, _, relativePoint, x, y = frame:GetPoint()
     ns.AccountSettings()[frame.positionKey] = { point, relativePoint, x, y }
 end
@@ -169,6 +170,7 @@ end
 
 local function HeaderRule(window)
     local rule = ns.Solid(window, "ARTWORK", ns.foreverSkin and BORDER_RGB or T.line, 1)
+    window.headerRule = rule
     rule:SetPoint("TOPLEFT", 0, -HEADER)
     rule:SetPoint("TOPRIGHT", 0, -HEADER)
     ns.Hairline(rule, "h")
@@ -332,7 +334,8 @@ local function BeginZoom(grip, button)
     grip.w, grip.h = w, h
     grip.left = nil
     local _, anchor = window:GetPoint()
-    if window:GetNumPoints() == 1 and (not anchor or anchor == UIParent or anchor == window:GetParent()) then
+    if not window.fixedZoomAnchor and window:GetNumPoints() == 1
+        and (not anchor or anchor == UIParent or anchor == window:GetParent()) then
         grip.left = window:GetLeft() * scale
         grip.top = window:GetTop() * scale - UIParent:GetTop() * root
     end

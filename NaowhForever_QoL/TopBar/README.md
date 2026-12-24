@@ -26,6 +26,7 @@ NaowhForever_QoL/TopBar/
     Tooltips.lua        its tooltips at Tooltip Size (TB.Tooltips)
     Social.lua          the Friends and Guild lists on hover: click a name to whisper, Shift-click to invite (TB.Social)
     Buttons.lua         the secure Friends, Guild and Hearthstone buttons and one per broker (TB.Buttons)
+    AltDashboard.lua    the optional character summary and link to the Alt Dashboard
     Professions.lua     the Professions launcher: your professions' skill, their cooldowns, a click opens the main one
     Widgets.lua         the game's top-centre display moved below the bar, and back (TB.Widgets)
     Bar.lua             the bar on screen: built on first use, kept current, its events
@@ -171,3 +172,11 @@ Each layer uses only the ones above it. The bar hands its buttons the function t
 - `lua Tools/regression/test-topbar-look.lua`, `test-topbar-readout.lua`,
   `test-topbar-mouseover.lua`, `test-topbar-widgets.lua` and `test-lockouts.lua`: the look, the
   readout, the fade, the top-centre display and the saved instances, on stubs.
+
+## Alt Dashboard
+
+Add Alt Dashboard to either side of the Top Bar. Click to open the dashboard or hover for
+saved characters by realm. Choose Rested XP, Character Gold and Equipped Item Level in the
+Top Bar settings. A dash means a missing reading. Rested XP uses the same offline estimate
+as the character window. The tooltip shows up to 20 characters and counts any additional ones.
+When character tracking is off, the tooltip explains how to enable it and omits saved readings.

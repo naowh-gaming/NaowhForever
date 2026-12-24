@@ -37,9 +37,29 @@ function Menu.Leave()
     C_Timer.After(LEAVE_DELAY, LeftMenu)
 end
 
+local TEXT_DISPLAY = ns.L("Display only")
+
+function Menu.Guard(button, item, spell)
+    if InCombatLockdown() then return end
+    local blocked = R.DisplayOnly(item, spell)
+    if blocked or button.displayOnly then button.icon:SetDesaturated(blocked) end
+    button.displayOnly = blocked
+    button.displayItem = blocked and item or nil
+    if not blocked then return end
+    button.itemID, button.weaponSlot, button.petFood = nil, nil, nil
+    button:SetAttribute("type1", nil)
+    button:SetAttribute("type2", nil)
+    button:SetAttribute("spell1", nil)
+    button:SetAttribute("unit1", nil)
+    button:SetAttribute("item1", nil)
+    button:SetAttribute("macrotext1", nil)
+    button:SetAttribute("macrotext2", nil)
+end
+
 local function OnItemEnter(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    if self.spellID then GameTooltip:SetSpellByID(self.spellID) else GameTooltip:SetItemByID(self.itemID) end
+    if self.spellID then GameTooltip:SetSpellByID(self.spellID) else GameTooltip:SetItemByID(self.displayItem or self.itemID) end
+    if self.displayOnly then GameTooltip:AddLine(TEXT_DISPLAY) end
     if self.weaponSlot and S.Get("leftClickMainHand") then GameTooltip:AddLine(TEXT_HANDS, T.fg.r, T.fg.g, T.fg.b) end
     GameTooltip:Show()
 end
@@ -49,8 +69,8 @@ local function OnItemLeave()
     Menu.Leave()
 end
 
-local function OnItemUsed(_, _, down)
-    if not down then Menu.Hide() end
+local function OnItemUsed(button, _, down)
+    if not down and not button.displayOnly then Menu.Hide() end
 end
 
 local function Build()
@@ -81,7 +101,7 @@ local function Button(count)
     return button
 end
 
-local function Fill(items, slot, feed, consumable)
+local function Fill(items, slot, feedSpell, consumable)
     local count = 0
     wipe(seen)
     for _, id in ipairs(items) do
@@ -92,13 +112,14 @@ local function Fill(items, slot, feed, consumable)
             button.spellID = nil
             button:SetAttribute("spell1", nil)
             button:SetAttribute("unit1", consumable and not (slot or D.SCROLL_AURAS[id]) and "player" or nil)
-            if feed then
+            if feedSpell then
                 ItemBar.SetPetFood(button, id)
             elseif slot then
                 ItemBar.SetWeapon(button, id, slot)
             else
                 ItemBar.SetItem(button, id)
             end
+            Menu.Guard(button, id, feedSpell)
             button.icon:SetTexture(R.ItemIcon(id))
             Cell.PaintEdge(button)
             button:Show()
@@ -119,6 +140,7 @@ local function FillSpells(spells)
         button:SetAttribute("type1", "spell")
         button:SetAttribute("spell1", id)
         button:SetAttribute("unit1", "player")
+        Menu.Guard(button, nil, id)
         button.icon:SetTexture(C_Spell.GetSpellTexture(id))
         Cell.PaintEdge(button)
         button:Show()
@@ -161,7 +183,7 @@ function Menu.Open(cell)
     end
     if not popup then Build() end
     popup.owner = cell
-    local count = cell.items and Fill(cell.items, cell.slot, cell.feed, cell.consumable) or FillSpells(cell.spells)
+    local count = cell.items and Fill(cell.items, cell.slot, cell.feedSpell, cell.consumable) or FillSpells(cell.spells)
     Anchor(cell, Lay(count, SIZE))
     popup:SetShown(count > 0)
 end
