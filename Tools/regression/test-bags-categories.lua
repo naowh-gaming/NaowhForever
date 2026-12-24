@@ -141,6 +141,11 @@ Cat.MoveTo("junk", 1)
 Sets("Tank", "Heal")
 Check("and moving a section there keeps this one's order", Ids():find("set:Heal,new,quest,set:Tank,sets") ~= nil
     and Cat.Index("junk") == 1)
+Sets("Fury")
+Cat.MoveTo("new", 99)
+Sets("Tank", "Heal")
+Check("even when the section moved there was the one after a set", Cat.Index("set:Heal") == 2
+    and Cat.Index("new") > Cat.Index("sets"))
 Sets("Tank", "Heal", "Frost")
 Check("a set made later joins them before Gear Sets", Ids():find("quest,set:Tank,set:Frost,sets") ~= nil)
 Sets("Heal")

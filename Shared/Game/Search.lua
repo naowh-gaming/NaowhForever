@@ -11,6 +11,7 @@ local QUALITY = {
 local FLAGS = {
     boe = "boe", soulbound = "bound", bound = "bound", quest = "quest", junk = "junk", new = "new",
     gear = "gear", equipment = "gear", locked = "locked", bis = "bis", tool = "tool", tools = "tool",
+    set = "set", sets = "set",
 }
 local NUMBERS = { ilvl = "ilvl", level = "level", lvl = "level", count = "count" }
 local COMPARERS = {
@@ -47,7 +48,7 @@ local function Term(word)
         test = function(f) return f.quality == q end
     elseif FLAGS[word] then
         local field = FLAGS[word]
-        test = function(f) return f[field] == true end
+        test = function(f) return f[field] and true or false end
     elseif word == "" then
         test = function() return true end
     else

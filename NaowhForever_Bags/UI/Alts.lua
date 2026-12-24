@@ -306,6 +306,7 @@ end
 function Alts.Open(query)
     if not window then Build() end
     current = current or Inventory.Mine()
+    B.Items.SetsChanged()
     window:SetScale(ns.UIScale(window) * S.Get("scale"))
     window:Show()
     if type(query) == "string" then

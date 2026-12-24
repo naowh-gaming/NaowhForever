@@ -178,14 +178,14 @@ function Categories.Index(id)
     end
 end
 
-local function SaveOrder()
+local function SaveOrder(moved)
     local list = B.Table(ORDER)
     local absent, before = {}, {}
     for _, id in ipairs(list) do
-        if Categories.Index(id) then
+        if not Categories.Index(id) then
+            if not Categories.IsCustom(id) then absent[#absent + 1] = id end
+        elseif id ~= moved then
             before[id], absent = absent, {}
-        elseif not Categories.IsCustom(id) then
-            absent[#absent + 1] = id
         end
     end
     wipe(list)
@@ -205,7 +205,7 @@ function Categories.MoveTo(id, index)
     if index == from then return end
     local cat = table.remove(ordered, from)
     table.insert(ordered, index, cat)
-    SaveOrder()
+    SaveOrder(id)
 end
 
 function Categories.MoveBy(id, delta)

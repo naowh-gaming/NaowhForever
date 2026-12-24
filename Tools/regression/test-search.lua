@@ -33,6 +33,9 @@ Check("| means or", M("potion | fang", potion) and M("potion | fang", grey) and 
 Check("! leaves out", M("!junk", sword) and not M("!junk", grey) and M("weapon !epic", sword))
 Check("section and set names, and the locked flag", M("herbs", herb) and M("tank", herb) and M("locked", herb)
     and not M("locked", potion))
+local setHelm = { name = "iron helm", type = "armor", gear = true, set = "tank", category = "tank" }
+Check("set finds what is in a gear set, whatever its section is called", M("set", setHelm) and M("sets", setHelm)
+    and not M("gear & !set", setHelm) and not M("gear & !sets", setHelm) and M("gear & !set", sword))
 Check("an edit box's escaped | still means or", M("junk || sword", grey) and M("junk || sword", sword)
     and not M("junk || sword", herb))
 Check("the same text gives the same test", Search.Matcher("boe") == Search.Matcher(" BOE "))

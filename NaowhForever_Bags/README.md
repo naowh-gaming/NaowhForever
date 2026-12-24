@@ -134,7 +134,9 @@ NaowhForever_Bags/
   name (`set:Tank`), since set IDs belong to one character and these settings to a profile; renaming a set in the
   game therefore starts a new section. Saving the order keeps the sections of sets this character doesn't have, so
   moving one on an alt doesn't lose your main's order.
-- The window hears about set changes only while it is open, so it reads the sets again each time it opens.
+- The bag and bank windows hear about set changes only while they are open, so each reads the sets again when it
+  opens, and so does the Characters window. The search word `set` asks whether an item is in a set, not what its
+  section is called, so `gear & !set` leaves set pieces out whichever section they are in.
 - By Bag sections are a separate store from By Type's (`bagSections` and `bagPins`, each split into `bags` and
   `bank`), so pinning an item in one view, or in one window, never moves it in another. A pin beats the rules, and
   the rules go in section order; anything left over stays in the main grid. Dragging a pinned item out of its

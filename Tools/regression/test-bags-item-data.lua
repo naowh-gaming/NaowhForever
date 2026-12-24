@@ -189,8 +189,6 @@ check("collapsed waits for a click", not slots.shown)
 arrow.scripts.OnClick()
 check("arrow opens the collapsed row", slots.shown)
 
-local relayouts = 0
-B.BankWindow = { IsOpen = noop, Relayout = function() relayouts = relayouts + 1 end }
 gearSets = { { name = "Tank", ids = { [1] = CACHED, [2] = UNCACHED, [11] = CACHED } }, { name = "Heal", ids = { [2] = UNCACHED, [3] = -1 } } }
 for _, f in ipairs(frames) do
     if f.events.EQUIPMENT_SETS_CHANGED then f.scripts.OnEvent(f, "EQUIPMENT_SETS_CHANGED") end
@@ -200,7 +198,6 @@ local first, second = B.Items.Facts(BAG, 1), B.Items.Facts(BAG, 2)
 check("sets are named in the game's order", table.concat(B.Items.SetNames(), ",") == "Tank,Heal")
 check("an item worn twice in one set belongs to that set", first.set and first.onlySet == "Tank")
 check("one in two sets belongs to neither alone", second.set == "tank heal" and not second.onlySet)
-check("an open bank follows the set change", relayouts == 1)
 window:Hide()
 gearSets = { { name = "Heal", ids = { CACHED } } }
 window:Show()

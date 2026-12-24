@@ -367,10 +367,7 @@ local function OnEvent(_, event, bag, slot)
         if not (success and B.Items.Waiting(item)) then return end
         if S.Get("categories") then Refresh() else RedrawAll() end
     else
-        if event == "EQUIPMENT_SETS_CHANGED" then
-            B.Items.SetsChanged()
-            B.BankWindow.Relayout()
-        end
+        if event == "EQUIPMENT_SETS_CHANGED" then B.Items.SetsChanged() end
         if Still() then RedrawAll() else Refresh() end
     end
 end

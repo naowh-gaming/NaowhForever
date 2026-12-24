@@ -165,6 +165,8 @@ function B.Items.Facts(bag, slot)
         quality = item.quality, type = "" }
 end
 function B.Items.Fresh(f) return f end
+local setReads = 0
+function B.Items.SetsChanged() setReads = setReads + 1 end
 
 Load("NaowhForever_Bags/Rules/Categories.lua")
 Load("NaowhForever_Bags/Rules/Sections.lua")
@@ -658,6 +660,7 @@ for _, f in ipairs(made) do
     if f ~= listener and f.scripts and f.scripts.OnEvent then bankEvents = f end
 end
 bankWindow.scripts.OnShow()
+Check("the bank reads your gear sets when it opens", setReads == 1)
 B.matcher = ns.Shared.Search.Matcher("potion")
 Check("withdraw preview uses the open bank", buttonsBy["Withdraw Matches"].tip() == "Items  5    Slots  2")
 bags[0] = { size = 1 }
@@ -704,6 +707,12 @@ do
     bankEvents.scripts.OnEvent(bankEvents, "BANK_TABS_CHANGED")
     Flush()
     Check("all slots bought hides the purchase button", not buy.shown and not switch.shown)
+end
+do
+    local stamp = buttons[BANK_1][1].stamp
+    bankEvents.scripts.OnEvent(bankEvents, "EQUIPMENT_SETS_CHANGED")
+    Flush()
+    Check("and is laid out again when one changes", setReads == 2 and buttons[BANK_1][1].stamp ~= stamp)
 end
 buttons[BANK_2] = nil
 bags[BANK_2].size = 4

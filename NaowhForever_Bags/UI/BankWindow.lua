@@ -37,7 +37,8 @@ local TEXT_ACCOUNT_TIP = ns.L("Switches between your bank and the account bank."
 local SUMMARY = { C.BAG_TOGGLE }
 local PAD, ROW_H = C.BAG_PAD, C.BAG_PAD + C.BAR_SLOT
 local EVENTS = { "BAG_UPDATE", "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "PLAYERBANKSLOTS_CHANGED",
-    "BANK_TABS_CHANGED", "BAG_UPDATE_COOLDOWN", "GET_ITEM_INFO_RECEIVED", "PLAYER_LEVEL_CHANGED" }
+    "BANK_TABS_CHANGED", "BAG_UPDATE_COOLDOWN", "GET_ITEM_INFO_RECEIVED", "PLAYER_LEVEL_CHANGED",
+    "EQUIPMENT_SETS_CHANGED" }
 
 local window, content, events, bar, sortButton, typeButton, view, listener
 local actions, withdraw, quests, trade, groups, search, buy
@@ -224,6 +225,7 @@ local function OnEvent(_, event, bag, slot)
         dirty[Enum.BagIndex.CharacterBankTab_1] = true
         RedrawSoon()
     else
+        if event == "EQUIPMENT_SETS_CHANGED" then B.Items.SetsChanged() end
         relayout = true
         RedrawSoon()
     end
@@ -359,6 +361,7 @@ end
 
 local function OnShow()
     for _, name in ipairs(EVENTS) do events:RegisterEvent(name) end
+    B.Items.SetsChanged()
     Layout.Forget(view)
     Relayout()
 end
