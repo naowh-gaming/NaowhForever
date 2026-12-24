@@ -460,6 +460,15 @@ Core/Integrations/RestedXP/
   waypoint's own line when the guide gave it one, the line it belongs to, the step's first open line), and only then "Guide destination": most
   waypoints have no quest and no title. A name that is the only objective line is not repeated under it.
 - The feed clears only a destination it placed (`ns.ClearGuideWaypoint(details)`): turned on with RestedXP not loaded, it left nothing and cleared Follow Polestar's pin.
+- RestedXP tracks the quest of each step itself (`SetSuperTrackedQuestID` as a step loads), which looks the same
+  as you clicking a quest. `details.ownsQuest` tells Journeys the two apart: a quest of an active step, by its own
+  ID or the one `RXP.GetQuestId` turns it into, or the one a step tracks, is the guide's; any other is your pick
+  and takes over. With the active steps unreadable every quest counts as the guide's, so the route holds.
+- Dead or a ghost, the pin rests so the game can point at your corpse, and the feed reads nothing:
+  RestedXP swaps its arrow's target for a corpse one without a map, which read as the guide having no
+  destination. The first refresh once you are alive puts the pin back, unless you picked something else.
+  A step marked `ignorecorpse` is one to do as a ghost, so its pin stays. RestedXP refreshes its target
+  while you are dead too, so this needs no events.
 - RestedXP's guide arrow stays as it is beside the pin. No RestedXP settings, frames, frame scripts or guide completion state are changed.
 
 - With the guide arrow hidden, map refreshes may be intermediate; the guide target is read after the

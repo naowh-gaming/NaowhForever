@@ -147,6 +147,13 @@ local function ForgetDismissed()
     if not quest or quest == 0 then Guide.Undismiss() end
 end
 
+local function Keeps(current, quest)
+    if current.quest == quest then return true end
+    local details = current.details
+    if details then return not details.ownsQuest or details.ownsQuest(quest) end
+    return current.batch ~= nil and not current.batch.spec.auto
+end
+
 local function OnSuperTrack(_, event)
     if event == "PLAYER_REGEN_ENABLED" then
         if not deferred then return end
@@ -160,12 +167,16 @@ local function OnSuperTrack(_, event)
     if quest == Guide.Dismissed() then return end
     Guide.Undismiss()
     local current = Guide.Current()
-    if current and (current.quest == quest or current.details or current.batch and not current.batch.spec.auto) then return end
+    if current and Keeps(current, quest) then return end
     if Jy.QuestPlan and S.Get("followObjectives") and not InCombatLockdown() then
         return Jy.QuestPlan.Track(quest, true)
     end
     local map, x, y = Target(quest)
-    if not map or not Far(map, x, y) then return end
+    if not map then return end
+    if not Far(map, x, y) then
+        if current and current.details then ns.RestGuideWaypoint(current.details) end
+        return
+    end
     local title = C_QuestLog.GetTitleForQuestID(quest) or ""
     Guide.Start(title, { { title, map, x * PERCENT, y * PERCENT } }, quest)
 end
