@@ -1,4 +1,5 @@
--- Logging out keeps a character's last experience, rested and level: the game reports zeros by then.
+-- Logging out keeps a character's last experience, rested and level: the game reports zeros by then,
+-- so rested changes and level ups are saved as they happen.
 -- From the repo root:
 --   lua5.1 Tools/regression/test-instance-tracker-logout.lua
 local f = assert(io.open("NaowhForever_Utilities/InstanceTracker/InstanceTracker.lua", "rb"))
@@ -33,13 +34,23 @@ chunk()
 onEvent(nil, "PLAYER_XP_UPDATE")
 Check("read while playing", row.xp == 5000 and row.xpMax == 20000 and row.rested == 4000 and row.seen == 1000)
 
+rested = 4200
+onEvent(nil, "UPDATE_EXHAUSTION")
+Check("rested gained while idle is saved", row.rested == 4200)
+
+open = {}
+onEvent(nil, "PLAYER_LEVEL_UP", 31, 10, 10)
+Check("a level up saves the new level while UnitLevel is still the old one", row.level == 31 and open.level == 31)
+
 clock, xp, xpMax, rested, open = 1050, 0, 0, nil, {}
 onEvent(nil, "PLAYER_LOGOUT")
-Check("logging out keeps the last reading", row.xp == 5000 and row.xpMax == 20000 and row.rested == 4000)
+Check("logging out keeps the last reading", row.xp == 5000 and row.xpMax == 20000 and row.rested == 4200 and row.level == 31)
 Check("and saves when you left", row.seen == 1050 and open.seen == 1050)
 
 row, open = nil, nil
 onEvent(nil, "PLAYER_LOGOUT")
 Check("no saved character, nothing to do", row == nil)
+
+Check("the tracker listens for rested changes", tracker:find('events:RegisterEvent("UPDATE_EXHAUSTION")', 1, true))
 
 print("OK " .. checks .. " instance tracker logout checks")

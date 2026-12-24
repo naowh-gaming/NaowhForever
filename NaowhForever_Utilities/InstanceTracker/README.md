@@ -44,6 +44,8 @@ NaowhForever_Utilities/InstanceTracker/
   update does not rebuild it slot by slot.
 - Logging out saves only the time you left. The game no longer reports experience or rested at
   `PLAYER_LOGOUT`: reading the sheet there saved zeros, and both disappeared from your other characters.
+  Rested is saved on `UPDATE_EXHAUSTION` instead, and a level up saves the event's level, since `UnitLevel` is
+  still the old one on `PLAYER_LEVEL_UP`.
 - A leave summary in group chat is one message up to 255 characters, else a second complete one
   split between facts. It goes to raid chat only with Send to Raid Chat on; alone, nothing is sent.
 - Nova Instance Tracker talks on the `NIT` prefix: `<command> <version> <instance>` (the name keeps

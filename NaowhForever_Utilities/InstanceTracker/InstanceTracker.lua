@@ -1766,16 +1766,20 @@ events:SetScript("OnEvent", function(_, event, ...)
         ZoneSeen(CopyParts(castGUID))
     elseif event == "UPDATE_INVENTORY_DURABILITY" then
         QueueSheet()
+    elseif event == "UPDATE_EXHAUSTION" then
+        QueueSheet(true)
     elseif event == "PLAYER_XP_UPDATE" or event == "PLAYER_LEVEL_UP" then
-        if event == "PLAYER_LEVEL_UP" then
-            local newLevel = ...
+        local newLevel = event == "PLAYER_LEVEL_UP" and WholeNumber(...) or nil
+        if newLevel then
             local open = OpenRun()
-            if open and not Secret(newLevel) and type(newLevel) == "number" then
-                open.level = newLevel
-            end
+            if open then open.level = newLevel end
         end
         NoteXP(false)
         QueueSheet(true)
+        if newLevel then
+            local row = Mine(false)
+            if row then row.level = newLevel end
+        end
         UpdateFrame()
     end
 end)
@@ -1798,6 +1802,7 @@ local function Apply()
     end
     events:RegisterEvent("UPDATE_INVENTORY_DURABILITY")
     events:RegisterEvent("PLAYER_XP_UPDATE")
+    events:RegisterEvent("UPDATE_EXHAUSTION")
     events:RegisterEvent("PLAYER_LEVEL_UP")
     TouchChar()
     if frame then frame.placed = nil end
