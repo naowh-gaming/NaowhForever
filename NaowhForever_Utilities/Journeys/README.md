@@ -254,8 +254,7 @@ NaowhForever_Utilities/Journeys/
 - Over a guide's journey, only a quest that is not the guide's own (`details.ownsQuest`) does: guides track
   their steps' quests themselves. One close by rests the guide's pin instead, or its next step would take the
   game's arrow back. Clearing or untracking the quest brings the guide back. A guide whose details have no
-  `ownsQuest` (Zygor, Polestar) keeps its route: Zygor's tracking cannot be told from yours, and Polestar's
-  feed is told only of its own changes, so nothing would bring its route back once you clear the quest.
+  `ownsQuest` (Zygor) keeps its route, as nothing tells its tracking from yours.
 - Unselecting the quest ends its journey. The quest is only tracked until the journey's own waypoint goes up, which
   with the world map open is when it closes: nothing at all tracked right after the quest was means you let it
   go. Reaching the game's destination untracks it too, so `NAVIGATION_DESTINATION_REACHED` rules that out, as does

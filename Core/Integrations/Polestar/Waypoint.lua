@@ -9,10 +9,12 @@ local SAME_SPOT = 0.05
 local TEXT_GUIDE = ns.L("Guide destination")
 local PIN_OPTIONS = { pin = true, shows = false }
 local SHOWN_OPTIONS = { pin = true, shows = true }
+local WATCHED = { "USER_WAYPOINT_UPDATED", "SUPER_TRACKING_CHANGED", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST" }
 
 local settingsHooked, dismissHooked, following, showing, active
-local events
-local last, details
+local events, watch
+local last, details, goal
+local taken, resting, queued = false, false, false
 local OnSetting, OnEvent
 
 local function On()
@@ -56,11 +58,42 @@ local function Fraction(v)
     return type(v) == "number" and v == v and v >= 0 and v <= 1
 end
 
-local function Sync()
+local function OwnsQuest(quest)
+    local A = API()
+    local target = A and A.Target()
+    return type(target) == "table" and target.quest == quest
+end
+
+local function Goal(target)
+    local quest = target.quest
+    if type(quest) == "number" and quest > 0 then return ("%d:%s"):format(quest, tostring(target.kind)) end
+    return Plain(target.title) or TEXT_GUIDE
+end
+
+local function Look()
+    if not details or taken or not ns.GuideWaypointTaken(details) then return end
+    taken = true
+    ns.RestGuideWaypoint(details)
+end
+
+local function Held(new)
+    if taken and UnitIsDeadOrGhost("player") then return true end
+    return (taken or resting) and new == goal
+end
+
+local function Free()
+    if not (taken or resting) or UnitIsDeadOrGhost("player") or not ns.NoWaypoint() then return false end
+    taken, resting = false, false
+    return true
+end
+
+local function Sync(force)
     if not On() then return end
     local A = API()
     local target = A and A.Target()
     if type(target) ~= "table" or target.handedOff then Stop() return end
+    local new = Goal(target)
+    if not force and Held(new) then return end
     local point, quest = target, target.quest
     local S = ns.QoLSettings
     if S.Get("waypointPolestarStops") and type(target.next) == "table" then point, quest = target.next, nil end
@@ -69,17 +102,44 @@ local function Sync()
     x, y = x * PERCENT, y * PERCENT
     if type(quest) ~= "number" or quest <= 0 then quest = nil end
     local title = Plain(point.title) or TEXT_GUIDE
-    if Same(map, x, y, title) then
+    if not force and Same(map, x, y, title) then
         if details.quest ~= quest then
             details.quest = quest
             if ns.RefreshWaypointPin then ns.RefreshWaypointPin() end
         end
         return
     end
-    local replacement = { guide = true, quest = quest, title = title }
+    local replacement = { guide = true, quest = quest, title = title, ownsQuest = OwnsQuest }
     if not ns.SetGuideWaypoint(title, map, x, y, replacement) then Stop() return end
-    details = replacement
+    details, goal, taken, resting = replacement, new, false, false
     last = { map = map, x = x, y = y, title = title }
+end
+
+local function OnTarget()
+    Look()
+    Sync(Free())
+end
+
+local function AfterWatched()
+    queued = false
+    if not following then return end
+    Look()
+    if Free() then Sync(true) end
+end
+
+local function OnWatched(_, event)
+    if event == "PLAYER_DEAD" and details and not taken and ns.RestGuideWaypoint(details) then resting = true end
+    if queued then return end
+    queued = true
+    C_Timer.After(0, AfterWatched)
+end
+
+local function Watch()
+    if not watch then
+        watch = CreateFrame("Frame")
+        watch:SetScript("OnEvent", OnWatched)
+    end
+    for _, event in ipairs(WATCHED) do watch:RegisterEvent(event) end
 end
 
 local function Follow()
@@ -87,21 +147,24 @@ local function Follow()
     if following and showing == shows then return true end
     local A = API()
     if not (A and IsLoggedIn()) then return false end
-    following = A.Follow(OWNER, Sync, shows and SHOWN_OPTIONS or PIN_OPTIONS) and true or false
+    following = A.Follow(OWNER, OnTarget, shows and SHOWN_OPTIONS or PIN_OPTIONS) and true or false
     showing = shows
+    if following then Watch() end
     return following
 end
 
 local function Unfollow()
     if not following then return end
     following, showing = false, nil
+    goal, taken, resting = nil, false, false
+    if watch then watch:UnregisterAllEvents() end
     local A = API()
     if A and A.Unfollow then A.Unfollow(OWNER) end
 end
 
 local function OnDismiss(dismissed)
     if not (active and following and dismissed ~= nil and dismissed == details) then return end
-    last, details = nil, nil
+    last, details, goal, resting = nil, nil, nil, false
     local A = API()
     if A and A.Dismiss then A.Dismiss(OWNER) end
 end
@@ -144,8 +207,7 @@ function OnSetting(key)
         last = nil
         Sync()
     elseif key == "waypointRestedXP" and active and not ns.QoLSettings.Get("waypointRestedXP") then
-        last = nil
-        Sync()
+        Sync(true)
     elseif key == "waypointNav" and following then
         Follow()
     end
