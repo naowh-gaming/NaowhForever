@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+**Merry Christmas and Happy Holidays, everyone!**
+
+Thank you all for your support with Naowh Forever!
+
+There will be no new builds for the next day or two unless a critical bug pops up. Please be patient with response times, and if you're stuck, check our [FAQ](https://naowh.gg/faq/forever) and use the Search feature.
+
 ## 2.9.2
 
 ### Added
