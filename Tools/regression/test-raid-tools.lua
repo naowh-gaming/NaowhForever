@@ -197,7 +197,7 @@ end
 
 -- BigWigs and DBM bars and messages
 do
-    local pending, shown = {}, {}
+    local pending, shown, clock = {}, {}, 0
     local RT, env, frames = Fixture(false, { "NaowhForever_RaidTools/Engine.lua" })
     local Alerts = RT.Alerts
     local bigWigs, dbm = {}, {}
@@ -289,6 +289,75 @@ do
     bigWigs.BigWigs_Timer("BigWigs_Timer", onyxia, 17086, 20, 20, "Deep Breath (4)")
     bigWigs.BigWigs_StopBars("BigWigs_StopBars", onyxia)
     Check(Live() == "", "BigWigs stopping its bars drops every waiting reminder")
+
+    Reset()
+    bigWigs.BigWigs_Timer("BigWigs_Timer", onyxia, 18431, 10, nil, "Bellowing Roar (1)", 1)
+    bigWigs.BigWigs_Timer("BigWigs_Timer", onyxia, 18431, 6, 10, "Bellowing Roar (1)", 1)
+    Check(Live() == "", "a bar BigWigs sends again to correct its time is still the same cast")
+    bigWigs.BigWigs_Timer("BigWigs_Timer", onyxia, 18431, 20, nil, "Bellowing Roar (2)", 2)
+    Check(Live() == "18", "and the next cast is the second")
+    bigWigs.BigWigs_Timer("BigWigs_Timer", onyxia, 18431, 15, 20, "Bellowing Roar (2)", 2)
+    Check(Live() == "13", "whose corrected bar moves its reminder")
+    for _, timer in ipairs(pending) do
+        if not timer.cancelled then timer.fn() end
+    end
+    Reset()
+    bigWigs.BigWigs_Timer("BigWigs_Timer", onyxia, 18431, 4, 20, "Bellowing Roar (2)", 2)
+    Check(Live() == "" and #shown == 0, "and one corrected after its reminder came up does not show it again")
+    bigWigs.BigWigs_Timer("BigWigs_Timer", onyxia, 18431, 30, nil, "Bellowing Roar (2)", 2)
+    Check(Live() == "28", "but a cast cut short and due again later does")
+    bigWigs.BigWigs_StopBars("BigWigs_StopBars", onyxia)
+
+    events.script(events, "ENCOUNTER_START", 1084, "Onyxia")
+    Reset()
+    bigWigs.BigWigs_Timer("BigWigs_Timer", onyxia, 18431, 20, nil, "Small Adds (1)", 1)
+    bigWigs.BigWigs_Timer("BigWigs_Timer", onyxia, 18431, 60, nil, "Big Add (1)", 1)
+    Check(Live() == "58", "two bars of one key that each count from 1 are two casts")
+    bigWigs.BigWigs_Timer("BigWigs_Timer", onyxia, 18431, 20, nil, "Small Adds (2)", 2)
+    Check(Live() == "58", "and the next of either leaves the second waiting")
+
+    events.script(events, "ENCOUNTER_START", 1084, "Onyxia")
+    Reset()
+    bigWigs.BigWigs_Timer("BigWigs_Timer", onyxia, 18431, 10, nil, "Soak (2) (1)", 2)
+    Check(Live() == "", "a number in a player's rename is not taken for the cast")
+    bigWigs.BigWigs_Timer("BigWigs_Timer", onyxia, 18431, 10, nil, "Soak (2) (2)", 2)
+    Check(Live() == "8", "so the second cast is still the second")
+
+    Mod("bar", "18432")
+    Mod("bar", "18433", { barLeft = 10, backups = { 60 } })
+    events.script(events, "ENCOUNTER_START", 1084, "Onyxia")
+    Reset()
+    env.GetTime = function() return clock end
+    bigWigs.BigWigs_Timer("BigWigs_Timer", onyxia, 18432, 45, nil, "Teleport (1)", 1)
+    clock = 20
+    bigWigs.BigWigs_Timer("BigWigs_Timer", onyxia, 18432, 25, 45, "Teleport (1)", 1)
+    Check(#shown == 1, "a reminder shown as its bar starts is not shown again by a correction long after")
+    clock = 45
+    bigWigs.BigWigs_Timer("BigWigs_Timer", onyxia, 18432, 45, nil, "Teleport (1)", 1)
+    Check(#shown == 2, "but is when the same number starts over")
+
+    clock = 0
+    events.script(events, "ENCOUNTER_START", 1084, "Onyxia")
+    local backup = pending[#pending]
+    Reset()
+    bigWigs.BigWigs_Timer("BigWigs_Timer", onyxia, 18433, 60, nil, "Squall (1)", 1)
+    clock = 50
+    pending[#pending].fn()
+    clock = 52
+    bigWigs.BigWigs_StopBar("BigWigs_StopBar", onyxia, "Squall (1)")
+    bigWigs.BigWigs_Timer("BigWigs_Timer", onyxia, 18433, 8, 60, "Squall (1)", 1)
+    clock = 57
+    backup.fn()
+    Check(#shown == 1, "a corrected bar still keeps the backup time down")
+    clock = 0
+
+    events.script(events, "ENCOUNTER_START", 1084, "Onyxia")
+    Reset()
+    bigWigs.BigWigs_Timer("BigWigs_Timer", onyxia, 18431, 10, nil, "Bellowing Roar", 0)
+    Check(Live() == "", "bars BigWigs has no number for are counted from the first")
+    bigWigs.BigWigs_Timer("BigWigs_Timer", onyxia, 18431, 10, nil, "Bellowing Roar", 0)
+    Check(Live() == "8", "one by one")
+    bigWigs.BigWigs_StopBars("BigWigs_StopBars", onyxia)
 
     Reset()
     dbm.DBM_TimerBegin("DBM_TimerBegin", "Timer18431cd", "Bellowing Roar", 30, nil, "cd", 18431)

@@ -21,6 +21,7 @@ local TIMELINE_STOPS = { [Enum.EncounterTimelineEventState.Canceled] = true,
     [Enum.EncounterTimelineEventState.Paused] = true }
 local DURATION_SLACK = 0.25
 local SAME_CAST = 5
+local BAR_CORRECTION = 10
 local TOKEN_SLACK = 0.3
 
 local fightID, stage
@@ -28,6 +29,7 @@ local fight, bars, messages, casts, emotes
 local counts, fired, waiting, early = {}, {}, {}, {}
 local timers, stageTimers, backups = {}, {}, {}
 local due, shownAt, shownBy = {}, {}, {}
+local barCasts = {}
 local timelineAbilities = {}
 local castSeen, startSeen, castAt = {}, {}, {}
 local bossNpcs = {}
@@ -150,7 +152,8 @@ local function Count(key)
 end
 
 -- Two sources for one cast (a boss mod and the timeline, or either and a backup time) show it once.
-local function ShowAlert(alert, reminder, duration, source)
+local function ShowAlert(alert, reminder, duration, source, cast)
+    if cast then cast[alert] = cast.ends end
     if source then
         local now = GetTime()
         if shownBy[alert] and shownBy[alert] ~= source and now - shownAt[alert] <= SAME_CAST then
@@ -161,15 +164,15 @@ local function ShowAlert(alert, reminder, duration, source)
     Show(reminder, duration)
 end
 
-local function Fire(alert, delay, list, source)
+local function Fire(alert, delay, list, source, cast)
     local reminder = RT.Alerts.Reminder(alert)
     local duration = math.max(MIN_SHOW, alert.lead + math.min(delay, 0))
     if delay <= 0 then
-        ShowAlert(alert, reminder, duration, source)
+        ShowAlert(alert, reminder, duration, source, cast)
         return
     end
     RT.Fire("Trace", "waiting", alert.name, delay)
-    list[#list + 1] = C_Timer.NewTimer(delay, function() ShowAlert(alert, reminder, duration, source) end)
+    list[#list + 1] = C_Timer.NewTimer(delay, function() ShowAlert(alert, reminder, duration, source, cast) end)
 end
 
 -- A backup time comes up Stay Up For before it, unless a boss mod or the timeline already has that cast.
@@ -215,13 +218,22 @@ local function Schedule(reminders, phase, list)
     end
 end
 
+local function CastOf(bar)
+    if not bar.numbered then return { n = Count("bar:" .. bar.count) } end
+    local id = bar.count .. bar.stop
+    barCasts[id] = barCasts[id] or { n = Count("bar:" .. bar.count) }
+    return barCasts[id]
+end
+
 -- A restarted bar replaces what its reminder still has waiting; stopping or pausing the bar takes that with it.
 local function StartBar(bar)
     if bar.module and fightID ~= 0 and not bar.module:IsEncounterID(fightID) then
         return RT.Fire("Trace", "bar", bar.keys[1], bar.length, "another boss")
     end
     local elapsed = GetTime() - bar.at
-    local n = Count("bar:" .. bar.count)
+    local cast = CastOf(bar)
+    local n = cast.n
+    cast.ends = bar.at + bar.length
     RT.Fire("Trace", "bar", bar.keys[1], bar.length, n, bars[bar.keys[1]] or bar.keys[2] and bars[bar.keys[2]])
     for _, key in ipairs(bar.keys) do
         for _, alert in ipairs(bars[key] or {}) do
@@ -232,8 +244,10 @@ local function StartBar(bar)
                 waiting[bar.stop] = waiting[bar.stop] or {}
                 table.insert(waiting[bar.stop], list)
                 local wait = alert.barLeft and math.max(bar.length - alert.barLeft, 0) or 0
-                due[alert] = bar.at + bar.length
-                Fire(alert, wait - elapsed, list, bar.count:match("^%a+"))
+                due[alert] = cast.ends
+                if not cast[alert] or cast.ends - cast[alert] > BAR_CORRECTION then
+                    Fire(alert, wait - elapsed, list, bar.count:match("^%a+"), cast)
+                end
             end
         end
     end
@@ -241,8 +255,9 @@ end
 
 -- Boss mods can start a fight's first bars before this addon sees ENCOUNTER_START (the same event, or an engage
 -- from a yell or combat), so bars wait a frame, and ones from before the fight are kept a few seconds for its start.
-local function OnModBar(keys, count, stop, length, module)
-    local bar = { keys = keys, count = count, stop = stop, length = length, module = module, at = GetTime() }
+local function OnModBar(keys, count, stop, length, module, numbered)
+    local bar = { keys = keys, count = count, stop = stop, length = length, module = module, numbered = numbered,
+        at = GetTime() }
     C_Timer.After(0, function()
         if bars then return StartBar(bar) end
         RT.Fire("Trace", "bar", keys[1], length, "no fight")
@@ -294,10 +309,11 @@ end
 
 -- BigWigs_Timer comes for every bar, shown in BigWigs or not. A BigWigs bar counts by its key (its text carries the
 -- cast count), a DBM bar by its timer ID, so a spell's cast and cooldown timers count apart.
-local function OnBigWigsTimer(_, module, key, length, _, text)
+local function OnBigWigsTimer(_, module, key, length, _, text, number)
     if not (Readable(key) and Readable(length)) then return RT.Fire("Trace", "bar", "hidden") end
     key = tostring(key):lower()
-    OnModBar({ key }, "bw:" .. key, "bw:" .. (Readable(text) and text or key), length, module)
+    local numbered = Readable(text) and Readable(number) and number > 0
+    OnModBar({ key }, "bw:" .. key, "bw:" .. (Readable(text) and text or key), length, module, numbered)
 end
 
 local function OnBigWigsStop(_, _, text)
@@ -427,6 +443,7 @@ function Engine.Stop()
     wipe(due)
     wipe(shownAt)
     wipe(shownBy)
+    wipe(barCasts)
     wipe(waiting)
     wipe(castSeen)
     wipe(startSeen)

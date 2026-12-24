@@ -105,10 +105,15 @@ NaowhForever_RaidTools/
   the key the boss mod gives it, its spell ID unless one is typed, or a DBM timer's ID. Nothing of the boss
   mods' own is shipped, and anything secret is skipped. A boss mod can start a fight's first bars before this
   addon sees `ENCOUNTER_START`, so bars and messages are handled a frame later, and bars from up to 5 seconds
-  before the pull are played once it comes. BigWigs bars count by key, since their text carries the cast count;
-  DBM bars by timer ID, so a spell's cast and cooldown timers count apart. A bar stopped or paused drops what was
-  still waiting from it, and the same reminder firing again replaces it. Sound or speech plays Play Sound After
-  seconds after the reminder comes up.
+  before the pull are played once it comes. BigWigs bars count by key, DBM bars by timer ID, so a spell's cast
+  and cooldown timers count apart. BigWigs sends a bar again to correct its time, so a bar with a cast number in
+  its text is the same cast while its text is the same, and a reminder shown for that cast does not come up again
+  unless the bar's end moves more than 10 seconds later (`BAR_CORRECTION`): corrections move it less, and BigWigs
+  also reuses the number of a cast that was cut short. The number itself is not used: one key can have two bars
+  that each count from 1 (Ala'ro's small and big adds), and a player's rename can hold a number of its own. (An
+  ability BigWigs doesn't number, renamed with one, counts as one cast all fight.) A bar stopped or paused drops
+  what was still waiting from it, and the same reminder firing again replaces it. Sound or speech plays Play Sound
+  After seconds after the reminder comes up.
 - A bar reminder also fires from the game's encounter timeline (`ENCOUNTER_TIMELINE_EVENT_ADDED`, source
   Encounter only, so boss mods' own scripted events are left out). In a boss fight an event's spell is secret but
   its duration is not, so it is matched to an ability by `RT.TimelineDurations` in `Data/Raids.lua`, read from
