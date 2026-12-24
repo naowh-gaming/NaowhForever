@@ -79,7 +79,7 @@ local function Store(values)
     return S
 end
 
-local function Fixture(saved)
+local function Fixture(saved, class)
     local env = { pairs = pairs, ipairs = ipairs, type = type, math = math, table = table, next = next,
         setmetatable = setmetatable, select = select, tostring = tostring, string = string }
     local frames = {}
@@ -122,7 +122,8 @@ local function Fixture(saved)
     env.UnitExists = function() return env.hasTarget end
     env.UnitCanAttack = function() return env.hostile end
     env.issecretvalue = function(v) return v == "secret" end
-    env.UnitClass = function() return "Warlock", "WARLOCK" end
+    class = class or "Warlock"
+    env.UnitClass = function() return class, class:upper() end
     env.UnitName = function(unit) return unit end
     env.auras, env.auraReads = {}, 0
     env.C_UnitAuras = { GetAuraDataByIndex = function(_, index)
@@ -352,10 +353,9 @@ do
 end
 
 do
-    local env, ns = Fixture({ enabled = true, warn = true, warnGlow = true, classGlow = true })
-    env.UnitClass = function() return "Mage", "MAGE" end
+    local env, ns = Fixture({ enabled = true, warn = true, warnGlow = true, classGlow = true,
+        debuff_fireVulnerability = true }, "Mage")
     local set = ns.RaidDebuffSettings.Set
-    set("debuff_fireVulnerability", true)
     local slots = env.Find("AuraContainer").slots
     local fire, other = slots.fireVulnerability.frame, slots.curseOfElements.frame
     Check(slots.fireVulnerability.ids[22959] and fire.glowText and fire.bound == fire.glowText,
@@ -371,7 +371,15 @@ do
         and color.curve[3][4] == 0, "the border is visible below three seconds and clear on refresh")
     Check(not fire.swipe.hidden and not fire.timeText.shown and other.bound == other.timeText,
         "the Mage keeps the countdown and other classes keep plain timers")
+    Check(not other.glowText, "class filtering skips other classes' glow labels at login")
+    env.combat = true
     set("classGlow", false)
+    Check(not other.glowText and fire.bound == glow, "combat defers the filter change")
+    env.combat, env.secret = false, true
+    env.Fire("PLAYER_REGEN_ENABLED")
+    Check(not other.glowText, "combat ending with restricted auras still defers glow creation")
+    env.secret = false
+    env.Fire("ADDON_RESTRICTION_STATE_CHANGED")
     Check(other.glowText and other.bound == other.glowText, "disabling the filter includes other classes")
     set("classGlow", true)
     Check(not other.glowText.shown and other.bound == other.timeText and fire.bound == glow,
