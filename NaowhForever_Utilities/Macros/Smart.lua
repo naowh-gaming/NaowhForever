@@ -8,6 +8,7 @@ local Items = M.Items
 
 local QUESTION = C.QUESTION
 local TRINKET_TOP, TRINKET_BOTTOM = 13, 14
+local FIRST_AID, FOREVER_FIRST_AID = 129, 2942
 
 local TEXT_FULL_GENERAL = ns.L("General macros are full, so %s could not be made. Delete one and it will be added.")
 local TEXT_NOT_FOUND = ns.L("%s was made, but the game could not find it by name, so it will not be made again until you reload.")
@@ -64,9 +65,21 @@ local function BarOnly()
     return db.barOnly
 end
 
-local function FirstCarried(list)
+local function FirstAidRank(...)
+    for i = 1, select("#", ...) do
+        local slot = select(i, ...)
+        if slot then
+            local _, _, rank, _, _, _, line, modifier = GetProfessionInfo(slot)
+            if line == FIRST_AID or line == FOREVER_FIRST_AID then return (rank or 0) + (modifier or 0) end
+        end
+    end
+    return 0
+end
+
+local function FirstCarried(list, rank)
     for _, id in ipairs(list) do
-        if C_Item.GetItemCount(id) > 0 and ns.ConsumableLevelAllowed(id) then return id end
+        if (not rank or rank >= Items.BANDAGE_RANK[id]) and C_Item.GetItemCount(id) > 0
+            and ns.ConsumableLevelAllowed(id) then return id end
     end
 end
 
@@ -129,7 +142,10 @@ local BODIES = {
         return UseLines(ItemLine(food), ItemLine(drink))
     end,
     drink = function() return UseLines(ItemLine((select(2, ns.BestFoodAndDrink())))) end,
-    bandage = function() return UseLines(ItemLine(FirstCarried(Items.BANDAGES), "[@player] ")) end,
+    bandage = function()
+        local id = FirstCarried(Items.BANDAGES, FirstAidRank(GetProfessions()))
+        return UseLines(ItemLine(id, "[@player] "))
+    end,
     trinket1 = function() return TrinketLines(TRINKET_TOP) end,
     trinket2 = function() return TrinketLines(TRINKET_BOTTOM) end,
     acceptPopup = function() return "/click StaticPopup1Button1" end,
@@ -229,12 +245,18 @@ local function SyncEvents()
     local any, bags = Wanted()
     Listen("BAG_UPDATE_DELAYED", bags)
     Listen("UNIT_LEVEL", bags, "player")
+    Listen("SKILL_LINES_CHANGED", (S.Get("enabled") and S.Get("bandage")) or UsedByBar("bandage"))
     Listen("GET_ITEM_INFO_RECEIVED", bags)
     Listen("UPDATE_MACROS", any)
     Listen("GROUP_ROSTER_UPDATE", S.Get("enabled") and S.Get("focus") and S.Get("focusAnnounce"))
 end
 
-local function UnusableItems(body)
+local function UnusableItems(key, body)
+    if key == "bandage" then
+        local item = tonumber(body:match("^#showtooltip\r?\n/use [^\n]-item:(%d+)"))
+        local required = Items.BANDAGE_RANK[item]
+        return required and (FirstAidRank(GetProfessions()) < required or not ns.ConsumableLevelAllowed(item))
+    end
     for id in body:gmatch("item:(%d+)") do
         if not ns.ConsumableLevelAllowed(tonumber(id)) then return true end
     end
@@ -247,7 +269,8 @@ local function Keep(m)
     if not body and BAG_MACROS[m.key] then
         local index = GetMacroIndexByName(m.name)
         local current = index > 0 and GetMacroBody(index) or ""
-        if index == 0 or refresh[m.key] or not current:find("item:", 1, true) or UnusableItems(current) then
+        if index == 0 or refresh[m.key] or not current:find("item:", 1, true)
+            or UnusableItems(m.key, current) then
             body = WithExtra(m, PLACEHOLDER)
         end
     end
