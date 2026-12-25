@@ -19,9 +19,11 @@ local AMMO_KEY, AMMO_FAMILY = "ammoBag", 3
 local TEXT_AMMO = ns.L("%s Ammo (%d/%d)")
 local TEXT_AMMO_NAME = ns.L("Ammo")
 local TEXT_AMMO_TIP = ns.L("Click to show every slot or each kind of ammo once with its total. Drop ammo here to stow it.")
+local TEXT_REAGENT = ns.L("Reagent Bag")
 local TEXT_SECTION_TIP = ns.L("Click to fold. Drag onto another section to move it there. Drop an item here to pin it. "
     .. "Right-click for more.")
 local KEY_FREE = "free"
+local KEY_REAGENT = "reagent"
 local KEY_SECTION = "bag:"
 local UP, DOWN = 1, -1
 local SECTION_ORDERS = {
@@ -510,8 +512,8 @@ function Layout.ByBag(v, bags, columns, top, drawn, tail, combine)
     if combine then Combine(v, main) end
     y = y + Fill(v, main, columns, y)
     if ammo and #ammo > 0 then y = AmmoRow(v, ammo, columns, y + C.SECTION_GAP) end
-    if tail then
-        if (#main > 0 or (ammo and #ammo > 0)) and #rest > 0 then y = y + Grid.Gap() end
+    if tail and #rest > 0 then
+        y = Layout.Section(v, KEY_REAGENT, TEXT_REAGENT, y + C.SECTION_GAP)
         rest = Steady(v, "rest", rest)
         if combine then Combine(v, rest) end
         y = y + Fill(v, rest, columns, y)

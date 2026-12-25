@@ -2,7 +2,7 @@
 -- layout against stubbed settings, fake bags and stub buttons, and checks: a By Bag pin never moves an item's By
 -- Type category, and the reverse; the bag window's and the bank's sections and pins are separate; a pin beats every
 -- rule, rules go in section order, no match means the main grid, and deleting a section drops its pins; a section
--- claims a matching item from the reagent bag, whose own rows no longer show it; Sort leaves an Ignore
+-- claims a matching item from the reagent bag, whose own area no longer shows it; Sort leaves an Ignore
 -- Sort section's items where they are and sorts the rest, for the bags and the bank, and sorts a section with it
 -- off; Undo restores around those slots; with no sections By Bag lays out as one grid, as before, in both windows;
 -- a profile with the old bagSplits saved still loads; and the bank window follows a bag that changes size and ends a
@@ -357,7 +357,8 @@ local function Before(v, columns)
     Layout.Reset(v)
     local top = C.PAD
     top = top + Layout.Plain(v, C.BAGS, columns, top)
-    top = top + GAP + Layout.Plain(v, { REAGENT_BAG }, columns, top + GAP)
+    top = Layout.Section(v, "reagent", "Reagent Bag", top + C.SECTION_GAP)
+    top = top + Layout.Plain(v, { REAGENT_BAG }, columns, top)
     Layout.Done(v)
     return Snapshot(v, top - C.PAD)
 end
@@ -433,9 +434,10 @@ Check("a section claims a matching item from the reagent bag", herbButton.cat ==
 local inReagents = 0
 for slot = 1, 3 do
     local button = buttons[REAGENT_BAG][slot]
-    if button.cat == nil and button.y == gladius.y + STEP then inReagents = inReagents + 1 end
+    if button.cat == nil and button.y > Top(bagView.headers.reagent) then inReagents = inReagents + 1 end
 end
-Check("and the reagent bag's row, right under the main grid, doesn't show it too", inReagents == 2 and h > 0)
+Check("and the reagent bag, under its own name below the main grid, doesn't show it too", inReagents == 2 and h > 0
+    and Label(bagView.headers.reagent) == "Reagent Bag" and Top(bagView.headers.reagent) > gladius.y)
 Check("the main grid has no header and holds the rest", gladius.cat == nil and buttons[0][4].cat == nil)
 
 Sec.SetFolded("bags", heals, true)

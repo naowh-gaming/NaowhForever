@@ -188,7 +188,7 @@ NaowhForever_Bags/
   the rules go in section order; anything left over stays in the main grid. Dragging a pinned item out of its
   section, into another or onto the main grid, drops the pin, so it lands wherever its rules put it. Sections
   claim items from every bag the window shows except the keyring, the reagent bag included, so an item Sort moves
-  to another bag stays in its section; the reagent bag's rows, right below the main grid, show only what no
+  to another bag stays in its section; the reagent bag, under its own name below the main grid, shows only what no
   section claimed. With no
   sections, By Bag is the one grid it always was. While the window is open the layout stays still: a used-up item
   leaves its slot where it is, and the layout is placed again only when a changed slot's item belongs to a
