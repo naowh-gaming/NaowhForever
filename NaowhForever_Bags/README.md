@@ -13,7 +13,10 @@ all characters. Ctrl-right-click still turns both on or off together. Protect bl
 actions and the padlock marks protected items. Pin keeps stacks in place during NF sorting. Pin to
 Section controls where the item appears in a grouped view. Existing locks start protected and pinned.
 
-- In **Bag Header and Balances**, hide individual buttons and use More to reach their actions.
+- In **Bag Header and Balances**, hide individual buttons and use More, the cog beside the close button, to
+  reach their actions. The cog always shows, because More also holds New Section and the switches of the
+  view you are in (`B.ViewOptions`), the same settings as on the settings page.
+  Its Header Buttons row opens to the side with a switch for each header button.
   The Quick shortcut toggles the existing Quick Actions row. Right-click an action to choose a slot.
   Compact Header leaves the search field and close button available.
 - Turn on **Tarnished Undermine Reals** or enter up to 24 balances including Reals. Separate
@@ -70,7 +73,7 @@ NaowhForever_Bags/
     Window.lua            the bag window: search, bag bar, the grid or sections, the keyring flyout, Sort (right-click undoes),
                           vendor, bank and mail actions, gold
     BankWindow.lua        the bank window over the game's faded bank, its tools, and the account bank when open
-    Menus.lua             the section menu (right-click a section's name) and item menu (Alt-right-click)
+    Menus.lua             the view's part of the More menu, the section menu (right-click a section's name) and item menu (Alt-right-click)
     Dock.lua              Bag Space against the bag window while it is open
     Alts.lua              the Characters window: any character or guild bank offline, search everything, gold
     GuildBank.lua         the guild bank window over the game's faded one: tabs, search, log, paced tab sort

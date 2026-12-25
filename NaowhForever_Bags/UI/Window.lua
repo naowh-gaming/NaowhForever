@@ -17,6 +17,7 @@ local COMPACT_H, CLOSE_INSET = 34, 8
 local REAL_CURRENCY, REAL_ITEM = 3469, 226404
 local TEXT_REALS = ns.L("Tarnished Undermine Reals")
 local TEXT_MORE, TEXT_QUICK = ns.L("More"), ns.L("Quick")
+local TEXT_MORE_TIP = ns.L("Settings, view options and any header buttons you hide.")
 local TEXT_SETTINGS, TEXT_UNDO = ns.L("Bag Settings"), ns.L("Undo Sort")
 local TEXT_QUICK_TIP = ns.L("Show or hide the Quick Actions row.")
 local BUTTON_W, BUTTON_H = 64, 22
@@ -202,11 +203,10 @@ local function Header()
     close:SetPoint("RIGHT", window, "TOPRIGHT", -CLOSE_INSET, -HEADER / 2)
     summary:SetPoint("TOPRIGHT", window, "TOPRIGHT", -PAD, -(HEADER + PAD))
     content:SetPoint("TOPLEFT", 0, -(HEADER + ROW_H))
-    local more = not (S.Get("showCharacters") and S.Get("showView") and S.Get("showSort"))
     firstTitleButton, titleNeed = close, nil
     for _, entry in ipairs(titleButtons) do
         local button = entry.button
-        local shown = entry.key and S.Get(entry.key) or (not entry.key and more)
+        local shown = not entry.key or S.Get(entry.key)
         button:SetShown(shown)
         if shown then
             button:SetPoint("RIGHT", firstTitleButton, "LEFT", -C.BAR_GAP, 0)
@@ -663,6 +663,8 @@ local function More(self)
                 root:CreateButton(TEXT_UNDO, function() SortClick(nil, "RightButton") end)
             end
         end
+        B.ViewOptions(root)
+        B.HeaderOptions(root)
         root:CreateButton(TEXT_SETTINGS, function() ns.OpenOptionsWindow(PAGE) end)
     end)
 end
@@ -744,10 +746,9 @@ local function Build()
     viewButton = TitleButton(TEXT_BY_TYPE, sort, FlipView, TEXT_BY_TYPE, ViewTip)
     local alts = TitleButton(TEXT_ALTS, viewButton, OpenAlts, TEXT_ALTS, AltsTip)
     local quick = TitleButton(TEXT_QUICK, alts, ToggleQuick, TEXT_QUICK, function() return TEXT_QUICK_TIP end)
-    local more = TitleButton(TEXT_MORE, quick, nil, TEXT_MORE, function() return TEXT_SETTINGS end)
-    more:SetScript("OnClick", More)
-    titleButtons = { { button = sort, key = "showSort" }, { button = viewButton, key = "showView" },
-        { button = alts, key = "showCharacters" }, { button = quick, key = "quickShortcut" }, { button = more } }
+    local more = Parts.BarButton(window, ns.UI.COGS_ICON, TEXT_MORE, TEXT_MORE_TIP, More)
+    titleButtons = { { button = more }, { button = sort, key = "showSort" }, { button = viewButton, key = "showView" },
+        { button = alts, key = "showCharacters" }, { button = quick, key = "quickShortcut" } }
     brand = Parts.FooterBrand(window, PAGE)
     B.Themes.OnChange(function() if window:IsShown() then Gold() end end)
     window.note = Parts.FooterNote(window, "", GoldEnter)
