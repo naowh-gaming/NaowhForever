@@ -9,7 +9,7 @@ local BACKPACK, FIRST_BAG, REAGENT, KEYRING = 0, 1, 5, -2
 local sizes = { [BACKPACK] = 20, [FIRST_BAG] = 16, [REAGENT] = 14, [KEYRING] = 4 }
 local settings = { categories = false, reagentSection = true, keyringSection = true, columns = 10, scale = 1,
     barMode = "always", font = "", goldSize = 12, slotSize = 37, spacing = 4 }
-local fighting = false
+local fighting, quiver = false, nil
 local frames, timers, made = {}, {}, {}
 local B
 
@@ -59,7 +59,9 @@ local function DrawBags(v, bags)
     end
     return 100
 end
+local draws = 0
 local function DrawByBag(v, bags, _, _, _, tail)
+    draws = draws + 1
     DrawBags(v, bags)
     if tail then DrawBags(v, tail) end
     return 100
@@ -72,7 +74,7 @@ B = { C = setmetatable({ BAGS = { BACKPACK, FIRST_BAG }, REAGENT_BAG = REAGENT, 
     Themes = { Paint = noop, OnChange = noop, FooterColors = noop },
     Layout = { New = function(content) return { content = content } end, Reset = noop, Dim = noop, Forget = noop,
         Done = noop, Placed = function() return {} end, Section = function() return 0 end,
-        Plain = DrawBags, ByBag = DrawByBag },
+        IsAmmoBag = function(bag) return bag == quiver end, Plain = DrawBags, ByBag = DrawByBag },
     BagBar = { New = Region, Arrow = Labelled, AlignTitle = noop, Set = noop, Paint = noop, Width = function() return 100 end },
     Mover = { Where = noop }, QuickBar = { Update = function() return 0 end, Hold = function(height) return height end, Reset = noop }, WorthBar = { Update = function() return 0 end }, Takeover = {}, Sections = { Any = noop } }
 local ns = { Bags = B, UI = {}, L = function(text) return text end, Button = Labelled, Tooltip = noop, Border = noop,
@@ -150,6 +152,24 @@ local reagents = B.Grid.Holder({}, REAGENT)
 B.Window.Open()
 Fire("BAG_UPDATE_DELAYED")
 check("a bag the window leaves out stays hidden", not reagents:IsShown())
+
+draws = 0
+Fire("BAG_UPDATE_DELAYED")
+check("with no ammo bag, a bag update doesn't lay the window out again", draws == 0)
+quiver = REAGENT
+Fire("BAG_UPDATE_DELAYED")
+check("a quiver swapped in for a bag of the same size does", draws == 1)
+settings.ammoBag = true
+B.Window.Relayout()
+Fire("BAG_UPDATE_DELAYED")
+check("a quiver in the reagent slot follows Show Ammo Bag", reagents:IsShown())
+settings.ammoBag, settings.reagentSection = false, true
+B.Window.Relayout()
+Fire("BAG_UPDATE_DELAYED")
+check("and not Show Reagent Bag", not reagents:IsShown())
+quiver = nil
+Fire("BAG_UPDATE_DELAYED")
+check("a reagent bag back in its place shows again", reagents:IsShown())
 
 B.Window.Apply(false)
 sizes[FIRST_BAG] = 24

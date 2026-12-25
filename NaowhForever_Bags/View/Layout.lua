@@ -1,6 +1,7 @@
--- Layout.lua: a set of bags drawn into a window's content, as one grid under your own By Bag sections or as category sections you fold, move and pin to, with locked items kept where you drop them, and dimmed by search.
+-- Layout.lua: a set of bags drawn into a window's content, as one grid under your own By Bag sections, with your ammo bags apart, or as category sections you fold, move and pin to, with locked items kept where you drop them, and dimmed by search.
 local ns = _G.NaowhForever
 
+local GetContainerNumFreeSlots = C_Container.GetContainerNumFreeSlots
 local PickupContainerItem = C_Container.PickupContainerItem
 
 local B = ns.Bags
@@ -14,6 +15,10 @@ local Sorter = B.Sorter
 local LABEL_RISE = 2
 local FOLDED = "%s (%d)"
 local TEXT_FREE = ns.L("Empty")
+local AMMO_KEY, AMMO_FAMILY = "ammoBag", 3
+local TEXT_AMMO = ns.L("%s Ammo (%d/%d)")
+local TEXT_AMMO_NAME = ns.L("Ammo")
+local TEXT_AMMO_TIP = ns.L("Click to show every slot or each kind of ammo once with its total. Drop ammo here to stow it.")
 local TEXT_SECTION_TIP = ns.L("Click to fold. Drag onto another section to move it there. Drop an item here to pin it. "
     .. "Right-click for more.")
 local KEY_FREE = "free"
@@ -33,8 +38,6 @@ local fixed = {}
 local firsts = {}
 local dragging, stale, keys, questLast
 
-local AMMO_KEY = "ammoBag"
-local TEXT_AMMO = ns.L("%s Ammo (%d/%d)")
 local Layout = {}
 B.Layout = Layout
 
@@ -48,6 +51,20 @@ local function Holding()
     return kind == "item" and itemID or nil
 end
 
+function Layout.IsAmmoBag(bag)
+    local _, family = GetContainerNumFreeSlots(bag)
+    return bit.band(family or 0, AMMO_FAMILY) ~= 0
+end
+
+local function AmmoBags()
+    local list = {}
+    for _, bag in ipairs(C.BAGS) do
+        if Layout.IsAmmoBag(bag) then list[#list + 1] = bag end
+    end
+    if Layout.IsAmmoBag(C.REAGENT_BAG) then list[#list + 1] = C.REAGENT_BAG end
+    return list
+end
+
 local STORES = {
     categories = {
         Name = function(header) return Categories.Name(header.cat) end,
@@ -55,6 +72,7 @@ local STORES = {
         Fold = function(header) Categories.SetFolded(header.cat, not Categories.Folded(header.cat)) end,
         Menu = function(header) if B.SectionMenu then B.SectionMenu(header, header.cat) end end,
         Move = function(header, target) Categories.MoveTo(header.cat, Categories.Index(target.cat)) end,
+        Tip = TEXT_SECTION_TIP,
         Note = function() return nil end,
     },
     sections = {
@@ -67,10 +85,30 @@ local STORES = {
         Move = function(header, target)
             Sections.MoveTo(header.kind, header.cat, Sections.Index(header.kind, target.cat))
         end,
+        Tip = TEXT_SECTION_TIP,
         Note = function(header)
             if not (B.NoSortReason and Sections.NoSort(header.kind, header.cat)) then return nil end
             return B.NoSortReason(header.kind)
         end,
+    },
+    ammo = {
+        Name = function() return TEXT_AMMO_NAME end,
+        Drop = function(header, itemID)
+            local bag, slot = Sorter.FreeSlot(AmmoBags(), itemID)
+            if not bag then return end
+            local from = Button.Take()
+            if from and from.cat then
+                from.view.emptied = true
+                if from.view == header.view and Sections.PinOf(header.kind, itemID) == from.cat then
+                    Sections.Pin(header.kind, itemID, nil)
+                end
+            end
+            PickupContainerItem(bag, slot)
+        end,
+        Fold = function() S.Set("ammoFolded", not S.Get("ammoFolded")) end,
+        Menu = function() end,
+        Tip = TEXT_AMMO_TIP,
+        Note = function() return nil end,
     },
 }
 
@@ -85,6 +123,10 @@ end
 local function PinHeld(header)
     local itemID = Holding()
     if not (itemID and header.cat) then return false end
+    if header.store.Drop then
+        header.store.Drop(header, itemID)
+        return true
+    end
     header.store.Pin(header, itemID)
     local from = Button.Take()
     if from and from.view.kind and from.view ~= header.view then
@@ -96,10 +138,6 @@ local function PinHeld(header)
 end
 
 local function OnClick(header, mouse)
-    if header.ammo then
-        S.Set("ammoFolded", not S.Get("ammoFolded"))
-        return
-    end
     if not header.cat or PinHeld(header) then return end
     if mouse == "RightButton" then return header.store.Menu(header) end
     header.store.Fold(header)
@@ -110,7 +148,7 @@ local function OnEnter(header)
     Paint(header, true)
     GameTooltip:SetOwner(header, "ANCHOR_TOP")
     GameTooltip:SetText(header.store.Name(header))
-    GameTooltip:AddLine(TEXT_SECTION_TIP, 1, 1, 1, true)
+    GameTooltip:AddLine(header.store.Tip, 1, 1, 1, true)
     local note = header.store.Note(header)
     if note then GameTooltip:AddLine(note, 1, 1, 1, true) end
     GameTooltip:Show()
@@ -176,7 +214,6 @@ local function Header(v, key, text, left, top, width, cat, store)
         header = NewHeader(v)
         v.headers[key] = header
     end
-    header.ammo = key == AMMO_KEY
     header.cat, header.store, header.kind = cat, store or STORES.categories, v.kind
     Paint(header, false)
     header.text:SetText(text)
@@ -384,18 +421,13 @@ local function SectionOf(v, button)
     return button.facts and Sections.Of(v.kind, Items.Fresh(button.facts))
 end
 
-function Layout.IsAmmoBag(bag)
-    local _, family = C_Container.GetContainerNumFreeSlots(bag)
-    return bit.band(family or 0, 3) ~= 0
-end
-
 local function Claim(v, bags, drawn, rest, ammo)
     for _, bag in ipairs(bags) do
         local size = Grid.Size(bag)
         local target = rest
-        if ammo and size > 0 and Layout.IsAmmoBag(bag) then target = ammo end
-        Grid.Holder(v.content, bag)
-        for slot = 1, size do
+        if ammo ~= nil and size > 0 and Layout.IsAmmoBag(bag) then target = ammo end
+        if target then Grid.Holder(v.content, bag) else Grid.Hide(bag) end
+        for slot = 1, target and size or 0 do
             local button = Grid.Slot(bag, slot)
             Draw(button, bag, drawn)
             Button.Free(button, nil)
@@ -425,19 +457,35 @@ local function Shelve(v, id, list, columns, top, combine)
     return top + Fill(v, list, columns, top, id)
 end
 
+local function Tuck(v, list)
+    Combine(v, list)
+    local n, free, first = 0, 0, nil
+    for _, button in ipairs(list) do
+        if button.facts then
+            n = n + 1
+            list[n] = button
+        else
+            free = free + 1
+            if first then button:Hide() else first = button end
+        end
+    end
+    for i = #list, n + 1, -1 do list[i] = nil end
+    if first then
+        Button.Free(first, free)
+        list[n + 1] = first
+    end
+end
+
 local function AmmoRow(v, list, columns, top)
     local folded, count = S.Get("ammoFolded"), 0
     for _, button in ipairs(list) do
         if button.facts then count = count + 1 end
-        if folded then
-            button:Hide()
-            button.stamp, button.view, button.cat, button.spot = v.stamp, v, nil, nil
-        end
+        button.stamp, button.view, button.cat, button.spot = v.stamp, v, nil, nil
     end
     local text = TEXT_AMMO:format(folded and "+" or "-", count, #list)
-    Header(v, AMMO_KEY, text, v.pad, top, Grid.Width(columns))
+    Header(v, AMMO_KEY, text, v.pad, top, Grid.Width(columns), AMMO_KEY, STORES.ammo)
+    if folded then Tuck(v, list) end
     top = top + C.LABEL_H
-    if folded then return top end
     return top + Fill(v, list, columns, top)
 end
 
@@ -450,7 +498,8 @@ function Layout.ByBag(v, bags, columns, top, drawn, tail, combine)
         v.claims[section.id] = v.claims[section.id] or {}
     end
     local main, rest = {}, {}
-    local ammo = v.kind == "bags" and S.Get("ammoSection") and {}
+    local ammo
+    if v.kind == "bags" then ammo = S.Get("ammoBag") and {} or false end
     Claim(v, bags, drawn, main, ammo)
     if tail then Claim(v, tail, drawn, rest, ammo) end
     local y = top

@@ -27,8 +27,11 @@ Section controls where the item appears in a grouped view. Existing locks start 
   return to the previous draggable location. Reset restores the default bottom-right placement.
   The keyring opens on the side with space. Docked Bag Space uses its card bounds to fit above,
   below or beside the bags.
-- **Show Ammo Bag** in By Bag puts unassigned quiver and ammo pouch slots on their own row.
-  Click the count to fold or expand. The count covers only the slots left after custom sections.
+- In By Bag, a quiver or ammo pouch sits in its own area under your bags. **Show Ammo Bag** hides or shows that
+  area, as Show Reagent Bag does for the reagent bag; click the bag in the bag bar to see it while hidden.
+  Click the count to fold or expand. Folded, each kind of ammo shows once with its total and the empty slots as
+  one tile, whether Combine Stacks is on or not; expanded, every slot shows. Drop ammo on the count to stow it in
+  the first free slot of an ammo bag. The count covers only the slots left after custom sections.
 - **Quest Items Last** applies to NF sorting within legal bag destinations and to each By Type
   section. Blizzard controls the order when using the game's sorter.
   Opening bags or bank and accepting or removing a quest refreshes quest flags even for unchanged stacks.

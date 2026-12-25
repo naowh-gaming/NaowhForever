@@ -114,7 +114,7 @@ local env = setmetatable({
             return item.name, link, item.quality, 1, 1, "", "", item.stack, "", 0, 1, 0, 0, 0, 0, nil, item.reagent == true
         end,
         GetItemInfoInstant = function(id) return id, "", "", "", 0, ITEMS[id].class, 0 end,
-        GetItemFamily = function() return 0 end,
+        GetItemFamily = function(id) return ITEMS[id].family or 0 end,
         GetDetailedItemLevelInfo = function() return 1 end,
     },
     C_Timer = { NewTicker = function(_, fn)
@@ -295,6 +295,7 @@ local STEP, GAP = 41, 4
 B.Themes = { Header = function() return { r = 1, g = 1, b = 1 } end }
 local Dropped, taking
 B.Button = { Free = function() end, OnDrop = function(fn) Dropped = fn end }
+function B.Button.Total() end
 function B.Button.Take()
     local from = taking
     taking = nil
@@ -385,21 +386,23 @@ env.bit.band = function(a, b)
     if b == 3 then return a % 4 end
     return oldBand(a, b)
 end
-values.ammoSection, bags[1].family = true, 1
+values.ammoBag, bags[1].family = true, 1
 After(bagView, 4)
 local ammo = bagView.headers.ammoBag
 Check("ammo row uses real slots", ammo and #Layout.Placed(bagView) == 13)
 ammo.scripts.OnClick(ammo, "LeftButton")
 After(bagView, 4)
-Check("ammo folds without losing normal or reagent slots", values.ammoFolded and #Layout.Placed(bagView) == 9)
+Check("ammo folds to one tile for each kind and one for its empty slots, and keeps normal and reagent slots",
+    values.ammoFolded and #Layout.Placed(bagView) == 11)
 ammo.scripts.OnClick(ammo, "LeftButton")
 After(bagView, 4)
 Check("ammo expands", not values.ammoFolded and #Layout.Placed(bagView) == 13)
 bags[1].family, bags[REAGENT_BAG].family = 32, 2
 values.ammoFolded = true
 After(bagView, 4)
-Check("ammo in reagent slot folds, herb bag remains", #Layout.Placed(bagView) == 10)
-values.ammoSection, values.ammoFolded, env.bit.band = nil, nil, oldBand
+Check("ammo in reagent slot folds, herb bag remains", #Layout.Placed(bagView) == 13
+    and Label(ammo) == "+ Ammo (2/3)")
+values.ammoBag, values.ammoFolded, env.bit.band = nil, nil, oldBand
 
 Reset({ [BANK_1] = 5, [BANK_2] = 5 })
 Put(BANK_1, 2, 2488); Put(BANK_2, 5, 118, 1)
@@ -613,6 +616,93 @@ do
     Check("with only that bag shown, its own empty slots are counted", tile and tile.bag == 1 and tile.count == 4)
     values.foldEmpty = nil
     B.Grid.Free, B.Button.Free = GridFree, ButtonFree
+end
+
+-- An ammo bag shown apart: under the main grid, folded or open as one, with or without Combine Stacks.
+do
+    local ARROW, BULLET, QUIVER = 2512, 2516, 2
+    ITEMS[ARROW] = { name = "Rough Arrow", stack = 200, class = 6, family = 1, quality = 1 }
+    ITEMS[BULLET] = { name = "Light Shot", stack = 200, class = 6, family = 1, quality = 1 }
+    local ButtonFree, ButtonTotal, free, totals = B.Button.Free, B.Button.Total, {}, {}
+    B.Button.Free = function(button, count) free[button] = count end
+    B.Button.Total = function(button, count) totals[button] = count end
+    Reset({ [0] = 4, [1] = 0, [QUIVER] = 8, [3] = 0, [4] = 0, [REAGENT_BAG] = 0 })
+    Put(0, 1, 2488); Put(0, 2, ARROW, 50)
+    Put(QUIVER, 1, ARROW, 200); Put(QUIVER, 2, BULLET, 150); Put(QUIVER, 3, ARROW, 120); Put(QUIVER, 5, ARROW, 30)
+    local view = Layout.New(NewFrame(), "bags")
+    local band = env.bit.band
+    env.bit.band = function(a, c)
+        if c == 3 then return a % 4 end
+        return band(a, c)
+    end
+    bags[QUIVER].family, values.ammoBag, values.ammoFolded = 1, true, true
+    local function Draw(combine)
+        Layout.Reset(view)
+        for _, list in pairs(buttons) do for _, button in pairs(list) do button.shown = false end end
+        local tall = Layout.ByBag(view, C.BAGS, 4, 0, nil, nil, combine)
+        Layout.Done(view)
+        return tall
+    end
+    local function Shown()
+        local n = 0
+        for slot = 1, 8 do if buttons[QUIVER][slot].shown then n = n + 1 end end
+        return n
+    end
+    local folded = Draw()
+    local slots, name = buttons[QUIVER], view.headers.ammoBag
+    Check("a folded ammo bag has its slots used and + in its name", Label(name) == "+ Ammo (4/8)")
+    Check("folded, each kind of ammo shows once with its total", totals[slots[1]] == 350 and totals[slots[2]] == 150
+        and not slots[3].shown and not slots[5].shown)
+    Check("and its empty slots are one tile with a count", Shown() == 3 and slots[4].shown and free[slots[4]] == 4)
+    Check("it sits under the main grid", Top(name) > buttons[0][4].y and slots[1].y > Top(name))
+    Check("ammo in another bag stays there, uncounted", buttons[0][2].shown and buttons[0][2].y == buttons[0][1].y)
+    name.scripts.OnClick(name, "LeftButton")
+    Check("a click on its name opens it", values.ammoFolded == false)
+    local open = Draw(true)
+    Check("open, every slot shows, even with Combine Stacks on", Shown() == 8 and Label(name) == "- Ammo (4/8)"
+        and open > folded and free[slots[4]] == nil)
+    values.ammoBag = false
+    local without = Draw()
+    Check("turned off, the ammo bag is hidden and leaves no gap", Shown() == 0 and without < open
+        and #Layout.Placed(view) == 4 and buttons[0][2].shown)
+    values.ammoBag = true
+    Draw()
+    Check("turned on, it is back", Shown() == 8)
+    name.scripts.OnClick(name, "LeftButton")
+    Check("and another folds it", values.ammoFolded == true)
+    Draw()
+    Pickup(0, 1)
+    name.scripts.OnReceiveDrag(name)
+    Check("an item the bag refuses stays on the cursor", cursor and cursor.id == 2488)
+    Pickup(0, 1)
+    Pickup(0, 2)
+    name.scripts.OnReceiveDrag(name)
+    Check("ammo dropped on its name goes in its first free slot", cursor == nil and At(QUIVER, 4) == ARROW
+        and At(0, 2) == nil)
+    -- Your own By Bag sections claim ammo, and dropping it on the bag's name takes it back.
+    local shots = Sec.Add("bags", "Shots", "")
+    Sec.Pin("bags", BULLET, shots)
+    Draw()
+    Check("a section claims its ammo out of the bag's area", slots[2].cat == shots and slots[1].cat == nil
+        and slots[2].y < Top(name))
+    Pickup(QUIVER, 2)
+    taking = slots[2]
+    name.scripts.OnReceiveDrag(name)
+    Check("dropped on the bag's name, it leaves the section", Sec.PinOf("bags", BULLET) == nil and cursor == nil
+        and Layout.NeedsPlace(view, {}))
+    Sec.Remove("bags", shots)
+
+    values.fillTopDown, values.ammoFolded = false, false
+    Draw()
+    Check("filled from the bottom, the area fills the same way", Shown() == 8 and slots[1].y > slots[8].y
+        and slots[1].x > slots[2].x)
+    values.fillTopDown, values.ammoFolded = nil, true
+
+    for slot = 1, 8 do Put(QUIVER, slot, nil) end
+    Draw()
+    Check("an empty ammo bag still shows its free slots", Label(name) == "+ Ammo (0/8)" and Shown() == 1)
+    values.ammoBag, values.ammoFolded, bags[QUIVER].family, env.bit.band = nil, nil, nil, band
+    B.Button.Free, B.Button.Total = ButtonFree, ButtonTotal
 end
 
 -- The bank window itself: a bag that changes size is laid out again, and a sort ends in bag order.

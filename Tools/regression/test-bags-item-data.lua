@@ -41,7 +41,7 @@ end
 
 local frames, timers, draws, money = {}, {}, 0, 0
 local B
-local Layout = { New = Region, Reset = noop, Dim = noop, Forget = noop, DimAll = noop, Placed = function() return {} end,
+local Layout = { New = Region, Reset = noop, Dim = noop, Forget = noop, DimAll = noop, IsAmmoBag = noop, Placed = function() return {} end,
     Categories = function() for slot = 1, #SLOTS do B.Items.Facts(BAG, slot) end return 100 end,
     Done = function() draws = draws + 1 end }
 B = { On = function() return true end, C = setmetatable({ BAGS = { 0, 1 }, BAG_PAD = 8, REAGENT_BAG = 5, KEYRING = -2, TOOLS = {} }, { __index = function() return 1 end }),

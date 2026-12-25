@@ -13,7 +13,7 @@ local S = ns.UI.ModuleSettings("bags", {
     otherColor = { r = 0.25, g = 0.6, b = 1 },
     font = "", stackSize = 0, markSize = 11, goldSize = 12, freeSize = 14, bagCountSize = 10, cooldownSize = 12,
     categories = true, splitSets = F.splitSets,
-    ammoSection = F.ammoSection, ammoFolded = false, questLast = F.questLast,
+    ammoBag = true, ammoFolded = false, questLast = F.questLast,
     compactHeader = F.compactHeader, quickShortcut = F.quickShortcut,
     showCharacters = true, showView = true, showSort = true,
     showReals = F.showReals, balanceIDs = "",

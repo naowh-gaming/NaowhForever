@@ -217,7 +217,7 @@ function B.ViewOptions(root)
         Toggle(root, TEXT_SETS, "splitSets")
     else
         Toggle(root, TEXT_REAGENTS, "reagentSection")
-        Toggle(root, TEXT_AMMO, "ammoSection")
+        Toggle(root, TEXT_AMMO, "ammoBag")
     end
     Toggle(root, TEXT_COMBINE, "combineStacks")
     WorthToggles(root)
