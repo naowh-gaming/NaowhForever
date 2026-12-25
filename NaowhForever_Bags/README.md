@@ -138,6 +138,13 @@ NaowhForever_Bags/
   in the Top Bar's Bag Slots, since a looted or mailed item can't go in them, and that holds for one in the reagent
   bag's slot too. With one bag picked on the bar, the
   folded Empty slot counts that bag's own, whatever it is.
+- Combine Stacks (off by default) shows a stackable item once in every bag window layout, with the count of all its
+  stacks, on one of its stacks in that section: the first to begin with, and then the same one until it is used up
+  (`leads`), so a split dropped in another slot doesn't move the tile. Dragging the tile moves it to the slot it
+  was dropped on, once the bags show the move (`Land`). The other stacks' buttons are hidden, not merged, and the rest
+  close up behind it. Every tile is still a real slot, so a click uses or moves that one stack, as in the game's bags.
+  It is only for the bag window: in the bank you pick stacks to withdraw. While it is on, the window lays out again on
+  every bag change, as By Type always does, so the total is never stale.
 - Sort is NF's own (`Rules/Sorter.lua`): it merges part stacks (splitting off just enough when two won't fit in
   one, as the game swaps them otherwise), packs the plain bags to the front (from the last slot
   back with Start From the Last Bag on), then fills each special bag with what

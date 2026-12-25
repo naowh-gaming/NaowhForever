@@ -303,6 +303,10 @@ function Button.Free(button, n)
     text:Show()
 end
 
+function Button.Total(button, n)
+    SetItemButtonCount(button, n)
+end
+
 function Button.Fade(button, alpha)
     getmetatable(button).__index.SetAlpha(button, alpha)
 end

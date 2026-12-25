@@ -6,7 +6,7 @@
 -- Sort section's items where they are and sorts the rest, for the bags and the bank, and sorts a section with it
 -- off; Undo restores around those slots; with no sections By Bag lays out as one grid, as before, in both windows;
 -- a profile with the old bagSplits saved still loads; and the bank window follows a bag that changes size and ends a
--- sort in bag order.
+-- sort in bag order; and with Combine Stacks on, every layout shows a stackable item once with its total.
 -- Run from the repo root: lua Tools/regression/test-bag-sections.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -163,7 +163,8 @@ function B.Items.Facts(bag, slot)
     if not id then return nil end
     local item = ITEMS[id]
     return { id = id, count = bags[bag][slot].count, name = item.name:lower(), classID = item.class,
-        quality = item.quality, type = "" }
+        quality = item.quality, type = "",
+        stack = item.stack }
 end
 function B.Items.Fresh(f) return f end
 local setReads = 0
@@ -797,5 +798,132 @@ settle()
 Flush()
 Check("and so does the game's sort", InBagOrder())
 values.sorter, values.fillTopDown, values.categories = nil, nil, nil
+
+-- Combine Stacks: By Type shows a stackable item once, on its first stack, with the count of all its stacks.
+local totals = {}
+B.Button.Total = function(button, n) totals[button] = n end
+Reset({ [0] = 6 })
+Put(0, 1, 118, 5); Put(0, 2, 2488); Put(0, 3, 118, 2); Put(0, 4, 2488); Put(0, 5, 2447, 20)
+local typed = Layout.New(NewFrame(), "bags")
+local function Tiles(combine)
+    env.wipe(totals)
+    Layout.Reset(typed)
+    Layout.Categories(typed, { 0 }, 10, C.PAD, nil, nil, combine)
+    Layout.Done(typed)
+    local shown = {}
+    for _, button in ipairs(Layout.Placed(typed)) do
+        if button.facts then shown[#shown + 1] = button end
+    end
+    return shown
+end
+Check("with Combine Stacks off every stack has its own tile", #Tiles(false) == 5 and next(totals) == nil)
+local shown = Tiles(true)
+local potionTile = buttons[0][1]
+Check("on, two stacks of an item show as one tile with their total", #shown == 4 and totals[potionTile] == 7
+    and potionTile.stamp == typed.stamp and buttons[0][3].stamp ~= typed.stamp)
+Check("items that don't stack keep a tile each", buttons[0][2].stamp == typed.stamp
+    and buttons[0][4].stamp == typed.stamp)
+Check("a single stack shows its own count", totals[buttons[0][5]] == 20)
+Put(0, 1, nil)
+Tiles(true)
+Check("when the first stack is used up the next one takes its place", buttons[0][3].stamp == typed.stamp
+    and totals[buttons[0][3]] == 2)
+
+Put(0, 1, 118, 5)
+local bagged = Layout.New(NewFrame(), "bags")
+local function Slots(how)
+    env.wipe(totals)
+    Layout.Reset(bagged)
+    if how == "plain" then
+        Layout.Plain(bagged, { 0 }, 10, C.PAD, 0, nil, true)
+    else
+        Layout.ByBag(bagged, { 0 }, 10, C.PAD, nil, nil, true)
+    end
+    Layout.Done(bagged)
+    return buttons[0][3].stamp ~= bagged.stamp and not buttons[0][3]:IsShown() and totals[buttons[0][1]] == 7
+end
+Check("in By Bag, two stacks of an item show as one tile with their total", Slots("bybag"))
+Check("the empty slot after them still has its tile", buttons[0][6].stamp == bagged.stamp)
+Check("and so does a single bag's view", Slots("plain"))
+
+-- With sections, a combined item dragged to an empty slot in the main grid shows in that slot, not at the end.
+Reset({ [0] = 6 })
+Put(0, 1, 2447, 5); Put(0, 2, 2447, 2); Put(0, 3, 2488); Put(0, 5, 4865, 1)
+local pinned = Sec.Add("bags", "Herbs", "")
+Sec.Pin("bags", 2447, pinned)
+local steady = Layout.New(NewFrame(), "bags")
+local function Steady()
+    env.wipe(totals)
+    Layout.Reset(steady)
+    Layout.ByBag(steady, { 0 }, 4, C.PAD, nil, nil, true)
+    Layout.Done(steady)
+end
+Steady()
+local function Col(slot)
+    local button, first = buttons[0][slot], buttons[0][3]
+    return button.y == first.y and (button.x - first.x) / STEP
+end
+Dropped(buttons[0][1], buttons[0][4])
+Put(0, 4, 2447, 5); Put(0, 1, nil)
+Steady()
+Check("a combined item dragged to an empty slot shows in that slot", buttons[0][4].stamp == steady.stamp
+    and Col(4) == 1 and totals[buttons[0][4]] == 7)
+Check("and its other stack stays hidden", not buttons[0][2]:IsShown())
+Put(0, 4, 4865, 1); Put(0, 5, 2447, 5)
+Steady()
+Check("swapped with the last item, the two trade places", Col(4) == 1 and Col(5) == 2
+    and totals[buttons[0][5]] == 7 and buttons[0][4].facts.id == 4865)
+Sec.Remove("bags", pinned)
+
+-- A split dropped in another slot leaves the tile where it was, and the tile then goes where it is dragged.
+for _, named in ipairs({ false, true }) do
+    local how = named and ", with sections" or ""
+    local other = named and Sec.Add("bags", "Other", "")
+    Reset({ [0] = 6 })
+    Put(0, 3, 118, 10)
+    local view = Layout.New(NewFrame(), "bags")
+    local function Tile()
+        env.wipe(totals)
+        Layout.Reset(view)
+        Layout.ByBag(view, { 0 }, 6, C.PAD, nil, nil, true)
+        Layout.Done(view)
+        local at
+        for slot = 1, 6 do
+            local b = buttons[0][slot]
+            if b.facts and b.facts.id == 118 and b.stamp == view.stamp then at = at and "two tiles" or slot end
+        end
+        return at, at and totals[buttons[0][at]]
+    end
+    local function Drag(from, to)
+        Dropped(buttons[0][from], buttons[0][to])
+        local at = Tile()
+        Check("the tile waits for the bags to show the move" .. how, at == from)
+        bags[0][from], bags[0][to] = bags[0][to], bags[0][from]
+        return Tile()
+    end
+    Tile()
+    for _, split in ipairs({ 1, 5 }) do
+        Put(0, 3, 118, 7); Put(0, split, 118, 3)
+        local at, total = Tile()
+        Check("a split in slot " .. split .. " leaves the tile in place" .. how, at == 3 and total == 10)
+        Put(0, 3, 118, 10); Put(0, split, nil)
+        Tile()
+    end
+    Put(0, 3, 118, 7); Put(0, 5, 118, 3)
+    Tile()
+    for _, move in ipairs({ { 3, 6 }, { 6, 1 }, { 1, 4 } }) do
+        local at, total = Drag(move[1], move[2])
+        Check("dragged to slot " .. move[2] .. " the tile shows there" .. how, at == move[2] and total == 10)
+    end
+    Put(0, 2, 2447, 5); Put(0, 6, 2447, 1)
+    Tile()
+    local at, total = Drag(4, 2)
+    Check("swapped with another combined item, both trade places" .. how, at == 2 and total == 10
+        and buttons[0][4].stamp == view.stamp and totals[buttons[0][4]] == 6)
+    Put(0, 2, nil)
+    at, total = Tile()
+    Check("when its stack is used up the next one shows" .. how, at == 5 and total == 3)
+    if other then Sec.Remove("bags", other) end
+end
 
 print(("PASS bag sections: %d checks"):format(checks))

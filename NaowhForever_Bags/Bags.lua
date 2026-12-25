@@ -27,6 +27,7 @@ local S = ns.UI.ModuleSettings("bags", {
     spacing = 4,
     fillTopDown = true,
     foldEmpty = true,
+    combineStacks = F.combineStacks,
     layout = "flow",
     sorter = "nf",
     sortOrder = "type",

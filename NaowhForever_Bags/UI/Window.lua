@@ -60,7 +60,7 @@ local RELAYOUT_KEYS = { compactHeader = true, showCharacters = true, showView = 
     quickShortcut = true, ammoSection = true, ammoFolded = true, showReals = true, balanceIDs = true,
     bagCorner = true, bagX = true, bagY = true, barMode = true, goldPosition = true, mainFree = true, goldSize = true, freeSize = true, bagCountSize = true,
     specialtyColors = true, reagentColor = true, ammoColor = true, soulColor = true, otherColor = true, columns = true, reagentSection = true, keyringSection = true, categories = true, splitSets = true,
-    layout = true, foldEmpty = true, fillTopDown = true, markLevel = true, markBound = true, markJunk = true,
+    layout = true, foldEmpty = true, combineStacks = true, fillTopDown = true, markLevel = true, markBound = true, markJunk = true,
     markLock = true, quickActions = true, catOrder = true, catHidden = true, catFolded = true, catNames = true, catCustom = true,
     catPins = true, catBreak = true, catSpots = true, sortOrder = true, questLast = true, bagSections = true, bagPins = true }
 local RESIZE_KEYS = { squareIcons = true, font = true, stackSize = true, markSize = true, cooldownSize = true,
@@ -335,15 +335,16 @@ local function Draw(drawn)
     local columns = Columns()
     local top = PAD
     Layout.Reset(view)
+    local combine = S.Get("combineStacks")
     if S.Get("categories") then
-        top = top + Layout.Categories(view, ALL_BAGS, columns, top, only, drawn)
+        top = top + Layout.Categories(view, ALL_BAGS, columns, top, only, drawn, combine)
     elseif only then
-        top = top + Layout.Plain(view, ALL_BAGS, columns, top, only, drawn)
+        top = top + Layout.Plain(view, ALL_BAGS, columns, top, only, drawn, combine)
     else
         local reagents = Grid.Size(C.REAGENT_BAG) > 0 and (S.Get("reagentSection")
             or (S.Get("ammoSection") and Layout.IsAmmoBag(C.REAGENT_BAG)))
         if not reagents then Grid.Hide(C.REAGENT_BAG) end
-        top = top + Layout.ByBag(view, C.BAGS, columns, top, drawn, reagents and REAGENT_LIST or nil)
+        top = top + Layout.ByBag(view, C.BAGS, columns, top, drawn, reagents and REAGENT_LIST or nil, combine)
     end
     Layout.Done(view)
     local width = WindowWidth(columns)
@@ -422,7 +423,8 @@ local function Redraw()
         wipe(dirty)
         return Relayout()
     end
-    if S.Get("categories") or (not only and S.Get("ammoSection")) or (Still() and Layout.NeedsPlace(view, dirty)) then
+    if S.Get("categories") or S.Get("combineStacks") or (not only and S.Get("ammoSection"))
+        or (Still() and Layout.NeedsPlace(view, dirty)) then
         Draw(dirty)
     else
         for bag in pairs(dirty) do Grid.Redraw(bag) end

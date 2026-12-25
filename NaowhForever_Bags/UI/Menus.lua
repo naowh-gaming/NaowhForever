@@ -55,6 +55,7 @@ local TEXT_FOLD_EMPTY = ns.L("Fold Empty Slots")
 local TEXT_SETS = ns.L("Separate Gear Sets")
 local TEXT_REAGENTS = ns.L("Show Reagent Bag")
 local TEXT_AMMO = ns.L("Show Ammo Bag")
+local TEXT_COMBINE = ns.L("Combine Stacks")
 
 local function NewSection(rule)
     ns.PromptText(TEXT_NEW_ASK, "", NAME_LETTERS, function(name)
@@ -218,6 +219,7 @@ function B.ViewOptions(root)
         Toggle(root, TEXT_REAGENTS, "reagentSection")
         Toggle(root, TEXT_AMMO, "ammoSection")
     end
+    Toggle(root, TEXT_COMBINE, "combineStacks")
     WorthToggles(root)
     root:CreateDivider()
 end

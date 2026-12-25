@@ -30,6 +30,7 @@ local SECTION_ORDERS = {
 local views = {}
 local kept, joined, spill = {}, {}, {}
 local fixed = {}
+local firsts = {}
 local dragging, stale, keys, questLast
 
 local AMMO_KEY = "ammoBag"
@@ -164,7 +165,7 @@ end
 
 function Layout.New(content, kind, pad)
     local v = { content = content, kind = kind, pad = pad or C.PAD, headers = {}, used = {}, groups = {}, claims = {}, bags = {},
-        placed = {}, ranks = {} }
+        placed = {}, ranks = {}, leads = {} }
     views[#views + 1] = v
     return v
 end
@@ -207,6 +208,7 @@ local function Dropped(from, to)
     if not f then return end
     if from.cat and (v ~= to.view or from.cat ~= to.cat) then v.emptied = true end
     if v ~= to.view then return end
+    v.dropFrom, v.dropTo, v.dropID = from, to, f.id
     if B.Lock.Pinned(f.id) and from.cat and from.cat == to.cat and to.spot then
         Categories.SetSpot(f.id, to.spot)
     elseif from.cat and from.cat ~= to.cat and Sections.PinOf(v.kind, f.id) == from.cat then
@@ -303,6 +305,7 @@ end
 
 function Layout.Forget(v)
     wipe(v.ranks)
+    wipe(v.leads)
 end
 
 local function Fill(v, list, columns, top, cat)
@@ -314,7 +317,50 @@ local function Fill(v, list, columns, top, cat)
     return Grid.Height(math.ceil(n / columns))
 end
 
-function Layout.Plain(v, bags, columns, top, only, drawn)
+local function Holds(button, id)
+    return button.facts ~= nil and button.facts.id == id
+end
+
+local function Land(v)
+    local from, to, id = v.dropFrom, v.dropTo, v.dropID
+    if not from or Holds(from, id) or not Holds(to, id) then return end
+    v.leads[from], v.leads[to] = v.leads[to], id
+    v.dropFrom, v.dropTo, v.dropID = nil, nil, nil
+end
+
+local function Combine(v, list)
+    Land(v)
+    wipe(firsts)
+    local leads, n = v.leads, 0
+    for _, button in ipairs(list) do
+        local f = button.facts
+        button.total = f and f.count
+        if f and (f.stack or 1) > 1 then
+            local first = firsts[f.id]
+            if not first or (leads[button] == f.id and leads[first] ~= f.id) then firsts[f.id] = button end
+        end
+    end
+    for _, button in ipairs(list) do
+        local f = button.facts
+        local first = f and firsts[f.id]
+        if first and first ~= button then
+            first.total = first.total + f.count
+            leads[button] = nil
+            button:Hide()
+        else
+            if first then leads[button] = f.id end
+            n = n + 1
+            list[n] = button
+        end
+    end
+    for i = #list, n + 1, -1 do list[i] = nil end
+    for i = 1, n do
+        if list[i].total then Button.Total(list[i], list[i].total) end
+    end
+    return list
+end
+
+function Layout.Plain(v, bags, columns, top, only, drawn, combine)
     Track(v, bags, only)
     local list = {}
     for _, bag in ipairs(bags) do
@@ -330,6 +376,7 @@ function Layout.Plain(v, bags, columns, top, only, drawn)
             Grid.HideFrom(bag, size + 1)
         end
     end
+    if combine then Combine(v, list) end
     return Fill(v, list, columns, top)
 end
 
@@ -360,7 +407,8 @@ local function Claim(v, bags, drawn, rest, ammo)
     end
 end
 
-local function Shelve(v, id, list, columns, top)
+local function Shelve(v, id, list, columns, top, combine)
+    if combine then Combine(v, list) end
     local kind = v.kind
     local text = Sections.Name(kind, id)
     local open = #list > 0 and not Sections.Folded(kind, id)
@@ -393,7 +441,7 @@ local function AmmoRow(v, list, columns, top)
     return top + Fill(v, list, columns, top)
 end
 
-function Layout.ByBag(v, bags, columns, top, drawn, tail)
+function Layout.ByBag(v, bags, columns, top, drawn, tail, combine)
     Track(v, bags)
     if tail then Track(v, tail) end
     local ordered = Sections.Ordered(v.kind)
@@ -407,13 +455,17 @@ function Layout.ByBag(v, bags, columns, top, drawn, tail)
     if tail then Claim(v, tail, drawn, rest, ammo) end
     local y = top
     for _, section in ipairs(ordered) do
-        y = Shelve(v, section.id, v.claims[section.id], columns, y) + C.SECTION_GAP
+        y = Shelve(v, section.id, v.claims[section.id], columns, y, combine) + C.SECTION_GAP
     end
-    y = y + Fill(v, Steady(v, "main", main), columns, y)
+    main = Steady(v, "main", main)
+    if combine then Combine(v, main) end
+    y = y + Fill(v, main, columns, y)
     if ammo and #ammo > 0 then y = AmmoRow(v, ammo, columns, y + C.SECTION_GAP) end
     if tail then
         if (#main > 0 or (ammo and #ammo > 0)) and #rest > 0 then y = y + Grid.Gap() end
-        y = y + Fill(v, Steady(v, "rest", rest), columns, y)
+        rest = Steady(v, "rest", rest)
+        if combine then Combine(v, rest) end
+        y = y + Fill(v, rest, columns, y)
     end
     v.from, v.to, v.moving = nil, nil, nil
     return y - top
@@ -578,7 +630,7 @@ local function Free(v)
     return empty
 end
 
-function Layout.Categories(v, bags, columns, top, only, drawn)
+function Layout.Categories(v, bags, columns, top, only, drawn, combine)
     Track(v, bags, only)
     Gather(v, bags, only, drawn)
     local mode = S.Get("layout")
@@ -589,6 +641,7 @@ function Layout.Categories(v, bags, columns, top, only, drawn)
     for i = 1, C.FLOW_COLUMNS do cols.tops[i] = top end
     local function Put(key, cat, text, list)
         if cat then
+            if combine then Combine(v, list) end
             table.sort(list, InOrder)
             Spots(list)
         end

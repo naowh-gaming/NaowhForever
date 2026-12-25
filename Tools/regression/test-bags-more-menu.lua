@@ -7,7 +7,7 @@ local checks = 0
 local function check(label, ok) assert(ok, label); checks = checks + 1 end
 local function noop() end
 
-local values = { categories = true, foldEmpty = true, splitSets = false, reagentSection = true }
+local values = { categories = true, combineStacks = false, foldEmpty = true, splitSets = false, reagentSection = true }
 local made, asked, root = {}, nil, nil
 
 local function Row(kind, text, isOn, click)
@@ -92,9 +92,11 @@ rows["Include Bank"].tooltip(tip)
 check("or that Bag Worth is", said == "Needs Bag Worth on.")
 ns.Market = nil
 
+local typed = rows["Combine Stacks"] ~= nil
 values.categories = false
 rows = Open()
 check("By Bag has its own switches", rows["Show Reagent Bag"] and rows["Show Ammo Bag"] and not rows["Fold Empty Slots"])
+check("Combine Stacks is offered in both", rows["Combine Stacks"] and typed)
 rows["New Section..."].click()
 check("New Section makes a By Bag section there", #made == 2 and made[2] == "bags:Herbs")
 
