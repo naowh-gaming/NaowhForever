@@ -107,7 +107,9 @@ NaowhForever_Bags/
   in at the rounded corners (5/64), so this takes it off and no more of the picture.
   With the quest border's frame gone, a quest item's own border is gold instead.
 - With Square Icons on, the game's `IconBorder` is hidden after each `SetItemButtonQuality`, which shows it. Setting
-  its alpha doesn't last: an item button's own `SetAlpha`, which dims it in a search, sets the border's alpha too.
+  its alpha doesn't last: an item button's own `SetAlpha` sets the border's alpha too.
+- That `SetAlpha` replaces the frame's and reaches only the game's own parts of the button. `Button.Fade`, which dims
+  items in a search, calls the frame's, so the item level and every other mark on the button fades with it.
 - The keyring's bar icon is a solid black square with no frame, so it is drawn with `ADD`, which drops the black,
   and is never zoomed.
 - The bag button beside the keyring shows total free space. Clicking it or the arrow expands the

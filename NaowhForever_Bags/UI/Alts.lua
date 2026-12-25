@@ -118,7 +118,7 @@ local function Paint(button, f, count, where)
     SetItemButtonTexture(button, C_Item.GetItemIconByID(f.id))
     SetItemButtonCount(button, count or 1)
     button:SetItemButtonQuality(f.quality, f.link)
-    button:SetAlpha(matcher and not matcher(f) and C.DIM_ALPHA or 1)
+    B.Button.Fade(button, matcher and not matcher(f) and C.DIM_ALPHA or 1)
     button:Show()
 end
 
