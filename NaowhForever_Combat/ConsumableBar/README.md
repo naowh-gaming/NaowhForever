@@ -154,6 +154,8 @@ NaowhForever_Combat/ConsumableBar/
   NF Drink drinks, NF Bandage bandages. Scan Bags and Ask to Add skip what is covered; adding one
   by hand asks first. A food that is a drink too (`ns.IsFoodAndDrink`, an Enriched Manna Biscuit) is
   covered by the food button and by the drink button and NF Drink, which can use it.
+- Rumsey Rum and Gordok Green Grog give a Stamina buff. Scan Bags and Ask to Add group them
+  under Elixirs so they can sit beside food and water on the bar.
 - Either Food & Drink button on the bar counts as the buttons being there (`CB.HasFoodButtons`), so
   one left alone still keeps the Food & Drink Bar aside and its keys working. The drink button
   counts only for a class with mana: a warrior on a caster's profile does not see it, so it does not

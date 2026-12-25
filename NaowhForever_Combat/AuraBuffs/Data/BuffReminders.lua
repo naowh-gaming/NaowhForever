@@ -189,7 +189,7 @@ for _, id in ipairs(D.DEFAULT_GROUPS.battle.items) do
     if not D.JUJU[id] then table.insert(D.BATTLE_WITHOUT_CACHE.items, id) end
 end
 D.OTHER = {
-    { name = "Rum", items = { 21151, 18269, 21114, 287972, 17048, 20709 },
+    { name = "Rum", items = ns.RUM_ITEMS,
         auras = { 25804, 22789, 25722, 20875, 25037 } },
     { name = "Holiday Event", items = { 18284, D.MISTLETOE }, auras = { 22790, 26004 } },
     { name = "Juju Ember", items = { 12455 }, auras = { 16326 } },
