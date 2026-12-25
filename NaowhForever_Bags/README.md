@@ -68,6 +68,7 @@ NaowhForever_Bags/
                           dimmed by search
     BuySlots.lua          Buy Slots passed to the game's own purchase button, and its question in the NF look
     BagBar.lua            the bag row: how full each bag is, hover lights it, click shows only it, drag to swap
+    WorthBar.lua          The Market's Bag Worth as a line along the bottom, details on hover (Bags.WorthBar)
     QuickBar.lua          Quick Actions: the row of spell buttons, and choosing items one by one (Bags.QuickBar)
   UI/
     Window.lua            the bag window: search, bag bar, the grid or sections, the keyring flyout, Sort (right-click undoes),
@@ -214,6 +215,13 @@ NaowhForever_Bags/
   the game refuses an item its cursor stays up and only the player can cancel it, so the chat says so. Right-clicking a
   button lets you choose an item. The overlay remembers the item GUID and checks it again on refresh and
   click. If that slot changes, point at the new item to select it.
+- Bag Worth is The Market's (`Market.BagWorth`), and so are its switches, which the More menu writes to. The window
+  draws it as a line just above the footer instead of The Market's card, which sits on the game's bags and so was as
+  faded as they are. The line keeps its place when the vendor row or Quick Actions come and go, as they go above it.
+  Hovering it lists the five most valuable items and how old the scan is. With Include Bank on the line is your bags
+  and bank together, and hovering it starts with what each is worth. A bank not seen yet is left out of the total.
+  The numbers on your most valuable items show only while you point at it, and its tooltip opens beside the
+  window, on the side with more room, so it doesn't cover them.
 - Locked items are left out, and Disenchant follows the Disenchant window's kept items, gear sets and BiS list
   (`P.Disenchant`). Scrolls and lockboxes above your Comprehension or Lockpicking are left out. A lockbox counts
   only while its tooltip has the game's `LOCKED` line, the one place that says so.

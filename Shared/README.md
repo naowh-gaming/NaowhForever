@@ -543,6 +543,8 @@ What a comment in the code used to say, in short. The house rules behind it are 
   `ns.GamepadOwnsPanels()` it says so in chat instead: `C_Map.OpenWorldMap` runs the game's
   `ShowUIPanel` from our click, and the gamepad builds its bindings inside that, which is how the
   Map Window tainted them. Every "show on the map" in the addon goes through it.
+- A menu row that is an option of the row above it calls `SetNested()`, which indents it and draws it slightly
+  smaller.
 - Every menu, including the Group Finder's Dungeon and Sort menus, goes through `Menus.lua`.
   The game's menu runs our callback securely, but the menu and its entries are
   ours, so its close runs tainted. Under the Gamepad interface style that close changes the

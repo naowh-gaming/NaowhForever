@@ -45,6 +45,12 @@ local HEADER_BUTTONS = {
 }
 local TEXT_NEW_DOTS = ns.L("New Section...")
 local TEXT_LEAVE = ns.L("Remove from Section")
+local TEXT_WORTH = ns.L("Bag Worth")
+local TEXT_WORTH_TIP = ns.L("What your bags would fetch, along the bottom of the window.")
+local TEXT_WORTH_OFF = ns.L("Needs The Market on.")
+local TEXT_WORTH_BANK = ns.L("Include Bank")
+local TEXT_WORTH_BANK_TIP = ns.L("Adds your bank to the total, as it was when you last had it open. Point at the line for each.")
+local TEXT_WORTH_NEEDED = ns.L("Needs Bag Worth on.")
 local TEXT_FOLD_EMPTY = ns.L("Fold Empty Slots")
 local TEXT_SETS = ns.L("Separate Gear Sets")
 local TEXT_REAGENTS = ns.L("Show Reagent Bag")
@@ -171,8 +177,32 @@ function B.BagSectionMenu(owner, kind, id)
     end)
 end
 
-local function Toggle(root, text, key)
-    root:CreateCheckbox(text, function() return S.Get(key) end, function() S.Set(key, not S.Get(key)) end)
+local function Toggle(root, text, key, tip, settings, needs, why)
+    settings = settings or S
+    local box = root:CreateCheckbox(text, function() return settings.Get(key) end,
+        function() settings.Set(key, not settings.Get(key)) end)
+    if tip then
+        box:SetTooltip(function(tooltip)
+            tooltip:SetText(text)
+            tooltip:AddLine(needs and not needs() and why() or tip, 1, 1, 1, true)
+        end)
+    end
+    if needs then box:SetEnabled(needs) end
+    return box
+end
+
+local function WorthToggles(root)
+    local market = ns.Market
+    if not market then return end
+    local function PanelsWhy()
+        return market.On() and ns.GamepadWhy() or TEXT_WORTH_OFF
+    end
+    local function BankWhy()
+        return market.PanelsOn() and TEXT_WORTH_NEEDED or PanelsWhy()
+    end
+    Toggle(root, TEXT_WORTH, "bagWorth", TEXT_WORTH_TIP, market.Settings, market.PanelsOn, PanelsWhy)
+    Toggle(root, TEXT_WORTH_BANK, "bagWorthBank", TEXT_WORTH_BANK_TIP, market.Settings, market.BagWorth.On, BankWhy)
+        :SetNested()
 end
 
 function B.ViewOptions(root)
@@ -188,6 +218,7 @@ function B.ViewOptions(root)
         Toggle(root, TEXT_REAGENTS, "reagentSection")
         Toggle(root, TEXT_AMMO, "ammoSection")
     end
+    WorthToggles(root)
     root:CreateDivider()
 end
 

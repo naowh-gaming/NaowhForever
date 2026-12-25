@@ -1,6 +1,7 @@
 -- Loads the view's part of the bag window's More menu (NaowhForever_Bags/UI/Menus.lua) against stub settings and a
 -- stub menu, and checks: New Section makes one for the view you are in, each switch writes the same setting as the
--- settings page, and a switch that does nothing in this view isn't offered.
+-- settings page, and a switch that does nothing in this view isn't offered;
+-- and Bag Worth's switches write The Market's own settings, and can't be used while its panels are off.
 -- Run from the repo root: lua Tools/regression/test-bags-more-menu.lua
 local checks = 0
 local function check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -12,6 +13,7 @@ local made, asked, root = {}, nil, nil
 local function Row(kind, text, isOn, click)
     local row = { kind = kind, text = text, isOn = isOn, click = click }
     function row:SetTooltip(fn) self.tooltip = fn end
+    function row:SetNested() self.nested = true end
     function row:SetEnabled(on) self.enabled = on end
     function row:SetFlyout() self.flyout = true end
     function row:CreateCheckbox(name, get, set)
@@ -59,6 +61,36 @@ check("only By Type's switches are offered", rows["Fold Empty Slots"] and rows["
 check("a switch shows its setting", rows["Fold Empty Slots"].isOn() and not rows["Separate Gear Sets"].isOn())
 rows["Separate Gear Sets"].click()
 check("and writes it", values.splitSets == true and rows["Separate Gear Sets"].isOn())
+
+check("without The Market there is no Bag Worth switch", rows["Bag Worth"] == nil)
+
+local worth, panels = { bagWorth = false, bagWorthBank = false }, true
+local market = true
+ns.GamepadWhy = function() return "Gamepad" end
+ns.Market = { On = function() return market end, PanelsOn = function() return market and panels end,
+    Settings = { Get = function(key) return worth[key] end, Set = function(key, value) worth[key] = value end },
+    BagWorth = { On = function() return market and panels and worth.bagWorth end } }
+rows = Open()
+check("Include Bank reads as an option of Bag Worth", rows["Include Bank"].nested and not rows["Bag Worth"].nested)
+check("Include Bank waits for Bag Worth", rows["Bag Worth"].enabled() and not rows["Include Bank"].enabled())
+rows["Bag Worth"].click()
+check("Bag Worth writes The Market's setting", worth.bagWorth == true and values.bagWorth == nil
+    and rows["Include Bank"].enabled())
+rows["Include Bank"].click()
+check("and so does Include Bank", worth.bagWorthBank == true)
+panels = false
+check("both wait for The Market's panels", not rows["Bag Worth"].enabled() and not rows["Include Bank"].enabled())
+local said
+local tip = { SetText = noop, AddLine = function(_, text) said = text end }
+rows["Bag Worth"].tooltip(tip)
+check("and say it is the gamepad's doing", said == "Gamepad")
+market = false
+rows["Include Bank"].tooltip(tip)
+check("or that The Market is off", said == "Needs The Market on.")
+market, panels, worth.bagWorth = true, true, false
+rows["Include Bank"].tooltip(tip)
+check("or that Bag Worth is", said == "Needs Bag Worth on.")
+ns.Market = nil
 
 values.categories = false
 rows = Open()

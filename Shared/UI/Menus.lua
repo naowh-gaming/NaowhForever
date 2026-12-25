@@ -5,6 +5,7 @@ local St = ns.Shared.Style
 
 local ROW_H, PAD = 20, 6
 local MARK, DOT, ARROW_SIZE = 12, 6, 10
+local NESTED_MARK = 10
 local DIVIDER_H, COLUMN_GAP, MAX_COLUMNS = 9, 4, 3
 local SCREEN_SHARE = 0.8
 local DROP = 2
@@ -50,6 +51,7 @@ function Element:CreateCheckbox(text, isSelected, setSelected, data)
     return self:Add("checkbox", text, setSelected, isSelected, data)
 end
 function Element:SetEnabled(enabled) self.enabled = enabled end
+function Element:SetNested() self.nested = true end
 function Element:SetTooltip(fn) self.tooltip = fn end
 function Element:SetScrollMode(height) self.height = height end
 function Element:SetFlyout() self.flyout = true end
@@ -143,8 +145,6 @@ local function MakeRow(owner)
     row.text = ns.Font(row, St.TEXT_SIZE)
     row.text:SetJustifyH("LEFT")
     row.mark = row:CreateTexture(nil, "ARTWORK")
-    row.mark:SetSize(MARK, MARK)
-    row.mark:SetPoint("LEFT", PAD, 0)
     row.box = CreateFrame("Frame")
     row.box:SetParent(row)
     row.box:SetAllPoints(row.mark)
@@ -182,7 +182,13 @@ local function ShowRow(row, e)
     end
     if kind == "radio" then row.box:Show() end
     row:SetHeight(kind == "divider" and DIVIDER_H or ROW_H)
-    local left = (kind == "radio" or kind == "checkbox") and PAD + MARK + PAD or PAD
+    local inset = e.nested and PAD + MARK or 0
+    local mark = e.nested and NESTED_MARK or MARK
+    row.mark:SetSize(mark, mark)
+    row.mark:ClearAllPoints()
+    row.mark:SetPoint("LEFT", PAD + inset, 0)
+    row.text:SetFont(ns.UIFontPath(), e.nested and St.SMALL_SIZE or St.TEXT_SIZE, "")
+    local left = inset + ((kind == "radio" or kind == "checkbox") and PAD + mark + PAD or PAD)
     row.text:ClearAllPoints()
     row.text:SetPoint("LEFT", left, 0)
     row.text:SetText(e.text or "")

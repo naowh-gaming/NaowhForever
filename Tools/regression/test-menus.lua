@@ -28,6 +28,7 @@ local function Region(kind)
     function r:GetHeight() return self.h end
     function r:SetWidth(w) self.w = w end
     function r:SetSize(w, h) self.w, self.h = w, h end
+    function r:SetFont(_, size) self.size = size end
     function r:SetPoint(...) self.point = { ... } end
     function r:ClearAllPoints() self.point = nil end
     function r:SetText(t) self.text = t end
@@ -97,6 +98,7 @@ local ns = {
     PadWindow = function(frame, spec) pad.frame, pad.spec = frame, spec end,
     PadFocus = function() return pad.focus end,
     PadPressFocus = function() return pad.pressing and pad.focus end,
+    UIFontPath = function() return "font" end,
     Font = function(parent) return parent:CreateFontString() end,
     Solid = function(parent) return parent:CreateTexture() end,
     Border = function() return {} end,
@@ -165,6 +167,19 @@ check("it lists every element in order",
 check("a title is muted", Row("Title").text.color[1] == T.muted.r)
 check("the chosen radio shows its dot", Row("Pick B").dot:IsShown() and not Row("Pick A").dot:IsShown())
 check("a submenu row shows its arrow", Row("More").arrow:IsShown() and not Row("Run").arrow:IsShown())
+
+local function Nested(_, root)
+    root:CreateCheckbox("Whole", NOTHING, NOTHING)
+    root:CreateCheckbox("Part", NOTHING, NOTHING):SetNested()
+end
+ns.ContextMenu(owner, Nested)
+local whole, part = Row("Whole"), Row("Part")
+check("a nested row starts under the name of the row above it", part.mark.point[2] == whole.text.point[2]
+    and part.text.point[2] > whole.text.point[2])
+check("and is slightly smaller", part.text.size < whole.text.size and part.mark.w < whole.mark.w)
+ns.ContextMenu(owner, Fill)
+check("a row used again for another menu is full size", Row("Run").text.size == whole.text.size
+    and Row("Run").mark.w == whole.mark.w and Row("Run").mark.point[2] == whole.mark.point[2])
 
 Click("Title")
 Click("Off")

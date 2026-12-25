@@ -235,9 +235,6 @@ local function Chrome()
         grip:SetPoint("BOTTOMRIGHT", -GRIP_INSET, GRIP_INSET)
         window.note:SetPoint("BOTTOMRIGHT", -GOLD_INSET, GRIP_INSET)
     end
-    actions:ClearAllPoints()
-    actions:SetPoint("BOTTOMLEFT", PAD, footerHeight)
-    actions:SetPoint("BOTTOMRIGHT", -PAD, footerHeight)
     Gold()
 end
 
@@ -275,8 +272,11 @@ local function Actions()
     actions.where = where
     Window.UpdateMatches(moveMatches)
     actions:SetShown(where ~= nil)
-    local height = where and C.TOOL_H or 0
-    return height + B.QuickBar.Update(window, footerHeight + height)
+    local bottom = footerHeight + B.WorthBar.Update(window, footerHeight)
+    actions:SetPoint("BOTTOMLEFT", PAD, bottom)
+    actions:SetPoint("BOTTOMRIGHT", -PAD, bottom)
+    if where then bottom = bottom + C.TOOL_H end
+    return bottom - footerHeight + B.QuickBar.Update(window, bottom)
 end
 
 local function TitleNeed()

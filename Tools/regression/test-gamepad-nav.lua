@@ -126,6 +126,7 @@ local T = { bg = {}, fg = {}, muted = {}, accent = {} }
 local ns = {
     THEME = T, L = function(s) return s end,
     GamepadStandDown = function() return gamepad end,
+    UIFontPath = function() return "font" end,
     Font = function(parent) return parent:CreateFontString() end,
     Solid = function(parent) return parent:CreateTexture() end,
     Border = function() return { SetColor = NOTHING } end,
