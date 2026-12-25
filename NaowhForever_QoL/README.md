@@ -643,10 +643,11 @@ NaowhForever_QoL/
   stays as you left it until the next crossing. Its first check waits for `PLAYER_ENTERING_WORLD`, after
   the session saved at logout is restored.
 - The Show or Hide Gold per Hour key also starts or pauses the session, so time spent with the box hidden
-  is not counted. With Only in Farm Zones on, its choice holds until you next cross a farm zone's edge;
-  otherwise it is the Gold per Hour Box switch. A paused session is saved at logout even with the box
-  off, or a /reload while it is hidden would lose the farm. A reset drops the saved session too, or it
-  would come back at the next login. The HUD Editor shows the box in any zone.
+  is not counted. With Only in Farm Zones on, its choice holds until you next cross a farm zone's edge,
+  through a /reload too; otherwise it is the Gold per Hour Box switch. A session that has been paused is
+  saved at logout even with the box off, or a /reload while it is hidden would lose the farm. A reset
+  drops the saved session too, and so does a logout with nothing to save, or it would come back at the
+  next login or /reload. The HUD Editor shows the box in any zone.
 - The bag and bank counts read each slot's item ID and stack count through one reused item location,
   not `C_Container.GetContainerItemInfo`, which builds a new table per slot on every bag change.
 - The mail scan (attachments, letters waiting, the soonest expiry) waits a second for a burst of

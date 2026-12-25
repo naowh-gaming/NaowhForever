@@ -5,8 +5,8 @@ local S = ns.QoLSettings
 local LF = ns.LootFeed
 
 local SEPARATOR = ", "
-local OWN_KEYS = { enabled = true, lootFeed = true, lootFeedAutoStart = true, lootFeedZones = true,
-    lootFeedGPHBox = true, lootFeedGPHZones = true }
+local SESSION_KEYS = { enabled = true, lootFeed = true, lootFeedAutoStart = true, lootFeedZones = true }
+local BOX_KEYS = { lootFeedGPHBox = true, lootFeedGPHZones = true }
 
 local events, inside
 
@@ -72,9 +72,9 @@ function LF.AddFarmZone()
 end
 
 hooksecurefunc(S, "Set", function(key)
-    if not OWN_KEYS[key] then return end
+    if not (SESSION_KEYS[key] or BOX_KEYS[key]) then return end
     Apply()
-    if AutoStart() then Check() end
+    if SESSION_KEYS[key] and AutoStart() then Check() end
 end)
 ns.OnApply(Apply)
 

@@ -563,10 +563,14 @@ function ns.LootFeed.ClearHistory()
     if ns.LootFeed.OnSessionChange then ns.LootFeed.OnSessionChange(true) end
 end
 
-function ns.ResetLootFeedSession()
-    if S.Get("lootFeedHistory") and Started() then Archive(LiveRecord(), session.mobs) end
+local function DropSavedSession()
     local saved = ns.AccountSettings().lootFeedSessions
     if saved then saved[ns.CharKey(saved)] = nil end
+end
+
+function ns.ResetLootFeedSession()
+    if S.Get("lootFeedHistory") and Started() then Archive(LiveRecord(), session.mobs) end
+    DropSavedSession()
     sessionStart, sessionValue = nil, 0
     session.time, session.money, session.quest, session.auction, session.vendor = 0, 0, 0, 0, 0
     session.junk, session.kills, session.paused = 0, 0, nil
@@ -610,7 +614,7 @@ local function SaveSession()
     store[key] = { time = Elapsed(), at = GetTime(), ended = time(), running = sessionStart ~= nil,
         value = sessionValue, money = session.money, quest = session.quest, auction = session.auction,
         vendor = session.vendor, junk = session.junk, kills = session.kills, paused = session.paused, items = items, zones = zones,
-        mobs = mobs }
+        mobs = mobs, keyShown = keyShown, keyInside = keyInside }
 end
 
 local function LoadSession(isReload)
@@ -629,6 +633,7 @@ local function LoadSession(isReload)
     session.quest, session.junk, session.kills = saved.quest or 0, saved.junk or 0, saved.kills or 0
     session.paused = saved.paused or (not isReload and S.Get("lootFeedManualStart")) or nil
     sessionStart = isReload and saved.running and saved.at or nil
+    if isReload then keyShown, keyInside = saved.keyShown, saved.keyInside end
     for _, item in ipairs(saved.items) do
         local entry = { link = item[1], count = item[2], worth = item[3], quality = item[4] }
         session.items[entry.link] = entry
@@ -889,7 +894,11 @@ end
 
 local function OnEvent(_, event, text, ...)
     if event == "PLAYER_LOGOUT" then
-        if S.Get("lootFeedGPH") or S.Get("lootFeedGPHBox") or S.Get("lootFeedHistory") or session.paused then SaveSession() end
+        if S.Get("lootFeedGPH") or S.Get("lootFeedGPHBox") or S.Get("lootFeedHistory") or session.time > 0 then
+            SaveSession()
+        else
+            DropSavedSession()
+        end
         return
     end
     if event == "BAG_UPDATE_DELAYED" then
@@ -1125,7 +1134,12 @@ ns.LootFeed.ApplyBox = ApplyBox
 function NaowhForever_ToggleGoldPerHour()
     if not On() then return ns.Print(TEXT_GPH_OFF) end
     local show = not (box and box:IsShown())
-    if show ~= (sessionStart ~= nil) then StartStop() end
+    if show ~= (sessionStart ~= nil) then
+        StartStop()
+    elseif not show then
+        session.paused = true
+        ShowRate()
+    end
     if S.Get("lootFeedGPHZones") then
         if show then S.Set("lootFeedGPHBox", true) end
         keyShown, keyInside = show, ns.LootFeed.InFarmZone()
@@ -1192,5 +1206,8 @@ boot:SetScript("OnEvent", function(self, event, _, isReload)
         return
     end
     self:UnregisterAllEvents()
-    if On() then LoadSession(isReload) end
+    if On() then
+        LoadSession(isReload)
+        ApplyBox()
+    end
 end)

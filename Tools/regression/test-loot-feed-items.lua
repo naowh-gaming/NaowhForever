@@ -425,9 +425,10 @@ local saved = account.lootFeedSessions["Me-Realm"]
 check("logout saves the session for this character", saved and saved.value == 500 and saved.time == 600)
 check("with its items", saved.items[1][1] == WOOL and saved.items[1][2] == 2 and saved.items[1][3] == 500)
 
-local function Reload(isReload)
+local function Reload(isReload, zoneChunk)
     local first = #frames + 1
     chunk()
+    if zoneChunk then zoneChunk() end
     for i = first, #frames do
         local f = frames[i]
         if f.events.PLAYER_LOGIN then
@@ -869,5 +870,61 @@ ns.Print = function(line) told = line end
 S.Set("lootFeed", false)
 Press()
 check("the key says so while the Loot Feed is off", told ~= nil and not Shown())
+
+local function Restart(isReload)
+    local last
+    for _, f in ipairs(frames) do
+        if f.events.PLAYER_LOGOUT then last = f end
+    end
+    if last then last.scripts.OnEvent(last, "PLAYER_LOGOUT") end
+    for _, f in ipairs(frames) do f.events = {} end
+    box = Reload(isReload, zones)
+    Press = env.NaowhForever_ToggleGoldPerHour
+    for _, f in ipairs(frames) do
+        if f.events.CHAT_MSG_LOOT then events = f end
+    end
+end
+defaults.lootFeed, defaults.lootFeedHistory, defaults.lootFeedKeepSession = true, false, false
+defaults.lootFeedGPHZones, defaults.lootFeedGPHBox, defaults.lootFeedAutoStart = false, true, false
+account.lootFeedSessions = nil
+Restart(true)
+Press()
+Loot(WOOL)
+running, paused = Running()
+check("hidden before the first loot, the key still pauses", not running and paused and Value() == 0)
+
+Press()
+Loot(WOOL)
+now = now + 600
+Press()
+Restart(true)
+check("a reload keeps the paused session", select(3, ns.LootFeed.Session()) == 600)
+ns.LootFeed.StartStop()
+now = now + 100
+Restart(true)
+check("resumed with the box off, it is still saved", select(3, ns.LootFeed.Session()) == 700)
+ns.LootFeed.StartStop()
+Restart(false)
+check("a new login starts from zero", select(3, ns.LootFeed.Session()) == 0)
+Restart(true)
+check("and a reload does not bring the old session back", select(3, ns.LootFeed.Session()) == 0)
+
+defaults.lootFeedGPHZones, defaults.lootFeedGPHBox = true, true
+zone = "Elwynn Forest"
+Restart(true)
+Press()
+now = now + 60
+Restart(true)
+check("the box the key showed off the list stays through a reload", box and Shown() and Running())
+
+zone = "Westfall"
+defaults.lootFeedGPHZones, defaults.lootFeedAutoStart = false, false
+Restart(true)
+if not Running() then ns.LootFeed.StartStop() end
+defaults.lootFeedAutoStart = true
+ns.Apply()
+Press()
+running, paused = Running()
+check("after a profile turns Start in Farm Zones on, the key still pauses", not Shown() and not running and paused)
 
 print(("test-loot-feed-items: %d checks passed"):format(checks))
