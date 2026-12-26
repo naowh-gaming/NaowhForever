@@ -737,7 +737,7 @@ do
         "if not Clock.Shown() then\n        if Clock.ticker then Clock.ticker:Cancel(); Clock.ticker = nil end", 1, true) ~= nil)
 end
 
--- Rested starts after the quest XP shown, not under it.
+-- Rested starts after the quest XP shown, not under it; with no room left after it, it runs over it as stripes alone.
 do
     local source = Read("NaowhForever_QoL/XP/XPBar.lua")
     local chunk = Consts(source) .. "local Look = {}\n"
@@ -750,24 +750,42 @@ do
         function t.SetWidth(self, w) self.w = w end
         function t.Show(self) self.shown = true end
         function t.Hide(self) self.shown = false end
+        function t.SetShown(self, on) self.shown = on end
         return t
     end
     local S = Settings({ xpBarIncomplete = false })
-    local restedEnd
-    local FX = { Segments = function(_, _, _, e) restedEnd = e end }
+    local restedEnd, over
+    local FX = { Segments = function(_, _, _, e, _, _, o) restedEnd, over = e, o end }
     local Look = Load(chunk .. "\nreturn Look", { S = S, FX = FX })
     local b = { fill = Tex(), done = Tex(), open = Tex(), rested = Tex() }
     Look.Segments(b, 1000, 20, 100, 50, 150, 1000, false)
     check("rested starts where the completed quests end", b.rested.points.TOPLEFT == 300 and b.rested.w == 150
-        and restedEnd == 450)
+        and restedEnd == 450 and b.rested.shown and not over)
     S.Set("xpBarIncomplete", true)
     Look.Segments(b, 1000, 20, 100, 50, 150, 1000, false)
     check("with Incomplete Quests on, after those too", b.rested.points.TOPLEFT == 350 and restedEnd == 500)
     S.Set("xpBarIncomplete", false)
     Look.Segments(b, 1000, 80, 100, 0, 150, 1000, false)
-    check("rested past the end of the bar is cut at the end", b.rested.w == 100 and restedEnd == 1000)
-    Look.Segments(b, 1000, 90, 100, 0, 150, 1000, false)
-    check("no room left after the quests: no rested band", not b.rested.shown and restedEnd == nil)
+    check("rested past the end of the bar is cut at the end", b.rested.w == 100 and restedEnd == 1000 and not over)
+    Look.Segments(b, 1000, 60, 500, 0, 150, 1000, false)
+    check("no room left after the quests: over them from your XP on, as stripes with no band", over
+        and not b.rested.shown and b.rested.points.TOPLEFT == 600 and b.rested.w == 150 and restedEnd == 750)
+    Look.Segments(b, 1000, 60, 500, 0, 1500, 1000, false)
+    check("and cut at the end of the bar there too", over and b.rested.w == 400 and restedEnd == 1000)
+    Look.Segments(b, 1000, 60, 398, 0, 150, 1000, false)
+    check("less room than the smallest band counts as none", over and restedEnd == 750)
+    Look.Segments(b, 1000, 60, 397, 0, 150, 1000, false)
+    check("with room for it, the band is back after the quests", b.rested.shown and not over
+        and b.rested.points.TOPLEFT == 997)
+    Look.Segments(b, 1000, 60, 500, 0, 0, 1000, false)
+    check("not rested: nothing over the quests", not b.rested.shown and restedEnd == nil)
+    Look.Segments(b, 1000, 99.8, 0, 0, 150, 1000, false)
+    check("almost level with no quest XP: still a band, as there is nothing to run over", b.rested.shown and not over)
+    S.Set("xpBarIncomplete", true)
+    Look.Segments(b, 1000, 60, 100, 500, 150, 1000, false)
+    check("quests in progress filling the bar are run over too", over and b.rested.points.TOPLEFT == 600)
+    Look.Segments(b, 1000, 100, 0, 0, 0, 1, true)
+    check("at max level: nothing", not b.rested.shown and restedEnd == nil and not over)
 end
 
 print(("test-xp-bar: %d checks passed"):format(checks))
