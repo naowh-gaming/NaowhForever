@@ -1,10 +1,10 @@
--- TrainingBuilds.lua: each class's talent tree, built from game build 1.60.1.70790.
+-- TrainingBuilds.lua: each class's talent tree, built from game build 1.60.1.71619.
 local ns = _G.NaowhForever
 
 ns.TrainingBuilds = {
     [1] = {
         specs = { "Arms", "Fury", "Protection" },
-        rev = 2,
+        rev = 3,
         replaced = { [113636] = 2 },
         talents = {
             [105926] = { 20504, 2, 5, 2, 4 },
@@ -58,7 +58,7 @@ ns.TrainingBuilds = {
             [110857] = { 1323964, 5, 2, 2, 2 },
             [110858] = { 12862, 2, 6, 1, 1 },
             [113569] = { 1323967, 2, 5, 2, 3, 105934 },
-            [113570] = { 12962, 5, 1, 3, 3 },
+            [113570] = { 12962, 3, 1, 3, 3 },
             [113636] = { 1329555, 1, 4, 2, 2 },
         },
     },

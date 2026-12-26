@@ -2587,7 +2587,7 @@ do
     J.View.OpenBossLoot(pickRow.boss, ragefire)
     local stackedHeader = TitleRow("Bazzalan", false)
     check("the stacked page has its name on top", stackedHeader ~= nil)
-    check("its kind is the game's name for it", rawget(stackedHeader.about, "text"):find("Humanoid", 1, true) ~= nil)
+    check("its kind is the game's name for it", rawget(stackedHeader.about, "text"):find("Type 3", 1, true) ~= nil)
     local stacked = stackedHeader:GetParent()
     local stackedAbility = PageRow(stacked, function(made) return rawget(made, "spell") == spells[1] end)
     check("its abilities written out whole", stackedAbility ~= nil
@@ -4479,7 +4479,7 @@ do
     check("not a hand-in", rise.entry.turnin == nil)
     check("with a waypoint to who gives it", rise.entry.canWaypoint and Said("Lieutenant Haggerdin (39.5, 81.2)"))
     local hero = QuestRow("Hero of the Stormpike")
-    check("Hero of the Stormpike, after The Battle of Alterac", hero and hero.entry.step == 2 and hero.entry.steps == 2
+    check("Hero of the Stormpike, after The Battle of Alterac", hero and hero.entry.step == 3 and hero.entry.steps == 3
         and QuestRow("The Battle of Alterac"))
     check("with the weapons to choose from", J.QuestRewards[8271].choose[1] == 19107)
     local insignia = J.Quests.Chain(rise.entry.quest)

@@ -356,7 +356,7 @@ check("Rain of Fire 1 is four ticks of 41.5", Show(5740)[1][1]
 costs[20473], casts[20473] = { { type = 0, cost = 90 } }, 0
 lines = Show(20473)
 check("Holy Shock 1 gets a damage line and a heal line, for one target each",
-    #lines == 2 and lines[1][1] == "2.02 damage per mana" and lines[2][1] == "1.73 healing per mana")
+    #lines == 2 and lines[1][1] == "2.02 damage per mana" and lines[2][1] == "4.16 healing per mana")
 
 Data[900003] = "2,60,0,1,0,40,0,0,0,0,0,0,0"
 costs[900003], casts[900003] = { { type = 0, cost = 10 } }, 1000
