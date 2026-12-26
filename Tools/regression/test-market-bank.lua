@@ -146,7 +146,8 @@ ns.Shared.Parts = {
     end,
     Backdrop = function() return { Paint = function() end } end,
 }
-ns.Shared.Bags = { OnGameUpdate = function() end, RepaintGame = function() end, Ellesmere = function() end,
+local painted = {}
+ns.Shared.Bags = { OnGameUpdate = function() end, RepaintGame = function(paint) painted.fn = paint end, Ellesmere = function() end,
     RefreshEllesmere = function() end }
 local makeFrame = env.CreateFrame
 env.CreateFrame = function(kind, _, parent)
@@ -210,5 +211,87 @@ S.Set("bagWorthBank", false)
 ns.Apply()
 Check("turned off, the bank's lines go and the card is its old height", Text("Bank") == nil
     and Text("Bags and bank") == nil and card.height == plain)
+
+-- NF Bags draws the total itself: no card on the game's faded bags, and a line and tooltip that follow the bags.
+local tip = {}
+env.GameTooltip = { Hide = function() end, SetOwner = function() tip = {} end, Show = function() end, SetText = function(_, text) tip[1] = text end,
+    AddLine = function(_, text) tip[#tip + 1] = text end,
+    AddDoubleLine = function(_, left, right) tip[#tip + 1] = left .. " = " .. right end }
+local BagWorth, told = ns.Market.BagWorth, 0
+BagWorth.OnChange(function() told = told + 1 end)
+local onCard = Text("Bags worth").text
+ns.Bags = { On = function() return true end }
+ns.Apply()
+Check("with NF Bags on, its card isn't put on the game's faded bags", not card.shown and told == 1)
+Check("NF Bags gets the same total", BagWorth.On() and BagWorth.Text() == onCard)
+BagWorth.Point({})
+local lines = table.concat(tip, "\n")
+Check("and the most valuable items, without the bank", tip[1] == "Most Valuable" and #tip == 3
+    and tip[2]:find("^1%. .*x5.* = 950c$") and not lines:find("Bank"))
+S.Set("bagWorthBank", true)
+ns.Apply()
+BagWorth.Point({})
+lines = table.concat(tip, "\n")
+Check("with Include Bank the line is both together", BagWorth.Text() == "Bags and bank worth 4780c")
+Check("and the tooltip starts with what each is worth", tip[1] == "Bag Worth" and tip[2] == "Bags = 950c"
+    and tip[3]:find("^Bank as of .* = 3830c$") and lines:find("Most Valuable\n1. ", 1, true))
+local inventory = t.account.inventory
+t.account.inventory = nil
+ns.Apply()
+BagWorth.Point({})
+Check("a bank not seen yet isn't in the total, and the tooltip says so", BagWorth.Text() == onCard
+    and tip[3] == "Bank not seen yet: open it once")
+t.account.inventory = inventory
+ns.Apply()
+
+-- After a login most of the bank isn't loaded, so it has no vendor price until the game sends it.
+local scanned = t.scan
+t.scan, t.unloaded = {}, { [ORE] = true, [LINEN] = true }
+BagWorth.Changed()
+t.RunTimers()
+Check("what isn't loaded has no price yet, and its loading is listened for", BagWorth.Text() == "Bags and bank worth 0c"
+    and t.Listening("GET_ITEM_INFO_RECEIVED"))
+t.unloaded[LINEN] = nil
+t.Fire("GET_ITEM_INFO_RECEIVED", HEARTH, true)
+Check("another item loading changes nothing", #t.timers == 0)
+t.Fire("GET_ITEM_INFO_RECEIVED", LINEN, true)
+t.RunTimers()
+Check("one that loads is counted", BagWorth.Text() == "Bags and bank worth 30c" and t.Listening("GET_ITEM_INFO_RECEIVED"))
+t.unloaded = nil
+t.Fire("GET_ITEM_INFO_RECEIVED", ORE, true)
+t.RunTimers()
+Check("and once all have, it is right and stops listening", BagWorth.Text() == "Bags and bank worth 280c"
+    and not t.Listening("GET_ITEM_INFO_RECEIVED"))
+t.scan = scanned
+BagWorth.Changed()
+t.RunTimers()
+
+-- The numbers on your most valuable items.
+local slot = Widget()
+slot.GetBagID, slot.GetID = function() return 0 end, function() return 1 end
+slot.GetFrameLevel = function() return 1 end
+env.C_Container.GetContainerItemID = function(bag, index) return t.bags[bag][index].itemID end
+local bag = { EnumerateValidItems = function() return ipairs({ slot }) end }
+local function Numbered()
+    painted.fn(bag)
+    for _, font in ipairs(fonts) do
+        if font.parent.parent == slot then return font.parent.shown and font.text == 1 end
+    end
+    return false
+end
+BagWorth.Leave()
+Check("in NF Bags they are hidden", not Numbered())
+BagWorth.Point({})
+Check("until you point at the line", Numbered())
+BagWorth.Leave()
+Check("and go when you leave it", not Numbered())
+told = 0
+BagWorth.Changed()
+t.RunTimers()
+Check("a change in the bags tells NF Bags", told == 1)
+S.Set("bagWorthBank", false)
+ns.Bags = nil
+ns.Apply()
+Check("without NF Bags the card is back, and its numbers with it", card.shown and Numbered())
 
 print("market bank: " .. checks .. " checks passed")

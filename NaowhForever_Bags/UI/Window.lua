@@ -17,6 +17,7 @@ local COMPACT_H, CLOSE_INSET = 34, 8
 local REAL_CURRENCY, REAL_ITEM = 3469, 226404
 local TEXT_REALS = ns.L("Tarnished Undermine Reals")
 local TEXT_MORE, TEXT_QUICK = ns.L("More"), ns.L("Quick")
+local TEXT_MORE_TIP = ns.L("Settings, view options and any header buttons you hide.")
 local TEXT_SETTINGS, TEXT_UNDO = ns.L("Bag Settings"), ns.L("Undo Sort")
 local TEXT_QUICK_TIP = ns.L("Show or hide the Quick Actions row.")
 local BUTTON_W, BUTTON_H = 64, 22
@@ -56,10 +57,10 @@ local EVENTS = { "BAG_UPDATE", "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "BAG_U
     "BANKFRAME_CLOSED", "GET_ITEM_INFO_RECEIVED", "PLAYER_LEVEL_CHANGED", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" }
 local READY_EVENTS = { "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED" }
 local RELAYOUT_KEYS = { compactHeader = true, showCharacters = true, showView = true, showSort = true,
-    quickShortcut = true, ammoSection = true, ammoFolded = true, showReals = true, balanceIDs = true,
+    quickShortcut = true, ammoBag = true, ammoFolded = true, showReals = true, balanceIDs = true,
     bagCorner = true, bagX = true, bagY = true, barMode = true, goldPosition = true, mainFree = true, goldSize = true, freeSize = true, bagCountSize = true,
     specialtyColors = true, reagentColor = true, ammoColor = true, soulColor = true, otherColor = true, columns = true, reagentSection = true, keyringSection = true, categories = true, splitSets = true,
-    layout = true, foldEmpty = true, fillTopDown = true, markLevel = true, markBound = true, markJunk = true,
+    layout = true, foldEmpty = true, combineStacks = true, fillTopDown = true, markLevel = true, markBound = true, markJunk = true,
     markLock = true, quickActions = true, catOrder = true, catHidden = true, catFolded = true, catNames = true, catCustom = true,
     catPins = true, catBreak = true, catSpots = true, sortOrder = true, questLast = true, bagSections = true, bagPins = true }
 local RESIZE_KEYS = { squareIcons = true, font = true, stackSize = true, markSize = true, cooldownSize = true,
@@ -74,6 +75,7 @@ MINE[C.KEYRING] = true
 local window, content, events, search, bar, viewButton, flyout, flyoutView, view, listener
 local actions, sellJunk, moveMatches, firstTitleButton, titleNeed
 local queued, relayout, sizes, dirty, barBags = false, false, {}, {}, {}
+local ammoBags, hasAmmo = {}, false
 local only, expanded, summary, arrow, brand, footerHeight, goldWidth
 local barMode, collapsePending
 local titleButtons, balances, tracked = {}, {}, {}
@@ -202,11 +204,10 @@ local function Header()
     close:SetPoint("RIGHT", window, "TOPRIGHT", -CLOSE_INSET, -HEADER / 2)
     summary:SetPoint("TOPRIGHT", window, "TOPRIGHT", -PAD, -(HEADER + PAD))
     content:SetPoint("TOPLEFT", 0, -(HEADER + ROW_H))
-    local more = not (S.Get("showCharacters") and S.Get("showView") and S.Get("showSort"))
     firstTitleButton, titleNeed = close, nil
     for _, entry in ipairs(titleButtons) do
         local button = entry.button
-        local shown = entry.key and S.Get(entry.key) or (not entry.key and more)
+        local shown = not entry.key or S.Get(entry.key)
         button:SetShown(shown)
         if shown then
             button:SetPoint("RIGHT", firstTitleButton, "LEFT", -C.BAR_GAP, 0)
@@ -235,9 +236,6 @@ local function Chrome()
         grip:SetPoint("BOTTOMRIGHT", -GRIP_INSET, GRIP_INSET)
         window.note:SetPoint("BOTTOMRIGHT", -GOLD_INSET, GRIP_INSET)
     end
-    actions:ClearAllPoints()
-    actions:SetPoint("BOTTOMLEFT", PAD, footerHeight)
-    actions:SetPoint("BOTTOMRIGHT", -PAD, footerHeight)
     Gold()
 end
 
@@ -275,8 +273,11 @@ local function Actions()
     actions.where = where
     Window.UpdateMatches(moveMatches)
     actions:SetShown(where ~= nil)
-    local height = where and C.TOOL_H or 0
-    return height + B.QuickBar.Update(window, footerHeight + height)
+    local bottom = footerHeight + B.WorthBar.Update(window, footerHeight)
+    actions:SetPoint("BOTTOMLEFT", PAD, bottom)
+    actions:SetPoint("BOTTOMRIGHT", -PAD, bottom)
+    if where then bottom = bottom + C.TOOL_H end
+    return bottom - footerHeight + B.QuickBar.Update(window, bottom)
 end
 
 local function TitleNeed()
@@ -296,9 +297,14 @@ end
 
 local function SizesChanged()
     local changed = false
+    hasAmmo = false
     for bag in pairs(MINE) do
         local size = Grid.Size(bag)
-        if sizes[bag] ~= size then sizes[bag], changed = size, true end
+        local ammo = size > 0 and Layout.IsAmmoBag(bag)
+        if sizes[bag] ~= size or ammoBags[bag] ~= ammo then
+            sizes[bag], ammoBags[bag], changed = size, ammo, true
+        end
+        hasAmmo = hasAmmo or ammo
     end
     return changed
 end
@@ -335,15 +341,16 @@ local function Draw(drawn)
     local columns = Columns()
     local top = PAD
     Layout.Reset(view)
+    local combine = S.Get("combineStacks")
     if S.Get("categories") then
-        top = top + Layout.Categories(view, ALL_BAGS, columns, top, only, drawn)
+        top = top + Layout.Categories(view, ALL_BAGS, columns, top, only, drawn, combine)
     elseif only then
-        top = top + Layout.Plain(view, ALL_BAGS, columns, top, only, drawn)
+        top = top + Layout.Plain(view, ALL_BAGS, columns, top, only, drawn, combine)
     else
-        local reagents = Grid.Size(C.REAGENT_BAG) > 0 and (S.Get("reagentSection")
-            or (S.Get("ammoSection") and Layout.IsAmmoBag(C.REAGENT_BAG)))
+        local reagents = Grid.Size(C.REAGENT_BAG) > 0
+            and S.Get(Layout.IsAmmoBag(C.REAGENT_BAG) and "ammoBag" or "reagentSection")
         if not reagents then Grid.Hide(C.REAGENT_BAG) end
-        top = top + Layout.ByBag(view, C.BAGS, columns, top, drawn, reagents and REAGENT_LIST or nil)
+        top = top + Layout.ByBag(view, C.BAGS, columns, top, drawn, reagents and REAGENT_LIST or nil, combine)
     end
     Layout.Done(view)
     local width = WindowWidth(columns)
@@ -422,7 +429,8 @@ local function Redraw()
         wipe(dirty)
         return Relayout()
     end
-    if S.Get("categories") or (not only and S.Get("ammoSection")) or (Still() and Layout.NeedsPlace(view, dirty)) then
+    if S.Get("categories") or S.Get("combineStacks") or (not only and hasAmmo and S.Get("ammoBag"))
+        or (Still() and Layout.NeedsPlace(view, dirty)) then
         Draw(dirty)
     else
         for bag in pairs(dirty) do Grid.Redraw(bag) end
@@ -663,6 +671,8 @@ local function More(self)
                 root:CreateButton(TEXT_UNDO, function() SortClick(nil, "RightButton") end)
             end
         end
+        B.ViewOptions(root)
+        B.HeaderOptions(root)
         root:CreateButton(TEXT_SETTINGS, function() ns.OpenOptionsWindow(PAGE) end)
     end)
 end
@@ -744,10 +754,9 @@ local function Build()
     viewButton = TitleButton(TEXT_BY_TYPE, sort, FlipView, TEXT_BY_TYPE, ViewTip)
     local alts = TitleButton(TEXT_ALTS, viewButton, OpenAlts, TEXT_ALTS, AltsTip)
     local quick = TitleButton(TEXT_QUICK, alts, ToggleQuick, TEXT_QUICK, function() return TEXT_QUICK_TIP end)
-    local more = TitleButton(TEXT_MORE, quick, nil, TEXT_MORE, function() return TEXT_SETTINGS end)
-    more:SetScript("OnClick", More)
-    titleButtons = { { button = sort, key = "showSort" }, { button = viewButton, key = "showView" },
-        { button = alts, key = "showCharacters" }, { button = quick, key = "quickShortcut" }, { button = more } }
+    local more = Parts.BarButton(window, ns.UI.COGS_ICON, TEXT_MORE, TEXT_MORE_TIP, More)
+    titleButtons = { { button = more }, { button = sort, key = "showSort" }, { button = viewButton, key = "showView" },
+        { button = alts, key = "showCharacters" }, { button = quick, key = "quickShortcut" } }
     brand = Parts.FooterBrand(window, PAGE)
     B.Themes.OnChange(function() if window:IsShown() then Gold() end end)
     window.note = Parts.FooterNote(window, "", GoldEnter)

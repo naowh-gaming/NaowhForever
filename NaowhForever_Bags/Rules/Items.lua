@@ -73,13 +73,14 @@ end
 local function Read(f, info)
     local id = info.itemID
     local _, itemType, subType, equipLoc, _, classID, subclassID = GetItemInfoInstant(id)
-    local name, _, _, _, level, _, _, _, _, _, price, _, _, bindType = GetItemInfo(info.hyperlink)
+    local name, _, _, _, level, _, _, stack, _, _, price, _, _, bindType = GetItemInfo(info.hyperlink)
     f.id, f.link, f.count, f.quality = id, info.hyperlink, info.stackCount or 1, info.quality
     f.name = Lower(name or info.itemName)
     f.type, f.subtype = Lower(itemType), Lower(subType)
     f.slot = Lower(equipLoc and _G[equipLoc])
     f.classID, f.subclassID, f.equipLoc = classID, subclassID, equipLoc
     f.level = level
+    f.stack = stack or 1
     f.price = price or 0
     f.ilvl = GEAR[classID] and GetDetailedItemLevelInfo(info.hyperlink) or nil
     f.bound = info.isBound == true

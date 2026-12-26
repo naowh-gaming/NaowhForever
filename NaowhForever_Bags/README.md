@@ -13,7 +13,10 @@ all characters. Ctrl-right-click still turns both on or off together. Protect bl
 actions and the padlock marks protected items. Pin keeps stacks in place during NF sorting. Pin to
 Section controls where the item appears in a grouped view. Existing locks start protected and pinned.
 
-- In **Bag Header and Balances**, hide individual buttons and use More to reach their actions.
+- In **Bag Header and Balances**, hide individual buttons and use More, the cog beside the close button, to
+  reach their actions. The cog always shows, because More also holds New Section and the switches of the
+  view you are in (`B.ViewOptions`), the same settings as on the settings page.
+  Its Header Buttons row opens to the side with a switch for each header button.
   The Quick shortcut toggles the existing Quick Actions row. Right-click an action to choose a slot.
   Compact Header leaves the search field and close button available.
 - Turn on **Tarnished Undermine Reals** or enter up to 24 balances including Reals. Separate
@@ -24,8 +27,11 @@ Section controls where the item appears in a grouped view. Existing locks start 
   return to the previous draggable location. Reset restores the default bottom-right placement.
   The keyring opens on the side with space. Docked Bag Space uses its card bounds to fit above,
   below or beside the bags.
-- **Show Ammo Bag** in By Bag puts unassigned quiver and ammo pouch slots on their own row.
-  Click the count to fold or expand. The count covers only the slots left after custom sections.
+- In By Bag, a quiver or ammo pouch sits in its own area under your bags. **Show Ammo Bag** hides or shows that
+  area, as Show Reagent Bag does for the reagent bag; click the bag in the bag bar to see it while hidden.
+  Click the count to fold or expand. Folded, each kind of ammo shows once with its total and the empty slots as
+  one tile, whether Combine Stacks is on or not; expanded, every slot shows. Drop ammo on the count to stow it in
+  the first free slot of an ammo bag. The count covers only the slots left after custom sections.
 - **Quest Items Last** applies to NF sorting within legal bag destinations and to each By Type
   section. Blizzard controls the order when using the game's sorter.
   Opening bags or bank and accepting or removing a quest refreshes quest flags even for unchanged stacks.
@@ -65,12 +71,13 @@ NaowhForever_Bags/
                           dimmed by search
     BuySlots.lua          Buy Slots passed to the game's own purchase button, and its question in the NF look
     BagBar.lua            the bag row: how full each bag is, hover lights it, click shows only it, drag to swap
+    WorthBar.lua          The Market's Bag Worth as a line along the bottom, details on hover (Bags.WorthBar)
     QuickBar.lua          Quick Actions: the row of spell buttons, and choosing items one by one (Bags.QuickBar)
   UI/
     Window.lua            the bag window: search, bag bar, the grid or sections, the keyring flyout, Sort (right-click undoes),
                           vendor, bank and mail actions, gold
     BankWindow.lua        the bank window over the game's faded bank, its tools, and the account bank when open
-    Menus.lua             the section menu (right-click a section's name) and item menu (Alt-right-click)
+    Menus.lua             the view's part of the More menu, the section menu (right-click a section's name) and item menu (Alt-right-click)
     Dock.lua              Bag Space against the bag window while it is open
     Alts.lua              the Characters window: any character or guild bank offline, search everything, gold
     GuildBank.lua         the guild bank window over the game's faded one: tabs, search, log, paced tab sort
@@ -107,7 +114,9 @@ NaowhForever_Bags/
   in at the rounded corners (5/64), so this takes it off and no more of the picture.
   With the quest border's frame gone, a quest item's own border is gold instead.
 - With Square Icons on, the game's `IconBorder` is hidden after each `SetItemButtonQuality`, which shows it. Setting
-  its alpha doesn't last: an item button's own `SetAlpha`, which dims it in a search, sets the border's alpha too.
+  its alpha doesn't last: an item button's own `SetAlpha` sets the border's alpha too.
+- That `SetAlpha` replaces the frame's and reaches only the game's own parts of the button. `Button.Fade`, which dims
+  items in a search, calls the frame's, so the item level and every other mark on the button fades with it.
 - The keyring's bar icon is a solid black square with no frame, so it is drawn with `ADD`, which drops the black,
   and is never zoomed.
 - The bag button beside the keyring shows total free space. Clicking it or the arrow expands the
@@ -132,6 +141,13 @@ NaowhForever_Bags/
   in the Top Bar's Bag Slots, since a looted or mailed item can't go in them, and that holds for one in the reagent
   bag's slot too. With one bag picked on the bar, the
   folded Empty slot counts that bag's own, whatever it is.
+- Combine Stacks (off by default) shows a stackable item once in every bag window layout, with the count of all its
+  stacks, on one of its stacks in that section: the first to begin with, and then the same one until it is used up
+  (`leads`), so a split dropped in another slot doesn't move the tile. Dragging the tile moves it to the slot it
+  was dropped on, once the bags show the move (`Land`). The other stacks' buttons are hidden, not merged, and the rest
+  close up behind it. Every tile is still a real slot, so a click uses or moves that one stack, as in the game's bags.
+  It is only for the bag window: in the bank you pick stacks to withdraw. While it is on, the window lays out again on
+  every bag change, as By Type always does, so the total is never stale.
 - Sort is NF's own (`Rules/Sorter.lua`): it merges part stacks (splitting off just enough when two won't fit in
   one, as the game swaps them otherwise), packs the plain bags to the front (from the last slot
   back with Start From the Last Bag on), then fills each special bag with what
@@ -172,7 +188,7 @@ NaowhForever_Bags/
   the rules go in section order; anything left over stays in the main grid. Dragging a pinned item out of its
   section, into another or onto the main grid, drops the pin, so it lands wherever its rules put it. Sections
   claim items from every bag the window shows except the keyring, the reagent bag included, so an item Sort moves
-  to another bag stays in its section; the reagent bag's rows, right below the main grid, show only what no
+  to another bag stays in its section; the reagent bag, under its own name below the main grid, shows only what no
   section claimed. With no
   sections, By Bag is the one grid it always was. While the window is open the layout stays still: a used-up item
   leaves its slot where it is, and the layout is placed again only when a changed slot's item belongs to a
@@ -209,6 +225,13 @@ NaowhForever_Bags/
   the game refuses an item its cursor stays up and only the player can cancel it, so the chat says so. Right-clicking a
   button lets you choose an item. The overlay remembers the item GUID and checks it again on refresh and
   click. If that slot changes, point at the new item to select it.
+- Bag Worth is The Market's (`Market.BagWorth`), and so are its switches, which the More menu writes to. The window
+  draws it as a line just above the footer instead of The Market's card, which sits on the game's bags and so was as
+  faded as they are. The line keeps its place when the vendor row or Quick Actions come and go, as they go above it.
+  Hovering it lists the five most valuable items and how old the scan is. With Include Bank on the line is your bags
+  and bank together, and hovering it starts with what each is worth. A bank not seen yet is left out of the total.
+  The numbers on your most valuable items show only while you point at it, and its tooltip opens beside the
+  window, on the side with more room, so it doesn't cover them.
 - Locked items are left out, and Disenchant follows the Disenchant window's kept items, gear sets and BiS list
   (`P.Disenchant`). Scrolls and lockboxes above your Comprehension or Lockpicking are left out. A lockbox counts
   only while its tooltip has the game's `LOCKED` line, the one place that says so.

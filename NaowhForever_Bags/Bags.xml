@@ -18,6 +18,7 @@
     <Script file="View\BuySlots.lua"/>
     <Script file="View\BagBar.lua"/>
     <Script file="View\QuickBar.lua"/>
+    <Script file="View\WorthBar.lua"/>
     <Script file="UI\Window.lua"/>
     <Script file="UI\BankWindow.lua"/>
     <Script file="UI\Menus.lua"/>

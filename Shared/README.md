@@ -543,6 +543,8 @@ What a comment in the code used to say, in short. The house rules behind it are 
   `ns.GamepadOwnsPanels()` it says so in chat instead: `C_Map.OpenWorldMap` runs the game's
   `ShowUIPanel` from our click, and the gamepad builds its bindings inside that, which is how the
   Map Window tainted them. Every "show on the map" in the addon goes through it.
+- A menu row that is an option of the row above it calls `SetNested()`, which indents it and draws it slightly
+  smaller.
 - Every menu, including the Group Finder's Dungeon and Sort menus, goes through `Menus.lua`.
   The game's menu runs our callback securely, but the menu and its entries are
   ours, so its close runs tainted. Under the Gamepad interface style that close changes the
@@ -553,7 +555,8 @@ What a comment in the code used to say, in short. The house rules behind it are 
   game hooks `CreateFrame` to rebuild the open panel's gamepad buttons) and parented to the owner's
   window. Escape closes it, as it does our windows. It keeps the game's responses (a checkbox stays
   open, a radio or button closes), opens a submenu in place with a Back row, and splits a long list
-  into columns rather than scrolling. For the same reason nothing of ours is added to the game's
+  into columns rather than scrolling. A row marked `SetFlyout()` opens its submenu beside the list
+  while the mouse is on it instead; a gamepad can't point, so there it opens in place. For the same reason nothing of ours is added to the game's
   unit menus with `Menu.ModifyMenu`; Group Inspect's entry there was removed.
 - The list stops at `MAX_COLUMNS` (3) and pages past that with a More row that wraps round: with a
   few media packs installed the font, texture and sound dropdowns outgrow the screen, and clamping

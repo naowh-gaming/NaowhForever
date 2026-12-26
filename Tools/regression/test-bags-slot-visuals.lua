@@ -63,7 +63,8 @@ local env = setmetatable({
         -- The game's item button shows its border with the quality, and its SetAlpha sets the border's alpha.
         function button:SetItemButtonQuality(quality) if quality then self.IconBorder:Show() else self.IconBorder:Hide() end end
         function button:SetAlpha(a) self.IconBorder:SetAlpha(a) end
-        return button
+        local frame = setmetatable({ SetAlpha = function(self, a) self.faded = a end }, getmetatable(button))
+        return setmetatable(button, { __index = frame })
     end,
 }, { __index = _G })
 env._G = env
@@ -87,7 +88,7 @@ B.Button.Dim(b, false)
 assert(b.size == 56 and b.icon.masked == false and b.icon.crop == 0.08 and b.IconQuestTexture.crop == 0.08)
 assert(b.IconBorder.hidden)
 B.Button.Dim(b, true)
-assert(b.IconBorder.hidden)
+assert(b.IconBorder.hidden and b.faded == 0.25, "dimming fades the whole button, its marks included")
 assert(b.Count.font == "custom" and b.Count.size == 17 and color == 5)
 
 -- The crop takes the quest border's frame off, so a square quest item's own border is gold.
@@ -114,7 +115,7 @@ settings.squareIcons, settings.specialtyColors = false, false
 B.Button.Size(b)
 B.Button.Draw(b)
 B.Button.Dim(b, false)
-assert(b.icon.masked and not b.IconBorder.hidden and b.IconBorder.alpha == 1 and color == 0)
+assert(b.icon.masked and not b.IconBorder.hidden and b.faded == 1 and color == 0)
 assert(b.icon.crop == 0 and b.IconQuestTexture.crop == 0)
 
 -- An empty slot's art has the same rounded corners, so it is cropped too.
