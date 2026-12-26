@@ -13,7 +13,7 @@ local S = ns.UI.ModuleSettings("glimmer", {
     chestSpots = F.chestSpots,
     chestAlert = F.chestAlert, chestAlertSound = true, chestAlertSoundKey = "game:mapping",
     style = "sparkles", size = 1, brightness = 1,
-    skillColors = true, showLine = true, hideIcon = false,
+    skillColors = true, showLine = true, hideIcon = false, iconSize = 16,
     hideInstance = true, hideLocked = false,
     range = 15, arc = 2, onlyHighlighted = true,
     ore = true, herb = true, quest = true, giver = true, chest = true, bobber = true, corpse = false,

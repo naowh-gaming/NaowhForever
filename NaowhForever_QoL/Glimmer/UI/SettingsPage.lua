@@ -27,6 +27,7 @@ local TO_FRACTION = St.PERCENT_SCALE
 local ORDER_WINDOW, ORDER_LOOK, ORDER_OBJECTS, ORDER_HIDE = 5, 10, 20, 30
 local ORDER_DETECT, ORDER_MINIMAP, ORDER_GATHERED, ORDER_CHESTS, ORDER_RESTORE = 40, 44, 46, 48, 60
 local MINIMAP_SIZE = { 10, 24, 1 }
+local ICON_SIZE = { 8, 40, 1 }
 local PIN_SIZE = St.PIN_SIZE_RANGE
 local TEXT_SECTION = ns.L("Glimmer")
 local TEXT_PINS_OFF = ns.L("Turn on Gathered Herbs and Ore, Every Spawn Point or Chest Spots")
@@ -35,6 +36,7 @@ local TEXT_ICONS_OFF = ns.L("Turn on Minimap Icons or Chest Spots")
 local TEXT_CHEST_OFF = ns.L("Turn on Light Up Chests")
 local TEXT_ALERT_OFF = ns.L("Turn on Chest Alert")
 local TEXT_SOUND_OFF = ns.L("Needs Play a Sound")
+local TEXT_ICON_OFF = ns.L("Turn off Hide Icon Above Objects")
 local INTERACT_BINDING = "INTERACTTARGET"
 
 local STYLE_NAMES = {
@@ -68,6 +70,8 @@ local SAMPLES = {
 }
 
 local function Enabled() return G.On() end
+local function IconShown() return G.On() and not S.Get("hideIcon") end
+local function IconWhy() return G.On() and TEXT_ICON_OFF or OFF end
 
 local function NewPreview(stage)
     local preview = CreateFrame("Frame", nil, stage)
@@ -181,6 +185,8 @@ page:Card({
           help = "A line under the name: the skill-up chance, or what the quest still needs." },
         { key = "hideIcon", label = "Hide Icon Above Objects", toggle = true, needs = Enabled, why = OFF,
           help = "No floating cog or flower over what you can interact with; the cursor still changes." },
+        { key = "iconSize", label = "Icon Size", slider = ICON_SIZE, unit = " px", needs = IconShown,
+          why = IconWhy, help = "How big the cog or flower over an object is." },
         { key = "questSparkle", label = "Quest Item Sparkle", toggle = true, needs = Enabled, why = OFF,
           help = "The game's own sparkle on every quest item, kept on through graphics presets." },
     },

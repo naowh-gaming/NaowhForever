@@ -713,10 +713,14 @@ do
     c.env.UIParent.GetEffectiveScale = function() return 0.5 end
     local base = Plate(c)
     local cog = base.UnitFrame.SoftTargetFrame
-    local size = 0.5 * c.ns.Glimmer.Style.COG_SIZE / cog:GetWidth()
+    local size = 0.5 * c.S.Get("iconSize") / cog:GetWidth()
     c.game.guid, c.game.plate = GUID(999999), base
     c.Fire("PLAYER_SOFT_INTERACT_CHANGED", "", "x")
     check("an object's cog leaves the nameplate's scale for the UI's", cog.ignoreScale == true and cog.scale == size)
+    c.Set("iconSize", 32)
+    check("Icon Size resizes the shown cog", cog.scale == 0.5 * 32 / cog:GetWidth())
+    c.Set("iconSize", 16)
+    check("and back", cog.scale == size)
     c.Fire("NAME_PLATE_UNIT_REMOVED", "nameplate1")
     check("given back with its nameplate", cog.ignoreScale == false and cog.scale == 1)
     c.Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")

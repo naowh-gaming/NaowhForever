@@ -20,7 +20,6 @@ ns.Glimmer.Style = setmetatable({
     BOBBER_Y = 0,
     LINE_SIZE = 12,
     LINE_Y = -6,
-    COG_SIZE = 16,
     FAR_ALPHA = 0.5,
     LOCKED_ALPHA = 0.55,
     LOCKED_SPEED = 0.5,

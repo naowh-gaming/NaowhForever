@@ -25,7 +25,7 @@ local wantReady, wantSince
 local read = {}
 local queued, fullQueued, cvarsQueued = false, false, false
 local FULL_KEYS = { enabled = true, questSparkle = true, giverHideBar = true, giverOffset = true, corpse = true,
-    hideIcon = true, ore = true, herb = true, quest = true, giver = true, chest = true, bobber = true }
+    hideIcon = true, iconSize = true, ore = true, herb = true, quest = true, giver = true, chest = true, bobber = true }
 local BAR_PARTS = { "HealthBarsContainer", "LevelFrame", "PlayerLevelDiffFrame" }
 local CVAR_KEYS = { range = true, arc = true }
 
@@ -76,7 +76,7 @@ local function SizeCog()
     if not (to and Plain(to) and to.UnitFrame) then return end
     cog, cogPlate = to.UnitFrame.SoftTargetFrame, to
     cog:SetIgnoreParentScale(true)
-    cog:SetScale(UIParent:GetEffectiveScale() * St.COG_SIZE / cog:GetWidth())
+    cog:SetScale(UIParent:GetEffectiveScale() * S.Get("iconSize") / cog:GetWidth())
     local object = UnitIsGameObject(UNIT)
     if S.Get("hideIcon") or (Plain(object) and not object) then cog:SetAlpha(0) end
 end
