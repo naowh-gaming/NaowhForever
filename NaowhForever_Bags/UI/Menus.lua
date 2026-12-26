@@ -1,4 +1,4 @@
--- Menus.lua: the right-click menu on a section's name, By Type's or By Bag's, and the Alt-right-click menu on an item: move, fold, hide, rename, pin, Ignore Sort and lock.
+-- Menus.lua: the view's options in the bag window's More menu, the right-click menu on a section's name, By Type's or By Bag's, and the Alt-right-click menu on an item: move, fold, hide, rename, pin, Ignore Sort and lock.
 local ns = _G.NaowhForever
 
 local B = ns.Bags
@@ -38,8 +38,17 @@ local TEXT_IGNORE_SORT_TIP = ns.L("Sort leaves this section's items where you pu
 local TEXT_NEEDS_NF_SORT = ns.L("Needs the Sorter setting in Bags set to NF.")
 local TEXT_ACCOUNT_SORT = ns.L("The account bank always uses the game's sort, which can't leave items in place.")
 local TEXT_SECTION = ns.L("Section")
+local TEXT_HEADER = ns.L("Header Buttons")
+local HEADER_BUTTONS = {
+    { key = "showCharacters", text = ns.L("Characters") }, { key = "showView", text = ns.L("By Type") },
+    { key = "showSort", text = ns.L("Sort") }, { key = "quickShortcut", text = ns.L("Quick Actions") },
+}
 local TEXT_NEW_DOTS = ns.L("New Section...")
 local TEXT_LEAVE = ns.L("Remove from Section")
+local TEXT_FOLD_EMPTY = ns.L("Fold Empty Slots")
+local TEXT_SETS = ns.L("Separate Gear Sets")
+local TEXT_REAGENTS = ns.L("Show Reagent Bag")
+local TEXT_AMMO = ns.L("Show Ammo Bag")
 
 local function NewSection(rule)
     ns.PromptText(TEXT_NEW_ASK, "", NAME_LETTERS, function(name)
@@ -160,6 +169,32 @@ function B.BagSectionMenu(owner, kind, id)
         root:CreateDivider()
         root:CreateButton(TEXT_NEW, function() NewBagSection(kind) end)
     end)
+end
+
+local function Toggle(root, text, key)
+    root:CreateCheckbox(text, function() return S.Get(key) end, function() S.Set(key, not S.Get(key)) end)
+end
+
+function B.ViewOptions(root)
+    local grouped = S.Get("categories")
+    root:CreateButton(TEXT_NEW_DOTS, function()
+        if grouped then NewSection() else NewBagSection("bags") end
+    end)
+    root:CreateDivider()
+    if grouped then
+        Toggle(root, TEXT_FOLD_EMPTY, "foldEmpty")
+        Toggle(root, TEXT_SETS, "splitSets")
+    else
+        Toggle(root, TEXT_REAGENTS, "reagentSection")
+        Toggle(root, TEXT_AMMO, "ammoSection")
+    end
+    root:CreateDivider()
+end
+
+function B.HeaderOptions(root)
+    local menu = root:CreateButton(TEXT_HEADER)
+    menu:SetFlyout()
+    for _, button in ipairs(HEADER_BUTTONS) do Toggle(menu, button.text, button.key) end
 end
 
 local function CategoryPick(root, f)

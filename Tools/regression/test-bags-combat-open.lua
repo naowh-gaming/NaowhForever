@@ -75,10 +75,10 @@ B = { C = setmetatable({ BAGS = { BACKPACK, FIRST_BAG }, REAGENT_BAG = REAGENT, 
         Plain = DrawBags, ByBag = DrawByBag },
     BagBar = { New = Region, Arrow = Labelled, AlignTitle = noop, Set = noop, Paint = noop, Width = function() return 100 end },
     Mover = { Where = noop }, QuickBar = { Update = function() return 0 end, Hold = function(height) return height end, Reset = noop }, Takeover = {}, Sections = { Any = noop } }
-local ns = { Bags = B, L = function(text) return text end, Button = Labelled, Tooltip = noop, Border = noop,
+local ns = { Bags = B, UI = {}, L = function(text) return text end, Button = Labelled, Tooltip = noop, Border = noop,
     UIScale = function() return 1 end,
     Shared = { Style = setmetatable({}, { __index = function() return 1 end }), Bags = { AddOwn = noop, OwnUpdated = noop },
-        Parts = setmetatable({ Window = Window, TitleBar = Region, FooterBrand = Region, FooterNote = Note, SearchBox = Region,
+        Parts = setmetatable({ BarButton = Region, Window = Window, TitleBar = Region, FooterBrand = Region, FooterNote = Note, SearchBox = Region,
             Backdrop = Region, Coins = tostring }, { __index = function() return noop end }) } }
 local env = setmetatable({
     NaowhForever = ns, wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,

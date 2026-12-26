@@ -553,7 +553,8 @@ What a comment in the code used to say, in short. The house rules behind it are 
   game hooks `CreateFrame` to rebuild the open panel's gamepad buttons) and parented to the owner's
   window. Escape closes it, as it does our windows. It keeps the game's responses (a checkbox stays
   open, a radio or button closes), opens a submenu in place with a Back row, and splits a long list
-  into columns rather than scrolling. For the same reason nothing of ours is added to the game's
+  into columns rather than scrolling. A row marked `SetFlyout()` opens its submenu beside the list
+  while the mouse is on it instead; a gamepad can't point, so there it opens in place. For the same reason nothing of ours is added to the game's
   unit menus with `Menu.ModifyMenu`; Group Inspect's entry there was removed.
 - The list stops at `MAX_COLUMNS` (3) and pages past that with a More row that wraps round: with a
   few media packs installed the font, texture and sound dropdowns outgrow the screen, and clamping
