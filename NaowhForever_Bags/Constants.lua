@@ -17,6 +17,7 @@ ns.Bags.C = {
     BAG_PAD = 8,
     BAR_GAP = 4,
     TOOL_H = 30,
+    WORTH_H = 22,
     BAG_ROW_H = 38,
     TOOL_GAP = 8,
     SEARCH_MIN_W = 140,

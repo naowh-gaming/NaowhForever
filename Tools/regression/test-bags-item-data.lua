@@ -54,7 +54,7 @@ B = { On = function() return true end, C = setmetatable({ BAGS = { 0, 1 }, BAG_P
         bars[#bars + 1] = bar
         return bar
     end, Set = function(bar, bags) bar.bags = bags end, Paint = noop, Width = function() return 100 end },
-    QuickBar = { Update = function() return 0 end, Hold = function(height) return height end, Reset = noop }, Takeover = {}, Sections = { Any = function() return false end } }
+    QuickBar = { Update = function() return 0 end, Hold = function(height) return height end, Reset = noop }, WorthBar = { Update = function() return 0 end }, Takeover = {}, Sections = { Any = function() return false end } }
 local buttons, reads, moved = {}, 0, 0
 local function Labelled(_, title, _, _, click)
     local b = Region()
@@ -84,7 +84,12 @@ local ns = { Bags = B, L = function(text) return text end, Button = Labelled, Bo
     Tooltip = function(b, title, body) b.tipTitle, b.tip = title, body end,
     UI = { HideWidgetTooltip = noop }, Print = noop, UIScale = function() return 1 end,
     Shared = { Style = setmetatable({}, { __index = function() return 1 end }), Bags = { AddOwn = noop, OwnUpdated = noop },
-        Parts = setmetatable({ Window = Window, TitleBar = Region, FooterNote = Note,
+        Parts = setmetatable({ BarButton = function(_, _, tip, _, click)
+                local b = Region()
+                b:SetScript("OnClick", click)
+                buttons[tip] = b
+                return b
+            end, Window = Window, TitleBar = Region, FooterNote = Note,
             FooterBrand = function() brand = Region() return brand end,
             SearchBox = function() search = Region() return search end,
             Backdrop = Region, Coins = tostring }, { __index = function() return noop end }) } }
@@ -277,6 +282,7 @@ settings.showSort, settings.showCharacters, settings.showView = true, true, true
 settings.quickShortcut = true
 changed("quickShortcut")
 NextFrame()
+check("the cog is there with every other header button showing", buttons.More.shown and buttons.Sort.shown)
 local full = window.h
 settings.compactHeader, settings.showSort = true, false
 settings.bagCorner, settings.bagX, settings.bagY = "TOPRIGHT", 35, 65
@@ -291,8 +297,10 @@ ns.ContextMenu = function(owner, fn)
     fn(owner, { CreateButton = function(_, label, click) choices[label] = click end })
 end
 B.Sorter.CanUndo = function() return true end
+B.ViewOptions = function(root) root:CreateButton("view options", noop) end
+B.HeaderOptions = function(root) root:CreateButton("header buttons", noop) end
 buttons.More.scripts.OnClick(buttons.More)
-check("menu has sort, undo, settings", choices.Sort and choices["Undo Sort"] and choices["Bag Settings"])
+check("menu has sort, undo, the view's options, settings", choices.Sort and choices["view options"] and choices["header buttons"] and choices["Undo Sort"] and choices["Bag Settings"])
 buttons.Quick.click()
 check("header toggles the existing Quick Actions row", settings.quickActions)
 settings.bagCorner = "auto"

@@ -1,4 +1,4 @@
--- BagWorth.lua: Bag Worth, a card on your bags with what they and, if you ask, your bank would fetch and their most valuable items, numbered on their slots.
+-- BagWorth.lua: Bag Worth, a card on your bags, or a line and tooltip for NF Bags, with what they and, if you ask, your bank would fetch and their most valuable items, numbered on their slots.
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -15,6 +15,7 @@ local CARD_W, PAD, HEAD_H, ROW_H, ICON, GAP, CARD_GAP = 260, 8, 20, 22, 18, 6, 4
 local BADGE, BADGE_OUT, BADGE_LEVEL, BADGE_SIZE = 15, 3, 5, 10
 local REFRESH_DELAY = 0.2
 local OVERLAY = "NaowhForeverMarketWorth"
+local ITEM_LOADED = "GET_ITEM_INFO_RECEIVED"
 local TEXT_TITLE = ns.L("Most Valuable")
 local TEXT_TOTAL = ns.L("Bags worth %s")
 local TEXT_SCANNED = ns.L("At your scan %s ago, after the auction house's cut")
@@ -23,16 +24,25 @@ local TEXT_SELL = ns.L("Click to sell it")
 local TEXT_COUNT = "%s |cff808080x%d|r"
 local TEXT_BANK = ns.L("Bank as of %s")
 local TEXT_BANK_UNSEEN = ns.L("Bank not seen yet: open it once")
+local TEXT_RANK = "%d. %s"
 local TEXT_BOTH = ns.L("Bags and bank")
+local TEXT_BOTH_TOTAL = ns.L("Bags and bank worth %s")
+local TEXT_NAME = ns.L("Bag Worth")
+local TEXT_BAGS = ns.L("Bags")
 
 local card, title, total, note, bank, both
 local bankWorth, bankAt
 local rows, badges = {}, {}
 local dirty, pending, registered = true, false, false
-local events
+local listeners = {}
+local events, pointed
 
 local function On()
     return Market.PanelsOn() and S.Get("bagWorth")
+end
+
+local function OnNFBags()
+    return ns.Bags ~= nil and ns.Bags.On()
 end
 
 local function Read()
@@ -41,10 +51,18 @@ local function Read()
         bankWorth, bankAt = nil, nil
         if S.Get("bagWorthBank") then bankWorth, bankAt = Bank.Worth() end
         dirty = false
+        if events and On() then
+            if next(Worth.unloaded) then
+                events:RegisterEvent(ITEM_LOADED)
+            else
+                events:UnregisterEvent(ITEM_LOADED)
+            end
+        end
     end
 end
 
 local function Host()
+    if OnNFBags() then return end
     local eui = registered and _G.EUI_Bags
     if eui and eui:IsVisible() then return eui, true end
     local combined = ContainerFrameCombinedBags
@@ -163,16 +181,64 @@ local function Build()
     note:SetJustifyH("LEFT")
 end
 
+local function Name(entry)
+    local name = C_Item.GetItemNameByID(entry.itemID) or ""
+    return entry.count > 1 and TEXT_COUNT:format(name, entry.count) or name
+end
+
 local function PaintRow(row, entry, i)
     row.entry = entry
     row.rank.text:SetText(i)
     row.icon.texture:SetTexture(entry.icon)
     local color = ITEM_QUALITY_COLORS[entry.quality] or T.fg
     row.name:SetTextColor(color.r, color.g, color.b)
-    local name = C_Item.GetItemNameByID(entry.itemID) or ""
-    row.name:SetText(entry.count > 1 and TEXT_COUNT:format(name, entry.count) or name)
+    row.name:SetText(Name(entry))
     row.worth:SetText(Parts.Coins(entry.worth))
     row:Show()
+end
+
+local function Note()
+    local at = ns.AuctionScanTime and ns.AuctionScanTime()
+    local age = ns.AuctionAge
+    return at and age and TEXT_SCANNED:format(age(GetServerTime() - at)) or TEXT_NO_SCAN
+end
+
+local function Text()
+    Read()
+    if bankWorth then return TEXT_BOTH_TOTAL:format(Parts.Coins(Worth.total + bankWorth)) end
+    return TEXT_TOTAL:format(Parts.Coins(Worth.total))
+end
+
+local function TipSplit()
+    local muted, fg = T.muted, T.fg
+    GameTooltip:SetText(TEXT_NAME)
+    GameTooltip:AddDoubleLine(TEXT_BAGS, Parts.Coins(Worth.total), muted.r, muted.g, muted.b, fg.r, fg.g, fg.b)
+    if bankAt then
+        GameTooltip:AddDoubleLine(TEXT_BANK:format(ns.Shared.Ago(bankAt)), Parts.Coins(bankWorth),
+            muted.r, muted.g, muted.b, fg.r, fg.g, fg.b)
+    else
+        GameTooltip:AddLine(TEXT_BANK_UNSEEN, muted.r, muted.g, muted.b)
+    end
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine(TEXT_TITLE)
+end
+
+local function Tip(owner, anchor, x)
+    Read()
+    GameTooltip:SetOwner(owner, anchor, x, 0)
+    if S.Get("bagWorthBank") then TipSplit() else GameTooltip:SetText(TEXT_TITLE) end
+    for i = 1, math.min(C.WORTH_TOP, #Worth.items) do
+        local entry = Worth.items[i]
+        local color = ITEM_QUALITY_COLORS[entry.quality] or T.fg
+        GameTooltip:AddDoubleLine(TEXT_RANK:format(i, Name(entry)), Parts.Coins(entry.worth), color.r, color.g, color.b,
+            T.fg.r, T.fg.g, T.fg.b)
+    end
+    GameTooltip:AddLine(Note(), T.muted.r, T.muted.g, T.muted.b)
+    GameTooltip:Show()
+end
+
+local function Tell()
+    for _, fn in ipairs(listeners) do fn() end
 end
 
 local function Draw()
@@ -187,9 +253,7 @@ local function Draw()
     for i = 1, shown do PaintRow(rows[i] or NewRow(i), Worth.items[i], i) end
     for i = shown + 1, #rows do rows[i]:Hide() end
     total:SetText(TEXT_TOTAL:format(Parts.Coins(Worth.total)))
-    local at = ns.AuctionScanTime and ns.AuctionScanTime()
-    local age = ns.AuctionAge
-    note:SetText(at and age and TEXT_SCANNED:format(age(GetServerTime() - at)) or TEXT_NO_SCAN)
+    note:SetText(Note())
     local lines = shown + DrawBank(shown)
     card:SetHeight(PAD + HEAD_H + lines * ROW_H + GAP + St.SMALL_SIZE + PAD)
     card:SetParent(host)
@@ -220,7 +284,7 @@ local function Badge(button)
 end
 
 local function Mark(button, itemID, bag, slot)
-    local rank = On() and itemID and Worth.First(itemID, bag, slot) and Worth.Rank(itemID)
+    local rank = On() and (pointed or not OnNFBags()) and itemID and Worth.First(itemID, bag, slot) and Worth.Rank(itemID)
     local badge = badges[button]
     if not rank then
         if badge then badge:Hide() end
@@ -239,6 +303,20 @@ local function MarkGame(frame)
     end
 end
 
+local function Point(owner, anchor, x)
+    Tip(owner, anchor, x)
+    if pointed then return end
+    pointed = true
+    Bags.RepaintGame(MarkGame)
+end
+
+local function Leave()
+    if not pointed then return end
+    pointed = false
+    GameTooltip:Hide()
+    Bags.RepaintGame(MarkGame)
+end
+
 local function Ran()
     pending = false
     if dirty and On() then
@@ -247,6 +325,7 @@ local function Ran()
         if registered then Bags.RefreshEllesmere() end
     end
     Draw()
+    Tell()
 end
 
 local function Soon()
@@ -273,8 +352,8 @@ local function Changed()
     Soon()
 end
 
-local function OnEvent()
-    Changed()
+local function OnEvent(_, event, itemID)
+    if event ~= ITEM_LOADED or Worth.Loaded(itemID) then Changed() end
 end
 
 local function Apply()
@@ -302,9 +381,11 @@ local function Apply()
     dirty = true
     if events then Bags.RepaintGame(MarkGame) end
     Draw()
+    Tell()
 end
 
-Market.BagWorth = { Changed = Changed }
+Market.BagWorth = { Changed = Changed, On = On, Text = Text, Point = Point, Leave = Leave,
+    OnChange = function(fn) listeners[#listeners + 1] = fn end }
 Bank.onChange = Changed
 
 S.OnChange(function(key)

@@ -1,4 +1,4 @@
--- Menus.lua: the right-click menu on a section's name, By Type's or By Bag's, and the Alt-right-click menu on an item: move, fold, hide, rename, pin, Ignore Sort and lock.
+-- Menus.lua: the view's options in the bag window's More menu, the right-click menu on a section's name, By Type's or By Bag's, and the Alt-right-click menu on an item: move, fold, hide, rename, pin, Ignore Sort and lock.
 local ns = _G.NaowhForever
 
 local B = ns.Bags
@@ -38,8 +38,24 @@ local TEXT_IGNORE_SORT_TIP = ns.L("Sort leaves this section's items where you pu
 local TEXT_NEEDS_NF_SORT = ns.L("Needs the Sorter setting in Bags set to NF.")
 local TEXT_ACCOUNT_SORT = ns.L("The account bank always uses the game's sort, which can't leave items in place.")
 local TEXT_SECTION = ns.L("Section")
+local TEXT_HEADER = ns.L("Header Buttons")
+local HEADER_BUTTONS = {
+    { key = "showCharacters", text = ns.L("Characters") }, { key = "showView", text = ns.L("By Type") },
+    { key = "showSort", text = ns.L("Sort") }, { key = "quickShortcut", text = ns.L("Quick Actions") },
+}
 local TEXT_NEW_DOTS = ns.L("New Section...")
 local TEXT_LEAVE = ns.L("Remove from Section")
+local TEXT_WORTH = ns.L("Bag Worth")
+local TEXT_WORTH_TIP = ns.L("What your bags would fetch, along the bottom of the window.")
+local TEXT_WORTH_OFF = ns.L("Needs The Market on.")
+local TEXT_WORTH_BANK = ns.L("Include Bank")
+local TEXT_WORTH_BANK_TIP = ns.L("Adds your bank to the total, as it was when you last had it open. Point at the line for each.")
+local TEXT_WORTH_NEEDED = ns.L("Needs Bag Worth on.")
+local TEXT_FOLD_EMPTY = ns.L("Fold Empty Slots")
+local TEXT_SETS = ns.L("Separate Gear Sets")
+local TEXT_REAGENTS = ns.L("Show Reagent Bag")
+local TEXT_AMMO = ns.L("Show Ammo Bag")
+local TEXT_COMBINE = ns.L("Combine Stacks")
 
 local function NewSection(rule)
     ns.PromptText(TEXT_NEW_ASK, "", NAME_LETTERS, function(name)
@@ -160,6 +176,58 @@ function B.BagSectionMenu(owner, kind, id)
         root:CreateDivider()
         root:CreateButton(TEXT_NEW, function() NewBagSection(kind) end)
     end)
+end
+
+local function Toggle(root, text, key, tip, settings, needs, why)
+    settings = settings or S
+    local box = root:CreateCheckbox(text, function() return settings.Get(key) end,
+        function() settings.Set(key, not settings.Get(key)) end)
+    if tip then
+        box:SetTooltip(function(tooltip)
+            tooltip:SetText(text)
+            tooltip:AddLine(needs and not needs() and why() or tip, 1, 1, 1, true)
+        end)
+    end
+    if needs then box:SetEnabled(needs) end
+    return box
+end
+
+local function WorthToggles(root)
+    local market = ns.Market
+    if not market then return end
+    local function PanelsWhy()
+        return market.On() and ns.GamepadWhy() or TEXT_WORTH_OFF
+    end
+    local function BankWhy()
+        return market.PanelsOn() and TEXT_WORTH_NEEDED or PanelsWhy()
+    end
+    Toggle(root, TEXT_WORTH, "bagWorth", TEXT_WORTH_TIP, market.Settings, market.PanelsOn, PanelsWhy)
+    Toggle(root, TEXT_WORTH_BANK, "bagWorthBank", TEXT_WORTH_BANK_TIP, market.Settings, market.BagWorth.On, BankWhy)
+        :SetNested()
+end
+
+function B.ViewOptions(root)
+    local grouped = S.Get("categories")
+    root:CreateButton(TEXT_NEW_DOTS, function()
+        if grouped then NewSection() else NewBagSection("bags") end
+    end)
+    root:CreateDivider()
+    if grouped then
+        Toggle(root, TEXT_FOLD_EMPTY, "foldEmpty")
+        Toggle(root, TEXT_SETS, "splitSets")
+    else
+        Toggle(root, TEXT_REAGENTS, "reagentSection")
+        Toggle(root, TEXT_AMMO, "ammoSection")
+    end
+    Toggle(root, TEXT_COMBINE, "combineStacks")
+    WorthToggles(root)
+    root:CreateDivider()
+end
+
+function B.HeaderOptions(root)
+    local menu = root:CreateButton(TEXT_HEADER)
+    menu:SetFlyout()
+    for _, button in ipairs(HEADER_BUTTONS) do Toggle(menu, button.text, button.key) end
 end
 
 local function CategoryPick(root, f)

@@ -5,9 +5,11 @@ local St = ns.Shared.Style
 
 local ROW_H, PAD = 20, 6
 local MARK, DOT, ARROW_SIZE = 12, 6, 10
+local NESTED_MARK = 10
 local DIVIDER_H, COLUMN_GAP, MAX_COLUMNS = 9, 4, 3
 local SCREEN_SHARE = 0.8
 local DROP = 2
+local SIDE_LEVEL = 10
 local STRATA = "FULLSCREEN_DIALOG"
 local HOVER_ALPHA = 0.08
 local SEARCH_H, SEARCH_W, SEARCH_INSET = 22, 220, 6
@@ -49,8 +51,10 @@ function Element:CreateCheckbox(text, isSelected, setSelected, data)
     return self:Add("checkbox", text, setSelected, isSelected, data)
 end
 function Element:SetEnabled(enabled) self.enabled = enabled end
+function Element:SetNested() self.nested = true end
 function Element:SetTooltip(fn) self.tooltip = fn end
 function Element:SetScrollMode(height) self.height = height end
+function Element:SetFlyout() self.flyout = true end
 
 function Element:IsEnabled()
     local on = self.enabled
@@ -63,6 +67,7 @@ function Element:IsSelected()
 end
 
 local list, rows, open, search
+local side, sideRows, sideOwner
 
 local function LegendAt()
     local window = list:GetParent()
@@ -79,7 +84,12 @@ local function TopWindow(owner)
     return UIParent
 end
 
-local Render
+local Render, OpenSide
+
+local function CloseSide()
+    sideOwner = nil
+    if side then side:Hide() end
+end
 
 local function Close()
     if list then list:Hide() end
@@ -90,6 +100,7 @@ local function Respond(row, button)
     if not e or not e:IsEnabled() then return end
     if e.page then open.page = e.page; return Render() end
     if e.back then open.level, open.page = e.back, nil; return Render() end
+    if e.flyout and not ns.PadPressFocus() then return OpenSide(row) end
     if e.kind == "button" and #e.children > 0 then open.level, open.page = e, nil; return Render() end
     if e.kind == "title" or e.kind == "divider" then return end
     local response = RESPONSE_DEFAULT[e.kind] or "all"
@@ -109,7 +120,11 @@ end
 
 local function RowEnter(row)
     local e = row.element
-    if not (e and e.tooltip) then return end
+    if not e then return end
+    if row.owner == list then
+        if e.flyout and e:IsEnabled() then OpenSide(row) else CloseSide() end
+    end
+    if not e.tooltip then return end
     GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
     e.tooltip(GameTooltip, e)
     GameTooltip:Show()
@@ -119,9 +134,10 @@ local function RowLeave()
     GameTooltip:Hide()
 end
 
-local function MakeRow()
+local function MakeRow(owner)
     local row = CreateFrame("Button")
-    row:SetParent(list)
+    row:SetParent(owner)
+    row.owner = owner
     row:SetHeight(ROW_H)
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     row.hover = ns.Solid(row, "HIGHLIGHT", T.fg, HOVER_ALPHA)
@@ -129,8 +145,6 @@ local function MakeRow()
     row.text = ns.Font(row, St.TEXT_SIZE)
     row.text:SetJustifyH("LEFT")
     row.mark = row:CreateTexture(nil, "ARTWORK")
-    row.mark:SetSize(MARK, MARK)
-    row.mark:SetPoint("LEFT", PAD, 0)
     row.box = CreateFrame("Frame")
     row.box:SetParent(row)
     row.box:SetAllPoints(row.mark)
@@ -168,7 +182,13 @@ local function ShowRow(row, e)
     end
     if kind == "radio" then row.box:Show() end
     row:SetHeight(kind == "divider" and DIVIDER_H or ROW_H)
-    local left = (kind == "radio" or kind == "checkbox") and PAD + MARK + PAD or PAD
+    local inset = e.nested and PAD + MARK or 0
+    local mark = e.nested and NESTED_MARK or MARK
+    row.mark:SetSize(mark, mark)
+    row.mark:ClearAllPoints()
+    row.mark:SetPoint("LEFT", PAD + inset, 0)
+    row.text:SetFont(ns.UIFontPath(), e.nested and St.SMALL_SIZE or St.TEXT_SIZE, "")
+    local left = inset + ((kind == "radio" or kind == "checkbox") and PAD + mark + PAD or PAD)
     row.text:ClearAllPoints()
     row.text:SetPoint("LEFT", left, 0)
     row.text:SetText(e.text or "")
@@ -178,6 +198,52 @@ local function ShowRow(row, e)
     if row.arrow:IsShown() then width = width + ARROW_SIZE + PAD end
     row:Show()
     return width
+end
+
+local function BuildFrame()
+    local frame = CreateFrame("Frame")
+    frame:SetClampedToScreen(true)
+    frame:EnableMouse(true)
+    frame.bg = ns.Solid(frame, "BACKGROUND", T.bg, St.BACKDROP_ALPHA)
+    frame.bg:SetAllPoints()
+    frame.edge = ns.Border(frame, T.line)
+    frame:Hide()
+    return frame
+end
+
+local function PlaceSide(width)
+    local room = (UIParent:GetRight() or 0) * UIParent:GetEffectiveScale()
+    local left = ((list:GetRight() or 0) + width) * list:GetEffectiveScale() > room
+    side:ClearAllPoints()
+    if left then
+        side:SetPoint("TOPRIGHT", sideOwner, "TOPLEFT", -PAD, PAD)
+    else
+        side:SetPoint("TOPLEFT", sideOwner, "TOPRIGHT", PAD, PAD)
+    end
+end
+
+function OpenSide(row)
+    if not side then
+        side, sideRows = BuildFrame(), {}
+        side:SetParent(list)
+        side:SetFrameLevel(list:GetFrameLevel() + SIDE_LEVEL)
+    end
+    sideOwner = row
+    local children, width, y = row.element.children, 0, PAD
+    for i, e in ipairs(children) do
+        local r = sideRows[i] or MakeRow(side)
+        sideRows[i] = r
+        width = math.max(width, ShowRow(r, e))
+        r:ClearAllPoints()
+        r:SetPoint("TOPLEFT", PAD, -y)
+        y = y + r:GetHeight()
+    end
+    for i = 1, #sideRows do
+        if i > #children then sideRows[i]:Hide() else sideRows[i]:SetWidth(width) end
+    end
+    side:SetSize(width + 2 * PAD, y + PAD)
+    PlaceSide(width + 2 * PAD)
+    side:Show()
 end
 
 local function PageOf(children, size)
@@ -224,7 +290,7 @@ function Render()
     if more then shown[#shown + 1] = more end
     local widths, columns = {}, math.ceil(#shown / perColumn)
     for i, e in ipairs(shown) do
-        rows[i] = rows[i] or MakeRow()
+        rows[i] = rows[i] or MakeRow(list)
         local w = ShowRow(rows[i], e)
         local c = math.ceil(i / perColumn)
         widths[c] = math.max(widths[c] or 0, w)
@@ -246,11 +312,13 @@ function Render()
     local width = x - COLUMN_GAP + PAD
     if searching then width = math.max(width, SEARCH_W + 2 * PAD) end
     list:SetSize(width, tallest + PAD)
+    if not sideOwner then return end
+    if sideOwner:IsShown() and sideOwner.element.flyout then OpenSide(sideOwner) else CloseSide() end
 end
 
 local function OnGlobalMouseDown()
     if not open then return end
-    if list:IsMouseOver() then return end
+    if list:IsMouseOver() or (sideOwner and side:IsMouseOver()) then return end
     if open.owner and open.owner ~= UIParent and open.owner.IsMouseOver and open.owner:IsMouseOver() then return end
     Close()
 end
@@ -272,6 +340,7 @@ end
 
 local function OnHide()
     list:Hide()
+    CloseSide()
     if search then search:ClearFocus() end
     list:UnregisterEvent("GLOBAL_MOUSE_DOWN")
     GameTooltip:Hide()
@@ -286,15 +355,9 @@ local function OnShow(self)
 end
 
 local function Build()
-    list = CreateFrame("Frame")
+    list = BuildFrame()
     list:SetFrameStrata(STRATA)
     list:SetToplevel(true)
-    list:SetClampedToScreen(true)
-    list:EnableMouse(true)
-    list.bg = ns.Solid(list, "BACKGROUND", T.bg, St.BACKDROP_ALPHA)
-    list.bg:SetAllPoints()
-    list.edge = ns.Border(list, T.line)
-    list:Hide()
     list:SetScript("OnShow", OnShow)
     list:SetScript("OnHide", OnHide)
     list:SetScript("OnKeyDown", ns.UI.CloseOnEscape)

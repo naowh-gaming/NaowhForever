@@ -303,8 +303,16 @@ function Button.Free(button, n)
     text:Show()
 end
 
+function Button.Total(button, n)
+    SetItemButtonCount(button, n)
+end
+
+function Button.Fade(button, alpha)
+    getmetatable(button).__index.SetAlpha(button, alpha)
+end
+
 function Button.Dim(button, dim)
-    button:SetAlpha(dim and (Themes.Dim() or C.DIM_ALPHA) or 1)
+    Button.Fade(button, dim and (Themes.Dim() or C.DIM_ALPHA) or 1)
 end
 
 function Button.Cooldown(button)
