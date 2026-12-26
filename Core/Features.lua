@@ -406,8 +406,8 @@ ns.FEATURES = {
     },
     bags = {
         enabled = false, squareIcons = false, specialtyColors = false, mainFree = true, quickActions = false,
-        questLast = false, ammoSection = false, compactHeader = false, quickShortcut = false, showReals = false,
-        splitSets = false,
+        questLast = false, compactHeader = false, quickShortcut = false, showReals = false,
+        splitSets = false, combineStacks = false,
     },
     glimmer = {
         enabled = false,

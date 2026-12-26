@@ -119,7 +119,7 @@ local function Setup(opts)
         C_Item = {
             GetItemInfo = function(link)
                 local id = tonumber(tostring(link):match("(%d+)"))
-                if not id then return end
+                if not id or (t.unloaded and t.unloaded[id]) then return end
                 local info = t.info[id] or {}
                 return "Item " .. id, link, info.quality or 1, info.level or 1, 1, "", "", 1, info.equip or "", 0,
                     t.vendor[id] or 0, info.class
