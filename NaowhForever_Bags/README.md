@@ -13,7 +13,10 @@ all characters. Ctrl-right-click still turns both on or off together. Protect bl
 actions and the padlock marks protected items. Pin keeps stacks in place during NF sorting. Pin to
 Section controls where the item appears in a grouped view. Existing locks start protected and pinned.
 
-- In **Bag Header and Balances**, hide individual buttons and use More to reach their actions.
+- In **Bag Header and Balances**, hide individual buttons and use More, the cog beside the close button, to
+  reach their actions. The cog always shows, because More also holds New Section and the switches of the
+  view you are in (`B.ViewOptions`), the same settings as on the settings page.
+  Its Header Buttons row opens to the side with a switch for each header button.
   The Quick shortcut toggles the existing Quick Actions row. Right-click an action to choose a slot.
   Compact Header leaves the search field and close button available.
 - Turn on **Tarnished Undermine Reals** or enter up to 24 balances including Reals. Separate
@@ -65,12 +68,13 @@ NaowhForever_Bags/
                           dimmed by search
     BuySlots.lua          Buy Slots passed to the game's own purchase button, and its question in the NF look
     BagBar.lua            the bag row: how full each bag is, hover lights it, click shows only it, drag to swap
+    WorthBar.lua          The Market's Bag Worth as a line along the bottom, details on hover (Bags.WorthBar)
     QuickBar.lua          Quick Actions: the row of spell buttons, and choosing items one by one (Bags.QuickBar)
   UI/
     Window.lua            the bag window: search, bag bar, the grid or sections, the keyring flyout, Sort (right-click undoes),
                           vendor, bank and mail actions, gold
     BankWindow.lua        the bank window over the game's faded bank, its tools, and the account bank when open
-    Menus.lua             the section menu (right-click a section's name) and item menu (Alt-right-click)
+    Menus.lua             the view's part of the More menu, the section menu (right-click a section's name) and item menu (Alt-right-click)
     Dock.lua              Bag Space against the bag window while it is open
     Alts.lua              the Characters window: any character or guild bank offline, search everything, gold
     GuildBank.lua         the guild bank window over the game's faded one: tabs, search, log, paced tab sort
@@ -107,7 +111,9 @@ NaowhForever_Bags/
   in at the rounded corners (5/64), so this takes it off and no more of the picture.
   With the quest border's frame gone, a quest item's own border is gold instead.
 - With Square Icons on, the game's `IconBorder` is hidden after each `SetItemButtonQuality`, which shows it. Setting
-  its alpha doesn't last: an item button's own `SetAlpha`, which dims it in a search, sets the border's alpha too.
+  its alpha doesn't last: an item button's own `SetAlpha` sets the border's alpha too.
+- That `SetAlpha` replaces the frame's and reaches only the game's own parts of the button. `Button.Fade`, which dims
+  items in a search, calls the frame's, so the item level and every other mark on the button fades with it.
 - The keyring's bar icon is a solid black square with no frame, so it is drawn with `ADD`, which drops the black,
   and is never zoomed.
 - The bag button beside the keyring shows total free space. Clicking it or the arrow expands the
@@ -209,6 +215,13 @@ NaowhForever_Bags/
   the game refuses an item its cursor stays up and only the player can cancel it, so the chat says so. Right-clicking a
   button lets you choose an item. The overlay remembers the item GUID and checks it again on refresh and
   click. If that slot changes, point at the new item to select it.
+- Bag Worth is The Market's (`Market.BagWorth`), and so are its switches, which the More menu writes to. The window
+  draws it as a line just above the footer instead of The Market's card, which sits on the game's bags and so was as
+  faded as they are. The line keeps its place when the vendor row or Quick Actions come and go, as they go above it.
+  Hovering it lists the five most valuable items and how old the scan is. With Include Bank on the line is your bags
+  and bank together, and hovering it starts with what each is worth. A bank not seen yet is left out of the total.
+  The numbers on your most valuable items show only while you point at it, and its tooltip opens beside the
+  window, on the side with more room, so it doesn't cover them.
 - Locked items are left out, and Disenchant follows the Disenchant window's kept items, gear sets and BiS list
   (`P.Disenchant`). Scrolls and lockboxes above your Comprehension or Lockpicking are left out. A lockbox counts
   only while its tooltip has the game's `LOCKED` line, the one place that says so.

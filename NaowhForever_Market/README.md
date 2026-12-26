@@ -570,7 +570,14 @@ NaowhForever_Market/
 - Bag Worth counts an item at what it makes on the auction house after the cut when that beats its
   vendor price, and at the vendor price otherwise; bound items count at the vendor price. Its card sits
   above the combined bags or EllesmereUI's bags, and left of the backpack when bags open one by one,
-  so it never covers a bag. It is parented to the bag it sits on, so it shows and hides with it.
+  so it never covers a bag. It is parented to the bag it sits on, so it shows and hides with it. While NF Bags
+  is on there is no card: the game's bags are faded behind that window, so the card would be invisible and still
+  take clicks. NF Bags draws the total as a line of its own from `Market.BagWorth` (`Text`, `Point`,
+  `Leave`, `OnChange`).
+- An item the client hasn't loaded has no vendor price yet, which is most of the bank after a login. `Worth.unloaded`
+  notes those, and Bag Worth listens for `GET_ITEM_INFO_RECEIVED` only while there are any, then counts again.
+- In NF Bags the numbers show only while you point at the line, beside the list that explains them: there is no card
+  there, so on all the time they are clutter.
 - The numbers go on the first slot holding each of the `WORTH_TOP` (5) most valuable items, through
   `Shared/Game/Bags.lua` as Scrap Marker's marks do: after the game's `UpdateItems`, and EllesmereUI's
   overlay icons.
@@ -1402,7 +1409,7 @@ NaowhForever_Market/
   not counted: it is no one character's.
 - It keeps at most `MAX_ITEMS` (500) different items a character. It is priced when the card is, from the
   current scan (`Worth.Each`, the bags' own rule), so a new scan reprices the bank too. An item the client
-  has not loaded yet counts at its auction price alone until it has.
+  has not loaded yet counts at its auction price alone until it has, and is then counted again.
 - The card says how old it is on a line of its own, "Bank as of 2 h ago" with what the bank would fetch, and
   Bags and bank under it; a bank not seen yet says to open it once. Beside Most Valuable there is no room
   for a longer total in the card's 260 pixels, so each is a row, a label left and coins right. The card's
@@ -1546,7 +1553,8 @@ In game, at an auctioneer, with The Market on:
 Away from the auction house:
 
 23. With Bag Worth on, opening your bags shows it above them: the total, and the five most valuable
-    items; the same five are numbered on their slots, in Blizzard's bags and in EllesmereUI's.
+    items; the same five are numbered on their slots, in Blizzard's bags and in EllesmereUI's. In NF Bags the
+    total is a line at the bottom of the window, and hovering it lists the five.
 24. Selling or looting changes the card and the numbers.
 25. At the auction house, clicking a Bag Worth row picks it on the panel's Sell page.
 26. A stack's tooltip shows Stack of N with its worth; after scans on two days, the change line shows.
