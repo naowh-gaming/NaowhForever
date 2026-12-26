@@ -174,7 +174,7 @@ end
 local rows = Shown("row")
 check("every zone listed in the order given", #rows == 4 and rows[1].zone.map == 10 and rows[4].zone.map == 30)
 check("with what is open and its price", rows[1].sub.text == "3 open  +400 rep" and rows[1].cost.text == "about 410c")
-check("and one handed in, faded", rows[4].sub.text == "All handed in today" and rows[4].alpha == 0.4)
+check("and one handed in, faded", rows[4].sub.text == "All handed in" and rows[4].alpha == 0.4)
 local markers = Shown("marker")
 check("a marker for each zone on the continent shown", #markers == 3 and markers[1].count.text == 3)
 
