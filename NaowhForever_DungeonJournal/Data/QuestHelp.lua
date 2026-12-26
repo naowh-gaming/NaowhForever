@@ -278,7 +278,6 @@ ns.Journal.QuestItems = {
     [98815] = { { 284845, 4 } },
     [98823] = { { 287958, 1 } },
     [98824] = { { 287959, 1 } },
-    [98830] = {  },
 }
 
 ns.Journal.QuestBreadcrumbs = {
