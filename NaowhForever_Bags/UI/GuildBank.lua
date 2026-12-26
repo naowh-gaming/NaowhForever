@@ -229,7 +229,7 @@ function Guild.Draw()
         button:SetItemButtonQuality(quality, link)
         B.Button.Edge(button, quality)
         local f = link and B.matcher and Items.FromLink(link, count)
-        button:SetAlpha(B.matcher and not (f and B.matcher(f)) and C.DIM_ALPHA or 1)
+        B.Button.Fade(button, B.matcher and not (f and B.matcher(f)) and C.DIM_ALPHA or 1)
         button:Show()
     end
     local width = B.Grid.Width(COLUMNS)
