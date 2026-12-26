@@ -69,6 +69,6 @@ end
 
 function SkillUps.CostPerPoint(recipeID, chance)
     if not chance or chance <= 0 then return nil end
-    local net = Prices.NetCost(recipeID)
-    return net and net / chance
+    local cost = Prices.MaterialCost(recipeID)
+    return cost and cost / chance
 end

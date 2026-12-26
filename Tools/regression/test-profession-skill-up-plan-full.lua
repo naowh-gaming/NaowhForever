@@ -9,7 +9,7 @@ local function Check(label, condition) assert(condition, label); checks = checks
 
 local LINE = 197
 local settings = {}
-local known, prices, listed, net, leftOut = {}, {}, {}, {}, nil
+local known, prices, listed, net, sale, leftOut = {}, {}, {}, {}, {}, nil
 local profession
 local ns = {
     Professions = {
@@ -26,7 +26,7 @@ local ns = {
             LISTED_ENOUGH = 10,
             DataNetCost = function(spell, item)
                 if net[spell] == "wait" then return nil, item end
-                return net[spell]
+                return net[spell] and net[spell] - (sale[spell] or 0), nil, net[spell]
             end,
         },
     },
@@ -68,7 +68,7 @@ end
 
 local function Reset()
     for i = #recipes, 1, -1 do recipes[i] = nil end
-    for _, t in ipairs({ known, prices, listed, net }) do wipe(t) end
+    for _, t in ipairs({ known, prices, listed, net, sale }) do wipe(t) end
     leftOut, profession, settings.skillUpPlanBuy = nil, nil, nil
 end
 
@@ -196,5 +196,13 @@ plan = Plan.Full(LINE)
 Check("an output not loaded yet is listed as pending", #plan.pending == 1 and plan.pending[1] == 502)
 
 Check("a line without data has no plan", Plan.Full(12345) == nil)
+
+Reset()
+Recipe({ spell = 81, skill = 1, yellow = 30, grey = 75, source = "unknown", net = 180 })
+Recipe({ spell = 82, skill = 1, yellow = 60, grey = 80, source = "unknown", net = 50 })
+sale[81] = 200
+plan = Plan.Full(LINE)
+Check("a craft that vendors for more than its materials does not win by failing more",
+    plan.steps[1].c.id == 82 and plan.steps[1].cost == plan.steps[1].count * 50)
 
 print(("test-profession-skill-up-plan-full: %d checks passed"):format(checks))

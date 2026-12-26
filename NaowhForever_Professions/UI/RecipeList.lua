@@ -64,7 +64,7 @@ local TEXT_AUCTIONS = ns.L("On Auction House")
 local TEXT_PERCENT = "%d%%"
 local TEXT_LIST_ROI = "%s  %s%.0f%%|r"
 local TEXT_TIP_CHANCE = ns.L("Skill-up chance: %s")
-local TEXT_TIP_COST = ns.L("Per skill-up: %s, after selling what it makes to a vendor")
+local TEXT_TIP_COST = ns.L("Per skill-up: %s in materials")
 
 local win
 local rows = {}

@@ -3,7 +3,7 @@ local checks = 0
 local function Check(label, condition) assert(condition, label); checks = checks + 1 end
 
 local prof = { id = 197, skill = 30, max = 50, modifier = 0 }
-local net, bestNet, learned, unlearned, status, train, need = {}, {}, {}, {}, {}, {}, {}
+local net, bestNet, cost, learned, unlearned, status, train, need = {}, {}, {}, {}, {}, {}, {}, {}
 local settings = {}
 local scan = 1
 local enchanting
@@ -14,10 +14,13 @@ local ns = {
         Settings = { Get = function(key) return settings[key] end },
         C = { NPC_FACTION = 3, NPC_PRICE = 7 },
         Recipes = { Profession = function() return prof end },
-        Prices = { NetCost = function(id, best)
-            if best and bestNet[id] then return bestNet[id] end
-            return net[id]
-        end },
+        Prices = {
+            NetCost = function(id, best)
+                if best and bestNet[id] then return bestNet[id] end
+                return net[id]
+            end,
+            MaterialCost = function(id) return cost[id] end,
+        },
         CooldownRecipes = { [99] = true },
         CharacterData = function(_, create)
             if create then leftOut = leftOut or {} end
@@ -43,18 +46,23 @@ dofile("NaowhForever_Professions/SkillUps.lua")
 dofile("NaowhForever_Professions/SkillUpPlan.lua")
 local Plan = ns.Professions.SkillUpPlan
 
-local function Recipe(id, skill, yellow, grey, cost)
+local function Price(id, materials, sale)
+    cost[id] = materials
+    net[id] = materials and materials - (sale or 0)
+end
+
+local function Recipe(id, skill, yellow, grey, materials, sale)
     local r = { spell = id, skill = skill, yellow = yellow, grey = grey, source = "trainer" }
     local data = ns.RecipeData[197].recipes
     data[#data + 1] = r
-    net[id] = cost
+    Price(id, materials, sale)
     return r
 end
 
 local function Learn(id) learned[#learned + 1] = { recipeID = id } end
 
 local function Reset()
-    for _, t in ipairs({ net, bestNet, learned, unlearned, status, train, need }) do wipe(t) end
+    for _, t in ipairs({ net, bestNet, cost, learned, unlearned, status, train, need }) do wipe(t) end
     prof.skill, prof.max = 30, 50
 end
 
@@ -92,7 +100,7 @@ plan = Fresh()
 Check("the cheaper recipe goes first, the dearer once it costs less a point", Ids(plan) == "11,12")
 Check("the switch comes once the first costs a tenth more a point", plan.steps[1].to == 46)
 
-net[12] = 51
+Price(12, 51)
 Recipe(14, 1, 40, 50, 50)
 Learn(14)
 plan = Fresh()
@@ -161,14 +169,15 @@ Recipe(51, 1, 40, 60, 100)
 Recipe(52, 1, 40, 60, 90)
 Learn(51)
 Learn(52)
-bestNet[51] = 20
+bestNet[52] = 20
 plan = Fresh()
-Check("off, crafts are costed at their vendor sale", Ids(plan) == "52")
+Check("off, crafts are costed at their vendor sale", Ids(plan) == "52" and plan.total == plan.steps[1].count * 90)
 settings.skillUpPlanBest = true
 before = plan
 plan = Plan.Get()
 Check("turning best sale on plans again", plan ~= before)
-Check("on, a craft that sells well costs less and goes first", Ids(plan) == "51" and plan.total == plan.steps[1].count * 20)
+Check("on, the steps are the same and their best sale comes off the total",
+    Ids(plan) == "52" and plan.total == plan.steps[1].count * 20)
 before = plan
 enchanting = 25
 plan = Plan.Get()
@@ -181,6 +190,15 @@ plan = Plan.Get()
 Check("turning it off plans by the vendor sale again", Ids(plan) == "52")
 
 Reset()
+Recipe(71, 1, 30, 65, 180, 200)
+Recipe(72, 1, 50, 70, 50)
+Learn(71)
+Learn(72)
+plan = Fresh()
+Check("a craft that vendors for more than its materials does not win by failing more", Ids(plan) == "72")
+Check("the total still takes off what each craft sells for", plan.total == plan.steps[1].count * 50)
+
+Reset()
 Recipe(31, 1, 35, 60, nil)
 Recipe(32, 1, 32, 70, nil)
 Learn(31)
@@ -188,7 +206,7 @@ Learn(32)
 plan = Fresh()
 Check("with no prices the most likely recipe goes first", plan.steps[1].info.recipeID == 31 and plan.total == nil)
 Check("and the plan is marked unpriced", not plan.priced)
-net[32] = 140
+Price(32, 140)
 plan = Fresh()
 Check("a priced recipe goes before an unpriced one", plan.steps[1].info.recipeID == 32)
 
@@ -219,7 +237,7 @@ for c in pairs(plan.trained) do
     Check("discarded alternatives leave no training entries", c.id == 64)
 end
 Check("the winning recipe's training is counted once", trained == 1)
-net[64] = nil
+Price(64, nil)
 local rebuilt = Fresh()
 Check("a new calculation can return to a learned recipe", Ids(rebuilt) == "61"
     and rebuilt.steps[1].r == nil and not Plan.NeedsTraining(rebuilt))

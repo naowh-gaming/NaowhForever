@@ -104,9 +104,10 @@ Check("a recipe without a range has no chance", SkillUps.ForRecipe({ recipeID = 
 chance, band = SkillUps.ForUnlearned(ns.RecipeData[197].recipes[1], 120)
 Check("an unlearned recipe's chance is read at your skill", math.floor(chance * 100 + 0.5) == 29 and band == 2)
 Check("an unlearned recipe without a range has none", SkillUps.ForUnlearned(ns.RecipeData[197].recipes[4], 50) == nil)
-ns.Professions.Prices.NetCost = function(id) return ({ [10] = 300, [11] = -40 })[id] end
-Check("a skill-up costs a craft over its chance", SkillUps.CostPerPoint(10, 0.5) == 600)
-Check("a craft that sells for more than it costs earns per skill-up", SkillUps.CostPerPoint(11, 1) == -40)
+ns.Professions.Prices.MaterialCost = function(id) return ({ [10] = 300, [11] = 180 })[id] end
+ns.Professions.Prices.NetCost = function(id) return ({ [10] = 300, [11] = -20 })[id] end
+Check("a skill-up costs a craft's materials over its chance", SkillUps.CostPerPoint(10, 0.5) == 600)
+Check("a craft that vendors for more than its materials still costs them", SkillUps.CostPerPoint(11, 0.1) == 1800)
 Check("an unpriced craft has no cost", SkillUps.CostPerPoint(12, 1) == nil)
 Check("a craft with no chance has no cost", SkillUps.CostPerPoint(10, 0) == nil)
 

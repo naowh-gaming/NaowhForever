@@ -205,15 +205,15 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   is made once and reused. Recipes are found in `RecipeData` through an index of only the professions
   opened, built on first use.
 - Best for Skill-ups lists your recipes in one group, without categories, and leaves out those with no
-  chance. It orders them by cost per skill-up: the reagents, at the cheaper of a merchant and the last
-  price scan and leaving out the ones you marked as had, less what the result sells to a vendor for,
-  divided by the chance. Vendoring is what a levelling craft is sure to fetch; the auction house price is
-  left out because a craft made to level is often not worth listing. The Skill-up Plan, which uses the
-  same cost, says so under its steps, and a recipe's Crafting Profit tooltip shows the vendor sale under
-  the auction one: a craft that vendors for more than its materials but lists for less read as a gain in
-  the plan and a loss on the recipe, with nothing saying why. A recipe with an unpriced reagent, or
-  a result whose sell price has not loaded yet, comes after the priced ones, by chance. The cost is cached
-  per recipe with the profit, until the next full draw. The unlearned groups keep their own order.
+  chance. It orders them by materials per skill-up (`Prices.MaterialCost`): the reagents, at the cheaper
+  of a merchant and the last price scan and leaving out the ones you marked as had, divided by the
+  chance. What the result sells for is left out of the order: a craft that vendors for more than its
+  materials (Forever's Linen Bag sells for 2s) scored below zero, and below zero a lower chance scored
+  better, so the plan made about 170 bags from 5 to 64 and asked for 1050 Linen Cloth. The Skill-up
+  Plan's costs and total still take off what each craft sells to a vendor for, and its note says both.
+  A recipe's Crafting Profit tooltip shows the vendor sale under the auction one. A recipe with an
+  unpriced reagent comes after the priced ones, by chance. The cost is cached per recipe with the
+  profit, until the next full draw. The unlearned groups keep their own order.
 - Highest Profit is the Filter menu's third sort, offered with Crafting Profit and Profit in Recipe List
   on and a price scan to read. It lists every learned recipe in one group, without categories, by the
   profit the list shows, highest first; the ones whose profit is not known (no scan price for the
@@ -234,10 +234,9 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   sale when vendors pay nothing for it. Making your own reagents is skipped, since their parts are priced
   at the auction house. It needs no price scan. The Skill-up Plan keeps its own cost, which already sells to
   a vendor.
-- Plan by Best Sale Price (off by default) changes only the Skill-up Plan's cost: the result counts at the
-  best of its vendor sale, its auction price after the cut and its disenchant value after the cut. Best for
-  Skill-ups and the per skill-up line keep the vendor sale, so a setting found under the plan does not
-  move the recipe list. The plan reads it once per plan and keeps it in the plan's cache key, and
+- Plan by Best Sale Price (off by default) changes only the Skill-up Plan's costs and total, not its
+  steps: the result counts at the best of its vendor sale, its auction price after the cut and its
+  disenchant value after the cut. The plan reads it once per plan and keeps it in the plan's cache key, and
   `Prices.NetCost` keeps a second cache for it, so turning it on or off plans again at once.
 - The auction price counts only when at least `LISTED_ENOUGH` (10) auctions listed the item in the same
   scan or release (`ns.AuctionListed`), a stack counting once: one seller's stack at a silly price would
@@ -256,12 +255,12 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   shows the plan in the middle column in place of the recipe; clicking a recipe in the list, or a step,
   goes back to the recipe.
 - The plan walks from your skill to your cap a point at a time and takes, at each point, the craft with
-  the lowest cost per skill-up (as Best for Skill-ups ranks them), using your recipes and the trainer
+  the lowest materials per skill-up (as Best for Skill-ups ranks them), using your recipes and the trainer
   recipes under Learnable now. It keeps the craft it is on until another is more than `STICKY` (10%)
   cheaper a point, so two near-equal recipes do not take turns. Without prices, the likeliest craft wins.
   A point's expected crafts are one over its chance; a step's crafts are their sum, rounded up.
-- A trainer recipe stays in the plan only if the plan without it costs more, its training included,
-  or reaches less far. The plan is tried again without each one it uses until none can go; a recipe's
+- A trainer recipe stays in the plan only if the plan without it spends more on materials, its
+  training included, or reaches less far. The plan is tried again without each one it uses until none can go; a recipe's
   training is counted once. Recipes on a cooldown are never planned. The plan stops early, and says so,
   where nothing you know or can train gives a skill-up.
 - Right-clicking a plan step offers Leave Out of Plan, kept per character by spell ID (`profSkillUpLeftOut`).

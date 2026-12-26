@@ -32,7 +32,7 @@ local Plan = {}
 P.SkillUpPlan = Plan
 
 local function Score(c, chance)
-    return c.net and c.net / chance
+    return c.cost and c.cost / chance
 end
 
 local function Better(a, aScore, aChance, b, bScore, bChance)
@@ -112,7 +112,7 @@ end
 
 local function Run(from, to, modifier, excluded, run)
     run = run or { steps = {}, trained = {} }
-    run.reach, run.crafts, run.total, run.priced = from, 0, 0, true
+    run.reach, run.crafts, run.total, run.priced, run.spend = from, 0, 0, true, 0
     wipe(run.trained)
     local step, count, cap, n = nil, 0, gate.cap or to, 1
     wipe(active)
@@ -144,15 +144,18 @@ local function Run(from, to, modifier, excluded, run)
             s.count, s.info, s.r, s.trainAt = 0, nil, nil, nil
             s.cost = RankCost(s.rank)
             run.total = run.total + s.cost
+            if run.spend then run.spend = run.spend + s.cost end
         else
             s.count = math.ceil(s.expected)
             s.info, s.r, s.trainAt = s.c.info, s.c.r, s.c.trainAt
             s.cost = s.c.net and s.c.net * s.count
             run.crafts = run.crafts + s.count
             if s.cost then run.total = run.total + s.cost else run.priced = false end
+            if run.spend and s.c.cost then run.spend = run.spend + s.c.cost * s.count else run.spend = nil end
             if s.c.r and not s.c.known and not run.trained[s.c] then
                 run.trained[s.c] = true
                 run.total = run.total + s.c.train
+                if run.spend then run.spend = run.spend + s.c.train end
             end
         end
     end
@@ -162,7 +165,7 @@ end
 
 local function Beats(a, b)
     if a.reach ~= b.reach then return a.reach > b.reach end
-    if a.total and b.total then return a.total < b.total end
+    if a.spend and b.spend then return a.spend < b.spend end
     return a.crafts < b.crafts
 end
 
@@ -195,8 +198,8 @@ local function Optimise(from, to, modifier)
 end
 
 local function Add(enchanting, id, yellow, grey, info, r, train, trainAt)
-    candidates[#candidates + 1] = { id = id, yellow = yellow, grey = grey, net = Prices.NetCost(id, enchanting),
-        info = info, r = r, train = train, trainAt = trainAt }
+    candidates[#candidates + 1] = { id = id, yellow = yellow, grey = grey, cost = Prices.MaterialCost(id),
+        net = Prices.NetCost(id, enchanting), info = info, r = r, train = train, trainAt = trainAt }
 end
 
 local function SellerPrice(r)
@@ -228,10 +231,10 @@ end
 
 local function AddData(r, base, train, known, pending)
     local need = ns.RecipeFinder.Skill(r)
-    local net, waiting = Prices.DataNetCost(r.spell, r.item)
+    local net, waiting, cost = Prices.DataNetCost(r.spell, r.item)
     if waiting then pending[#pending + 1] = waiting end
-    candidates[#candidates + 1] = { id = r.spell, yellow = r.yellow, grey = r.grey, net = net, r = r, train = train,
-        trainAt = not known and need > base and need or nil, known = known }
+    candidates[#candidates + 1] = { id = r.spell, yellow = r.yellow, grey = r.grey, cost = cost, net = net, r = r,
+        train = train, trainAt = not known and need > base and need or nil, known = known }
     return candidates[#candidates]
 end
 

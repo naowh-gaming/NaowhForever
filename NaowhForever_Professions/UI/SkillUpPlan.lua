@@ -47,9 +47,9 @@ local TEXT_UNKNOWN = "?"
 local TEXT_TOTAL = ns.L("%d skill-ups: about %d crafts, %s")
 local TEXT_TOTAL_UNPRICED = ns.L("%d skill-ups: about %d crafts")
 local TEXT_UNPRICED = ns.L("Some steps have no price yet; scan the auction house to plan by cost.")
-local TEXT_VENDOR = ns.L("Costs count what each craft sells to a vendor for, not its auction house price.")
-local TEXT_BEST = ns.L("Costs count each craft at its best sale: the auction house when it has %d or more auctions, "
-    .. "disenchanting, or a vendor.")
+local TEXT_VENDOR = ns.L("Steps go by what their materials cost. Costs take off what each craft sells to a vendor for.")
+local TEXT_BEST = ns.L("Steps go by what their materials cost. Costs take off each craft's best sale: the auction "
+    .. "house when it has %d or more auctions, disenchanting, or a vendor.")
 local TEXT_MORE = ns.L("+%d more steps")
 local TEXT_QUEUE = ns.L("Queue Plan")
 local TEXT_LIST = ns.L("Add Plan to List")

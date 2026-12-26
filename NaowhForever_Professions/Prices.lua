@@ -15,7 +15,7 @@ local LISTED_ENOUGH = 10
 local TEXT_ROI = ns.L("(%.0f%% ROI)")
 
 local EMPTY = {}
-local profitCache, costCache, netCache, bestNetCache = {}, {}, {}, {}
+local profitCache, costCache, materialCache, netCache, bestNetCache = {}, {}, {}, {}, {}
 local bestSkill
 local plan = { cost = {}, make = {}, craft = {}, busy = {} }
 
@@ -165,6 +165,20 @@ local function RecipeProfit(recipeID, output, made)
     return profit or nil
 end
 
+local function MaterialCost(recipeID)
+    local cost = materialCache[recipeID]
+    if cost == nil then
+        cost = false
+        local ok, reagents = pcall(R.Reagents, recipeID)
+        if ok and #reagents > 0 then
+            local total, missing = ReagentCost(reagents)
+            if missing == 0 then cost = total end
+        end
+        materialCache[recipeID] = cost
+    end
+    return cost or nil
+end
+
 local function NetCost(recipeID, enchanting)
     if enchanting and enchanting ~= bestSkill then
         wipe(bestNetCache)
@@ -203,8 +217,8 @@ local function DataNetCost(spell, output)
         end
     end
     local sell = SellValue(output, mats.made or 1)
-    if not sell then return nil, output end
-    return cost - sell
+    if not sell then return nil, output, cost end
+    return cost - sell, nil, cost
 end
 
 local function ROI(profit, cost)
@@ -240,6 +254,7 @@ end
 local function ClearCache()
     wipe(profitCache)
     wipe(costCache)
+    wipe(materialCache)
     wipe(netCache)
     wipe(bestNetCache)
     wipe(plan.cost); wipe(plan.make); wipe(plan.craft); wipe(plan.busy)
@@ -255,6 +270,7 @@ P.Prices = {
     ProfitShown = ProfitShown,
     CraftValue = CraftValue,
     RecipeProfit = RecipeProfit,
+    MaterialCost = MaterialCost,
     NetCost = NetCost,
     DataNetCost = DataNetCost,
     ROI = ROI,
