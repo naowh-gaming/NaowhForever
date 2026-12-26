@@ -27,6 +27,12 @@ local FLASH_RINGS, FLASH_PEAK, FLASH_FALLOFF, FLASH_LEVEL = 8, 1, 1.5, 7
 local FLASH_IN, FLASH_FADE = 0.2, 0.4
 local PAD, GAP, BUTTON_GAP, TEXT_INSET, STAR_GAP = 4, 6, 4, 3, 2
 local ICON_ZOOM = 0.08
+local DEFAULT_BG = { r = 0.06, g = 0.06, b = 0.07 }
+local PLAIN = { r = 1, g = 1, b = 1 }
+local CHOSEN = 0.005
+local ICON_FRAME, ICON_FRAME_DROP = 42 / 34, 2 / 34
+local BLIZZARD_ICON_FRAME, BLIZZARD_ICON_FRAME_DROP = 42, -2
+local ART_RAISE, BAR_ART_RAISE = 4, 2
 local DISABLED_ALPHA = 0.35
 local BOE_RGB = { r = 1, g = 0.82, b = 0 }
 local BIND_ON_EQUIP = Enum.ItemBind and Enum.ItemBind.OnEquip or 2
@@ -224,6 +230,7 @@ local function Skin(f)
     s.bg = f:CreateTexture(nil, "BACKGROUND", nil, -7)
     s.bg:SetAllPoints()
     s.border = ns.Border(f, BLACK)
+    if ns.foreverSkin then s.art = Parts.ForeverFrameArt(f) end
     s.barBorder = ns.Border(f.Timer, BLACK)
     ns.PixelInset(s.barBorder._frame, -1, f.Timer)
     s.over = CreateFrame("Frame", nil, f.Timer)
@@ -286,11 +293,29 @@ local function Font(fs, size)
     Parts.HudFont(fs, S.Get("lootRollBarsFont"), size, S.Get("lootRollBarsOutline"))
 end
 
+local function Chosen(c)
+    return c ~= nil and (math.abs(c.r - DEFAULT_BG.r) > CHOSEN or math.abs(c.g - DEFAULT_BG.g) > CHOSEN
+        or math.abs(c.b - DEFAULT_BG.b) > CHOSEN)
+end
+
+-- On the Forever skin, the theme's background until a color is picked; the Naowh skin keeps the stored color.
+local function Background()
+    local c = S.Get("lootRollBarsBgColor")
+    if not ns.foreverSkin or Chosen(c) then return c end
+    return ns.ThemeTint("bg", DEFAULT_BG)
+end
+
+local function Tint(art, c)
+    for _, piece in pairs(art.pieces) do piece:SetVertexColor(c.r, c.g, c.b, 1) end
+end
+
 local function SetShown(f, s, on)
     s.bg:SetShown(on)
-    s.border._frame:SetShown(on and S.Get("lootRollBarsBorder"))
-    s.barBorder._frame:SetShown(on and S.Get("lootRollBarsBarBorder"))
-    s.iconBorder._frame:SetShown(on and S.Get("lootRollBarsIconBorder") ~= "none")
+    s.border._frame:SetShown(on and S.Get("lootRollBarsBorder") and not s.art)
+    if s.art then s.art:SetShown(on and S.Get("lootRollBarsBorder")) end
+    s.barBorder._frame:SetShown(on and S.Get("lootRollBarsBarBorder") and not s.barArt)
+    if s.barArt then s.barArt:SetShown(on) end
+    s.iconBorder._frame:SetShown(on and S.Get("lootRollBarsIconBorder") ~= "none" and not s.gameIcon)
     s.time:SetShown(on)
     s.ilvl:SetShown(on)
     s.boe:SetShown(on)
@@ -319,13 +344,20 @@ function RollBars.Style(f, w, h)
     f:SetSize(w, h)
     f.Background:Hide()
     f.Border:Hide()
-    f.IconFrame.Border:Hide()
+    s.gameIcon = ns.foreverSkin and S.Get("lootRollBarsIconBorder") == "quality" or false
+    f.IconFrame.Border:SetShown(s.gameIcon)
     SetShown(f, s, true)
 
     local iconFrame = f.IconFrame
     iconFrame:ClearAllPoints()
     iconFrame:SetPoint("LEFT", PAD + S.Get("lootRollBarsIconX"), S.Get("lootRollBarsIconY"))
     iconFrame:SetSize(icon, icon)
+    if s.gameIcon then
+        local frame = iconFrame.Border
+        frame:ClearAllPoints()
+        frame:SetPoint("CENTER", iconFrame, "CENTER", 0, -icon * ICON_FRAME_DROP)
+        frame:SetSize(icon * ICON_FRAME, icon * ICON_FRAME)
+    end
     iconFrame.Icon:ClearAllPoints()
     iconFrame.Icon:SetAllPoints()
     iconFrame.Icon:SetTexCoord(ICON_ZOOM, 1 - ICON_ZOOM, ICON_ZOOM, 1 - ICON_ZOOM)
@@ -338,7 +370,7 @@ function RollBars.Style(f, w, h)
     Font(s.ilvl, small)
     Font(s.boe, small)
     s.boeAt = S.Get("lootRollBarsBoePos")
-    local bg = S.Get("lootRollBarsBgColor")
+    local bg = Background()
     s.bg:SetColorTexture(bg.r, bg.g, bg.b, S.Get("lootRollBarsBgAlpha"))
 
     local timer = f.Timer
@@ -347,8 +379,11 @@ function RollBars.Style(f, w, h)
     timer:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", PAD + icon + GAP, PAD)
     timer:SetPoint("BOTTOMRIGHT", -PAD, PAD)
     timer:SetHeight(barH)
-    timer:SetStatusBarTexture(texture)
-    timer.Background:SetTexture(texture)
+    s.barArt = ns.foreverSkin and Parts.ForeverStatusBar(timer) or nil
+    if not s.barArt then
+        timer:SetStatusBarTexture(texture)
+        timer.Background:SetTexture(texture)
+    end
 
     local mid = -(PAD + (h - 2 * PAD - barH) / 2)
     local c = f.LootButtonContainer
@@ -491,25 +526,41 @@ function RollBars.Paint(f, d)
         s.time:SetText(math.floor(d.fill * MINUTE))
     end
     local q = ITEM_QUALITY_COLORS[d.quality] or ITEM_QUALITY_COLORS[Enum.ItemQuality.Common]
-    local nameRGB = S.Get("lootRollBarsNameColor") == "custom" and S.Get("lootRollBarsNameRGB") or q
+    local nameMode = S.Get("lootRollBarsNameColor")
+    local nameRGB = nameMode == "custom" and S.Get("lootRollBarsNameRGB")
+        or nameMode == "theme" and ns.foreverSkin and T.fg or q
     f.Name:SetVertexColor(nameRGB.r, nameRGB.g, nameRGB.b)
     local edge = S.Get("lootRollBarsIconBorder") == "black" and BLACK or q
     s.iconBorder:SetColor(edge.r, edge.g, edge.b, 1)
-    local bar = S.Get("lootRollBarsBarColor") == "accent" and T.accent or q
-    f.Timer:SetStatusBarColor(bar.r, bar.g, bar.b, 1)
-    local back = S.Get("lootRollBarsBarBg") == "custom" and S.Get("lootRollBarsBarBgColor") or bar
-    f.Timer.Background:SetVertexColor(back.r, back.g, back.b, S.Get("lootRollBarsBarBgAlpha"))
+    if s.gameIcon then
+        local atlas = ColorManager and ColorManager.GetAtlasDataForLootBorderItemQuality
+            and ColorManager.GetAtlasDataForLootBorderItemQuality(d.quality)
+        if atlas then f.IconFrame.Border:SetAtlas(atlas) end
+    end
+    if s.barArt then
+        f.Timer:SetStatusBarColor(1, 1, 1, 1)
+        f.Timer.Background:SetVertexColor(1, 1, 1, 1)
+    else
+        local bar = S.Get("lootRollBarsBarColor") == "accent" and T.accent or q
+        f.Timer:SetStatusBarColor(bar.r, bar.g, bar.b, 1)
+        local back = S.Get("lootRollBarsBarBg") == "custom" and S.Get("lootRollBarsBarBgColor") or bar
+        f.Timer.Background:SetVertexColor(back.r, back.g, back.b, S.Get("lootRollBarsBarBgAlpha"))
+    end
     local level = f:GetFrameLevel()
     f.Timer:SetFrameLevel(level + 1)
     s.barBorder._frame:SetFrameLevel(level + 2)
+    if s.barArt then s.barArt:SetFrameLevel(level + BAR_ART_RAISE) end
+    if s.art then s.art:SetFrameLevel(level + ART_RAISE) end
     s.over:SetFrameLevel(level + 3)
     s.ilvl:SetText(S.Get("lootRollBarsItemLevel") and d.ilvl or "")
     s.boe:SetText(S.Get("lootRollBarsBoe") and d.boe and TEXT_BOE or "")
     PlaceBoe(f, s)
     local bis = d.bis and S.Get("lootRollBarsBis") and true or false
     Glow(f, s, bis and S.Get("lootRollBarsBisGlow"), f.rollID or d)
-    local frame = bis and BIS or S.Get("lootRollBarsBorderColor") == "quality" and q or BLACK
+    local border = S.Get("lootRollBarsBorderColor")
+    local frame = bis and BIS or border == "quality" and q or border == "theme" and ns.foreverSkin and T.line or BLACK
     s.border:SetColor(frame.r, frame.g, frame.b, 1)
+    if s.art then Tint(s.art, frame == BLACK and PLAIN or frame) end
     PlaceName(f, s, bis, nameRGB)
     RollBars.SetRolls(f, d.who or s.who)
 end
@@ -523,6 +574,13 @@ local function Restore(f)
     f.Background:Show()
     f.Border:Show()
     f.IconFrame.Border:Show()
+    if s.gameIcon then
+        local frame = f.IconFrame.Border
+        frame:ClearAllPoints()
+        frame:SetPoint("CENTER", 0, BLIZZARD_ICON_FRAME_DROP)
+        frame:SetSize(BLIZZARD_ICON_FRAME, BLIZZARD_ICON_FRAME)
+        s.gameIcon = false
+    end
     for _, key in ipairs(MOVED) do Put(f[key], snap[key]) end
     for _, key in ipairs(BUTTONS) do Put(f.LootButtonContainer[key], snap[key]) end
     f.IconFrame.Icon:SetTexCoord(0, 1, 0, 1)

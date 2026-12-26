@@ -2876,6 +2876,8 @@ L["For Skyborne characters: ley lines (Alliance, for Read Ley Line) or Elemental
 L["For your class: imports this set once on a new character, at level 1 with no experience yet."] = true
 L["For your level"] = true
 L["Forever icons are in full color"] = true
+L["The Forever skin draws its own bar"] = true
+L["Follows your theme until you pick a color."] = true
 L["Forget %s on %s? It comes back the next time you log in on it with a Mail & Alts option on."] = true
 L["Forget a Character"] = true
 L["Forget a character"] = true

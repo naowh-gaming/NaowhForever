@@ -30,11 +30,20 @@ local ICON_RANGE = { 16, 80, 1 }
 local ICON_BORDER = { { quality = "Item Quality", black = "Black", none = "None" }, { "quality", "black", "none" } }
 local BORDER_COLOR = { { black = "Black", quality = "Item Quality" }, { "black", "quality" } }
 local NAME_COLOR = { { quality = "Item Quality", custom = "Custom" }, { "quality", "custom" } }
+if ns.foreverSkin then
+    BORDER_COLOR[1].theme, BORDER_COLOR[2][3] = "Theme", "theme"
+    NAME_COLOR[1].theme, NAME_COLOR[2] = "Theme", { "quality", "theme", "custom" }
+end
 local BAR_BG = { { bar = "Bar Color", custom = "Custom" }, { "bar", "custom" } }
 local BOE_POS = { { buttons = "Left of the Buttons", bottomleft = "Icon Bottom Left", bottomright = "Icon Bottom Right",
     topleft = "Icon Top Left", center = "Icon Centre" }, { "buttons", "bottomleft", "bottomright", "topleft", "center" } }
 local function CustomName() return S.Get("lootRollBarsNameColor") == "custom" end
 local function CustomBarBg() return S.Get("lootRollBarsBarBg") == "custom" end
+local TEXT_FOREVER_BAR = ns.L("The Forever skin draws its own bar")
+local TEXT_BAR_BG = ns.L("Bar Background is Bar Color")
+local function NotForever() return not ns.foreverSkin end
+local function BarBgColorOn() return NotForever() and CustomBarBg() end
+local function BarBgColorWhy() return NotForever() and TEXT_BAR_BG or TEXT_FOREVER_BAR end
 local WINNER_TIME = { 3, 60, 1 }
 local BAR_COLOR = { { quality = "Item Quality", accent = "Accent" }, { "quality", "accent" } }
 local NAME_POS = { { above = "Beside the Buttons", top = "Top", bar = "On the Bar" }, { "above", "top", "bar" } }
@@ -331,14 +340,17 @@ Settings.Page("QoL/Loot & Items", S):Card({
           help = "The Need, Greed and Pass buttons." },
         Settings.Look("lootRollBars", { text = true, size = SIZE_RANGE, bar = "Flat" }),
         { key = "lootRollBarsBarHeight", label = "Bar Height", slider = BAR_RANGE },
-        { key = "lootRollBarsBarColor", label = "Bar Color", choice = BAR_COLOR },
-        { key = "lootRollBarsBarBorder", label = "Bar Border", toggle = true, help = "A thin black edge round the bar." },
-        { key = "lootRollBarsBarBg", label = "Bar Background", choice = BAR_BG,
+        { key = "lootRollBarsBarColor", label = "Bar Color", choice = BAR_COLOR, needs = NotForever,
+          why = TEXT_FOREVER_BAR },
+        { key = "lootRollBarsBarBorder", label = "Bar Border", toggle = true, needs = NotForever,
+          why = TEXT_FOREVER_BAR, help = "A thin black edge round the bar." },
+        { key = "lootRollBarsBarBg", label = "Bar Background", choice = BAR_BG, needs = NotForever,
+          why = TEXT_FOREVER_BAR,
           help = "Behind the part of the bar that has run out: a dim copy of the bar's color, or your own." },
-        { key = "lootRollBarsBarBgColor", label = "Bar Background Color", colour = true, needs = CustomBarBg,
-          why = "Bar Background is Bar Color" },
+        { key = "lootRollBarsBarBgColor", label = "Bar Background Color", colour = true, needs = BarBgColorOn,
+          why = BarBgColorWhy },
         { key = "lootRollBarsBarBgAlpha", label = "Bar Background Opacity", slider = St.ALPHA_RANGE, unit = "%",
-          scale = St.PERCENT_SCALE },
+          scale = St.PERCENT_SCALE, needs = NotForever, why = TEXT_FOREVER_BAR },
         Group("Icon"),
         { key = "lootRollBarsIconSize", label = "Icon Size", slider = ICON_RANGE,
           help = "The item's icon, on the left; the bar starts after it." },
@@ -346,7 +358,8 @@ Settings.Page("QoL/Loot & Items", S):Card({
         { key = "lootRollBarsIconX", label = "Icon X", slider = OFFSET_RANGE, help = "Moves the icon right or left." },
         { key = "lootRollBarsIconY", label = "Icon Y", slider = OFFSET_RANGE, help = "Moves the icon up or down." },
         Group("Background"),
-        { key = "lootRollBarsBgColor", label = "Background Color", colour = true },
+        { key = "lootRollBarsBgColor", label = "Background Color", colour = true,
+          help = ns.foreverSkin and "Follows your theme until you pick a color." or nil },
         { key = "lootRollBarsBgAlpha", label = "Background Opacity", slider = St.ALPHA_RANGE, unit = "%",
           scale = St.PERCENT_SCALE, help = "0% leaves only the icon, text, buttons and bar." },
         { key = "lootRollBarsBorder", label = "Border", toggle = true, help = "A thin edge round each roll." },
