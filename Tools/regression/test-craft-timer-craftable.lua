@@ -1,6 +1,7 @@
 -- Run with Lua 5.1 from the repository root: the Total Craft Timer counts only the crafts your bags
 -- can pay for. Create x20 with no reagents shows no bar (the game refuses it and sends no cast
--- events), and with reagents for 5 the bar counts 5. Loads CraftTimer.lua against stubs.
+-- events), and with reagents for 5 the bar counts 5. A cooldown recipe like Mooncloth makes one, so it
+-- shows none. Loads CraftTimer.lua against stubs.
 local Load = dofile("Tools/regression/load_files.lua")
 
 local checks = 0
@@ -53,6 +54,7 @@ local ns = {
         Style = { BORDER_RGB = color },
         Widgets = { Crop = function(t) return t end },
         Recipes = { Craftable = function() return craftable end },
+        CooldownRecipes = { [18560] = true },
     },
 }
 function ns.OnApply(fn) local was = ns.Apply ns.Apply = function(...) was(...) fn(...) end end
@@ -92,6 +94,10 @@ check("logging in hooks CraftRecipe and CraftEnchant", craftHook ~= nil and ench
 
 craftHook(RECIPE, 20)
 check("Create x20 with no reagents shows no bar", bar == nil or not bar.shown)
+
+craftable = 50
+craftHook(18560, 20)
+check("a cooldown recipe makes one, so Create All shows no bar", bar == nil or not bar.shown)
 
 craftable = 1
 craftHook(RECIPE, 20)

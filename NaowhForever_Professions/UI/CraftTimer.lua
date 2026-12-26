@@ -295,6 +295,9 @@ local function OnCraft(recipeID, count)
     local recipe = C_TradeSkillUI.GetRecipeInfo(recipeID)
     count = tonumber(count) or 1
     if recipe then count = math.min(count, R.Craftable(recipe)) end
+    -- The game stops a cooldown recipe's repeat after one craft without a stop or fail event.
+    local base = GetSpellBaseCooldown and GetSpellBaseCooldown(recipeID)
+    if P.CooldownRecipes[recipeID] or (base and base > 0) then count = 1 end
     if count < MIN_BATCH then return end
     local spell = C_Spell.GetSpellInfo(recipeID)
     local cast = spell and (spell.castTime or 0) / MS or 0
