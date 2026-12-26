@@ -65,6 +65,7 @@ local HELP_LINES = {
     ns.L("/nf efficiency: Mana Efficiency, every rank of your mana spells"),
     ns.L("/nf shopping: the Professions Shopping List"),
     ns.L("/nf skillup <profession>: the Skill-up Plan to 300"),
+    ns.L("/nfconsumes: check raid consumables or add preview for a sample roster"),
     ns.L("/nf raidlist: the Raid List of raid consumables"),
     ns.L("/nf ready and /nf raidshop: Raid Ready and Smart Shopping"),
     ns.L("/nf perf: recent frame time and memory by addon"),
@@ -271,6 +272,11 @@ SLASH_NAOWHFOREVERQUESTLIST1 = "/nfquests"
 SLASH_NAOWHFOREVERQUESTLIST2 = "/nfcompleto"
 SlashCmdList.NAOWHFOREVERQUESTLIST = function() NaowhForever_ToggleCompleto() end
 
+SLASH_NAOWHFOREVERCONSUMES1 = "/nfconsumes"
+SlashCmdList.NAOWHFOREVERCONSUMES = function(msg)
+    if ns.OpenConsumeTracker then ns.OpenConsumeTracker(strtrim(msg or ""):lower() == "preview") end
+end
+
 SLASH_NAOWHFOREVER1 = "/naowh"
 SLASH_NAOWHFOREVER2 = "/nao"
 SLASH_NAOWHFOREVER3 = "/nf"
@@ -351,6 +357,8 @@ SlashCmdList["NAOWHFOREVER"] = function(msg)
         Performance()
     elseif (cmd == "ready" or cmd == "raidshop" or cmd == "prep") and ns.OpenRaidReady then
         ns.OpenRaidReady(cmd ~= "ready")
+    elseif cmd == "consumes" and ns.OpenConsumeTracker then
+        ns.OpenConsumeTracker(arg == "preview")
     elseif cmd == "raidlist" and ns.ToggleRaidList then
         ns.ToggleRaidList()
     elseif cmd == "sets" and ns.OpenItemSets then

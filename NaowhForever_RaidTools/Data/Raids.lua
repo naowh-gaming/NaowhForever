@@ -2,7 +2,7 @@
 local ns = _G.NaowhForever
 
 ns.RaidTools.Raids = {
-    { key = "HyjalSummit", name = "Hyjal Summit", bosses = {
+    { key = "HyjalSummit", name = "Hyjal Summit", instance = 2981, bosses = {
         { name = "Bandalar", npc = 249790, model = nil, portrait = "Bandalar", encounter = 3337, abilities = { 1250494, 1250316, 1250381, 1250387 } },
         { name = "Old Gloomlurker", npc = 250070, model = nil, portrait = "OldGloomlurker", encounter = 3338, abilities = { 1271848, 1315307, 1306438, 1289927 }, messageOnly = { 1289927 }, npcs = { 250070, 265113 } },
         { name = "Time-Lost Battalion", npc = nil, model = 136165, portrait = nil, encounter = 3339, abilities = { 1290729, 1291019, 1291080, 1291107, 1291148 }, npcs = { 250081, 250080, 261790 } },
@@ -17,7 +17,7 @@ ns.RaidTools.Raids = {
         { name = "Nythus the Dreambound", npc = 250078, model = nil, portrait = "NythusTheDreambound", encounter = 3348, abilities = { 1296416, 1315237, 1271000, 1270643, 1270648 } },
         { name = "The Wild King", npc = 250079, model = nil, portrait = "TheWildKing", encounter = 3349, abilities = { 1269047, 1269868, 1269767, 1269150, 1269585, 1269048 }, messageOnly = { 1269767 } },
     } },
-    { key = "BarrowDeeps", name = "The Barrow Deeps", bosses = {
+    { key = "BarrowDeeps", name = "The Barrow Deeps", instance = 3052, bosses = {
         { name = "Chillhowl", was = "Deepscar Matriarch", npc = 259867, model = nil, portrait = "Chillhowl", encounter = 3491, abilities = { 1302623, 1302770, 1302882, 1304936 } },
         { name = "Elder Tangleclaw", npc = 259904, model = nil, portrait = "ElderTangleclaw", encounter = 3486, abilities = { 1302131, 1298801 } },
         { name = "Khalith the Dreadspinner", npc = 259902, model = nil, portrait = "KhalithTheDreadspinner", encounter = 3489, abilities = { 1292327, 1292328, 1308207, 1308194 }, messageOnly = { 1308194 }, npcs = { 259902, 271308 } },
@@ -28,7 +28,7 @@ ns.RaidTools.Raids = {
         { name = "Sonya Darkhallow", npc = 259912, model = nil, portrait = "SonyaDarkhallow", encounter = 3490, abilities = { 1292753, 1292396, 1292989, 1305053, 1308908, 1292836, 1292832 }, messageOnly = { 1292989 } },
         { name = "Umbrinoth", npc = 259913, model = 144614, portrait = nil, encounter = 3488, abilities = { 1295903, 1296016, 1295719, 1295984, 1296425, 1295981, 1295983 }, messageOnly = { 1295984, 1296425, 1295981, 1295983 } },
     } },
-    { key = "OnyxiasLair", name = "Onyxia's Lair", bosses = {
+    { key = "OnyxiasLair", name = "Onyxia's Lair", instance = 249, bosses = {
         { name = "Onyxia", npc = 10184, model = 8570, encounter = 1084, abilities = { 18435, 18500, 1297517, 22686, 1298428, 1298437 }, messageOnly = { 18500, 1297517, 22686 } },
     } },
 }

@@ -340,6 +340,7 @@ local function ListMenu()
             root:CreateRadio(list.name, function() return i == current end, function() RaidList.Pick(i) end)
         end
         root:CreateDivider()
+        root:CreateButton(ns.L("Consume Tracker"), function() ns.OpenConsumeTracker() end)
         root:CreateButton(ns.L("Raid Ready"), function() ns.OpenRaidReady(false) end)
         root:CreateButton(ns.L("Smart Shopping"), function() ns.OpenRaidReady(true) end)
         root:CreateDivider()

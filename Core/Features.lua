@@ -440,6 +440,7 @@ ns.FEATURES = {
         enabled = true,
         markerBar = false,
         raidList = false,
+        consumeReady = false,
         powerBar = true,
         shieldBar = false,
     },

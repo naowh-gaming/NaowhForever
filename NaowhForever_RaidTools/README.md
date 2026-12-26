@@ -252,3 +252,31 @@ NaowhForever_RaidTools/
   contain one. Lines without one go in order from boss2. A name typed with a realm matches on the name.
   The box times a cast from `UnitCastingDuration`, a duration object, since `UnitCastingInfo`'s times can
   be secret. Packed for sending, lines are joined by `/`, which no name can contain.
+
+## Consume Tracker
+
+Open Raid Tools > Raid List > Consume Tracker, use /nfconsumes, or choose Consume Tracker
+from the list picker. The tracker works independently of the Raid List switch. Use
+/nfconsumes preview to explore a sample raid with messaging disabled. Automatic opening
+at ready checks is off by default.
+
+Open Requirements and click a cell in a role row to switch between Required and Optional.
+Preview changes are temporary. Flask and well-fed food
+are required by default. Each category accepts any tracked buff in that family.
+Requirements are saved per raid and role in the current profile. Outside a raid the
+selected Raid Ready target or General is used. Click a player to override their role
+for the session. Hybrid damage dealers with no reliable assignment use Unassigned.
+
+Click a summary card to filter or click All to clear the filter. Click Player or Role
+to sort the filtered roster, then click again to reverse it. Scroll past the first
+20 players with the mouse wheel or drag the scrollbar. A dash means an
+optional buff is absent. A question mark means the check is unavailable. Only the
+local main hand can be checked. Hover for buff names and time remaining at the scan.
+Report opens a menu. View report shows a private summary, including in preview or solo.
+Post to raid or Post to party sends one group summary outside combat. A player's menu can whisper their confirmed
+missing or expiring requirements. Both actions rescan first and require a button click.
+
+The grid freezes when combat or aura restrictions start. My pulls keeps up to twelve
+personal pre-pull snapshots from this session while the live grid is open. It records
+observed buffs, not item use or inventory changes. Raid Ready and Smart Shopping use
+the existing personal list. Closing the tracker stops scans and cancels queued work.

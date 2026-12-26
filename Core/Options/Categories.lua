@@ -179,7 +179,7 @@ local CATEGORIES = {
           { name = "Debuff Bar", cards = { "@Raid Debuffs", "Raid Debuffs/Settings" } },
           { name = "Speedrun Splits", cards = { "Dungeon Journal/Journal:speedrunSplits" } },
           { name = "Raid List", tools = { "Weekly planning", "Checklist", "Weekly Reset Planner" },
-            cards = { "Raid Tools/Raid List" } },
+            cards = { "Raid Tools/Raid List", "Raid Tools/Consumes" } },
           { name = "Raid Cooldowns", cards = { "Raid Tools/Raid Cooldowns", "Raid Tools/Spells to Track",
               "Raid Tools/Taunt Alerts" } },
           { name = "PI & Innervate", cards = { "Raid Tools/Requests" } },

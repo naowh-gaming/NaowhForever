@@ -23,6 +23,7 @@ local VOICE = { { naowh = "Naowh", tts = "Text-to-speech" }, { "naowh", "tts" } 
 local GROW_LIST = { { down = "Down", up = "Up" }, { "down", "up" } }
 local GROW_ICONS = { { right = "Right", left = "Left", down = "Down", up = "Up" }, { "right", "left", "down", "up" } }
 local SHAPE = { { ring = "Ring", disc = "Disc" }, { "ring", "disc" } }
+local WARN_RANGE = { 0, 30, 1 }
 local NEEDS_LIST = "Needs Raid List"
 local DIALOG_CVAR = "Sound_DialogVolume"
 local TEXT_PROBE_TITLE = "Fight Probe"
@@ -225,6 +226,19 @@ if not RT.STANDALONE_ON then
             { key = "markerBarPull", label = "Pull Timer", slider = PULL_RANGE, unit = "s",
               needs = Needs("markerBarButtons"), why = "Needs Ready Check and Pull" },
             Look("markerBar", { background = "card", needs = Needs("markerBar"), why = "Needs Marker Bar" }),
+        },
+    })
+
+    Settings.Page(RT.CONSUME_PAGE, S):Card({
+        id = "consumeTracker", name = "Consume Tracker",
+        help = "Check raid buffs before a pull with /nfconsumes.",
+        rows = {
+            { label = "Raid consumables", buttonText = "Open", needs = On, why = OFF,
+              button = function() ns.OpenConsumeTracker(false) end },
+            { label = "Sample roster", buttonText = "Preview", needs = On, why = OFF,
+              button = function() ns.OpenConsumeTracker(true) end },
+            { key = "consumeReady", label = "Open on ready check", toggle = true, needs = On, why = OFF },
+            { key = "consumeWarn", label = "Warn before expiry", slider = WARN_RANGE, unit = "min", needs = On, why = OFF },
         },
     })
 
