@@ -52,7 +52,7 @@ function Region:CreateTexture() return setmetatable({}, Region) end
 
 local function New() return setmetatable({}, Region) end
 
-local settings = {}
+local settings = { xpBarQuests = true }
 local S = { Get = function(k) return settings[k] end }
 local tip, hides = nil, 0
 local ns = {
@@ -160,6 +160,18 @@ FX.Segments(b, 520, 210, nil, true)
 check("the glow keeps beating, never restarted each second", b.readyBeat.plays == 1)
 FX.Segments(b, 520, 210, nil, false)
 check("handed in: the glow and the star go", not b.readyGlow.shown and not b.star.shown and not b.readyBeat.playing)
+
+settings.xpBarQuests = false
+FX.Segments(b, 520, 210, nil, true)
+check("Completed Quests off: only the star, as there is no segment to glow", b.star.shown and b.starBeat.playing
+    and not b.readyGlow.shown and not b.readyBeat.playing)
+settings.xpBarQuests = true
+FX.Segments(b, 520, 210, nil, true)
+check("on again: the glow is back", b.readyGlow.shown and b.readyBeat.playing)
+settings.xpBarQuests = false
+FX.Segments(b, 520, 210, nil, true)
+check("off while ready: the glow goes, the star stays", not b.readyGlow.shown and not b.readyBeat.playing and b.star.shown)
+settings.xpBarQuests = true
 
 FX.LevelUp(b)
 check("Level-Up Flash off: nothing", not b.levelFlash.shown)

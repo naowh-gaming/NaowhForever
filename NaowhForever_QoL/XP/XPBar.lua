@@ -686,7 +686,12 @@ function Look.Segments(b, total, pct, done, open, rested, max, maxed)
         b.done:Hide(); b.open:Hide(); b.rested:Hide()
         return FX.Segments(b, total, x, nil, false, 0)
     end
-    local questEnd = Segment(b.done, x, total * done / max, total)
+    local questEnd = x
+    if S.Get("xpBarQuests") then
+        questEnd = Segment(b.done, x, total * done / max, total)
+    else
+        b.done:Hide()
+    end
     if S.Get("xpBarIncomplete") then
         questEnd = Segment(b.open, questEnd, total * open / max, total)
     else
@@ -1411,6 +1416,8 @@ local ROWS = {
       help = "Leaves Blizzard's experience bar up as well, so your action bars keep their spacing." },
     { key = "xpBarTextsHover", label = "Show Texts On Mouseover", choice = HOVER_TEXTS,
       help = "Hides the texts until you hover the bar: the ones around it, or those on it too." },
+    { key = "xpBarQuests", label = "Completed Quests", toggle = true,
+      help = "The XP of quests ready to hand in, as a segment after your own." },
     { key = "xpBarIncomplete", label = "Incomplete Quests", toggle = true,
       help = "The XP of quests still in progress, as a faded segment after the completed ones." },
     { key = "xpBarPet", label = "Hunter Pet XP", toggle = true,

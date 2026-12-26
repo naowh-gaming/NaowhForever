@@ -222,20 +222,19 @@ local function Pulse(b, from, to, total, amount)
     b.gainRise:Play()
 end
 
-local function Ready(b, on)
+local function Throb(region, beat, on)
     if on then
-        b.readyGlow:Show()
-        b.star:Show()
-        if not b.readyBeat:IsPlaying() then
-            b.readyBeat:Play()
-            b.starBeat:Play()
-        end
-    elseif b.readyGlow:IsShown() then
-        b.readyBeat:Stop()
-        b.starBeat:Stop()
-        b.readyGlow:Hide()
-        b.star:Hide()
+        region:Show()
+        if not beat:IsPlaying() then beat:Play() end
+    elseif region:IsShown() then
+        beat:Stop()
+        region:Hide()
     end
+end
+
+local function Ready(b, on)
+    Throb(b.star, b.starBeat, on)
+    Throb(b.readyGlow, b.readyBeat, on and S.Get("xpBarQuests"))
 end
 
 function FX.Segments(b, total, x, restedEnd, ready, perXP, over)

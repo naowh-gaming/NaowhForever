@@ -753,7 +753,7 @@ do
         function t.SetShown(self, on) self.shown = on end
         return t
     end
-    local S = Settings({ xpBarIncomplete = false })
+    local S = Settings({ xpBarQuests = true, xpBarIncomplete = false })
     local restedEnd, over
     local FX = { Segments = function(_, _, _, e, _, _, o) restedEnd, over = e, o end }
     local Look = Load(chunk .. "\nreturn Look", { S = S, FX = FX })
@@ -784,6 +784,17 @@ do
     S.Set("xpBarIncomplete", true)
     Look.Segments(b, 1000, 60, 100, 500, 150, 1000, false)
     check("quests in progress filling the bar are run over too", over and b.rested.points.TOPLEFT == 600)
+    S.Set("xpBarQuests", false)
+    Look.Segments(b, 1000, 60, 100, 50, 150, 1000, false)
+    check("Completed Quests off: the ones in progress start at your XP", not b.done.shown
+        and b.open.points.TOPLEFT == 600 and b.rested.points.TOPLEFT == 650)
+    S.Set("xpBarIncomplete", false)
+    Look.Segments(b, 1000, 60, 500, 0, 150, 1000, false)
+    check("and rested is a plain band from your XP, however much the quests give", not b.done.shown
+        and b.rested.shown and not over and b.rested.points.TOPLEFT == 600 and restedEnd == 750)
+    S.Set("xpBarQuests", true)
+    Look.Segments(b, 1000, 20, 100, 0, 150, 1000, false)
+    check("on again: the quests are back, rested after them", b.done.shown and b.rested.points.TOPLEFT == 300)
     Look.Segments(b, 1000, 100, 0, 0, 0, 1, true)
     check("at max level: nothing", not b.rested.shown and restedEnd == nil and not over)
 end
