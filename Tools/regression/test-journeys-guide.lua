@@ -906,6 +906,106 @@ Check(current == nil, "its own feed's clear takes it")
 Jy.Planner.Plan = realPlan
 ns.ClearGuideWaypoint()
 
+-- Follow RestedXP over a journey: a quest you click wins until you clear it, and so does your corpse.
+do
+    local QUEST, WAYPOINT, CORPSE = 0, 1, 2
+    local corpse, dead = false, false
+    local qol = { enabled = true, waypoints = true, waypointRestedXP = true, waypointArrive = arriveYards }
+    env.C_Map.HasUserWaypoint = function() return current ~= nil end
+    env.C_SuperTrack.GetHighestPrioritySuperTrackingType = function()
+        if corpse then return CORPSE end
+        if tracking ~= 0 then return QUEST end
+        if current then return WAYPOINT end
+    end
+    env.UnitIsDeadOrGhost = function() return dead end
+    env.wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
+    local realQoL, realPin, realDead = ns.QoLSettings, ns.RestedXPPin, env.UnitIsDeadOrGhost
+    ns.QoLSettings = { Get = function(k) return qol[k] end, Set = function(k, v) qol[k] = v end }
+    local OWN, OTHER, NEAR = 107, 103, 102
+    local step = { active = true, elements = { { questId = OWN } } }
+    local element = { zone = DARNASSUS, x = 50, y = 50, title = "Guide stop", step = step }
+    local arrow = { element = element }
+    local rxp = { currentGuide = {}, arrowFrame = arrow, activeWaypoints = { element }, RXPFrame = { activeSteps = { step } },
+        settings = { profile = { showEnabled = true } }, UpdateMap = function() end, UpdateGotoSteps = function() end }
+    env.RXP = rxp
+    ns.ClearWaypoint()
+    Jy.Guide.Forget()
+    Jy.Settings.Set("enabled", true)
+    combat, tracking, here = false, 0, { x = -4821.8, y = -1155.4, c = 0 }
+    local feed = assert(loadstring(Read("Core/Integrations/RestedXP/Waypoint.lua"), "Core/Integrations/RestedXP/Waypoint.lua"))
+    setfenv(feed, env)
+    feed()
+    ns.Apply()
+    local function Following()
+        local j = Jy.Guide.Current()
+        return j ~= nil and j.details ~= nil and j.title == "Guide stop"
+    end
+    local function Track(id)
+        tracking = id
+        Fire("SUPER_TRACKING_CHANGED")
+    end
+    Check(Following(), "RestedXP's destination is a journey")
+    Track(OWN)
+    Check(Following(), "RestedXP tracking its own step's quest leaves the guide's route alone")
+    Track(OTHER)
+    Check(Jy.Guide.Current() and Jy.Guide.Current().quest == OTHER, "a quest you click takes over from the guide")
+    rxp.UpdateGotoSteps()
+    Check(Jy.Guide.Current().quest == OTHER, "and the guide's next refresh leaves it")
+    ns.ClearWaypoint()
+    Check(not Jy.Guide.Current(), "cleared, its journey ends")
+    rxp.UpdateGotoSteps()
+    Check(Following(), "and the guide's route is back")
+    Track(NEAR)
+    Check(not Jy.Guide.Current() and current == nil and tracking == NEAR, "a clicked quest close by gets the game's own arrow")
+    rxp.UpdateGotoSteps()
+    Check(not Jy.Guide.Current(), "while it is tracked")
+    Track(0)
+    rxp.UpdateGotoSteps()
+    Check(Following(), "and untracking it brings the guide back")
+    local guideDetails = Jy.Guide.Details()
+    guideDetails.ownsQuest = nil
+    Track(OTHER)
+    Check(Following(), "a guide that cannot tell its own quests apart keeps its route")
+    guideDetails.ownsQuest = function() return false end
+    tracking = 0
+
+    dead = true
+    Fire("PLAYER_DEAD")
+    rxp.UpdateGotoSteps()
+    Check(current == nil and not Jy.Guide.Current(), "dead: the guide's pin and route make way for the corpse")
+    corpse, arrow.element = true, { title = "Corpse", generated = 1 }
+    Fire("PLAYER_ALIVE")
+    RunTimers()
+    rxp.UpdateGotoSteps()
+    Check(current == nil and not Jy.Guide.Current(), "and stay away as a ghost")
+    dead, corpse, arrow.element = false, false, element
+    Fire("PLAYER_UNGHOST")
+    rxp.UpdateGotoSteps()
+    RunTimers()
+    Check(Following() and current ~= nil, "alive again, the guide's route is back")
+
+    Track(OTHER)
+    dead = true
+    Fire("PLAYER_DEAD")
+    rxp.UpdateGotoSteps()
+    Check(current == nil and not Jy.Guide.Current(), "a clicked quest's journey makes way for the corpse too, with no guide in its place")
+    dead = false
+    Fire("PLAYER_UNGHOST")
+    rxp.UpdateGotoSteps()
+    Check(not Jy.Guide.Current(), "alive, the guide waits for the quest's journey to come back")
+    RunTimers()
+    Check(Jy.Guide.Current() and Jy.Guide.Current().quest == OTHER, "which it does")
+    ns.ClearWaypoint()
+    rxp.UpdateGotoSteps()
+    Check(Following(), "and clearing it gives the guide its route again")
+    ns.QoLSettings.Set("waypointRestedXP", false)
+    Check(not Jy.Guide.Current() and current == nil, "turned off, the guide's route goes")
+    ns.QoLSettings, ns.RestedXPPin, env.UnitIsDeadOrGhost, env.RXP = realQoL, realPin, realDead, nil
+    tracking = 0
+    Jy.Guide.Undismiss()
+    Jy.Guide.Forget()
+end
+
 Jy.Settings.Set("enabled", false)
 Check(not Jy.Guide.Current(), "turning Journeys off ends the journey")
 Check(ns.SetGuideWaypoint("Mathrengyl Bearwalker", DARNASSUS, 50, 50, guide) and not Jy.Guide.Current()

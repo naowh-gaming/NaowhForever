@@ -5,6 +5,7 @@ local frames, hooks = {}, 0
 local settings = { enabled = true, waypoints = true, waypointRestedXP = false }
 local current, writes, clears, refreshes, available = nil, 0, 0, 0, true
 local tracking, free = true, false
+local dead, rests, tracked, corpse = false, 0, 0, false
 local S = { Get = function(k) return settings[k] end, Set = function(k, v) settings[k] = v end }
 local ns = { QoLSettings = S, L = function(s) return s end, Apply = function() end,
     WaypointPinOn = function() return settings.waypoints end,
@@ -15,7 +16,12 @@ local ns = { QoLSettings = S, L = function(s) return s end, Apply = function() e
         end
     end,
     RefreshWaypointPin = function() refreshes = refreshes + 1 end,
-    NoWaypoint = function() return free end,
+    NoWaypoint = function(ignoreTracked) return free and not corpse and (ignoreTracked or tracked == 0) end,
+    RestGuideWaypoint = function(d)
+        if not (current and current.details == d) then return false end
+        rests = rests + 1; current = nil
+        return true
+    end,
     DismissGuideWaypoint = function() current = nil end,
 }
 function ns.OnApply(fn) local was = ns.Apply ns.Apply = function(...) was(...) fn(...) end end
@@ -35,6 +41,8 @@ local function Part(alpha)
 end
 local env = setmetatable({ NaowhForever = ns,
     wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
+    UnitIsDeadOrGhost = function() return dead end,
+    C_SuperTrack = { GetSuperTrackedQuestID = function() return tracked end },
     C_QuestLog = { GetTitleForQuestID = function(id) return id == 7 and "The Criminal Element" end },
     CreateFrame = function()
         local f = { events = {} }
@@ -313,6 +321,56 @@ S.Set("waypointRestedXP", true)
 Check(current == nil, "enabling on an already skipped loop point does not create a pin")
 Check(rxp.settings.profile.disableArrow == true and alphaWrites == 0,
     "the integration never changes the arrow preference or visibility")
+-- Dead, the pin gives way to the corpse; alive again it comes back, unless you picked something else.
+rxp.RXPFrame = { activeSteps = { { elements = { { questId = 7 } } }, { track = "8", elements = {} }, {} } }
+rxp.GetQuestId = function(id) return id == 7 and 70 or id end
+local walk = { zone = 88, x = 21, y = 40, title = "Next camp", step = { active = true, elements = {} } }
+Show(walk)
+Check(current and current.x == 21, "a guide destination to die on the way to")
+local owns = current.details.ownsQuest
+Check(owns(7) and owns(8), "quests of the active steps, and the one a step tracks, are the guide's own")
+Check(owns(70), "so is the ID RestedXP turns one of them into")
+Check(not owns(9), "any other quest is not")
+rxp.RXPFrame.activeSteps = nil
+Check(owns(9), "with the active steps unreadable every quest counts as the guide's")
+rxp.RXPFrame.activeSteps = { { elements = { { questId = 7 } } } }
+local deadWrites, deadClears = writes, clears
+dead, free = true, true
+rxp.UpdateGotoSteps()
+Check(current == nil and rests == 1 and clears == deadClears, "dead: the pin rests, without clearing what the game tracks")
+rxp.UpdateGotoSteps()
+arrow.element = { title = "Corpse", generated = 1 }
+rxp.UpdateGotoSteps()
+rxp.UpdateMap()
+Check(current == nil and rests == 1 and writes == deadWrites and clears == deadClears,
+    "RestedXP's own corpse arrow neither brings it back nor ends it")
+dead, corpse, arrow.element = false, true, walk
+rxp.UpdateGotoSteps()
+Check(current == nil, "just alive, the corpse still tracked: not yet")
+corpse, tracked = false, 9
+rxp.UpdateGotoSteps()
+Check(current == nil, "a quest picked while dead keeps the guide away")
+tracked = 7
+rxp.UpdateGotoSteps()
+Check(current and current.x == 21 and writes == deadWrites + 1, "RestedXP tracking its own quest meanwhile does not")
+current = nil
+rxp.UpdateGotoSteps()
+Check(current == nil, "back up once, a tracked quest counts again")
+tracked = 0
+rxp.UpdateGotoSteps()
+Check(current and current.x == 21, "and untracking it brings the guide back")
+ns.DismissGuideWaypoint(current.details)
+dead = true
+rxp.UpdateGotoSteps()
+dead = false
+rxp.UpdateGotoSteps()
+Check(current == nil and rests == 1, "a pin dismissed by hand stays gone through a death")
+local ghostly = { zone = 88, x = 22, y = 40, title = "Run as a ghost", step = { active = true, ignorecorpse = true, elements = {} } }
+Show(ghostly)
+dead = true
+rxp.UpdateGotoSteps()
+Check(current and current.x == 22 and rests == 1, "a step to do as a ghost keeps its pin")
+dead, free = false, false
 S.Set("waypointRestedXP", false)
 Check(hooks == 2 and next(frames[1].events) == nil, "the fix adds no hooks, polling, or persistent registrations")
 print(("test-guide-waypoint: %d checks passed"):format(checks))

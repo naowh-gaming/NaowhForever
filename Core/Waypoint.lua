@@ -355,8 +355,10 @@ function ns.GuideWaypointIsCurrent()
     return placed and placed.details and placed.details.guide == true and StillPlaced() or false
 end
 
-function ns.NoWaypoint()
-    if pending or C_Map.HasUserWaypoint() or C_SuperTrack.GetHighestPrioritySuperTrackingType() then return false end
+function ns.NoWaypoint(ignoreTracked)
+    if pending or C_Map.HasUserWaypoint() then return false end
+    if not ignoreTracked and C_SuperTrack.GetHighestPrioritySuperTrackingType() then return false end
+    if ns.JourneyRecovering and ns.JourneyRecovering() then return false end
     return not (ns.JourneyDestination and ns.JourneyDestination())
 end
 
@@ -378,6 +380,19 @@ function ns.ClearGuideWaypoint(details)
     local placed = ns.placedWaypoint
     if details ~= nil and not (placed and placed.details == details) then return end
     ns.ClearWaypoint()
+end
+
+function ns.RestGuideWaypoint(details)
+    local routed = ns.JourneyDetails ~= nil and ns.JourneyDetails() == details
+    if routed and ns.JourneyCancel then ns.JourneyCancel() end
+    local waiting = pending ~= nil and pending[PLACE_FIELDS] == details
+    if waiting then DropPending() end
+    local placed = ns.placedWaypoint
+    local up = not pending and placed ~= nil and placed.details == details and StillPlaced()
+    if up then
+        if MapOpen() then Hold(RELEASE) else Release() end
+    end
+    return routed or waiting or up
 end
 
 function ns.DismissGuideWaypoint(details)

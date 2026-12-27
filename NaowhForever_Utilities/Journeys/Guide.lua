@@ -643,6 +643,10 @@ function Guide.Undismiss()
     dismissed = nil
 end
 
+function Guide.Recovering()
+    return recovery ~= nil
+end
+
 function Guide.Step()
     if not journey then return end
     if not journey.plan then return journey.title, journey.done + 1, journey.done + 1 end
@@ -716,6 +720,7 @@ ns.JourneyStep = Guide.Step
 ns.JourneyStop = Guide.StopAt
 ns.JourneyDestination = Guide.Destination
 ns.JourneyDetails = Guide.Details
+ns.JourneyRecovering = Guide.Recovering
 
 local function ResumeAfterLoad()
     local kept = Guide.Stopped()
