@@ -13,6 +13,7 @@
     <Script file="Rankings.lua"/>
     <Script file="Lists.lua"/>
     <Script file="Second.lua"/>
+    <Script file="Compare.lua"/>
     <Script file="Gains.lua"/>
     <Script file="Upgrades.lua"/>
     <Script file="Auto.lua"/>
@@ -31,6 +32,8 @@
     <Script file="View\SlotRow.lua"/>
     <Script file="View\PickRow.lua"/>
     <Script file="View\BackupRow.lua"/>
+    <Script file="View\CompareHead.lua"/>
+    <Script file="View\CompareRow.lua"/>
     <Script file="View\PlaceRow.lua"/>
     <Script file="View\ScoreCard.lua"/>
     <Script file="View\Paperdoll.lua"/>

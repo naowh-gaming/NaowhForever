@@ -48,6 +48,7 @@ BiS/
   Rankings.lua        rankings, a level's picks, dungeon drops, crafts, class quest rewards, world drops, sources, Run Next (B.Rankings)
   Lists.lua           your lists, their old formats, the Auto list's, and the ns calls that change them (B.Lists)
   Second.lua          Second List: another list, often your off spec's, marked beside yours (B.Second)
+  Compare.lua         your list and your Second List slot by slot, for the Compare view (B.Compare)
   Gains.lua           what your BiS gets you: Gear Score and stats over what you wear (B.Gains)
   Upgrades.lua        how much stronger each BiS makes you, in percent, by your spec's weights (B.Upgrades)
   Auto.lua            the Auto list: your best gear for your level, refreshed as you level and gear up (B.Auto)
@@ -67,6 +68,8 @@ BiS/
     SlotRow.lua       a slot's row: the slot, its BiS, the gain, where it drops, its picks
     PickRow.lua       a pick in the picker, and the hover, clicks and move buttons a backup shares
     BackupRow.lua     a backup pick under its slot's row, joined by a tree line
+    CompareHead.lua   the Compare view's filter and a heading per list, pinned over the rows
+    CompareRow.lua    a slot in the Compare view: both lists' BiS, or one wide cell when they match
     PlaceRow.lua      a place to run next, or a step of the Route with its move buttons
     ScoreCard.lua     the Gear Score card under the paperdoll
     Paperdoll.lua     your model in your BiS, turned and zoomed, the slots as the game lays them out
@@ -131,6 +134,11 @@ your Second List: what Bag Space, Destroy Cheapest, the Scrap Marker and Disench
 - It is kept per character as `bisSecond[char] = { id, spec, mainID, mainSpec }`. When you use the list it
   names, the one you came from takes its place, so opening your off spec's tab does not leave your main spec's gear
   unmarked and unprotected. `mainID` follows the list you use on that spec.
+- Compare, over Your List, shows your list and your Second List side by side; picking one there makes it your Second
+  List. It is kept with the Second List (`compare`), so it is as you left it next time. A heading uses its list, as a
+  spec tab does, so the paperdoll, the score card and the picker need nothing of their own and either list can be
+  changed. The two keep their columns when they swap (`leftKey`).
+- A ring or trinket on both lists but in the other slot of its pair is lined up (`Crossed`), so it shows as on both.
 - The bag icon sits by the star at the bottom left, as the item level has the bottom right.
 - Drop Alert is taller while there is a Second List, for the line that names it: `NAMED_LINES` times your font size
   plus `NAMED_ROOM` fits the name, the tag and the line under them. An item for the second list only has no

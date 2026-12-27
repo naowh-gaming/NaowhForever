@@ -340,7 +340,7 @@ local Measure = dofile("Tools/regression/measure.lua")(check)
 -------------------------------------------------------------------------------
 local ns, state, S = Fixture()
 local B = ns.BiS
-check("BiS.xml loads its files", #TocFiles("^NaowhForever_BiS/BiS/.*%.lua$") == 46)
+check("BiS.xml loads its files", #TocFiles("^NaowhForever_BiS/BiS/.*%.lua$") == 49)
 check("the Upgrade Planner is registered", type(ns.OpenUpgradePlanner) == "function")
 
 -- A font the game has not loaded yet measures 0 wide, as on a first open after login.
@@ -1050,6 +1050,50 @@ do
     B.RollBadge.Show = show
     S.Set("bisAlertBadge", true)
     check("Roll Frame Badge off: Play Test shows none", shows == 0)
+    -- Compare: the two lists side by side, and back.
+    ns.SetBisSpec(off.key)
+    ns.PromoteBisItem(belt)
+    ns.SetBisSpec(inUse.key)
+    ns.OpenBisWindow()
+    local compareHead, spec = view.compareHead, inUse.key
+    check("not comparing: the list as it was", view.summary.shown and not compareHead.shown
+        and view.pools.compare.used == 0 and view.pools.slotRow.used == 17)
+    B.Second.CompareWith(L.List().id .. ":" .. off.key)
+    check("Compare: a row a slot, the headings in the summary's place", view.pools.compare.used == 17
+        and view.pools.slotRow.used == 0 and view.pools.place.used == 0 and compareHead.shown and not view.summary.shown)
+    local left, right = compareHead.heads[1], compareHead.heads[2]
+    check("a heading each, with its spec and how many are yours", left.spec.text == L.SpecShort(inUse)
+        and right.spec.text == short and right.count.text:find("/", 1, true) ~= nil)
+    local waist, helm = view.rows[6], view.rows[1]
+    check("each list's BiS in its column", waist.cells[2].shown and waist.cells[2].itemID == B.Lists.PicksOn(L.List().id,
+        off.key)[6] and waist.cells[1].itemID == L.List().slots[6])
+    check("the same BiS on both: one wide cell that says so", helm.cells[1].itemID == bisHead and not helm.cells[2].shown
+        and helm.cells[1].both.text:find("On both lists", 1, true) and helm.cells[1].w > waist.cells[1].w * 2)
+    check("what is on you reads Worn", (function()
+        state.worn[1] = bisHead
+        view:Redraw()
+        return view.rows[1].cells[1].meta.text == "Worn"
+    end)())
+    state.worn[1] = nil
+    view:SetCompareFilter("both")
+    check("On both keeps only those", view.pools.compare.used == B.Compare.counts.both and view.rows[1] ~= nil)
+    view:SetCompareFilter("all")
+    left.scripts.OnClick(left)
+    check("the heading of the list you use does nothing", L.CurrentSpec().key == spec)
+    right.scripts.OnClick(right)
+    check("the other's uses it, each still in its column", L.CurrentSpec().key == off.key
+        and left.spec.text == L.SpecShort(inUse) and right.spec.text == short and right.column.used)
+    local cell = view.rows[2].cells[1]
+    cell.scripts.OnClick(cell, "LeftButton")
+    check("a click on a pick of the other list uses that list, to change it", L.CurrentSpec().key == spec)
+    local wowhead
+    ns.ShowCopyCard = function(kind, _, id) wowhead = kind .. id end
+    view.rows[6].cells[2].scripts.OnClick(view.rows[6].cells[2], "RightButton")
+    check("a right-click only copies its link", wowhead and L.CurrentSpec().key == spec)
+    Measure("the Compare view redrawn", 2, function() view:Redraw() end)
+    B.Second.StopComparing()
+    check("Stop Comparing: the list again, the Second List kept", view.pools.slotRow.used == 17
+        and view.pools.compare.used == 0 and view.summary.shown and not compareHead.shown and B.Second.List() ~= nil)
     ns.SelectBisSecond("none")
     ns.SetBisSpec(off.key)
     for _, id in ipairs({ bisHead, belt, B.Rankings.Candidates(6, off)[2] }) do ns.RemoveBisItem(id) end

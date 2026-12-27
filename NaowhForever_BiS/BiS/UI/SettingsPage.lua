@@ -215,7 +215,7 @@ page:Card({
         { label = "Second List", choice = ns.BisSecondChoices, get = SecondGet, set = ns.SelectBisSecond,
           needs = "bis", why = BIS_OFF,
           help = "Another list, such as your off spec's, marked beside yours on tooltips, in bags and by Drop Alert.",
-          search = "compare off spec main spec both two lists" },
+          search = "compare side by side off spec main spec both two lists" },
         { key = "bisAutoAhead", label = "Levels Ahead", slider = AHEAD_RANGE, needs = "bis", why = BIS_OFF,
           help = "How far over your level the picker and a generated list look for gear.",
           search = "generate auto level range gap" },

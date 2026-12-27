@@ -47,7 +47,7 @@ local function Read()
     local list, spec = L.Find(id), L.SpecOf(key)
     local slots, extra = L.PicksOn(id, key)
     if not (spec and slots) then return false end
-    local found = { key = KEY:format(id, key), name = list.name, spec = spec, slots = slots, extra = extra }
+    local found = { id = id, key = KEY:format(id, key), name = list.name, spec = spec, slots = slots, extra = extra }
     found.label = id == L.List().id and L.SpecShort(spec) or list.name
     found.ranks = Ranks(found)
     return found
@@ -60,6 +60,19 @@ function Second.List()
     if not B.On() then return nil end
     if second == nil then second = Read() end
     return second or nil
+end
+
+function Second.Key(id, key)
+    return KEY:format(id, key)
+end
+
+function Second.Comparing()
+    return Second.List() ~= nil and Saved().compare == true
+end
+
+function Second.StopComparing()
+    Saved().compare = nil
+    L.Changed()
 end
 
 function Second.Rank(itemID)
@@ -105,13 +118,22 @@ function ns.BisSecondChoices()
     return values, order, current
 end
 
-function ns.SelectBisSecond(value)
+local function Select(value, compare)
     local account = ns.AccountSettings()
     local id, key = value:match(KEY_PARTS)
+    local saved = Saved()
     account.bisSecond = account.bisSecond or {}
     account.bisSecond[L.CharKey()] = id and { id = tonumber(id), spec = key, mainID = L.List().id,
-        mainSpec = L.CurrentSpec().key } or nil
+        mainSpec = L.CurrentSpec().key, compare = compare or saved and saved.compare } or nil
     L.Changed()
+end
+
+function ns.SelectBisSecond(value)
+    Select(value)
+end
+
+function Second.CompareWith(value)
+    Select(value, true)
 end
 
 B.OnListChange(function()

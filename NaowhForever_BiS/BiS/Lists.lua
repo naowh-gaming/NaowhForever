@@ -348,6 +348,13 @@ function L.Find(id)
     return FindList((ClassLists()), id)
 end
 
+function L.UseOn(id, key)
+    local _, account = ClassLists()
+    account.bisActive[CharKey()] = id
+    Use(SwapPicks(List(), key))
+    Changed()
+end
+
 function L.PicksOn(id, key)
     local list = L.Find(id)
     if list then return PicksOn(list, key) end

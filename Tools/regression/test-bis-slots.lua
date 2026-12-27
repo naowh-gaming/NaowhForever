@@ -6,7 +6,8 @@ local Load = dofile("Tools/regression/load_files.lua")
 
 -- The BiS List's rules, on what they share.
 local FILES = { "Shared/Shared.lua", "Shared/Data/Replaced.lua", "Shared/Style.lua", "Shared/Game/Items.lua", "Shared/Game/Gear.lua", "NaowhForever_BiS/BiS/BiS.lua", "NaowhForever_BiS/BiS/Constants.lua", "NaowhForever_BiS/BiS/Rankings.lua",
-    "NaowhForever_BiS/BiS/Lists.lua", "NaowhForever_BiS/BiS/Second.lua", "NaowhForever_BiS/BiS/Sharing.lua", "NaowhForever_BiS/BiS/Sources.lua" }
+    "NaowhForever_BiS/BiS/Lists.lua", "NaowhForever_BiS/BiS/Second.lua", "NaowhForever_BiS/BiS/Compare.lua",
+    "NaowhForever_BiS/BiS/Sharing.lua", "NaowhForever_BiS/BiS/Sources.lua" }
 
 -- itemID -> equip location, standing in for C_Item.GetItemInfoInstant.
 local EQUIP = {
@@ -804,6 +805,64 @@ Case("two lists of one spec can be paired", function()
     assert(second.List().name == "My BiS" and second.List().label == "My BiS" and second.Rank(102) == 2)
     e.ns.SelectBisList(1)
     assert(second.List().name == "Raid" and second.Rank(103) == 1)
+end)
+
+Case("Compare shows the two lists slot by slot, each in its own column", function()
+    local e, second = TwoSpecs()
+    local compare = e.ns.BiS.Compare
+    assert(not second.Comparing())
+    second.CompareWith("1:frost-mage")
+    assert(second.Comparing() and second.List().spec.key == "frost-mage", "comparing makes it your Second List")
+    compare.Read()
+    local left, right = compare.columns[1], compare.columns[2]
+    assert(left.used and left.spec.key == "fire-mage" and not right.used and right.spec.key == "frost-mage")
+    local head = compare.entries[1]
+    assert(head.items[1] == 101 and head.items[2] == 104 and not head.both and head.get)
+    e.ns.BiS.Lists.UseOn(1, "frost-mage")
+    compare.Read()
+    assert(compare.used == 2 and right.used and right.spec.key == "frost-mage" and left.spec.key == "fire-mage",
+        "each keeps its column when you use the other")
+    assert(e.ns.IsBisItem(104) == 1 and second.List().spec.key == "fire-mage")
+    e.ns.BiS.Lists.UseOn(1, "fire-mage")
+    e.ns.AddBisPick(1, 104)
+    e.ns.PromoteBisItem(104)
+    compare.Read()
+    assert(compare.entries[1].both and compare.counts.both == 1)
+    second.StopComparing()
+    assert(not second.Comparing() and second.List(), "the Second List stays")
+    second.CompareWith("1:frost-mage")
+    e.ns.SelectBisSecond("none")
+    assert(not second.Comparing())
+end)
+
+Case("a ring on both lists lines up, whichever finger it is on", function()
+    local e, second = TwoSpecs()
+    local compare = e.ns.BiS.Compare
+    e.ns.AddBisPick(11, 201)
+    e.ns.AddBisPick(12, 202)
+    e.ns.SetBisSpec("frost-mage")
+    e.ns.AddBisPick(12, 201)
+    e.ns.SetBisSpec("fire-mage")
+    second.CompareWith("1:frost-mage")
+    compare.Read()
+    local first, other
+    for _, entry in ipairs(compare.entries) do
+        if entry.slots[1] == 11 then first = entry elseif entry.slots[1] == 12 then other = entry end
+    end
+    assert(first.both and first.slots[2] == 12 and first.items[2] == 201)
+    assert(other.slots[2] == 11 and other.items[1] == 202 and other.items[2] == nil and not other.both)
+end)
+
+Case("using a list goes to that one, not the spec's own", function()
+    local e, second = TwoSpecs()
+    e.ns.SetBisSpec("frost-mage")
+    assert(e.ns.NewBisList("Mine", true))
+    e.ns.AddBisPick(1, 103)
+    e.ns.SetBisSpec("fire-mage")
+    second.CompareWith("1:frost-mage")
+    e.ns.BiS.Lists.UseOn(1, "frost-mage")
+    assert(Saved(e).id == 1 and Saved(e).slots[1] == 104, "not Mine")
+    assert(second.List().id == 1 and second.List().spec.key == "fire-mage", "and yours takes its place")
 end)
 
 Case("a deleted Second List is gone, and old item IDs count as Forever's", function()
