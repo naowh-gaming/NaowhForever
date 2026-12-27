@@ -773,7 +773,7 @@ local function Shelve(v, id, list, columns, top, combine)
 end
 
 local function Tuck(v, list)
-    Seat(v, list, "main")
+    Seat(v, list)
     Combine(v, list)
     local n, free, first = 0, 0, nil
     for _, button in ipairs(list) do
