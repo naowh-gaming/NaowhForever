@@ -377,6 +377,12 @@ Settle()
 now, n = Tile(HERB)
 Check("and back out again", Count(HERB) == 47 and n == 1 and now == At(0, 5) and totals[now] == 47)
 
+Reset(Items(HERB, 0, 20), {}, Items(HERB, 20, 20, 7))
+Drag(Tile(HERB, true), Tile(HERB))
+Settle()
+now, n = Tile(HERB)
+Check("a tile dropped on another bag's tile adds every stack", Count(HERB) == 67 and n == 1 and totals[now] == 67, Count(HERB))
+
 -- What is left stays put when the tile's stack is used up, too, and when a section holds it.
 Reset(Items(SHOT, 200, 0, 0, 200), {})
 tile = Tile(SHOT)
