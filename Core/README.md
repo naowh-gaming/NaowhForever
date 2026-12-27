@@ -262,6 +262,12 @@ Modals and windows
   builds (previews, lazy journal reads) never run off-screen. A profile import can change any tab, so
   every cached tab is invalidated, not only the one on show.
 - Window scale is set from a dropdown, not a slider: the control sits inside the frame it resizes.
+- `ns.AllowOffscreen` lets a window that is clamped to the screen go `OFFSCREEN` (90%) past the left,
+  right and bottom edges, never the top, where its title bar is. Keep Windows on Screen leaves that out,
+  so the plain clamp holds the whole window. It is read as a window is made and asks for a reload:
+  `SetClampRectInsets` is protected, so a window with secure buttons could not follow the switch in combat.
+- Keep Windows on Screen is for the addon's own windows. Blizzard's, moved by Game Windows, the Map
+  Window or the character panel, are not held by it.
 - A module with a command, and a window added with `ns.RegisterMinimapFeature`, gets its broker
   launcher only while it is on: at login, or when it is turned on. A feature names its `module`
   addon, and its `switch` when it has one. LibDataBroker cannot remove an object, so one turned off

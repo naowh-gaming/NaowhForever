@@ -780,7 +780,14 @@ local function ClampOffscreen(frame, w, h)
     frame:SetClampRectInsets(w * OFFSCREEN, -w * OFFSCREEN, 0, h * OFFSCREEN)
 end
 
+function ns.WindowsOnScreen()
+    local on = ns.AccountSettings().windowsOnScreen
+    if on == nil then return ns.FEATURES.account.windowsOnScreen end
+    return on
+end
+
 function ns.AllowOffscreen(frame)
+    if ns.WindowsOnScreen() then return end
     ClampOffscreen(frame, frame:GetWidth(), frame:GetHeight())
     frame:HookScript("OnSizeChanged", ClampOffscreen)
 end
