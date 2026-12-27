@@ -359,6 +359,7 @@ local function Draw(drawn)
     actions.was = Actions()
     window:SetSize(width, B.QuickBar.Hold(HEADER + ROW_H + top + PAD + actions.was + footerHeight, window))
     Layout.Dim(view)
+    Layout.Catch(view)
     PaintBags()
     LayoutFlyout()
     Painted()
@@ -509,6 +510,7 @@ local function CursorChanged()
     local was = carrying
     carrying = GetCursorInfo() == "item"
     if was and not carrying then Restack() end
+    if window:IsShown() then Layout.Catch(view) end
 end
 
 local function OnEvent(_, event, bag, slot)

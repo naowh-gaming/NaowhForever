@@ -10,7 +10,7 @@ local C = B.C
 local T = ns.THEME
 local St = ns.Shared.Style
 local Grid, Button, Items, Categories, Sections = B.Grid, B.Button, B.Items, B.Categories, B.Sections
-local Sorter = B.Sorter
+local Sorter, Haul = B.Sorter, B.Haul
 
 local LABEL_RISE = 2
 local FOLDED = "%s (%d)"
@@ -23,6 +23,7 @@ local TEXT_SECTION_TIP = ns.L("Click to fold. Drag onto another section to move 
     .. "Right-click for more.")
 local KEY_FREE = "free"
 local KEY_SECTION = "bag:"
+local CATCH_LEVEL = 10
 local UP, DOWN = 1, -1
 local SECTION_ORDERS = {
     type = { { "classID", UP }, { "subclassID", UP }, { "quality", DOWN }, { "ilvl", DOWN }, { "name", UP } },
@@ -35,7 +36,7 @@ local SECTION_ORDERS = {
 local views = {}
 local kept, joined, spill = {}, {}, {}
 local fixed = {}
-local homes, stood, unlocked, tiles = {}, {}, {}, {}
+local homes, stood, unlocked, tiles, lost = {}, {}, {}, {}, {}
 local dragging, stale, keys, questLast
 
 local Layout = {}
@@ -94,9 +95,11 @@ local STORES = {
     ammo = {
         Name = function() return TEXT_AMMO_NAME end,
         Drop = function(header, itemID)
-            local bag, slot = Sorter.FreeSlot(AmmoBags(), itemID)
+            local from, bags = Button.Held(), AmmoBags()
+            if from and not (from.facts and from.facts.id == itemID) then from = nil end
+            local bag, slot = Haul.Spot(bags, itemID, from and from.facts.count or Haul.Most(itemID))
             if not bag then return end
-            local from = Button.Take()
+            Button.Take()
             if from and from.cat then
                 from.view.emptied = true
                 if from.view == header.view and Sections.PinOf(header.kind, itemID) == from.cat then
@@ -104,6 +107,7 @@ local STORES = {
                 end
             end
             PickupContainerItem(bag, slot)
+            if from and not IsModifierKeyDown() then Layout.Rest(from, { bag = bag, slot = slot }, bags) end
         end,
         Fold = function() S.Set("ammoFolded", not S.Get("ammoFolded")) end,
         Menu = function() end,
@@ -112,12 +116,34 @@ local STORES = {
     },
 }
 
+local function BagOf(button)
+    return button:GetParent():GetID()
+end
+
+local function SlotOf(button)
+    return { bag = BagOf(button), slot = button:GetID() }
+end
+
+function Layout.Rest(from, to, bags)
+    local v, f = from.view, from.facts
+    if not (v and f) then return end
+    local stacks, inside = {}, {}
+    for _, bag in ipairs(bags) do inside[bag] = true end
+    for _, button in ipairs(v.behind) do
+        if button.tile == from and not inside[BagOf(button)] then stacks[#stacks + 1] = SlotOf(button) end
+    end
+    if #stacks == 0 then return end
+    if not inside[BagOf(from)] then stacks[#stacks + 1] = SlotOf(from) end
+    Haul.Start(f.id, stacks, SlotOf(from), to, bags, function() return v.content:IsVisible() end)
+end
+
 local function Stow(v, itemID)
     local bags = {}
     for bag in pairs(v.bags) do bags[#bags + 1] = bag end
     table.sort(bags)
     local bag, slot = Sorter.FreeSlot(bags, itemID)
     if bag then PickupContainerItem(bag, slot) end
+    return bags, bag and { bag = bag, slot = slot }
 end
 
 local function PinHeld(header)
@@ -131,7 +157,8 @@ local function PinHeld(header)
     local from = Button.Take()
     if from and from.view.kind and from.view ~= header.view then
         if from.cat then from.view.emptied = true end
-        Stow(header.view, itemID)
+        local bags, to = Stow(header.view, itemID)
+        if to then Layout.Rest(from, to, bags) end
     end
     if GetCursorInfo() then ClearCursor() end
     return true
@@ -203,7 +230,8 @@ end
 
 function Layout.New(content, kind, pad)
     local v = { content = content, kind = kind, pad = pad or C.PAD, headers = {}, used = {}, groups = {}, claims = {}, bags = {},
-        placed = {}, ranks = {}, leads = {}, stands = {}, behind = {} }
+        placed = {}, ranks = {}, leads = {}, stands = {}, behind = {},
+        tops = {}, seats = {}, catches = {} }
     views[#views + 1] = v
     return v
 end
@@ -244,8 +272,11 @@ local function Dropped(from, to)
     local f, v = from.facts, from.view
     if not f then return end
     if from.cat and (v ~= to.view or from.cat ~= to.cat) then v.emptied = true end
+    local typed = v == to.view and v.kind == "bags" and S.Get("categories")
+    local together = typed or Haul.Together(BagOf(from), BagOf(to))
+    if not together then Layout.Rest(from, SlotOf(to), Haul.Area(BagOf(to))) end
     if v ~= to.view then return end
-    v.dropFrom, v.dropTo, v.dropID, v.dropSent = from, to, f.id, nil
+    v.dropFrom, v.dropTo, v.dropID, v.dropSent, v.dropNear = from, to, f.id, nil, together
     if B.Lock.Pinned(f.id) and from.cat and from.cat == to.cat and to.spot then
         Categories.SetSpot(f.id, to.spot)
     elseif from.cat and from.cat ~= to.cat and Sections.PinOf(v.kind, f.id) == from.cat then
@@ -256,7 +287,72 @@ end
 
 Button.OnDrop(Dropped)
 
+local function Release(v)
+    for _, catch in ipairs(v.catches) do catch:Hide() end
+end
+
+local function OnCatch(catch, mouse)
+    local v, tile, itemID = catch.view, catch.tile, Holding()
+    Release(v)
+    if mouse == "RightButton" then return ClearCursor() end
+    if not (itemID and tile.facts and tile.facts.id == itemID) then return end
+    local from = Button.Take()
+    if from and not (from.facts and from.facts.id == itemID) then from = nil end
+    local own = from and (from == tile or from.tile == tile)
+    local bags = Haul.Area(BagOf(tile))
+    local bag, slot
+    if not own then bag, slot = Haul.Spot(bags, itemID, from and from.facts.count or Haul.Most(itemID)) end
+    if from and from.cat then from.view.emptied = true end
+    if not bag then return PickupContainerItem(BagOf(tile), tile:GetID()) end
+    PickupContainerItem(bag, slot)
+    if from and not IsModifierKeyDown() then Layout.Rest(from, { bag = bag, slot = slot }, bags) end
+end
+
+local function OnCatchDrag(catch)
+    OnCatch(catch)
+end
+
+local function NewCatch(v)
+    local catch = CreateFrame("Button", nil, v.content)
+    catch.view = v
+    catch:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    catch:SetScript("OnClick", OnCatch)
+    catch:SetScript("OnReceiveDrag", OnCatchDrag)
+    v.catches[#v.catches + 1] = catch
+    return catch
+end
+
+local function Own(v, tile, held)
+    if held then return held == tile or held.tile == tile end
+    if tile.busy then return true end
+    for _, button in ipairs(v.behind) do
+        if button.tile == tile and button.busy then return true end
+    end
+    return false
+end
+
+function Layout.Catch(v)
+    Release(v)
+    local itemID, n = #v.tops > 0 and Holding(), 0
+    if not itemID then return end
+    local held = Button.Held()
+    if held and not (held.facts and held.facts.id == itemID) then held = nil end
+    for _, tile in ipairs(v.tops) do
+        if tile.facts and tile.facts.id == itemID and tile:IsShown() and not Own(v, tile, held) then
+            n = n + 1
+            local catch = v.catches[n] or NewCatch(v)
+            catch.tile = tile
+            catch:SetParent(tile)
+            catch:SetAllPoints(tile)
+            catch:SetFrameLevel(tile:GetFrameLevel() + CATCH_LEVEL)
+            catch:Show()
+        end
+    end
+end
+
 function Layout.Reset(v)
+    Release(v)
+    wipe(v.tops)
     wipe(v.bags)
     wipe(v.used)
     wipe(v.placed)
@@ -266,7 +362,21 @@ function Layout.Reset(v)
     v.emptied = nil
 end
 
+local function Holds(button, id)
+    return button.facts ~= nil and button.facts.id == id
+end
+
+local function Prune(marks)
+    for button, id in pairs(marks) do
+        if not Holds(button, id) then marks[button] = nil end
+    end
+end
+
 function Layout.Done(v)
+    if not v.dropFrom then
+        Prune(v.leads)
+        Prune(v.stands)
+    end
     for key, header in pairs(v.headers) do
         if not v.used[key] then header:Hide() end
     end
@@ -350,6 +460,7 @@ function Layout.Forget(v)
     Layout.Rerank(v)
     wipe(v.leads)
     wipe(v.stands)
+    wipe(v.seats)
 end
 
 local function Fill(v, list, columns, top, cat)
@@ -361,8 +472,11 @@ local function Fill(v, list, columns, top, cat)
     return Grid.Height(math.ceil(n / columns))
 end
 
-local function Holds(button, id)
-    return button.facts ~= nil and button.facts.id == id
+local function Led(v, id, to)
+    for button, lead in pairs(v.leads) do
+        if lead == id and Holds(button, id) and button ~= to and Haul.Together(BagOf(button), BagOf(to)) then return true end
+    end
+    return false
 end
 
 local function Land(v)
@@ -374,16 +488,138 @@ local function Land(v)
     end
     if not Holds(to, id) then return end
     local leads, stands = v.leads, v.stands
+    if not v.dropNear then
+        if not Led(v, id, to) then leads[to] = id end
+        v.dropFrom = nil
+        return
+    end
     leads[from], leads[to] = leads[to], leads[from]
     stands[from], stands[to] = stands[to], stands[from]
     if stands[to] ~= id then leads[to] = id end
     v.dropFrom = nil
 end
 
-local function Prune(marks)
-    for button, id in pairs(marks) do
-        if not Holds(button, id) then marks[button] = nil end
+local function NextHome(v, list, id)
+    local home
+    for _, button in ipairs(list) do
+        if Holds(button, id) and (button.facts.stack or 1) > 1 then
+            if v.leads[button] == id then return nil end
+            if v.stands[button] == id then home = button end
+            home = home or button
+        end
     end
+    return home
+end
+
+local function Swap(marks, a, b)
+    marks[a], marks[b] = marks[b], marks[a]
+end
+
+local function SeatOf(v, button)
+    return v.seats[button] or button
+end
+
+local function Trade(v, a, b)
+    local x, y = SeatOf(v, a), SeatOf(v, b)
+    v.seats[a], v.seats[b] = y ~= a and y or nil, x ~= b and x or nil
+    for _, ranks in pairs(v.ranks) do
+        if ranks[a] and ranks[b] then Swap(ranks, a, b) end
+    end
+end
+
+local function Order(a, b)
+    local x, y = BagOf(a), BagOf(b)
+    if x ~= y then return x < y end
+    return a:GetID() < b:GetID()
+end
+
+local function Tidy(v)
+    for button, seat in pairs(v.seats) do
+        if not button.facts then
+            local sitter
+            for other, taken in pairs(v.seats) do
+                if taken == button then sitter = other end
+            end
+            if sitter and not sitter.facts then
+                button.tucked, sitter.tucked = sitter.tucked, button.tucked
+                v.seats[sitter], v.seats[button] = seat ~= sitter and seat or nil, nil
+            end
+        end
+    end
+end
+
+local function Switch(v, list, i, j)
+    Trade(v, list[i], list[j])
+    list[i], list[j] = list[j], list[i]
+end
+
+local function Shown(button)
+    local home = button.facts and homes[button.facts.id]
+    return button.facts ~= nil and (home == nil or home == button)
+end
+
+local function LastShown(v, list)
+    wipe(homes)
+    for _, button in ipairs(list) do
+        local id = v.leads[button]
+        if id and Holds(button, id) then homes[id] = button end
+    end
+    for i = #list, 1, -1 do
+        if Shown(list[i]) then return i end
+    end
+    return 0
+end
+
+local function Joins(v, list, last)
+    for i = 1, last - 1 do
+        local button = list[i]
+        if button.vacant and button.facts and not Shown(button) then
+            for j = #list, i + 1, -1 do
+                if not list[j].facts then
+                    Switch(v, list, i, j)
+                    break
+                end
+            end
+        end
+    end
+end
+
+local function Leaves(v, list, last)
+    for i = last - 1, 1, -1 do
+        if list[i].tucked and not list[i].facts then
+            for j = i, #list - 1 do Switch(v, list, j, j + 1) end
+        end
+    end
+end
+
+local function Seat(v, list, cat)
+    Land(v)
+    wipe(lost)
+    for button, id in pairs(v.leads) do
+        if not button.facts and button ~= v.dropFrom then lost[button] = id end
+    end
+    if next(lost) then
+        local here = {}
+        for _, button in ipairs(list) do here[button] = true end
+        for button, id in pairs(lost) do
+            local home = (here[button] or (cat and button.cat == cat)) and NextHome(v, list, id)
+            if home then
+                Trade(v, button, home)
+                v.leads[button], v.leads[home] = nil, id
+                button.tucked, home.tucked = home.tucked, nil
+            end
+        end
+    end
+    if next(v.seats) then
+        Tidy(v)
+        table.sort(list, function(a, b) return Order(SeatOf(v, a), SeatOf(v, b)) end)
+    end
+end
+
+local function Still(v, list)
+    local last = LastShown(v, list)
+    Joins(v, list, last)
+    Leaves(v, list, last)
 end
 
 local function Stays(v, id)
@@ -401,10 +637,6 @@ end
 
 local function Combine(v, list)
     Land(v)
-    if not v.dropFrom then
-        Prune(v.leads)
-        Prune(v.stands)
-    end
     wipe(homes)
     wipe(stood)
     wipe(unlocked)
@@ -412,7 +644,7 @@ local function Combine(v, list)
     local leads, stands, n = v.leads, v.stands, 0
     for _, button in ipairs(list) do
         local f = button.facts
-        button.total = f and f.count
+        button.total, button.vacant, button.tucked = f and f.count, not f, nil
         if f and (f.stack or 1) > 1 then
             local home = homes[f.id]
             if not home or (leads[button] == f.id and leads[home] ~= f.id) then homes[f.id] = button end
@@ -420,7 +652,10 @@ local function Combine(v, list)
             if not button.busy then unlocked[f.id] = unlocked[f.id] or button end
         end
     end
-    for id in pairs(homes) do tiles[id] = TileOf(v, id) end
+    for id in pairs(homes) do
+        tiles[id] = TileOf(v, id)
+        v.tops[#v.tops + 1] = tiles[id]
+    end
     for _, button in ipairs(list) do
         local f = button.facts
         local tile = f and tiles[f.id]
@@ -428,6 +663,7 @@ local function Combine(v, list)
         if tile then
             leads[button] = button == home and f.id or nil
             stands[button] = button == tile and tile ~= home and f.id or nil
+            button.tucked = button ~= home
         end
         if tile and tile ~= button then
             tile.total = tile.total + f.count
@@ -474,7 +710,11 @@ function Layout.Plain(v, bags, columns, top, only, drawn, combine)
             Grid.HideFrom(bag, size + 1)
         end
     end
-    if combine then Combine(v, list) end
+    if combine then
+        Seat(v, list)
+        Still(v, list)
+        Combine(v, list)
+    end
     return Fill(v, list, columns, top)
 end
 
@@ -501,7 +741,10 @@ local function Claim(v, bags, drawn, rest, ammo)
 end
 
 local function Shelve(v, id, list, columns, top, combine)
-    if combine then Combine(v, list) end
+    if combine then
+        Seat(v, list, id)
+        Combine(v, list)
+    end
     local kind = v.kind
     local text = Sections.Name(kind, id)
     local open = #list > 0 and not Sections.Folded(kind, id)
@@ -519,6 +762,7 @@ local function Shelve(v, id, list, columns, top, combine)
 end
 
 local function Tuck(v, list)
+    Seat(v, list)
     Combine(v, list)
     local n, free, first = 0, 0, nil
     for _, button in ipairs(list) do
@@ -567,14 +811,22 @@ function Layout.ByBag(v, bags, columns, top, drawn, tail, combine)
     for _, section in ipairs(ordered) do
         y = Shelve(v, section.id, v.claims[section.id], columns, y, combine) + C.SECTION_GAP
     end
+    if combine then Seat(v, main) end
     main = Steady(v, "main", main)
-    if combine then Combine(v, main) end
+    if combine then
+        Still(v, main)
+        Combine(v, main)
+    end
     y = y + Fill(v, main, columns, y)
     if ammo and #ammo > 0 then y = AmmoRow(v, ammo, columns, y + C.SECTION_GAP) end
     if tail then
         if (#main > 0 or (ammo and #ammo > 0)) and #rest > 0 then y = y + Grid.Gap() end
+        if combine then Seat(v, rest) end
         rest = Steady(v, "rest", rest)
-        if combine then Combine(v, rest) end
+        if combine then
+            Still(v, rest)
+            Combine(v, rest)
+        end
         y = y + Fill(v, rest, columns, y)
     end
     v.from, v.to, v.moving = nil, nil, nil

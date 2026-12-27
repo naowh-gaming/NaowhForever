@@ -121,11 +121,13 @@ local function Fits(id, family)
     return itemFamily ~= nil and bit.band(itemFamily, family) ~= 0
 end
 
-function Sorter.FreeSlot(bags, id)
+function Sorter.FreeSlot(bags, id, skip)
     for _, bag in ipairs(bags) do
         if (GetContainerNumFreeSlots(bag) or 0) > 0 and Fits(id, FamilyOf(bag)) then
             for slot = 1, GetContainerNumSlots(bag) do
-                if not GetContainerItemInfo(bag, slot) then return bag, slot end
+                if not GetContainerItemInfo(bag, slot) and not (skip and skip[SLOT_KEY:format(bag, slot)]) then
+                    return bag, slot
+                end
             end
         end
     end

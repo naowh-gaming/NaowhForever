@@ -101,6 +101,10 @@ function Button.Guard(button)
     if guard == "all" then button:RegisterForDrag() else button:RegisterForDrag("LeftButton") end
 end
 
+function Button.Held()
+    return held
+end
+
 function Button.Take()
     local from = held
     held = nil

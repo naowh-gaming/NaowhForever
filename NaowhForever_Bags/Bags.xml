@@ -7,6 +7,7 @@
     <Script file="Rules\Categories.lua"/>
     <Script file="Rules\Sections.lua"/>
     <Script file="Rules\Sorter.lua"/>
+    <Script file="Rules\Haul.lua"/>
     <Script file="Rules\Mover.lua"/>
     <Script file="Rules\Guard.lua"/>
     <Script file="Rules\Quick.lua"/>
