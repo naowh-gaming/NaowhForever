@@ -762,7 +762,7 @@ function Q.Counts(data)
     local _, class = UnitClass("player")
     local faction = UnitFactionGroup("player")
     local withLow = S.Get("showLowQuests")
-    local done, total, filtered, open = 0, 0, 0, 0
+    local done, total, filtered = 0, 0, 0
     local quests = data and data.quests
     for i = 1, #LEFT_OFF do leftOff[LEFT_OFF[i].why] = 0 end
     for i = 1, quests and #quests or 0 do
@@ -772,18 +772,15 @@ function Q.Counts(data)
             local why = WhyNotListed(quest, kind, withLow)
             if kind == "done" then
                 if not why then done, total = done + 1, total + 1 end
-            else
-                if why then
-                    filtered = filtered + 1
-                    leftOff[why] = leftOff[why] + 1
-                else
-                    total = total + 1
-                end
-                if kind ~= "lost" and (not why or why == "low") then open = open + 1 end
+            elseif why then
+                filtered = filtered + 1
+                leftOff[why] = leftOff[why] + 1
+            elseif kind ~= "lost" then
+                total = total + 1
             end
         end
     end
-    return done, total, filtered, open
+    return done, total, filtered, total - done + leftOff.low
 end
 
 function Q.NotListed(data)

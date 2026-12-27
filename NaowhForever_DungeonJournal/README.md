@@ -986,11 +986,11 @@ in the pull request it opens.
   at any level.
 - On a dungeon's page the numbers follow the list (`Q.Counts`): the title is the quests handed in of
   those and the ones listed, "to do" is the ones listed, and what your filters leave off is counted
-  beside it, with why under the list (low-level, not offered yet, unconfirmed, hidden by you). Listed
-  and filtered always add up to the same, so a quest that can't be taken counts here while it is listed,
-  and its row says why it can't. The dungeon list, its check marks and Hide Completed Dungeons keep
-  `Q.Progress`, every quest you can do: telling which are grey asks the game to load each quest, too
-  many for every dungeon at once.
+  beside it, with why under the list (low-level, not offered yet, unconfirmed, hidden by you). A quest
+  that can't be taken, not offered yet or closed for good, is listed with why on its row but is in
+  neither number: nobody can do it, and the dungeon list shows the dungeon as complete without it. The
+  dungeon list, its check marks and Hide Completed Dungeons keep `Q.Progress`, every quest you can do:
+  telling which are grey asks the game to load each quest, too many for every dungeon at once.
 - Link in Chat never opens the chat box: `ChatFrameUtil.OpenChat` from addon code taints the
   edit box and the game then blocks the next message. It joins an open box, or goes to your
   group's chat, never to Say.
@@ -1195,9 +1195,11 @@ in the pull request it opens.
   boss splits no full clear could beat.
 - A run is compared against the bests saved when it started (`vs`), so a new best on the way does not
   turn its own deltas to zero. Reset drops the run and keeps nothing; while it is running it asks first.
-- The run is saved, so it carries on past a reload, a death or a disconnect. The panel shows inside a
-  raid and while a run is going; closing it keeps it closed until you next zone into a raid. In a raid
-  other than the one a finished run was in, it shows that raid's bests instead of the old run.
+- The run is saved, so it carries on past a reload, a death or a disconnect. The panel shows inside
+  Hyjal Summit, the raid people speedrun, or in every raid with Show in Every Raid on, and while a run is
+  going, except in another raid than the run's (a run finished in one stays up until you leave);
+  closing it keeps it closed until you next zone into a raid it opens in, or turn Show in Every Raid on. In a
+  raid other than the one a finished run was in, it shows that raid's bests instead of the old run.
 - The panel updates its clock from a one-second ticker while a run is visible and active. The saved
   start time keeps it accurate across reloads. Boss rows redraw on kills, controls and settings changes.
 - Raid Tools > Speedrun Splits uses the same clock, progress bar and rows for its running and

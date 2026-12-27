@@ -513,23 +513,52 @@ Case("a dungeon's numbers follow the list, and what the filters leave off is cou
         J.Settings.Set("showLowQuests", low)
         local data = J.QuestData[1]
         local done, total, filtered, open = Q.Counts(data)
-        assert(total - done == #Q.List(data, {}, {}, false, low), "to do is what is listed")
-        assert(total + filtered == 6, "listed and filtered are always all of yours")
+        local toTake, lost = 0, 0
+        for _, entry in ipairs(Q.List(data, {}, {}, false, low)) do
+            if entry.kind == "lost" then lost = lost + 1 else toTake = toTake + 1 end
+        end
+        assert(lost == (unavailable and 0 or 1), "not offered yet: listed unless its filter is on")
+        assert(total - done == toTake, "to do is what is listed and can be taken")
+        assert(total + filtered + lost == 6, "listed and filtered are always all of yours")
         assert(done == 1 and done + open == select(2, Q.Progress(data)), "what completes the dungeon is as before")
         return total, filtered, Q.NotListed(data)
     end
     local total, filtered, why = Numbers(false, false)
-    assert(total == 3 and filtered == 3)
+    assert(total == 2 and filtered == 3)
     assert(why == "3 not listed by your filters: 1 low-level, 1 unconfirmed, 1 hidden by you.", why)
     total, filtered, why = Numbers(false, true)
     assert(total == 2 and filtered == 4)
     assert(why == "4 not listed by your filters: 1 low-level, 1 not offered yet, 1 unconfirmed, 1 hidden by you.", why)
     total, filtered = Numbers(true, false)
-    assert(total == 4 and filtered == 2)
+    assert(total == 3 and filtered == 2)
     total, filtered = Numbers(true, true, { hideUnconfirmed = false, showHidden = true })
     assert(total == 5 and filtered == 1)
     total, filtered, why = Numbers(true, false, { hideUnconfirmed = false, showHidden = true })
-    assert(total == 6 and filtered == 0 and why == nil, "nothing left off, nothing said")
+    assert(total == 5 and filtered == 0 and why == nil, "nothing left off, nothing said")
+end)
+
+Case("a dungeon whose only quest left can't be taken is complete, but still lists it", function()
+    local function Left(id, opts, unavailable)
+        opts.done = {}
+        for _, other in ipairs({ 214, 500, 600, 910, 911, 920, 921 }) do
+            if other ~= id then table.insert(opts.done, other) end
+        end
+        local Q, _, _, J = LockFixture(opts)
+        J.QuestUnavailable = unavailable or {}
+        local data = J.QuestData[1]
+        local done, total, filtered, open = Q.Counts(data)
+        assert(done == 6 and total == 6 and open == 0, "nothing left to do")
+        assert(select(2, Q.Progress(data)) == total, "as the dungeon list says")
+        return Q.List(data, {}, {}), filtered, Q.NotListed(data)
+    end
+    local list, filtered = Left(911, {}, { [911] = true })
+    assert(#list == 1 and list[1].kind == "lost" and filtered == 0, "not offered yet")
+    list, filtered = Left(910, { help = true })
+    assert(#list == 1 and list[1].lostTo == 911 and filtered == 0, "closed for good")
+    local why
+    list, filtered, why = Left(911, { hideUnavailable = true }, { [911] = true })
+    assert(#list == 0 and filtered == 1, "a filter that leaves it off still counts it as filtered")
+    assert(why == "1 not listed by your filters: 1 not offered yet.", why)
 end)
 
 Case("a dungeon whose quests are all hidden says so in its none note", function()

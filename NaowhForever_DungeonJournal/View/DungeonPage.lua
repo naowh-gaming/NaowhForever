@@ -76,9 +76,9 @@ local function PickUpText(list)
     end
 end
 
-local function QuestCount(dungeon, list, saidBelow)
+local function QuestCount(dungeon, saidBelow)
     local done, total, filtered = Quests.Counts(dungeon.quests)
-    if total == 0 then return filtered > 0 and TEXT_FILTERED:format(filtered) or #list end
+    if total == 0 then return filtered > 0 and TEXT_FILTERED:format(filtered) or 0 end
     local count = TEXT_DONE_OF:format(done, total)
     return filtered > 0 and not saidBelow and count .. St.PLACE_DOT .. TEXT_FILTERED:format(filtered) or count
 end
@@ -225,7 +225,7 @@ end
 
 function ViewMixin:DrawQuests(list)
     local open = S.Get("questsOpen")
-    self:Add("section", TEXT_QUESTS, QuestCount(self.dungeon, list, self.compact and open), open, OpenQuests,
+    self:Add("section", TEXT_QUESTS, QuestCount(self.dungeon, self.compact and open), open, OpenQuests,
         TEXT_TRACKER, OpenTracker, self.dungeon, nil, nil, IsInGroup() and TEXT_SHARE_ALL or nil, ShareAll, PickUpText(list), PickUpAll)
     if open then
         for i = 1, #list do self:Add("quest", list[i], i) end
@@ -299,7 +299,7 @@ end
 function ViewMixin:DrawAside(dungeon)
     self:Begin(dungeon, nil)
     local list = self:QuestList(dungeon)
-    self:Add("section", TEXT_QUESTS, QuestCount(dungeon, list), nil, nil, TEXT_TRACKER, OpenTracker, dungeon, nil, nil,
+    self:Add("section", TEXT_QUESTS, QuestCount(dungeon), nil, nil, TEXT_TRACKER, OpenTracker, dungeon, nil, nil,
         IsInGroup() and TEXT_SHARE_ALL or nil, ShareAll, PickUpText(list), PickUpAll)
     for i = 1, #list do
         self:Add("quest", list[i], i)
@@ -398,7 +398,7 @@ function ViewMixin:DrawDungeonQuests(dungeon, list)
     elseif dungeon.quests then
         local why = Quests.NoneWhy(dungeon.quests)
         if not why then return end
-        self:Section(TEXT_QUESTS, QuestCount(dungeon, list, self.compact))
+        self:Section(TEXT_QUESTS, QuestCount(dungeon, self.compact))
         if not self:DrawNotListed(dungeon) then self:Note(why) end
         self:Space(SECTION_SPACE)
     end

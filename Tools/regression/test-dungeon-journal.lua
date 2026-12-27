@@ -1271,22 +1271,7 @@ end
 -------------------------------------------------------------------------------
 --  Cost: counting over every dungeon, as the list and the page header do
 -------------------------------------------------------------------------------
-local function Measure(label, budget, fn)
-    local slack = dofile("Tools/regression/timing_slack.lua")
-    fn()   -- warm up
-    local runs = 200
-    collectgarbage("collect")
-    collectgarbage("stop")
-    local before = collectgarbage("count")
-    local start = os.clock()
-    for _ = 1, runs do fn() end
-    local ms = (os.clock() - start) * 1000 / runs
-    local kb = (collectgarbage("count") - before) / runs
-    collectgarbage("restart")
-    print(("  %s: %.3f ms, %.3f KB"):format(label, ms, kb))
-    check(label .. " takes under " .. budget .. " ms", ms < budget * slack)
-    check(label .. " makes no garbage", kb < 0.01)
-end
+local Measure = dofile("Tools/regression/measure.lua")(check)
 
 do
     local ns, state = fixture()
@@ -2602,7 +2587,7 @@ do
     J.View.OpenBossLoot(pickRow.boss, ragefire)
     local stackedHeader = TitleRow("Bazzalan", false)
     check("the stacked page has its name on top", stackedHeader ~= nil)
-    check("its kind is the game's name for it", rawget(stackedHeader.about, "text"):find("Humanoid", 1, true) ~= nil)
+    check("its kind is the game's name for it", rawget(stackedHeader.about, "text"):find("Type 3", 1, true) ~= nil)
     local stacked = stackedHeader:GetParent()
     local stackedAbility = PageRow(stacked, function(made) return rawget(made, "spell") == spells[1] end)
     check("its abilities written out whole", stackedAbility ~= nil
@@ -2896,6 +2881,21 @@ do
                 and not Saying("filtered") and not Saying("not listed by"))
             S.Set("showLowQuests", false)
             env.GetQuestDifficultyColor = color
+            local offered, none = J.QuestUnavailable, {}
+            for _, entry in ipairs(J.Quests.List(hall.quests, {}, {}, false, true)) do none[entry.quest[1]] = true end
+            J.QuestUnavailable = none
+            S.Set("questsOpen", true)
+            ns.OpenJournalWindow(hall)
+            local says, zero = false, false
+            for _, font in ipairs(state.fonts) do
+                local text = rawget(font, "text")
+                says = says or type(text) == "string" and text:find("Not offered on Forever yet|r", 1, true) ~= nil
+                zero = zero or type(text) == "string" and text:find("QUESTS.*|c%x+0|r$") ~= nil
+            end
+            check("quests nobody can take are listed with why, but counted in neither number",
+                says and zero and ToDo() == nil and not Saying("filtered"))
+            S.Set("questsOpen", nil)
+            J.QuestUnavailable = offered
             ns.OpenJournalWindow(hall)
         end
         local hallDone, hallTotal = J.Quests.Progress(hall.quests)
@@ -4527,7 +4527,7 @@ do
     check("not a hand-in", rise.entry.turnin == nil)
     check("with a waypoint to who gives it", rise.entry.canWaypoint and Said("Lieutenant Haggerdin (39.5, 81.2)"))
     local hero = QuestRow("Hero of the Stormpike")
-    check("Hero of the Stormpike, after The Battle of Alterac", hero and hero.entry.step == 2 and hero.entry.steps == 2
+    check("Hero of the Stormpike, after The Battle of Alterac", hero and hero.entry.step == 3 and hero.entry.steps == 3
         and QuestRow("The Battle of Alterac"))
     check("with the weapons to choose from", J.QuestRewards[8271].choose[1] == 19107)
     local insignia = J.Quests.Chain(rise.entry.quest)
@@ -5612,9 +5612,12 @@ do
     S.Set("itemSources", true)
     ns.Apply()
     check("and only once", #state.itemTips == 1)
-    local lines, owner = {}, nil
+    local lines, owner, wrapped = {}
     local tooltip = {
-        AddLine = function(_, text) lines[#lines + 1] = text end,
+        AddLine = function(_, text, _, _, _, wrap)
+            lines[#lines + 1] = text
+            wrapped = wrap
+        end,
         GetOwner = function() return owner end,
     }
     local post = state.itemTips[1]
@@ -5637,6 +5640,13 @@ do
     lines = {}
     post(tooltip, { id = 647 })
     check("anything else shows its known source", #lines == 1 and lines[1] == "Source: World drop")
+    for _ = 1, 2 do
+        lines, wrapped = {}, nil
+        post(tooltip, { id = 226907 })
+        check("Deathmist Bracers keep their quest source on each refresh",
+            #lines == 1 and lines[1] == "Source: " .. ns.Journal.ItemSources[226907])
+        check("the source can wrap within the item tooltip", wrapped == true)
+    end
     lines = {}
     post(tooltip, { id = 888 })
     check("a boss drop shows its boss, not the known source too",
