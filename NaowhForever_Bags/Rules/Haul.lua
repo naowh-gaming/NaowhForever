@@ -66,10 +66,23 @@ function Haul.Stop()
     if events then events:UnregisterAllEvents() end
 end
 
+local function There()
+    local total = 0
+    for _, bag in ipairs(job.bags) do
+        for slot = 1, GetContainerNumSlots(bag) do
+            local info = GetContainerItemInfo(bag, slot)
+            if info and info.itemID == job.id and not (bag == job.from.bag and slot == job.from.slot) then
+                total = total + info.stackCount
+            end
+        end
+    end
+    return total
+end
+
 local function Landed()
     local from = GetContainerItemInfo(job.from.bag, job.from.slot)
     if from and from.isLocked then return false end
-    if not from or from.itemID ~= job.id then return true end
+    if not from or from.itemID ~= job.id then return There() > job.had end
     if not job.to then return false end
     local to = GetContainerItemInfo(job.to.bag, job.to.slot)
     return to ~= nil and to.itemID == job.id and not to.isLocked
@@ -114,6 +127,7 @@ function Haul.Start(id, stacks, from, to, bags, alive)
     Haul.Stop()
     local mine = { id = id, stacks = stacks, from = from, to = to, bags = bags, alive = alive, taken = {} }
     job = mine
+    job.had = There()
     if not events then
         events = CreateFrame("Frame")
         events:SetScript("OnEvent", OnEvent)
