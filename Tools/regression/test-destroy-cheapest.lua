@@ -271,7 +271,7 @@ local function Fixture()
     ns.QoLConstants = { PLAIN_BAG = 0, SELL_PRICE = 11, SECONDS_PER_DAY = 86400 }
     ns.THEME = { bg = { r = 0, g = 0, b = 0 }, fg = { r = 1, g = 1, b = 1 }, muted = { r = 0.5, g = 0.5, b = 0.5 } }
     ns.IsLibraryBook = function(id) return t.books[id] == true end
-    ns.IsBisItem = function(id) return t.bis[id] == true end
+    ns.OnBisLists = function(id) return t.bis[id] == true end
     ns.AuctionPrice = function(id)
         local quote = t.auction[id]
         if quote then return quote[1], quote[2] end

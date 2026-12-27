@@ -97,7 +97,7 @@ local function Kept(bag, slot, info, quality, vendor, classID, subclassID, bindT
     if classID == CLASS.WEAPON and subclassID == FISHING then return true end
     if TOOLS[info.itemID] or ns.IsLibraryBook(info.itemID) then return true end
     if InSet(bag, slot, info.itemID) then return true end
-    if ns.IsBisItem and ns.IsBisItem(info.itemID) then return true end
+    if ns.OnBisLists and ns.OnBisLists(info.itemID) then return true end
     if QuestSlot(bag, slot) then return true end
     if BIND_QUEST and bindType == BIND_QUEST then return true end
     if BoundGear(classID, info, bindType) and not BoundGearOn() then return true end

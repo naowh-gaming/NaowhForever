@@ -260,6 +260,7 @@ local env = setmetatable({
             return book[i]
         end,
     },
+    GetProfessions = NOTHING,
     GetMacroBody = function() return nil end,
     GetInventoryItemID = function() return 19949 end,
     UnitLevel = function() return 60 end,

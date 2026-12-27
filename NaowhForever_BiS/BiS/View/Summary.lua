@@ -11,6 +11,7 @@ local St = B.Style
 
 local INSET = St.STATUS_W
 local FILTER_W = St.FILTER_W
+local COMPARE_ROOM = St.COMPARE_W + St.COMPARE_GAP
 local SEGMENT_H, SEGMENT_GAP = 8, 2
 local SEGMENT_TOP = St.TAB_H + 12
 local SUMMARY_H = SEGMENT_TOP + SEGMENT_H + 14
@@ -95,7 +96,7 @@ function B.View.Summary(parent, view)
     row.label:SetPoint("BOTTOMLEFT", row.count, "BOTTOMRIGHT", LABEL_X, LABEL_Y)
     row.label:SetText(TEXT_BIS_YOURS)
     row.tabs = Parts.Tabs(row, FILTER_W, FILTER_ITEMS, function(key) view:SetFilter(key) end)
-    row.tabs:SetPoint("TOPRIGHT", -INSET, 0)
+    row.tabs:SetPoint("TOPRIGHT", -INSET - COMPARE_ROOM, 0)
     row.segments = {}
     for i, gear in ipairs(Items.GEAR_SLOTS) do row.segments[i] = Segment(row, gear[1]) end
     return row

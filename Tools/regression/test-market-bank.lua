@@ -271,7 +271,9 @@ local slot = Widget()
 slot.GetBagID, slot.GetID = function() return 0 end, function() return 1 end
 slot.GetFrameLevel = function() return 1 end
 env.C_Container.GetContainerItemID = function(bag, index) return t.bags[bag][index].itemID end
-local bag = { EnumerateValidItems = function() return ipairs({ slot }) end }
+local fronts
+local bag = { EnumerateValidItems = function() return ipairs({ slot }) end,
+    Fronts = function(button, where, index) return button == fronts and where == 0 and index == 1 end }
 local function Numbered()
     painted.fn(bag)
     for _, font in ipairs(fonts) do
@@ -283,6 +285,13 @@ BagWorth.Leave()
 Check("in NF Bags they are hidden", not Numbered())
 BagWorth.Point({})
 Check("until you point at the line", Numbered())
+t.bags[0][2] = World.Stack(ORE, 1)
+slot.GetID = function() return 2 end
+Check("only its first stack has the number", not Numbered())
+fronts = slot
+Check("or the tile that stack is behind, with Combine Stacks on", Numbered())
+fronts, t.bags[0][2] = nil, nil
+slot.GetID = function() return 1 end
 BagWorth.Leave()
 Check("and go when you leave it", not Numbered())
 told = 0

@@ -79,13 +79,26 @@ local function AddSpecLines(tooltip, id)
     for i = 1, #found do tooltip:AddLine(found[i]) end
 end
 
+local function AddRankLine(tooltip, rank, name, spec)
+    tooltip:AddDoubleLine(B.Second.Icon(spec.key, Parts.TOOLTIP_DROP) .. " " .. Parts.RankLine(rank, name),
+        ns.Color("muted", L.SpecShort(spec)))
+end
+
+local function AddListLines(tooltip, id)
+    local rank, second = ns.IsBisItem(id), B.Second.List()
+    if not second then
+        if rank then tooltip:AddLine(Parts.RankLine(rank, L.List().name)) end
+        return
+    end
+    if rank then AddRankLine(tooltip, rank, L.List().name, L.CurrentSpec()) end
+    local other = B.Second.Rank(id)
+    if other then AddRankLine(tooltip, other, second.name, second.spec) end
+end
+
 local function OnItemTooltip(tooltip, data)
     local id = data and data.id
     if not id or issecretvalue(id) then return end
-    if S.Get("bisTooltip") then
-        local rank = ns.IsBisItem(id)
-        if rank then tooltip:AddLine(Parts.RankLine(rank, B.Lists.List().name)) end
-    end
+    if S.Get("bisTooltip") then AddListLines(tooltip, id) end
     if S.Get("bisTooltipSpecs") and B.On() then AddSpecLines(tooltip, id) end
 end
 

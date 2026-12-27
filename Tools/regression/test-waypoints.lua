@@ -766,6 +766,10 @@ ns.SetGuideWaypoint = function(title, map, x, y, d)
     return true
 end
 ns.ClearGuideWaypoint = NOOP
+ns.RestGuideWaypoint = NOOP
+ns.GuideWaypointTaken = function() return false end
+ns.NoWaypoint = function() return userWaypoint == nil end
+env.UnitIsDeadOrGhost = function() return false end
 env.IsLoggedIn = function() return true end
 env.Polestar = { Nav = { API = {
     minor = 1,

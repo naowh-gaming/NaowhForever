@@ -9,8 +9,8 @@ ns.Journal.AddDungeon("AlcazPrison", {
     entrance = { map = 1445, x = 75.3, y = 14.1 },
     wings = {
         { bosses = {
-            { npc = 255391, name = "Overseer Wrex", model = 7914, encounters = { 3403 }, loot = { 276732, 276734, 276733 }, chance = { 34, 32, 30 } },
-            { npc = 255997, name = "Tidemistress Ca'zass", model = 4973, encounters = { 3410 }, loot = { 276737, 276735, 276736 }, chance = { 33, 31, 29 } },
+            { npc = 255391, name = "Overseer Wrex", model = 7914, encounters = { 3403 }, loot = { 276732, 276734, 276733 }, chance = { 33, 32, 30 } },
+            { npc = 255997, name = "Tidemistress Ca'zass", model = 4973, encounters = { 3410 }, loot = { 276737, 276735, 276736 }, chance = { 33, 31, 30 } },
             { npc = 257016, name = "Katerina the Cleaner", model = 2317, encounters = { 3418 }, loot = { 276738, 276740, 276739 }, chance = { 34, 33, 32 } },
             { npc = 256236, name = "The Questioner", model = 140092, encounters = { 3415 }, loot = { 276743, 276741, 276742 }, chance = { 35, 31, 30 } },
             { npc = 255702, name = "Blazeroar", model = 6374, encounters = { 3409 }, loot = { 276744, 276745, 276746 }, chance = { 33, 32, 31 } },
