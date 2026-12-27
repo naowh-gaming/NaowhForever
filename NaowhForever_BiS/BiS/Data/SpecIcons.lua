@@ -1,0 +1,33 @@
+-- SpecIcons.lua: each spec's icon, by the BiS data's spec key.
+local ns = _G.NaowhForever
+
+ns.BiSSpecIcons = {
+    ["balance-druid"] = "Spell_Nature_StarFall",
+    ["feral-dps-druid"] = "Ability_Druid_CatForm",
+    ["feral-tank-druid"] = "Ability_Racial_BearForm",
+    ["restoration-druid"] = "Spell_Nature_HealingTouch",
+    ["beast-mastery-hunter"] = "Ability_Hunter_BeastTaming",
+    ["marksmanship-hunter"] = "Ability_Marksmanship",
+    ["survival-hunter"] = "Ability_Hunter_SwiftStrike",
+    ["arcane-mage"] = "Spell_Holy_MagicalSentry",
+    ["fire-mage"] = "Spell_Fire_FireBolt02",
+    ["frost-mage"] = "Spell_Frost_FrostBolt02",
+    ["holy-paladin"] = "Spell_Holy_HolyBolt",
+    ["protection-paladin"] = "Spell_Holy_DevotionAura",
+    ["retribution-paladin"] = "Spell_Holy_AuraOfLight",
+    ["discipline-priest"] = "Spell_Holy_WordFortitude",
+    ["holy-priest"] = "Spell_Holy_HolyBolt",
+    ["shadow-priest"] = "Spell_Shadow_ShadowWordPain",
+    ["assassination-rogue"] = "Ability_Rogue_Eviscerate",
+    ["combat-rogue"] = "Ability_BackStab",
+    ["subtlety-rogue"] = "Ability_Stealth",
+    ["elemental-shaman"] = "Spell_Nature_Lightning",
+    ["enhancement-shaman"] = "Spell_Nature_LightningShield",
+    ["restoration-shaman"] = "Spell_Nature_MagicImmunity",
+    ["affliction-warlock"] = "Spell_Shadow_DeathCoil",
+    ["demonology-warlock"] = "Spell_Shadow_Metamorphosis",
+    ["destruction-warlock"] = "Spell_Shadow_RainOfFire",
+    ["arms-warrior"] = "Ability_Rogue_Eviscerate",
+    ["fury-warrior"] = "Ability_Warrior_InnerRage",
+    ["protection-warrior"] = "Ability_Warrior_DefensiveStance",
+}

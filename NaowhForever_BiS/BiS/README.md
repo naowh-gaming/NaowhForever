@@ -44,8 +44,10 @@ BiS/
     QuestLevels.lua   the level you can first take a quest that rewards a piece of gear, where above its own (Tools/build/bis_quest_levels.py)
     Spots.lua         where the NPC with a BiS stands out in the world, the other faction's vendor and who each seller sells to (Tools/build/bis_spots.py)
     Enchants.lua      every enchant, what it gives and goes on, the skill it needs (Tools/build/enchants.py)
+    SpecIcons.lua     each spec's icon, for Second List
   Rankings.lua        rankings, a level's picks, dungeon drops, crafts, class quest rewards, world drops, sources, Run Next (B.Rankings)
   Lists.lua           your lists, their old formats, the Auto list's, and the ns calls that change them (B.Lists)
+  Second.lua          Second List: another list, often your off spec's, marked beside yours (B.Second)
   Gains.lua           what your BiS gets you: Gear Score and stats over what you wear (B.Gains)
   Upgrades.lua        how much stronger each BiS makes you, in percent, by your spec's weights (B.Upgrades)
   Auto.lua            the Auto list: your best gear for your level, refreshed as you level and gear up (B.Auto)
@@ -77,13 +79,14 @@ BiS/
     Actions.lua       new, rename, delete, import, export, test: the window and page share them (B.Actions)
     Picker.lua        a slot's picker, in a side panel beside the window
     Window.lua        the window (ns.OpenBisWindow, /nfbis, its key binding)
-    AlertTest.lua     Play Test: Drop Alert with your first BiS (B.Alerts.Test)
+    AlertTest.lua     Play Test: Drop Alert with your first BiS, and your Second List's (B.Alerts.Test)
     AlertPreview.lua  Drop Alert's live preview on its settings card (B.AlertStudio)
     SettingsPage.lua  its settings page (BiS List/Settings); Stat Weights, the Character Panel and the
                       Gear Score add their cards
 ```
 
-Other modules call in through `ns`: `ns.IsBisItem` (the Journal, Bag Space, the loot feed),
+Other modules call in through `ns`: `ns.IsBisItem` (the Journal, the loot feed), `ns.OnBisLists` (your list or
+your Second List: what Bag Space, Destroy Cheapest, the Scrap Marker and Disenchant keep),
 `ns.AddBisItem`, `ns.PromoteBisItem`, `ns.RemoveBisItem` (the Journal's item menu),
 `ns.ImportBisList` (the profile import), `ns.OpenBisWindow`.
 
@@ -121,6 +124,17 @@ Other modules call in through `ns`: `ns.IsBisItem` (the Journal, Bag Space, the 
   no stat on the card. Shared list strings do not carry the planned enchants.
 - Picking a class list keeps the spec tab you are on, even when the list has no picks there:
   the tab is the spec you are editing, and its spec-only lists are offered beside it.
+- Second List (None until you pick one, in Lists or the list menu) is one other list and spec whose items are
+  marked too: a line with its spec's icon on the tooltip, that icon after your star in the bags, its name on
+  Drop Alert and the roll badge. `ns.IsBisItem` stays your own list's rank, so the Journal, the loot feed and the
+  roll bars read as before; `ns.OnBisLists` answers for both, for what must never be sold or destroyed.
+- It is kept per character as `bisSecond[char] = { id, spec, mainID, mainSpec }`. When you use the list it
+  names, the one you came from takes its place, so opening your off spec's tab does not leave your main spec's gear
+  unmarked and unprotected. `mainID` follows the list you use on that spec.
+- The bag icon sits by the star at the bottom left, as the item level has the bottom right.
+- Drop Alert is taller while there is a Second List, for the line that names it: `NAMED_LINES` times your font size
+  plus `NAMED_ROOM` fits the name, the tag and the line under them. An item for the second list only has no
+  gain, as that is worked out against what you wear for your own spec.
 - Lists are kept per class in the account store, so every character of a class shares them and none
   travels in an exported profile; each character remembers which one it uses.
 - A list made with "Only for <spec>" ticked is `specOnly`: it keeps one spec's picks (no

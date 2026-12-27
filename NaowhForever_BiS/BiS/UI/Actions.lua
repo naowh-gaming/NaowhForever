@@ -16,6 +16,7 @@ local TEXT_SIM_LATER = ns.L("Your stats are hidden in combat: export for MythicS
 local TEXT_PICK_FIRST = ns.L("Pick your BiS first: the test plays with your list's first one.")
 local TEXT_MENU_TITLE = ns.L("Your class's BiS lists")
 local TEXT_MENU_NEW, TEXT_MENU_RENAME, TEXT_MENU_DELETE = ns.L("New List"), ns.L("Rename This List"), ns.L("Delete This List")
+local TEXT_SECOND = ns.L("Second List")
 local TEXT_SPEC_ONLY = ns.L("%s only")
 
 local function NamePrompt(title, text, save)
@@ -72,6 +73,15 @@ function A.TestAlert()
     if not B.Alerts.Test() then ns.Print(TEXT_PICK_FIRST) end
 end
 
+local function SecondMenu(root)
+    local values, order, current = ns.BisSecondChoices()
+    local menu = root:CreateButton(TEXT_SECOND)
+    menu:SetFlyout()
+    for _, key in ipairs(order) do
+        menu:CreateRadio(values[key], function() return key == current end, function() ns.SelectBisSecond(key) end)
+    end
+end
+
 function A.ListMenu(owner)
     local values, order, active, shared = ns.BisListChoices()
     local spec = L.CurrentSpec()
@@ -82,6 +92,7 @@ function A.ListMenu(owner)
             root:CreateRadio(values[id], function() return id == active end, function() ns.SelectBisList(id) end)
         end
         root:CreateDivider()
+        SecondMenu(root)
         root:CreateButton(ns.L("Upgrade Planner"), ns.OpenUpgradePlanner)
         root:CreateButton(TEXT_MENU_NEW, A.New)
         root:CreateButton(TEXT_MENU_RENAME, A.Rename)

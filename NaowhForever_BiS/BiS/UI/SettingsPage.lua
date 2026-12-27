@@ -86,6 +86,11 @@ local function ListGet()
     return id
 end
 
+local function SecondGet()
+    local _, _, key = ns.BisSecondChoices()
+    return key
+end
+
 local function SpecChoices()
     local values, order = {}, {}
     for _, spec in ipairs(R.ClassSpecs()) do
@@ -207,6 +212,10 @@ page:Card({
           help = "The list this character uses." },
         { label = "Rankings For", choice = SpecChoices, get = SpecGet, set = ns.SetBisSpec,
           help = "Whose ranking the picker shows. Each spec keeps its own picks on a list." },
+        { label = "Second List", choice = ns.BisSecondChoices, get = SecondGet, set = ns.SelectBisSecond,
+          needs = "bis", why = BIS_OFF,
+          help = "Another list, such as your off spec's, marked beside yours on tooltips, in bags and by Drop Alert.",
+          search = "compare off spec main spec both two lists" },
         { key = "bisAutoAhead", label = "Levels Ahead", slider = AHEAD_RANGE, needs = "bis", why = BIS_OFF,
           help = "How far over your level the picker and a generated list look for gear.",
           search = "generate auto level range gap" },

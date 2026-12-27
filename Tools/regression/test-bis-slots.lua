@@ -6,7 +6,7 @@ local Load = dofile("Tools/regression/load_files.lua")
 
 -- The BiS List's rules, on what they share.
 local FILES = { "Shared/Shared.lua", "Shared/Data/Replaced.lua", "Shared/Style.lua", "Shared/Game/Items.lua", "Shared/Game/Gear.lua", "NaowhForever_BiS/BiS/BiS.lua", "NaowhForever_BiS/BiS/Constants.lua", "NaowhForever_BiS/BiS/Rankings.lua",
-    "NaowhForever_BiS/BiS/Lists.lua", "NaowhForever_BiS/BiS/Sharing.lua", "NaowhForever_BiS/BiS/Sources.lua" }
+    "NaowhForever_BiS/BiS/Lists.lua", "NaowhForever_BiS/BiS/Second.lua", "NaowhForever_BiS/BiS/Sharing.lua", "NaowhForever_BiS/BiS/Sources.lua" }
 
 -- itemID -> equip location, standing in for C_Item.GetItemInfoInstant.
 local EQUIP = {
@@ -742,6 +742,80 @@ Case("an imported route keeps only names, once each", function()
     e.vault[2] = { v = 4, name = "Bad", slots = { [1] = 101 }, route = "Maraudon" }
     assert(e.ns.ImportBisList("!NBIS1!S2", true))
     assert(Saved(e).route == nil, "not a list, no route")
+end)
+
+-- A Fire list with 101 and 102, and the same list's Frost picks, 104 then 101.
+local function TwoSpecs()
+    local e = Fixture()
+    e.ns.AddBisPick(1, 101)
+    e.ns.AddBisPick(1, 102)
+    e.ns.SetBisSpec("frost-mage")
+    e.ns.AddBisPick(1, 104)
+    e.ns.AddBisPick(1, 101)
+    e.ns.SetBisSpec("fire-mage")
+    return e, e.ns.BiS.Second
+end
+
+Case("no Second List: nothing kept, and only your list counts", function()
+    local e, second = TwoSpecs()
+    assert(second.List() == nil and second.Rank(104) == nil and second.Labels() == nil)
+    assert(e.account.bisSecond == nil, "nothing saved until one is picked")
+    assert(e.ns.OnBisLists(101) and not e.ns.OnBisLists(104))
+end)
+
+Case("Second List offers every other list and spec with picks, not the one you use", function()
+    local e = TwoSpecs()
+    local values, order, current = e.ns.BisSecondChoices()
+    assert(#order == 2 and order[1] == "none" and current == "none", #order)
+    assert(order[2] == "1:frost-mage" and values[order[2]]:find("Frost", 1, true), values[order[2]])
+end)
+
+Case("a Second List ranks its own picks beside yours", function()
+    local e, second = TwoSpecs()
+    e.ns.SelectBisSecond("1:frost-mage")
+    assert(select(3, e.ns.BisSecondChoices()) == "1:frost-mage")
+    assert(second.Rank(104) == 1 and second.Rank(101) == 2 and second.Rank(102) == nil and second.Rank(nil) == nil)
+    assert(e.ns.IsBisItem(101) == 1 and e.ns.IsBisItem(104) == nil, "yours is as it was")
+    assert(e.ns.OnBisLists(101) and e.ns.OnBisLists(102) and e.ns.OnBisLists(104) and not e.ns.OnBisLists(103))
+    assert(second.List().label == "Frost", "the same list's other spec goes by the spec")
+    e.ns.SelectBisSecond("none")
+    assert(second.List() == nil and e.account.bisSecond["Tester-Realm"] == nil)
+end)
+
+Case("using your Second List swaps the two, and back", function()
+    local e, second = TwoSpecs()
+    e.ns.SelectBisSecond("1:frost-mage")
+    e.ns.SetBisSpec("frost-mage")
+    assert(e.ns.IsBisItem(104) == 1 and second.Rank(102) == 2 and second.List().spec.key == "fire-mage")
+    assert(e.ns.OnBisLists(102), "the main spec's gear stays protected")
+    e.ns.SetBisSpec("fire-mage")
+    assert(e.ns.IsBisItem(102) == 2 and second.Rank(104) == 1 and second.List().spec.key == "frost-mage")
+    assert(e.ns.NewBisList("Raid", true))
+    e.ns.AddBisPick(1, 103)
+    e.ns.SetBisSpec("frost-mage")
+    assert(second.List().name == "Raid" and second.Rank(103) == 1, "the swap follows the list you use now")
+end)
+
+Case("two lists of one spec can be paired", function()
+    local e, second = TwoSpecs()
+    assert(e.ns.NewBisList("Raid"))
+    e.ns.AddBisPick(1, 103)
+    e.ns.SelectBisSecond("1:fire-mage")
+    assert(second.List().name == "My BiS" and second.List().label == "My BiS" and second.Rank(102) == 2)
+    e.ns.SelectBisList(1)
+    assert(second.List().name == "Raid" and second.Rank(103) == 1)
+end)
+
+Case("a deleted Second List is gone, and old item IDs count as Forever's", function()
+    local e, second = TwoSpecs()
+    assert(e.ns.NewBisList("Old", true))
+    e.ns.AddBisPick(9, 22063)
+    e.ns.SelectBisList(1)
+    e.ns.SelectBisSecond("2:fire-mage")
+    assert(second.Rank(226929) == 1 and not second.Rank(22063))
+    e.ns.SelectBisList(2)
+    e.ns.DeleteBisList()
+    assert(second.List() == nil and select(3, e.ns.BisSecondChoices()) == "none")
 end)
 
 Case("the cloak slot still reads Back on enUS, through its own key", function()
