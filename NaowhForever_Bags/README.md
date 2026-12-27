@@ -148,7 +148,8 @@ NaowhForever_Bags/
   the rest close up behind it. When the tile's stack is locked, as one put in a mail or a trade is, the tile stands on the next
   unlocked one (`stands`) in the same place, so another click uses that, and goes back if the first is taken out. It
   stays put while its stack is on the cursor or on its way to another slot, and during a sort. A stack dragged into a
-  mail was locked all along, so CURSOR_CHANGED, registered only with this on, lays the window out when you let go.
+  mail was locked all along, so CURSOR_CHANGED, registered only with this on or your ammo folded, lays
+  the window out when you let go.
   Closing the bags clears New on the stacks behind a tile too (`Layout.EachBehind`), and Bag Worth's number shows on
   the tile when the stack it belongs to is behind it (`Layout.Fronts`). Every tile is still a real slot,
   so a click uses or moves that one stack, as in the game's bags.

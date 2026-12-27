@@ -213,6 +213,17 @@ holding = "item"
 Lays("CURSOR_CHANGED")
 holding = nil
 check("turned off, it stops following the cursor", Lays("CURSOR_CHANGED") == 0)
+quiver, settings.ammoBag = FIRST_BAG, true
+B.Window.Refresh()
+Fire("NONE")
+check("ammo with a slot each doesn't need it", Lays("ITEM_LOCK_CHANGED", BACKPACK, 1) == 0)
+settings.ammoFolded = true
+B.Window.Refresh()
+Fire("NONE")
+check("folded ammo does, as each kind is one tile", Lays("ITEM_LOCK_CHANGED", BACKPACK, 1) == 1)
+quiver, settings.ammoBag, settings.ammoFolded = nil, false, false
+B.Window.Refresh()
+Fire("NONE")
 
 behind = B.Grid.At(BACKPACK, 3)
 behind:Hide()

@@ -401,12 +401,16 @@ local function LeaveBar()
     C_Timer.After(0, CollapseAway)
 end
 
+local function Combines()
+    return S.Get("combineStacks") or (hasAmmo and not S.Get("categories") and S.Get("ammoBag") and S.Get("ammoFolded"))
+end
+
 local function Relayout()
     SizesChanged()
     Chrome()
     local mode = S.Get("barMode")
     if barMode ~= mode then barMode, expanded, only = mode, mode == "always", nil end
-    if S.Get("combineStacks") then events:RegisterEvent(CURSOR) else events:UnregisterEvent(CURSOR) end
+    if Combines() then events:RegisterEvent(CURSOR) else events:UnregisterEvent(CURSOR) end
     wipe(barBags)
     barBags[1] = C.BAG_TOGGLE
     if S.Get("keyringSection") and Grid.Size(C.KEYRING) > 0 then barBags[2] = C.KEYRING end
@@ -498,7 +502,7 @@ local function UpdateGold()
 end
 
 local function Restack()
-    if S.Get("combineStacks") and not Sorter.Running() then RedrawSoon() end
+    if Combines() and not Sorter.Running() then RedrawSoon() end
 end
 
 local function CursorChanged()
