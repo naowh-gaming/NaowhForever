@@ -243,6 +243,33 @@ dead = false
 Fire("PLAYER_UNGHOST")
 NextFrame()
 Check(current and current.title == "Slay bears", "and comes back once alive")
+dead = true
+Fire("PLAYER_DEAD")
+NextFrame()
+target = { map = 1429, x = 0.8, y = 0.4, title = "Skin bears", kind = "kill", quest = 24 }
+Tell()
+Check(current == nil, "a new goal while dead, helper off, leaves the way to the corpse")
+S.Set("waypointPolestarStops", false)
+S.Set("waypointPolestarStops", true)
+Check(current == nil, "as does a change of its settings")
+dead = false
+Fire("PLAYER_UNGHOST")
+NextFrame()
+Check(current and current.title == "Skin bears", "and is pinned once alive")
+S.Set("waypointPolestar", false)
+dead = true
+S.Set("waypointPolestar", true)
+Check(current == nil, "turned on as a ghost it waits")
+target = { map = 1429, x = 0.2, y = 0.2, title = "Your corpse", kind = "manual" }
+Tell()
+Check(current and current.title == "Your corpse", "though the helper's corpse is pinned")
+target = living
+Tell()
+Check(current == nil, "and goes when the helper lets go of it")
+dead = false
+Fire("PLAYER_UNGHOST")
+NextFrame()
+Check(current and current.title == "Slay bears", "alive, the goal is pinned")
 Take(yours)
 dead, current = true, nil
 Fire("PLAYER_DEAD")

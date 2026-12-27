@@ -908,6 +908,7 @@ Check(current == nil, "its own feed's clear takes it")
 Jy.Planner.Plan = realPlan
 ns.ClearGuideWaypoint()
 
+local onHide = {}
 -- Follow RestedXP over a journey: a quest you click wins until you clear it, and so does your corpse.
 do
     local QUEST, WAYPOINT, CORPSE = 0, 1, 2
@@ -1023,7 +1024,6 @@ do
     tracking = 0
 
     -- With the world map open the game's waypoint waits for it to close, so the quest stays selected until then.
-    local onHide = {}
     local mapOpen = true
     local canvas = { GetMapID = function() return DARNASSUS end, RemoveAllPinsByTemplate = function() end }
     local realShared = ns.Shared
@@ -1195,6 +1195,10 @@ do
     Fire("PLAYER_DEAD")
     RunTimers()
     Check(current == nil and not Jy.Guide.Current(), "dead: Polestar's pin and route make way for the corpse")
+    target = { map = DARNASSUS, x = 0.5, y = 0.5, title = "Slay wolves", kind = "kill", quest = OWN }
+    tell()
+    RunTimers()
+    Check(current == nil and not Jy.Guide.Current(), "a new goal while dead starts no route")
     dead = false
     Fire("PLAYER_UNGHOST")
     RunTimers()
@@ -1229,6 +1233,20 @@ do
     ns.ClearWaypoint()
     RunTimers()
     Check(Following(), "and clearing it hands back again")
+
+    local mapOpen, realShared = true, ns.Shared
+    ns.Shared = { OpenMap = { On = function() return true end, Spot = function() end } }
+    env.WorldMapFrame = { IsVisible = function() return mapOpen end, AddDataProvider = function() end,
+        HookScript = function(_, _, fn) onHide[#onHide + 1] = fn end }
+    Track(NEAR)
+    Track(0)
+    mapOpen = false
+    for _, fn in ipairs(onHide) do fn() end
+    RunTimers()
+    Fire("SUPER_TRACKING_CHANGED")
+    RunTimers()
+    Check(Following() and pinTracked, "a quest close by selected and unselected on the map: Polestar's route is back as it closes")
+    env.WorldMapFrame, ns.Shared = nil, realShared
 
     qol.waypointPolestar = false
     ns.Apply()

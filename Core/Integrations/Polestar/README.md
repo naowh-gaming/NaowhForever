@@ -44,6 +44,9 @@ and writes Polestar only through `Polestar.Theme.RegisterSkin`, `Polestar.Theme.
 - As you die the pin rests so the game can point at your corpse. Polestar's death helper (on unless turned
   off) then makes the corpse or the Spirit Healer its target, which is pinned like any other. On a quest of
   yours that is left to the game: pinning it would end the journey waiting to resume.
+- With the helper off, Polestar's target stays its goal for the living, so while you are dead only a target of
+  the helper's kind (`manual`) is pinned. That holds when you log in as a ghost or the goal changes too; the goal
+  is pinned once you are alive.
 - `Follow` says the feed sets the game's waypoint (`pin`), so Polestar's own Blizzard waypoint steps
   aside, and whether it shows the target on screen (`shows`: the Navigator Bar is on), so Polestar may
   hide its arrow (Polestar's own option). Direct Navigator Bar changes and profile switches refresh

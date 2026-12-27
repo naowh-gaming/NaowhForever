@@ -6,6 +6,7 @@ local OWNER = "NaowhForever"
 local MINOR = 1
 local PERCENT = 100
 local SAME_SPOT = 0.05
+local DEATH_KIND = "manual"
 local TEXT_GUIDE = ns.L("Guide destination")
 local PIN_OPTIONS = { pin = true, shows = false }
 local SHOWN_OPTIONS = { pin = true, shows = true }
@@ -92,6 +93,11 @@ local function Sync(force)
     local A = API()
     local target = A and A.Target()
     if type(target) ~= "table" or target.handedOff then Stop() return end
+    if target.kind ~= DEATH_KIND and UnitIsDeadOrGhost("player") then
+        if details then ns.RestGuideWaypoint(details) end
+        resting = true
+        return
+    end
     local new = Goal(target)
     if not force and Held(new) then return end
     local point, quest = target, target.quest
