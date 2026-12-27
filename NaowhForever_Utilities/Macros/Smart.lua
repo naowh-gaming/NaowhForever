@@ -66,14 +66,16 @@ local function BarOnly()
 end
 
 local function FirstAidRank(...)
+    local loaded = false
     for i = 1, select("#", ...) do
         local slot = select(i, ...)
         if slot then
+            loaded = true
             local _, _, rank, _, _, _, line, modifier = GetProfessionInfo(slot)
             if line == FIRST_AID or line == FOREVER_FIRST_AID then return (rank or 0) + (modifier or 0) end
         end
     end
-    return 0
+    return loaded and 0 or nil
 end
 
 local function FirstCarried(list, rank)
@@ -143,8 +145,8 @@ local BODIES = {
     end,
     drink = function() return UseLines(ItemLine((select(2, ns.BestFoodAndDrink())))) end,
     bandage = function()
-        local id = FirstCarried(Items.BANDAGES, FirstAidRank(GetProfessions()))
-        return UseLines(ItemLine(id, "[@player] "))
+        local rank = FirstAidRank(GetProfessions())
+        return rank and UseLines(ItemLine(FirstCarried(Items.BANDAGES, rank), "[@player] "))
     end,
     trinket1 = function() return TrinketLines(TRINKET_TOP) end,
     trinket2 = function() return TrinketLines(TRINKET_BOTTOM) end,
@@ -255,7 +257,8 @@ local function UnusableItems(key, body)
     if key == "bandage" then
         local item = tonumber(body:match("^#showtooltip\r?\n/use [^\n]-item:(%d+)"))
         local required = Items.BANDAGE_RANK[item]
-        return required and (FirstAidRank(GetProfessions()) < required or not ns.ConsumableLevelAllowed(item))
+        local rank = FirstAidRank(GetProfessions())
+        return required and ((rank and rank < required) or not ns.ConsumableLevelAllowed(item))
     end
     for id in body:gmatch("item:(%d+)") do
         if not ns.ConsumableLevelAllowed(tonumber(id)) then return true end

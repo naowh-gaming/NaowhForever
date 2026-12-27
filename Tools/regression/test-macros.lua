@@ -166,7 +166,10 @@ local function Fixture(opts)
         IsInGroup = function() return group ~= nil end,
         UnitClass = function() return "Class", opts.class or "MAGE" end,
         UnitLevel = function() return level end,
-        GetProfessions = function() return nil, 8, nil, nil, nil, opts.firstAid ~= false and 11 or nil end,
+        GetProfessions = function()
+            if opts.skillsLate then return end
+            return nil, 8, nil, nil, nil, opts.firstAid ~= false and 11 or nil
+        end,
         GetProfessionInfo = function(slot)
             if slot == 8 then return "Other", nil, 300, 300, nil, nil, 185 end
             return "First Aid", nil, opts.firstAid or 300, 300, nil, nil, opts.skillLine or 129, opts.modifier
@@ -649,6 +652,24 @@ do
     t.Fire("SKILL_LINES_CHANGED")
     t.Tick()
     Check("bar alone learns heavy runecloth", t.Body("NF Bandage"), "#showtooltip\n/use [@player] item:14530")
+end
+
+-- Skills the game has not loaded yet at login are not a rank of 0.
+do
+    local saved = "#showtooltip\n/use [@player] item:14530"
+    local opts = { settings = { bandage = true }, bags = {}, firstAid = 225, skillsLate = true,
+        macros = { { name = "NF Bandage", icon = 1, body = saved } } }
+    local t = Fixture(opts)
+    t.Fire("PLAYER_ENTERING_WORLD")
+    Check("late skills keep the saved bandage", t.Body("NF Bandage"), saved)
+    t.Bags({ 2581, 1251 })
+    t.Fire("BAG_UPDATE_DELAYED")
+    t.Tick()
+    Check("late skills pick no bandage", t.Body("NF Bandage"), saved)
+    opts.skillsLate, opts.firstAid = nil, 16
+    t.Fire("SKILL_LINES_CHANGED")
+    t.Tick()
+    Check("loaded skills pick usable linen", t.Body("NF Bandage"), "#showtooltip\n/use [@player] item:1251")
 end
 
 -- Mana Gem: the best gem carried, Ruby first; a bare #showtooltip with none, and the last one used leaves it as it was.
