@@ -135,6 +135,7 @@ local env = setmetatable({
     ClearCursor = function() cursor = nil end,
     geterrorhandler = function() return error end,
     GetTime = function() return 0 end,
+    IsModifierKeyDown = function() return false end,
     Enum = {
         BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4, ReagentBag = REAGENT_BAG,
             Keyring = KEYRING },
@@ -175,6 +176,7 @@ function B.Items.QuestsChanged() questChanges = questChanges + 1 end
 Load("NaowhForever_Bags/Rules/Categories.lua")
 Load("NaowhForever_Bags/Rules/Sections.lua")
 Load("NaowhForever_Bags/Rules/Sorter.lua")
+Load("NaowhForever_Bags/Rules/Haul.lua")
 local Cat, Sec, Sorter = B.Categories, B.Sections, B.Sorter
 
 Check("an old profile with bagSplits saved loads, with no sections", not Sec.Any("bags") and not Sec.Any("bank"))
@@ -294,7 +296,7 @@ local buttons = {}
 local STEP, GAP = 41, 4
 B.Themes = { Header = function() return { r = 1, g = 1, b = 1 } end }
 local Dropped, taking
-B.Button = { Free = function() end, OnDrop = function(fn) Dropped = fn end }
+B.Button = { Free = function() end, Held = function() return taking end, OnDrop = function(fn) Dropped = fn end }
 function B.Button.Total() end
 function B.Button.Take()
     local from = taking
@@ -1010,6 +1012,7 @@ for _, named in ipairs({ false, true }) do
         Check("dragged to slot " .. move[2] .. " the tile shows there" .. how, at == move[2] and total == 10)
     end
     Put(0, 2, 2447, 5); Put(0, 6, 2447, 1)
+    Layout.Forget(view)
     Tile()
     local at, total = Drag(4, 2)
     Check("swapped with another combined item, both trade places" .. how, at == 2 and total == 10

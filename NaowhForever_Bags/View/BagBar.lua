@@ -80,11 +80,17 @@ local function Bagish(button)
     return button.kind == KIND_BAG or button.kind == KIND_REAGENT
 end
 
+local function PutIn(button, put, inv)
+    local from = B.Button.Take()
+    put(inv)
+    if from and not GetCursorInfo() and not IsModifierKeyDown() then B.Layout.Rest(from, nil, { button.bag }) end
+end
+
 local function Put(button)
     if button.kind == KIND_BACKPACK then
-        PutItemInBackpack()
+        PutIn(button, PutItemInBackpack)
     elseif Bagish(button) then
-        PutItemInBag(button.inv)
+        PutIn(button, PutItemInBag, button.inv)
     elseif button.kind == KIND_BANK and button.bankSlot then
         PickupContainerItem(BANK_SLOTS, button.bankSlot)
     end

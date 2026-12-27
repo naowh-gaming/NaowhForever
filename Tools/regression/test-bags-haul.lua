@@ -1,0 +1,584 @@
+-- Loads the Bags module's sorter, layout and Haul.lua against fake bags whose moves land a moment later, as the
+-- server's do, and checks Combine Stacks between bags: a stack dropped on a full stack of the same item is added
+-- beside it instead of swapping; a tile dragged to another bag takes every stack that fits and the rest stays where
+-- the tile was; within one bag area it moves one stack; and a move that fails, a closed window, something on the
+-- cursor or a sort ends it. Then a few thousand random drags, after each of which nothing is lost, hidden, doubled
+-- or out of place. Run from the repo root: lua Tools/regression/test-bags-haul.lua
+local checks = 0
+local function Check(label, ok, detail)
+    assert(ok, label .. (detail and " (" .. tostring(detail) .. ")" or ""))
+    checks = checks + 1
+end
+
+local POUCH, REAGENTS, BANK, ACCOUNT = 1, 5, 6, 20
+local SHOT, PELLET, SWORD, HERB = 2512, 2519, 2488, 2447
+local ITEMS = { [SHOT] = { stack = 200, class = 6, ammo = true }, [PELLET] = { stack = 200, class = 6, ammo = true },
+    [SWORD] = { stack = 1, class = 2 }, [HERB] = { stack = 20, class = 7, reagent = true } }
+local STEP = 41
+
+local bags, pending, timers, frames = {}, {}, {}, {}
+local cursor, refuse, modifier, sorting
+local function Size(bag) return bags[bag] and bags[bag].size or 0 end
+local function Fire(event, ...)
+    for _, f in ipairs(frames) do
+        if f.events[event] and f.scripts.OnEvent then f.scripts.OnEvent(f, event, ...) end
+    end
+end
+local function Lock(bag, slot, on)
+    if bags[bag][slot] then bags[bag][slot].locked = on end
+    Fire("ITEM_LOCK_CHANGED", bag, slot)
+end
+local function Pickup(bag, slot)
+    local here = bags[bag][slot]
+    if not cursor then
+        if here and not here.locked then
+            cursor = { bag = bag, slot = slot, id = here.id }
+            Lock(bag, slot, true)
+        end
+        return
+    end
+    local from = cursor
+    if refuse == bag then return end
+    cursor = nil
+    if from.bag == bag and from.slot == slot then return Lock(bag, slot, nil) end
+    pending[#pending + 1] = { from = from, bag = bag, slot = slot }
+end
+local function Land()
+    local list = pending
+    pending = {}
+    for _, p in ipairs(list) do
+        local f, item = p.from, bags[p.from.bag][p.from.slot]
+        local here = bags[p.bag][p.slot]
+        item.locked = nil
+        if here and here.id == item.id and here.count + item.count <= ITEMS[item.id].stack then
+            here.count, bags[f.bag][f.slot] = here.count + item.count, nil
+        else
+            bags[p.bag][p.slot], bags[f.bag][f.slot] = item, here
+        end
+    end
+    if #list > 0 then Fire("BAG_UPDATE_DELAYED") end
+    return #list
+end
+
+local Frame = {}
+Frame.__index = function(_, key)
+    if Frame[key] then return Frame[key] end
+    if key:find("^%u") then return function() end end
+end
+local function NewFrame(parent)
+    return setmetatable({ shown = true, events = {}, scripts = {}, parent = parent }, Frame)
+end
+function Frame:Show() self.shown = true end
+function Frame:Hide() self.shown = false end
+function Frame:IsShown() return self.shown end
+function Frame:IsVisible() return self.shown end
+function Frame:GetParent() return self.parent end
+function Frame:SetParent(parent) self.parent = parent end
+function Frame:GetFrameLevel() return 1 end
+function Frame:SetScript(name, fn) self.scripts[name] = fn end
+function Frame:RegisterEvent(name) self.events[name] = true end
+function Frame:UnregisterAllEvents() self.events = {} end
+function Frame:GetUnboundedStringWidth() return 0 end
+
+local values = { ammoSection = true, ammoBag = true, fillTopDown = true }
+local ns = {
+    L = function(s) return s end, Print = function() end, THEME = { accent = { r = 0, g = 0, b = 1 } },
+    Font = function() return NewFrame() end, AccountSettings = function() return {} end,
+    Shared = { Bags = {}, Style = { SMALL_SIZE = 11 }, CharacterData = function() return {} end },
+    Bags = {},
+}
+local B = ns.Bags
+B.Settings = { Get = function(k) return values[k] end, Set = function(k, v) values[k] = v end }
+B.On = function() return true end
+B.Lock = { Pinned = function() return false end }
+B.Themes = { Header = function() return { r = 1, g = 1, b = 1 } end }
+B.Items = { Fresh = function(f) return f end }
+local sections, pins = {}, {}
+B.Sections = {
+    Any = function() return #sections > 0 end, Ordered = function() return sections end,
+    Of = function(_, f) return pins[f.id] end, Holds = function() return false end, Name = function(_, id) return id end,
+    Folded = function() return false end, PinOf = function(_, id) return pins[id] end,
+    Pin = function(_, id, to) pins[id] = to end,
+}
+B.Categories = {
+    Of = function() return "all" end, Name = function() return "All" end, Ordered = function() return { { id = "all" } } end,
+    Folded = function() return false end, IsCustom = function() return false end, Breaks = function() return false end,
+}
+local env = setmetatable({
+    _G = { NaowhForever = ns },
+    wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
+    bit = { band = function(a, b) return (a % 2 == 1 and b % 2 == 1) and 1 or 0 end },
+    C_Container = {
+        GetContainerNumSlots = Size,
+        GetContainerNumFreeSlots = function(bag)
+            local free = 0
+            for slot = 1, Size(bag) do if not bags[bag][slot] then free = free + 1 end end
+            return free, bags[bag] and bags[bag].family or 0
+        end,
+        GetContainerItemInfo = function(bag, slot)
+            local item = bags[bag] and bags[bag][slot]
+            return item and { itemID = item.id, stackCount = item.count, isLocked = item.locked or false }
+        end,
+        PickupContainerItem = Pickup, SplitContainerItem = function() end,
+    },
+    C_Item = {
+        GetItemInfo = function(id)
+            local item = ITEMS[id]
+            return "", "", 1, 1, 1, "", "", item.stack, "", 0, 1, 0, 0, 0, 0, nil, item.reagent == true
+        end,
+        GetItemInfoInstant = function(id) return id, "", "", "", 0, ITEMS[id].class, 0 end,
+        GetItemFamily = function(id) return ITEMS[id].ammo and 1 or 0 end,
+    },
+    C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end },
+    CreateFrame = function(_, _, parent)
+        local f = NewFrame(parent)
+        frames[#frames + 1] = f
+        return f
+    end,
+    GetCursorInfo = function() if cursor then return "item", cursor.id end end,
+    ClearCursor = function()
+        local held = cursor
+        cursor = nil
+        if held then Lock(held.bag, held.slot, nil) end
+    end,
+    IsModifierKeyDown = function() return modifier end,
+    Enum = {
+        BagIndex = setmetatable({ Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4, ReagentBag = REAGENTS,
+            Keyring = -2, CharacterBankTab_1 = BANK, AccountBankTab_1 = ACCOUNT }, { __index = function() return 99 end }),
+        ItemClass = { Container = 1, Weapon = 2, Armor = 4, Quiver = 11 },
+    },
+}, { __index = _G })
+local function Load(path)
+    local chunk = assert(loadfile(path))
+    setfenv(chunk, env)
+    chunk()
+end
+
+local buttons, held, Dropped, totals = {}, nil, nil, {}
+B.Button = {
+    Free = function() end, OnDrop = function(fn) Dropped = fn end, Held = function() return held end,
+    Take = function() local from = held held = nil return from end, Total = function(b, n) totals[b] = n end,
+    Draw = function(b)
+        local item = bags[b.bag][b.slot]
+        b.facts = item and { id = item.id, count = item.count, stack = ITEMS[item.id].stack } or nil
+        b.busy = item ~= nil and item.locked == true
+        return item ~= nil
+    end,
+}
+B.Grid = {
+    Step = function() return STEP end, Gap = function() return 4 end, Size = Size, Free = function() return 1 end,
+    Holder = function() end, Hide = function() end, HideFrom = function() end, Each = function() end,
+    Width = function() return 0 end, Height = function(r) return r * STEP end,
+    At = function(bag, slot) return buttons[bag] and buttons[bag][slot] end,
+    Put = function(b, _, left, top) b.x, b.y, b.shown = left, top, true end,
+}
+function B.Grid.Slot(bag, slot)
+    buttons[bag] = buttons[bag] or {}
+    if not buttons[bag][slot] then
+        local b, holder = NewFrame(), { GetID = function() return bag end }
+        b.bag, b.slot, b.GetParent, b.GetID = bag, slot, function() return holder end, function() return slot end
+        buttons[bag][slot] = b
+    end
+    return buttons[bag][slot]
+end
+Load("NaowhForever_Bags/Constants.lua")
+Load("NaowhForever_Bags/Rules/Sorter.lua")
+Load("NaowhForever_Bags/Rules/Haul.lua")
+Load("NaowhForever_Bags/View/Layout.lua")
+B.Sorter.Running = function() return sorting == true end
+local Layout, C = B.Layout, B.C
+
+local view, content, typed, separate
+local function Draw()
+    env.wipe(totals)
+    Layout.Reset(view)
+    if typed then
+        Layout.Categories(view, { 0, 1, 2, REAGENTS }, 8, C.PAD, nil, nil, true)
+    else
+        Layout.ByBag(view, C.BAGS, 8, C.PAD, nil, Size(REAGENTS) > 0 and { REAGENTS } or nil, not separate)
+    end
+    Layout.Done(view)
+    Layout.Catch(view)
+end
+local function Settle() repeat Draw() until Land() == 0 end
+local function Special(bag) return bag == POUCH or bag == REAGENTS end
+local function Tile(id, special)
+    local tile, n = nil, 0
+    for bag, list in pairs(buttons) do
+        for _, b in pairs(list) do
+            if b.stamp == view.stamp and b:IsShown() and b.facts and b.facts.id == id and Special(bag) == (special or false) then
+                tile, n = b, n + 1
+            end
+        end
+    end
+    return tile, n
+end
+local function Count(id, special)
+    local n = 0
+    for bag, list in pairs(bags) do
+        for slot = 1, list.size do
+            local item = list[slot]
+            if item and item.id == id and Special(bag) == (special or false) then n = n + item.count end
+        end
+    end
+    return n
+end
+local function Items(id, ...)
+    local out = {}
+    for _, count in ipairs({ ... }) do out[#out + 1] = count > 0 and { id = id, count = count } or false end
+    return out
+end
+local function Reset(main, pouch, reagents)
+    Settle()
+    B.Haul.Stop()
+    env.wipe(bags)
+    cursor, held, refuse, modifier, sorting, typed = nil, nil, nil, nil, nil, false
+    bags[0] = { size = 8 }
+    bags[2] = { size = 4 }
+    bags[POUCH] = { size = 6, family = 1 }
+    if reagents then bags[REAGENTS] = { size = 4 } end
+    for bag, list in pairs({ [0] = main, [POUCH] = pouch, [REAGENTS] = reagents }) do
+        for slot, item in ipairs(list) do bags[bag][slot] = item or nil end
+    end
+    content = NewFrame()
+    view = Layout.New(content, "bags")
+    Draw()
+end
+bags = { [0] = { size = 0 } }
+content = NewFrame()
+view = Layout.New(content, "bags")
+
+local function Drag(from, to)
+    Pickup(from.bag, from.slot)
+    held = from
+    Draw()
+    local catch
+    for _, c in ipairs(view.catches) do if c:IsShown() and c.tile == to then catch = c end end
+    if catch then
+        catch.scripts.OnReceiveDrag(catch)
+        return true
+    end
+    Pickup(to.bag, to.slot)
+    held = nil
+    if not modifier then Dropped(from, to) end
+    return false
+end
+local function At(bag, slot) return B.Grid.At(bag, slot) end
+
+-- Dropped on a full stack of the same item: added, where the game would swap them.
+Reset(Items(SHOT, 0, 0, 200), Items(SHOT, 200, 200, 118))
+local tile = Tile(SHOT)
+local x, y = tile.x, tile.y
+Check("the tile takes the drop itself", Drag(At(POUCH, 1), tile))
+Settle()
+local now, n = Tile(SHOT)
+Check("a stack dropped on a full one is added to it", Count(SHOT) == 400 and Count(SHOT, true) == 318, Count(SHOT))
+Check("shown as one tile, in the same place", n == 1 and totals[now] == 400 and now.x == x and now.y == y)
+Check("only the stack you dragged moves, as it had a tile of its own", not bags[POUCH][1] and bags[POUCH][2] and bags[POUCH][3])
+Drag(At(POUCH, 3), Tile(SHOT))
+Settle()
+bags[0][1].count = 50
+Settle()
+Drag(At(POUCH, 2), Tile(SHOT))
+Settle()
+Check("and again, with parts", Count(SHOT, true) == 0 and select(2, Tile(SHOT)) == 1)
+
+Reset(Items(SHOT, 200, 82), Items(SHOT, 118))
+Drag(At(POUCH, 1), Tile(SHOT))
+Settle()
+Check("one that fits goes on a stack with room, not a new slot", bags[0][2].count == 200 and not bags[0][3])
+
+local full = {}
+for i = 1, 8 do full[i] = { id = i == 1 and SHOT or SWORD, count = i == 1 and 200 or 1 } end
+Reset(full, Items(SHOT, 200))
+for slot = 1, 4 do bags[2][slot] = { id = SWORD, count = 1 } end
+Draw()
+Drag(At(POUCH, 1), Tile(SHOT))
+Settle()
+Check("with no room anywhere nothing is lost, and nothing is left on the cursor", Count(SHOT) == 200
+    and Count(SHOT, true) == 200 and not cursor)
+
+-- Your own tile, picked up and put back, or split, is left to the game.
+Reset(Items(SHOT, 200, 200), Items(SHOT, 0))
+tile = Tile(SHOT)
+Check("a tile put back on itself isn't caught", not Drag(tile, tile))
+Settle()
+Check("and nothing moved", bags[0][1].count == 200 and bags[0][2].count == 200 and not cursor)
+Pickup(0, 1)
+held = nil
+Draw()
+Check("nor is a split from it", not (view.catches[1] and view.catches[1]:IsShown()))
+env.ClearCursor()
+Draw()
+Pickup(0, 1)
+held = nil
+bags[0][1].locked = nil
+bags[POUCH][2] = { id = SHOT, count = 200, locked = true }
+cursor = { bag = POUCH, slot = 2, id = SHOT }
+Draw()
+local catch = view.catches[1]
+Check("a split from another bag is", catch and catch:IsShown())
+catch.scripts.OnClick(catch, "RightButton")
+Check("and a right-click lets go of it", not cursor and not catch:IsShown())
+
+-- Dragged to another bag: every stack that fits.
+Reset(Items(SHOT, 200, 0, 200, 143), Items(PELLET, 25))
+Drag(Tile(SHOT), At(POUCH, 4))
+Settle()
+Check("a tile dragged to the ammo bag takes every stack", Count(SHOT) == 0 and Count(SHOT, true) == 543, Count(SHOT, true))
+Check("the one dragged lands where it was dropped", bags[POUCH][4] and bags[POUCH][4].id == SHOT)
+Check("and it stops listening", not cursor and #pending == 0)
+Settle()
+Drag(At(POUCH, 4), At(0, 6))
+Settle()
+Check("dragged back out, an open ammo bag's stacks go one at a time", Count(SHOT) == 200 and Count(SHOT, true) == 343)
+
+Reset(Items(SHOT, 200, 200, 200, 143), Items(PELLET, 25, 25, 25, 25))
+tile = Tile(SHOT)
+x, y = tile.x, tile.y
+Drag(tile, At(POUCH, 5))
+Settle()
+now, n = Tile(SHOT)
+Check("with two slots free, two stacks go", Count(SHOT, true) == 400 or Count(SHOT, true) == 343, Count(SHOT, true))
+Check("the rest stays as one tile", n == 1 and totals[now] == Count(SHOT))
+Check("where the tile was", now.x == x and now.y == y, now.x .. "," .. now.y)
+Layout.Rerank(view)
+Settle()
+now = Tile(SHOT)
+Check("and still there when the bags open again", now.x == x and now.y == y)
+local seen = {}
+for _, bag in ipairs({ 0, 2 }) do
+    for slot = 1, bags[bag].size do
+        local b = At(bag, slot)
+        if b.stamp == view.stamp and b:IsShown() then
+            local at = b.x .. "," .. b.y
+            Check("no two slots share a place", not seen[at], at)
+            seen[at] = true
+        end
+    end
+end
+Layout.Forget(view)
+Settle()
+Check("a sort puts the slots back in order", At(0, 1).x < At(0, 2).x or not At(0, 2):IsShown())
+
+Reset(Items(SHOT, 200, 200), Items(SHOT, 200))
+Drag(Tile(SHOT), At(POUCH, 1))
+Settle()
+Check("dropped on a full stack in the ammo bag, all of it still goes in", Count(SHOT, true) == 600 and Count(SHOT) == 0)
+
+Reset(Items(HERB, 20, 20, 7), {}, Items(HERB, 0))
+Drag(Tile(HERB), At(REAGENTS, 2))
+Settle()
+Check("the reagent bag works the same", Count(HERB, true) == 47)
+now, n = Tile(HERB, true)
+Check("with its tile where you dropped it", n == 1 and now == At(REAGENTS, 2) and totals[now] == 47)
+Drag(now, At(0, 5))
+Settle()
+now, n = Tile(HERB)
+Check("and back out again", Count(HERB) == 47 and n == 1 and now == At(0, 5) and totals[now] == 47)
+
+-- The folded ammo row is combined too, with Combine Stacks or without, and its heading takes every stack that fits.
+for _, combine in ipairs({ true, false }) do
+    local how = combine and "" or ", Combine Stacks off"
+    Reset(Items(SHOT, 200, 200), Items(SHOT, 200, 200))
+    values.ammoFolded, separate = true, not combine
+    Settle()
+    Check("a stack dropped on a folded tile that is full is added to it" .. how, Drag(At(0, 1), Tile(SHOT, true)))
+    Settle()
+    Check("and stays in the ammo bag" .. how, Count(SHOT, true) >= 600 and totals[Tile(SHOT, true)] == Count(SHOT, true))
+    Drag(Tile(SHOT, true), At(0, 6))
+    Settle()
+    Check("dragged out, the folded tile takes every stack" .. how, Count(SHOT, true) == 0 and Count(SHOT) == 800)
+end
+separate = false
+Reset(Items(SHOT, 200, 200, 143), Items(PELLET, 5))
+tile = Tile(SHOT)
+Pickup(tile.bag, tile.slot)
+held = tile
+view.headers.ammoBag.scripts.OnReceiveDrag(view.headers.ammoBag)
+Settle()
+Check("dropped on the Ammo heading, every stack goes in", Count(SHOT) == 0 and Count(SHOT, true) == 543 and not held)
+Reset(Items(SHOT, 200), {})
+Pickup(0, 1)
+view.headers.ammoBag.scripts.OnReceiveDrag(view.headers.ammoBag)
+Settle()
+Check("and one stack picked up elsewhere goes on its own", Count(SHOT, true) == 200 and not cursor)
+values.ammoFolded = nil
+
+-- What is left stays put when the tile's stack is used up, too, and when a section holds it.
+Reset(Items(SHOT, 200, 0, 0, 200), {})
+tile = Tile(SHOT)
+x, y = tile.x, tile.y
+bags[0][1] = nil
+Settle()
+now = Tile(SHOT)
+Check("its stack used up, the tile doesn't move", now == At(0, 4) and now.x == x and now.y == y)
+sections, pins = { { id = "mine" } }, { [SHOT] = "mine", [HERB] = "mine" }
+Reset(Items(SHOT, 200, 0, 0, 200), {})
+bags[0][2] = { id = HERB, count = 5 }
+Settle()
+tile = Tile(SHOT)
+x, y = tile.x, tile.y
+bags[0][1] = nil
+Settle()
+now = Tile(SHOT)
+Check("nor in a section of yours", now == At(0, 4) and now.x == x and now.y == y)
+sections, pins = {}, {}
+
+-- Nothing you can see moves when a stack joins a tile or leaves it, and looting leaves no gaps.
+local function Places()
+    local at = {}
+    for _, bag in ipairs({ 0, 2 }) do
+        for slot = 1, bags[bag].size do
+            local b = At(bag, slot)
+            if b.stamp == view.stamp and b:IsShown() and b.facts then at[b.facts.id] = b.x .. "," .. b.y end
+        end
+    end
+    return at
+end
+local function Same(a, b)
+    for id, place in pairs(a) do if b[id] ~= place then return false end end
+    return true
+end
+Reset({ false, { id = SWORD, count = 1 }, { id = SHOT, count = 200 }, false, { id = HERB, count = 3 } }, {})
+local before = Places()
+bags[0][1] = { id = SHOT, count = 200 }
+Settle()
+Check("a stack that joins from an earlier slot moves nothing", Same(before, Places()) and totals[Tile(SHOT)] == 400)
+bags[0][1] = nil
+Settle()
+Check("nor does it when it goes", Same(before, Places()) and totals[Tile(SHOT)] == 200)
+Reset(Items(SHOT, 200), {})
+bags[0][2] = { id = SHOT, count = 5 }
+Settle()
+bags[0][3] = { id = HERB, count = 5 }
+Settle()
+Check("the next item looted takes the next place", (At(0, 3).x - At(0, 1).x) / STEP == 1 and At(0, 3).y == At(0, 1).y)
+
+-- One stack only: within the same bags, with a modifier held, and in By Type.
+Reset(Items(SHOT, 200, 200), {})
+Drag(Tile(SHOT), At(2, 2))
+Settle()
+Check("within your bags only the stack you dragged moves", bags[0][2] and bags[2][2] and not bags[0][1])
+Reset(Items(SHOT, 200, 200), {})
+modifier = true
+Drag(Tile(SHOT), At(POUCH, 1))
+Settle()
+Check("with a modifier key held, one stack goes", Count(SHOT, true) == 200 and Count(SHOT) == 200)
+Reset(Items(HERB, 20, 20), {}, Items(HERB, 20))
+typed, values.categories = true, true
+Settle()
+Drag(Tile(HERB), At(REAGENTS, 3))
+Settle()
+Check("in By Type, where bags don't show, one stack goes", Count(HERB, true) == 40 and Count(HERB) == 20)
+
+values.categories = nil
+
+-- What ends it.
+Reset(Items(SHOT, 200, 200, 200), {})
+Drag(Tile(SHOT), At(POUCH, 1))
+content:Hide()
+Settle()
+Check("closing the window stops the rest", Count(SHOT, true) == 200)
+Reset(Items(SHOT, 200, 200, 200), {})
+Drag(Tile(SHOT), At(POUCH, 1))
+sorting = true
+Settle()
+Check("so does a sort", Count(SHOT, true) == 200)
+Reset(Items(SHOT, 200, 200, 200), {})
+bags[0][5] = { id = SWORD, count = 1 }
+Drag(Tile(SHOT), At(POUCH, 1))
+Pickup(0, 5)
+Settle()
+Check("and picking something up, which stays on your cursor", Count(SHOT, true) == 200 and cursor and cursor.id == SWORD)
+Reset(Items(SHOT, 200, 200, 200), {})
+bags[0][3].locked = true
+Drag(Tile(SHOT), At(POUCH, 1))
+Settle()
+Check("a stack in a mail stays behind", Count(SHOT, true) == 400 and bags[0][3])
+timers[#timers]()
+bags[0][3].locked = nil
+Fire("ITEM_LOCK_CHANGED", 0, 3)
+Settle()
+Check("and isn't moved once it gives up waiting", Count(SHOT, true) == 400)
+Reset(Items(SHOT, 200, 200, 200), {})
+Drag(Tile(SHOT), At(POUCH, 1))
+refuse = POUCH
+Settle()
+Check("a bag that refuses leaves nothing on the cursor", Count(SHOT, true) == 200 and Count(SHOT) == 400 and not cursor)
+
+-- Random drags. Slots: 8 + 6 + 4. A stack carried between bags must not move any other tile, unless it goes behind
+-- one while no slot after your last item is empty: the grid is then a slot shorter.
+local SLOTS, SEEDS, STEPS = 18, 60, 25
+local IDS = { SHOT, PELLET, HERB, SWORD }
+for seed = 1, SEEDS do
+    math.randomseed(seed)
+    Reset({}, {})
+    for _, bag in ipairs({ 0, 1, 2 }) do
+        for slot = 1, bags[bag].size do
+            if math.random() < 0.55 then
+                local id = IDS[math.random(bag == POUCH and 2 or 4)]
+                local most = ITEMS[id].stack
+                bags[bag][slot] = { id = id, count = math.random() < 0.4 and most or math.random(most) }
+            end
+        end
+    end
+    Settle()
+    local want = {}
+    for _, id in ipairs(IDS) do want[id] = Count(id) + Count(id, true) end
+    for step = 1, STEPS do
+        local where = ("seed %d, step %d"):format(seed, step)
+        local from, shown = {}, {}
+        for _, b in ipairs(view.placed) do
+            if b:IsShown() then
+                shown[#shown + 1] = b
+                if b.facts then from[#from + 1] = b end
+            end
+        end
+        if #from == 0 then break end
+        local a, b = from[math.random(#from)], shown[math.random(#shown)]
+        local id, other = a.facts.id, b.facts and b.facts.id
+        local fits = (b.bag ~= POUCH or ITEMS[id].ammo) and (a.bag ~= POUCH or not other or ITEMS[other].ammo)
+        if a ~= b and fits then
+            local was, last = Places(), nil
+            for _, button in ipairs(shown) do
+                if not Special(button.bag) and (not last or button.y > last.y or (button.y == last.y and button.x > last.x)) then
+                    last = button
+                end
+            end
+            local spare = Special(b.bag) or (last and not last.facts and last ~= b)
+            Drag(a, b)
+            Settle()
+            local is = Places()
+            if spare and Special(a.bag) ~= Special(b.bag) and (not other or other == id) then
+                for item, place in pairs(was) do
+                    if item ~= SWORD and is[item] then Check("no other tile moves, " .. where, is[item] == place, item) end
+                end
+            end
+        end
+        Check("nothing is on the cursor, " .. where, not cursor)
+        for _, item in ipairs(IDS) do
+            Check("nothing is lost, " .. where, Count(item) + Count(item, true) == want[item], item)
+            if item ~= SWORD then
+                local one, tiles = Tile(item)
+                Check("one tile each, with the total, " .. where, tiles == (Count(item) > 0 and 1 or 0)
+                    and (not one or totals[one] == Count(item)), item)
+            end
+        end
+        local used, count = {}, 0
+        for _, button in ipairs(view.placed) do
+            if button:IsShown() then
+                local place = button.x .. "," .. button.y
+                Check("no two slots share a place, " .. where, not used[place], place)
+                used[place], count = true, count + 1
+            end
+        end
+        Check("every slot is shown or behind a tile, " .. where, count + #view.behind == SLOTS, count)
+        local steady = Places()
+        if step % 5 == 0 then Layout.Rerank(view) end
+        Draw()
+        Check("drawing again, or opening again, moves nothing, " .. where, Same(steady, Places()))
+    end
+end
+
+print(("PASS bags haul: %d checks"):format(checks))
