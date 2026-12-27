@@ -464,6 +464,11 @@ Core/Integrations/RestedXP/
   as you clicking a quest. `details.ownsQuest` tells Journeys the two apart: a quest of an active step, by its own
   ID or the one `RXP.GetQuestId` turns it into, or the one a step tracks, is the guide's; any other is your pick
   and takes over. With the active steps unreadable every quest counts as the guide's, so the route holds.
+- RestedXP loads the same step again when a sticky step ends, and tracks its quest again over the one you picked. It
+  only does so inside `RXP.SetStep`, and the game reports the change after that call, so a quest of the guide's found
+  tracked as `SetStep` ends was not your click (`ns.RestedXPTracked`, read once).
+- RestedXP's arrow moves from point to point inside one step. While something of yours has the way that brings nothing
+  back (`ns.GuideWaypointTaken`); the guide's next step does.
 - Dead or a ghost, the pin rests so the game can point at your corpse, and the feed reads nothing:
   RestedXP swaps its arrow's target for a corpse one without a map, which read as the guide having no
   destination. The first refresh once you are alive puts the pin back, unless you picked something else.

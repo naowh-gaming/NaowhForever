@@ -928,7 +928,8 @@ do
     local element = { zone = DARNASSUS, x = 50, y = 50, title = "Guide stop", step = step }
     local arrow = { element = element }
     local rxp = { currentGuide = {}, arrowFrame = arrow, activeWaypoints = { element }, RXPFrame = { activeSteps = { step } },
-        settings = { profile = { showEnabled = true } }, UpdateMap = function() end, UpdateGotoSteps = function() end }
+        settings = { profile = { showEnabled = true } }, UpdateMap = function() end, UpdateGotoSteps = function() end,
+        SetStep = function(id) tracking, pinTracked = id, false end }
     env.RXP = rxp
     ns.ClearWaypoint()
     Jy.Guide.Forget()
@@ -964,6 +965,56 @@ do
     Track(0)
     rxp.UpdateGotoSteps()
     Check(Following(), "and untracking it brings the guide back")
+
+    -- RestedXP tracks its step's quest again as it reloads a step, and moves its arrow inside one.
+    local function Retrack(id)
+        Fire("SUPER_TRACKING_CHANGED")
+        rxp.SetStep(id)
+        Fire("SUPER_TRACKING_CHANGED")
+    end
+    Retrack(OWN)
+    Check(Following() and tracking == 0 and pinTracked, "RestedXP reloading its step leaves the arrow on the guide's pin")
+    Track(OTHER)
+    Retrack(OWN)
+    rxp.UpdateGotoSteps()
+    Check(Jy.Guide.Current().quest == OTHER and tracking == 0 and pinTracked, "nor does it take the way from a quest you clicked")
+    element.x = 52
+    rxp.UpdateGotoSteps()
+    Check(Jy.Guide.Current().quest == OTHER, "nor does the step's next point")
+    ns.ClearWaypoint()
+    rxp.UpdateGotoSteps()
+    Check(Following(), "cleared, the guide goes on from there")
+    Track(NEAR)
+    Retrack(OWN)
+    element.x = 50
+    rxp.UpdateGotoSteps()
+    Check(not Jy.Guide.Current() and tracking == NEAR, "a clicked quest close by keeps the game's arrow through both")
+    local nextStep = { active = true, elements = { { questId = OWN } } }
+    element.step, rxp.RXPFrame.activeSteps[1] = nextStep, nextStep
+    rxp.UpdateGotoSteps()
+    Check(Following(), "the guide's next step takes over")
+    Track(OWN)
+    Check(Following() and tracking == OWN, "the guide's own quest, clicked, leaves its route alone")
+    Track(0)
+    Check(Following() and pinTracked, "and unselected gives the arrow back to the guide's pin")
+    rxp.activeWaypoints = {}
+    rxp.UpdateGotoSteps()
+    Check(not Jy.Guide.Current(), "a step without a place has no route")
+    Retrack(OTHER)
+    Check(not Jy.Guide.Current() or Jy.Guide.Current().quest == OTHER, "a quest not the step's is not taken for the guide's")
+    ns.ClearWaypoint()
+    QUESTS[OWN] = QUESTS[OWN] or QUESTS[OTHER]
+    Retrack(OWN)
+    Check(Jy.Guide.Current() and Jy.Guide.Current().quest == OWN, "its quest gets a journey instead")
+    nextStep.track = tostring(OTHER)
+    Retrack(OTHER)
+    Check(Jy.Guide.Current().quest == OTHER, "which the guide's next quest replaces")
+    nextStep.track = nil
+    ns.ClearWaypoint()
+    rxp.activeWaypoints = { element }
+    rxp.UpdateGotoSteps()
+    Check(Following(), "and with a place again the guide has its route")
+    Jy.Guide.Undismiss()
     local guideDetails = Jy.Guide.Details()
     guideDetails.ownsQuest = nil
     Track(OTHER)
@@ -993,6 +1044,20 @@ do
     CloseMap()
     rxp.UpdateGotoSteps()
     Check(Following() and pinTracked, "and with the map closed the guide's route is back")
+    mapOpen = true
+    Track(OWN)
+    Track(0)
+    CloseMap()
+    Check(Following() and pinTracked, "so is the arrow on its pin after its own quest was selected and unselected")
+    mapOpen = true
+    Track(OTHER)
+    Track(0)
+    Track(NEAR)
+    CloseMap()
+    rxp.UpdateGotoSteps()
+    Check(not Jy.Guide.Current() and current == nil and tracking == NEAR, "a quest close by picked after it outlives the map closing")
+    Track(0)
+    rxp.UpdateGotoSteps()
     mapOpen = true
     Track(OTHER)
     Check(Jy.Guide.Current().quest == OTHER, "selected again, it is the quest's once more")
@@ -1030,6 +1095,8 @@ do
     RunTimers()
     rxp.UpdateGotoSteps()
     Check(current == nil and not Jy.Guide.Current(), "and stay away as a ghost")
+    Retrack(OWN)
+    Check(current == nil and not Jy.Guide.Current(), "even as RestedXP loads a step")
     dead, corpse, arrow.element = false, false, element
     Fire("PLAYER_UNGHOST")
     rxp.UpdateGotoSteps()
@@ -1041,7 +1108,7 @@ do
     Fire("PLAYER_DEAD")
     rxp.UpdateGotoSteps()
     Check(current == nil and not Jy.Guide.Current(), "a clicked quest's journey makes way for the corpse too, with no guide in its place")
-    dead = false
+    dead, element.x = false, 54
     Fire("PLAYER_UNGHOST")
     rxp.UpdateGotoSteps()
     Check(not Jy.Guide.Current(), "alive, the guide waits for the quest's journey to come back")

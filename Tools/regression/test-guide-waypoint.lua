@@ -5,7 +5,7 @@ local frames, hooks = {}, 0
 local settings = { enabled = true, waypoints = true, waypointRestedXP = false }
 local current, writes, clears, refreshes, available = nil, 0, 0, 0, true
 local tracking, free = true, false
-local dead, rests, tracked, corpse = false, 0, 0, false
+local dead, rests, tracked, corpse, taken = false, 0, 0, false, false
 local S = { Get = function(k) return settings[k] end, Set = function(k, v) settings[k] = v end }
 local ns = { QoLSettings = S, L = function(s) return s end, Apply = function() end,
     WaypointPinOn = function() return settings.waypoints end,
@@ -22,6 +22,7 @@ local ns = { QoLSettings = S, L = function(s) return s end, Apply = function() e
         rests = rests + 1; current = nil
         return true
     end,
+    GuideWaypointTaken = function() return taken end,
     DismissGuideWaypoint = function() current = nil end,
 }
 function ns.OnApply(fn) local was = ns.Apply ns.Apply = function(...) was(...) fn(...) end end
@@ -359,6 +360,14 @@ Check(current == nil, "back up once, a tracked quest counts again")
 tracked = 0
 rxp.UpdateGotoSteps()
 Check(current and current.x == 21, "and untracking it brings the guide back")
+taken, current, walk.x = true, nil, 23
+rxp.UpdateGotoSteps()
+Check(current == nil, "something of yours up: the step's next point waits")
+walk.step = { active = true, elements = {} }
+rxp.UpdateGotoSteps()
+Check(current and current.x == 23, "the next step does not")
+taken = false
+Check(not ns.RestedXPTracked(7), "a quest you tracked is not RestedXP's")
 ns.DismissGuideWaypoint(current.details)
 dead = true
 rxp.UpdateGotoSteps()

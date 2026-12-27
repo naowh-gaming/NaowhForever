@@ -11,6 +11,7 @@ local hooked, settingsHooked, dismissHooked, active
 local lastMap, lastX, lastY
 local lastGuide, lastStep
 local details, lastTitle, dismissed, resting
+local trackedByGuide
 local lines = {}
 local events
 local OnSetting, OnEvent
@@ -129,9 +130,14 @@ local function Sync(force)
     end
     local changed = map ~= lastMap or x ~= lastX or y ~= lastY
     local routing = details ~= nil and ns.JourneyDetails and ns.JourneyDetails() == details
-    if not force and not changed and not routing and not ns.GuideWaypointIsCurrent() then
-        if dismissed or not Free() then return end
-        force = true
+    if not force and not routing and not ns.GuideWaypointIsCurrent() then
+        if changed then
+            local sameStep = rxp.currentGuide == lastGuide and element.step == lastStep
+            if details and sameStep and ns.GuideWaypointTaken(details) then return end
+        else
+            if dismissed or not Free() then return end
+            force = true
+        end
     end
     local title, quest, objectives = ReadDetails(element)
     if force or changed then
@@ -161,12 +167,24 @@ local function OnMapUpdate()
     Sync(false)
 end
 
+local function OnSetStep()
+    local quest = On() and C_SuperTrack.GetSuperTrackedQuestID()
+    trackedByGuide = quest and quest ~= 0 and OwnsQuest(quest) and quest or nil
+end
+
+function ns.RestedXPTracked(quest)
+    local tracked = trackedByGuide
+    trackedByGuide = nil
+    return tracked ~= nil and tracked == quest
+end
+
 local function HookGuide()
     local rxp = _G.RXP
     if hooked or not (rxp and type(rxp.UpdateMap) == "function" and type(rxp.UpdateGotoSteps) == "function") then return end
     hooked = true
     hooksecurefunc(rxp, "UpdateMap", OnMapUpdate)
     hooksecurefunc(rxp, "UpdateGotoSteps", OnGuideUpdate)
+    if type(rxp.SetStep) == "function" then hooksecurefunc(rxp, "SetStep", OnSetStep) end
 end
 
 local function OnDismiss(gone)

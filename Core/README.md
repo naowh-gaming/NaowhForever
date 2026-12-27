@@ -497,6 +497,13 @@ Waypoints
 - `ns.RestGuideWaypoint(details)` takes a guide destination down for a while (you died, or picked a quest
   close by) and leaves the corpse or quest the game tracks alone, where `ns.ClearWaypoint` untracks everything.
   The feed that placed it puts it back.
+- `ns.GuideWaypointTaken(details)` says whether something of yours has the way in place of that guide destination: a
+  journey, a pin, a quest that is not the guide's own (`details.ownsQuest`) or another tracked map icon. Nothing up
+  at all, or your corpse, is not.
+- `ns.KeepTracked(quest)` gives the game's arrow back to what had it, that quest or else the waypoint that is up, after
+  a guide tracked a quest of its own or you let go of one.
+- `ns.ClearWaypoint(true)` takes the waypoint down and leaves what the game tracks: a quest picked before the world map
+  closes would go with it.
 - `ns.NoWaypoint` is what a feed asks before it puts its pin back. A journey waiting to resume after a death
   counts as a waypoint, so a guide does not take the place of the quest you were on. Its argument leaves out
   what the game tracks, for a feed that knows the tracked quest is its own.

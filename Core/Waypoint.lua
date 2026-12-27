@@ -252,10 +252,16 @@ local function EndRoute()
     ns.WaypointRouteChanged()
 end
 
-function ns.ClearWaypoint()
+function ns.ClearWaypoint(keepTracked)
     if ns.JourneyCancel then ns.JourneyCancel() end
     EndRoute()
-    if MapOpen() then Hold(CLEAR) else ClearNow() end
+    if MapOpen() then
+        Hold(keepTracked and RELEASE or CLEAR)
+    elseif keepTracked then
+        Release()
+    else
+        ClearNow()
+    end
 end
 
 function ns.ShowJourneyStep(title, map, x, y, note, icon, details)
@@ -380,6 +386,35 @@ function ns.ClearGuideWaypoint(details)
     local placed = ns.placedWaypoint
     if details ~= nil and not (placed and placed.details == details) then return end
     ns.ClearWaypoint()
+end
+
+function ns.KeepTracked(quest)
+    if not MapOpen() then
+        if quest then
+            C_SuperTrack.SetSuperTrackedQuestID(quest)
+        elseif C_Map.HasUserWaypoint() then
+            C_SuperTrack.SetSuperTrackedUserWaypoint(true)
+        end
+    elseif quest and (not pending or pending == RELEASE) then
+        Hold({ quest = quest })
+    elseif not (quest or pending) and StillPlaced() then
+        local p = ns.placedWaypoint
+        Hold({ p.title, p.map, p.x, p.y, p.note, p.icon, false, p.details })
+    end
+end
+
+function ns.GuideWaypointTaken(details)
+    if ns.JourneyRecovering and ns.JourneyRecovering() then return true end
+    if ns.JourneyDestination and ns.JourneyDestination() then
+        return not (ns.JourneyDetails and ns.JourneyDetails() == details)
+    end
+    if pending and pending ~= RELEASE then return pending ~= CLEAR and pending[PLACE_FIELDS] ~= details end
+    local quest = C_SuperTrack.GetSuperTrackedQuestID()
+    if quest and quest ~= 0 then return not details.ownsQuest(quest) end
+    local placed = ns.placedWaypoint
+    if C_Map.HasUserWaypoint() and not (placed and placed.details == details and StillPlaced()) then return true end
+    local kind, types = C_SuperTrack.GetHighestPrioritySuperTrackingType(), Enum.SuperTrackingType
+    return kind ~= nil and kind ~= types.UserWaypoint and kind ~= types.Corpse
 end
 
 function ns.RestGuideWaypoint(details)
