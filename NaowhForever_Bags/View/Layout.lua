@@ -533,16 +533,27 @@ local function Order(a, b)
     return a:GetID() < b:GetID()
 end
 
+local function Ranked(v, a, b)
+    for _, ranks in pairs(v.ranks) do
+        if (ranks[a] == nil) ~= (ranks[b] == nil) then return false end
+    end
+    return true
+end
+
+local function Vacant(v, button)
+    return button ~= nil and not button.facts and not v.leads[button]
+end
+
 local function Tidy(v)
-    for button, seat in pairs(v.seats) do
-        if not button.facts then
+    for button in pairs(v.seats) do
+        if Vacant(v, button) then
             local sitter
             for other, taken in pairs(v.seats) do
                 if taken == button then sitter = other end
             end
-            if sitter and not sitter.facts then
+            if Vacant(v, sitter) and Ranked(v, button, sitter) then
                 button.tucked, sitter.tucked = sitter.tucked, button.tucked
-                v.seats[sitter], v.seats[button] = seat ~= sitter and seat or nil, nil
+                Trade(v, button, sitter)
             end
         end
     end
@@ -592,7 +603,7 @@ local function Leaves(v, list, last)
     end
 end
 
-local function Seat(v, list, key, cat)
+local function Seat(v, list, cat)
     Land(v)
     wipe(lost)
     for button, id in pairs(v.leads) do
@@ -611,7 +622,7 @@ local function Seat(v, list, key, cat)
         end
     end
     if next(v.seats) then
-        if not (Sections.Any(v.kind) and v.ranks[key]) then Tidy(v) end
+        Tidy(v)
         table.sort(list, function(a, b) return Order(SeatOf(v, a), SeatOf(v, b)) end)
     end
 end
@@ -711,7 +722,7 @@ function Layout.Plain(v, bags, columns, top, only, drawn, combine)
         end
     end
     if combine then
-        Seat(v, list, "main")
+        Seat(v, list)
         Still(v, list)
         Combine(v, list)
     end
@@ -742,7 +753,7 @@ end
 
 local function Shelve(v, id, list, columns, top, combine)
     if combine then
-        Seat(v, list, "main", id)
+        Seat(v, list, id)
         Combine(v, list)
     end
     local kind = v.kind
@@ -811,7 +822,7 @@ function Layout.ByBag(v, bags, columns, top, drawn, tail, combine)
     for _, section in ipairs(ordered) do
         y = Shelve(v, section.id, v.claims[section.id], columns, y, combine) + C.SECTION_GAP
     end
-    if combine then Seat(v, main, "main") end
+    if combine then Seat(v, main) end
     main = Steady(v, "main", main)
     if combine then
         Still(v, main)
@@ -821,7 +832,7 @@ function Layout.ByBag(v, bags, columns, top, drawn, tail, combine)
     if ammo and #ammo > 0 then y = AmmoRow(v, ammo, columns, y + C.SECTION_GAP) end
     if tail then
         if (#main > 0 or (ammo and #ammo > 0)) and #rest > 0 then y = y + Grid.Gap() end
-        if combine then Seat(v, rest, "rest") end
+        if combine then Seat(v, rest) end
         rest = Steady(v, "rest", rest)
         if combine then
             Still(v, rest)
