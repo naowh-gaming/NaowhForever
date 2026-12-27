@@ -377,6 +377,11 @@ Settle()
 now, n = Tile(HERB)
 Check("and back out again", Count(HERB) == 47 and n == 1 and now == At(0, 5) and totals[now] == 47)
 
+Reset(Items(HERB, 0, 20), {}, Items(HERB, 20, 20, 7))
+Drag(Tile(HERB, true), Tile(HERB))
+Settle()
+now, n = Tile(HERB)
+Check("a tile dropped on another bag's tile adds every stack", Count(HERB) == 67 and n == 1 and totals[now] == 67, Count(HERB))
 -- The folded ammo row is combined too, with Combine Stacks or without, and its heading takes every stack that fits.
 for _, combine in ipairs({ true, false }) do
     local how = combine and "" or ", Combine Stacks off"
