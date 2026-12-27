@@ -567,7 +567,7 @@ local function Seat(v, list, cat)
     Land(v)
     wipe(lost)
     for button, id in pairs(v.leads) do
-        if not button.facts and button ~= v.dropFrom then lost[button] = id end
+        if not button.facts and not (v.dropNear and button == v.dropFrom) then lost[button] = id end
     end
     if next(lost) then
         local here = {}

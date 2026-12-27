@@ -1,6 +1,6 @@
 -- Loads the Bags module's sorter, layout and Haul.lua against fake bags whose moves land a moment later, as the
 -- server's do, and checks Combine Stacks between bags: a stack dropped on a full stack of the same item is added
--- beside it instead of swapping; a tile dragged to another bag takes every stack that fits and the rest stays where
+-- beside it instead of swapping; one still on its way holds the rest back; a tile dragged to another bag takes every stack that fits and the rest stays where
 -- the tile was; within one bag area it moves one stack; and a move that fails, a closed window, something on the
 -- cursor or a sort ends it. Then a few thousand random drags, after each of which nothing is lost, hidden, doubled
 -- or out of place. Run from the repo root: lua Tools/regression/test-bags-haul.lua
@@ -17,7 +17,7 @@ local ITEMS = { [SHOT] = { stack = 200, class = 6, ammo = true }, [PELLET] = { s
 local STEP = 41
 
 local bags, pending, timers, frames = {}, {}, {}, {}
-local cursor, refuse, modifier, sorting
+local cursor, refuse, modifier, sorting, gap, clash
 local function Size(bag) return bags[bag] and bags[bag].size or 0 end
 local function Fire(event, ...)
     for _, f in ipairs(frames) do
@@ -47,10 +47,17 @@ local function Land()
     local list = pending
     pending = {}
     for _, p in ipairs(list) do
-        local f, item = p.from, bags[p.from.bag][p.from.slot]
+        local f, item = p.from, p.item or bags[p.from.bag][p.from.slot]
         local here = bags[p.bag][p.slot]
+        local fits = not here or (here.id == item.id and here.count + item.count <= ITEMS[item.id].stack)
+        if p.item and not fits then clash = true end
         item.locked = nil
-        if here and here.id == item.id and here.count + item.count <= ITEMS[item.id].stack then
+        if gap and fits and not p.item then
+            p.item, bags[f.bag][f.slot] = item, nil
+            pending[#pending + 1] = p
+        elseif p.item and fits then
+            if here then here.count = here.count + item.count else bags[p.bag][p.slot] = item end
+        elseif here and here.id == item.id and here.count + item.count <= ITEMS[item.id].stack then
             here.count, bags[f.bag][f.slot] = here.count + item.count, nil
         else
             bags[p.bag][p.slot], bags[f.bag][f.slot] = item, here
@@ -452,6 +459,31 @@ Check("in By Type, where bags don't show, one stack goes", Count(HERB, true) == 
 
 values.categories = nil
 
+-- Between the bank and your bags a stack can be in neither for a moment. The rest wait for it, so none is sent to the
+-- slot it is on its way to.
+gap = true
+for _, icon in ipairs({ false, true }) do
+    local how = icon and " (dropped on the bag's button)" or ""
+    Reset(Items(SHOT, 200, 200, 200, 143), {})
+    if icon then
+        local from = Tile(SHOT)
+        Pickup(from.bag, from.slot)
+        Draw()
+        Pickup(POUCH, 1)
+        Layout.Rest(from, nil, { POUCH })
+    else
+        Drag(Tile(SHOT), At(POUCH, 1))
+    end
+    Settle()
+    Check("no stack is sent to a slot that is about to be filled" .. how, not clash)
+    Check("and every stack arrives" .. how, Count(SHOT, true) == 743 and Count(SHOT) == 0, Count(SHOT, true))
+end
+Reset(Items(SHOT, 200, 150), Items(SHOT, 30, 0))
+Drag(Tile(SHOT), At(POUCH, 2))
+Settle()
+Check("nor with a stack there already", not clash and Count(SHOT, true) == 380, Count(SHOT, true))
+gap = nil
+
 -- What ends it.
 Reset(Items(SHOT, 200, 200, 200), {})
 Drag(Tile(SHOT), At(POUCH, 1))
@@ -493,6 +525,7 @@ local IDS = { SHOT, PELLET, HERB, SWORD }
 for seed = 1, SEEDS do
     math.randomseed(seed)
     sections = seed % 2 == 0 and { { id = "none" } } or {}
+    gap = seed % 3 == 0
     Reset({}, {})
     for _, bag in ipairs({ 0, 1, 2 }) do
         for slot = 1, bags[bag].size do
@@ -537,6 +570,7 @@ for seed = 1, SEEDS do
             end
         end
         Check("nothing is on the cursor, " .. where, not cursor)
+        Check("no stack is sent to a slot that is about to be filled, " .. where, not clash)
         for _, item in ipairs(IDS) do
             Check("nothing is lost, " .. where, Count(item) + Count(item, true) == want[item], item)
             if item ~= SWORD then
