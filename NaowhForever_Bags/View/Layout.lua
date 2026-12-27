@@ -552,7 +552,7 @@ local function Leaves(v, list, last)
     end
 end
 
-local function Seat(v, list, cat)
+local function Seat(v, list, key, cat)
     Land(v)
     wipe(lost)
     for button, id in pairs(v.leads) do
@@ -571,7 +571,7 @@ local function Seat(v, list, cat)
         end
     end
     if next(v.seats) then
-        Tidy(v)
+        if not (Sections.Any(v.kind) and v.ranks[key]) then Tidy(v) end
         table.sort(list, function(a, b) return Order(SeatOf(v, a), SeatOf(v, b)) end)
     end
 end
@@ -671,7 +671,7 @@ function Layout.Plain(v, bags, columns, top, only, drawn, combine)
         end
     end
     if combine then
-        Seat(v, list)
+        Seat(v, list, "main")
         Still(v, list)
         Combine(v, list)
     end
@@ -707,7 +707,7 @@ end
 
 local function Shelve(v, id, list, columns, top, combine)
     if combine then
-        Seat(v, list, id)
+        Seat(v, list, "main", id)
         Combine(v, list)
     end
     local kind = v.kind
@@ -758,7 +758,7 @@ function Layout.ByBag(v, bags, columns, top, drawn, tail, combine)
     for _, section in ipairs(ordered) do
         y = Shelve(v, section.id, v.claims[section.id], columns, y, combine) + C.SECTION_GAP
     end
-    if combine then Seat(v, main) end
+    if combine then Seat(v, main, "main") end
     main = Steady(v, "main", main)
     if combine then
         Still(v, main)
@@ -768,7 +768,7 @@ function Layout.ByBag(v, bags, columns, top, drawn, tail, combine)
     if ammo and #ammo > 0 then y = AmmoRow(v, ammo, columns, y + C.SECTION_GAP) end
     if tail then
         if (#main > 0 or (ammo and #ammo > 0)) and #rest > 0 then y = y + Grid.Gap() end
-        if combine then Seat(v, rest) end
+        if combine then Seat(v, rest, "rest") end
         rest = Steady(v, "rest", rest)
         if combine then
             Still(v, rest)
