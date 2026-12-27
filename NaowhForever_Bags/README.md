@@ -140,9 +140,15 @@ NaowhForever_Bags/
   folded Empty slot counts that bag's own, whatever it is.
 - Combine Stacks (off by default) shows a stackable item once in every bag window layout, with the count of all its
   stacks, on one of its stacks in that section: the first to begin with, and then the same one until it is used up
-  (`leads`), so a split dropped in another slot doesn't move the tile. Dragging the tile moves it to the slot it
-  was dropped on, once the bags show the move (`Land`). The other stacks' buttons are hidden, not merged, and the rest
-  close up behind it. Every tile is still a real slot, so a click uses or moves that one stack, as in the game's bags.
+  or you sort (`leads`), so a split dropped in another slot doesn't move the tile. Dragging the tile moves it to the
+  slot it was dropped on, once the bags show the move (`Land`). The other stacks' buttons are hidden, not merged, and
+  the rest close up behind it. When the tile's stack is locked, as one put in a mail or a trade is, the tile stands on the next
+  unlocked one (`stands`) in the same place, so another click uses that, and goes back if the first is taken out. It
+  stays put while its stack is on the cursor or on its way to another slot, and during a sort. A stack dragged into a
+  mail was locked all along, so CURSOR_CHANGED, registered only with this on, lays the window out when you let go.
+  Closing the bags clears New on the stacks behind a tile too (`Layout.EachBehind`), and Bag Worth's number shows on
+  the tile when the stack it belongs to is behind it (`Layout.Fronts`). Every tile is still a real slot,
+  so a click uses or moves that one stack, as in the game's bags.
   It is only for the bag window: in the bank you pick stacks to withdraw. While it is on, the window lays out again on
   every bag change, as By Type always does, so the total is never stale.
 - Sort is NF's own (`Rules/Sorter.lua`): it merges part stacks (splitting off just enough when two won't fit in

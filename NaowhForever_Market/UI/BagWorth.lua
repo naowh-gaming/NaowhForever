@@ -283,8 +283,13 @@ local function Badge(button)
     return badge
 end
 
-local function Mark(button, itemID, bag, slot)
-    local rank = On() and (pointed or not OnNFBags()) and itemID and Worth.First(itemID, bag, slot) and Worth.Rank(itemID)
+local function Leads(button, itemID, bag, slot, fronts)
+    return Worth.First(itemID, bag, slot) or (fronts and fronts(button, Worth.Slot(itemID)))
+end
+
+local function Mark(button, itemID, bag, slot, fronts)
+    local rank = On() and (pointed or not OnNFBags()) and itemID and Leads(button, itemID, bag, slot, fronts)
+        and Worth.Rank(itemID)
     local badge = badges[button]
     if not rank then
         if badge then badge:Hide() end
@@ -299,7 +304,7 @@ local function MarkGame(frame)
     Read()
     for _, button in frame:EnumerateValidItems() do
         local bag, slot = button:GetBagID(), button:GetID()
-        Mark(button, C_Container.GetContainerItemID(bag, slot), bag, slot)
+        Mark(button, C_Container.GetContainerItemID(bag, slot), bag, slot, frame.Fronts)
     end
 end
 

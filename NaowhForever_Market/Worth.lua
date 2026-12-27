@@ -99,6 +99,11 @@ function Worth.First(itemID, bag, slot)
     return entry ~= nil and entry.bag == bag and entry.slot == slot
 end
 
+function Worth.Slot(itemID)
+    local entry = byID[itemID]
+    if entry then return entry.bag, entry.slot end
+end
+
 function Worth.Best(vendor, auction, disenchant)
     offers.vendor, offers.auction, offers.disenchant = vendor, auction, disenchant
     scores.vendor, scores.auction, scores.disenchant = vendor, auction, disenchant

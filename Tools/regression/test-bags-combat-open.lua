@@ -9,7 +9,8 @@ local BACKPACK, FIRST_BAG, REAGENT, KEYRING = 0, 1, 5, -2
 local sizes = { [BACKPACK] = 20, [FIRST_BAG] = 16, [REAGENT] = 14, [KEYRING] = 4 }
 local settings = { categories = false, reagentSection = true, keyringSection = true, columns = 10, scale = 1,
     barMode = "always", font = "", goldSize = 12, slotSize = 37, spacing = 4 }
-local fighting = false
+local fighting, sorting, holding, behind = false, false, nil, nil
+local fresh = {}
 local frames, timers, made = {}, {}, {}
 local B
 
@@ -19,6 +20,7 @@ local function Region()
     function r:SetScript(name, fn) self.scripts[name] = fn end
     r.HookScript = r.SetScript
     function r:RegisterEvent(event) self.events[event] = true end
+    function r:UnregisterEvent(event) self.events[event] = nil end
     function r:UnregisterAllEvents() self.events = {} end
     function r:Show()
         self.shown = true
@@ -68,9 +70,10 @@ end
 B = { C = setmetatable({ BAGS = { BACKPACK, FIRST_BAG }, REAGENT_BAG = REAGENT, KEYRING = KEYRING },
         { __index = function() return 1 end }),
     Settings = { Get = function(key) return settings[key] end, OnChange = noop },
-    Button = { New = NewButton }, Items = { SetsChanged = noop, QuestsChanged = noop }, Sorter = { Blocked = noop }, Lock = { OnChange = noop },
+    Button = { New = NewButton, Locked = function(button) button.locked = true end }, Items = { SetsChanged = noop, QuestsChanged = noop }, Sorter = { Blocked = noop, Running = function() return sorting end }, Lock = { OnChange = noop },
     Themes = { Paint = noop, OnChange = noop, FooterColors = noop },
-    Layout = { New = function(content) return { content = content } end, Reset = noop, Dim = noop, Forget = noop,
+    Layout = { New = function(content) return { content = content } end, Reset = noop, Dim = noop, Forget = noop, Rerank = noop,
+        EachBehind = function(_, fn) if behind then fn(behind, behind.bag, behind.slot) end end,
         Done = noop, Placed = function() return {} end, Section = function() return 0 end,
         Plain = DrawBags, ByBag = DrawByBag },
     BagBar = { New = Region, Arrow = Labelled, AlignTitle = noop, Set = noop, Paint = noop, Width = function() return 100 end },
@@ -88,7 +91,9 @@ local env = setmetatable({
         return f
     end,
     C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }, GetMoney = function() return 0 end,
-    InCombatLockdown = function() return fighting end, C_NewItems = { IsNewItem = noop },
+    InCombatLockdown = function() return fighting end, GetCursorInfo = function() return holding end,
+    C_NewItems = { IsNewItem = function(bag, slot) return fresh[bag .. ":" .. slot] end,
+        RemoveNewItem = function(bag, slot) fresh[bag .. ":" .. slot] = nil end },
     C_Container = { GetContainerNumSlots = function(bag) return sizes[bag] or 0 end,
         GetContainerNumFreeSlots = function() return 0 end },
 }, { __index = _G })
@@ -97,9 +102,9 @@ for _, path in ipairs({ "NaowhForever_Bags/View/Grid.lua", "NaowhForever_Bags/UI
     setfenv(assert(loadfile(path)), env)()
 end
 
-local function Fire(event)
+local function Fire(event, ...)
     for _, f in ipairs(frames) do
-        if f.events[event] and f.scripts.OnEvent then f.scripts.OnEvent(f, event) end
+        if f.events[event] and f.scripts.OnEvent then f.scripts.OnEvent(f, event, ...) end
     end
     local due = timers
     timers = {}
@@ -150,6 +155,50 @@ local reagents = B.Grid.Holder({}, REAGENT)
 B.Window.Open()
 Fire("BAG_UPDATE_DELAYED")
 check("a bag the window leaves out stays hidden", not reagents:IsShown())
+
+-- Combine Stacks: an item locked or let go of can move its tile, so the window lays out again.
+local laid, placing = 0, B.Layout.ByBag
+B.Layout.ByBag = function(...)
+    laid = laid + 1
+    return placing(...)
+end
+local potion = B.Grid.At(BACKPACK, 1)
+potion.facts = { id = 118, stack = 5 }
+local function Lays(event, ...)
+    laid = 0
+    Fire(event, ...)
+    return laid
+end
+check("without Combine Stacks a lock only grays the item", Lays("ITEM_LOCK_CHANGED", BACKPACK, 1) == 0 and potion.locked)
+holding = "item"
+Lays("CURSOR_CHANGED")
+holding = nil
+check("and the cursor isn't followed", Lays("CURSOR_CHANGED") == 0)
+settings.combineStacks = true
+B.Window.Refresh()
+Fire("NONE")
+check("with it, a lock lays the window out again", Lays("ITEM_LOCK_CHANGED", BACKPACK, 1) == 1)
+check("but not for an item that doesn't stack", Lays("ITEM_LOCK_CHANGED", BACKPACK, 2) == 0)
+sorting = true
+check("nor while a sort moves things", Lays("ITEM_LOCK_CHANGED", BACKPACK, 1) == 0)
+sorting, holding = false, "item"
+check("nor when an item is picked up", Lays("CURSOR_CHANGED") == 0)
+holding = nil
+check("letting go of it lays it out, as one put in a mail stays locked", Lays("CURSOR_CHANGED") == 1)
+check("any other cursor change doesn't", Lays("CURSOR_CHANGED") == 0)
+settings.combineStacks = false
+B.Window.Refresh()
+Fire("NONE")
+holding = "item"
+Lays("CURSOR_CHANGED")
+holding = nil
+check("turned off, it stops following the cursor", Lays("CURSOR_CHANGED") == 0)
+
+behind = B.Grid.At(BACKPACK, 3)
+behind:Hide()
+fresh["0:2"], fresh["0:3"] = true, true
+B.Window.Close()
+check("closing clears New on the stacks behind a tile too", next(fresh) == nil)
 
 B.Window.Apply(false)
 sizes[FIRST_BAG] = 24

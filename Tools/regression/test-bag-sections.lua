@@ -323,6 +323,8 @@ function B.Grid.Slot(bag, slot)
     if not button then
         button = NewFrame()
         button.bag, button.slot = bag, slot
+        function button.GetParent() return { GetID = function() return bag end } end
+        function button.GetID() return slot end
         buttons[bag][slot] = button
     end
     return button
@@ -925,5 +927,98 @@ for _, named in ipairs({ false, true }) do
     Check("when its stack is used up the next one shows" .. how, at == 5 and total == 3)
     if other then Sec.Remove("bags", other) end
 end
+
+-- A tile moves off a stack that is locked, in a mail or a trade, and stays on one that is only being moved.
+Reset({ [0] = 8 })
+Put(0, 1, 2488); Put(0, 2, 118, 5); Put(0, 4, 118, 4); Put(0, 5, 2447, 20); Put(0, 6, 118, 3)
+local mail = Layout.New(NewFrame(), "bags")
+local byType = false
+local function Lock(...)
+    for slot = 1, 8 do if buttons[0][slot] then buttons[0][slot].busy = false end end
+    for _, slot in ipairs({ ... }) do buttons[0][slot].busy = true end
+end
+local function Tile()
+    env.wipe(totals)
+    Layout.Reset(mail)
+    if byType then
+        Layout.Categories(mail, { 0 }, 8, C.PAD, nil, nil, true)
+    else
+        Layout.ByBag(mail, { 0 }, 8, C.PAD, nil, nil, true)
+    end
+    Layout.Done(mail)
+    local at
+    for slot = 1, 8 do
+        local b = buttons[0][slot]
+        if b.facts and b.facts.id == 118 and b.stamp == mail.stamp then at = at and "two tiles" or slot end
+    end
+    return at, at and totals[buttons[0][at]], at and buttons[0][at]
+end
+for _, flag in ipairs({ false, true }) do
+    byType = flag
+    local how = byType and " (By Type)" or " (By Bag)"
+    Layout.Forget(mail)
+    Lock()
+    local at, total, tile = Tile()
+    local x, y = tile.x, tile.y
+    Check("the tile starts on the first stack" .. how, at == 2 and total == 12)
+    Lock(2)
+    at, total, tile = Tile()
+    Check("that stack attached, the tile is the next one" .. how, at == 4 and total == 12)
+    Check("in the same place, so another click attaches that" .. how, tile.x == x and tile.y == y)
+    Lock(2, 4)
+    at, total, tile = Tile()
+    Check("and then the third" .. how, at == 6 and total == 12 and tile.x == x and tile.y == y and not buttons[0][2]:IsShown())
+    Lock(2, 4, 6)
+    Check("with all of them attached it stays" .. how, Tile() == 6)
+    Lock()
+    Check("taken out again, it is back on its own stack" .. how, Tile() == 2)
+
+    cursor = { id = 118 }
+    Lock(2)
+    Check("a stack picked up keeps its tile" .. how, Tile() == 2)
+    cursor = nil
+    Check("dropped in a mail, the tile moves on" .. how, Tile() == 4)
+    cursor = { id = 118 }
+    Lock(2, 4)
+    Check("and that one keeps it while picked up" .. how, Tile() == 4)
+    cursor = nil
+    Lock()
+    Tile()
+
+    Dropped(buttons[0][2], buttons[0][4])
+    Lock(2, 4)
+    Check("on its way to another slot, the tile waits" .. how, Tile() == 2)
+    Lock()
+    Tile()
+    Lock(2)
+    Check("a move that came to nothing doesn't hold it later" .. how, Tile() == 4)
+    Lock()
+
+    Lock(2)
+    Tile()
+    Put(0, 2, nil)
+    Lock()
+    at, total = Tile()
+    Check("once its stack is sent, the tile stays on the one it moved to" .. how, at == 4 and total == 7)
+    Put(0, 2, 118, 5)
+    Layout.Rerank(mail)
+    Check("closing and opening the bags keeps it there" .. how, Tile() == 4)
+    Layout.Forget(mail)
+    Check("a sort starts over" .. how, Tile() == 2)
+
+    local seen = {}
+    Layout.EachBehind(mail, function(_, bag, slot) seen[#seen + 1] = bag .. ":" .. slot end)
+    table.sort(seen)
+    Check("the stacks behind the tile can be reached" .. how, table.concat(seen, " ") == "0:4 0:6")
+    Check("and the tile stands in for them only" .. how, Layout.Fronts(buttons[0][2], 0, 4)
+        and not Layout.Fronts(buttons[0][5], 0, 4) and not Layout.Fronts(buttons[0][2], 0, 5))
+    buttons[0][2]:Hide()
+    seen = {}
+    Layout.EachBehind(mail, function() seen[1] = true end)
+    Check("but not when the tile is folded away" .. how, #seen == 0)
+end
+Layout.Reset(mail)
+Layout.ByBag(mail, { 0 }, 8, C.PAD, nil, nil, false)
+Check("turned off, nothing is behind anything", not Layout.Fronts(buttons[0][2], 0, 4) and buttons[0][4]:IsShown())
 
 print(("PASS bag sections: %d checks"):format(checks))
