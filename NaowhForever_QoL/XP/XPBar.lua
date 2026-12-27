@@ -692,19 +692,21 @@ function Look.Segments(b, total, pct, done, open, rested, max, maxed)
     else
         b.open:Hide()
     end
-    local w = math.min(math.max(total * rested / max, RESTED_MIN_W), total - questEnd)
+    local over = questEnd > x and total - questEnd < RESTED_MIN_W
+    local from = over and x or questEnd
+    local w = math.min(math.max(total * rested / max, RESTED_MIN_W), total - from)
     local restedEnd
     if rested > 0 and w >= 1 then
         b.rested:ClearAllPoints()
-        b.rested:SetPoint("TOPLEFT", questEnd, 0)
-        b.rested:SetPoint("BOTTOMLEFT", questEnd, 0)
+        b.rested:SetPoint("TOPLEFT", from, 0)
+        b.rested:SetPoint("BOTTOMLEFT", from, 0)
         b.rested:SetWidth(w)
-        b.rested:Show()
-        restedEnd = questEnd + w
+        b.rested:SetShown(not over)
+        restedEnd = from + w
     else
         b.rested:Hide()
     end
-    FX.Segments(b, total, x, restedEnd, done > 0 and done >= max * (1 - pct / PERCENT), total / max)
+    FX.Segments(b, total, x, restedEnd, done > 0 and done >= max * (1 - pct / PERCENT), total / max, over)
 end
 
 function Look.Pet(b, total, share)

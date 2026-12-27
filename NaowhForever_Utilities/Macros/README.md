@@ -65,6 +65,11 @@ Each layer uses only the ones above it. `M.Forge` holds the tabs' shared state (
   `#showtooltip` when nothing in the bags matches, so it can be placed on a bar before the item
   arrives. It is filled when the item shows up, and a macro that already holds an item is left
   alone when the last one is used.
+- NF Bandage picks the strongest carried bandage the player can use at their current First Aid
+  rank and level. It checks again on `SKILL_LINES_CHANGED` and clears a saved bandage if the player
+  no longer meets its requirements. Use ranks come from ItemSparse.RequiredSkillRank. Heavy Linen
+  needs 20 to use and 40 to craft. Profession slots can have gaps, and First Aid can use its
+  parent skill line or the Forever one.
 - Extra Lines is one single-line text row per bag macro (`<key>Extra`), because the settings
   engine has no multi-line box. A typed `\n` starts a new line; `;` cannot, as it already
   separates clauses inside a macro line. The lines go after the generated ones; if the macro

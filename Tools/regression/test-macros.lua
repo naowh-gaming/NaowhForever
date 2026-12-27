@@ -166,6 +166,11 @@ local function Fixture(opts)
         IsInGroup = function() return group ~= nil end,
         UnitClass = function() return "Class", opts.class or "MAGE" end,
         UnitLevel = function() return level end,
+        GetProfessions = function() return nil, 8, nil, nil, nil, opts.firstAid ~= false and 11 or nil end,
+        GetProfessionInfo = function(slot)
+            if slot == 8 then return "Other", nil, 300, 300, nil, nil, 185 end
+            return "First Aid", nil, opts.firstAid or 300, 300, nil, nil, opts.skillLine or 129, opts.modifier
+        end,
         wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
         C_Container = {
             GetContainerNumSlots = function() return #bags end,
@@ -580,6 +585,70 @@ do
     t.Tick()
     Check("bandage kept after the last is used", t.Body("NF Bandage"),
         "#showtooltip\n/use [@player] item:14529")
+end
+
+-- Extra lines do not change whether the last generated item is safe to remember.
+do
+    local t = Fixture({ settings = { healthstone = true, healthstoneExtra = "/use item:2581",
+        bandage = true, bandageExtra = "/use item:2581" }, bags = { 5509, 1251 }, firstAid = 16 })
+    t.Fire("PLAYER_ENTERING_WORLD")
+    t.Bags({})
+    t.Fire("BAG_UPDATE_DELAYED")
+    t.Tick()
+    Check("bandage extra cannot clear the last healthstone", t.Body("NF Healthstone"),
+        "#showtooltip\n/use item:5509\n/use item:2581")
+    Check("bandage extra cannot clear usable linen at 16", t.Body("NF Bandage"),
+        "#showtooltip\n/use [@player] item:1251\n/use item:2581")
+end
+
+-- First Aid requirements are use ranks, not the ranks needed to craft the bandages.
+do
+    local opts = { settings = { bandage = true }, bags = { 2581, 1251 }, firstAid = 19 }
+    local t = Fixture(opts)
+    t.Fire("PLAYER_ENTERING_WORLD")
+    Check("prefer usable linen below 20", t.Body("NF Bandage"), "#showtooltip\n/use [@player] item:1251")
+    Check("watch First Aid while active", t.Listening("SKILL_LINES_CHANGED"), true)
+    for _, id in ipairs(t.ns.Macros.Items.BANDAGES) do
+        Check("use rank for " .. id, type(t.ns.Macros.Items.BANDAGE_RANK[id]), "number")
+    end
+    opts.modifier = 1
+    t.Fire("SKILL_LINES_CHANGED")
+    t.Tick()
+    Check("effective rank 20 selects heavy linen", t.Body("NF Bandage"), "#showtooltip\n/use [@player] item:2581")
+    opts.modifier = nil
+    t.Fire("SKILL_LINES_CHANGED")
+    t.Tick()
+    Check("losing the bonus restores linen", t.Body("NF Bandage"), "#showtooltip\n/use [@player] item:1251")
+    opts.firstAid, opts.skillLine = 20, 2942
+    t.Fire("SKILL_LINES_CHANGED")
+    t.Tick()
+    Check("skill-up alone selects heavy linen at 20", t.Body("NF Bandage"), "#showtooltip\n/use [@player] item:2581")
+    t.Combat(true)
+    opts.firstAid = false
+    t.Fire("SKILL_LINES_CHANGED")
+    t.Tick()
+    Check("no macro rewrite in combat", t.Body("NF Bandage"), "#showtooltip\n/use [@player] item:2581")
+    t.Combat(false)
+    t.Fire("PLAYER_REGEN_ENABLED")
+    Check("forgetting First Aid clears stale bandage", t.Body("NF Bandage"), "#showtooltip")
+    t.Set("bandage", false)
+    Check("stop watching when disabled", t.Listening("SKILL_LINES_CHANGED"), false)
+end
+
+do
+    local opts = { settings = { enabled = false }, bags = { 14530, 14529 }, firstAid = 199 }
+    local t = Fixture(opts)
+    t.ns.ConsumableBarUsesMacro = function(key) return key == "bandage" end
+    t.Fire("PLAYER_ENTERING_WORLD")
+    Check("no usable bandages for the bar alone", t.Body("NF Bandage"), "#showtooltip")
+    opts.firstAid = 200
+    t.Fire("SKILL_LINES_CHANGED")
+    t.Tick()
+    Check("bar alone learns runecloth", t.Body("NF Bandage"), "#showtooltip\n/use [@player] item:14529")
+    opts.firstAid = 225
+    t.Fire("SKILL_LINES_CHANGED")
+    t.Tick()
+    Check("bar alone learns heavy runecloth", t.Body("NF Bandage"), "#showtooltip\n/use [@player] item:14530")
 end
 
 -- Mana Gem: the best gem carried, Ruby first; a bare #showtooltip with none, and the last one used leaves it as it was.

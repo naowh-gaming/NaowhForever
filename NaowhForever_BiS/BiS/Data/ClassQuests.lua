@@ -92,6 +92,7 @@ ns.BiSClassQuests = {
     [20083] = { 2, 6, 52, 50, 3, "The Green Drake \194\183 Quest", 4, 8232 },
     [20086] = { 2, 16, 52, 50, 2, "Junkboxes Needed \194\183 Quest", 8, 8249 },
     [20130] = { 4, 0, 52, 50, 3, "Voodoo Feathers \194\183 Quest", 1, 8425 },
+    [20133] = { 4, 3, 62, 58, 4, "The Darkreaver Menace \194\183 Quest (Horde)", 64, 8258 },
     [20134] = { 4, 3, 62, 58, 4, "The Darkreaver Menace \194\183 Quest (Horde)", 64, 8258 },
     [20255] = { 4, 2, 52, 50, 3, "The Azure Key \194\183 Quest", 8, 8236 },
     [20369] = { 4, 3, 52, 50, 3, "Da Voodoo \194\183 Quest (Horde)", 64, 8413 },
