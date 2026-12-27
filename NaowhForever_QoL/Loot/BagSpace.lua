@@ -159,7 +159,7 @@ local function Protected(itemID, classID, subclassID)
     if PROTECTED_CLASS[classID] or TOOLS[itemID] or setItems[itemID] then return true end
     if classID == ITEM_CLASS.WEAPON and subclassID == FISHING_POLE then return true end
     if classID == ITEM_CLASS.TRADE_GOODS and subclassID == ENCHANTING then return true end
-    return ns.IsBisItem and ns.IsBisItem(itemID) and true or false
+    return ns.OnBisLists ~= nil and ns.OnBisLists(itemID)
 end
 
 local function AuctionEach(itemID, link)

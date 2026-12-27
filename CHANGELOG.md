@@ -2,6 +2,59 @@
 
 ## Unreleased
 
+## 3.1.0
+
+### Added
+- Loot Feed: the Show or Hide Gold per Hour key shows the box and starts gold per hour, and pauses
+  and hides it when pressed again. Set it under Bags, Loot & Mail > Loot > Loot Feed.
+- Loot Feed: Only in Farm Zones shows the Gold per Hour Box only while you're in one of your farm
+  zones.
+- Quest List: Breadcrumb Warnings asks to drop a quest you take that closes a breadcrumb you could
+  still do (/nf > Quests & Exploration > Quest List).
+- Bags: with The Market's Bag Worth on, the bag window shows what your bags would fetch, with the
+  five most valuable items on hover.
+- BiS List: Second List marks another list's items, such as your off spec's, beside your own on
+  tooltips, in bags and in Drop Alert. Pick it on the BiS List's settings page or in its list menu.
+- BiS List: Compare on Your List shows your list and your Second List side by side, such as your
+  main and off spec, and marks what is on both.
+- XP Bar: a Completed Quests switch, to take the XP of completed quests off the bar and see your
+  rested XP right after your own.
+
+### Changed
+- Quest List: 128 more quests, mostly level 60 Hyjal, epic riding and raid class pieces, with
+  corrected sides, quest givers, prerequisites and rewards.
+- BiS List: every ranking is up to date, and its Quests page lists 373 gear quests instead of 199.
+- Dungeon Journal: raid bosses list their abilities, and drops, item sets and quest chains are up to
+  date.
+- Bags: the More button is a cog that always shows, with New Section, the view's switches and Header
+  Buttons in its menu.
+- Bag Space, Destroy Cheapest, the Scrap Marker and Disenchant also keep items on your Second List.
+
+### Fixed
+- Consumable Bar and Smart Macros now choose the strongest bandage your First Aid skill and level
+  allow.
+- Consumable Bar can add Rumsey Rum and Gordok Green Grog alongside water. Use Scan Bags with
+  Elixirs enabled for items already in your bags.
+- XP Bar: rested experience now shows as stripes over your quest XP when quests fill the rest of the
+  bar, instead of disappearing.
+- Professions: 217 recipes show the materials the December hotfixes gave them, and 54 more say where
+  they come from.
+- The Market: Craftsman's Writs show the reputation they give since the 8 December hotfix.
+- Mana Efficiency: healing and damage match the December class changes.
+- The Market: the Writs page no longer says "today", as each Craftsman's Writ can now be done only
+  once.
+- Bags: searching dims an item's level, BoE and other marks along with the item.
+- The Market: Bag Worth counts bank items the game hasn't loaded yet once they load.
+- Waypoint Pin: with Follow RestedXP and Journeys on, clicking another quest on the world map routes
+  you to it again, and clearing or unselecting it goes back to your guide.
+- Journeys: unselecting a quest on the world map or in the quest tracker ends its route.
+- Waypoint Pin: with Follow RestedXP on, the guide's pin makes way for your corpse when you die and
+  comes back once you are alive.
+- Waypoint Pin: with Follow Polestar on, clicking another quest or placing a pin keeps you on it,
+  and clearing it goes back to your guide.
+- Waypoint Pin: with Follow Polestar on, the guide's pin makes way for your corpse when you die and
+  comes back once you are alive.
+
 ## 3.0.0
 
 **Merry Christmas and Happy Holidays, everyone!**

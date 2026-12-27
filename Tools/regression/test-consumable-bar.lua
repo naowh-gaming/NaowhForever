@@ -55,6 +55,7 @@ local SPELL_NAMES = { [8932] = 'Food', [21023] = 'Food', [8766] = 'Drink', [1179
     [13724] = 'Enriched Manna Biscuit', [249866] = 'Nutritious Drink',
     [13810] = 'Blessed Sunfruit', [13813] = 'Blessed Sunfruit Juice' }
 local SPELL_IDS = { [430] = 'Drink', [433] = 'Food', [1249500] = 'Nutritious Food', [1249920] = 'Nutritious Drink' }
+KNOWN[21151] = { 132794, 0, 25804, 5 } -- Rumsey Rum Black Label
 KNOWN[8766] = { 132794, 0, 1135, 5 }   -- Morning Glory Dew
 KNOWN[13724] = { 133989, 0, 1226814, 5 } -- Enriched Manna Biscuit, food and drink in one
 KNOWN[13810] = { 134062, 0, 18124, 5 } -- Blessed Sunfruit
@@ -2180,6 +2181,40 @@ do
     local warrior = fixture({ consumableBar = true, consumableBarItems = { 'macro:drink', 13446 } }, false, 'WARRIOR')
     check('a warrior gets no NF Drink, as no NF Mana', #warrior.buttons() == 1
         and warrior.pageRow('adding', 'NF Drink').needs() == false)
+end
+
+-- Stamina rum can be used alongside ordinary drinks, including on non-mana classes.
+do
+    local s = fixture({ consumableBar = true, consumableBarItems = { 'macro:food', 'macro:drink' } })
+    s.bags[0] = { 8766, 21151, 21151 }
+    s.CB.ScanBags()
+    check('scan adds Black Label once alongside NF Drink',
+        table.concat(s.settings.consumableBarItems, ',') == 'macro:food,macro:drink,21151')
+    local warrior = fixture({ consumableBar = true, consumableBarItems = { 'smart:food' } }, false, 'WARRIOR')
+    local box = warrior.editor()
+    warrior.cursor = { 'item', 21151 }
+    box.scripts.OnReceiveDrag(box)
+    check('manual rum needs neither a duplicate warning nor mana', not warrior.confirm
+        and warrior.CB.Has(warrior.settings.consumableBarItems, 21151))
+    local drink = fixture({ consumableBar = true, consumableBarItems = { 'smart:food', 'smart:drink' } })
+    SPELL_NAMES[21151] = 'Drink'
+    drink.bags[0] = { 21151, 8766 }
+    local _, best = drink.ns.BestFoodAndDrink()
+    check('rum cannot take the water slot even with a Drink spell', best == 8766 and drink.CB.Wanted(21151))
+    SPELL_NAMES[21151] = nil
+    local ask = fixture({ consumableBar = true, consumableBarAskNew = true,
+        consumableBarItems = { 'macro:food', 'macro:drink' }, consumableBarSkip = { food = true } })
+    ask.bags[0], ask.counts[8766] = { 8766 }, 1
+    ask.fire('BAG_UPDATE_DELAYED')
+    ask.bags[1], ask.counts[21151] = { 21151 }, 1
+    ask.fire('BAG_UPDATE_DELAYED')
+    local offered
+    for _, f in ipairs(ask.frames) do
+        if f.itemID == 21151 and f.shown and rawget(f, 'icon') then offered = true end
+    end
+    check('Ask to Add offers the rum even when skipping regular food', offered)
+    ask.set('consumableBarSkip', { elixir = true })
+    check('the elixir filter can still exclude rum', not ask.CB.Wanted(21151))
 end
 
 -- What a Smart Macro covers: Scan Bags and Ask to Add skip it, adding it by hand asks first

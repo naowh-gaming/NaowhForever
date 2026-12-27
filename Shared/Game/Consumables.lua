@@ -22,6 +22,10 @@ local REQUIRED_LEVEL = 5
 local TEXT_NO_FOOD = ns.L("No food in your bags")
 local TEXT_NO_DRINK = ns.L("No drink in your bags")
 
+ns.RUM_ITEMS = { 21151, 18269, 21114, 287972, 17048, 20709 }
+ns.RUM_BUFF = {}
+for _, id in ipairs(ns.RUM_ITEMS) do ns.RUM_BUFF[id] = true end
+
 ns.SUNFRUIT_KIND = { [13810] = "food", [13813] = "drink" }
 ns.NO_FOOD = { icon = 133971, text = TEXT_NO_FOOD }
 ns.NO_DRINK = { icon = 132794, text = TEXT_NO_DRINK }
@@ -37,6 +41,7 @@ function ns.UsesMana()
 end
 
 function ns.IsDrink(itemID)
+    if ns.RUM_BUFF[itemID] then return false end
     if ns.SUNFRUIT_KIND[itemID] == "drink" then return true end
     local spell = C_Item.GetItemSpell(itemID)
     return spell ~= nil
@@ -94,7 +99,7 @@ local function BestFoodAndDrink(wellFedFirst)
     for bag = 0, NUM_BAG_SLOTS do
         for slot = 1, C_Container.GetContainerNumSlots(bag) do
             local id = C_Container.GetContainerItemID(bag, slot)
-            local spell = id and C_Item.GetItemSpell(id)
+            local spell = id and not ns.RUM_BUFF[id] and C_Item.GetItemSpell(id)
             local both = id and FOOD_AND_DRINK[id]
             local sunfruit = ns.SUNFRUIT_KIND[id]
             local fedFood = sunfruit == "food" or (spell and spell == nutritiousFood)

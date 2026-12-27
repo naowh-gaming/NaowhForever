@@ -5,12 +5,14 @@ local T = ns.THEME
 local B = ns.BiS
 local S = B.Settings
 local L, R, A, Q = B.Lists, B.Rankings, B.Actions, B.Quests
+local Second = B.Second
 local Parts = ns.Shared.Parts
 local St = B.Style
 
 local WIDTH, HEIGHT, HEADER, PAD, FOOTER = St.WINDOW_W, St.WINDOW_H, St.WINDOW_HEADER, St.WINDOW_PAD, St.WINDOW_FOOTER
 local SIDE_W, DOLL_W, SCROLLBAR, CONTENT_INSET = St.SIDE_W, St.DOLL_W, St.SCROLLBAR, St.CONTENT_INSET
 local TAB_H, TAB_GAP, LIST_BUTTON_H = St.TAB_H, St.TAB_GAP, St.LIST_BUTTON_H
+local COMPARE_W, COMPARING_W, COMPARE_DROP = St.COMPARE_W, St.COMPARING_W, Parts.CARD_DROP
 local BAR_GAP, BORDER_RGB = St.BAR_GAP, St.BORDER_RGB
 local SIDE_INNER = SIDE_W - 8
 local CONTENT_LEFT = SIDE_W + PAD + 14
@@ -43,6 +45,7 @@ local TEXT_GENERATE = ns.L("Generate BiS List")
 local TEXT_GENERATE_TIP = ns.L("Choose an Auto list that updates as you level, or copy your spec's Pre-raid or Raid picks.")
 local TEXT_AUTO = ns.L("Auto BiS")
 local TEXT_PRE_RAID, TEXT_RAID = ns.L("Pre-raid BiS"), ns.L("Raid BiS")
+local TEXT_COMPARE, TEXT_COMPARE_WITH = ns.L("Compare"), ns.L("Compare with ")
 local PAGES = {
     { key = "list", label = "Your List", tip = "Your picks for every slot, and where to run next." },
     { key = "quests", label = "Quests", tip = "The quests that reward a pick you do not have yet." },
@@ -84,7 +87,7 @@ local function ListLeave(button)
     button.edge:SetColor(BORDER_RGB.r, BORDER_RGB.g, BORDER_RGB.b, 1)
 end
 
-local function ListButton(parent)
+local function ListButton(parent, onClick)
     local button = CreateFrame("Button", nil, parent)
     button:SetSize(SIDE_INNER, LIST_BUTTON_H)
     ns.Solid(button, "BACKGROUND", T.panel, 1):SetAllPoints()
@@ -97,7 +100,7 @@ local function ListButton(parent)
     local arrow = Parts.Arrow(button, LIST_ARROW, T.muted)
     arrow:SetRotation(LIST_ARROW_TURN)
     arrow:SetPoint("RIGHT", -LIST_ARROW_X, 0)
-    button:SetScript("OnClick", A.ListMenu)
+    button:SetScript("OnClick", onClick)
     button:SetScript("OnEnter", ListEnter)
     button:SetScript("OnLeave", ListLeave)
     return button
@@ -127,7 +130,23 @@ local function PaintPages(list)
     Parts.PaintTabs(window.pages, page)
 end
 
+local function PaintTop()
+    local onList = page == "list"
+    local comparing = onList and Second.Comparing()
+    local summary = not comparing and (onList or page == "quests" and not questsView)
+    local second = comparing and Second.List()
+    view.summary:SetShown(summary)
+    view.compareHead:SetShown(comparing)
+    window.compare:SetShown(onList)
+    window.compare:SetWidth(comparing and COMPARING_W or COMPARE_W)
+    window.compare.text:SetText(second and TEXT_COMPARE_WITH .. Second.Icon(second.spec.key, COMPARE_DROP) .. " "
+        .. second.label or TEXT_COMPARE)
+    scroll:SetPoint("TOPLEFT", scrollLeft,
+        -(scrollTop + (comparing and B.View.COMPARE_H or summary and B.View.SUMMARY_H or 0)))
+end
+
 local function PaintSide()
+    PaintTop()
     local list, spec = L.List(), L.CurrentSpec()
     Parts.SetTabs(window.specs, specTabs)
     Parts.PaintTabs(window.specs, spec and spec.key)
@@ -173,9 +192,6 @@ local function ShowPage(key)
     local hidden = shown == view and questsView or view
     if hidden then hidden:Hide() end
     shown:Show()
-    local summary = shown == view and key ~= "route" and not READY_PAGES[key]
-    view.summary:SetShown(summary)
-    scroll:SetPoint("TOPLEFT", scrollLeft, -(scrollTop + (summary and B.View.SUMMARY_H or 0)))
     scroll:SetScrollChild(shown)
     scroll:SetVerticalScroll(0)
     Parts.PaintTabs(window.pages, page)
@@ -245,7 +261,7 @@ local function Side()
     window.specs:SetPoint("TOPLEFT", PAD, -y)
     window.specs:SetShown(#R.ClassSpecs() > 0)
     y = y + TAB_H + TAB_GAP
-    window.list = ListButton(window)
+    window.list = ListButton(window, A.ListMenu)
     window.list:SetPoint("TOPLEFT", PAD, -y)
     y = y + LIST_BUTTON_H + DOLL_GAP
     doll = B.View.Paperdoll(window, DollHover, DollClicked)
@@ -271,6 +287,11 @@ local function Pages()
     view.summary = B.View.Summary(window, view)
     view.summary:SetPoint("TOPLEFT", left, -top)
     view.summary:SetWidth(view:GetWidth())
+    view.compareHead = B.View.CompareHead(window, view)
+    view.compareHead:SetPoint("TOPLEFT", left, -top)
+    view.compareHead:SetWidth(view:GetWidth())
+    window.compare = ListButton(window, A.CompareMenu)
+    window.compare:SetPoint("TOPRIGHT", view.summary, "TOPRIGHT", -St.STATUS_W, 0)
     view.onDrawn = PaintSide
     view.onReadyUsed = function() ShowPage("list") end
 end

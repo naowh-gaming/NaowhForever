@@ -252,10 +252,16 @@ local function EndRoute()
     ns.WaypointRouteChanged()
 end
 
-function ns.ClearWaypoint()
+function ns.ClearWaypoint(keepTracked)
     if ns.JourneyCancel then ns.JourneyCancel() end
     EndRoute()
-    if MapOpen() then Hold(CLEAR) else ClearNow() end
+    if MapOpen() then
+        Hold(keepTracked and RELEASE or CLEAR)
+    elseif keepTracked then
+        Release()
+    else
+        ClearNow()
+    end
 end
 
 function ns.ShowJourneyStep(title, map, x, y, note, icon, details)
@@ -355,8 +361,10 @@ function ns.GuideWaypointIsCurrent()
     return placed and placed.details and placed.details.guide == true and StillPlaced() or false
 end
 
-function ns.NoWaypoint()
-    if pending or C_Map.HasUserWaypoint() or C_SuperTrack.GetHighestPrioritySuperTrackingType() then return false end
+function ns.NoWaypoint(ignoreTracked)
+    if pending or C_Map.HasUserWaypoint() then return false end
+    if not ignoreTracked and C_SuperTrack.GetHighestPrioritySuperTrackingType() then return false end
+    if ns.JourneyRecovering and ns.JourneyRecovering() then return false end
     return not (ns.JourneyDestination and ns.JourneyDestination())
 end
 
@@ -378,6 +386,49 @@ function ns.ClearGuideWaypoint(details)
     local placed = ns.placedWaypoint
     if details ~= nil and not (placed and placed.details == details) then return end
     ns.ClearWaypoint()
+end
+
+function ns.KeepTracked(quest)
+    if not MapOpen() then
+        if quest then
+            C_SuperTrack.SetSuperTrackedQuestID(quest)
+        elseif C_Map.HasUserWaypoint() then
+            C_SuperTrack.SetSuperTrackedUserWaypoint(true)
+        end
+    elseif quest and (not pending or pending == RELEASE) then
+        Hold({ quest = quest })
+    elseif not (quest or pending) and StillPlaced() then
+        local p = ns.placedWaypoint
+        Hold({ p.title, p.map, p.x, p.y, p.note, p.icon, false, p.details })
+    end
+end
+
+function ns.GuideWaypointTaken(details)
+    if ns.JourneyRecovering and ns.JourneyRecovering() then return true end
+    if ns.JourneyDestination and ns.JourneyDestination() then
+        return not (ns.JourneyDetails and ns.JourneyDetails() == details)
+    end
+    if pending and pending ~= RELEASE then return pending ~= CLEAR and pending[PLACE_FIELDS] ~= details end
+    local quest = C_SuperTrack.GetSuperTrackedQuestID()
+    if quest and quest ~= 0 then return not details.ownsQuest(quest) end
+    local placed = ns.placedWaypoint
+    if C_Map.HasUserWaypoint() and not (placed and placed.details == details and StillPlaced()) then return true end
+    local kind, types = C_SuperTrack.GetHighestPrioritySuperTrackingType(), Enum.SuperTrackingType
+    return kind ~= nil and kind ~= types.UserWaypoint and kind ~= types.Corpse
+end
+
+function ns.RestGuideWaypoint(details)
+    local routed = ns.JourneyDetails ~= nil and ns.JourneyDetails() == details
+    if routed and ns.JourneyCancel then ns.JourneyCancel() end
+    local waiting = pending ~= nil and pending[PLACE_FIELDS] == details
+    if waiting then DropPending() end
+    local placed = ns.placedWaypoint
+    local replaced = pending ~= nil or ns.JourneyDestination ~= nil and ns.JourneyDestination() ~= nil
+    local up = not replaced and placed ~= nil and placed.details == details and StillPlaced()
+    if up then
+        if MapOpen() then Hold(RELEASE) else Release() end
+    end
+    return routed or waiting or up
 end
 
 function ns.DismissGuideWaypoint(details)

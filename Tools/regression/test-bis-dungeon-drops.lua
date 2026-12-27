@@ -475,7 +475,9 @@ for _, id in ipairs({ 5821, 263435, 263436, 270039, 270046, 272996, 276727, 2772
     280905, 278506, 272789, 278915,
     -- and the raid sets' picks Wowhead has no source for, met once the Raid and pre-raid lists are walked too.
     280992, 280989, 280990, 280988, 280991, 280987, 280894, 280896, 280893, 280897, 280895, 280939, 280941,
-    280940, 280927, 280926, 280928, 280925, 280914, 280961, 280962 }) do UNSOURCED[id] = true end
+    280940, 280927, 280926, 280928, 280925, 280914, 280961, 280962,
+    -- Wowhead's raid lists of 26 Dec 2026: no source on its item pages yet.
+    278655, 278974, 278987 }) do UNSOURCED[id] = true end
 
 Case("every ranked item, Raid and pre-raid lists included, has a source, from the Journal's dungeons or wowsrc", function()
     local dungeons = {}

@@ -48,7 +48,7 @@ end
 
 local function Guard(itemID)
     if setItems[itemID] then return "set" end
-    if ns.IsBisItem and ns.IsBisItem(itemID) then return "bis" end
+    if ns.OnBisLists and ns.OnBisLists(itemID) then return "bis" end
     if ns.ItemLocked and ns.ItemLocked(itemID) then return "locked" end
 end
 

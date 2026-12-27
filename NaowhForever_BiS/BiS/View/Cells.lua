@@ -91,6 +91,8 @@ end
 local Cells = {}
 B.View.Cells = Cells
 
+Cells.Place = Place
+
 function Cells.OpenPicker(slot, from)
     B.OpenPicker(slot, from)
 end

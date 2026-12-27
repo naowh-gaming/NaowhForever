@@ -48,11 +48,18 @@ ns.BiS = {
         List = function() return { name = "Mine" } end,
     },
 }
+local second, onSecond
+ns.BiS.Second = {
+    List = function() return second end,
+    Rank = function(id) return onSecond and onSecond[id] end,
+    Icon = function(key) return "<" .. key .. ">" end,
+}
 Load({ "NaowhForever_BiS/BiS/Marks.lua" }, env)
 check("the tooltip hook is registered", postCall ~= nil)
 
 local tip = { lines = {} }
 function tip:AddLine(text) self.lines[#self.lines + 1] = text end
+function tip:AddDoubleLine(left, right) self.lines[#self.lines + 1] = left .. " >> " .. right end
 local function Hover(id)
     tip.lines = {}
     postCall(tip, { id = id })
@@ -96,5 +103,19 @@ local counter = { AddLine = function() added = added + 1 end }
 local data = { id = 101 }
 postCall(counter, data)
 Measure(check)("hovering an item again", 1, function() postCall(counter, data) end)
+
+-- Second List: a line for each list the item is on, with its spec's icon and name.
+ns.IsBisItem = function(id) return id == 900 and 1 or nil end
+values.bisTooltip, values.bisTooltipSpecs = true, false
+check("no Second List: one plain line", #Hover(900) == 1 and Hover(900)[1]:find("Your BiS", 1, true)
+    and Hover(900)[1]:find("Mine", 1, true) and not Hover(900)[1]:find("<", 1, true))
+second, onSecond = { name = "Off", spec = SPECS[2] }, { [900] = 2, [901] = 1 }
+current = SPECS[1]
+lines = Hover(900)
+check("on both: a line each, yours first", #lines == 2
+    and lines[1]:find("^<fire%-mage> .*Your BiS.*Mine.* >> .*Fire") ~= nil
+    and lines[2]:find("^<frost%-mage> .*Your second pick.*Off.* >> .*Frost") ~= nil)
+check("on the second only: its line alone", #Hover(901) == 1 and Hover(901)[1]:find("Off", 1, true) ~= nil)
+check("on neither: nothing", #Hover(902) == 0)
 
 print(("test-bis-spec-marks: %d checks passed"):format(checks))

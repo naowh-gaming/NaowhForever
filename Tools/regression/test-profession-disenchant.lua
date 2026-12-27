@@ -41,9 +41,9 @@ assert(collected[1].guard == "set" and not disenchant.Ready(collected[1]) and di
 local ready, kept = disenchant.Counts()
 assert(ready == 0 and kept == 1, "a gear set item was not counted as kept")
 gearSet[5] = nil
-_G.NaowhForever.IsBisItem = function(id) return id == 300 and 1 or nil end
+_G.NaowhForever.OnBisLists = function(id) return id == 300 end
 assert(disenchant.Collect()[1].guard == "bis", "an item on the BiS list was offered to disenchant")
-_G.NaowhForever.IsBisItem = nil
+_G.NaowhForever.OnBisLists = nil
 _G.NaowhForever.ItemLocked = function(id) return id == 300 end
 assert(disenchant.Collect()[1].guard == "locked", "an item locked in the bags was offered to disenchant")
 _G.NaowhForever.ItemLocked = nil

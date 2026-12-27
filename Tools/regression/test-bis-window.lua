@@ -340,7 +340,7 @@ local Measure = dofile("Tools/regression/measure.lua")(check)
 -------------------------------------------------------------------------------
 local ns, state, S = Fixture()
 local B = ns.BiS
-check("BiS.xml loads its files", #TocFiles("^NaowhForever_BiS/BiS/.*%.lua$") == 44)
+check("BiS.xml loads its files", #TocFiles("^NaowhForever_BiS/BiS/.*%.lua$") == 49)
 check("the Upgrade Planner is registered", type(ns.OpenUpgradePlanner) == "function")
 
 -- A font the game has not loaded yet measures 0 wide, as on a first open after login.
@@ -982,6 +982,131 @@ studio.paint(preview, "dropped")
 check("On-Screen Alert off: faded, with a note", preview.toast.alpha == 0.35 and preview.note:IsShown())
 S.Set("bisToast", true)
 
+-- Second List: Drop Alert names the list, or both, and Play Test shows it too.
+do
+    local L = B.Lists
+    check("every spec has an icon", (function()
+        for _, spec in ipairs(ns.BiSData.specs) do
+            if not ns.BiSSpecIcons[spec.key] then return false end
+        end
+        return true
+    end)())
+    S.Set("bisToastEvent", true)
+    S.Set("bisToastSlot", true)
+    S.Set("bisToastBorder", "rank")
+    Roll(bisHead)
+    local plain = painted:GetHeight()
+    check("no Second List: no list named, the alert as it was", #painted.tags == 0 and plain == 54
+        and not state.printed[#state.printed]:find(L.List().name, 1, true))
+    local inUse, off = L.CurrentSpec(), B.Rankings.ClassSpecs()[2]
+    local belt = B.Rankings.Candidates(6, off)[1]
+    ns.SetBisSpec(off.key)
+    ns.AddBisPick(1, bisHead)
+    ns.AddBisPick(6, belt)
+    ns.SetBisSpec(inUse.key)
+    local mine = ns.IsBisItem(belt)
+    if mine then ns.RemoveBisItem(belt) end
+    ns.SelectBisSecond(L.List().id .. ":" .. off.key)
+    local short = L.SpecShort(off)
+    Roll(belt)
+    check("a drop for the second list only: it says which", painted and #state.printed == said + 1
+        and state.printed[#state.printed]:find(short, 1, true) and painted.tags[1].text.text:find(short, 1, true)
+        and not painted.tags[2] and painted.detail.text:find("Waist", 1, true))
+    check("taller, for the line that names it", painted:GetHeight() > plain)
+    Roll(bisHead)
+    check("a drop for both: one alert, both named", #state.printed == said + 1
+        and painted.tags[1].text.text:find(L.List().name, 1, true) and painted.tags[2]:IsShown()
+        and painted.tags[2].text.text:find(short, 1, true)
+        and state.printed[#state.printed]:find(L.List().name, 1, true)
+        and state.printed[#state.printed]:find(short, 1, true))
+    S.Set("bisAlertFor", "bis")
+    ns.SetBisSpec(off.key)
+    ns.AddBisPick(6, B.Rankings.Candidates(6, off)[2])
+    ns.PromoteBisItem(B.Rankings.Candidates(6, off)[2])
+    ns.SetBisSpec(inUse.key)
+    Roll(belt)
+    check("Alert For counts on the second list too", not painted and #state.printed == said)
+    S.Set("bisAlertFor", "all")
+    local badge = Frame()
+    B.RollBadge.Show(badge, 1, nil)
+    local drawn = state.frames[#state.frames]
+    check("the roll badge as it was for yours", drawn.text.text == "Your BiS")
+    B.RollBadge.Show(badge, nil, 1)
+    check("and names the second list", drawn.text.text:find("Your BiS", 1, true)
+        and drawn.text.text:find(short, 1, true) and drawn:IsShown())
+    B.RollBadge.Show(badge, nil, nil)
+    check("then hides", not drawn:IsShown())
+    local timers = #state.timers
+    B.Alerts.Test()
+    check("Play Test: one more, for the second list", #state.timers == timers + 3)
+    said = #state.printed
+    state.timers[#state.timers]()
+    check("which it names", #state.printed == said + 1 and state.printed[#state.printed]:find(short, 1, true))
+    Measure("looking an item up on your Second List", 1, function() ns.OnBisLists(belt) end)
+    S.Set("bisAlertBadge", false)
+    local shows, show = 0, B.RollBadge.Show
+    B.RollBadge.Show = function(_, a, b) if a or b then shows = shows + 1 end end
+    B.Alerts.Test()
+    B.RollBadge.Show = show
+    S.Set("bisAlertBadge", true)
+    check("Roll Frame Badge off: Play Test shows none", shows == 0)
+    -- Compare: the two lists side by side, and back.
+    ns.SetBisSpec(off.key)
+    ns.PromoteBisItem(belt)
+    ns.SetBisSpec(inUse.key)
+    ns.OpenBisWindow()
+    local compareHead, spec = view.compareHead, inUse.key
+    check("not comparing: the list as it was", view.summary.shown and not compareHead.shown
+        and view.pools.compare.used == 0 and view.pools.slotRow.used == 17)
+    B.Second.CompareWith(L.List().id .. ":" .. off.key)
+    check("Compare: a row a slot, the headings in the summary's place", view.pools.compare.used == 17
+        and view.pools.slotRow.used == 0 and view.pools.place.used == 0 and compareHead.shown and not view.summary.shown)
+    local left, right = compareHead.heads[1], compareHead.heads[2]
+    check("a heading each, with its spec and how many are yours", left.spec.text == L.SpecShort(inUse)
+        and right.spec.text == short and right.count.text:find("/", 1, true) ~= nil)
+    local waist, helm = view.rows[6], view.rows[1]
+    check("each list's BiS in its column", waist.cells[2].shown and waist.cells[2].itemID == B.Lists.PicksOn(L.List().id,
+        off.key)[6] and waist.cells[1].itemID == L.List().slots[6])
+    check("the same BiS on both: one wide cell that says so", helm.cells[1].itemID == bisHead and not helm.cells[2].shown
+        and helm.cells[1].both.text:find("On both lists", 1, true) and helm.cells[1].w > waist.cells[1].w * 2)
+    check("what is on you reads Worn", (function()
+        state.worn[1] = bisHead
+        view:Redraw()
+        return view.rows[1].cells[1].meta.text == "Worn"
+    end)())
+    state.worn[1] = nil
+    view:SetCompareFilter("both")
+    check("On both keeps only those", view.pools.compare.used == B.Compare.counts.both and view.rows[1] ~= nil)
+    view:SetCompareFilter("all")
+    left.scripts.OnClick(left)
+    check("the heading of the list you use does nothing", L.CurrentSpec().key == spec)
+    right.scripts.OnClick(right)
+    check("the other's uses it, each still in its column", L.CurrentSpec().key == off.key
+        and left.spec.text == L.SpecShort(inUse) and right.spec.text == short and right.column.used)
+    local cell = view.rows[2].cells[1]
+    cell.scripts.OnClick(cell, "LeftButton")
+    check("a click on a pick of the other list uses that list, to change it", L.CurrentSpec().key == spec)
+    local wowhead
+    ns.ShowCopyCard = function(kind, _, id) wowhead = kind .. id end
+    view.rows[6].cells[2].scripts.OnClick(view.rows[6].cells[2], "RightButton")
+    check("a right-click only copies its link", wowhead and L.CurrentSpec().key == spec)
+    Measure("the Compare view redrawn", 2, function() view:Redraw() end)
+    B.Second.StopComparing()
+    check("Stop Comparing: the list again, the Second List kept", view.pools.slotRow.used == 17
+        and view.pools.compare.used == 0 and view.summary.shown and not compareHead.shown and B.Second.List() ~= nil)
+    ns.SelectBisSecond("none")
+    ns.SetBisSpec(off.key)
+    for _, id in ipairs({ bisHead, belt, B.Rankings.Candidates(6, off)[2] }) do ns.RemoveBisItem(id) end
+    ns.SetBisSpec(inUse.key)
+    if mine then ns.AddBisPick(6, belt) end
+    Roll(bisHead)
+    check("None: back to the plain alert", painted:GetHeight() == plain
+        and not (painted.tags[1] and painted.tags[1]:IsShown()))
+    S.Set("bisToastEvent", false)
+    S.Set("bisToastSlot", false)
+    S.Set("bisToastBorder", "none")
+end
+
 -- The page: its cards, and the rows hang on the module and on On-Screen Alert.
 local page = ns.Shared.Settings.pages["BiS List/Settings"]
 local cards, rows = {}, {}
@@ -1314,10 +1439,16 @@ do
     local menuRoot = { CreateDivider = NOTHING, CreateButton = NOTHING,
         CreateTitle = function(_, text) titles[#titles + 1] = text end,
         CreateRadio = function(_, text) radios[#radios + 1] = text end }
+    local seconds = {}
+    menuRoot.CreateButton = function(_, text)
+        if text ~= "Second List" then return end
+        return { SetFlyout = NOTHING, CreateRadio = function(_, name) seconds[#seconds + 1] = name end }
+    end
     ns.ContextMenu = function(_, build) build(nil, menuRoot) end
     B.Actions.ListMenu()
     check("the menu lists the class's lists, then the spec's own under its heading",
         #titles == 2 and titles[2] == short .. " only" and radios[#radios] == "Solo" and #radios >= 2)
+    check("and Second List, with None and each other list that has picks", seconds[1] == "None" and #seconds >= 2)
     local other = B.Rankings.ClassSpecs()[2]
     ns.SelectBisList(source.id)
     ns.SetBisSpec(other.key)

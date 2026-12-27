@@ -1,7 +1,8 @@
 -- Run with Lua 5.1 from the repository root: the XP Bar's effects (NaowhForever_QoL/XP/XPBarFX.lua) on stub
 -- frames. Each effect shows only while its switch is on: Shine, Notches, Rested Stripes, the quest hand-in pulse and
 -- its rising amount, the Ready to Level glow and star, the Level-Up flash and the hover breakdown. The kills
--- estimate counts rested kills double, and every switch has a default, the new effects off.
+-- estimate counts rested kills double, and every switch has a default, the new effects off. Rested run over the
+-- quest XP is the exception: its stripes show with Rested Stripes off too.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
 
@@ -27,8 +28,8 @@ function Region:SetAllPoints() end
 function Region:SetHeight() end
 function Region:SetSize() end
 function Region:SetTexture() end
-function Region:SetColorTexture() end
-function Region:SetVertexColor() end
+function Region:SetColorTexture(...) self.color = { ... } end
+function Region:SetVertexColor(...) self.color = { ... } end
 function Region:SetTextColor() end
 function Region:SetGradient() end
 function Region:SetBlendMode() end
@@ -51,7 +52,7 @@ function Region:CreateTexture() return setmetatable({}, Region) end
 
 local function New() return setmetatable({}, Region) end
 
-local settings = {}
+local settings = { xpBarQuests = true }
 local S = { Get = function(k) return settings[k] end }
 local tip, hides = nil, 0
 local ns = {
@@ -93,6 +94,23 @@ check("Shine on: the shine and the spark at the fill's end", b.sheen.shown and b
 check("Rested Stripes on: on the rested band", b.stripes.shown)
 FX.Segments(b, 520, 200, nil, false)
 check("no rested band: no stripes and no line", not b.stripes.shown and not b.restedEdge.shown)
+
+FX.Paint(b, { r = 0.9, g = 0.6, b = 0 }, { r = 0.1, g = 0.2, b = 0.5 })
+FX.Segments(b, 520, 200, 300, false, 0.1, false)
+check("on the band: a lifted, faint rested color", b.stripes.color[3] == 0.8 and b.stripes.color[4] == 0.35)
+check("its line lifted too", b.restedEdge.color[3] == 0.8)
+settings.xpBarRestedStripes = false
+FX.Segments(b, 520, 200, 300, false, 0.1, true)
+check("over the quest XP: stripes with Rested Stripes off too, to its bright line", b.stripes.shown and b.restedEdge.shown)
+check("in the rested color itself, stronger", b.stripes.color[3] == 0.5 and b.stripes.color[4] == 0.7)
+check("and so is the line it ends in", b.restedEdge.color[3] == 0.5)
+FX.Paint(b, { r = 0.9, g = 0.6, b = 0 }, { r = 1, g = 0.1, b = 0.6 })
+check("a new color while there keeps that look", b.stripes.color[1] == 1 and b.stripes.color[4] == 0.7)
+FX.Segments(b, 520, 200, nil, false, 0.1, true)
+check("not rested: no stripes over the quest XP", not b.stripes.shown)
+FX.Segments(b, 520, 200, 300, false, 0.1, false)
+check("room again: back to the switch and the faint color", not b.stripes.shown and b.stripes.color[4] == 0.35)
+settings.xpBarRestedStripes = true
 FX.Segments(b, 520, 520, nil, false)
 check("a full bar has no spark past its end", not b.spark.shown)
 
@@ -142,6 +160,18 @@ FX.Segments(b, 520, 210, nil, true)
 check("the glow keeps beating, never restarted each second", b.readyBeat.plays == 1)
 FX.Segments(b, 520, 210, nil, false)
 check("handed in: the glow and the star go", not b.readyGlow.shown and not b.star.shown and not b.readyBeat.playing)
+
+settings.xpBarQuests = false
+FX.Segments(b, 520, 210, nil, true)
+check("Completed Quests off: only the star, as there is no segment to glow", b.star.shown and b.starBeat.playing
+    and not b.readyGlow.shown and not b.readyBeat.playing)
+settings.xpBarQuests = true
+FX.Segments(b, 520, 210, nil, true)
+check("on again: the glow is back", b.readyGlow.shown and b.readyBeat.playing)
+settings.xpBarQuests = false
+FX.Segments(b, 520, 210, nil, true)
+check("off while ready: the glow goes, the star stays", not b.readyGlow.shown and not b.readyBeat.playing and b.star.shown)
+settings.xpBarQuests = true
 
 FX.LevelUp(b)
 check("Level-Up Flash off: nothing", not b.levelFlash.shown)

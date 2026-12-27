@@ -494,6 +494,20 @@ Waypoints
 - Zygor's internal `Pointer.ShowArrow`, `HideArrow` and `SetupArrow` hooks queue one read of the settled arrow.
   The feed reads `Pointer.ArrowFrame.waypoint` and converts its normalized coordinates to map percentages.
   Check those fields and the arrow title getter when Zygor Forever updates.
+- `ns.RestGuideWaypoint(details)` takes a guide destination down for a while (you died, or picked a quest
+  close by) and leaves the corpse or quest the game tracks alone, where `ns.ClearWaypoint` untracks everything.
+  The feed that placed it puts it back. A pin that a journey of yours is about to replace is left: clearing it
+  would read as you ending that journey.
+- `ns.GuideWaypointTaken(details)` says whether something of yours has the way in place of that guide destination: a
+  journey, a pin, a quest that is not the guide's own (`details.ownsQuest`) or another tracked map icon. Nothing up
+  at all, or your corpse, is not.
+- `ns.KeepTracked(quest)` gives the game's arrow back to what had it, that quest or else the waypoint that is up, after
+  a guide tracked a quest of its own or you let go of one.
+- `ns.ClearWaypoint(true)` takes the waypoint down and leaves what the game tracks: a quest picked before the world map
+  closes would go with it.
+- `ns.NoWaypoint` is what a feed asks before it puts its pin back. A journey waiting to resume after a death
+  counts as a waypoint, so a guide does not take the place of the quest you were on. Its argument leaves out
+  what the game tracks, for a feed that knows the tracked quest is its own.
 - `ns.DismissGuideWaypoint(details)` is the player letting go of a guide destination by hand (the Waypoint Pin's Navigator Bar clear): it clears the waypoint, and the feed that placed `details` hooks it to tell its guide.
 - With Journeys on, a guide destination becomes a journey whose steps all carry that context; clearing the guide waypoint ends the journey too. On a journey the pin names the step's own title, not the guide's.
 - The game redraws the world map's waypoint pin inside every change to its waypoint, so while that

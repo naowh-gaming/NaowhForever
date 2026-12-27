@@ -59,7 +59,8 @@ end
 local function Fit(preview)
     local w = preview:GetWidth()
     if not w or w <= 0 then w = FALLBACK_STAGE_W end
-    preview.toast:SetScale(math.min(S.Get("bisToastScale"), (w - TOAST_ROOM) / TOAST_W))
+    preview.toast:SetScale(math.min(S.Get("bisToastScale"), (w - TOAST_ROOM) / TOAST_W,
+        STAGE_H / preview.toast:GetHeight()))
     preview.toast:ClearAllPoints()
     preview.toast:SetPoint("CENTER", preview, "CENTER", 0, 0)
 end
@@ -73,7 +74,7 @@ local function Paint(preview, state)
     local looks = S.Get("bisToast") == true
     preview.note:SetShown(shown and not looks)
     if not shown then return end
-    B.Toast.Paint(preview.toast, id, rank, state)
+    B.Toast.Paint(preview.toast, id, rank, state, B.Second.Rank(id))
     preview.toast:SetAlpha(looks and 1 or OFF_ALPHA)
     Fit(preview)
 end

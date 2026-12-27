@@ -4,12 +4,14 @@ local ns = _G.NaowhForever
 local ADDON = "RXPGuides"
 local MAX_LINES = 6
 local PERCENT = 100
+local NONE = {}
 local TEXT_GUIDE = ns.L("Guide destination")
 
 local hooked, settingsHooked, dismissHooked, active
 local lastMap, lastX, lastY
 local lastGuide, lastStep
-local details, lastTitle, dismissed
+local details, lastTitle, dismissed, resting
+local trackedByGuide
 local lines = {}
 local events
 local OnSetting, OnEvent
@@ -60,9 +62,40 @@ local function ReadDetails(element)
     return title, quest, objectives
 end
 
+local function ActiveSteps()
+    local rxp = _G.RXP
+    local steps = rxp and rxp.RXPFrame and rxp.RXPFrame.activeSteps
+    if type(steps) == "table" then return steps end
+end
+
+local function OwnsQuest(quest)
+    local steps = ActiveSteps()
+    if not steps then return true end
+    local Convert = _G.RXP.GetQuestId
+    for _, step in ipairs(steps) do
+        if tonumber(step.track) == quest then return true end
+        for _, element in ipairs(step.elements or NONE) do
+            local id = element.questId
+            if id and (id == quest or type(Convert) == "function" and Convert(id, nil, true) == quest) then return true end
+        end
+    end
+    return false
+end
+
+local function Dead(element)
+    if not UnitIsDeadOrGhost("player") then return false end
+    local step = type(element) == "table" and element.step
+    return not (step and step.ignorecorpse)
+end
+
+local function Free()
+    local quest = resting and C_SuperTrack.GetSuperTrackedQuestID()
+    return ns.NoWaypoint(quest and quest ~= 0 and OwnsQuest(quest))
+end
+
 local function Stop()
     if details then ns.ClearGuideWaypoint(details) end
-    lastMap, lastX, lastY, lastTitle, details, dismissed = nil, nil, nil, nil, nil, nil
+    lastMap, lastX, lastY, lastTitle, details, dismissed, resting = nil, nil, nil, nil, nil, nil, nil
     lastGuide, lastStep = nil, nil
 end
 
@@ -72,6 +105,10 @@ local function Sync(force)
     local arrow = rxp and rxp.arrowFrame
     local profile = rxp and rxp.settings and rxp.settings.profile
     local element = arrow and arrow.element
+    if Dead(element) then
+        if details and not resting then resting = ns.RestGuideWaypoint(details) end
+        return
+    end
     local waypoints = rxp and rxp.activeWaypoints
     if not (rxp and rxp.currentGuide and profile and profile.showEnabled ~= false
         and (not rxp.hideArrow or profile.disableArrow == true) and type(element) == "table")
@@ -93,15 +130,20 @@ local function Sync(force)
     end
     local changed = map ~= lastMap or x ~= lastX or y ~= lastY
     local routing = details ~= nil and ns.JourneyDetails and ns.JourneyDetails() == details
-    if not force and not changed and not routing and not ns.GuideWaypointIsCurrent() then
-        if dismissed or not ns.NoWaypoint() then return end
-        force = true
+    if not force and not routing and not ns.GuideWaypointIsCurrent() then
+        if changed then
+            local sameStep = rxp.currentGuide == lastGuide and element.step == lastStep
+            if details and sameStep and ns.GuideWaypointTaken(details) then return end
+        else
+            if dismissed or not Free() then return end
+            force = true
+        end
     end
     local title, quest, objectives = ReadDetails(element)
     if force or changed then
-        local replacement = { guide = true, quest = quest, objectives = objectives, title = title }
+        local replacement = { guide = true, quest = quest, objectives = objectives, title = title, ownsQuest = OwnsQuest }
         if not ns.SetGuideWaypoint(title, map, x, y, replacement) then Stop() return end
-        details, dismissed = replacement, nil
+        details, dismissed, resting = replacement, nil, nil
         lastMap, lastX, lastY, lastTitle = map, x, y, title
     elseif details.quest ~= quest or details.objectives ~= objectives or lastTitle ~= title then
         details.quest, details.objectives, details.title = quest, objectives, title
@@ -125,12 +167,24 @@ local function OnMapUpdate()
     Sync(false)
 end
 
+local function OnSetStep()
+    local quest = On() and C_SuperTrack.GetSuperTrackedQuestID()
+    trackedByGuide = quest and quest ~= 0 and OwnsQuest(quest) and quest or nil
+end
+
+function ns.RestedXPTracked(quest)
+    local tracked = trackedByGuide
+    trackedByGuide = nil
+    return tracked ~= nil and tracked == quest
+end
+
 local function HookGuide()
     local rxp = _G.RXP
     if hooked or not (rxp and type(rxp.UpdateMap) == "function" and type(rxp.UpdateGotoSteps) == "function") then return end
     hooked = true
     hooksecurefunc(rxp, "UpdateMap", OnMapUpdate)
     hooksecurefunc(rxp, "UpdateGotoSteps", OnGuideUpdate)
+    if type(rxp.SetStep) == "function" then hooksecurefunc(rxp, "SetStep", OnSetStep) end
 end
 
 local function OnDismiss(gone)
@@ -166,10 +220,7 @@ local function Apply()
 end
 
 function ns.RestedXPPin()
-    local rxp = _G.RXP
-    local steps = rxp and rxp.RXPFrame and rxp.RXPFrame.activeSteps
-    if type(steps) ~= "table" then return false end
-    for _, step in ipairs(steps) do
+    for _, step in ipairs(ActiveSteps() or NONE) do
         local list = type(step) == "table" and step.elements
         if type(list) == "table" then
             for _, element in ipairs(list) do
