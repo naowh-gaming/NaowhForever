@@ -35,7 +35,7 @@ local SECTION_ORDERS = {
 local views = {}
 local kept, joined, spill = {}, {}, {}
 local fixed = {}
-local firsts = {}
+local homes, stood, unlocked, tiles = {}, {}, {}, {}
 local dragging, stale, keys, questLast
 
 local Layout = {}
@@ -203,7 +203,7 @@ end
 
 function Layout.New(content, kind, pad)
     local v = { content = content, kind = kind, pad = pad or C.PAD, headers = {}, used = {}, groups = {}, claims = {}, bags = {},
-        placed = {}, ranks = {}, leads = {} }
+        placed = {}, ranks = {}, leads = {}, stands = {}, behind = {} }
     views[#views + 1] = v
     return v
 end
@@ -245,7 +245,7 @@ local function Dropped(from, to)
     if not f then return end
     if from.cat and (v ~= to.view or from.cat ~= to.cat) then v.emptied = true end
     if v ~= to.view then return end
-    v.dropFrom, v.dropTo, v.dropID = from, to, f.id
+    v.dropFrom, v.dropTo, v.dropID, v.dropSent = from, to, f.id, nil
     if B.Lock.Pinned(f.id) and from.cat and from.cat == to.cat and to.spot then
         Categories.SetSpot(f.id, to.spot)
     elseif from.cat and from.cat ~= to.cat and Sections.PinOf(v.kind, f.id) == from.cat then
@@ -260,6 +260,8 @@ function Layout.Reset(v)
     wipe(v.bags)
     wipe(v.used)
     wipe(v.placed)
+    for _, button in ipairs(v.behind) do button.tile = nil end
+    wipe(v.behind)
     v.stamp = (v.stamp or 0) + 1
     v.emptied = nil
 end
@@ -340,9 +342,14 @@ local function Steady(v, key, list)
     return list
 end
 
-function Layout.Forget(v)
+function Layout.Rerank(v)
     wipe(v.ranks)
+end
+
+function Layout.Forget(v)
+    Layout.Rerank(v)
     wipe(v.leads)
+    wipe(v.stands)
 end
 
 local function Fill(v, list, columns, top, cat)
@@ -360,34 +367,77 @@ end
 
 local function Land(v)
     local from, to, id = v.dropFrom, v.dropTo, v.dropID
-    if not from or Holds(from, id) or not Holds(to, id) then return end
-    v.leads[from], v.leads[to] = v.leads[to], id
-    v.dropFrom, v.dropTo, v.dropID = nil, nil, nil
+    if not from then return end
+    if Holds(from, id) then
+        if from.busy then v.dropSent = true elseif v.dropSent then v.dropFrom = nil end
+        return
+    end
+    if not Holds(to, id) then return end
+    local leads, stands = v.leads, v.stands
+    leads[from], leads[to] = leads[to], leads[from]
+    stands[from], stands[to] = stands[to], stands[from]
+    if stands[to] ~= id then leads[to] = id end
+    v.dropFrom = nil
+end
+
+local function Prune(marks)
+    for button, id in pairs(marks) do
+        if not Holds(button, id) then marks[button] = nil end
+    end
+end
+
+local function Stays(v, id)
+    return Holding() == id or (v.dropFrom and v.dropID == id and v.dropFrom.busy) or B.Sorter.Running()
+end
+
+local function TileOf(v, id)
+    if v.leads[homes[id]] ~= id and stood[id] then homes[id] = stood[id] end
+    local home = homes[id]
+    local now = stood[id] or home
+    if Stays(v, id) then return now end
+    if not home.busy then return home end
+    return now.busy and unlocked[id] or now
 end
 
 local function Combine(v, list)
     Land(v)
-    wipe(firsts)
-    local leads, n = v.leads, 0
+    if not v.dropFrom then
+        Prune(v.leads)
+        Prune(v.stands)
+    end
+    wipe(homes)
+    wipe(stood)
+    wipe(unlocked)
+    wipe(tiles)
+    local leads, stands, n = v.leads, v.stands, 0
     for _, button in ipairs(list) do
         local f = button.facts
         button.total = f and f.count
         if f and (f.stack or 1) > 1 then
-            local first = firsts[f.id]
-            if not first or (leads[button] == f.id and leads[first] ~= f.id) then firsts[f.id] = button end
+            local home = homes[f.id]
+            if not home or (leads[button] == f.id and leads[home] ~= f.id) then homes[f.id] = button end
+            if stands[button] == f.id then stood[f.id] = stood[f.id] or button end
+            if not button.busy then unlocked[f.id] = unlocked[f.id] or button end
         end
     end
+    for id in pairs(homes) do tiles[id] = TileOf(v, id) end
     for _, button in ipairs(list) do
         local f = button.facts
-        local first = f and firsts[f.id]
-        if first and first ~= button then
-            first.total = first.total + f.count
-            leads[button] = nil
+        local tile = f and tiles[f.id]
+        local home = tile and homes[f.id]
+        if tile then
+            leads[button] = button == home and f.id or nil
+            stands[button] = button == tile and tile ~= home and f.id or nil
+        end
+        if tile and tile ~= button then
+            tile.total = tile.total + f.count
+            button.tile = tile
+            v.behind[#v.behind + 1] = button
             button:Hide()
-        else
-            if first then leads[button] = f.id end
+        end
+        if button == home or not tile then
             n = n + 1
-            list[n] = button
+            list[n] = tile or button
         end
     end
     for i = #list, n + 1, -1 do list[i] = nil end
@@ -395,6 +445,17 @@ local function Combine(v, list)
         if list[i].total then Button.Total(list[i], list[i].total) end
     end
     return list
+end
+
+function Layout.EachBehind(v, fn)
+    for _, button in ipairs(v.behind) do
+        if button.tile:IsShown() then fn(button, button:GetParent():GetID(), button:GetID()) end
+    end
+end
+
+function Layout.Fronts(button, bag, slot)
+    local other = bag and Grid.At(bag, slot)
+    return other ~= nil and other.tile == button
 end
 
 function Layout.Plain(v, bags, columns, top, only, drawn, combine)

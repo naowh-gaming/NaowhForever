@@ -24,7 +24,7 @@ ns.Journal.AddDungeon("Stratholme", {
             { npc = 11058, name = "Ezra Grimm", model = 10475, optional = true, encounters = { 2797 }, loot = { 276394, 276395, 276396, 273117 } },
             { npc = 11120, name = "Crimson Hammersmith", model = 10637, optional = true, encounters = { 2796 }, loot = { 276403, 276404, 276419 } },
             { npc = 11143, name = "Postmaster Malown", model = 10669, optional = true, encounters = { 2798 }, loot = { 13388, 13392, 13393, 13391, 13389, 13390 }, chance = { 23, 18, 17, 15, 13, 6 } },
-            { npc = 10812, name = "Grand Crusader Dathrohan", model = 10545, optional = true, loot = { 18717, 13369, 12103, 18718, 18720, 13359, 13348, 13360, 22334, 13353, 284587 }, chance = { 19, 19, 18, 18, 18, 18, 18, 17, 2, 2, 0 } },
+            { npc = 10812, name = "Grand Crusader Dathrohan", model = 10545, optional = true, loot = { 18717, 12103, 13369, 13359, 18720, 18718, 13348, 13360, 22334, 13353, 284587 }, chance = { 19, 19, 18, 18, 18, 18, 18, 17, 2, 2, 0 } },
             { npc = 14684, name = "Balzaphon", model = 7919, optional = true, loot = { 23126, 23124, 23125 }, chance = { 32, 29, 0 } },
         } },
         { name = "Service Entrance", bosses = {

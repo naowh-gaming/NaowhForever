@@ -1,4 +1,4 @@
--- TrainingWeapons.lua: the weapon skills each class learns, built from game build 1.60.1.70338.
+-- TrainingWeapons.lua: the weapon skills each class learns, built from game build 1.60.1.71619.
 local ns = _G.NaowhForever
 
 ns.TrainingWeapons = {

@@ -14,7 +14,7 @@ local PLAYER = "player"
 local CONTINENTS = { 1415, 1414 }
 local UNFOCUS_DELAY = 1
 
-local events, deferred
+local events, deferred, picked, followed
 
 local function On()
     return Jy.On() and S.Get("quests")
@@ -147,7 +147,51 @@ local function ForgetDismissed()
     if not quest or quest == 0 then Guide.Undismiss() end
 end
 
+local function Keeps(current, quest)
+    if current.quest == quest then return true end
+    local details = current.details
+    if details then return not details.ownsQuest or details.ownsQuest(quest) end
+    return current.batch ~= nil and not current.batch.spec.auto
+end
+
+local function LetGo(quest)
+    local was = picked
+    picked = quest
+    if quest or not was or C_SuperTrack.IsSuperTrackingAnything() then return false end
+    local current = Guide.Current()
+    if not current or current.atCamp then return false end
+    if current.quest ~= was then
+        if current.details then ns.KeepTracked() end
+        return false
+    end
+    ns.ClearWaypoint(true)
+    Guide.Undismiss()
+    return true
+end
+
+local function GuideTracked(quest)
+    if not (ns.RestedXPTracked and ns.RestedXPTracked(quest)) then
+        if quest then followed = nil end
+        return false
+    end
+    local current = Guide.Current()
+    local yours = picked or current and (current.quest or current)
+    if not UnitIsDeadOrGhost(PLAYER) and (not yours or yours == followed) then
+        followed = quest
+        return false
+    end
+    if quest ~= picked then ns.KeepTracked(picked) end
+    return true
+end
+
 local function OnSuperTrack(_, event)
+    if event == "NAVIGATION_DESTINATION_REACHED" then
+        picked = nil
+        return
+    end
+    local quest = C_SuperTrack.GetSuperTrackedQuestID()
+    if quest == 0 then quest = nil end
+    if event == "SUPER_TRACKING_CHANGED" and (GuideTracked(quest) or LetGo(quest)) then return end
     if event == "PLAYER_REGEN_ENABLED" then
         if not deferred then return end
         deferred = nil
@@ -155,24 +199,29 @@ local function OnSuperTrack(_, event)
         deferred = true
         return
     end
-    local quest = C_SuperTrack.GetSuperTrackedQuestID()
-    if not quest or quest == 0 then return C_Timer.After(UNFOCUS_DELAY, ForgetDismissed) end
+    if not quest then return C_Timer.After(UNFOCUS_DELAY, ForgetDismissed) end
     if quest == Guide.Dismissed() then return end
     Guide.Undismiss()
     local current = Guide.Current()
-    if current and (current.quest == quest or current.details or current.batch and not current.batch.spec.auto) then return end
+    if current and Keeps(current, quest) then return end
     if Jy.QuestPlan and S.Get("followObjectives") and not InCombatLockdown() then
         return Jy.QuestPlan.Track(quest, true)
     end
     local map, x, y = Target(quest)
-    if not map or not Far(map, x, y) then return end
+    if not map then return end
+    if not Far(map, x, y) then
+        local placed = ns.placedWaypoint
+        local details = current and current.details or not current and placed and placed.details
+        if details and details.ownsQuest and not details.ownsQuest(quest) then ns.RestGuideWaypoint(details) end
+        return
+    end
     local title = C_QuestLog.GetTitleForQuestID(quest) or ""
     Guide.Start(title, { { title, map, x * PERCENT, y * PERCENT } }, quest)
 end
 
 local function Apply()
     if not On() then
-        deferred = nil
+        deferred, picked, followed = nil, nil, nil
         if events then events:UnregisterAllEvents() end
         return
     end
@@ -181,6 +230,7 @@ local function Apply()
         events:SetScript("OnEvent", OnSuperTrack)
     end
     events:RegisterEvent("SUPER_TRACKING_CHANGED")
+    events:RegisterEvent("NAVIGATION_DESTINATION_REACHED")
     if Jy.QuestPlan then events:RegisterEvent("PLAYER_REGEN_ENABLED") end
 end
 

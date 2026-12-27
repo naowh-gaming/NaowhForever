@@ -119,7 +119,7 @@ local function Fixture(opts)
         Apply = function() end,
         ShowUnlockMode = function() end,
         HideUnlockMode = function() end,
-        IsBisItem = function(id) return opts.bis and opts.bis[id] end,
+        OnBisLists = function(id) return opts.bis ~= nil and opts.bis[id] ~= nil end,
         AuctionPrice = function(id)
             if opts.asked then opts.asked[id] = (opts.asked[id] or 0) + 1 end
             return opts.ah and opts.ah[id]

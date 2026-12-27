@@ -194,10 +194,10 @@ function Parts.ItemMarks(icon, size)
     return set
 end
 
-function Parts.PaintItemMarks(set, level, rank, forever, upgrade, inSet)
+function Parts.PaintItemMarks(set, level, rank, forever, upgrade, inSet, second)
     local shown = level and level > 1 or false
     set.level:SetText(shown and level or "")
-    set.rank:SetText(rank and Parts.RankMark(rank, MARK_STAR_DROP) or "")
+    set.rank:SetText((rank and Parts.RankMark(rank, MARK_STAR_DROP) or "") .. (second or ""))
     set.forever:SetShown(forever == true)
     set.up:SetShown(upgrade == true)
     if inSet and not set.gearMark then set.gearMark = SetMark(set) end
@@ -210,7 +210,7 @@ function Parts.PaintItemMarks(set, level, rank, forever, upgrade, inSet)
         end
         set.gearMark:SetShown(inSet == true)
     end
-    set.shade:SetShown(shown or rank ~= nil)
+    set.shade:SetShown(shown or rank ~= nil or second ~= nil)
     return shown
 end
 

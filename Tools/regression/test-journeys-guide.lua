@@ -27,6 +27,7 @@ local MAPS = {
 
 local frames, timers, printed, tickers = {}, {}, {}, {}
 local tracking, handedBack = 0, nil
+local pinTracked = false
 local QUESTS = { [101] = { 1457, 0.5, 0.5 }, [102] = { 1455, 0.5, 0.5 }, [106] = { CROSSING, 0.5, 0.5 } }
 QUESTS[116] = { DARNASSUS, 0.5, 0.5 }
 local here = { x = -4821.8, y = -1155.4, c = 0 }
@@ -172,8 +173,9 @@ local env = setmetatable({
         end,
     },
     C_SuperTrack = {
-        SetSuperTrackedUserWaypoint = function() tracking = 0 end,
-        ClearAllSuperTracked = function() tracking = 0 end,
+        SetSuperTrackedUserWaypoint = function() tracking, pinTracked = 0, true end,
+        ClearAllSuperTracked = function() tracking, pinTracked = 0, false end,
+        IsSuperTrackingAnything = function() return tracking ~= 0 or pinTracked end,
         GetSuperTrackedQuestID = function() return tracking end,
         SetSuperTrackedQuestID = function(id) tracking = id; handedBack = id end,
     },
@@ -905,6 +907,355 @@ ns.ClearGuideWaypoint(guide)
 Check(current == nil, "its own feed's clear takes it")
 Jy.Planner.Plan = realPlan
 ns.ClearGuideWaypoint()
+
+local onHide = {}
+-- Follow RestedXP over a journey: a quest you click wins until you clear it, and so does your corpse.
+do
+    local QUEST, WAYPOINT, CORPSE = 0, 1, 2
+    local corpse, dead = false, false
+    local qol = { enabled = true, waypoints = true, waypointRestedXP = true, waypointArrive = arriveYards }
+    env.C_Map.HasUserWaypoint = function() return current ~= nil end
+    env.C_SuperTrack.GetHighestPrioritySuperTrackingType = function()
+        if corpse then return CORPSE end
+        if tracking ~= 0 then return QUEST end
+        if current then return WAYPOINT end
+    end
+    env.UnitIsDeadOrGhost = function() return dead end
+    env.wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
+    local realQoL, realPin, realDead = ns.QoLSettings, ns.RestedXPPin, env.UnitIsDeadOrGhost
+    ns.QoLSettings = { Get = function(k) return qol[k] end, Set = function(k, v) qol[k] = v end }
+    local OWN, OTHER, NEAR = 107, 103, 102
+    local step = { active = true, elements = { { questId = OWN } } }
+    local element = { zone = DARNASSUS, x = 50, y = 50, title = "Guide stop", step = step }
+    local arrow = { element = element }
+    local rxp = { currentGuide = {}, arrowFrame = arrow, activeWaypoints = { element }, RXPFrame = { activeSteps = { step } },
+        settings = { profile = { showEnabled = true } }, UpdateMap = function() end, UpdateGotoSteps = function() end,
+        SetStep = function(id) tracking, pinTracked = id, false end }
+    env.RXP = rxp
+    ns.ClearWaypoint()
+    Jy.Guide.Forget()
+    Jy.Settings.Set("enabled", true)
+    combat, tracking, here = false, 0, { x = -4821.8, y = -1155.4, c = 0 }
+    local feed = assert(loadstring(Read("Core/Integrations/RestedXP/Waypoint.lua"), "Core/Integrations/RestedXP/Waypoint.lua"))
+    setfenv(feed, env)
+    feed()
+    ns.Apply()
+    local function Following()
+        local j = Jy.Guide.Current()
+        return j ~= nil and j.details ~= nil and j.title == "Guide stop"
+    end
+    local function Track(id)
+        tracking, pinTracked = id, false
+        Fire("SUPER_TRACKING_CHANGED")
+    end
+    Check(Following(), "RestedXP's destination is a journey")
+    Track(OWN)
+    Check(Following(), "RestedXP tracking its own step's quest leaves the guide's route alone")
+    Track(OTHER)
+    Check(Jy.Guide.Current() and Jy.Guide.Current().quest == OTHER, "a quest you click takes over from the guide")
+    rxp.UpdateGotoSteps()
+    Check(Jy.Guide.Current().quest == OTHER, "and the guide's next refresh leaves it")
+    ns.ClearWaypoint()
+    Check(not Jy.Guide.Current(), "cleared, its journey ends")
+    rxp.UpdateGotoSteps()
+    Check(Following(), "and the guide's route is back")
+    Track(NEAR)
+    Check(not Jy.Guide.Current() and current == nil and tracking == NEAR, "a clicked quest close by gets the game's own arrow")
+    rxp.UpdateGotoSteps()
+    Check(not Jy.Guide.Current(), "while it is tracked")
+    Track(0)
+    rxp.UpdateGotoSteps()
+    Check(Following(), "and untracking it brings the guide back")
+
+    -- RestedXP tracks its step's quest again as it reloads a step, and moves its arrow inside one.
+    local function Retrack(id)
+        Fire("SUPER_TRACKING_CHANGED")
+        rxp.SetStep(id)
+        Fire("SUPER_TRACKING_CHANGED")
+    end
+    Retrack(OWN)
+    Check(Following() and tracking == 0 and pinTracked, "RestedXP reloading its step leaves the arrow on the guide's pin")
+    Track(OTHER)
+    Retrack(OWN)
+    rxp.UpdateGotoSteps()
+    Check(Jy.Guide.Current().quest == OTHER and tracking == 0 and pinTracked, "nor does it take the way from a quest you clicked")
+    element.x = 52
+    rxp.UpdateGotoSteps()
+    Check(Jy.Guide.Current().quest == OTHER, "nor does the step's next point")
+    ns.ClearWaypoint()
+    rxp.UpdateGotoSteps()
+    Check(Following(), "cleared, the guide goes on from there")
+    Track(NEAR)
+    Retrack(OWN)
+    element.x = 50
+    rxp.UpdateGotoSteps()
+    Check(not Jy.Guide.Current() and tracking == NEAR, "a clicked quest close by keeps the game's arrow through both")
+    local nextStep = { active = true, elements = { { questId = OWN } } }
+    element.step, rxp.RXPFrame.activeSteps[1] = nextStep, nextStep
+    rxp.UpdateGotoSteps()
+    Check(Following(), "the guide's next step takes over")
+    Track(OWN)
+    Check(Following() and tracking == OWN, "the guide's own quest, clicked, leaves its route alone")
+    Track(0)
+    Check(Following() and pinTracked, "and unselected gives the arrow back to the guide's pin")
+    rxp.activeWaypoints = {}
+    rxp.UpdateGotoSteps()
+    Check(not Jy.Guide.Current(), "a step without a place has no route")
+    Retrack(OTHER)
+    Check(not Jy.Guide.Current() or Jy.Guide.Current().quest == OTHER, "a quest not the step's is not taken for the guide's")
+    ns.ClearWaypoint()
+    QUESTS[OWN] = QUESTS[OWN] or QUESTS[OTHER]
+    Retrack(OWN)
+    Check(Jy.Guide.Current() and Jy.Guide.Current().quest == OWN, "its quest gets a journey instead")
+    nextStep.track = tostring(OTHER)
+    Retrack(OTHER)
+    Check(Jy.Guide.Current().quest == OTHER, "which the guide's next quest replaces")
+    nextStep.track = nil
+    ns.ClearWaypoint()
+    rxp.activeWaypoints = { element }
+    rxp.UpdateGotoSteps()
+    Check(Following(), "and with a place again the guide has its route")
+    Jy.Guide.Undismiss()
+    local guideDetails = Jy.Guide.Details()
+    guideDetails.ownsQuest = nil
+    Track(OTHER)
+    Check(Following(), "a guide that cannot tell its own quests apart keeps its route")
+    guideDetails.ownsQuest = function() return false end
+    tracking = 0
+
+    -- With the world map open the game's waypoint waits for it to close, so the quest stays selected until then.
+    local mapOpen = true
+    local canvas = { GetMapID = function() return DARNASSUS end, RemoveAllPinsByTemplate = function() end }
+    local realShared = ns.Shared
+    ns.Shared = { OpenMap = { On = function() return true end, Spot = function() end } }
+    env.MapCanvasDataProviderMixin.GetMap = function() return canvas end
+    env.WorldMapFrame = { IsVisible = function() return mapOpen end, AddDataProvider = function() end,
+        HookScript = function(_, _, fn) onHide[#onHide + 1] = fn end }
+    local function CloseMap()
+        mapOpen = false
+        for _, fn in ipairs(onHide) do fn() end
+        RunTimers()
+        Fire("SUPER_TRACKING_CHANGED")
+    end
+    Track(OTHER)
+    Check(Jy.Guide.Current().quest == OTHER and tracking == OTHER, "map open: the quest you click has its journey")
+    Track(0)
+    Check(not Jy.Guide.Current() and not Jy.Guide.Dismissed(), "unselected on the map, the journey ends")
+    CloseMap()
+    rxp.UpdateGotoSteps()
+    Check(Following() and pinTracked, "and with the map closed the guide's route is back")
+    mapOpen = true
+    Track(OWN)
+    Track(0)
+    CloseMap()
+    Check(Following() and pinTracked, "so is the arrow on its pin after its own quest was selected and unselected")
+    mapOpen = true
+    Track(OTHER)
+    Track(0)
+    Track(NEAR)
+    CloseMap()
+    rxp.UpdateGotoSteps()
+    Check(not Jy.Guide.Current() and current == nil and tracking == NEAR, "a quest close by picked after it outlives the map closing")
+    Track(0)
+    rxp.UpdateGotoSteps()
+    mapOpen = true
+    Track(OTHER)
+    Check(Jy.Guide.Current().quest == OTHER, "selected again, it is the quest's once more")
+    CloseMap()
+    Check(Jy.Guide.Current().quest == OTHER and tracking == 0 and pinTracked,
+        "closing the map puts the journey's waypoint up, which is not letting the quest go")
+    pinTracked = false
+    Fire("SUPER_TRACKING_CHANGED")
+    Check(Jy.Guide.Current().quest == OTHER, "nor is the waypoint losing the game's arrow on the way")
+    mapOpen = true
+    Track(OTHER)
+    Fire("NAVIGATION_DESTINATION_REACHED", true)
+    Track(0)
+    Check(Jy.Guide.Current() and Jy.Guide.Current().quest == OTHER, "nor the game untracking it as it is reached")
+    Track(OTHER)
+    tracking, pinTracked = 0, true
+    Fire("SUPER_TRACKING_CHANGED")
+    Check(Jy.Guide.Current().quest == OTHER, "nor something else tracked in its place")
+    Track(OTHER)
+    combat = true
+    Track(0)
+    combat = false
+    Check(not Jy.Guide.Current(), "unselecting it in combat ends it too")
+    CloseMap()
+    env.WorldMapFrame, ns.Shared = nil, realShared
+    rxp.UpdateGotoSteps()
+    Check(Following(), "the guide once more")
+
+    dead = true
+    Fire("PLAYER_DEAD")
+    rxp.UpdateGotoSteps()
+    Check(current == nil and not Jy.Guide.Current(), "dead: the guide's pin and route make way for the corpse")
+    corpse, arrow.element = true, { title = "Corpse", generated = 1 }
+    Fire("PLAYER_ALIVE")
+    RunTimers()
+    rxp.UpdateGotoSteps()
+    Check(current == nil and not Jy.Guide.Current(), "and stay away as a ghost")
+    Retrack(OWN)
+    Check(current == nil and not Jy.Guide.Current(), "even as RestedXP loads a step")
+    dead, corpse, arrow.element = false, false, element
+    Fire("PLAYER_UNGHOST")
+    rxp.UpdateGotoSteps()
+    RunTimers()
+    Check(Following() and current ~= nil, "alive again, the guide's route is back")
+
+    Track(OTHER)
+    dead = true
+    Fire("PLAYER_DEAD")
+    rxp.UpdateGotoSteps()
+    Check(current == nil and not Jy.Guide.Current(), "a clicked quest's journey makes way for the corpse too, with no guide in its place")
+    dead, element.x = false, 54
+    Fire("PLAYER_UNGHOST")
+    rxp.UpdateGotoSteps()
+    Check(not Jy.Guide.Current(), "alive, the guide waits for the quest's journey to come back")
+    RunTimers()
+    Check(Jy.Guide.Current() and Jy.Guide.Current().quest == OTHER, "which it does")
+    ns.ClearWaypoint()
+    rxp.UpdateGotoSteps()
+    Check(Following(), "and clearing it gives the guide its route again")
+    ns.QoLSettings.Set("waypointRestedXP", false)
+    Check(not Jy.Guide.Current() and current == nil, "turned off, the guide's route goes")
+    ns.QoLSettings, ns.RestedXPPin, env.UnitIsDeadOrGhost, env.RXP = realQoL, realPin, realDead, nil
+    tracking = 0
+    Jy.Guide.Undismiss()
+    Jy.Guide.Forget()
+end
+
+-- Follow Polestar over a journey: the same, though it calls back only for changes of its own.
+do
+    local QUEST, WAYPOINT = 0, 1
+    local OWN, OTHER, NEAR = 107, 103, 102
+    local dead, target, tell = false, nil, nil
+    local qol = { enabled = true, waypoints = true, waypointPolestar = true, waypointPolestarStops = true, waypointNav = true,
+        waypointArrive = arriveYards }
+    local realQoL, realDead, realEnum = ns.QoLSettings, env.UnitIsDeadOrGhost, env.Enum.SuperTrackingType
+    ns.QoLSettings = { Get = function(k) return qol[k] end, Set = function(k, v) qol[k] = v end }
+    env.Enum.SuperTrackingType = { Quest = QUEST, UserWaypoint = WAYPOINT, Corpse = 2 }
+    env.C_SuperTrack.GetHighestPrioritySuperTrackingType = function()
+        if tracking ~= 0 then return QUEST end
+        if pinTracked and current then return WAYPOINT end
+    end
+    env.UnitIsDeadOrGhost = function() return dead end
+    env.IsLoggedIn = function() return true end
+    env.Polestar = { Nav = { API = { version = 1, minor = 1, Target = function() return target end,
+        Follow = function(_, fn) tell = fn return true end, Unfollow = function() tell = nil return true end,
+        Dismiss = function() target = nil return true end } } }
+    ns.ClearWaypoint()
+    Jy.Guide.Forget()
+    combat, tracking, here = false, 0, { x = -4821.8, y = -1155.4, c = 0 }
+    target = { map = DARNASSUS, x = 0.5, y = 0.5, title = "Slay wolves", kind = "kill", quest = OWN }
+    local feed = assert(loadstring(Read("Core/Integrations/Polestar/Waypoint.lua"), "Core/Integrations/Polestar/Waypoint.lua"))
+    setfenv(feed, env)
+    feed()
+    ns.Apply()
+    RunTimers()
+    local function Following()
+        local j = Jy.Guide.Current()
+        return j ~= nil and j.details ~= nil and j.details.ownsQuest ~= nil
+    end
+    local function Track(id)
+        Fire("SUPER_TRACKING_CHANGED")
+        RunTimers()
+        tracking, pinTracked = id, false
+        Fire("SUPER_TRACKING_CHANGED")
+        RunTimers()
+    end
+    local function Replan(title)
+        target.next = { map = DARNASSUS, x = 0.5, y = 0.5, kind = "walk", title = title }
+        tell()
+        RunTimers()
+    end
+    Check(Following(), "Polestar's target is a journey")
+    Track(OWN)
+    Check(Following(), "tracking the target's own quest leaves it")
+    Track(OTHER)
+    Check(Jy.Guide.Current() and Jy.Guide.Current().quest == OTHER, "a quest you click takes over from Polestar")
+    Replan("Walk to the boat")
+    Check(Jy.Guide.Current().quest == OTHER, "and keeps the way as Polestar plans again")
+    ns.ClearWaypoint()
+    RunTimers()
+    Check(Following(), "cleared, Polestar's route is back without a change of its own")
+    Track(NEAR)
+    Check(not Jy.Guide.Current() and current == nil and tracking == NEAR, "a clicked quest close by gets the game's own arrow")
+    Replan("Walk to the flight master")
+    Check(not Jy.Guide.Current(), "which planning again leaves")
+    Track(0)
+    Check(Following(), "untracked, Polestar is back")
+    Track(OTHER)
+    target = { map = DARNASSUS, x = 0.5, y = 0.5, title = "Hand it in", kind = "turnin", quest = OWN }
+    tell()
+    RunTimers()
+    Check(Following(), "Polestar's next goal takes over")
+
+    dead = true
+    Fire("PLAYER_DEAD")
+    RunTimers()
+    Check(current == nil and not Jy.Guide.Current(), "dead: Polestar's pin and route make way for the corpse")
+    target = { map = DARNASSUS, x = 0.5, y = 0.5, title = "Slay wolves", kind = "kill", quest = OWN }
+    tell()
+    RunTimers()
+    Check(current == nil and not Jy.Guide.Current(), "a new goal while dead starts no route")
+    dead = false
+    Fire("PLAYER_UNGHOST")
+    RunTimers()
+    RunTimers()
+    Check(Following(), "and are back once alive")
+    Track(OTHER)
+    dead = true
+    Fire("PLAYER_DEAD")
+    RunTimers()
+    dead = false
+    Fire("PLAYER_UNGHOST")
+    RunTimers()
+    RunTimers()
+    Check(Jy.Guide.Current() and Jy.Guide.Current().quest == OTHER, "dead on a quest of yours, its journey is the one back")
+    ns.ClearWaypoint()
+    RunTimers()
+    Check(Following(), "and clearing that hands back to Polestar")
+
+    local plan = Jy.Planner.Plan
+    Jy.Planner.Plan = function(...)
+        coroutine.yield()
+        return plan(...)
+    end
+    Track(OTHER)
+    RunTimers()
+    Check(Jy.Guide.Current().quest == OTHER and not Jy.Guide.Current().plan and current,
+        "a quest's route still being planned keeps the way, Polestar's pin up until its first step")
+    for _, frame in ipairs(frames) do if frame.scripts.OnUpdate then frame.scripts.OnUpdate(frame) end end
+    RunTimers()
+    Jy.Planner.Plan = plan
+    Check(Jy.Guide.Current() and Jy.Guide.Current().plan and ns.placedWaypoint.details == nil, "which then replaces it")
+    ns.ClearWaypoint()
+    RunTimers()
+    Check(Following(), "and clearing it hands back again")
+
+    local mapOpen, realShared = true, ns.Shared
+    ns.Shared = { OpenMap = { On = function() return true end, Spot = function() end } }
+    env.WorldMapFrame = { IsVisible = function() return mapOpen end, AddDataProvider = function() end,
+        HookScript = function(_, _, fn) onHide[#onHide + 1] = fn end }
+    Track(NEAR)
+    Track(0)
+    mapOpen = false
+    for _, fn in ipairs(onHide) do fn() end
+    RunTimers()
+    Fire("SUPER_TRACKING_CHANGED")
+    RunTimers()
+    Check(Following() and pinTracked, "a quest close by selected and unselected on the map: Polestar's route is back as it closes")
+    env.WorldMapFrame, ns.Shared = nil, realShared
+
+    qol.waypointPolestar = false
+    ns.Apply()
+    Check(not Jy.Guide.Current() and current == nil and tell == nil, "turned off, its route goes")
+    ns.QoLSettings, env.UnitIsDeadOrGhost, env.Enum.SuperTrackingType, env.Polestar = realQoL, realDead, realEnum, nil
+    tracking = 0
+    Jy.Guide.Undismiss()
+    Jy.Guide.Forget()
+end
 
 Jy.Settings.Set("enabled", false)
 Check(not Jy.Guide.Current(), "turning Journeys off ends the journey")

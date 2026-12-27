@@ -203,7 +203,7 @@ local ns = { FitPixels = function(_, fit) fit(1) end, GamepadStandDown = functio
     Confirm = function(text, onYes) state.asked = text; if state.answer ~= false then onYes() end end,
     ShowCopyLine = function(_, text) state.copied = text end,
     PromptText = function(_, _, _, onAccept) onAccept(state.paste) end,
-    IsBisItem = function(id) return state.bis[id] end,
+    OnBisLists = function(id) return state.bis[id] ~= nil end,
 }
 function ns.OnApply(fn) local was = ns.Apply ns.Apply = function(...) was(...) fn(...) end end
 
