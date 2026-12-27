@@ -423,7 +423,8 @@ function ns.RestGuideWaypoint(details)
     local waiting = pending ~= nil and pending[PLACE_FIELDS] == details
     if waiting then DropPending() end
     local placed = ns.placedWaypoint
-    local up = not pending and placed ~= nil and placed.details == details and StillPlaced()
+    local replaced = pending ~= nil or ns.JourneyDestination ~= nil and ns.JourneyDestination() ~= nil
+    local up = not replaced and placed ~= nil and placed.details == details and StillPlaced()
     if up then
         if MapOpen() then Hold(RELEASE) else Release() end
     end

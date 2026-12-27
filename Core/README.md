@@ -496,7 +496,8 @@ Waypoints
   Check those fields and the arrow title getter when Zygor Forever updates.
 - `ns.RestGuideWaypoint(details)` takes a guide destination down for a while (you died, or picked a quest
   close by) and leaves the corpse or quest the game tracks alone, where `ns.ClearWaypoint` untracks everything.
-  The feed that placed it puts it back.
+  The feed that placed it puts it back. A pin that a journey of yours is about to replace is left: clearing it
+  would read as you ending that journey.
 - `ns.GuideWaypointTaken(details)` says whether something of yours has the way in place of that guide destination: a
   journey, a pin, a quest that is not the guide's own (`details.ownsQuest`) or another tracked map icon. Nothing up
   at all, or your corpse, is not.
