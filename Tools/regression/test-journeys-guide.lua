@@ -27,6 +27,7 @@ local MAPS = {
 
 local frames, timers, printed, tickers = {}, {}, {}, {}
 local tracking, handedBack = 0, nil
+local pinTracked = false
 local QUESTS = { [101] = { 1457, 0.5, 0.5 }, [102] = { 1455, 0.5, 0.5 }, [106] = { CROSSING, 0.5, 0.5 } }
 QUESTS[116] = { DARNASSUS, 0.5, 0.5 }
 local here = { x = -4821.8, y = -1155.4, c = 0 }
@@ -172,8 +173,9 @@ local env = setmetatable({
         end,
     },
     C_SuperTrack = {
-        SetSuperTrackedUserWaypoint = function() tracking = 0 end,
-        ClearAllSuperTracked = function() tracking = 0 end,
+        SetSuperTrackedUserWaypoint = function() tracking, pinTracked = 0, true end,
+        ClearAllSuperTracked = function() tracking, pinTracked = 0, false end,
+        IsSuperTrackingAnything = function() return tracking ~= 0 or pinTracked end,
         GetSuperTrackedQuestID = function() return tracking end,
         SetSuperTrackedQuestID = function(id) tracking = id; handedBack = id end,
     },
@@ -941,7 +943,7 @@ do
         return j ~= nil and j.details ~= nil and j.title == "Guide stop"
     end
     local function Track(id)
-        tracking = id
+        tracking, pinTracked = id, false
         Fire("SUPER_TRACKING_CHANGED")
     end
     Check(Following(), "RestedXP's destination is a journey")
@@ -968,6 +970,56 @@ do
     Check(Following(), "a guide that cannot tell its own quests apart keeps its route")
     guideDetails.ownsQuest = function() return false end
     tracking = 0
+
+    -- With the world map open the game's waypoint waits for it to close, so the quest stays selected until then.
+    local onHide = {}
+    local mapOpen = true
+    local canvas = { GetMapID = function() return DARNASSUS end, RemoveAllPinsByTemplate = function() end }
+    local realShared = ns.Shared
+    ns.Shared = { OpenMap = { On = function() return true end, Spot = function() end } }
+    env.MapCanvasDataProviderMixin.GetMap = function() return canvas end
+    env.WorldMapFrame = { IsVisible = function() return mapOpen end, AddDataProvider = function() end,
+        HookScript = function(_, _, fn) onHide[#onHide + 1] = fn end }
+    local function CloseMap()
+        mapOpen = false
+        for _, fn in ipairs(onHide) do fn() end
+        RunTimers()
+        Fire("SUPER_TRACKING_CHANGED")
+    end
+    Track(OTHER)
+    Check(Jy.Guide.Current().quest == OTHER and tracking == OTHER, "map open: the quest you click has its journey")
+    Track(0)
+    Check(not Jy.Guide.Current() and not Jy.Guide.Dismissed(), "unselected on the map, the journey ends")
+    CloseMap()
+    rxp.UpdateGotoSteps()
+    Check(Following() and pinTracked, "and with the map closed the guide's route is back")
+    mapOpen = true
+    Track(OTHER)
+    Check(Jy.Guide.Current().quest == OTHER, "selected again, it is the quest's once more")
+    CloseMap()
+    Check(Jy.Guide.Current().quest == OTHER and tracking == 0 and pinTracked,
+        "closing the map puts the journey's waypoint up, which is not letting the quest go")
+    pinTracked = false
+    Fire("SUPER_TRACKING_CHANGED")
+    Check(Jy.Guide.Current().quest == OTHER, "nor is the waypoint losing the game's arrow on the way")
+    mapOpen = true
+    Track(OTHER)
+    Fire("NAVIGATION_DESTINATION_REACHED", true)
+    Track(0)
+    Check(Jy.Guide.Current() and Jy.Guide.Current().quest == OTHER, "nor the game untracking it as it is reached")
+    Track(OTHER)
+    tracking, pinTracked = 0, true
+    Fire("SUPER_TRACKING_CHANGED")
+    Check(Jy.Guide.Current().quest == OTHER, "nor something else tracked in its place")
+    Track(OTHER)
+    combat = true
+    Track(0)
+    combat = false
+    Check(not Jy.Guide.Current(), "unselecting it in combat ends it too")
+    CloseMap()
+    env.WorldMapFrame, ns.Shared = nil, realShared
+    rxp.UpdateGotoSteps()
+    Check(Following(), "the guide once more")
 
     dead = true
     Fire("PLAYER_DEAD")
