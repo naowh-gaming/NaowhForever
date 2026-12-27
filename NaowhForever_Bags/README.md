@@ -53,6 +53,8 @@ NaowhForever_Bags/
     Sections.lua          your own By Bag sections, one set for the bags and one for the bank: order, rules, pins,
                           folds, Ignore Sort (Bags.Sections)
     Sorter.lua            NF's sort: merges stacks, special bags first, ignored bags, Undo (Bags.Sorter)
+    Haul.lua              a combined item dragged to another bag: the rest of its stacks after the one you dropped
+                          (Bags.Haul)
     Mover.lua             many items moved at a pace: Sell Junk, Move Matches, deposit and withdraw (Bags.Mover)
     Quick.lua             the bag items Comprehend Scroll, Disenchant and Pick Lock can take, and the next one
                           (Bags.Quick)
@@ -142,13 +144,20 @@ NaowhForever_Bags/
   stacks, on one of its stacks in that section: the first to begin with, and then the same one until it is used up
   or you sort (`leads`), so a split dropped in another slot doesn't move the tile. Dragging the tile moves it to the
   slot it was dropped on, once the bags show the move (`Land`). The other stacks' buttons are hidden, not merged, and
-  the rest close up behind it. When the tile's stack is locked, as one put in a mail or a trade is, the tile stands on the next
+  the rest close up behind it. When the tile's stack is used up or leaves, the next one takes its place on screen, and
+  a stack that joins a tile or leaves it moves nothing else you can see while an empty slot after your items can make
+  up for it (`seats`, which slot's place each button stands in, until you sort). When the tile's stack is locked, as one put in a mail or a trade is, the tile stands on the next
   unlocked one (`stands`) in the same place, so another click uses that, and goes back if the first is taken out. It
   stays put while its stack is on the cursor or on its way to another slot, and during a sort. A stack dragged into a
   mail was locked all along, so CURSOR_CHANGED, registered only with this on, lays the window out when you let go.
   Closing the bags clears New on the stacks behind a tile too (`Layout.EachBehind`), and Bag Worth's number shows on
   the tile when the stack it belongs to is behind it (`Layout.Fronts`). Every tile is still a real slot,
-  so a click uses or moves that one stack, as in the game's bags.
+  so a click uses that one stack, as in the game's bags, but between bags a tile moves as the one stack it looks like.
+  Dragged to another area (your bags, the ammo bags, the reagent bag, a bank, or a bag on the bar), the stack you
+  dropped is followed by every other one that fits (`Haul`), and those that don't stay where the tile was. By Type
+  shows all your bags as one, so there it moves only the stack you dragged; so does holding a modifier key. The game
+  swaps two stacks that don't fit in one, so while you carry an item, a button over its tile (`Layout.Catch`) takes
+  the drop and puts it on a stack with room or in an empty slot. That button isn't there for the tile you picked up.
   It is only for the bag window: in the bank you pick stacks to withdraw. While it is on, the window lays out again on
   every bag change, as By Type always does, so the total is never stale.
 - Sort is NF's own (`Rules/Sorter.lua`): it merges part stacks (splitting off just enough when two won't fit in
