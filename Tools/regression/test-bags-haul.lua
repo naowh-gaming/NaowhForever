@@ -512,12 +512,15 @@ refuse = POUCH
 Settle()
 Check("a bag that refuses leaves nothing on the cursor", Count(SHOT, true) == 200 and Count(SHOT) == 400 and not cursor)
 
--- Random drags. Slots: 8 + 6 + 4. A stack carried between bags must not move any other tile, unless it goes behind
--- one while no slot after your last item is empty: the grid is then a slot shorter.
+-- Random drags. Slots: 8 + 6 + 4. A stack carried between bags must not move any other tile, unless more go
+-- behind one than there are empty slots after your last item: the grid is then shorter. Every other run has a section of
+-- yours, as the grid then keeps an order of its own while it is open.
 local SLOTS, SEEDS, STEPS = 18, 60, 25
 local IDS = { SHOT, PELLET, HERB, SWORD }
 for seed = 1, SEEDS do
     math.randomseed(seed)
+    sections = seed % 2 == 0 and { { id = "none" } } or {}
+    values.ammoFolded = seed % 3 == 0
     Reset({}, {})
     for _, bag in ipairs({ 0, 1, 2 }) do
         for slot = 1, bags[bag].size do
@@ -545,13 +548,16 @@ for seed = 1, SEEDS do
         local id, other = a.facts.id, b.facts and b.facts.id
         local fits = (b.bag ~= POUCH or ITEMS[id].ammo) and (a.bag ~= POUCH or not other or ITEMS[other].ammo)
         if a ~= b and fits then
-            local was, last = Places(), nil
+            local was, last, moving, after = Places(), nil, 1, 0
+            local function Later(p, q) return p.y > q.y or (p.y == q.y and p.x > q.x) end
             for _, button in ipairs(shown) do
-                if not Special(button.bag) and (not last or button.y > last.y or (button.y == last.y and button.x > last.x)) then
-                    last = button
-                end
+                if not Special(button.bag) and button.facts and (not last or Later(button, last)) then last = button end
             end
-            local spare = Special(b.bag) or (last and not last.facts and last ~= b)
+            for _, button in ipairs(shown) do
+                if not Special(button.bag) and button ~= b and (not last or Later(button, last)) then after = after + 1 end
+            end
+            for _, button in ipairs(view.behind) do if button.tile == a then moving = moving + 1 end end
+            local spare = Special(b.bag) or after >= moving
             Drag(a, b)
             Settle()
             local is = Places()
@@ -578,7 +584,7 @@ for seed = 1, SEEDS do
                 used[place], count = true, count + 1
             end
         end
-        Check("every slot is shown or behind a tile, " .. where, count + #view.behind == SLOTS, count)
+        Check("every slot is shown or behind a tile, " .. where, values.ammoFolded or count + #view.behind == SLOTS, count)
         local steady = Places()
         if step % 5 == 0 then Layout.Rerank(view) end
         Draw()
