@@ -513,11 +513,13 @@ Settle()
 Check("a bag that refuses leaves nothing on the cursor", Count(SHOT, true) == 200 and Count(SHOT) == 400 and not cursor)
 
 -- Random drags. Slots: 8 + 6 + 4. A stack carried between bags must not move any other tile, unless it goes behind
--- one while no slot after your last item is empty: the grid is then a slot shorter.
+-- one while no slot after your last item is empty: the grid is then a slot shorter. Every other run has a section of
+-- yours, as the grid then keeps an order of its own while it is open.
 local SLOTS, SEEDS, STEPS = 18, 60, 25
 local IDS = { SHOT, PELLET, HERB, SWORD }
 for seed = 1, SEEDS do
     math.randomseed(seed)
+    sections = seed % 2 == 0 and { { id = "none" } } or {}
     Reset({}, {})
     for _, bag in ipairs({ 0, 1, 2 }) do
         for slot = 1, bags[bag].size do
