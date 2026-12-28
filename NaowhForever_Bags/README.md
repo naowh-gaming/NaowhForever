@@ -344,6 +344,7 @@ NaowhForever_Bags/
 - A title's move row takes what the title shows, by working out each item's section again as it goes (`Categories.Under`),
   so an item that changed section since the click stays. Sell All leaves gear set items as well as protected ones, since
   a set piece in your bags looks like any other gear, and asks first, since a vendor sells back only the last few.
+  Nothing moves out of an ammo bag you've hidden, as its items never show under a title.
 - Mail skips soulbound items, which the game refuses one error at a time; items bound to the account can be mailed.
 - Hovering a bulk action shows how many items and slots match across its source bags. Mail and
   a trade count only what fits in their free slots. Selling skips items with no vendor value. The counts are estimates

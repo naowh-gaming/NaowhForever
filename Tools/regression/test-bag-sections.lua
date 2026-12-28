@@ -418,6 +418,17 @@ values.ammoFolded = true
 After(bagView, 4)
 Check("ammo in reagent slot folds, herb bag remains", #Layout.Placed(bagView) == 13
     and Label(ammo) == "+ Ammo (2/3)")
+values.ammoBag, bags[1].family = false, 1
+After(bagView, 4)
+Check("a hidden ammo bag is left out of what a title moves, but still takes ammo you drop",
+    table.concat(Layout.Bags(bagView, true), ",") == "0,2,3,4" and #Layout.Bags(bagView) == 6)
+Layout.Reset(bagView)
+Layout.Categories(bagView, { 0, 1 }, 4, C.PAD)
+Check("By Type shows its ammo, so a title moves it", #Layout.Bags(bagView, true) == 2)
+values.ammoBag = true
+After(bagView, 4)
+Check("and so does By Bag once it is shown", #Layout.Bags(bagView, true) == 6)
+bags[1].family = 32
 values.ammoBag, values.ammoFolded, env.bit.band = nil, nil, oldBand
 
 Reset({ [BANK_1] = 5, [BANK_2] = 5 })

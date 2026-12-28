@@ -466,5 +466,8 @@ values.categories = false
 local mine = B.Sections.Add("bags", "Herbs", "type:herb")
 B.BagSectionMenu({ view = view, kind = "bags" }, "bags", mine)
 Check("a By Bag section moves the same way", Click(menus[#menus].rows["Deposit All"]) == "herb")
+view.unseen[0] = true
+B.BagSectionMenu({ view = view, kind = "bags" }, "bags", mine)
+Check("but nothing from a bag the window hides", menus[#menus].rows["Deposit All"].enabled == false)
 
 print(("PASS bags groups: %d checks"):format(checks))

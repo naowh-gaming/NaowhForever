@@ -108,7 +108,7 @@ local function SellAll(name, bags, test)
 end
 
 local function MoveAll(root, owner, name, holds, part)
-    local where, bags = Mover.Where(), B.Layout.Bags(owner.view)
+    local where, bags = Mover.Where(), B.Layout.Bags(owner.view, true)
     local test = where == "vendor" and function(f) return not f.set and holds(f) end or holds
     local text = where == "bank" and owner.view.kind == "bank" and TEXT_WITHDRAW_ALL or MOVE_ALL[where] or TEXT_MOVE_ALL
     local row = root:CreateButton(part and TEXT_MOVE_PART:format(text, part) or text, function()
