@@ -56,6 +56,7 @@ local SPELL_NAMES = { [8932] = 'Food', [21023] = 'Food', [8766] = 'Drink', [1179
     [13810] = 'Blessed Sunfruit', [13813] = 'Blessed Sunfruit Juice' }
 local SPELL_IDS = { [430] = 'Drink', [433] = 'Food', [1249500] = 'Nutritious Food', [1249920] = 'Nutritious Drink' }
 KNOWN[21151] = { 132794, 0, 25804, 5 } -- Rumsey Rum Black Label
+KNOWN[227286] = { 132794, 0, 460332, 5 } -- Warmed Rumsey Rum with Cream
 KNOWN[8766] = { 132794, 0, 1135, 5 }   -- Morning Glory Dew
 KNOWN[13724] = { 133989, 0, 1226814, 5 } -- Enriched Manna Biscuit, food and drink in one
 KNOWN[13810] = { 134062, 0, 18124, 5 } -- Blessed Sunfruit
@@ -2190,6 +2191,10 @@ do
     s.CB.ScanBags()
     check('scan adds Black Label once alongside NF Drink',
         table.concat(s.settings.consumableBarItems, ',') == 'macro:food,macro:drink,21151')
+    s.bags[0] = { 227286 }
+    s.CB.ScanBags()
+    check('and Warmed Rumsey Rum with Cream beside it',
+        table.concat(s.settings.consumableBarItems, ',') == 'macro:food,macro:drink,21151,227286')
     local warrior = fixture({ consumableBar = true, consumableBarItems = { 'smart:food' } }, false, 'WARRIOR')
     local box = warrior.editor()
     warrior.cursor = { 'item', 21151 }
