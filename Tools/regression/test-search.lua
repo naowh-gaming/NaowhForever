@@ -8,7 +8,8 @@ local function Check(label, ok) assert(ok, label); checks = checks + 1 end
 
 local ns = { Shared = {} }
 local tipReads = 0
-local env = setmetatable({ _G = { NaowhForever = ns }, C_TooltipInfo = { GetHyperlink = function(link)
+local env = setmetatable({ _G = { NaowhForever = ns }, wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
+    C_TooltipInfo = { GetHyperlink = function(link)
     tipReads = tipReads + 1
     if link ~= "item:118" then return nil end
     return { lines = { { leftText = "Minor Healing Potion" }, { leftText = "Use: Restores 70 to 90 health." },
@@ -78,6 +79,8 @@ Check("read once for the same item, in another slot or window too", tipReads == 
     and M("tip:unique", { link = potion.link, complete = true }) and tipReads == 1)
 potion.link = "item:858"
 Check("and again when the slot holds another", not M("tip:restores", potion) and tipReads == 2)
+Search.TipsChanged()
+Check("and again once the bags reopen", M("tip:minor", { link = "item:118", complete = true }) and tipReads == 3)
 Check("an item with no link has no tooltip", not M("tip:restores", sword))
 
 local function Problem(text)
