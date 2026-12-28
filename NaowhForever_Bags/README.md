@@ -120,6 +120,7 @@ NaowhForever_Bags/
   is still what adds an item, and its glow still goes when you point at it. An item in a folded section wasn't seen, so
   closing the bags doesn't end it. A time you pick counts from when the bags close on the item, and is checked only as
   they open, so nothing moves while you look. The Clear link clears what its title shows, not a new item pinned elsewhere.
+  Nothing is new in the bank, so what you deposit goes straight to its section there.
 - It steps aside for another bag addon (`Shared.Bags.OtherAddon`): with one loaded the window never builds and the
   bag keys are left alone, and NF's marks keep drawing on that addon as before.
 - The bag keys are followed, not replaced: `ToggleAllBags`, `OpenAllBags`, `CloseAllBags`, `ToggleBackpack`,
@@ -242,7 +243,8 @@ NaowhForever_Bags/
   Bag Marks.
 - A shared code (`NFBAGS1:`) holds names, rules, check order, group names and splits, and is read as plain data with
   `Shared.Decode`. Types and slots travel as IDs (`#7:9`, `#invtype_chest`), looked up in the lists the rule editor
-  offers and never passed to the game. Importing only ever adds, and leaves out a section you already have.
+  offers and never passed to the game. Importing only ever adds, and leaves out a section you already have. A rule
+  with a term it can't read travels as it is, since without that term it would take more.
 - Separate Gear Sets (`splitSets`, off by default) gives each equipment set a section, placed before Gear Sets until
   you move it. An item in more than one set stays in Gear Sets, and so does one whose own set's section is hidden.
   Sets are matched by item ID, so a spare copy of a set piece lands with the set. The section's ID is the set's

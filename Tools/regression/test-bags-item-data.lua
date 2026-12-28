@@ -242,7 +242,7 @@ NextFrame()
 local first, second = B.Items.Facts(BAG, 1), B.Items.Facts(BAG, 2)
 check("sets are named in the game's order", table.concat(B.Items.SetNames(), ",") == "Tank,Heal")
 check("an item worn twice in one set belongs to that set", first.set and first.onlySet == "Tank")
-check("one in two sets belongs to neither alone", second.set == "tank heal" and not second.onlySet)
+check("one in two sets belongs to neither alone", second.set == "tank\nheal" and not second.onlySet)
 window:Hide()
 quest = 456
 gearSets = { { name = "Heal", ids = { CACHED } } }

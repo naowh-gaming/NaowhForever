@@ -12,6 +12,10 @@ local S = B.Settings
 local KEEP = "newKeep"
 local LASTS = { close = 0, ten = 600, hour = 3600, clear = math.huge }
 local UNSEEN = 0
+local BANK = {}
+for _, list in ipairs({ B.C.BANK_BAGS, B.C.ACCOUNT_BAGS }) do
+    for _, bag in ipairs(list) do BANK[bag] = true end
+end
 
 local listeners = {}
 local spot, held
@@ -44,6 +48,7 @@ local function Drop(bag, slot, guid)
 end
 
 function News.Is(bag, slot)
+    if BANK[bag] then return false end
     local new, list = IsNewItem(bag, slot), Held()
     if not new and next(list) == nil then return false end
     local guid = Guid(bag, slot)

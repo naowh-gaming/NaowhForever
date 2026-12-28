@@ -2,7 +2,7 @@
 -- an item stays new when you point at it, though the game then forgets it, and when it moves to another slot; closing
 -- the bags ends it for what you saw, at once or after the time you picked, counted from when they closed; Until You Clear
 -- Them lasts through a reload; Clear takes every new item or only the ones it is given; what left your bags is
--- forgotten; and with nothing new no item is looked up.
+-- forgotten; nothing is new in the bank; and with nothing new no item is looked up.
 -- Run from the repo root: lua Tools/regression/test-bags-news.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -18,7 +18,7 @@ end
 
 local News, told
 local function Reload()
-    local B = { Settings = { Get = function(key) return settings[key] end } }
+    local B = { Settings = { Get = function(key) return settings[key] end }, C = { BANK_BAGS = { 6 }, ACCOUNT_BAGS = { 12 } } }
     local ns = { Bags = B, Shared = { Inventory = { Mine = function() return mine end } } }
     local env = setmetatable({
         _G = { NaowhForever = ns },
@@ -57,6 +57,10 @@ Loot(0, 3, 3, "herb")
 Check("what you pick up is", News.Is(0, 2) and News.Is(0, 3) and News.Any(BAGS))
 flagged.cloth = nil
 Check("and stays new after you point at it", News.Is(0, 2) and not News.Is(0, 1))
+slots["6:1"], slots["12:1"] = slots["0:2"], slots["0:3"]
+Check("but not once it is in the bank, whatever the game says", not News.Is(6, 1) and not News.Is(12, 1)
+    and not News.Any({ [6] = true, [12] = true }))
+slots["6:1"], slots["12:1"] = nil, nil
 slots["1:1"], slots["0:2"] = slots["0:2"], nil
 Check("and after a sort moves it", News.Is(1, 1))
 Close("0:1", "0:2", "1:1")

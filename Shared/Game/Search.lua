@@ -38,8 +38,7 @@ local COMPARERS = {
 }
 local TEXT_FIELDS = { "name", "type", "subtype", "slot", "category", "set" }
 
-local cache = {}
-local derived = {}
+local cache, tips, derived = {}, {}, {}
 local source, at, problems
 local Either, Build, Write
 
@@ -118,7 +117,7 @@ local function Text(field, sign, start)
         Problem("text", source:sub(start, at - 1))
         return nil
     end
-    return { kind = "text", field = field, sign = field == "set" and ":" or sign, value = value }
+    return { kind = "text", field = field, sign = sign, value = value }
 end
 
 local function Keyed()
@@ -204,16 +203,17 @@ function Search.Parse(text)
 end
 
 local function TipText(f)
-    if f.tipLink == f.link then return f.tip end
-    local data = f.link and f.complete and C_TooltipInfo.GetHyperlink(f.link)
+    if not f.link then return nil end
+    if tips[f.link] then return tips[f.link] end
+    local data = f.complete and C_TooltipInfo.GetHyperlink(f.link)
     if not data then return nil end
     local lines = {}
     for _, line in ipairs(data.lines) do
         if line.leftText then lines[#lines + 1] = line.leftText:lower() end
         if line.rightText then lines[#lines + 1] = line.rightText:lower() end
     end
-    f.tip, f.tipLink = table.concat(lines, LINE_BREAK), f.link
-    return f.tip
+    tips[f.link] = table.concat(lines, LINE_BREAK)
+    return tips[f.link]
 end
 
 local function Has(text, value)
@@ -230,6 +230,11 @@ local function TypeTest(value, Same)
     return function(f) return Same(f.type, value) or Same(f.subtype, value) end
 end
 
+local function InSet(value)
+    local line = LINE_BREAK .. value .. LINE_BREAK
+    return function(f) return f.set ~= nil and Has(LINE_BREAK .. f.set .. LINE_BREAK, line) end
+end
+
 local BUILD = {
     any = function(node)
         local value = node.value
@@ -243,6 +248,7 @@ local BUILD = {
     text = function(node)
         local field, value, Same = node.field, node.value, node.sign == "=" and Is or Has
         if field == "type" then return TypeTest(value, Same) end
+        if field == "set" and Same == Is then return InSet(value) end
         if field == "tip" then return function(f) return Has(TipText(f), value) end end
         return function(f) return Same(f[field], value) end
     end,
