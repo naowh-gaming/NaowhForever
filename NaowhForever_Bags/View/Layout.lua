@@ -321,9 +321,9 @@ local function Track(v, bags, only)
     end
 end
 
-local function Place(v, button, left, top, cat, spot)
+local function Place(v, button, left, top, cat, spot, part)
     Grid.Put(button, v.content, left, top)
-    button.stamp, button.view, button.cat, button.spot = v.stamp, v, cat, spot
+    button.stamp, button.view, button.cat, button.spot, button.part = v.stamp, v, cat, spot, part
     v.placed[#v.placed + 1] = button
 end
 
@@ -336,7 +336,7 @@ local function Dropped(from, to)
     if not together then Layout.Rest(from, SlotOf(to), Haul.Area(BagOf(to))) end
     if v ~= to.view then return end
     v.dropFrom, v.dropTo, v.dropID, v.dropSent, v.dropNear = from, to, f.id, nil, together
-    if B.Lock.Pinned(f.id) and from.cat and from.cat == to.cat and to.spot then
+    if B.Lock.Pinned(f.id) and from.cat and from.cat == to.cat and from.part == to.part and to.spot then
         Categories.SetSpot(f.id, to.spot)
     elseif from.cat and from.cat ~= to.cat and Sections.PinOf(v.kind, f.id) == from.cat then
         v.from, v.to, v.moving = from, to, f.id
@@ -980,11 +980,11 @@ local function Gather(v, bags, only, drawn)
     end
 end
 
-local function PlaceAll(v, list, w, left, top, cat)
+local function PlaceAll(v, list, w, left, top, cat, part)
     local step = Grid.Step()
     for i, button in ipairs(list) do
         local col, row = (i - 1) % w, math.floor((i - 1) / w)
-        Place(v, button, left + col * step, top + row * step, cat, cat and i)
+        Place(v, button, left + col * step, top + row * step, cat, cat and i, part)
     end
 end
 
@@ -1056,7 +1056,7 @@ local function Flow(v, key, cat, text, list, columns, at, newRow, part)
     end
     local left = v.pad + at.x * Grid.Step()
     ClearLink(Header(v, key, Title(key, text, list), left, at.top, Grid.Width(w), cat, nil, part), fresh)
-    if h > 0 then PlaceAll(v, list, w, left, at.top + C.LABEL_H, cat) end
+    if h > 0 then PlaceAll(v, list, w, left, at.top + C.LABEL_H, cat, key) end
     at.lineH = math.max(at.lineH, C.LABEL_H + h)
     at.x = at.x + w + 1
 end
@@ -1073,7 +1073,7 @@ local function Stack(v, key, cat, text, list, columns, cols, part)
     local left = v.pad + (pick - 1) * (w + 1) * Grid.Step()
     local top = cols.tops[pick]
     ClearLink(Header(v, key, Title(key, text, list), left, top, Grid.Width(bw), cat, nil, part), fresh)
-    if h > 0 then PlaceAll(v, list, bw, left, top + C.LABEL_H, cat) end
+    if h > 0 then PlaceAll(v, list, bw, left, top + C.LABEL_H, cat, key) end
     cols.tops[pick] = top + C.LABEL_H + h + C.SECTION_GAP
 end
 
@@ -1193,7 +1193,12 @@ local function Lit(button, bag)
     local matcher = B.trial or B.matcher
     if not matcher then return true end
     local f = button.facts or Items.Facts(bag, button:GetID())
-    return f ~= nil and matcher(f)
+    if not f then return false end
+    local category = f.category
+    if B.trial then f.category = nil end
+    local lit = matcher(f)
+    f.category = category
+    return lit
 end
 
 local function DimOne(button, bag)

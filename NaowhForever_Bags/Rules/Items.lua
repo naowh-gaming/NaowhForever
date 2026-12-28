@@ -14,7 +14,7 @@ local POOR = Enum.ItemQuality.Poor
 local BIND_ON_EQUIP = 2
 local ACCOUNT_BINDS = { [7] = true, [8] = true, [9] = true }
 local GEAR = { [Enum.ItemClass.Weapon] = true, [Enum.ItemClass.Armor] = true }
-local SET_JOIN = " "
+local SET_JOIN = "\n"
 local FACT_CLASS, FACT_SUBCLASS, FACT_REQUIRED = 1, 2, 4
 local ANY_SUBCLASS, COSMETIC = 0, 5
 local gearFacts = {}

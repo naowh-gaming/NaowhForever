@@ -26,6 +26,7 @@ local ns = {
 }
 local env = setmetatable({
     _G = { NaowhForever = ns },
+    C_Item = {},
     wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
     Enum = { ItemClass = { Consumable = 0, Container = 1, Weapon = 2, Armor = 4, Reagent = 5, Projectile = 6,
         Tradegoods = 7, Recipe = 9, Quiver = 11, Questitem = 12, Key = 13 } },
@@ -41,6 +42,8 @@ Load("Shared/Game/Bags.lua")
 Load("NaowhForever_Bags/Rules/Lock.lua")
 Load("NaowhForever_Bags/Rules/Checks.lua")
 Load("NaowhForever_Bags/Rules/Groups.lua")
+ns.Bags.C = { SLOTS = {} }
+Load("NaowhForever_Bags/Rules/Splits.lua")
 Load("NaowhForever_Bags/Rules/Categories.lua")
 local Cat = ns.Bags.Categories
 
@@ -121,6 +124,16 @@ Cat.SetCheck(late, 3)
 Check("and can be checked last", Cat.CheckAt(late) == 3 and Cat.Of(herb) == mats)
 for _, gone in ipairs({ late, mats, herbs }) do Cat.Remove(gone) end
 Check("a deleted section leaves the order", #values.catChecks == 0 and Cat.Of(herb) == "trade")
+values.catChecks = nil
+local below = Cat.Add("Below", "herb")
+local above = Cat.Add("Above", "peacebloom")
+Cat.SetHidden(above, true)
+Cat.MoveTo(below, 1)
+Cat.SetHidden(above, false)
+Check("moving a section past a hidden one doesn't change what either takes", Cat.Index(below) < Cat.Index(above)
+    and Cat.Of(herb) == above)
+Cat.Remove(below)
+Cat.Remove(above)
 values.catChecks = nil
 
 Cat.Reset()

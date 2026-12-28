@@ -32,7 +32,7 @@ local Rule = ns.Bags.Rule
 
 for _, text in ipairs({
     'type="trade goods > herb"', "gear & boe", "junk | quest", "!(junk | quest)", "!soulbound", "ilvl>=40", "ilvl:20-40",
-    "rare", "quality>=rare", "price>1g50s", "price:1g-2g", 'name:"copper bar" & !tip:"unique"', 'set:"tank"',
+    "rare", "quality>=rare", "price>1g50s", "price:1g-2g", 'name:"copper bar" & !tip:"unique"', 'set="tank"', 'set:"tank"',
     'slot="trinket"', "id=118", '"food & drink"', "count<=5",
 }) do
     local draft, problem = Rule.Read(text)
@@ -75,7 +75,7 @@ local range = { field = "count", how = "between", value = 1, high = 5 }
 Rule.SetHow(range, "min")
 Check("only between has two numbers", range.value == 1 and range.high == nil)
 
-local heading, lines = Rule.Lines('type="trade goods > herb" & quality>=rare & price:50s-1g & !boe & set:"tank"')
+local heading, lines = Rule.Lines('type="trade goods > herb" & quality>=rare & price:50s-1g & !boe & set="tank"')
 Check("a rule in words", heading:find("all of these") and lines[1] == "Type is Trade Goods > Herb"
     and lines[2] == "Quality is at least Rare" and lines[3] == "Vendor Price is between 50s and 1g"
     and lines[4] == "Item isn't Bind on Equip" and lines[5] == "Gear Set is Tank")
@@ -88,6 +88,8 @@ local values, order = Rule.Choices("type")
 Check("types list the game's names, only those it knows", values["trade goods > herb"] == "Trade Goods > Herb"
     and values["weapon"] == "Weapon" and values["key"] == nil and order[1] == "weapon")
 Check("gear sets are your own", Rule.Choices("set").tank == "Tank")
+Check("a set you pick is that set alone", Rule.Write({ match = "all", { field = "set", how = "is", value = "tank" } }) == 'set="tank"'
+    and Rule.Read("set:tank")[1].how == "has")
 for _, example in ipairs(Rule.Examples()) do
     local read = Rule.Read(example.text)
     Check(example.name .. " can be shown as a list", read and #read > 0 and Rule.Write(read) == example.text)

@@ -10,7 +10,7 @@ local Search = Shared.Search
 local PREFIX, BODY = "NFBAGS1:", "^%s*NFBAGS1:(%S+)%s*$"
 local VERSION = 1
 local LIMITS = { maxChars = 40000, maxBytes = 131072, maxDepth = 4, maxValues = 2000 }
-local MAX_SECTIONS, NAME_BYTES, RULE_BYTES = 60, 120, 1000
+local MAX_SECTIONS, NAME_BYTES, RULE_BYTES = 200, 160, 4000
 local NAMES_SHOWN = 6
 local SLOT_ID = "#%s"
 local TEXT_COPY = ns.L("Share Sections")
@@ -19,6 +19,7 @@ local TEXT_PASTE = ns.L("Import Sections")
 local TEXT_PASTE_LINE = ns.L("Paste a code someone sent you. It adds sections and never changes the ones you have.")
 local TEXT_IMPORT, TEXT_CLOSE = ns.L("Import"), ns.L("Close")
 local TEXT_BAD = ns.L("That isn't a whole sections code. Copy it again from start to end.")
+local TEXT_TOO_MUCH = ns.L("That's too much for one code. Share fewer sections at a time.")
 local TEXT_NEWER = ns.L("That code is from a newer Naowh Forever: update first.")
 local TEXT_HAVE = ns.L("You already have every section in that code.")
 local TEXT_ASK_ONE, TEXT_ASK = ns.L("Add the section %s?"), ns.L("Add %d sections: %s?")
@@ -53,9 +54,15 @@ local function EachPart(node, fn)
     for _, part in ipairs(node) do EachPart(part, fn) end
 end
 
+local function Readable(rule)
+    local _, problem = Rule.Read(rule)
+    if problem then return nil end
+    return (Search.Parse(rule))
+end
+
 local function Swap(text, names)
-    local node = Search.Parse(text)
-    if not node then return text, false end
+    local node = Readable(text)
+    if not node then return text, text ~= "" end
     local words = false
     EachPart(node, function(part)
         if part.kind ~= "any" and part.kind ~= "text" then return end
@@ -63,12 +70,6 @@ local function Swap(text, names)
         if swapped then part.value = swapped else words = true end
     end)
     return Search.Write(node), words
-end
-
-local function Portable(rule)
-    local _, problem = Rule.Read(rule)
-    if problem then return rule end
-    return (Swap(rule, toID))
 end
 
 local function Store(kind)
@@ -92,7 +93,7 @@ function Share.Code(kind, ids)
             groups[#groups + 1] = Groups.Name(group)
             groupAt[group] = #groups
         end
-        rows[i] = { n = store.Name(id), r = Portable(store.Rule(id)), c = store.CheckAt(id), g = group and groupAt[group] or nil,
+        rows[i] = { n = store.Name(id), r = (Swap(store.Rule(id), toID)), c = store.CheckAt(id), g = group and groupAt[group] or nil,
             p = not kind and Splits.Of(id) or nil }
     end
     return Shared.Encode.String(PREFIX, { v = VERSION, l = GetLocale(), s = rows, g = groups })
@@ -130,7 +131,8 @@ function Share.Read(text)
 end
 
 local function Plain(rule)
-    return Search.Write((Search.Parse(rule)))
+    local node = Readable(rule)
+    return node and Search.Write(node) or rule
 end
 
 function Share.Missing(kind, sections)
@@ -179,9 +181,10 @@ local function Names(sections)
 end
 
 function Share.Copy(kind, ids)
-    local shown = {}
+    local shown, code = {}, Share.Code(kind, ids)
+    if not Share.Read(code) then return ns.Print(TEXT_TOO_MUCH) end
     for i, id in ipairs(ids) do shown[i] = { name = Store(kind).Name(id) } end
-    Shared.Parts.CodeModal({ title = TEXT_COPY, line = TEXT_COPY_LINE, code = Share.Code(kind, ids), copy = true,
+    Shared.Parts.CodeModal({ title = TEXT_COPY, line = TEXT_COPY_LINE, code = code, copy = true,
         summary = Names(shown), closeText = TEXT_CLOSE })
 end
 
