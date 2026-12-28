@@ -556,6 +556,7 @@ local function OnShow()
     for _, name in ipairs(EVENTS) do events:RegisterEvent(name) end
     B.Items.SetsChanged()
     B.Items.QuestsChanged()
+    Shared.Search.TipsChanged()
     B.News.Age(MINE)
     Layout.Rerank(view)
     Relayout()

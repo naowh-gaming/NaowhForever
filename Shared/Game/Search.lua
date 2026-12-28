@@ -305,6 +305,10 @@ local function Nothing()
     return false
 end
 
+function Search.TipsChanged()
+    wipe(tips)
+end
+
 function Search.Test(node)
     return Build(node)
 end
