@@ -108,9 +108,11 @@ B.Sections = {
     Pin = function(_, id, to) pins[id] = to end,
 }
 B.Categories = {
-    Of = function() return "all" end, Name = function() return "All" end, Ordered = function() return { { id = "all" } } end,
+    Of = function() return "all" end, Name = function() return "All" end,
+    Blocks = function() return { { id = "all", sections = { { id = "all" } } } } end,
     Folded = function() return false end, IsCustom = function() return false end, Breaks = function() return false end,
 }
+B.Splits = { Of = function() end }
 local env = setmetatable({
     _G = { NaowhForever = ns },
     wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,

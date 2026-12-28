@@ -48,6 +48,7 @@ B = { On = function() return true end, C = setmetatable({ BAGS = { 0, 1 }, BAG_P
     Settings = { Get = function(key) return settings[key] end, Set = function(key, v) settings[key] = v end, OnChange = function(fn) changed = fn end },
     Grid = { Size = function(bag) return bag == BAG and #SLOTS or 0 end, Width = function() return 300 end, Hide = noop,
         Free = function() return 0 end },
+    News = { Is = function() return false end, Age = noop, OnChange = noop },
     Button = {}, Categories = { SetsChanged = noop }, Layout = Layout, Sorter = {}, Lock = { OnChange = noop, Is = noop }, Themes = { Paint = noop, OnChange = noop, FooterColors = noop },
     BagBar = { New = function()
         local bar = Region()
@@ -93,6 +94,7 @@ local ns = { Bags = B, L = function(text) return text end, Button = Labelled, Bo
             FooterBrand = function() brand = Region() return brand end,
             SearchBox = function() search = Region() return search end,
             Backdrop = Region, Coins = tostring }, { __index = function() return noop end }) } }
+local bind, stack = nil, 1
 local env = setmetatable({
     NaowhForever = ns, wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
     CreateFrame = function()
@@ -112,12 +114,15 @@ local env = setmetatable({
         GetContainerItemInfo = function(bag, slot)
             reads = reads + 1
             local id = bag == BAG and SLOTS[slot]
-            return id and { itemID = id, hyperlink = "item:" .. id, stackCount = 1, quality = 1 }
+            return id and { itemID = id, hyperlink = "item:" .. id, stackCount = stack, quality = 1, isBound = bind ~= nil }
         end },
     ItemLocation = { CreateFromBagAndSlot = function(_, _, slot) return slot end },
     C_Item = { GetItemGUID = function(slot) return tostring(slot) end, GetItemInfoInstant = function(id) return id, "Trade Goods", "Cloth", "", 1, 7, 5 end,
-        GetItemInfo = function(link) return names[tonumber(link:match("%d+"))] end, GetDetailedItemLevelInfo = noop },
-    C_NewItems = { IsNewItem = function() return false end }, C_EquipmentSet = {
+        GetItemInfo = function(link)
+            local name = names[tonumber(link:match("%d+"))]
+            return name, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, name and bind
+        end, GetDetailedItemLevelInfo = noop },
+    C_EquipmentSet = {
         GetEquipmentSetIDs = function()
             local ids = {}
             for i in ipairs(gearSets) do ids[i] = i end
@@ -178,6 +183,16 @@ check("unchanged facts reuse quest data", before == questReads)
 local removed = QuestChange(nil)
 check("same stack after quest removal", not removed.quest and not removed.questID)
 
+local LooksChanged, lookChanges = B.Items.LooksChanged, 0
+B.Items.LooksChanged = function() lookChanges = lookChanges + 1; LooksChanged() end
+draws = 0
+for _, event in ipairs({ "TRANSMOG_COLLECTION_SOURCE_ADDED", "TRANSMOG_COLLECTION_SOURCE_REMOVED" }) do
+    for _, f in ipairs(frames) do if f.events[event] then f.scripts.OnEvent(f, event, 7) end end
+    NextFrame()
+end
+check("learning or losing a look looks again and redraws", lookChanges == 2 and draws == 2)
+B.Items.LooksChanged = LooksChanged
+
 draws = 0
 for _, f in ipairs(frames) do
     if f.events.PLAYER_LEVEL_CHANGED then f.scripts.OnEvent(f, "PLAYER_LEVEL_CHANGED", 39, 40, true) end
@@ -231,7 +246,7 @@ NextFrame()
 local first, second = B.Items.Facts(BAG, 1), B.Items.Facts(BAG, 2)
 check("sets are named in the game's order", table.concat(B.Items.SetNames(), ",") == "Tank,Heal")
 check("an item worn twice in one set belongs to that set", first.set and first.onlySet == "Tank")
-check("one in two sets belongs to neither alone", second.set == "tank heal" and not second.onlySet)
+check("one in two sets belongs to neither alone", second.set == "tank\nheal" and not second.onlySet)
 window:Hide()
 quest = 456
 gearSets = { { name = "Heal", ids = { CACHED } } }
@@ -294,12 +309,20 @@ check("hidden sort still reachable", buttons.More.shown and not buttons.Sort.sho
 local choices = {}
 ns.ContextMenu = function(owner, fn)
     assert(owner == buttons.More)
-    fn(owner, { CreateButton = function(_, label, click) choices[label] = click end })
+    fn(owner, { CreateButton = function(_, label, click)
+        choices[label] = click
+        return { SetEnabled = function(_, on) choices[label .. " on"] = on end }
+    end })
 end
 B.Sorter.CanUndo = function() return true end
 B.ViewOptions = function(root) root:CreateButton("view options", noop) end
 B.HeaderOptions = function(root) root:CreateButton("header buttons", noop) end
+local cleared
+B.News.Any = function(bags) return bags[BAG] and not bags[6] end
+B.News.Clear = function(bags, ids) cleared = bags[BAG] and ids == nil end
 buttons.More.scripts.OnClick(buttons.More)
+choices["Clear New Items"]()
+check("Clear New Items is there while something is new, for all your bags", choices["Clear New Items on"] and cleared)
 check("menu has sort, undo, the view's options, settings", choices.Sort and choices["view options"] and choices["header buttons"] and choices["Undo Sort"] and choices["Bag Settings"])
 buttons.Quick.click()
 check("header toggles the existing Quick Actions row", settings.quickActions)
@@ -337,5 +360,13 @@ settings.showReals, settings.balanceIDs = false, ""
 changed("balanceIDs")
 NextFrame()
 check("tracking disabled", not events.events.CURRENCY_DISPLAY_UPDATE and window.note.text.value == "123456")
+
+local function Soulbound(kind)
+    bind, stack = kind, stack + 1
+    return B.Items.Facts(BAG, 1).soulbound
+end
+check("an item bound to you is soulbound", Soulbound(1) and Soulbound(2) and Soulbound(4))
+check("one bound to your account is not", not Soulbound(7) and not Soulbound(8) and not Soulbound(9))
+check("nor one that isn't bound", not Soulbound(nil))
 
 print(("test-bags-item-data: %d checks passed"):format(checks))

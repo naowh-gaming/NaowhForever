@@ -628,6 +628,10 @@ NaowhForever_QoL/
 - The Forever bank is the character bank tabs; a tab not bought has no slots.
 - The bank is scanned while Alt Item Counts or the Loot Feed's Count Bank Items is on, the bags only for
   Alt Item Counts: the Loot Feed counts the bags itself.
+- Alt Item Counts also counts worn gear and your auctions. It asks for the auctions two seconds after the auction
+  house opens or you last post or cancel, and not at all when another part of NF or the game's own tab asked
+  first. An auction counts until its time is up; one sold sooner counts until your next visit. Guild banks are the
+  ones Bags saved, for the guilds your characters on this realm are in, and are left out of Total owned.
 - The loot session counts kills from `PARTY_KILL`, since the combat log is closed on Forever: it counts
   killing blows by you and your group, not mobs that die to others.
 - Keep Farm History stores each finished session per character in `account.lootFeedHistory`: running totals,
@@ -674,7 +678,7 @@ NaowhForever_QoL/
   moved. A row opens an NF window: Characters, Find searching for mailboxes for your own mail (the nearest
   first, a click from a waypoint), or the Shopping List; it never opens the game's own windows.
 - Alt Item Counts are added to a tooltip only when some of the item is somewhere other than the
-  bags you are looking at.
+  bags you are looking at or what you wear.
 - Auction Prices keeps one price table per auction house (realm and faction), as prices differ;
   the key is worked out once because it is read on every item tooltip.
 - Random-suffix gear ("of the Bear") also keeps a price per variant: `house.suffixes`, item ID to the

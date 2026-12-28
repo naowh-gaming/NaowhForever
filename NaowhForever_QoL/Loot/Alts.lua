@@ -8,12 +8,18 @@ local MAIL_ATTACHMENTS = 16
 local MAX_TOOLTIP_ROWS = 8
 local SECONDS_PER_DAY = ns.QoLConstants.SECONDS_PER_DAY
 local MAIL_SCAN_DELAY = 1
+local AUCTION_DELAY = 2
+local AUCTION_LASTS = 48 * 3600
+local OWNED_SORT = { { sortOrder = Enum.AuctionHouseSortOrder.Price, reverseSort = false } }
+local FIRST_WORN, LAST_WORN = INVSLOT_FIRST_EQUIPPED or 1, INVSLOT_LAST_EQUIPPED or 19
 local REALM_JOIN = "-"
+local GUILD_NAME = "^[^-]+"
 local GREY_CODE = "|cff808080"
 local WHITE = ns.QoLConstants.WHITE_RGB
 local PLACE_RGB = { r = 0.8, g = 0.8, b = 0.8 }
 local LIST_JOIN, INDENT = ", ", "  "
 local TEXT_BAGS, TEXT_BANK, TEXT_MAIL = ns.L(" bags"), ns.L(" bank"), ns.L(" mail")
+local TEXT_WORN, TEXT_AUCTIONS, TEXT_GUILD = ns.L(" worn"), ns.L(" at auction"), ns.L(" guild bank")
 local TEXT_OWNED = ns.L("Total owned")
 local TEXT_FORGET_TITLE = ns.L("Forget a character")
 local TEXT_NONE = ns.L("No characters recorded yet.")
@@ -22,8 +28,12 @@ local APPLY_KEYS = { enabled = true, altCounts = true, mailAlts = true, mailExpi
     mailGroups = true, lootFeed = true, lootFeedBank = true, watchList = true }
 local READER = "alts"
 local BAGS_AND_BANK, BANK_ONLY = { bags = true, bank = true }, { bank = true }
+local COUNT_EVENTS = { "PLAYER_EQUIPMENT_CHANGED", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED",
+    "AUCTION_HOUSE_AUCTION_CREATED", "AUCTION_CANCELED", "OWNED_AUCTIONS_UPDATED",
+    "AUCTION_HOUSE_THROTTLED_SYSTEM_READY" }
 
 local realmKey, me, mailPending
+local auctionsAsk, auctionsWanted = 0, false
 
 local function CountsOn()
     return S.Get("enabled") and S.Get("altCounts")
@@ -143,6 +153,66 @@ local function ScanMail()
     if ns.TaskListRefresh then ns.TaskListRefresh() end
 end
 
+local function ScanWorn()
+    local items = {}
+    for slot = FIRST_WORN, LAST_WORN do
+        local itemID = GetInventoryItemID("player", slot)
+        if itemID then items[itemID] = (items[itemID] or 0) + 1 end
+    end
+    Inventory.Put("worn", items)
+end
+
+local function ScanAuctions()
+    local rec = Inventory.Mine()
+    if not rec then return end
+    local items, ends, now = {}, {}, time()
+    for i = 1, C_AuctionHouse.GetNumOwnedAuctions() do
+        local info = C_AuctionHouse.GetOwnedAuctionInfo(i)
+        if info and info.status == Enum.AuctionStatus.Active then
+            local itemID = info.itemKey.itemID
+            items[itemID] = (items[itemID] or 0) + info.quantity
+            ends[itemID] = math.max(ends[itemID] or 0, now + (info.timeLeftSeconds or AUCTION_LASTS))
+        end
+    end
+    rec.auctionEnds = ends
+    Inventory.Put("auctions", items)
+end
+
+local function AskAuctions()
+    if not (auctionsWanted and C_AuctionHouse.IsThrottledMessageSystemReady()) then return end
+    auctionsWanted = false
+    C_AuctionHouse.QueryOwnedAuctions(OWNED_SORT)
+end
+
+local function ForgetAsk()
+    auctionsAsk, auctionsWanted = auctionsAsk + 1, false
+end
+
+local function AskAuctionsLater()
+    ForgetAsk()
+    local ask = auctionsAsk
+    C_Timer.After(AUCTION_DELAY, function()
+        if ask ~= auctionsAsk then return end
+        auctionsWanted = true
+        AskAuctions()
+    end)
+end
+
+local function OnCountEvent(_, event)
+    if event == "PLAYER_EQUIPMENT_CHANGED" then
+        ScanWorn()
+    elseif event == "OWNED_AUCTIONS_UPDATED" then
+        ForgetAsk()
+        ScanAuctions()
+    elseif event == "AUCTION_HOUSE_THROTTLED_SYSTEM_READY" then
+        AskAuctions()
+    elseif event == "AUCTION_HOUSE_CLOSED" then
+        ForgetAsk()
+    else
+        AskAuctionsLater()
+    end
+end
+
 local function OnEvent(_, event, arg)
     if event == "MAIL_INBOX_UPDATE" then
         if not mailPending then
@@ -158,6 +228,8 @@ end
 
 local events = CreateFrame("Frame")
 events:SetScript("OnEvent", OnEvent)
+local countEvents = CreateFrame("Frame")
+countEvents:SetScript("OnEvent", OnCountEvent)
 
 local function Apply()
     events:UnregisterAllEvents()
@@ -166,6 +238,12 @@ local function Apply()
         events:RegisterEvent("PLAYER_MONEY")
         events:RegisterEvent("PLAYER_LEVEL_UP")
         events:RegisterEvent("MAIL_INBOX_UPDATE")
+    end
+    countEvents:UnregisterAllEvents()
+    ForgetAsk()
+    if CountsOn() then
+        for _, name in ipairs(COUNT_EVENTS) do countEvents:RegisterEvent(name) end
+        ScanWorn()
     end
     Inventory.Want(READER, CountsOn() and BAGS_AND_BANK or BankOn() and BANK_ONLY or nil)
 end
@@ -203,44 +281,61 @@ function ns.AltList()
     return list
 end
 
-local rows, rowPool = {}, {}
+local rows, rowPool, guilds = {}, {}, {}
+
+local function Listed(text, count, place)
+    if count == 0 then return text end
+    return (text and text .. LIST_JOIN or "") .. count .. place
+end
+
+local function Auctions(rec, id)
+    local ends = rec.auctionEnds and rec.auctionEnds[id]
+    return ends and ends > time() and Inventory.Count(rec, "auctions", id) or 0
+end
 
 local function Where(rec, id)
     local bags, bank = Inventory.Count(rec, "bags", id), Inventory.Count(rec, "bank", id)
-    local mail = Inventory.Count(rec, "mail", id)
-    local text
-    if bags > 0 then text = bags .. TEXT_BAGS end
-    if bank > 0 then text = (text and text .. LIST_JOIN or "") .. bank .. TEXT_BANK end
-    if mail > 0 then text = (text and text .. LIST_JOIN or "") .. mail .. TEXT_MAIL end
-    return bags + bank + mail, text or "", bank > 0 or mail > 0
+    local mail, worn, auctions = Inventory.Count(rec, "mail", id), Inventory.Count(rec, "worn", id), Auctions(rec, id)
+    local text = Listed(nil, bags, TEXT_BAGS)
+    text = Listed(text, bank, TEXT_BANK)
+    text = Listed(text, mail, TEXT_MAIL)
+    text = Listed(text, worn, TEXT_WORN)
+    text = Listed(text, auctions, TEXT_AUCTIONS)
+    return bags + bank + mail + worn + auctions, text, bank + mail + auctions > 0
 end
 
 local function MostFirst(a, b)
     return a.count > b.count
 end
 
-local function Row(n)
-    local r = rowPool[n]
-    if not r then
-        r = {}
-        rowPool[n] = r
-    end
-    rows[n] = r
-    return r
+local function AddRow(name, class, count, text)
+    local n = #rows + 1
+    local r = rowPool[n] or {}
+    rowPool[n], rows[n] = r, r
+    r.name, r.class, r.count, r.text = name, class, count, text
 end
 
 local function Gather(id)
-    local mine, total, elsewhere, n = ns.AltName(), 0, false, 0
+    local mine, total, elsewhere = ns.AltName(), 0, false
     wipe(rows)
+    wipe(guilds)
     for _, rec in pairs(Inventory.Chars()) do
         local count, text, away = 0, nil, nil
-        if Inventory.SameRealm(rec) then count, text, away = Where(rec, id) end
+        if Inventory.SameRealm(rec) then
+            count, text, away = Where(rec, id)
+            if rec.guild then guilds[rec.guild] = true end
+        end
         if count > 0 then
             total = total + count
             if rec.name ~= mine or away then elsewhere = true end
-            n = n + 1
-            local r = Row(n)
-            r.name, r.class, r.count, r.text = rec.name, rec.class, count, text
+            AddRow(rec.name, rec.class, count, text)
+        end
+    end
+    for key in pairs(guilds) do
+        local count = Inventory.GuildCount(key, id)
+        if count > 0 then
+            elsewhere = true
+            AddRow(key:match(GUILD_NAME), nil, count, count .. TEXT_GUILD)
         end
     end
     return total, elsewhere
