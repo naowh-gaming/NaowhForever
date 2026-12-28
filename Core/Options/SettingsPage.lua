@@ -46,6 +46,7 @@ local NONE = {}
 local TEXT_ON_ITS_OWN, TEXT_ITS_SETTINGS = ns.L("%s on its own"), ns.L("%s's settings")
 local TEXT_GAME_LANGUAGE = ns.L("Game Language")
 local TEXT_LANGUAGE_RELOAD = ns.L("Reload UI to switch the language.")
+local TEXT_SCREEN_RELOAD = ns.L("Reload UI to apply Keep Windows on Screen.")
 
 local colorsPending = false
 local rxpPending = false
@@ -203,6 +204,16 @@ local function WindowSection(W, parent, y)
               ns.AccountSettings().language = v ~= AUTO and v or nil
               ns.ConfirmReload(TEXT_LANGUAGE_RELOAD)
           end }
+    ); y = y - h
+    _, h = W:DualRow(parent, y,
+        { type = "toggle", text = "Keep Windows on Screen",
+          tooltip = "The addon's windows stop at the edge of your screen when you drag them.",
+          getValue = ns.WindowsOnScreen,
+          setValue = function(v)
+              ns.AccountSettings().windowsOnScreen = v
+              ns.ConfirmReload(TEXT_SCREEN_RELOAD)
+          end },
+        Empty()
     )
     return y - h
 end

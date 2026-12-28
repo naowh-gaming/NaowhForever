@@ -43,7 +43,7 @@ local WINDOW_PAGES = { "farm", "prices", "reagents", "ledger", "writs", "groups"
 local BLIZZARD_PAGES = { Buy = "buy", ItemBuy = "buy", CommoditiesBuy = "buy", WoWTokenBuy = "buy",
     ItemSell = "sell", CommoditiesSell = "sell", WoWTokenSell = "sell", Auctions = "mine" }
 
-local dock, body, tabs, events, ah, blizzardStrata, watchLine, row, back, clicks
+local dock, body, tabs, events, ah, blizzardStrata, watchLine, row, back, clicks, following
 local watched = {}
 local shown = "buy"
 local blizzardPage, docked
@@ -311,6 +311,13 @@ local function StyleRow()
     Market.HouseTabs.Paint(row, docked)
 end
 
+local function FollowTabs()
+    local lib = LibStub and LibStub(AH_TABS, true)
+    if following or not lib then return end
+    following = true
+    hooksecurefunc(lib, "CreateTab", StyleRow)
+end
+
 local function ShowRow()
     if not row then
         local pages = {}
@@ -323,6 +330,7 @@ local function ShowRow()
         row = Market.HouseTabs.New(ah, pages, TabClicked)
     end
     row:Show()
+    FollowTabs()
     StyleRow()
 end
 

@@ -484,6 +484,7 @@ ns.FEATURES = {
         compactHome = false,
         reduceMotion = false,
         gameMenuButton = true,
+        windowsOnScreen = false,
         rxpThemes = false,
         rxpWindow = false,
         rxpSetup = false,

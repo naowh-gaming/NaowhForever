@@ -120,6 +120,7 @@ local function OpenPicker(info)
     pickerRecipe, offset, picker.dismissed = info.recipeID, 0, nil
     LoadItems(info.recipeID)
     FillRows()
+    picker:SetFrameStrata(P.Window.NextStrata(win:GetFrameStrata()))
     picker:ClearAllPoints()
     picker:SetPoint("TOPLEFT", slot, "BOTTOMLEFT", 0, -PICKER_DROP)
     picker:Show()
