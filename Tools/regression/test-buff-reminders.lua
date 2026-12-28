@@ -2217,7 +2217,8 @@ do
     Check("and nothing listens for it", tostring(t.Listening("UNIT_PET")) .. tostring(t.Listening("PLAYER_MOUNT_DISPLAY_CHANGED"))
         .. tostring(t.Listening("PLAYER_CONTROL_GAINED")), "falsefalsefalse")
     t = Warlock({ picks = SUMMON })
-    Check("picked, no demon", Click(t) .. "|" .. Hover(t), "spell 688 player|spell688 spell697 spell712 spell691")
+    Check("picked, no demon", Click(t) .. "|" .. Hover(t),
+        "/cast [nocombat] Summon Imp|spell688 spell697 spell712 spell691")
     Check("a demon needs no happiness or auras", tostring(t.Listening("UNIT_HAPPINESS")), "false")
     Pet(t, { family = 15 })
     Check("demon out", t.Shown(), "")
@@ -2234,9 +2235,18 @@ do
     Check("both picked: one icon", t.Shown(), "spell:688")
     local cell = Cell(t)
     cell.scripts.PostClick(cell, "MiddleButton", false); t.Advance(0.5)
-    Check("that one hidden: Summon Demon still asks", Click(t), "spell 688 player")
+    Check("that one hidden: Summon Demon still asks", Click(t), "/cast [nocombat] Summon Imp")
     t = Warlock({ picks = BOTH, known = { [19028] = true }, settings = { hideSacrificeWithLink = true } })
     Check("sacrifice hidden by Soul Link: the demon is still asked for", t.Shown(), "spell:688")
+
+    t = Warlock({ picks = SUMMON, known = { [18788] = false } })
+    Check("no sacrifice buff to lose: a click summons in combat too", Click(t), "spell 688 player")
+    t.state.combat = true
+    Pet(t, { family = 15 })
+    Pet(t, nil)
+    t.state.combat = false
+    t.Fire("PLAYER_REGEN_ENABLED"); t.Advance(0.5)
+    Check("a demon had only in combat is the last one", t.Shown(), "spell:691")
 
     t = Warlock({ picks = SUMMON, mounted = true })
     Check("mounted: the demon is only put away", t.Shown(), "")

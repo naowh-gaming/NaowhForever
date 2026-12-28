@@ -1040,15 +1040,17 @@ local function NoteDemon(ids, id)
     lastDemon = found or lastDemon
 end
 
+local function NotePet()
+    if not UnitExists("pet") then return end
+    local _, kind = UnitCreatureFamily("pet")
+    if not Secret(kind) then NoteDemon(D.SUMMON_DEMON.kinds, kind) end
+end
+
 local function NoDemon()
     if UnitExists("pet") then
+        NotePet()
         local dead = UnitIsDeadOrGhost("pet")
-        if Secret(dead) then return false end
-        if not dead then
-            local _, kind = UnitCreatureFamily("pet")
-            if not Secret(kind) then NoteDemon(D.SUMMON_DEMON.kinds, kind) end
-            return false
-        end
+        if Secret(dead) or not dead then return false end
     end
     if IsMounted() or UnitOnTaxi("player") then return false end
     local left = demonBack and demonBack - GetTime() or 0
@@ -1072,12 +1074,13 @@ end
 
 local function OnDemon(list, family, buffs)
     if not NoDemon() then return end
-    if not C_SpellBook.IsSpellKnown(D.DEMONIC_PACT) then
-        if Unread(buffs, family.auras) and C_SpellBook.IsSpellKnown(D.DEMONIC_SACRIFICE) then return end
+    local ends = C_SpellBook.IsSpellKnown(D.DEMONIC_SACRIFICE) and not C_SpellBook.IsSpellKnown(D.DEMONIC_PACT)
+    if ends then
+        if Unread(buffs, family.auras) then return end
         local sacrificed = Find(buffs, family.auras)
         if sacrificed then return NoteDemon(family.auras, sacrificed.spellId) end
     end
-    local entry = { key = family }
+    local entry = { key = family, nocombat = ends }
     OfferDemon(entry)
     list[#list + 1] = entry
 end
@@ -1248,6 +1251,7 @@ Reminders.PersonalPicked = PersonalPicked
 Reminders.PersonalWarn = PersonalWarn
 Reminders.CustomBuffs = CustomBuffs
 Reminders.PetFoods = PetFoods
+Reminders.NotePet = NotePet
 Reminders.Secret = Secret
 Reminders.ShowsHere = ShowsHere
 Reminders.InPvP = InPvP

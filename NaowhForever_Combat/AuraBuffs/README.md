@@ -366,17 +366,18 @@ NaowhForever_Combat/AuraBuffs/
   instead (Locko's ask), and once the demon is out the next click sacrifices it. Summoning any demon ends the
   sacrifice buff, so a summon is offered only once that buff is gone: not while it runs out, on its timer or while
   the client hides it. The row is worked out again only out of combat, and a demon can be sacrificed during it, so
-  that summon is a `[nocombat]` macro. Demonic Pact (425464) keeps the buff with another demon out, so with it
-  known neither limit applies.
+  while Demonic Sacrifice is known every summon on the row is a `[nocombat]` macro. Demonic Pact (425464) keeps the
+  buff with another demon out, so with it known neither limit applies.
 - Summon Demon (`summonDemon`, Locko's ask) shows with no living demon out, and offers the same summons. One icon
   covers both when Demonic Sacrifice already offers one, unless that icon was hidden with a middle-click. It stays
   quiet while a sacrifice buff is up, unless Demonic Pact is known. While that buff is hidden, as in a battleground,
   it is left out for a warlock who knows Demonic Sacrifice.
 - The summon offered is the last demon seen out or sacrificed (`lastDemon`, this session only), until then the first
-  known; hovering lists the rest. With Demonic Pact the demon last out can be newer than the one sacrificed, so the
-  buff does not replace it. `spells`, `kinds` (the ID from `UnitCreatureFamily`, secret where unit identity is) and
-  `auras` pair by position. The Succubus and Incubus share a buff, and on Forever the Voidwalker gives 18792 and
-  the Felhunter 18790, the other way round from classic (Demonic Sacrifice's text, wago.tools build 1.60.1.71542).
+  known; hovering lists the rest. `UNIT_PET` notes it too, as the row is not worked out in combat. With Demonic
+  Pact the demon last out can be newer than the one sacrificed, so the buff does not replace it. `spells`, `kinds`
+  (the ID from `UnitCreatureFamily`, secret where unit identity is) and `auras` pair by position. The Succubus and
+  Incubus share a buff, and on Forever the Voidwalker gives 18792 and the Felhunter 18790, the other way round from
+  classic (Demonic Sacrifice's text, wago.tools build 1.60.1.71542).
 - Mounting and flight paths put the demon away and it comes back up to `DISMOUNT_DELAY` (5) seconds after, as Pet
   Tracker found, so no summon is offered until then. `PLAYER_CONTROL_GAINED` is the landing.
 - The glow of a reminder (the buff icons, the Campfire's refresh reminder, Low Health) is Pixel Glow or

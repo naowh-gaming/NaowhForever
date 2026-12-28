@@ -609,6 +609,7 @@ petEvents:SetScript("OnEvent", function(_, event)
         petDead = dead
     elseif event == "UNIT_PET" then
         petDead = nil
+        R.NotePet()
     elseif event == "PLAYER_MOUNT_DISPLAY_CHANGED" or event == "PLAYER_CONTROL_GAINED" then
         R.NoteDismount()
     end
