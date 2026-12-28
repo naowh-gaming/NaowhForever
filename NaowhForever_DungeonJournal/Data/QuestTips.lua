@@ -36,6 +36,7 @@ ns.Journal.QuestTips = {
     [5527] = "You must have discovered Dire Maul before you can take it.",
     [6502] = "Find a group for Upper Blackrock Spire and kill General Drakkisath.",
     [6521] = "Done outside Razorfen Downs: finish it before you go in.",
+    [6564] = "The Damp Note that starts it is a rare drop from Blackfathom Tide Priestesses outside the dungeon.",
     [6602] = "Find a group for Upper Blackrock Spire and kill General Drakkisath.",
     [6626] = "Done in the area outside the dungeon.",
     [6922] = "Baron Aquanis appears when you loot the Fathom Core for Amongst the Ruins.",

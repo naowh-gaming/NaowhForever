@@ -66,7 +66,7 @@ J.QuestData = {
         { 6921, "Amongst the Ruins", 21, "H", true, "Ashenvale, Zoram'gar Outpost - Je'neu Sancrea Summons Baron Aquanis when Fathom Core picked up, needed for next quest (11.6, 34.3)", 1440, 11.6, 34.3 },
         { 6922, "Baron Aquanis", 21, "H", false, "Strange Water Globe, drops from Baron Aquanis" },
         { 1740, "The Orb of Soran'ruk", 20, "B", true, "Warlock only - The Barrens, Near Camp Taurajo - Doan Karhan (49.3, 57.2)", 1413, 49.3, 57.2, class = "WARLOCK" },
-        { 6565, "Allegiance to the Old Gods", 17, "H", false, "Damp Note, low drop rate item from Blackfathom Tide Priestess outside instance (30.4, 92.1)", 1439, 30.4, 92.1, steps = { 6564 } },
+        { 6565, "Allegiance to the Old Gods", 17, "H", true, "Ashenvale, Zoram'gar Outpost - Je'neu Sancrea (11.6, 34.3)", 1440, 11.6, 34.3, lead = { 6564 } },
         { 971, "Knowledge in the Deeps", 10, "A", true, "Ironforge, Forlorn Cave - Gerrig Bonegrip (50.8, 5.6)", 1455, 50.8, 5.6 },
         { 1275, "Researching the Corruption", 18, "A", true, "Darkshore, Auberdine - Gershala Nightwhisper (38.3, 43)", 1439, 38.3, 43.0 },
         { 1199, "Twilight Falls", 20, "A", true, "Darnassus, Craftsman's Terrace - Argent Guard Manados (55.2, 24)", 1457, 55.2, 24.0 },

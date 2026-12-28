@@ -1013,6 +1013,18 @@ Case("the generated quest and chain data is well formed and free of loops", func
         assert(type(turnIn[1]) == "number" and turnIn[2] > 0 and turnIn[2] < 100 and turnIn[3] > 0
             and turnIn[3] < 100 and type(turnIn[4]) == "string", "bad turn-in for " .. id)
     end
+    -- `steps` is what comes after a quest: one it has to wait for would count as part done before it.
+    for id, quest in pairs(byID) do
+        local before = {}
+        for _, step in ipairs(J.QuestPrereqs[id] or {}) do
+            for _, prereq in ipairs(IDs(step)) do before[prereq] = true end
+        end
+        for _, step in ipairs(quest.steps or {}) do
+            for _, later in ipairs(IDs(step)) do
+                assert(not before[later], "quest " .. id .. " lists " .. later .. " as a later step, but needs it first")
+            end
+        end
+    end
     -- The example the feature started from.
     local bandanas = J.QuestPrereqs[214]
     assert(bandanas and bandanas[1] == 65 and #bandanas == 6, "Red Silk Bandanas starts with 65, 6 steps")
