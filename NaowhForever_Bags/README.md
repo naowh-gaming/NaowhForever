@@ -118,6 +118,7 @@ NaowhForever_Bags/
   is still what adds an item, and its glow still goes when you point at it. An item in a folded section wasn't seen, so
   closing the bags doesn't end it. A time you pick counts from when the bags close on the item, and is checked only as
   they open, so nothing moves while you look. The Clear link clears what its title shows, not a new item pinned elsewhere.
+  Nothing is new in the bank, so what you deposit goes straight to its section there.
 - It steps aside for another bag addon (`Shared.Bags.OtherAddon`): with one loaded the window never builds and the
   bag keys are left alone, and NF's marks keep drawing on that addon as before.
 - The bag keys are followed, not replaced: `ToggleAllBags`, `OpenAllBags`, `CloseAllBags`, `ToggleBackpack`,

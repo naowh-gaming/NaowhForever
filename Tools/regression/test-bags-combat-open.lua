@@ -69,7 +69,8 @@ local function DrawByBag(v, bags, _, _, _, tail)
     return 100
 end
 
-B = { C = setmetatable({ BAGS = { BACKPACK, FIRST_BAG }, REAGENT_BAG = REAGENT, KEYRING = KEYRING },
+B = { C = setmetatable({ BAGS = { BACKPACK, FIRST_BAG }, REAGENT_BAG = REAGENT, KEYRING = KEYRING, BANK_BAGS = {},
+    ACCOUNT_BAGS = {} },
         { __index = function() return 1 end }),
     Settings = { Get = function(key) return settings[key] end, OnChange = noop },
     Button = { New = NewButton, Locked = function(button) button.locked = true end }, Items = { SetsChanged = noop, QuestsChanged = noop }, Sorter = { Blocked = noop, Running = function() return sorting end }, Lock = { OnChange = noop },
