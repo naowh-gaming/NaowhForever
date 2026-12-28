@@ -362,7 +362,21 @@ NaowhForever_Combat/AuraBuffs/
 - Demonic Sacrifice (`demonicSacrifice`, Zodi's ask) is cast as spell 18788 but leaves one of four buffs, one per
   demon (18789 Burning Shadow, 18790 Fel Stamina, 18791 Touch of Fire, 18792 Fel Energy, wago.tools build
   1.60.1.71037), so the family lists those as `auras` and `Has` looks for them instead of `spells`. It is off until
-  picked, since a Soul Link build has the talent but keeps its demon out. With no demon out the click does nothing.
+  picked, since a Soul Link build has the talent but keeps its demon out. With no demon out it offers a summon
+  instead (Locko's ask), and once the demon is out the next click sacrifices it. Summoning any demon ends the
+  sacrifice buff, so a summon is offered only while that buff is known to be missing, never on its timer or while
+  the client hides it. The row is worked out again only out of combat, so in combat a click stays what it was.
+- Summon Demon (`summonDemon`, Locko's ask) shows with no living demon out, and offers the same summons. One icon
+  covers both when Demonic Sacrifice already offers one. It stays quiet while a sacrifice buff is up, unless
+  Demonic Pact (425464) is known, which keeps the buff with another demon out. While that buff is hidden, as in a
+  battleground, it is left out for a warlock who knows Demonic Sacrifice.
+- The summon offered is the last demon seen out or sacrificed (`lastDemon`, this session only), until then the first
+  known; hovering lists the rest. `spells`, `kinds` (the ID from `UnitCreatureFamily`, secret where unit identity
+  is) and `auras` pair by position. The Succubus and Incubus share a buff, and on Forever the Voidwalker gives
+  18792 and the Felhunter 18790, the other way round from classic (Demonic Sacrifice's text, wago.tools build
+  1.60.1.71542).
+- Mounting and flight paths put the demon away and it comes back up to `DISMOUNT_DELAY` (5) seconds after, as Pet
+  Tracker found, so no summon is offered until then. `PLAYER_CONTROL_GAINED` is the landing.
 - The glow of a reminder (the buff icons, the Campfire's refresh reminder, Low Health) is Pixel Glow or
   Standard Glow, both LibCustomGlow's. Standard is its ButtonGlow, the action button spell alert: Blizzard's
   own `ActionButtonSpellAlertManager` only drives action buttons. Each feature has its own switch

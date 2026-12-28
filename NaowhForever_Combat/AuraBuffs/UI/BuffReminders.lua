@@ -494,9 +494,15 @@ local function Listen()
     if R.WatchesRole() then events:RegisterEvent("GROUP_ROSTER_UPDATE") end
     if R.WatchesLevel() then events:RegisterEvent("PLAYER_LEVEL_UP") end
     if R.WatchesPet() then
-        petDead = nil
         petEvents:RegisterUnitEvent("UNIT_HAPPINESS", "pet")
         petEvents:RegisterUnitEvent("UNIT_AURA", "pet")
+    end
+    if R.WatchesDemon() then
+        petEvents:RegisterEvent("PLAYER_MOUNT_DISPLAY_CHANGED")
+        petEvents:RegisterEvent("PLAYER_CONTROL_GAINED")
+    end
+    if R.WatchesPet() or R.WatchesDemon() then
+        petDead = nil
         petEvents:RegisterUnitEvent("UNIT_HEALTH", "pet")
         petEvents:RegisterUnitEvent("UNIT_PET", "player")
     end
@@ -595,6 +601,8 @@ petEvents:SetScript("OnEvent", function(_, event)
         petDead = dead
     elseif event == "UNIT_PET" then
         petDead = nil
+    elseif event == "PLAYER_MOUNT_DISPLAY_CHANGED" or event == "PLAYER_CONTROL_GAINED" then
+        R.NoteDismount()
     end
     R.AurasChanged("pet")
     if InCombatLockdown() then return end

@@ -43,6 +43,7 @@ local HOUR = 3600
 local STORE_SLOP = 60
 local PET_HAPPY = 3
 local FEED_PET_EFFECT = 1539
+local DISMOUNT_DELAY = 5
 local TEXT_HOURS = "%dh"
 local TEXT_MINUTES = "%dm"
 local TEXT_HOURS_MINUTES = "%dh %dm"
@@ -94,6 +95,7 @@ local wellFedName
 local wakeAt
 local lastImbue
 local lastArmor
+local lastDemon, demonBack
 local leveledTo
 local hidden = {}
 local custom, customText = {}, ""
@@ -1027,6 +1029,59 @@ local function OnPet(list, family, spell)
     list[#list + 1] = entry
 end
 
+local function NoteDemon(ids, id)
+    local found
+    for i, spell in ipairs(D.SUMMON_DEMON.spells) do
+        if ids[i] == id and C_SpellBook.IsSpellKnown(spell) then
+            if spell == lastDemon then return end
+            found = found or spell
+        end
+    end
+    lastDemon = found or lastDemon
+end
+
+local function NoDemon()
+    if UnitExists("pet") then
+        local dead = UnitIsDeadOrGhost("pet")
+        if Secret(dead) then return false end
+        if not dead then
+            local _, kind = UnitCreatureFamily("pet")
+            if not Secret(kind) then NoteDemon(D.SUMMON_DEMON.kinds, kind) end
+            return false
+        end
+    end
+    if IsMounted() or UnitOnTaxi("player") then return false end
+    local left = demonBack and demonBack - GetTime() or 0
+    if left <= 0 then return true end
+    Wake(left)
+    return false
+end
+
+local function OfferDemon(entry)
+    local known = {}
+    for _, id in ipairs(D.SUMMON_DEMON.spells) do
+        if C_SpellBook.IsSpellKnown(id) then known[#known + 1] = id end
+    end
+    local spell = lastDemon or known[1]
+    if not spell then return false end
+    entry.icon = C_Spell.GetSpellTexture(spell)
+    entry.spell, entry.unit = spell, "player"
+    if #known > 1 then entry.spells = known end
+    return true
+end
+
+local function OnDemon(list, family, buffs)
+    if not NoDemon() then return end
+    if not C_SpellBook.IsSpellKnown(D.DEMONIC_PACT) then
+        if Unread(buffs, family.auras) and C_SpellBook.IsSpellKnown(D.DEMONIC_SACRIFICE) then return end
+        local sacrificed = Find(buffs, family.auras)
+        if sacrificed then return NoteDemon(family.auras, sacrificed.spellId) end
+    end
+    local entry = { key = family }
+    OfferDemon(entry)
+    list[#list + 1] = entry
+end
+
 local function OnScroll(list, family, warn)
     local slot = MissingSlot(family.weapons, warn, IMBUE)
     if not slot then return end
@@ -1060,7 +1115,7 @@ local function PersonalBuffs(list, buffs)
     local _, class = UnitClass("player")
     local warn = PersonalWarn()
     local restricted = C_Secrets.ShouldAurasBeSecret()
-    local nativeLink = false
+    local nativeLink, offered = false, false
     for _, family in ipairs(D.PERSONAL) do
         local ids = family.auras or family.spells
         local picked = family.class == class and PersonalPicked(family)
@@ -1097,12 +1152,17 @@ local function PersonalBuffs(list, buffs)
             OnBags(list, family)
             spell = nil
         end
+        if spell and family.demon then
+            if not offered then OnDemon(list, family, buffs) end
+            spell = nil
+        end
         if spell then
             if family.key == "imbue" and lastImbue and C_SpellBook.IsSpellKnown(lastImbue) then
                 spell = lastImbue
             end
             local has, aura = Has(family, buffs, family.seconds and S.Get(family.seconds) or warn)
             if family.lines and aura then lastArmor = aura.spellId end
+            if family.sacrifice and aura then NoteDemon(D.SUMMON_DEMON.auras, aura.spellId) end
             unread = unread and not aura
             local timed = unread
                 or S.Get("personalBuffTimers") and not (family.weapons or family.target or family.toggle)
@@ -1129,6 +1189,7 @@ local function PersonalBuffs(list, buffs)
                     if family.conjure and not entry.item then entry.spell, entry.unit = spell, "player" end
                 elseif not (unread and (family.toggle or family.sacrifice)) then
                     entry.spell, entry.unit = spell, family.target and "target" or "player"
+                    if family.sacrifice and not has and NoDemon() then offered = OfferDemon(entry) end
                 end
                 list[#list + 1] = entry
             end
@@ -1266,6 +1327,19 @@ function Reminders.WatchesPet()
         if (family.pet or family.key == "soulLink") and family.class == class and PersonalPicked(family) then return true end
     end
     return false
+end
+
+function Reminders.WatchesDemon()
+    if not S.Get("personalBuffs") then return false end
+    local _, class = UnitClass("player")
+    for _, family in ipairs(D.PERSONAL) do
+        if (family.demon or family.sacrifice) and family.class == class and PersonalPicked(family) then return true end
+    end
+    return false
+end
+
+function Reminders.NoteDismount()
+    demonBack = GetTime() + DISMOUNT_DELAY
 end
 
 function Reminders.AddPetFood(itemID)
