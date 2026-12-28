@@ -45,10 +45,14 @@ local MODES = {
 local Splits = { ORDER = { "kind", "slot", "quality" } }
 B.Splits = Splits
 
+function Splits.Is(mode)
+    return MODES[mode] ~= nil
+end
+
 function Splits.Of(section)
     local splits = S.Raw(SPLITS)
     local mode = type(splits) == "table" and splits[section]
-    return MODES[mode] and mode or nil
+    return Splits.Is(mode) and mode or nil
 end
 
 function Splits.Set(section, mode)

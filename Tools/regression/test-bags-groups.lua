@@ -124,7 +124,7 @@ B.Grid = {
     Each = function(fn) for i, button in ipairs(bag) do if button.shown then fn(button, 0, i) end end end,
 }
 Load("NaowhForever_Bags/View/Layout.lua")
-B.RuleEditor, B.Window, B.BankWindow = {}, {}, {}
+B.RuleEditor, B.Window, B.BankWindow, B.Share = {}, {}, {}, { Sections = function() return {} end }
 Load("NaowhForever_Bags/UI/Menus.lua")
 local Layout = B.Layout
 

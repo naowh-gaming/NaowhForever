@@ -27,6 +27,7 @@
     <Script file="UI\Window.lua"/>
     <Script file="UI\BankWindow.lua"/>
     <Script file="UI\RuleEditor.lua"/>
+    <Script file="UI\Share.lua"/>
     <Script file="UI\Menus.lua"/>
     <Script file="UI\Dock.lua"/>
     <Script file="UI\Alts.lua"/>

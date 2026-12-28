@@ -4,7 +4,7 @@ local ns = _G.NaowhForever
 local B = ns.Bags
 local S = B.Settings
 local Categories, Sections, Lock, Button = B.Categories, B.Sections, B.Lock, B.Button
-local Groups, Splits = B.Groups, B.Splits
+local Groups, Splits, Share = B.Groups, B.Splits, B.Share
 
 local NAME_LETTERS = 40
 local SET_SECTION = "^set:"
@@ -55,6 +55,10 @@ local TEXT_RENAME_GROUP_ASK = ns.L("Name this group")
 local TEXT_UNGROUP = ns.L("Ungroup")
 local TEXT_SPLIT, TEXT_NO_SPLIT = ns.L("Split Up"), ns.L("Don't Split")
 local SPLIT_NAMES = { kind = ns.L("By Kind"), slot = ns.L("By Slot"), quality = ns.L("By Quality") }
+local TEXT_SHARE, TEXT_SHARE_ALL = ns.L("Share..."), ns.L("Share Sections...")
+local TEXT_SHARE_ALL_TIP = ns.L("Makes a code of the sections you made, with their rules, for others to add.")
+local TEXT_SHARE_NONE = ns.L("Only sections you made can be shared, and there are none here yet.")
+local TEXT_PASTE = ns.L("Import Sections...")
 local TEXT_WORTH = ns.L("Bag Worth")
 local TEXT_WORTH_TIP = ns.L("What your bags would fetch, along the bottom of the window.")
 local TEXT_WORTH_OFF = ns.L("Needs The Market on.")
@@ -109,6 +113,16 @@ local function SplitPick(root, id)
     end
 end
 
+local function ShareRow(root, text, kind, group)
+    local ids = Share.Sections(kind, group)
+    local row = root:CreateButton(text, function() Share.Copy(kind, ids) end)
+    row:SetEnabled(#ids > 0)
+    row:SetTooltip(function(tip)
+        tip:SetText(text)
+        tip:AddLine(#ids > 0 and TEXT_SHARE_ALL_TIP or TEXT_SHARE_NONE, 1, 1, 1, true)
+    end)
+end
+
 function B.GroupMenu(owner, id)
     ns.ContextMenu(owner, function(_, root)
         root:CreateTitle(Groups.Name(id))
@@ -116,6 +130,7 @@ function B.GroupMenu(owner, id)
         root:CreateButton(TEXT_RENAME, function()
             ns.PromptText(TEXT_RENAME_GROUP_ASK, Groups.Name(id), NAME_LETTERS, function(name) Groups.Rename(id, name) end)
         end)
+        ShareRow(root, TEXT_SHARE, nil, id)
         root:CreateButton(TEXT_UNGROUP, function() Groups.Remove(id) end)
     end)
 end
@@ -140,12 +155,14 @@ function B.SectionMenu(owner, id)
         if pins > 0 then root:CreateButton(TEXT_UNPIN:format(pins), function() Categories.ClearPins(id) end) end
         if Categories.IsCustom(id) then
             root:CreateButton(TEXT_RULE, function() B.RuleEditor.Type(id) end)
+            root:CreateButton(TEXT_SHARE, function() Share.Copy(nil, { id }) end)
             root:CreateButton(TEXT_DELETE, function()
                 ns.Confirm(TEXT_DELETE_ASK:format(Categories.Name(id)), function() Categories.Remove(id) end)
             end)
         end
         root:CreateDivider()
         root:CreateButton(TEXT_NEW_DOTS, function() B.RuleEditor.Type() end)
+        root:CreateButton(TEXT_PASTE, function() Share.Paste() end)
         Hidden(root)
         root:CreateButton(TEXT_RESET, function() ns.Confirm(TEXT_RESET_ASK, Categories.Reset) end)
     end)
@@ -192,6 +209,7 @@ function B.BagSectionMenu(owner, kind, id)
             end)
         end)
         root:CreateButton(TEXT_RULE, function() B.RuleEditor.Bag(kind, id) end)
+        root:CreateButton(TEXT_SHARE, function() Share.Copy(kind, { id }) end)
         local pins = Sections.Pins(kind, id)
         if pins > 0 then root:CreateButton(TEXT_UNPIN:format(pins), function() Sections.ClearPins(kind, id) end) end
         root:CreateButton(TEXT_DELETE, function()
@@ -199,6 +217,7 @@ function B.BagSectionMenu(owner, kind, id)
         end)
         root:CreateDivider()
         root:CreateButton(TEXT_NEW_DOTS, function() B.RuleEditor.Bag(kind) end)
+        root:CreateButton(TEXT_PASTE, function() Share.Paste(kind) end)
     end)
 end
 
@@ -235,6 +254,9 @@ function B.ViewOptions(root)
     root:CreateButton(TEXT_NEW_DOTS, function()
         if grouped then B.RuleEditor.Type() else B.RuleEditor.Bag("bags") end
     end)
+    local kind = not grouped and "bags" or nil
+    ShareRow(root, TEXT_SHARE_ALL, kind)
+    root:CreateButton(TEXT_PASTE, function() Share.Paste(kind) end)
     root:CreateDivider()
     if grouped then
         Toggle(root, TEXT_FOLD_EMPTY, "foldEmpty")

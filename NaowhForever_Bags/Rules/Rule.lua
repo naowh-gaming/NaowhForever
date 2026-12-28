@@ -11,6 +11,7 @@ local Search = ns.Shared.Search
 
 local MAX_CONDITIONS = 6
 local WITHIN = "%s > %s"
+local TYPE_ID, KIND_ID, SHORT_ID = "#%d", "#%d:%d", "#%d.%d"
 local BAR, ESCAPED_BAR = "|", "||"
 local BEST, WORST = 5, 0
 local ALL, ANY, NONE = "all", "any", "none"
@@ -106,12 +107,13 @@ function Rule.Types()
     for _, kind in ipairs(KINDS) do
         local name = GetItemClassInfo(kind[1])
         if name and name ~= "" then
-            local entry = { value = name:lower(), text = name, kinds = {} }
+            local entry = { id = TYPE_ID:format(kind[1]), value = name:lower(), text = name, kinds = {} }
             for i = 2, #kind do
                 local sub = GetItemSubClassInfo(kind[1], kind[i])
                 if sub and sub ~= "" then
                     local text = WITHIN:format(name, sub)
-                    entry.kinds[#entry.kinds + 1] = { value = text:lower(), text = text, short = sub }
+                    entry.kinds[#entry.kinds + 1] = { id = KIND_ID:format(kind[1], kind[i]), value = text:lower(), text = text,
+                        short = sub, shortID = SHORT_ID:format(kind[1], kind[i]) }
                 end
             end
             types[#types + 1] = entry

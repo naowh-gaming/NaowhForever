@@ -183,6 +183,7 @@ local itemMenu
 B.Button = { OnMenu = function(fn) itemMenu = fn end }
 Load("NaowhForever_Bags/Rules/Rule.lua")
 Load("NaowhForever_Bags/UI/RuleEditor.lua")
+B.Share = { Sections = function() return {} end }
 Load("NaowhForever_Bags/UI/Menus.lua")
 local Cat, Sec, Editor = B.Categories, B.Sections, B.RuleEditor
 

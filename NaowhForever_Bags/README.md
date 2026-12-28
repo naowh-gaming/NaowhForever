@@ -44,6 +44,9 @@ Section controls where the item appears in a grouped view. Existing locks start 
 - In By Type, right-click a section's title for **Group** and **Split Up**. A group is one title over the sections
   in it, folded and moved as one: drag a section onto the group's title or onto a section in it to add it, and
   onto one outside to take it out. Split Up shows a section as a part for each kind of item, gear slot or quality.
+- **Share** on a section or group, or **Share Sections** in the More menu, makes a code of the sections you made.
+  **Import Sections** adds a code's sections beside yours, after showing their names. Item types and slots in a rule
+  arrive in the reader's own language.
 - Hover a section's title to read its rule in words. Alt-right-click an item to see why it is in its section;
   click that line to open the rule that put it there.
 
@@ -95,6 +98,7 @@ NaowhForever_Bags/
                           vendor, bank and mail actions, gold
     BankWindow.lua        the bank window over the game's faded bank, its tools, and the account bank when open
     RuleEditor.lua        the New Section and Edit Section window (Bags.RuleEditor)
+    Share.lua             your sections as a code, and a pasted code read and added beside yours (Bags.Share)
     Menus.lua             the view's part of the More menu, the group menu, the section menu (right-click a section's name) and item menu (Alt-right-click)
     Dock.lua              Bag Space against the bag window while it is open
     Alts.lua              the Characters window: any character or guild bank offline, search everything, gold
@@ -221,6 +225,9 @@ NaowhForever_Bags/
   goes away with its last section, and gear set sections follow Gear Sets until they are moved on their own.
 - A split (`catSplit`) makes parts as it draws, so nothing about them is saved but their folds (`catFolded["trade>709"]`).
   An item dropped on a part is pinned to the whole section, and a part's menu is the section's.
+- A shared code (`NFBAGS1:`) holds names, rules, check order, group names and splits, and is read as plain data with
+  `Shared.Decode`. Types and slots travel as IDs (`#7:9`, `#invtype_chest`), looked up in the lists the rule editor
+  offers and never passed to the game. Importing only ever adds, and leaves out a section you already have.
 - Separate Gear Sets (`splitSets`, off by default) gives each equipment set a section, placed before Gear Sets until
   you move it. An item in more than one set stays in Gear Sets, and so does one whose own set's section is hidden.
   Sets are matched by item ID, so a spare copy of a set piece lands with the set. The section's ID is the set's
