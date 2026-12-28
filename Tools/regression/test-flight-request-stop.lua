@@ -647,6 +647,47 @@ do -- Flight Time on Map: a destination's time joins its tooltip on the flight m
     s.set('flightTimer', false)
     check('the Flight Timer off: no line', hover(2) == nil)
 end
+do -- 1.60.2 drops TaxiNodeOnButtonEnter: a button binds TaxiButtonMixin's OnEnter when the first flight map makes it
+    local tip = { lines = 0, AddDoubleLine = function(self) self.lines = self.lines + 1 end, Show = function() end }
+    local function client(on)
+        local entered = 0
+        local s = fixture({ flightTimerMapTime = on }, { GameTooltip = tip, NUM_TAXI_BUTTONS = 0,
+            TaxiButtonMixin = { OnEnter = function() entered = entered + 1 end },
+            TaxiNodeGetType = function() return 'REACHABLE' end, TaxiNodeName = function() return 'Thelsamar' end,
+            NumTaxiNodes = function() return 0 end, GetTaxiMapID = function() return 1 end,
+            C_TaxiMap = { GetAllTaxiNodes = function()
+                return { { slotIndex = 1, nodeID = 6 }, { slotIndex = 2, nodeID = 8 } }
+            end },
+            C_Traits = { GetConfigIDByTreeID = function() end }, GetNumRoutes = function() return 1 end,
+            TaxiGetNodeSlot = function(slot, _, source) return source and 1 or slot end })
+        s.ns.FLIGHT_ROUTES = { [60008] = 3040 }
+        function s.make()
+            local b = { enter = s.env.TaxiButtonMixin.OnEnter, GetID = function() return 2 end }
+            function b:HookScript(_, fn) local old = self.enter; self.enter = function(...) old(...); fn(...) end end
+            s.env.NUM_TAXI_BUTTONS = s.env.NUM_TAXI_BUTTONS + 1
+            s.env._G['TaxiButton' .. s.env.NUM_TAXI_BUTTONS] = b
+            return b
+        end
+        function s.hover(b)
+            tip.lines, entered = 0, 0
+            b.enter(b)
+            return tip.lines, entered
+        end
+        return s
+    end
+    local s = client(true)
+    local lines, entered = s.hover(s.make())
+    check('1.60.2: a destination shows its flight time once, after the game\'s own hover', lines == 1 and entered == 1)
+    s = client(false)
+    local early = s.make()
+    check('1.60.2: off, nothing is hooked', s.hover(early) == 0)
+    s.set('flightTimerMapTime', true)
+    check('1.60.2: turned on after a flight master visit, the buttons already made show it once', s.hover(early) == 1)
+    check('1.60.2: and so do later ones', s.hover(s.make()) == 1)
+    s.set('flightTimerMapTime', false)
+    s.set('flightTimerMapTime', true)
+    check('1.60.2: turning it off and on again does not add a second line', s.hover(early) == 1)
+end
 
 local function settingsPanel()
     local panel = { shown = false, hooks = {} }

@@ -192,6 +192,11 @@ local function HookMap()
     mapHooked = true
     if TaxiNodeOnButtonEnter then
         hooksecurefunc("TaxiNodeOnButtonEnter", OnTaxiButtonEnter)
+    elseif TaxiButtonMixin then
+        hooksecurefunc(TaxiButtonMixin, "OnEnter", OnTaxiButtonEnter)
+        for i = 1, NUM_TAXI_BUTTONS do
+            _G["TaxiButton" .. i]:HookScript("OnEnter", OnTaxiButtonEnter)
+        end
     end
     if EventUtil and EventUtil.ContinueOnAddOnLoaded then
         EventUtil.ContinueOnAddOnLoaded("Blizzard_FlightMap", HookFlightMap)

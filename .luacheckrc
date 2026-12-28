@@ -166,7 +166,7 @@ read_globals = {
     "SHARE_QUEST", "ShoppingTooltip1", "ShoppingTooltip2", "SILVER_AMOUNT", "SOUNDKIT",
     "StackSplitFrame", "StaticPopup1", "StaticPopup1Button1", "StaticPopup_FindVisible", "StaticPopup_Hide", "StaticPopup_Show", "StatusTrackingBarInfo",
     "StatusTrackingBarManager", "strlower", "strsplit", "strsub", "strtrim", "strupper",
-    "SubZoneTextFrame", "TaxiGetNodeSlot", "TaxiNodeGetType", "TaxiNodeName", "TaxiNodeOnButtonEnter", "TaxiRequestEarlyLanding",
+    "SubZoneTextFrame", "NUM_TAXI_BUTTONS", "TaxiButtonMixin", "TaxiGetNodeSlot", "TaxiNodeGetType", "TaxiNodeName", "TaxiNodeOnButtonEnter", "TaxiRequestEarlyLanding",
     "TextToSpeech_GetSelectedVoice", "time", "ToggleCalendar", "TomTom", "OpenMapAPI", "UnrealWorldAPI",
     "TooltipDataProcessor", "TooltipUtil", "TRADE_ENCHANT_SLOT", "TRADE_SKILLS", "TRADESKILL_POST", "TradeFrame", "TradeRecipientItem7ItemButton", "TSM_API", "UIErrorsFrame", "UiMapPoint",
     "TimerTracker", "UIParent", "UIWidgetTopCenterContainerFrame", "UNKNOWNOBJECT", "UnitAffectingCombat", "UnitAttackSpeed", "UnitCanAttack",
