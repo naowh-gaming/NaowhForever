@@ -2,7 +2,8 @@
 -- while you search, takes what the search finds on the tab a stack at a time, each once the last has left, and stops
 -- when a stack stays put, on Stop, on another tab or with the window; it is off with no withdrawals left and while the
 -- tab sorts; and Deposit Matches gets a slot with room for the whole stack, on a stack of the same item first, only
--- once the tab's items have come from the server.
+-- once the tab's items have come from the server, which for a tab that looks empty can't be told from another tab's
+-- late answer at first.
 -- Run from the repo root: lua Tools/regression/test-bags-guild-moves.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -134,6 +135,7 @@ Check("if your rank can", not Guild.CanPut())
 canPut = true
 
 local cloth = { id = 10, count = 2, stack = STACK }
+Check("how much a slot holds", Guild.Count(1) == 5 and Guild.Count(3) == 0)
 Check("a stack goes on one of the same item with room for it", Guild.Room(cloth, {}) == 1)
 Check("on the next once that is taken", Guild.Room(cloth, { true }) == 4)
 cloth.count = 6
@@ -198,5 +200,24 @@ Fire("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", GUILD_BANKER)
 Check("closing ends a deposit and lays the bag window out again", not Guild.IsOpen() and cancelled == "guild" and refreshed == 2)
 Fire("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", GUILD_BANKER)
 Check("and the next visit waits for the tab again", not Guild.CanPut())
+current = 2
+Fire("GUILDBANKBAGSLOTS_CHANGED")
+Check("an empty tab shown before the first one answered isn't trusted yet", not Guild.CanPut())
+Put(2, 1, 10, 5)
+Fire("GUILDBANKBAGSLOTS_CHANGED")
+Check("its items coming settles it", Guild.CanPut())
+bank[2][1] = nil
+Fire("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", GUILD_BANKER)
+timers = {}
+current = 1
+Fire("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", GUILD_BANKER)
+current = 2
+Fire("GUILDBANKBAGSLOTS_CHANGED")
+Tick(2)
+Check("and one that stays empty is empty", Guild.CanPut())
+Fire("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", GUILD_BANKER)
+Fire("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", GUILD_BANKER)
+Fire("GUILDBANKBAGSLOTS_CHANGED")
+Check("alone, an empty tab is known at once", Guild.CanPut())
 
 print(("PASS bags guild moves: %d checks"):format(checks))

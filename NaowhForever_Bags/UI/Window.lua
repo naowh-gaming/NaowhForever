@@ -673,12 +673,12 @@ local function SearchEnter(self)
 end
 
 local function SellJunk()
-    Mover.Run("vendor", ALL_BAGS, Mover.Junk, Refresh)
+    Mover.Run("vendor", ALL_BAGS, Mover.Junk)
 end
 
 local function MoveMatching()
     if Mover.Busy() then return Mover.Cancel() end
-    if Mover.Run(actions.where, ALL_BAGS, B.matcher, Refresh) then Refresh() end
+    if Mover.Run(actions.where, ALL_BAGS, B.matcher) then Refresh() end
 end
 
 local function GoldEnter(self)

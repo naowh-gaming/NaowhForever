@@ -57,6 +57,7 @@ local function Finish()
     end
     if done.noRoom > 0 then ns.Print(TEXT_NO_ROOM:format(done.noRoom)) end
     if done.onDone then done.onDone() end
+    B.Window.Refresh()
 end
 
 local function MailFull()
@@ -92,6 +93,7 @@ local function Place(run, item, f)
     if run.where == "trade" then slot = TradeSlots(run.used) else slot = B.GuildBank.Room(f, run.used) end
     if not slot then return false end
     run.used[slot], run.sent, run.to, run.at = true, item, slot, GetTime()
+    if run.where == "guild" then run.before = B.GuildBank.Count(slot) end
     PickupContainerItem(item.bag, item.slot)
     if run.where == "trade" then ClickTradeButton(slot) else B.GuildBank.Put(slot) end
     return true
@@ -110,9 +112,10 @@ local function Waits(run)
     local refused = kind == "item" and id == item.id
     if refused then ClearCursor() end
     local landed = not refused and Landed(run, item)
-    if not (refused or landed) and GetTime() - run.at < GIVE_UP then return true end
+    local shown = run.where ~= "guild" or B.GuildBank.Count(run.to) ~= run.before
+    if not (refused or (landed and shown)) and GetTime() - run.at < GIVE_UP then return true end
     if landed then run.requested = run.requested + item.count end
-    if refused then run.used[run.to] = nil end
+    if refused or (run.where == "guild" and landed and shown) then run.used[run.to] = nil end
     run.sent = nil
     return false
 end

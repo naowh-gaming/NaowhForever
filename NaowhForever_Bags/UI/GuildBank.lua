@@ -21,7 +21,7 @@ local TAKE_W = 120
 local LOG_W = 260
 local LOG_LINES = 25
 local SORT_DELAY = 0.4
-local GIVE_UP, TAKE_GIVE_UP = 5, 2
+local GIVE_UP, TAKE_GIVE_UP, EMPTY_WAIT = 5, 2, 2
 local STACK_SIZE = 8
 local COPPER_PER_GOLD = 10000
 local GOLD_LETTERS = 9
@@ -78,7 +78,7 @@ local window, grid, tabs, sortButton, takeButton, logButton, depositButton, with
 local buttons, tabButtons = {}, {}
 local open, closing, queued, arrived = false, false, false, false
 local work
-local loaded = {}
+local loaded, asked = {}, {}
 
 local Guild = {}
 B.GuildBank = Guild
@@ -138,9 +138,14 @@ local function Save(tab, name, icon)
     Saved.Guild(key, true).money = GetGuildBankMoney()
 end
 
+local function Ask(tab)
+    asked[tab] = true
+    QueryGuildBankTab(tab)
+end
+
 local function ShowTab(i)
     SetCurrentGuildBankTab(i)
-    QueryGuildBankTab(i)
+    Ask(i)
     Guild.Draw()
 end
 
@@ -425,6 +430,10 @@ function Guild.Free()
     return free
 end
 
+function Guild.Count(slot)
+    return (select(2, GetGuildBankItemInfo(Tab(), slot))) or 0
+end
+
 function Guild.Room(f, used)
     local free
     for slot = 1, SLOTS do
@@ -518,10 +527,26 @@ local function Withdraw()
     end)
 end
 
+local function Loaded(tab)
+    loaded[tab], asked[tab], arrived = true, nil, true
+    DrawSoon()
+end
+
+local function Arrived()
+    local tab, visit, other = Tab(), loaded, next(asked)
+    if other == tab then other = next(asked, tab) end
+    if loaded[tab] or not other or Guild.Free() < SLOTS then return Loaded(tab) end
+    C_Timer.After(EMPTY_WAIT, function()
+        if loaded ~= visit or loaded[tab] or Tab() ~= tab then return end
+        wipe(asked)
+        Loaded(tab)
+    end)
+end
+
 local function OnEvent(_, event)
     if event == "GUILDBANKLOG_UPDATE" then return DrawLog() end
     if event == "GUILDBANKBAGSLOTS_CHANGED" then
-        arrived, loaded[Tab()] = true, true
+        Arrived()
         DrawLog()
     end
     DrawSoon()
@@ -537,7 +562,7 @@ end
 local function OnHide()
     window.events:UnregisterAllEvents()
     work = nil
-    wipe(loaded)
+    loaded, asked = {}, {}
     B.Mover.Cancel("guild")
     if log then log:Hide() end
     if open and not closing then CloseGuildBankFrame() end
@@ -546,7 +571,7 @@ end
 
 local function OnShow()
     for _, name in ipairs(EVENTS) do window.events:RegisterEvent(name) end
-    QueryGuildBankTab(Tab())
+    Ask(Tab())
     Guild.Draw()
     B.Window.Refresh()
 end

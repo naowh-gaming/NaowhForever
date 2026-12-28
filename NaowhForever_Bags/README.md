@@ -280,10 +280,13 @@ NaowhForever_Bags/
 - Search your bags with a trade or the guild bank open, and **Trade Matches** or **Deposit Matches** puts in what the
   search finds; bound and protected items stay. These two pick a stack up and put it in a slot they chose
   (`PLACED`), never by using the item, so a full trade or tab can't turn a click into a use. One stack goes at a
-  time, and in the guild bank only once the last one left your bags. A stack the game refuses comes back off the
-  cursor, and a slot is only tried again when that happened, as a slow one may still be on its way there.
+  time, and in the guild bank only once the last one left your bags and shows in the tab. A stack the game refuses
+  comes back off the cursor, and a slot that never answered isn't tried again, as a slow stack may still be on its
+  way there.
 - A guild bank deposit goes on a stack of the same item with room for all of it, or else in the first empty slot. It
-  waits until the tab's items have come from the server (`loaded`), as a tab that hasn't loaded looks empty.
+  waits until the tab's items have come from the server (`loaded`), as a tab that hasn't loaded looks empty. The
+  game doesn't say which tab an answer is for, so while another tab's may still come (`asked`), one that looks empty
+  counts as loaded only after two seconds of staying so.
   **Take Matches** in the guild bank window does the reverse for the tab you see, a stack at a time, and stops when one
   stays put. While either runs its button says Stop.
 - Hovering a bulk action shows how many items and slots match across its source bags. Mail and

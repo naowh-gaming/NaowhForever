@@ -17,11 +17,12 @@ local where, busy, cursor, combat, used, message, later = "vendor", {}, nil, fal
 local function Available()
     for i = 1, 3 do if not busy[i] then return i end end
 end
-local enabled = true
+local enabled, refreshed = true, 0
 local ns = {
     L = function(key) return key end, Print = function(s) message = s end,
     Bags = { On = function() return enabled end, Items = { Facts = function(bag, slot) return slots[bag][slot] end },
-        BankWindow = { IsOpen = function() return where == "bank" end } },
+        BankWindow = { IsOpen = function() return where == "bank" end },
+        Window = { Refresh = function() refreshed = refreshed + 1 end } },
     Shared = { Parts = { Coins = tostring } }, UI = { HideWidgetTooltip = function() end },
 }
 local env = setmetatable({
@@ -53,6 +54,7 @@ Check("junk sell total agrees", Mover.JunkValue(bags) == 48)
 Check("hover sends nothing", #used == 0 and not Mover.Busy())
 Mover.Run(where, bags, match)
 Check("click sells the two matching stacks", #used == 2 and used[1] == slots[0][1] and used[2] == slots[5][1])
+Check("the bag window hears that it is over, whoever started it", refreshed == 1)
 Check("the message counts individual items", message == "Requested sale of 6 items worth 48.")
 slots[0][1].complete = false
 Check("pending prices are not shown as final", Tip():find("Unknown", 1, true) and Mover.JunkValue(bags) == nil)
@@ -125,8 +127,9 @@ end
 ns.Bags.GuildBank = {
     IsOpen = function() return where == "guild" end, CanPut = function() return canPut end, Tab = function() return shownTab end,
     Free = function() return 3 end,
+    Count = function(i) return tab[i] and tab[i].count or 0 end,
     Room = function(_, taken)
-        for i = 1, 3 do if not taken[i] then return i end end
+        for i = 1, 3 do if not (taken[i] or tab[i]) then return i end end
     end,
     Put = function(i)
         assert(not tab[i], "put on a taken slot")
@@ -203,6 +206,32 @@ Arrive()
 shownTab = 2
 Tick()
 Check("another tab stops it", Placed(tab) == 2 and not Mover.Busy())
+
+tab, shownTab = {}, 1
+Fill(3)
+local stack, late = 5, 0
+local Guild = ns.Bags.GuildBank
+local Room, Put, Count = Guild.Room, Guild.Put, Guild.Count
+Guild.Count = function() return stack end
+Guild.Room = function(f, taken) if not taken[1] and stack + f.count <= 11 then return 1 end end
+Guild.Put = function()
+    late, origin = late + origin.count, nil
+end
+local function Leaves()
+    for i = 1, #slots[0] do if slots[0][i] and slots[0][i].isLocked then slots[0][i] = false end end
+end
+Mover.Run(where, bags, match)
+Leaves()
+Tick()
+Check("a stack that left waits until the tab shows it", late == 2 and Mover.Busy())
+for _ = 1, 8 do
+    stack = 5 + late
+    Tick()
+    Leaves()
+end
+Check("then the next goes on the same one while it has room", late == 6 and stack == 11 and not Mover.Busy()
+    and #said == 1 and said[1] == "Requested transfer of 6 items.")
+Guild.Room, Guild.Put, Guild.Count = Room, Put, Count
 
 canPut, said = false, {}
 Check("a tab you can't put items in says so", Tip() == "You can't put items in this guild bank tab right now."
