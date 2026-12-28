@@ -42,7 +42,7 @@ Shared/
                    Baganator's and Bagnon's, for the marks painted on them (Bag Marks, Junk Marker), and
                    which other bag addon is loaded (Bags.OtherAddon), the one the Bags module steps aside for.
                    Reads account locks for NF actions even with Bags unloaded (ns.ItemLocked, ns.LockedJunk).
-  Game/Inventory.lua what each character holds in its bags, bank and mail as last seen, by GUID, kept only while
+  Game/Inventory.lua what each character holds in its bags, bank and mail, wears and has at auction as last seen, by GUID, kept only while
                    a reader asks for it (Shared.Inventory.Want): Alt Item Counts, the Loot Feed's bank count,
                    Bag Worth's bank and Professions' Gather; it moved them off `alts` and `marketBank`, which it
                    copies in once and leaves in place
@@ -1133,7 +1133,7 @@ Edit Mode template or touches `EditModeManagerFrame`: the art goes on our own fr
   `Blizzard_EditMode/Shared/EditModeTemplates.xml`, uses the same `UI-CheckBox-*` files). Snap
   lines were already one screen pixel, so they are lighter instead: `FOREVER_GUIDE_RGB` at
   `FOREVER_GUIDE_ALPHA`, not the orange.
-- The inventory store (`Game/Inventory.lua`) is one copy of every character's bags, bank and mail, so Alt Item
+- The inventory store (`Game/Inventory.lua`) is one copy of every character's bags, bank, mail, worn gear and auctions, so Alt Item
   Counts, Bag Worth and the Bags module read the same thing. It records only the places some reader has asked
   for with `Inventory.Want`, and makes its event frame on the first ask, so with none of them on it costs nothing.
 - Records are keyed by character GUID. The old `alts` counts had only a name, so they come across as
