@@ -376,15 +376,16 @@ local function RenderAbilities()
     local known, mine, grouped, groups, custom = {}, {}, {}, {}, {}
     for _, id in ipairs(boss.abilities) do known[id] = true end
     for _, alert in ipairs(BossAlerts(boss)) do
+        local spellID = RT.MovedKeys[alert.spellID] or alert.spellID
         if alert.group ~= "" then
             if not grouped[alert.group] then
                 grouped[alert.group] = {}
                 groups[#groups + 1] = alert.group
             end
             table.insert(grouped[alert.group], alert)
-        elseif alert.spellID and known[alert.spellID] then
-            mine[alert.spellID] = mine[alert.spellID] or {}
-            table.insert(mine[alert.spellID], alert)
+        elseif spellID and known[spellID] then
+            mine[spellID] = mine[spellID] or {}
+            table.insert(mine[spellID], alert)
         else
             custom[#custom + 1] = alert
         end

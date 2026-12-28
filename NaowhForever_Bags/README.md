@@ -35,8 +35,25 @@ Section controls where the item appears in a grouped view. Existing locks start 
 - **Quest Items Last** applies to NF sorting within legal bag destinations and to each By Type
   section. Blizzard controls the order when using the game's sorter.
   Opening bags or bank and accepting or removing a quest refreshes quest flags even for unchanged stacks.
-- In **Group by Type**, drag a title or right-click for Move Up, Move Down, New Section and
-  Edit Search Rule. Section order controls display. Item assignments and rules control membership.
+- In **Group by Type**, drag a title or right-click for Move Up, Move Down, New Section and Edit Section.
+  Section order controls display only. Item assignments and rules control membership.
+- **New Section** and **Edit Section** open one window for either view. Start from a ready-made rule, pick
+  conditions (Type, Name, Quality, Vendor Price and so on; all, any or none of them), or type the rule: each
+  fills in the other. As you go it shows how many stacks fit, what they are, which ones a section checked earlier
+  keeps, and lights them up in your bags. **Checked** picks which section gets an item that fits several.
+- In By Type, right-click a section's title for **Group** and **Split Up**. A group is one title over the sections
+  in it, folded and moved as one: drag a section onto the group's title or onto a section in it to add it, and
+  onto one outside to take it out. Split Up shows a section as a part for each kind of item, gear slot or quality.
+- **Share** on a section or group, or **Share Sections** in the More menu, makes a code of the sections you made.
+  **Import Sections** adds a code's sections beside yours, after showing their names. Item types and slots in a rule
+  arrive in the reader's own language.
+- **Looks to Collect** (off by default) puts a transmog icon on gear whose look you don't have. Bright, this character
+  can learn it; faded, only another one can, and it isn't bound to you yet. `newlook` finds the same items in a search or a rule.
+- Items you pick up stay in **New** until you close your bags, or for as long as **Keep New Items** says. **Clear**
+  beside the New title empties it now, Clear New Items in the More menu does it in any view, and Not New in an item's
+  Alt-right-click menu takes out one.
+- Hover a section's title to read its rule in words. Alt-right-click an item to see why it is in its section;
+  click that line to open the rule that put it there.
 
 ## Layout
 
@@ -51,10 +68,17 @@ NaowhForever_Bags/
     Guard.lua             keeps a click from selling, trading, mailing, auctioning, disenchanting or deleting a
                           locked item, and covers the vendor's Sell All Junk (Bags.Guard,
                           ns.LockedJunk for QoL)
+    News.lua              which items count as new, for how long, and clearing them (Bags.News)
     Items.lua             one slot's item facts for search and categories, read once per item (Bags.Items)
+    Checks.lua            the order your sections' rules are checked in, kept apart from the order they show in
+                          (Bags.Checks)
+    Groups.lua            the groups By Type sections sit in, and which section is in which (Bags.Groups)
+    Splits.lua            a By Type section shown as a part per kind, gear slot or quality (Bags.Splits)
     Categories.lua        the sections: built-in, your own by search rule, pins; order, names, folds (Bags.Categories)
     Sections.lua          your own By Bag sections, one set for the bags and one for the bank: order, rules, pins,
                           folds, Ignore Sort (Bags.Sections)
+    Rule.lua              a section's rule as conditions you pick: read from its text, written back to it, put in
+                          words, and tried on your bags (Bags.Rule)
     Sorter.lua            NF's sort: merges stacks, special bags first, ignored bags, Undo (Bags.Sorter)
     Haul.lua              a combined item dragged to another bag: the rest of its stacks after the one you dropped
                           (Bags.Haul)
@@ -80,7 +104,9 @@ NaowhForever_Bags/
     Window.lua            the bag window: search, bag bar, the grid or sections, the keyring flyout, Sort (right-click undoes),
                           vendor, bank and mail actions, gold
     BankWindow.lua        the bank window over the game's faded bank, its tools, and the account bank when open
-    Menus.lua             the view's part of the More menu, the section menu (right-click a section's name) and item menu (Alt-right-click)
+    RuleEditor.lua        the New Section and Edit Section window (Bags.RuleEditor)
+    Share.lua             your sections as a code, and a pasted code read and added beside yours (Bags.Share)
+    Menus.lua             the view's part of the More menu, the group menu, the section menu (right-click a section's name) and item menu (Alt-right-click)
     Dock.lua              Bag Space against the bag window while it is open
     Alts.lua              the Characters window: any character or guild bank offline, search everything, gold
     GuildBank.lua         the guild bank window over the game's faded one: tabs, search, log, paced tab sort,
@@ -91,6 +117,12 @@ NaowhForever_Bags/
 
 ## Why
 
+- What is new is kept by item GUID in the character's inventory record (`News`), not read from the game each time: the
+  game forgets an item is new as soon as you point at it, which moved it out of New under your mouse. The game's mark
+  is still what adds an item, and its glow still goes when you point at it. An item in a folded section wasn't seen, so
+  closing the bags doesn't end it. A time you pick counts from when the bags close on the item, and is checked only as
+  they open, so nothing moves while you look. The Clear link clears what its title shows, not a new item pinned elsewhere.
+  Nothing is new in the bank, so what you deposit goes straight to its section there.
 - It steps aside for another bag addon (`Shared.Bags.OtherAddon`): with one loaded the window never builds and the
   bag keys are left alone, and NF's marks keep drawing on that addon as before.
 - The bag keys are followed, not replaced: `ToggleAllBags`, `OpenAllBags`, `CloseAllBags`, `ToggleBackpack`,
@@ -192,6 +224,29 @@ NaowhForever_Bags/
   stack, for the same reason.
   Built-in sections show only with items in them; your own show even when empty, as "Name (0)", so you can
   still edit or delete them.
+- Your sections' rules are checked in their own order (`catChecks`, and `bagChecks` per window), so moving a section
+  never changes what it holds. Until that order is saved it is the order the sections show in, which is what
+  decided before the two were split; the first move, or the first pick in Checked, saves it. A new section is
+  checked first, so it gets the items you saw light up.
+- A rule is saved as its text (`catCustom[n].rule`), never as conditions, so one typed by hand and one picked from
+  lists are the same rule, and sections from an older profile open in the editor as they are. A rule the lists
+  can't show, such as one with brackets inside brackets, stays text only.
+- A rule the search can't read fits nothing, even inside a `!`, so a typo never sweeps every item into a section.
+  The editor names the word it can't read and holds Save back until it is fixed.
+- Groups (`catGroups`, and `catGroup` for which section is in which) are only about where sections show, never what
+  they hold. The saved order stays one flat list with a group's sections next to each other, so a profile opened
+  without groups still reads. Move Up and Move Down stay inside a group; a group's own moves take all of it. A group
+  goes away with its last section, and gear set sections follow Gear Sets until they are moved on their own.
+- A split (`catSplit`) makes parts as it draws, so nothing about them is saved but their folds (`catFolded["trade>709"]`).
+  An item dropped on a part is pinned to the whole section, and a part's menu is the section's.
+- A look counts as yours when you have it from any item (`appearanceIsCollected`), not only from that one. An item is
+  looked up once, as something asks (`Items.Look`, which the search reaches through `Search.Derive`), and again
+  after you learn or lose a look or open the window. The icon sits mid-edge, as the corners belong to the level, BoE, junk, lock and
+  Bag Marks.
+- A shared code (`NFBAGS1:`) holds names, rules, check order, group names and splits, and is read as plain data with
+  `Shared.Decode`. Types and slots travel as IDs (`#7:9`, `#invtype_chest`), looked up in the lists the rule editor
+  offers and never passed to the game. Importing only ever adds, and leaves out a section you already have. A rule
+  with a term it can't read travels as it is, since without that term it would take more.
 - Separate Gear Sets (`splitSets`, off by default) gives each equipment set a section, placed before Gear Sets until
   you move it. An item in more than one set stays in Gear Sets, and so does one whose own set's section is hidden.
   Sets are matched by item ID, so a spare copy of a set piece lands with the set. The section's ID is the set's
@@ -203,7 +258,7 @@ NaowhForever_Bags/
   section is called, so `gear & !set` leaves set pieces out whichever section they are in.
 - By Bag sections are a separate store from By Type's (`bagSections` and `bagPins`, each split into `bags` and
   `bank`), so pinning an item in one view, or in one window, never moves it in another. A pin beats the rules, and
-  the rules go in section order; anything left over stays in the main grid. Dragging a pinned item out of its
+  the rules go in the order they are checked; anything left over stays in the main grid. Dragging a pinned item out of its
   section, into another or onto the main grid, drops the pin, so it lands wherever its rules put it. Sections
   claim items from every bag the window shows except the keyring, the reagent bag included, so an item Sort moves
   to another bag stays in its section; the reagent bag, under its own name below the main grid, shows only what no
