@@ -361,6 +361,12 @@ local function Into(by, key, alert)
     table.insert(by[key], alert)
 end
 
+local function Listen(by, key, alert)
+    Into(by, key, alert)
+    local moved = RT.MovedKeys[tonumber(key)]
+    if moved then Into(by, tostring(moved), alert) end
+end
+
 -- A fight's pull reminders for this player, one per phase and time.
 function Alerts.For(encounterID, name, me)
     local reminders = {}
@@ -386,9 +392,9 @@ function Alerts.Watches(encounterID, name, me)
         if alert.trigger ~= "pull" and Fights(alert, encounterID, name, me) then
             local key = Alerts.ModKey(alert)
             if alert.trigger == "bar" and key then
-                Into(bars, key, alert)
+                Listen(bars, key, alert)
             elseif alert.trigger == "message" and key then
-                Into(messages, key, alert)
+                Listen(messages, key, alert)
             elseif alert.trigger == "cast" and alert.castID > 0 then
                 Into(casts, alert.castID, alert)
             elseif alert.trigger == "emote" then
