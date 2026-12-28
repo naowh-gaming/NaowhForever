@@ -676,11 +676,11 @@ local function SearchEnter(self)
 end
 
 local function SellJunk()
-    Mover.Run("vendor", ALL_BAGS, Mover.Junk, Refresh)
+    Mover.Run("vendor", ALL_BAGS, Mover.Junk)
 end
 
 function Window.Move(where, bags, test)
-    if Mover.Run(where, bags, test, Refresh) then Refresh() end
+    if Mover.Run(where, bags, test) then Refresh() end
 end
 
 local function MoveMatching()

@@ -155,7 +155,7 @@ B.Grid = {
 }
 Load("NaowhForever_Bags/View/Layout.lua")
 B.RuleEditor, B.Share = {}, { Sections = function() return {} end }
-B.Window = { Move = Mover.Run }
+B.Window = { Move = Mover.Run, Refresh = noop }
 B.BankWindow = { IsOpen = function() return place == "bank" end }
 Load("NaowhForever_Bags/UI/Menus.lua")
 local Layout = B.Layout
