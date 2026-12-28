@@ -67,8 +67,9 @@ local function Entry(text, click)
     function entry:SetEnabled(on) self.enabled = on end
     return entry
 end
-local ns
+local ns, applied
 ns = {
+    OnApply = function(fn) applied = fn end,
     L = function(s, ...) return select("#", ...) > 0 and s:format(...) or s end,
     AccountSettings = function() return {} end,
     THEME = { fg = color, muted = color, accent = color },
@@ -312,6 +313,10 @@ Cat.Remove(first)
 Check("and goes back to its own when that one is gone", place._get() == 2 and place.shows == "After Herbs")
 Cat.Remove(every)
 Check("deleting the section closes its editor", not window.shown)
+Editor.Type(herbs)
+local open = window.shown
+applied()
+Check("so does a change of profile, where the same id is another section", open and not window.shown)
 
 Editor.Bag("bags")
 name:Type("Potions")
