@@ -32,6 +32,7 @@ local SEP = "\t"
 local ASK_PATTERN = "^Q\t(Player%-%d+%-%x+)$"
 local ANSWER_PATTERN = "^A\t(Player%-%d+%-%x+)\t(%d%d?%d?)\t(.+)$"
 
+local LISTING_UPDATE = "LFG_LIST_ACTIVE_ENTRY_UPDATE"
 local TAGGED = { "CHAT_MSG_CHANNEL", "CHAT_MSG_GUILD", "CHAT_MSG_OFFICER", "CHAT_MSG_WHISPER" }
 
 local AddFilter = (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter) or ChatFrame_AddMessageEventFilter
@@ -469,6 +470,24 @@ end
 
 local events = CreateFrame("Frame")
 
+local function SetFiltering(enabled)
+    if filtering == enabled then return end
+    filtering = enabled
+    if enabled then
+        EventRegistry:RegisterCallback("SetItemRef", OnLinkClick, events)
+        events:RegisterEvent("CHAT_MSG_GUILD")
+        events:RegisterEvent("CHAT_MSG_OFFICER")
+        for _, event in ipairs(TAGGED) do AddFilter(event, Filter) end
+    else
+        for _, guid in ipairs(queue) do asked[guid] = nil end
+        wipe(queue)
+        EventRegistry:UnregisterCallback("SetItemRef", events)
+        events:UnregisterEvent("CHAT_MSG_GUILD")
+        events:UnregisterEvent("CHAT_MSG_OFFICER")
+        for _, event in ipairs(TAGGED) do RemoveFilter(event, Filter) end
+    end
+end
+
 local function OnEvent(_, event, ...)
     if event == "CHAT_MSG_ADDON" then
         local prefix, msg, channel, sender = ...
@@ -476,6 +495,8 @@ local function OnEvent(_, event, ...)
     elseif event == "ADDON_LOADED" then
         HookFinder()
         if hooked then events:UnregisterEvent("ADDON_LOADED") end
+    elseif event == LISTING_UPDATE then
+        SetFiltering(C_LFGList.HasActiveEntryInfo())
     elseif event == "LFG_LIST_SEARCH_RESULTS_RECEIVED" then
         ReadGroupFinderAll()
     elseif event == "LFG_LIST_SEARCH_RESULT_UPDATED" then
@@ -501,17 +522,12 @@ end
 events:SetScript("OnEvent", OnEvent)
 
 local function Stop()
+    SetFiltering(false)
     events:UnregisterAllEvents()
-    wipe(queue)
-    if filtering then
-        for _, event in ipairs(TAGGED) do RemoveFilter(event, Filter) end
-        filtering = false
-    end
     if not FinderOn() then
         for _, fs in pairs(rowText) do fs:Hide() end
         for entry in pairs(scaled) do ScaleRoles(entry, false) end
     end
-    EventRegistry:UnregisterCallback("SetItemRef", events)
 end
 
 local function Apply()
@@ -528,11 +544,9 @@ local function Apply()
         events:RegisterEvent("LFG_LIST_SEARCH_RESULT_UPDATED")
     end
     if ChatOn() then
-        EventRegistry:RegisterCallback("SetItemRef", OnLinkClick, events)
-        events:RegisterEvent("CHAT_MSG_GUILD")
-        events:RegisterEvent("CHAT_MSG_OFFICER")
-        for _, event in ipairs(TAGGED) do AddFilter(event, Filter) end
-        filtering = true
+        local listedOnly = S.Get("chatZonesListedOnly")
+        if listedOnly then events:RegisterEvent(LISTING_UPDATE) end
+        SetFiltering(not listedOnly or C_LFGList.HasActiveEntryInfo())
     end
     if FinderOn() then
         HookFinder()
@@ -544,7 +558,8 @@ local function Apply()
 end
 
 local function OnSettingChanged(key)
-    if key == "enabled" or key == "chatZones" or key == "chatZonesChat" or key == "chatZonesFinder" then Apply() end
+    if key == "enabled" or key == "chatZones" or key == "chatZonesChat"
+        or key == "chatZonesListedOnly" or key == "chatZonesFinder" then Apply() end
 end
 
 hooksecurefunc(S, "Set", OnSettingChanged)
@@ -567,6 +582,8 @@ ns.Shared.Settings.Page("QoL/Interface", S):Card({
               .. "in the Group Finder, your guild, your friends or your group, came up in a /who, or "
               .. "answered from their own copy of Naowh Forever. Their first message may come through "
               .. "untagged." },
+        { key = "chatZonesListedOnly", label = "Only While Listed in LFG", toggle = true, needs = "chatZonesChat",
+          help = "Show zones in chat only while you or your group are listed in Group Finder." },
         { key = "chatZonesLevel", label = "Show Level", toggle = true, needs = "chatZonesChat" },
         { key = "chatZonesClassColour", label = "Class Color", toggle = true, needs = "chatZonesChat",
           help = "The tag in the speaker's class color. Off, it is grey." },

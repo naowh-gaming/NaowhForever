@@ -100,6 +100,7 @@ for _, elixir in ipairs(D.ELIXIRS) do
     for _, id in ipairs(elixir.auras) do table.insert(D.DEFAULT_GROUPS.battle.auras, id) end
 end
 
+D.TOTEM_RANGE_SPELL = 131
 D.RAID = {
     { key = "intellect", name = "Arcane Intellect", class = "MAGE", skip = { WARRIOR = true, ROGUE = true },
         camp = 1229513, spells = { 10157, 10156, 1461, 1460, 1459, 23028 }, amounts = { 31, 22, 15, 7, 2, 31 },
@@ -118,9 +119,9 @@ D.RAID = {
         spells = { 25291, 19838, 19837, 19836, 19835, 19834, 19740, 25916, 25782,
             25290, 19854, 19853, 19852, 19850, 19742, 25918, 25894,
             20217, 25898, 19979, 19978, 19977, 25890 } },
-    { key = "windfury", name = "Windfury Totem", class = "SHAMAN", party = true, off = true,
+    { key = "windfury", name = "Windfury Totem", class = "SHAMAN", totem = true, off = true,
         skip = { MAGE = true, PRIEST = true, WARLOCK = true, HUNTER = true },
-        help = "Melee in your own party, when a shaman in that party could give it.",
+        help = "Only checks you; as a shaman, counts the melee near you who are missing it.",
         spells = { 10614, 10613, 8512 }, auras = { 10612, 10609, 8515 } },
 }
 
@@ -241,6 +242,12 @@ end
 
 D.SOUL_LINK = 19028
 D.LINK_BUFF = 25228
+D.DEMONIC_SACRIFICE = 18788
+D.DEMONIC_PACT = 425464
+D.SUMMON_DEMON = { key = "summonDemon", name = "Summon Demon", class = "WARLOCK", off = true, demon = true,
+    help = "While no demon is out. A click summons the one you last had; hover to pick another.",
+    spells = { 688, 697, 712, 713, 691 }, kinds = { 23, 16, 17, 302, 15 },
+    auras = { 18789, 18792, 18791, 18791, 18790 } }
 
 D.PERSONAL = {
     { key = "soulLink", name = "Soul Link", class = "WARLOCK", off = true, toggle = true,
@@ -248,8 +255,9 @@ D.PERSONAL = {
     { key = "demonArmor", name = "Demon Armor", class = "WARLOCK",
         spells = { 11735, 11734, 11733, 1086, 706, 696, 687, 403619 } },
     { key = "demonicSacrifice", name = "Demonic Sacrifice", class = "WARLOCK", off = true, sacrifice = true,
-        help = "Your sacrificed demon's buff. A click sacrifices the demon you have out.",
-        spells = { 18788 }, auras = { 18789, 18790, 18791, 18792 } },
+        help = "Your sacrificed demon's buff. A click summons a demon, then sacrifices it; hover to pick one.",
+        spells = { D.DEMONIC_SACRIFICE }, auras = { 18789, 18790, 18791, 18792 } },
+    D.SUMMON_DEMON,
     { key = "firestone", name = "Firestone", class = "WARLOCK", weapons = { 16 }, off = true, conjure = true,
         help = "A Firestone on your main hand. A click with none in your bags creates one.",
         spells = { 17953, 17952, 17951, 6366 }, items = { 13701, 13700, 13699, 1254 } },
@@ -260,6 +268,9 @@ D.PERSONAL = {
         help = "Reminds you while nobody in your group has your Soulstone.",
         spells = { 20757, 20756, 20755, 20752, 693 }, items = { 16896, 16895, 16893, 16892, 5232 },
         auras = { 20765, 20764, 20763, 20762, 20707 } },
+    { key = "healthstone", name = "Healthstone", class = "WARLOCK", bags = true, any = true, off = true,
+        help = "While you carry no Healthstone. A click creates the best one you can.",
+        spells = { 11730, 11729, 5699, 6202, 6201 }, items = ns.HEALTHSTONES },
     { key = "mageArmor", name = "Mage Armor", class = "MAGE",
         help = "Any mage armor counts. A click casts the armor you last had up, until then the best one you know; hover it to pick another.",
         spells = { 22783, 22782, 6117, 10220, 10219, 7320, 7302, 7301, 7300, 168 },

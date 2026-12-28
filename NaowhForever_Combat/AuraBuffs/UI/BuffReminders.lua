@@ -22,6 +22,7 @@ local WATCH_LIFT, EDGE_LIFT = 2, 3
 local CARD = A.PAGE .. ":buffs"
 local TEXT_MOVER = "Buff Reminders"
 local COMBAT_DRIVER = "[combat] hide; show"
+local SUMMON_MACRO = "/cast [nocombat] %s"
 local KEYS = {
     enabled = true, consumablesMinutes = true, worldConsumables = true,
     displayItems = true, displaySpells = true, hideSacrificeWithLink = true,
@@ -194,20 +195,20 @@ local function StopRange()
 end
 
 local function Hides(entry, inRange)
-    return S.Get("raidBuffRangeHide") and inRange == 0 and entry.rangeSpell ~= nil or false
+    return inRange == 0 and (entry.totem or S.Get("raidBuffRangeHide") and entry.rangeSpell ~= nil) or false
 end
 
 local function PaintRange(cell, entry, inRange)
     local missing = entry.rangeUnits and #entry.rangeUnits
     if missing or cell.rangeTracked then
-        Cell.Range(cell, inRange, missing)
+        Cell.Range(cell, inRange, missing, entry.totem)
         cell.rangeTracked = missing ~= nil and true or nil
     end
     Glow.Set(cell, S.Get("buffGlow") and not unlocked and not entry.up and (not missing or inRange > 0), "buffGlow")
 end
 
 local function OnRangeTick()
-    if not R.On() or not S.Get("raidBuffRange") or not frame:IsShown() then return StopRange() end
+    if not R.On() or not frame:IsShown() then return StopRange() end
     if R.Frozen() then return end
     for _, entry in ipairs(rangeList) do
         if entry.rangeUnits then
@@ -240,7 +241,14 @@ local function SetAction(cell, entry)
     cell:SetAttribute("unit1", entry.unit
         or (entry.consumable and entry.item and entry.item ~= D.MISTLETOE
             and not (slot or D.SCROLL_AURAS[entry.item]) and "player" or nil))
-    if entry.spell then cell:SetAttribute("type1", "spell") elseif not entry.item then cell:SetAttribute("type1", nil) end
+    if entry.nocombat then
+        cell:SetAttribute("macrotext1", SUMMON_MACRO:format(C_Spell.GetSpellName(entry.spell)))
+        cell:SetAttribute("type1", "macro")
+    elseif entry.spell then
+        cell:SetAttribute("type1", "spell")
+    elseif not entry.item then
+        cell:SetAttribute("type1", nil)
+    end
 end
 
 local function Show(list)
@@ -494,9 +502,15 @@ local function Listen()
     if R.WatchesRole() then events:RegisterEvent("GROUP_ROSTER_UPDATE") end
     if R.WatchesLevel() then events:RegisterEvent("PLAYER_LEVEL_UP") end
     if R.WatchesPet() then
-        petDead = nil
         petEvents:RegisterUnitEvent("UNIT_HAPPINESS", "pet")
         petEvents:RegisterUnitEvent("UNIT_AURA", "pet")
+    end
+    if R.WatchesDemon() then
+        petEvents:RegisterEvent("PLAYER_MOUNT_DISPLAY_CHANGED")
+        petEvents:RegisterEvent("PLAYER_CONTROL_GAINED")
+    end
+    if R.WatchesPet() or R.WatchesDemon() then
+        petDead = nil
         petEvents:RegisterUnitEvent("UNIT_HEALTH", "pet")
         petEvents:RegisterUnitEvent("UNIT_PET", "player")
     end
@@ -595,6 +609,9 @@ petEvents:SetScript("OnEvent", function(_, event)
         petDead = dead
     elseif event == "UNIT_PET" then
         petDead = nil
+        R.NotePet()
+    elseif event == "PLAYER_MOUNT_DISPLAY_CHANGED" or event == "PLAYER_CONTROL_GAINED" then
+        R.NoteDismount()
     end
     R.AurasChanged("pet")
     if InCombatLockdown() then return end
