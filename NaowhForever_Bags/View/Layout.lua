@@ -1157,7 +1157,12 @@ local function Lit(button, bag)
     local matcher = B.trial or B.matcher
     if not matcher then return true end
     local f = button.facts or Items.Facts(bag, button:GetID())
-    return f ~= nil and matcher(f)
+    if not f then return false end
+    local category = f.category
+    if B.trial then f.category = nil end
+    local lit = matcher(f)
+    f.category = category
+    return lit
 end
 
 local function DimOne(button, bag)

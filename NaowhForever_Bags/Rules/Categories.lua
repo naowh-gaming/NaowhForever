@@ -222,7 +222,7 @@ local function SaveChecks(ids)
 end
 
 local function KeepChecks()
-    if not Map(CHECKS) and #Checked().rules > 1 then SaveChecks(Checks.Ids(checks)) end
+    if not Map(CHECKS) and #Checked().all > 1 then SaveChecks(Checks.Ids(checks)) end
 end
 
 local function Where(id)
@@ -313,6 +313,7 @@ function Categories.Add(name, rule)
     if saved then table.insert(saved, 1, id) end
     stale = true
     Move(id, 1)
+    B.Changed(CUSTOM)
     return id
 end
 
