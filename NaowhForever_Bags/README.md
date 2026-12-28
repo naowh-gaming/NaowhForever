@@ -20,7 +20,8 @@ Section controls where the item appears in a grouped view. Existing locks start 
   The Quick shortcut toggles the existing Quick Actions row. Right-click an action to choose a slot.
   Compact Header leaves the search field and close button available.
 - Turn on **Tarnished Undermine Reals** or enter up to 24 balances including Reals. Separate
-  currency IDs with spaces or commas. Use 'item:123' for the carried count of item 123.
+  currency IDs with spaces or commas. Use 'item:123' for the carried count of item 123, or Alt-right-click an item
+  and tick **Track Beside Gold**. Right-click the gold to stop tracking one.
   Hover over gold for balances that do not fit. Reals use currency 3469 when available and
   fall back to item 226404. NF never adds the two counts together for this toggle.
 - **Bag Position** can fix a corner at an inset from the screen edges. Choose Saved Position to

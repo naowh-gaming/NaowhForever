@@ -333,6 +333,34 @@ B.Grid.Width = function() return 100 end
 changed("columns")
 NextFrame()
 check("overflow keeps gold visible", window.note.text.value == "...  123456")
+B.Grid.Width = function() return 1000 end
+local printed
+ns.Print = function(text) printed = text end
+ns.ContextMenu = function(owner, fn)
+    fn(owner, { CreateTitle = noop, CreateButton = function(_, label, click) choices[label] = click end })
+end
+B.Window.Track(118, true)
+check("an item is tracked from its menu, what you typed kept", settings.balanceIDs == "3469 invalid item:20 item:20 item:118"
+    and B.Window.Tracks(118) and not B.Window.Tracks(11))
+B.Window.Track(118, false)
+check("and stopped there", settings.balanceIDs == "3469 invalid item:20 item:20" and not B.Window.Tracks(118))
+NextFrame()
+choices = {}
+window.note.scripts.OnMouseUp(window.note, "LeftButton")
+check("a left click on the gold opens nothing", next(choices) == nil)
+window.note.scripts.OnMouseUp(window.note, "RightButton")
+check("a right click lists what is tracked", choices.Reals or choices["Tarnished Undermine Reals"])
+choices.Rune()
+check("and a pick stops it, however often it was typed", settings.balanceIDs == "3469 invalid" and settings.showReals)
+NextFrame();
+(choices.Reals or choices["Tarnished Undermine Reals"])()
+check("the Reals' own switch is turned off", settings.showReals == false and settings.balanceIDs == "3469 invalid")
+settings.balanceIDs = ""
+for id = 1, 24 do settings.balanceIDs = settings.balanceIDs .. " item:" .. id end
+changed("balanceIDs")
+NextFrame()
+B.Window.Track(118, true)
+check("a full list says so", printed and not B.Window.Tracks(118))
 settings.showReals, settings.balanceIDs = false, ""
 changed("balanceIDs")
 NextFrame()

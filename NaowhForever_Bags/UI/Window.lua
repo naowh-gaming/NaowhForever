@@ -15,7 +15,11 @@ local SPOT = { "BOTTOMRIGHT", -90, 110 }
 local HEADER, FOOTER = St.WINDOW_HEADER, St.WINDOW_FOOTER
 local COMPACT_H, CLOSE_INSET = 34, 8
 local REAL_CURRENCY, REAL_ITEM = 3469, 226404
+local MAX_TRACKED = 24
+local TOKEN, ITEM_TOKEN = "[^,%s]+", "item:%d"
 local TEXT_REALS = ns.L("Tarnished Undermine Reals")
+local TEXT_UNTRACK, TEXT_UNTRACK_TIP = ns.L("Stop Tracking"), ns.L("Right-click to stop tracking one.")
+local TEXT_TRACK_FULL = ns.L("You can track %d at most. Right-click your gold to stop tracking one.")
 local TEXT_MORE, TEXT_QUICK = ns.L("More"), ns.L("Quick")
 local TEXT_MORE_TIP = ns.L("Settings, view options and any header buttons you hide.")
 local TEXT_SETTINGS, TEXT_UNDO = ns.L("Bag Settings"), ns.L("Undo Sort")
@@ -97,7 +101,7 @@ local function Free()
 end
 
 local function TrackBalance(id, item)
-    if not id or id < 1 or id > 2147483647 or #tracked >= 24 then return end
+    if not id or id < 1 or id > 2147483647 or #tracked >= MAX_TRACKED then return end
     if item and id == REAL_ITEM and S.Get("showReals") then return end
     for _, entry in ipairs(tracked) do
         if entry.id == id and entry.item == item then return end
@@ -108,12 +112,34 @@ end
 local function WatchBalances()
     wipe(tracked)
     if S.Get("showReals") then TrackBalance(REAL_CURRENCY, false) end
-    for token in (S.Get("balanceIDs") or ""):gmatch("[^,%s]+") do
+    for token in (S.Get("balanceIDs") or ""):gmatch(TOKEN) do
         local item = token:match("^item:(%d+)$")
         TrackBalance(tonumber(item or token:match("^(%d+)$") or ""), item ~= nil)
     end
     if #tracked > 0 then events:RegisterEvent("CURRENCY_DISPLAY_UPDATE")
     else events:UnregisterEvent("CURRENCY_DISPLAY_UPDATE") end
+end
+
+local function SetTracked(token, on)
+    local tokens = {}
+    for other in (S.Get("balanceIDs") or ""):gmatch(TOKEN) do
+        if other ~= token then tokens[#tokens + 1] = other end
+    end
+    if on then tokens[#tokens + 1] = token end
+    S.Set("balanceIDs", table.concat(tokens, " "))
+end
+
+function Window.Tracks(itemID)
+    local token = ITEM_TOKEN:format(itemID)
+    for other in (S.Get("balanceIDs") or ""):gmatch(TOKEN) do
+        if other == token then return true end
+    end
+    return false
+end
+
+function Window.Track(itemID, on)
+    if on and #tracked >= MAX_TRACKED then return ns.Print(TEXT_TRACK_FULL:format(MAX_TRACKED)) end
+    SetTracked(ITEM_TOKEN:format(itemID), on)
 end
 
 local function Balance(entry)
@@ -681,8 +707,24 @@ local function GoldEnter(self)
     if B.Alts then B.Alts.GoldTip(self) end
     if #balances > 0 then
         for _, entry in ipairs(balances) do GameTooltip:AddDoubleLine(entry.name, tostring(entry.value)) end
+        GameTooltip:AddLine(TEXT_UNTRACK_TIP, 1, 1, 1, true)
         GameTooltip:Show()
     end
+end
+
+local function Untrack(entry)
+    if entry.id == REAL_CURRENCY and not entry.item and S.Get("showReals") then return S.Set("showReals", false) end
+    SetTracked(entry.item and ITEM_TOKEN:format(entry.id) or tostring(entry.id), false)
+end
+
+local function GoldMenu(self, mouse)
+    if mouse ~= "RightButton" or #tracked == 0 then return end
+    ns.ContextMenu(self, function(_, root)
+        root:CreateTitle(TEXT_UNTRACK)
+        for _, entry in ipairs(tracked) do
+            root:CreateButton((Balance(entry)) or tostring(entry.id), function() Untrack(entry) end)
+        end
+    end)
 end
 
 local function More(self)
@@ -784,6 +826,7 @@ local function Build()
     brand = Parts.FooterBrand(window, PAGE)
     B.Themes.OnChange(function() if window:IsShown() then Gold() end end)
     window.note = Parts.FooterNote(window, "", GoldEnter)
+    window.note:SetScript("OnMouseUp", GoldMenu)
     BuildBar()
     search = Parts.SearchBox(window, TEXT_SEARCH, Window.Search)
     if B.query then search:SetText(B.query) end

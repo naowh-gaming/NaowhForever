@@ -9,6 +9,7 @@ local function noop() end
 
 local values = { categories = true, combineStacks = false, foldEmpty = true, splitSets = false, reagentSection = true }
 local made, asked, root = {}, nil, nil
+local itemMenu
 
 local function Row(kind, text, isOn, click)
     local row = { kind = kind, text = text, isOn = isOn, click = click }
@@ -34,7 +35,7 @@ local B = {
     Settings = { Get = function(key) return values[key] end, Set = function(key, value) values[key] = value end },
     Categories = { Add = function(name) made[#made + 1] = "type:" .. name end, SetRule = noop },
     Sections = { Add = function(kind, name) made[#made + 1] = kind .. ":" .. name end, SetRule = noop },
-    Lock = {}, Button = { OnMenu = noop },
+    Lock = {}, Button = { OnMenu = function(fn) itemMenu = fn end },
 }
 local ns = { Bags = B, L = function(text) return text end,
     PromptText = function(_, _, _, done)
@@ -113,5 +114,20 @@ for name, key in pairs({ Characters = "showCharacters", ["By Type"] = "showView"
     header.inside[name].click()
     check(name .. " flips it", values[key] == not was)
 end
+
+local following = {}
+B.Window = { Tracks = function(id) return following[id] == true end, Track = function(id, on) following[id] = on end }
+B.Lock.Is, B.Lock.Pinned = noop, noop
+B.Sections.Of, B.Sections.PinOf, B.Sections.Ordered = noop, noop, function() return {} end
+ns.ContextMenu = function(owner, build) build(owner, Root) end
+root, values.categories = {}, false
+itemMenu({ facts = { id = 118, link = "Potion" }, GetParent = function() return { GetID = noop } end, GetID = noop })
+local track
+for _, row in ipairs(root) do if row.text == "Track Beside Gold" then track = row end end
+check("an item's menu can track it", track and not track.isOn())
+track.click()
+check("and shows that it does", following[118] and track.isOn())
+track.click()
+check("and stops it", not following[118])
 
 print("PASS bags more menu (" .. checks .. " checks)")

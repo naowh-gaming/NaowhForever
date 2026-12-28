@@ -31,6 +31,8 @@ local TEXT_PROTECT = ns.L("Protect")
 local TEXT_SORT_PIN = ns.L("Pin in Place (NF Sort)")
 local TEXT_PIN = ns.L("Pin to Section")
 local TEXT_UNPIN_ONE = ns.L("Unpin")
+local TEXT_TRACK = ns.L("Track Beside Gold")
+local TEXT_TRACK_TIP = ns.L("Shows how many you carry next to your gold. Right-click your gold to stop.")
 local TEXT_JUNK = ns.L("Mark as Junk")
 local TEXT_NOT_JUNK = ns.L("Not Junk")
 local TEXT_IGNORE_SORT = ns.L("Ignore Sort")
@@ -285,6 +287,11 @@ local function ItemMenu(button)
             function() Lock.Protect(id, not Lock.Is(id)) end)
         root:CreateCheckbox(TEXT_SORT_PIN, function() return Lock.Pinned(id) end,
             function() Lock.Pin(id, not Lock.Pinned(id)) end)
+        root:CreateCheckbox(TEXT_TRACK, function() return B.Window.Tracks(id) end,
+            function() B.Window.Track(id, not B.Window.Tracks(id)) end):SetTooltip(function(tooltip)
+                tooltip:SetText(TEXT_TRACK)
+                tooltip:AddLine(TEXT_TRACK_TIP, 1, 1, 1, true)
+            end)
         if kind then
             SectionPick(root, f, kind)
         elseif S.Get("categories") then
