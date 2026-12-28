@@ -80,6 +80,7 @@ local function NextStrata(strata)
     end
     return FALLBACK_STRATA
 end
+P.Window.NextStrata = NextStrata
 
 local function OutlineTab(tab, on)
     local outline = outlines[tab]

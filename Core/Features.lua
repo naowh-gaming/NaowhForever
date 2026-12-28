@@ -25,6 +25,7 @@ ns.FEATURES = {
         lootConfirm = false,
         lootBindConfirm = false,
         lockboxSkill = false,
+        openContainers = false,
         questSellPrice = false,
         questItemInfo = false,
         itemUses = false,
@@ -410,7 +411,7 @@ ns.FEATURES = {
     bags = {
         enabled = false, squareIcons = false, specialtyColors = false, mainFree = true, quickActions = false,
         questLast = false, compactHeader = false, quickShortcut = false, showReals = false,
-        splitSets = false, combineStacks = false, markLook = false,
+        splitSets = false, combineStacks = false, markLook = false, holdPlaces = false,
     },
     glimmer = {
         enabled = false,
@@ -485,6 +486,7 @@ ns.FEATURES = {
         compactHome = false,
         reduceMotion = false,
         gameMenuButton = true,
+        windowsOnScreen = false,
         rxpThemes = false,
         rxpWindow = false,
         rxpSetup = false,

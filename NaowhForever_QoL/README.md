@@ -141,6 +141,7 @@ NaowhForever_QoL/
     LockboxData.lua     the Lockpicking skill each lockbox needs (ns.LockboxSkills), generated
     Lockboxes.lua       Lockpicking Skill on lockbox tooltips
     ItemUses.lua        Item Uses, what an item in your bags is still for on its tooltip
+    OpenContainers.lua  Open Containers, the clams, crates and coin purses in your bags opened for you
     QuestSellPrice.lua  Quest Reward Sell Price on quest reward tooltips
     Durability.lua      the low durability warning
     LootConfirm.lua     Skip Bind on Pickup Confirmation
@@ -2206,6 +2207,25 @@ NaowhForever_QoL/
 - Not yet checked in the client: that Forever still ranks Lockpicking as a skill rogues raise by picking locks,
   not by level.
 
+### Open Containers
+- What counts is the game's own `hasLoot` on the slot, so nothing is listed by hand and a container Forever adds works
+  the day it appears. A box whose tooltip still says Locked waits until it is picked. Quest items, items you protect
+  in Bags and items marked as junk are left alone, so Protect is how you keep one closed.
+- `UseContainerItem` does whatever a right-click would, so at a vendor it sells, at a mailbox it attaches and in a bank
+  it deposits. Every one of those is asked about right before each use (`AtWindow`), by the window and by the game's
+  own interaction, since a bag or vendor addon may hide the window. Gossip, quest and flight windows wait too, as
+  the loot window would close them.
+- It also waits for combat, stealth, a cast or channel, a loot window, something on the cursor and a spell looking for
+  its target, which a use would hit. While it waits it listens for each of those to end (`WAKES`), and only then.
+- One container opens at a time, half a second after the last bag change. With Auto Loot off, what is in it is taken
+  too (`isFromItem` on LOOT_OPENED), but only from one this opened, and within `GIVE_UP` seconds of the use: one that
+  failed to open must not have the next box you open by hand emptied.
+- It counts as opened when you have fewer of it, and a count that rose meanwhile, as one more looted makes it, is not
+  held against it. One that isn't gone after two tries, such as one that needs a higher level or holds something you
+  can't carry two of, is left until you reload or change the setting, and the next container is tried meanwhile.
+- Free Slots Needed counts plain bags only, as a quiver or herb bag takes little of what comes out.
+- Not yet checked in the client: that a wrapped gift doesn't count as having loot.
+
 ### Quest Item Info
 - No table in the game or the addon says which quest an item is for, so the links are learned while the quest is in
   your log: its item objectives (an objective's text holds the item's name), its usable item
@@ -2403,6 +2423,8 @@ NaowhForever_QoL/
 ### Roll Bars
 - It restyles Blizzard's own GroupLootFrame1-4 in place (hooks on `GroupLootFrame_SetupItemDisplay` and `GroupLootContainer_Update`) rather than drawing its own, so the roll buttons stay Blizzard's. `GroupLootContainer` is a managed bottom frame and is never moved: the frames are anchored to Roll Bars' own anchor instead, which sits on the container until the player moves it. Blizzard places the container only once it first shows a roll, so until then the anchor uses `DEFAULT_Y`.
 - Everything Roll Bars changes on a frame is put back when it is turned off: the regions it moves are snapshotted the first time it styles a frame.
+- On the Forever skin the countdown is centred until a place is picked, as the frame's border covers the bar's right end, and the background is the theme's until a color is picked. The Naowh skin keeps the stored values.
+- With Icon Border on Item Quality the Forever skin fits the game's icon frame to the icon. Turning Roll Bars off always sets its own place and size again, as Icon Border can have been changed since.
 - The roll counts and who rolled come from the loot history (`LOOT_HISTORY_UPDATE_DROP`, `C_LootHistory.GetSortedInfoForDrop`), matched to a popup by its link the first time it shows, as picks made before it showed are already in the history. Every ID, link and name is checked with `issecretvalue` first.
 - The hover lists a button's picks by roll, highest first, with main-spec Need above off-spec Need as the game ranks them; the history's `isWinner` gets Blizzard's own loot history checkmark (`lootroll-icon-checkmark`). A pick the history has no roll for yet keeps its blank or "off spec".
 - Blizzard hides its popup as soon as you pick, or when the roll ends. With Show Winner on, a copy of it stays in the stack until the history names a winner, then shows "Won by" for Winner Time. A popup hidden only because the whole UI was (Alt+Z, a cinematic) is still shown, so it is left alone.
@@ -2641,6 +2663,19 @@ NaowhForever_QoL/
   when the effect is released. Effect Height (`giverOffset`, pixels, 0 by default) moves a giver's effect from the
   same anchor an object's uses, since a plate over a creature's head sits at a different height than one over an
   object. Both apply on the next frame, like the other settings.
+- Platynator draws its own health bar, health text and level. With Hide Health Bar and Level on, Glimmer
+  fades those parts and the elite marker and target arrows that would otherwise float beside the missing bar.
+  It matches parts by role because profiles can reorder them. It leaves the name alone and restores each
+  part's previous opacity when the highlight ends.
+- Clicking a giver or turning the camera can briefly clear the interaction target. Glimmer waits up to
+  700 ms before restoring the bar in that case. It prepares both Platynator layouts and checks the plate
+  again after a target change. When the game removes a plate, Glimmer restores it immediately for reuse.
+  If the same giver returns within 700 ms, a matching unit GUID lets Glimmer hide the bar before the
+  quest cursor returns.
+- At maximum interaction range, the quest cursor can appear after the nameplate. Glimmer checks again
+  after 150 ms so the player need not move closer. Overlapping events share one pending check.
+  When the giver and cursor return together, Glimmer reuses the parts it found during that event and
+  still checks the next frame for a late redraw.
 - Corpses with Loot (`corpse`, off by default) lights a corpse that still has loot for you: the soft target is
   dead (`UnitIsDead`) and `CanLootUnit` on its GUID says it has loot and that you may take it. Loot that is
   someone else's leaves it dark. With the option off, no unit is read as a corpse.

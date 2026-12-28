@@ -1076,6 +1076,9 @@ What a comment in the code used to say, in short. The house rules behind it are 
   drawn, as a 15px frame does not fit a 2px line. The part ahead (the XP of completed quests) is
   the same gold fill, dimmed: a flat yellow strip on the textured bar read as pasted on. The
   Journey card shows one segment per step, so each step is its own small cast bar.
+- `Parts.ForeverStatusBar(bar)` puts a StatusBar that already has a `Background` texture (the game's
+  roll timer) on the same track, fill and frame. It answers the frame, made once, or nil when this
+  client lacks the art.
 - The micro menu's pieces, for the Top Bar's framed Bar Styles: `Parts.ForeverContainer` (its
   container, cut into nine with its dark middle) and `Parts.ForeverMicroButton` /
   `Parts.ShowForeverMicro` (a button's micro menu art, pressed while held, and its hover inside

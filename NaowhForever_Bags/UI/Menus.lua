@@ -77,6 +77,8 @@ local TEXT_WORTH_BANK_TIP = ns.L("Adds your bank to the total, as it was when yo
 local TEXT_WORTH_NEEDED = ns.L("Needs Bag Worth on.")
 local TEXT_FOLD_EMPTY = ns.L("Fold Empty Slots")
 local TEXT_SETS = ns.L("Separate Gear Sets")
+local TEXT_HOLD = ns.L("Hold Places")
+local TEXT_HOLD_TIP = ns.L("An item you sell or use leaves a gap until you close your bags, so your next click can't hit the wrong one.")
 local TEXT_REAGENTS = ns.L("Show Reagent Bag")
 local TEXT_AMMO = ns.L("Show Ammo Bag")
 local TEXT_COMBINE = ns.L("Combine Stacks")
@@ -307,6 +309,7 @@ function B.ViewOptions(root)
     if grouped then
         Toggle(root, TEXT_FOLD_EMPTY, "foldEmpty")
         Toggle(root, TEXT_SETS, "splitSets")
+        Toggle(root, TEXT_HOLD, "holdPlaces", TEXT_HOLD_TIP)
     else
         Toggle(root, TEXT_REAGENTS, "reagentSection")
         Toggle(root, TEXT_AMMO, "ammoBag")

@@ -78,6 +78,8 @@ page:Card({
           help = "Drag section titles to reorder them or right-click one to add a section or edit its rule." },
         { key = "splitSets", label = "Separate Gear Sets", toggle = true, needs = Grouped, why = WhyNotGrouped,
           help = "Gives each of your equipment sets its own section." },
+        { key = "holdPlaces", label = "Hold Places", toggle = true, needs = Grouped, why = WhyNotGrouped,
+          help = "An item you sell or use leaves a gap until you close your bags, so your next click can't hit the wrong one." },
         { key = "newKeep", label = "Keep New Items", choice = NEW_KEEPS, needs = Enabled, why = OFF,
           help = "How long items stay new once you've seen them. Clear beside New ends it early." },
         { key = "columns", label = "Columns", slider = { B.C.MIN_COLUMNS, B.C.MAX_COLUMNS, 1 }, needs = Enabled, why = OFF,

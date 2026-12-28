@@ -529,6 +529,16 @@ function Parts.ForeverHeadLine(parent)
     return line
 end
 
+local function CastFrame(owner, level)
+    local spec = St.FOREVER_CAST_BAR
+    local edge = CreateFrame("Frame", nil, owner)
+    edge:SetPoint("TOPLEFT", -spec.out, spec.out)
+    edge:SetPoint("BOTTOMRIGHT", spec.out, -spec.out)
+    edge:SetFrameLevel(level + 1)
+    edge.pieces = SlicedRow(edge, spec.frame, spec.cap, spec.cap)
+    return edge
+end
+
 function Parts.ForeverProgress(line)
     local spec = St.FOREVER_CAST_BAR
     if not (HasAtlas(spec.frame) and HasAtlas(spec.fill) and HasAtlas(spec.track)) then return false end
@@ -537,13 +547,18 @@ function Parts.ForeverProgress(line)
     line.fill:SetStatusBarTexture(spec.fill)
     line.ahead:SetStatusBarTexture(spec.fill)
     line.foreverArt = true
-    local edge = CreateFrame("Frame", nil, line)
-    edge:SetPoint("TOPLEFT", -spec.out, spec.out)
-    edge:SetPoint("BOTTOMRIGHT", spec.out, -spec.out)
-    edge:SetFrameLevel(line.fill:GetFrameLevel() + 1)
-    edge.pieces = SlicedRow(edge, spec.frame, spec.cap, spec.cap)
-    line.castFrame = edge
+    line.castFrame = CastFrame(line, line.fill:GetFrameLevel())
     return true
+end
+
+function Parts.ForeverStatusBar(bar)
+    local spec = St.FOREVER_CAST_BAR
+    if not (HasAtlas(spec.frame) and HasAtlas(spec.fill) and HasAtlas(spec.track)) then return nil end
+    Atlas(bar.Background, spec.track)
+    bar.Background:SetVertexColor(1, 1, 1, 1)
+    bar:SetStatusBarTexture(spec.fill)
+    bar.foreverEdge = bar.foreverEdge or CastFrame(bar, bar:GetFrameLevel())
+    return bar.foreverEdge
 end
 
 local function RedInfo(name)

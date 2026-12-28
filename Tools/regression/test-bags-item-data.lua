@@ -39,16 +39,18 @@ local function Region()
     return r
 end
 
-local frames, timers, draws, money = {}, {}, 0, 0
+local frames, timers, draws, money, settles, loads = {}, {}, 0, 0, 0, 0
+local newsChanged
 local B
 local Layout = { New = Region, Reset = noop, Dim = noop, Forget = noop, Rerank = noop, Catch = noop, DimAll = noop, IsAmmoBag = noop, Placed = function() return {} end,
     Categories = function() for slot = 1, #SLOTS do B.Items.Facts(BAG, slot) end return 100 end,
-    Done = function() draws = draws + 1 end }
+    Done = function() draws = draws + 1 end,
+    Settle = function() settles = settles + 1 end, Loaded = function() loads = loads + 1 end }
 B = { On = function() return true end, C = setmetatable({ BAGS = { 0, 1 }, BAG_PAD = 8, REAGENT_BAG = 5, KEYRING = -2, TOOLS = {} }, { __index = function() return 1 end }),
     Settings = { Get = function(key) return settings[key] end, Set = function(key, v) settings[key] = v end, OnChange = function(fn) changed = fn end },
     Grid = { Size = function(bag) return bag == BAG and #SLOTS or 0 end, Width = function() return 300 end, Hide = noop,
         Free = function() return 0 end },
-    News = { Is = function() return false end, Age = noop, OnChange = noop },
+    News = { Is = function() return false end, Age = noop, OnChange = function(fn) newsChanged = fn end },
     Button = {}, Categories = { SetsChanged = noop }, Layout = Layout, Sorter = {}, Lock = { OnChange = noop, Is = noop }, Themes = { Paint = noop, OnChange = noop, FooterColors = noop },
     BagBar = { New = function()
         local bar = Region()
@@ -162,7 +164,9 @@ check("an item another window asked for redraws nothing", Drawn(ELSEWHERE, true)
 check("nor does a bag item already drawn with its data", Drawn(CACHED, true) == 0)
 check("nor data the game could not get", Drawn(UNCACHED, false) == 0)
 names[UNCACHED] = "Frostweave Cloth"
+check("no data is late yet", loads == 0)
 check("late data for a bag item redraws the window once", Drawn(UNCACHED, true) == 1)
+check("and may put it in order", loads == 1)
 check("and its facts are read again", B.Items.Facts(BAG, 2).name == "frostweave cloth")
 check("after which it waits for nothing", not B.Items.Waiting(UNCACHED) and Drawn(UNCACHED, true) == 0)
 
@@ -199,6 +203,16 @@ for _, f in ipairs(frames) do
 end
 NextFrame()
 check("a level change repaints the open bags", draws == 1)
+
+settles, draws = 0, 0
+B.Window.Refresh()
+NextFrame()
+check("a redraw alone leaves the gaps of Hold Places", settles == 0 and draws == 1)
+for i, close in ipairs({ function() changed("holdPlaces") end, newsChanged, B.Window.Relayout }) do
+    close()
+    NextFrame()
+    check("a setting, Clear beside New and a finished move close them", settles == i and draws == i + 1)
+end
 
 local window = B.Window.Frame()
 local height = window.h

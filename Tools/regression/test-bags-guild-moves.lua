@@ -54,7 +54,7 @@ local B = {
     Button = setmetatable({}, { __index = function() return noop end }),
     Grid = { Step = function() return 41 end, Width = function() return 100 end, Height = function() return 100 end },
     Mover = { Busy = function() return moving end, Cancel = function(where) cancelled = where end },
-    Window = { Refresh = function() refreshed = refreshed + 1 end },
+    Window = { Refresh = function() refreshed = refreshed + 1 end, Relayout = function() refreshed = refreshed + 1 end },
 }
 local ns = { Bags = B, L = function(s) return s end, Button = Labelled, Border = noop, Font = Region, THEME = {},
     Print = function(text) said[#said + 1] = text end, UIScale = function() return 1 end,

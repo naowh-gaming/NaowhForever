@@ -229,6 +229,9 @@ NaowhForever_Market/
   see `Shared/README.md`). The panel, a docked window and Full Window step aside while `ns.AuctionHouseShown` is
   false and come back a frame after it is true again, once the other addon has put Blizzard's window back where it
   was, so the panel's width is measured beside it. TSM's tab is made through LibAHTab, so the tabs follow it.
+- An addon can make its LibAHTab tab a frame after Blizzard's window opens (TransmogSweep does), later than the
+  tabs are placed, so each new one (`CreateTab`) places them again. Without it both took the same spot until the
+  next visit.
 - They look like Blizzard's tabs beside them by copying, each time the auction house shows and again a frame
   later (a skin restyles on the same show), what Blizzard's last tab reads back: its height and frame level, the
   seam between its tabs, its idle and picked label offsets, and its font objects (normal, highlight on hover,
