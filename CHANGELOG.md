@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+## 3.2.0
+
+### Added
+- Chat Zones can show zones in chat only while you or your group are listed in LFG. Turn on Only
+  While Listed in LFG under Dungeons & Groups > Group Finder > Chat Zones.
+- Buffs & Consumables: a Summon Demon reminder for warlocks, under Personal Buffs to Remind. Click
+  it to summon your last demon, or hover it to pick another.
+- Buffs & Consumables: a Healthstone reminder for warlocks, under Personal Buffs to Remind. It shows
+  while you carry none, and a click creates one.
+
+### Changed
+- Dungeon Journal: boss loot updated from the latest Forever loot lists.
+- Buff Reminders: Windfury Totem now only reminds you when your own Windfury is missing, from a
+  shaman in any raid group. It no longer counts healers and players far from the totem.
+- Buff Reminders: as a shaman, Windfury Totem counts only melee classes within 30 yards, in every
+  raid group.
+- Buffs & Consumables: with no demon out, the Demonic Sacrifice reminder summons one for you to
+  sacrifice. Hover it to pick which.
+
+### Fixed
+- Buffs & Consumables: the Soulstone reminder stays hidden while your Soulstone is on cooldown, even
+  with no stone in your bags.
+
 ## 3.1.0
 
 ### Added

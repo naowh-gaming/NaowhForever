@@ -88,14 +88,18 @@ function Cell.Center(parent, cells, size, main, extra)
     end
 end
 
-function Cell.Range(cell, inRange, missing)
+function Cell.Range(cell, inRange, missing, nearOnly)
     local alpha = missing and inRange == 0 and St.BUFF_RANGE_DIM or 1
     if cell.rangeAlpha ~= alpha then
         cell.icon:SetAlpha(alpha)
         cell.rangeAlpha = alpha
     end
     if missing and (cell.rangeIn ~= inRange or cell.rangeMissing ~= missing) then
-        cell.count:SetFormattedText(RANGE_COUNT, inRange, missing)
+        if nearOnly then
+            cell.count:SetText(inRange)
+        else
+            cell.count:SetFormattedText(RANGE_COUNT, inRange, missing)
+        end
     end
     cell.rangeIn, cell.rangeMissing = inRange, missing
 end
