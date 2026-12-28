@@ -278,13 +278,18 @@ NaowhForever_Combat/AuraBuffs/
   seen.
 - Shadow Protection (`shadow`, off until picked, `off` on its `D.RAID` entry) is for fights where shadow
   resistance matters: any rank or Prayer of Shadow Protection covers a member.
-- Windfury Totem (`windfury`, Taka's ask) is `party`: the totem reaches only the shaman's own party, so in a
-  raid only members of your raid group count (`GetRaidRosterInfo` subgroup), and it fires only with a shaman in
-  that group. Members match on the totem's party aura (`auras`: 8515, 10609, 10612, wago.tools SpellEffect,
-  product wowf), not the totem spells, and casters and hunters are skipped. Show Buff Range leaves it alone,
-  since a totem has no target to range-check. The row cannot read anyone's auras in combat, so while you are
-  missing it yourself the cell carries the game's aura display on your Windfury (`watch`, Alloy's report): a
-  totem dropped mid-fight covers the icon with its timer, and the reminder is back when it runs out.
+- Windfury Totem (`windfury`, Taka's ask) is `totem`: only a shaman can fix it, so anyone else is reminded of
+  their own alone, with no count, while a shaman is in the group. Counting everyone showed the reminder for
+  healers and for members standing away from the totem (HornpubRole's report). A shaman who knows the totem
+  counts the melee in the whole group within its 30 yards, checked from the shaman with Water Breathing
+  (`TOTEM_RANGE_SPELL`, a 30 yard friendly spell trained before the totem); a range the client does not answer
+  counts as near. The count follows aura and roster events, not every step, so it needs no ticker. Raid groups
+  do not matter: Blizzard's October 15 beta notes made the totem raid-wide. Auras match on the totem's area
+  aura (`auras`: 8515, 10609, 10612, wago.tools SpellEffect, product wowf), not the totem spells, and casters
+  and hunters are skipped. Show Buff Range leaves it alone. The row cannot read anyone's auras in combat, so
+  while you are missing it yourself the cell carries the game's aura display on your Windfury (`watch`,
+  Alloy's report): a totem dropped mid-fight covers the icon with its timer, and the reminder is back when it
+  runs out.
 - A camp buff stands in for the class buff of its stat (`camp` on the `D.RAID` family), so a member wearing it
   is not missing that buff: First Aid Kit (1230124) for Fortitude, Incense Candle (1229513) for Arcane
   Intellect, Faction Banner (1229718) for Divine Spirit and Enchanted Lute (1230653) for Mark of the Wild.

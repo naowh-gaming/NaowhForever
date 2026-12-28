@@ -1666,15 +1666,16 @@ do
     Check("own and not picked: nothing", t.Shown(), "")
 end
 
--- Windfury Totem, off until picked: melee only, matched by the totem's party aura, and in a raid only your own raid group counts.
+-- Windfury Totem, off until picked: your own only, unless you are the shaman, who counts the melee in totem range.
 do
+    local PICKS = { intellect = false, stamina = false, spirit = false, wild = false, windfury = true }
     local t = Fixture({ settings = { raidBuffs = true, raidBuffsOwn = false },
         group = "party", units = { player = "WARRIOR", party1 = "SHAMAN", party2 = "MAGE", party3 = "ROGUE" },
         auras = { player = {}, party1 = {}, party2 = {}, party3 = {} } })
     t.Login()
     Check("off by default: only the mage's Intellect", t.Shown(), "spell:10157x2")
-    t.Set("raidBuffPicks", { intellect = false, stamina = false, spirit = false, wild = false, windfury = true })
-    Check("melee and the shaman missing it, not the mage", t.Shown(), "spell:10614x3")
+    t.Set("raidBuffPicks", PICKS)
+    Check("yours is missing: no count of the others", t.Shown(), "spell:10614")
     local function Watching()
         for _, f in ipairs(t.frames) do
             if f.template == "CustomAuraContainerTemplate" and f.enabled and f.parent.shown then
@@ -1689,31 +1690,57 @@ do
     Check("watches your own Windfury, for a totem dropped mid-fight", Watching(), "8515,10609,10612")
     t.state.auras.player = { { 10609, 10, 10 } }
     t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
-    Check("any rank of the party aura covers a member", t.Shown(), "spell:10614x2")
+    Check("yours is up: nothing, though others miss it", t.Shown(), "")
     Check("with yours up, no longer watched", Watching(), "")
-    local none = Fixture({ settings = { raidBuffs = true, raidBuffsOwn = false },
+    t.state.auras.player = {}
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("yours ran out: back", t.Shown(), "spell:10614")
+    t.state.dead = true
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("dead: no reminder", t.Shown(), "")
+    t.state.dead = nil
+    t.Set("raidBuffsOwn", true)
+    Check("Only Buffs I Can Cast: no reminder", t.Shown(), "")
+
+    local none = Fixture({ settings = { raidBuffs = true, raidBuffsOwn = false, raidBuffPicks = PICKS },
         group = "party", units = { player = "WARRIOR", party1 = "ROGUE" }, auras = { player = {}, party1 = {} } })
     none.Login()
-    none.Set("raidBuffPicks", { windfury = true })
     Check("no shaman, no reminder", none.Shown(), "")
 
-    local raid = Fixture({ settings = { raidBuffs = true, raidBuffsOwn = false }, group = "raid", me = "raid1",
-        units = { player = "WARRIOR", raid1 = "WARRIOR", raid2 = "ROGUE", raid3 = "SHAMAN", raid4 = "ROGUE" },
+    local mage = Fixture({ settings = { raidBuffs = true, raidBuffsOwn = false, raidBuffPicks = PICKS },
+        group = "party", units = { player = "MAGE", party1 = "SHAMAN", party2 = "ROGUE" },
+        auras = { player = {}, party1 = {}, party2 = {} } })
+    mage.Login()
+    Check("a caster is not reminded for the melee", mage.Shown(), "")
+
+    local raid = Fixture({ settings = { raidBuffs = true, raidBuffsOwn = false, raidBuffPicks = PICKS },
+        group = "raid", me = "raid1",
+        units = { player = "DRUID", raid1 = "DRUID", raid2 = "ROGUE", raid3 = "SHAMAN", raid4 = "PALADIN" },
         subgroups = { raid1 = 1, raid2 = 1, raid3 = 2, raid4 = 2 },
         auras = { player = {}, raid1 = {}, raid2 = {}, raid3 = {}, raid4 = {} } })
     raid.Login()
-    Check("no raid group buff picked: the roster is not read", raid.state.rosterReads, 0)
-    raid.Set("raidBuffPicks", { intellect = false, stamina = false, spirit = false, wild = false, windfury = true })
-    Check("a shaman in another raid group: no reminder", raid.Shown(), "")
-    raid.state.subgroups.raid3 = 1
-    raid.Fire("GROUP_ROSTER_UPDATE"); raid.Advance(0.5)
-    Check("a shaman in your raid group: only that group counts", raid.Shown(), "spell:10614x3")
-    local shaman = Fixture({ settings = { raidBuffs = true, raidBuffsOwn = true, raidBuffRange = true },
-        group = "party", units = { player = "SHAMAN", party1 = "WARRIOR" }, known = { [8512] = true },
-        auras = { player = {}, party1 = {} } })
+    Check("a shaman in another raid group: yours only", raid.Shown(), "spell:10614")
+    Check("the raid groups are not read", raid.state.rosterReads, 0)
+
+    local shaman = Fixture({ settings = { raidBuffs = true, raidBuffsOwn = true, raidBuffRange = true, raidBuffPicks = PICKS },
+        group = "raid", me = "raid1", known = { [8512] = true },
+        units = { player = "SHAMAN", raid1 = "SHAMAN", raid2 = "WARRIOR", raid3 = "PALADIN", raid4 = "ROGUE", raid5 = "MAGE" },
+        subgroups = { raid1 = 1, raid2 = 1, raid3 = 2, raid4 = 2, raid5 = 2 },
+        ranges = { raid1 = true, raid2 = true, raid3 = false, raid5 = true },
+        auras = { player = {}, raid1 = {}, raid2 = {}, raid3 = {}, raid4 = {}, raid5 = {} } })
     shaman.Login()
-    shaman.Set("raidBuffPicks", { windfury = true })
-    Check("the shaman's own reminder skips casting range", shaman.Shown(), "spell:10614x2")
+    Check("the shaman counts melee in every group, not one out of range; an unknown range counts",
+        shaman.Shown(), "spell:10614x3")
+    Check("range is checked with Water Breathing", shaman.state.rangeSpell, 131)
+    shaman.state.ranges.raid4 = SECRET
+    shaman.Fire("GROUP_ROSTER_UPDATE"); shaman.Advance(0.5)
+    Check("a secret range counts", shaman.Shown(), "spell:10614x3")
+    shaman.state.auras.player = { { 10612, 10, 10 } }
+    shaman.state.auras.raid1, shaman.state.auras.raid2 = shaman.state.auras.player, shaman.state.auras.player
+    shaman.state.auras.raid4 = shaman.state.auras.player
+    shaman.Fire("UNIT_AURA", "raid1"); shaman.Fire("UNIT_AURA", "raid2"); shaman.Fire("UNIT_AURA", "raid4")
+    shaman.Fire("UNIT_AURA", "player"); shaman.Advance(0.5)
+    Check("everyone in range has it: nothing for the one far off", shaman.Shown(), "")
 end
 
 -- Shadow Protection is off until picked, and either the spell or its Prayer covers a member.

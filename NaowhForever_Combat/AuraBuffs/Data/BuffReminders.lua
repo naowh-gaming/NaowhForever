@@ -100,6 +100,7 @@ for _, elixir in ipairs(D.ELIXIRS) do
     for _, id in ipairs(elixir.auras) do table.insert(D.DEFAULT_GROUPS.battle.auras, id) end
 end
 
+D.TOTEM_RANGE_SPELL = 131
 D.RAID = {
     { key = "intellect", name = "Arcane Intellect", class = "MAGE", skip = { WARRIOR = true, ROGUE = true },
         camp = 1229513, spells = { 10157, 10156, 1461, 1460, 1459, 23028 }, amounts = { 31, 22, 15, 7, 2, 31 },
@@ -118,9 +119,9 @@ D.RAID = {
         spells = { 25291, 19838, 19837, 19836, 19835, 19834, 19740, 25916, 25782,
             25290, 19854, 19853, 19852, 19850, 19742, 25918, 25894,
             20217, 25898, 19979, 19978, 19977, 25890 } },
-    { key = "windfury", name = "Windfury Totem", class = "SHAMAN", party = true, off = true,
+    { key = "windfury", name = "Windfury Totem", class = "SHAMAN", totem = true, off = true,
         skip = { MAGE = true, PRIEST = true, WARLOCK = true, HUNTER = true },
-        help = "Melee in your own party, when a shaman in that party could give it.",
+        help = "Only checks you; as a shaman, counts the melee near you who are missing it.",
         spells = { 10614, 10613, 8512 }, auras = { 10612, 10609, 8515 } },
 }
 
