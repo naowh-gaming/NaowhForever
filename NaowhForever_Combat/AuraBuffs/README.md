@@ -336,7 +336,9 @@ NaowhForever_Combat/AuraBuffs/
   on every visible group member, dead ones included since the stone outlasts death, and only while you are in a
   group. A member out of sight leaves it unknown, so it stays quiet rather than nag about a stone it cannot see.
   A click uses the best stone carried, as using it from the bags would, or with none carried casts the best
-  Create rank (`conjure`). After a stone is used its item cooldown runs on, so the reminder waits for it.
+  Create rank (`conjure`). Using a stone spends it, but its 30-minute cooldown runs on and every rank shares it
+  (category 831, wago.tools ItemEffect, product wowf), so the reminder waits for it rather than ask for a shard
+  (Locko's report). With none carried only the rank just used may report it, so every rank is read.
   With Show Timers on it stays up while the stone is out, and its tooltip names who has it.
 - Mana Gem (`manaGem`, Biel's ask) is `bags`: a mage can carry one of each gem, so it shows while any rank known
   is missing from the bags, Ruby first. `spells` and `items` pair by position (Conjure Mana Ruby 10054 makes 8008,

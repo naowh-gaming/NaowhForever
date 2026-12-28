@@ -963,9 +963,10 @@ local function OnGroup(list, family, buffs, warn, spell)
         if not unitBuffs then unknown = true end
     end
     if unknown then return end
+    local cooldown = 0
+    for _, id in ipairs(family.items) do cooldown = math.max(cooldown, ItemCooldown(id) or 0) end
+    if cooldown > 0 then return Wake(cooldown) end
     local item = FirstCarried(family.items)
-    local cooldown = item and ItemCooldown(item)
-    if cooldown and cooldown > 0 then return Wake(cooldown) end
     local entry = { icon = C_Spell.GetSpellTexture(spell), key = family, items = family.items, item = item }
     if not item then entry.spell, entry.unit = spell, "player" end
     list[#list + 1] = entry

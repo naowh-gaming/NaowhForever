@@ -2208,9 +2208,15 @@ do
     t.Set("personalBuffTimers", false)
     t.state.auras.party1 = {}
     t.state.cooldowns[16892] = { t.state.now - 600, 1800 }
+    t.state.bags = {}
+    t.Fire("BAG_UPDATE_DELAYED")
     t.Fire("UNIT_AURA", "party1")
     t.Advance(0.5)
-    Check("used up while the stone cools down: nothing to do yet", t.Shown(), "")
+    Check("used up, none carried, on cooldown: nothing to do yet", t.Shown(), "")
+    t.state.bags = { 16892 }
+    t.Fire("BAG_UPDATE_DELAYED")
+    t.Advance(0.5)
+    Check("another one carried on cooldown: nothing to do yet", t.Shown(), "")
     t.Advance(1200)
     Check("back once the stone is ready", t.Shown(), "spell:20752")
 end
