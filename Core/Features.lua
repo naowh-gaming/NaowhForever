@@ -25,7 +25,6 @@ ns.FEATURES = {
         lootConfirm = false,
         lootBindConfirm = false,
         lockboxSkill = false,
-        openContainers = false,
         questSellPrice = false,
         questItemInfo = false,
         itemUses = false,

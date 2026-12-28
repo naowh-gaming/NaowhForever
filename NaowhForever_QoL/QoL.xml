@@ -10,7 +10,6 @@
     <Script file="Loot\DeleteConfirm.lua"/>
     <Script file="Loot\LockboxData.lua"/>
     <Script file="Loot\Lockboxes.lua"/>
-    <Script file="Loot\OpenContainers.lua"/>
     <Script file="Loot\QuestSellPrice.lua"/>
     <Script file="Loot\Durability.lua"/>
     <Script file="Questing\TalentPoints.lua"/>

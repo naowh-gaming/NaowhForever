@@ -27,7 +27,7 @@ local S = UI.ModuleSettings("qol", {
     coTankDebuffStacks = true, coTankDebuffStackSize = 10, coTankDebuffTooltips = false,
 
     deleteConfirm = F.deleteConfirm, lootConfirm = F.lootConfirm, lootBindConfirm = F.lootBindConfirm,
-    lockboxSkill = F.lockboxSkill, openContainers = F.openContainers, openContainersFree = 3, questSellPrice = F.questSellPrice,
+    lockboxSkill = F.lockboxSkill, questSellPrice = F.questSellPrice,
     questAccept = F.questAccept, questTurnIn = F.questTurnIn, questGossip = F.questGossip, questRewardPicks = F.questRewardPicks,
     questSkipGrey = F.questSkipGrey, questSkipModifier = "ALT", questModifierMode = "SKIP",
     gossipAuto = F.gossipAuto, gossipModifier = "ALT", gossipModifierMode = "SKIP",
