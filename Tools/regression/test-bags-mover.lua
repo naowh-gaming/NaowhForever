@@ -22,7 +22,7 @@ local ns = {
     L = function(key) return key end, Print = function(s) message = s end,
     Bags = { On = function() return enabled end, Items = { Facts = function(bag, slot) return slots[bag][slot] end },
         BankWindow = { IsOpen = function() return where == "bank" end },
-        Window = { Refresh = function() refreshed = refreshed + 1 end } },
+        Window = { Relayout = function() refreshed = refreshed + 1 end } },
     Shared = { Parts = { Coins = tostring } }, UI = { HideWidgetTooltip = function() end },
 }
 local env = setmetatable({

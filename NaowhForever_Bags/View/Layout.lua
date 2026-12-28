@@ -28,6 +28,7 @@ local TEXT_SECTION_TIP = ns.L("Click to fold. Drag onto another section to move 
     .. "Right-click for more.")
 local TEXT_GROUP_TIP = ns.L("Click to fold. Drag a section here to add it, or drag this to move them all. Right-click for more.")
 local KEY_FREE, KEY_NEW = "free", "new"
+local SPACE = { gap = true }
 local KEY_REAGENT = "reagent"
 local KEY_SECTION = "bag:"
 local KEY_GROUP = "group:"
@@ -43,7 +44,7 @@ local SECTION_ORDERS = {
 }
 
 local views = {}
-local kept, joined, spill = {}, {}, {}
+local kept, joined, spill, loose = {}, {}, {}, {}
 local fixed = {}
 local homes, stood, unlocked, tiles, lost = {}, {}, {}, {}, {}
 local dragging, stale, keys, questLast
@@ -280,7 +281,7 @@ end
 
 function Layout.New(content, kind, pad)
     local v = { content = content, kind = kind, pad = pad or C.PAD, headers = {}, used = {}, groups = {}, claims = {}, bags = {}, unseen = {},
-        placed = {}, ranks = {}, leads = {}, stands = {}, behind = {},
+        placed = {}, ranks = {}, leads = {}, stands = {}, behind = {}, places = {}, fresh = {}, settling = true,
         tops = {}, seats = {}, catches = {} }
     views[#views + 1] = v
     return v
@@ -516,6 +517,15 @@ end
 
 function Layout.Rerank(v)
     wipe(v.ranks)
+    v.settling = true
+end
+
+function Layout.Settle()
+    for _, v in ipairs(views) do v.settling = true end
+end
+
+function Layout.Loaded(v)
+    if not v.changed then v.settling = true end
 end
 
 function Layout.Forget(v)
@@ -949,9 +959,25 @@ local function Group(v, id)
     return list
 end
 
+local function Hold(v, bags, only)
+    v.holds = S.Get("holdPlaces")
+    v.still = v.holds and not v.settling and v.only == only and v.first == bags[1]
+    if not v.still then
+        wipe(v.places)
+        wipe(v.fresh)
+        v.cells, v.changed = nil, false
+    end
+    v.only, v.first = only, bags[1]
+end
+
+local function MarkArrived(v, f)
+    if f.new and not v.still then v.fresh[f.id] = true end
+    f.arrived = f.new and not v.fresh[f.id]
+end
+
 local function Gather(v, bags, only, drawn)
     for _, list in pairs(v.groups) do wipe(list) end
-    local empty, order = Group(v, KEY_FREE), 0
+    local empty, order, moving = Group(v, KEY_FREE), 0, false
     local mainOnly = S.Get("mainFree") and not only
     v.freeCount, v.freeFirst = 0, nil
     for _, bag in ipairs(bags) do
@@ -967,10 +993,12 @@ local function Gather(v, bags, only, drawn)
                 if Draw(button, bag, drawn) and button.facts then
                     local f = Items.Fresh(button.facts)
                     f.category = nil
+                    MarkArrived(v, f)
                     local id = Categories.Of(f)
                     f.category = Categories.Name(id):lower()
                     local list = Group(v, id)
                     list[#list + 1] = button
+                    moving = moving or button.busy
                 else
                     empty[#empty + 1] = button
                     if counts then
@@ -982,13 +1010,106 @@ local function Gather(v, bags, only, drawn)
             Grid.HideFrom(bag, size + 1)
         end
     end
+    return moving
+end
+
+local function Sit(place, button)
+    button.place, place.button, place.gap = place, button, false
+    loose[button] = nil
+end
+
+local function Unseated(list, id)
+    for _, button in ipairs(list) do
+        if loose[button] and Holds(button, id) then return button end
+    end
+end
+
+local function Reseat(v, id, list)
+    wipe(loose)
+    for _, button in ipairs(list) do
+        button.place, loose[button] = nil, true
+    end
+    local places = v.places[id]
+    if not places then
+        v.changed = v.changed or v.still
+        return
+    end
+    for _, place in ipairs(places) do
+        place.gap = true
+        if loose[place.button] and Holds(place.button, place.id) then Sit(place, place.button) end
+    end
+    for _, place in ipairs(places) do
+        local button = place.gap and Unseated(list, place.id)
+        if button then Sit(place, button) end
+    end
+    for _, place in ipairs(places) do
+        if place.gap then list[#list + 1], v.changed = place, true end
+    end
+    if next(loose) then v.changed = true end
+end
+
+local function PlaceOf(button)
+    return button.gap and button or button.place
+end
+
+local function ByRank(a, b)
+    return PlaceOf(a).rank < PlaceOf(b).rank
+end
+
+local function GapFor(list, button)
+    local first
+    for i, place in ipairs(list) do
+        if place.gap then
+            if place.button == button then return i end
+            first = first or i
+        end
+    end
+    return first or #list + 1
+end
+
+local function Kept(list)
+    wipe(kept)
+    wipe(joined)
+    for _, button in ipairs(list) do
+        if PlaceOf(button) then kept[#kept + 1] = button else joined[#joined + 1] = button end
+    end
+    if #kept == 0 then return false end
+    table.sort(kept, ByRank)
+    table.sort(joined, InOrder)
+    for _, button in ipairs(joined) do kept[GapFor(kept, button)] = button end
+    wipe(list)
+    for i, button in ipairs(kept) do list[i] = button end
+    return true
+end
+
+local function Remember(v, id, list, from, part)
+    local places = v.places[id] or {}
+    v.places[id] = places
+    for i, button in ipairs(list) do
+        local place = PlaceOf(button) or {}
+        if not button.gap then place.button, place.id = button, button.facts.id end
+        place.rank, place.at, place.name = from + i, part and part.at, part and part.name
+        places[from + i] = place
+    end
+    return from + #list
+end
+
+local function Count(list)
+    local n = 0
+    for _, button in ipairs(list) do
+        if not button.gap then n = n + 1 end
+    end
+    return n
 end
 
 local function PlaceAll(v, list, w, left, top, cat, part)
-    local step = Grid.Step()
+    local step, spot = Grid.Step(), 0
     for i, button in ipairs(list) do
-        local col, row = (i - 1) % w, math.floor((i - 1) / w)
-        Place(v, button, left + col * step, top + row * step, cat, cat and i, part)
+        if not button.gap then
+            local col, row = (i - 1) % w, math.floor((i - 1) / w)
+            spot = spot + 1
+            Place(v, button, left + col * step, top + row * step, cat, cat and spot, part)
+        end
     end
 end
 
@@ -1017,7 +1138,7 @@ local function Fresh(cat, list)
     if cat ~= KEY_NEW then return nil end
     local ids
     for _, button in ipairs(list) do
-        if button.facts.new then
+        if not button.gap and button.facts.new then
             ids = ids or {}
             ids[button.facts.id] = true
         end
@@ -1041,20 +1162,21 @@ local function ClearLink(header, fresh)
     header.clear:SetShown(fresh ~= nil)
 end
 
-local function Box(key, list, max, fresh)
+local function Box(key, list, max, wide)
     if #list == 0 or Categories.Folded(key) then return math.min(max, C.MIN_SECTION), 0 end
-    local w = math.min(fresh and math.max(#list, C.MIN_SECTION) or #list, max)
+    local w = math.min(wide and math.max(#list, C.MIN_SECTION) or #list, max)
     return w, Grid.Height(math.ceil(#list / w))
 end
 
 local function Title(key, text, list)
-    if #list == 0 or Categories.Folded(key) then return FOLDED:format(text, #list) end
+    local count = Count(list)
+    if count == 0 or Categories.Folded(key) then return FOLDED:format(text, count) end
     return text
 end
 
 local function Flow(v, key, cat, text, list, columns, at, newRow, part)
     local fresh = Fresh(cat, list)
-    local w, h = Box(key, list, columns, fresh)
+    local w, h = Box(key, list, columns, fresh or v.holds and cat == KEY_NEW)
     if at.x > 0 and (newRow or at.x + w > columns) then
         at.top, at.x, at.lineH = at.top + at.lineH + C.SECTION_GAP, 0, 0
     end
@@ -1073,7 +1195,7 @@ local function Stack(v, key, cat, text, list, columns, cols, part)
         if cols.tops[i] < cols.tops[pick] then pick = i end
     end
     local fresh = Fresh(cat, list)
-    local bw, h = Box(key, list, w, fresh)
+    local bw, h = Box(key, list, w, fresh or v.holds and cat == KEY_NEW)
     local left = v.pad + (pick - 1) * (w + 1) * Grid.Step()
     local top = cols.tops[pick]
     ClearLink(Header(v, key, Title(key, text, list), left, top, Grid.Width(bw), cat, nil, part), fresh)
@@ -1085,15 +1207,23 @@ local function HideStale(button)
     if button.stamp ~= stale then button:Hide() end
 end
 
+local function Reserve(v, list)
+    v.cells = v.cells or math.max(#list, 1)
+    for i = #list, v.cells + 1, -1 do list[i] = nil end
+    for i = #list + 1, v.cells do list[i] = SPACE end
+end
+
 local function Free(v)
-    local empty = v.groups[KEY_FREE]
-    if #empty == 0 then return nil end
+    local list = v.groups[KEY_FREE]
     if S.Get("foldEmpty") then
-        if v.freeCount == 0 then return nil end
-        Button.Free(v.freeFirst, v.freeCount)
-        return { v.freeFirst }
+        list = {}
+        if v.freeCount > 0 then
+            Button.Free(v.freeFirst, v.freeCount)
+            list[1] = v.freeFirst
+        end
     end
-    return empty
+    if v.holds then Reserve(v, list) end
+    return #list > 0 and list or nil
 end
 
 local function Below(pen)
@@ -1108,7 +1238,7 @@ local function StartAt(pen, y)
 end
 
 local function Put(pen, key, cat, text, list, newRow, part)
-    if cat then
+    if cat and not (pen.v.holds and Kept(list)) then
         table.sort(list, InOrder)
         Spots(list)
     end
@@ -1122,19 +1252,25 @@ end
 local function ListOf(v, cat)
     local list = v.groups[cat.id]
     if list and #list > 0 then return list end
+    if v.places[cat.id] then return Group(v, cat.id) end
     return Categories.IsCustom(cat.id) and not Categories.Hidden(cat.id) and Group(v, cat.id) or nil
 end
 
 local function PutSection(pen, cat)
-    local id, list = cat.id, ListOf(pen.v, cat)
+    local v, id, list = pen.v, cat.id, ListOf(pen.v, cat)
     if not list then return end
-    if pen.combine then Combine(pen.v, list) end
+    if pen.combine then Combine(v, list) end
+    if v.holds then Reseat(v, id, list) end
     local newRow = Categories.Breaks(id)
     if #list == 0 or Categories.Folded(id) or not Splits.Of(id) then
-        return Put(pen, id, id, Categories.Name(id), list, newRow)
+        Put(pen, id, id, Categories.Name(id), list, newRow)
+        if v.holds then Remember(v, id, list, 0) end
+        return
     end
+    local n = 0
     for i, part in ipairs(Splits.Parts(id, list)) do
         Put(pen, part.key, id, part.name, part.list, newRow and i == 1, part.name)
+        if v.holds then n = Remember(v, id, part.list, n, part) end
     end
 end
 
@@ -1168,7 +1304,8 @@ end
 
 function Layout.Categories(v, bags, columns, top, only, drawn, combine)
     Track(v, bags, only)
-    Gather(v, bags, only, drawn)
+    Hold(v, bags, only)
+    v.settling = Gather(v, bags, only, drawn) and v.settling
     questLast = S.Get("questLast")
     keys = SECTION_ORDERS[S.Get("sortOrder")] or SECTION_ORDERS.type
     local pen = { v = v, columns = columns, mode = S.Get("layout"), combine = combine, at = {}, cols = { tops = {} } }

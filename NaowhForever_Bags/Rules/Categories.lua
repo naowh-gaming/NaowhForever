@@ -424,7 +424,7 @@ local function SetSection(f)
 end
 
 local function BuiltIn(f)
-    if f.new and Open("new") then return "new" end
+    if f.new and not f.arrived and Open("new") then return "new" end
     if f.junk and Open("junk") then return "junk" end
     if f.quest and Open("quest") then return "quest" end
     local set = f.set and SetSection(f)

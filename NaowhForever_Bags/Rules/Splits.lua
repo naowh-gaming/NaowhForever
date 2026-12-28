@@ -78,10 +78,11 @@ function Splits.Parts(section, buttons)
     local mode = MODES[Splits.Of(section)]
     local parts, byAt = {}, {}
     for _, button in ipairs(buttons) do
-        local at = mode.At(button.facts)
+        local at = button.gap and button.at or mode.At(button.facts)
         local part = byAt[at]
         if not part then
-            part = { at = at, key = PART_KEY:format(section, at), name = mode.Name(button.facts) or TEXT_REST, list = {} }
+            local name = button.gap and button.name or mode.Name(button.facts) or TEXT_REST
+            part = { at = at, key = PART_KEY:format(section, at), name = name, list = {} }
             byAt[at], parts[#parts + 1] = part, part
         end
         part.list[#part.list + 1] = button

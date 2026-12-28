@@ -10,7 +10,7 @@ local function check(label, value) assert(value, label); checks = checks + 1 end
 local function Noop() end
 
 local methods = {}
-for _, name in ipairs({ "SetSize", "SetFrameStrata", "SetToplevel", "EnableMouse", "EnableMouseWheel", "SetClampedToScreen",
+for _, name in ipairs({ "SetSize", "SetToplevel", "EnableMouse", "EnableMouseWheel", "SetClampedToScreen",
     "SetAllPoints", "SetJustifyH", "SetWordWrap", "SetTexCoord", "SetTexture", "SetAlpha", "RegisterForClicks",
     "SetTextColor" }) do
     methods[name] = Noop
@@ -34,6 +34,8 @@ function methods.GetStringHeight() return 12 end
 function methods.SetPoint(self, ...) self.points[#self.points + 1] = { ... } end
 function methods.ClearAllPoints(self) self.points = {} end
 function methods.SetHeight(self, h) self.height = h end
+function methods.SetFrameStrata(self, strata) self.strata = strata end
+function methods.GetFrameStrata(self) return self.strata end
 function methods.CreateTexture(self) return Widget(self) end
 function methods.CreateFontString(self) return Widget(self) end
 
@@ -63,6 +65,7 @@ local ns = {
     Professions = {
         Settings = { DB = function() return {} end },
         State = {},
+        Window = {},
         Links = { Viewing = function() return false end },
         Detail = { Render = function() renders = renders + 1 end },
     },
@@ -124,8 +127,22 @@ Load({
     "NaowhForever_Professions/UI/EnchantSlot.lua",
 }, env)
 
+do
+    local file = assert(io.open("NaowhForever_Professions/UI/Takeover.lua", "rb"))
+    local source = file:read("*a"):gsub("\r\n", "\n")
+    file:close()
+    local function Slice(from, to)
+        local first = assert(source:find(from, 1, true), from)
+        return source:sub(first, assert(source:find(to, first, true), to) - 1)
+    end
+    local chunk = assert(loadstring("local P = ...\n" .. Slice("local STRATA =", "local TABS_DROP")
+        .. Slice("local function NextStrata(", "local function OutlineTab(")))
+    chunk(P)
+end
+
 local W, R, Slot = P.State, P.Recipes, P.EnchantSlot
-local win = { detail = Widget() }
+local win = Widget()
+win.detail, win.strata = Widget(), "HIGH"
 Slot.Build(win, win.detail)
 local slot = buttons[1]
 
@@ -160,6 +177,16 @@ check("it returns", Slot.Render(info, 0) > 0)
 
 Click()
 check("clicking the slot opens the picker", Picker() and Picker():IsShown())
+check("one layer above the window", Picker().strata == "DIALOG")
+Click()
+win.strata = "FULLSCREEN"
+Click()
+check("and still above it when another addon raised Blizzard's window, and ours with it",
+    Picker():IsShown() and Picker().strata == "FULLSCREEN_DIALOG")
+Click()
+win.strata = "HIGH"
+Click()
+check("and back in its usual layer after", Picker().strata == "DIALOG")
 check("the list is sorted by name", Picker().rows[1].name.text == "[Axe]" and Picker().rows[3].name.text == "[Zweihander]")
 Picker().rows[2].button.scripts.OnClick()
 check("choosing an item closes the picker and redraws", not Picker():IsShown() and renders == 1)

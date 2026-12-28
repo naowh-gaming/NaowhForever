@@ -232,6 +232,7 @@ local function OnEvent(_, event, bag, slot)
         RedrawSoon()
     elseif event == "GET_ITEM_INFO_RECEIVED" or event == "PLAYER_LEVEL_CHANGED" then
         if event == "GET_ITEM_INFO_RECEIVED" and not (slot and B.Items.Waiting(bag)) then return end
+        Layout.Loaded(view)
         for id in pairs(mine) do dirty[id] = true end
         RedrawSoon()
     elseif event == "PLAYERBANKSLOTS_CHANGED" then
