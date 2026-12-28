@@ -2,9 +2,9 @@
 
 NF's own bag window: your backpack, bags and reagent bag in one window, searchable, as one grid or in sections
 you order, fold, rename, hide and pin items to, with a bag bar, the keyring beside it, its own sort with Undo,
-item marks and Lock, and Sell Junk and Move Matches at a vendor, bank or mailbox. Your bank and guild bank in
-the same style, every character's bags, bank and mail to look through offline and search, and themes. Opened by
-the game's bag keys. Off by default, and it steps aside when another bag addon is loaded.
+item marks and Lock, and Sell Junk and Move Matches at a vendor, bank, mailbox, trade or guild bank. Your bank and
+guild bank in the same style, every character's bags, bank and mail to look through offline and search, and
+themes. Opened by the game's bag keys. Off by default, and it steps aside when another bag addon is loaded.
 
 ## Bag controls
 
@@ -80,7 +80,8 @@ NaowhForever_Bags/
     Sorter.lua            NF's sort: merges stacks, special bags first, ignored bags, Undo (Bags.Sorter)
     Haul.lua              a combined item dragged to another bag: the rest of its stacks after the one you dropped
                           (Bags.Haul)
-    Mover.lua             many items moved at a pace: Sell Junk, Move Matches, deposit and withdraw (Bags.Mover)
+    Mover.lua             many items moved at a pace: Sell Junk, Move Matches, deposit and withdraw, into a trade or
+                          the guild bank (Bags.Mover)
     Quick.lua             the bag items Comprehend Scroll, Disenchant and Pick Lock can take, and the next one
                           (Bags.Quick)
     Saved.lua             each character's slots, gold and guild banks in the inventory store (Bags.Saved)
@@ -106,7 +107,8 @@ NaowhForever_Bags/
     Menus.lua             the view's part of the More menu, the group menu, the section menu (right-click a section's name) and item menu (Alt-right-click)
     Dock.lua              Bag Space against the bag window while it is open
     Alts.lua              the Characters window: any character or guild bank offline, search everything, gold
-    GuildBank.lua         the guild bank window over the game's faded one: tabs, search, log, paced tab sort
+    GuildBank.lua         the guild bank window over the game's faded one: tabs, search, log, paced tab sort,
+                          Take Matches, and room for a deposit (Bags.GuildBank)
     SettingsPage.lua      its settings page, declared as cards
   README.md               Layout and Why
 ```
@@ -322,8 +324,17 @@ NaowhForever_Bags/
   A later batch skips changed or locked stacks and checks the filter again. Closing the service,
   disabling Bags or applying a profile cancels the remaining work. Chat totals count requests,
   since the game can refuse a move.
-- Hovering a bulk action shows how many items and slots match across its source bags. Mail counts only
-  what fits in the free attachment slots. Selling skips items with no vendor value. The counts are estimates
+- Search your bags with a trade or the guild bank open, and **Trade Matches** or **Deposit Matches** puts in what the
+  search finds; bound and protected items stay. These two pick a stack up and put it in a slot they chose
+  (`PLACED`), never by using the item, so a full trade or tab can't turn a click into a use. One stack goes at a
+  time, and in the guild bank only once the last one left your bags. A stack the game refuses comes back off the
+  cursor, and a slot is only tried again when that happened, as a slow one may still be on its way there.
+- A guild bank deposit goes on a stack of the same item with room for all of it, or else in the first empty slot. It
+  waits until the tab's items have come from the server (`loaded`), as a tab that hasn't loaded looks empty.
+  **Take Matches** in the guild bank window does the reverse for the tab you see, a stack at a time, and stops when one
+  stays put. While either runs its button says Stop.
+- Hovering a bulk action shows how many items and slots match across its source bags. Mail and
+  a trade count only what fits in their free slots. Selling skips items with no vendor value. The counts are estimates
   because the game can refuse a move. Keeping the Matches button in place keeps the grid still during search.
 - Saved copies (`Rules/Saved.lua`) are kept only while Bags is on, in the shared inventory store's records
   (`slots`, `money`, `guild`) and its `guilds`, as item strings with counts. The Characters window reads them
