@@ -117,6 +117,9 @@ for text, written in pairs({
     Check("and written again it stays the same", Search.Write((Search.Parse(out))) == out)
     for _, item in ipairs(all) do Check("and finds the same items: " .. text, M(text, item) == M(out, item)) end
 end
+Search.Derive("look", function(item) return item.look end)
+Check("a word worked out as it is asked", M("newlook", { look = "alt" }) and not M("newlook", sword) and M("!newlook", sword)
+    and Search.Write((Search.Parse("newlook boe"))) == "newlook & boe")
 Check("nothing is written as nothing", Search.Write(nil) == "")
 
 print(("PASS search: %d checks"):format(checks))

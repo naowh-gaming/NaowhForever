@@ -205,5 +205,7 @@ page:Card({
           help = "A coin on junk, unless the Junk Marker already shows one." },
         { key = "markLock", label = "Padlock", toggle = true, needs = Enabled, why = OFF,
           help = "Mark protected items and use Alt-right-click to set Protect and Pin separately." },
+        { key = "markLook", label = "Looks to Collect", toggle = true, needs = Enabled, why = OFF,
+          help = "A transmog icon on gear whose look you don't have. Faded means only another character can learn it." },
     },
 })

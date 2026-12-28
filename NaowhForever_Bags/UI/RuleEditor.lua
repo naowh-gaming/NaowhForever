@@ -592,3 +592,7 @@ S.OnChange(function()
     at = CheckPlace()
     Refresh()
 end)
+
+ns.OnApply(function()
+    if window then window:Hide() end
+end)

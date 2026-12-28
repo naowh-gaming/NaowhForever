@@ -6,6 +6,7 @@ local GetContainerItemQuestInfo = C_Container.GetContainerItemQuestInfo
 local GetItemInfo = C_Item.GetItemInfo
 local GetItemInfoInstant = C_Item.GetItemInfoInstant
 local GetDetailedItemLevelInfo = C_Item.GetDetailedItemLevelInfo
+local Collection = C_TransmogCollection
 
 local B = ns.Bags
 local C = B.C
@@ -19,10 +20,10 @@ local FACT_CLASS, FACT_SUBCLASS, FACT_REQUIRED = 1, 2, 4
 local ANY_SUBCLASS, COSMETIC = 0, 5
 local gearFacts = {}
 
-local facts, questVersion = {}, 0
+local facts, questVersion, lookVersion = {}, 0, 0
 local sets, onlySet, setNames, setsDirty = {}, {}, {}, true
 
-local Items = {}
+local Items = { LOOK_MINE = "mine", LOOK_ALT = "alt" }
 B.Items = Items
 
 local function Lower(text)
@@ -106,6 +107,29 @@ function Items.Unwearable(f)
     gearFacts[FACT_REQUIRED] = f.level
     return not ns.ClassCanWear(class, gearFacts, level)
 end
+
+function Items.LooksChanged()
+    lookVersion = lookVersion + 1
+end
+
+local function Look(f)
+    local _, source = Collection.GetItemInfo(f.link)
+    if not source then return nil end
+    local info = Collection.GetAppearanceInfoBySource(source)
+    if info and (info.appearanceIsCollected or info.sourceIsCollected) then return nil end
+    if not info and Collection.PlayerHasTransmogByItemInfo(f.link) then return nil end
+    if select(2, Collection.PlayerCanCollectSource(source)) then return Items.LOOK_MINE end
+    return not f.bound and select(2, Collection.AccountCanCollectSource(source)) and Items.LOOK_ALT or nil
+end
+
+function Items.Look(f)
+    if not (f.gear and f.complete) then return nil end
+    if f.lookLink ~= f.link or f.lookVersion ~= lookVersion then
+        f.look, f.lookLink, f.lookVersion = Look(f), f.link, lookVersion
+    end
+    return f.look
+end
+ns.Shared.Search.Derive("look", Items.Look)
 
 local function Junk(f)
     if f.locked then return false end

@@ -183,6 +183,16 @@ check("unchanged facts reuse quest data", before == questReads)
 local removed = QuestChange(nil)
 check("same stack after quest removal", not removed.quest and not removed.questID)
 
+local LooksChanged, lookChanges = B.Items.LooksChanged, 0
+B.Items.LooksChanged = function() lookChanges = lookChanges + 1; LooksChanged() end
+draws = 0
+for _, event in ipairs({ "TRANSMOG_COLLECTION_SOURCE_ADDED", "TRANSMOG_COLLECTION_SOURCE_REMOVED" }) do
+    for _, f in ipairs(frames) do if f.events[event] then f.scripts.OnEvent(f, event, 7) end end
+    NextFrame()
+end
+check("learning or losing a look looks again and redraws", lookChanges == 2 and draws == 2)
+B.Items.LooksChanged = LooksChanged
+
 draws = 0
 for _, f in ipairs(frames) do
     if f.events.PLAYER_LEVEL_CHANGED then f.scripts.OnEvent(f, "PLAYER_LEVEL_CHANGED", 39, 40, true) end
