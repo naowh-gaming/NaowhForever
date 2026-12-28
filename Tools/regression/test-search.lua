@@ -68,11 +68,14 @@ Check("type looks at the type and the kind inside it", M("type:trade", bar) and 
     and not M('type="weapon > metal & stone"', bar))
 Check("a named field looks nowhere else", M("name:gold", bar) and not M("name:trade", bar) and M('slot="one-hand"', sword)
     and not M("slot=hand", sword) and M("slot:hand", sword) and M("id=3577", bar))
+Check("set= is one whole set name, set: a part of one", M('set="tank"', herb) and M("set=tank", { set = "heal\ntank" })
+    and not M('set="tank"', { set = "tank pvp" }) and M("set:tank", { set = "tank pvp" }) and not M("set=tank", sword))
 Check("a colon in a name is not a field", M("pattern:", { name = "pattern: red vest" }))
 potion.link, potion.complete = "item:118", true
 Check("tooltip text, from either side", M("tip:restores", potion) and M('tooltip:"rank 1"', potion)
     and not M("tip:mana", potion))
-Check("read once for the same item", tipReads == 1)
+Check("read once for the same item, in another slot or window too", tipReads == 1
+    and M("tip:unique", { link = potion.link, complete = true }) and tipReads == 1)
 potion.link = "item:858"
 Check("and again when the slot holds another", not M("tip:restores", potion) and tipReads == 2)
 Check("an item with no link has no tooltip", not M("tip:restores", sword))
