@@ -22,10 +22,10 @@ local QUALITY_WORDS = { [0] = "poor", "common", "uncommon", "rare", "epic", "leg
 local FLAGS = {
     boe = "boe", soulbound = "bound", bound = "bound", quest = "quest", junk = "junk", new = "new",
     gear = "gear", equipment = "gear", locked = "locked", bis = "bis", tool = "tool", tools = "tool",
-    set = "set", sets = "set",
+    set = "set", sets = "set", newlook = "look",
 }
 local FLAG_WORDS = { boe = "boe", bound = "soulbound", quest = "quest", junk = "junk", new = "new", gear = "gear",
-    locked = "locked", bis = "bis", tool = "tool", set = "set" }
+    locked = "locked", bis = "bis", tool = "tool", set = "set", look = "newlook" }
 local NUMBERS = { ilvl = "ilvl", level = "level", lvl = "level", count = "count", id = "id" }
 local MONEY = { price = "price", value = "price" }
 local TEXTS = { name = "name", type = "type", slot = "slot", set = "set", tip = "tip", tooltip = "tip" }
@@ -39,6 +39,7 @@ local COMPARERS = {
 local TEXT_FIELDS = { "name", "type", "subtype", "slot", "category", "set" }
 
 local cache = {}
+local derived = {}
 local source, at, problems
 local Either, Build, Write
 
@@ -251,6 +252,8 @@ local BUILD = {
     end,
     flag = function(node)
         local field = node.field
+        local Work = derived[field]
+        if Work then return function(f) return Work(f) ~= nil end end
         return function(f) return f[field] and true or false end
     end,
     number = function(node)
@@ -296,6 +299,10 @@ end
 
 local function Nothing()
     return false
+end
+
+function Search.Derive(field, Work)
+    derived[field] = Work
 end
 
 function Search.Test(node)

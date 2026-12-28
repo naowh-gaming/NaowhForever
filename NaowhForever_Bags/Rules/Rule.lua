@@ -65,7 +65,7 @@ local FIELDS = {
 local FLAGS = {
     { "boe", ns.L("Bind on Equip") }, { "bound", ns.L("Soulbound") }, { "gear", ns.L("Equipment") },
     { "set", ns.L("In a Gear Set") }, { "bis", ns.L("On Your BiS List") }, { "quest", ns.L("A Quest Item") },
-    { "tool", ns.L("A Tool") }, { "locked", ns.L("Protected") }, { "junk", ns.L("Junk") }, { "new", ns.L("New") },
+    { "tool", ns.L("A Tool") }, { "look", ns.L("A Look You Don't Have") }, { "locked", ns.L("Protected") }, { "junk", ns.L("Junk") }, { "new", ns.L("New") },
 }
 local KINDS = {
     { Class.Weapon, 0, 1, 4, 5, 7, 8, 15, 13, 6, 10, 2, 18, 3, 16, 19, 20 },
@@ -84,6 +84,7 @@ local EXAMPLES = {
     { name = ns.L("Bind on Equip Gear"), text = "gear & boe" },
     { name = ns.L("Gear to Vendor"), text = "gear & soulbound & !set & !bis & !tool & quality<=uncommon" },
     { name = ns.L("Worth Over 1 Gold"), text = "price>1g" },
+    { name = ns.L("Looks to Collect"), text = "newlook" },
 }
 
 local byID = {}

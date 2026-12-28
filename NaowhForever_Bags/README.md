@@ -47,6 +47,8 @@ Section controls where the item appears in a grouped view. Existing locks start 
 - **Share** on a section or group, or **Share Sections** in the More menu, makes a code of the sections you made.
   **Import Sections** adds a code's sections beside yours, after showing their names. Item types and slots in a rule
   arrive in the reader's own language.
+- **Looks to Collect** (off by default) puts a transmog icon on gear whose look you don't have. Bright, this character
+  can learn it; faded, only another one can, and it isn't bound to you yet. `newlook` finds the same items in a search or a rule.
 - Items you pick up stay in **New** until you close your bags, or for as long as **Keep New Items** says. **Clear**
   beside the New title empties it now, Clear New Items in the More menu does it in any view, and Not New in an item's
   Alt-right-click menu takes out one.
@@ -234,6 +236,10 @@ NaowhForever_Bags/
   goes away with its last section, and gear set sections follow Gear Sets until they are moved on their own.
 - A split (`catSplit`) makes parts as it draws, so nothing about them is saved but their folds (`catFolded["trade>709"]`).
   An item dropped on a part is pinned to the whole section, and a part's menu is the section's.
+- A look counts as yours when you have it from any item (`appearanceIsCollected`), not only from that one. An item is
+  looked up once, as something asks (`Items.Look`, which the search reaches through `Search.Derive`), and again
+  after you learn or lose a look or open the window. The icon sits mid-edge, as the corners belong to the level, BoE, junk, lock and
+  Bag Marks.
 - A shared code (`NFBAGS1:`) holds names, rules, check order, group names and splits, and is read as plain data with
   `Shared.Decode`. Types and slots travel as IDs (`#7:9`, `#invtype_chest`), looked up in the lists the rule editor
   offers and never passed to the game. Importing only ever adds, and leaves out a section you already have.

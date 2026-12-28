@@ -172,6 +172,8 @@ local setReads = 0
 function B.Items.SetsChanged() setReads = setReads + 1 end
 local questChanges = 0
 function B.Items.QuestsChanged() questChanges = questChanges + 1 end
+local lookChanges = 0
+function B.Items.LooksChanged() lookChanges = lookChanges + 1 end
 
 Load("NaowhForever_Bags/Rules/Checks.lua")
 Load("NaowhForever_Bags/Rules/Groups.lua")
@@ -810,6 +812,9 @@ Flush()
 bankEvents.scripts.OnEvent(bankEvents, "QUEST_REMOVED")
 Flush()
 Check("open bank refreshes quest flags", questChanges == 3)
+bankEvents.scripts.OnEvent(bankEvents, "TRANSMOG_COLLECTION_SOURCE_ADDED")
+Flush()
+Check("and looks, as it opens and as you learn one", lookChanges == 2)
 local function Update(...)
     for _, bag in ipairs({ ... }) do bankEvents.scripts.OnEvent(bankEvents, "BAG_UPDATE", bag) end
     bankEvents.scripts.OnEvent(bankEvents, "BAG_UPDATE_DELAYED")

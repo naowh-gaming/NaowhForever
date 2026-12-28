@@ -11360,3 +11360,5 @@ L["It was made in another language, so words in its rules may need changing."] =
 L["Click to fold. Drag a section here to add it, or drag this to move them all. Right-click for more."] = true
 L["Clear New Items"] = true
 L["Not New"] = true
+L["A Look You Don't Have"] = true
+L["Looks to Collect"] = true

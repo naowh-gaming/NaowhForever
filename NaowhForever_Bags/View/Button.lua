@@ -20,6 +20,7 @@ local NORMAL_RATIO = 64 / C.SLOT
 local OVERLAYS = { "IconBorder", "IconOverlay", "IconOverlay2", "IconQuestTexture", "Highlight",
     "PushedTexture", "HighlightTexture", "NewItemTexture", "flash" }
 local MARK_LEVEL = 6
+local ALT_LOOK_ALPHA = 0.6
 local TEXT_BOE = ns.L("BoE")
 local CLICKS = { free = { "LeftButtonUp", "RightButtonUp" }, use = { "LeftButtonUp" }, all = {} }
 local PAD_KEYS = { PAD1 = "LeftButton", PAD3 = "RightButton" }
@@ -128,6 +129,10 @@ local function Marks(button)
     set.lock:SetTexture(St.LOCK)
     set.lock:SetSize(C.MARK_ICON, C.MARK_ICON)
     set.lock:SetPoint("BOTTOMLEFT", C.MARK_IN, C.MARK_IN)
+    set.look = set:CreateTexture(nil, "OVERLAY")
+    set.look:SetAtlas(St.LOOK_ATLAS)
+    set.look:SetSize(C.LOOK_ICON, C.LOOK_ICON)
+    set.look:SetPoint("RIGHT", -C.MARK_IN, 0)
     return set
 end
 
@@ -260,6 +265,10 @@ function Button.Mark(button, f)
     set.bind:SetShown(S.Get("markBound") and f.boe == true)
     set.junk:SetShown(S.Get("markJunk") and f.junk == true and not TheyDrawJunk())
     set.lock:SetShown(S.Get("markLock") and f.locked == true)
+    local look = S.Get("markLook") and Items.Look(f) or nil
+    set.look:SetShown(look ~= nil)
+    set.look:SetDesaturated(look == Items.LOOK_ALT)
+    set.look:SetAlpha(look == Items.LOOK_ALT and ALT_LOOK_ALPHA or 1)
 end
 
 local function Cooldown(button, hasItem)
