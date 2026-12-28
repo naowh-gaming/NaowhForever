@@ -262,7 +262,7 @@ local function Fixture(opts)
         GetNumGroupMembers = function() return state.group and #Roster() or 0 end,
         UnitClass = function(unit) return "x", state.units[unit] end,
         UnitLevel = function() return state.level end,
-        UnitIsConnected = function() return true end,
+        UnitIsConnected = function(unit) return not (state.offline and state.offline[unit]) end,
         UnitIsDeadOrGhost = function(unit)
             if unit == "pet" then return state.pet ~= nil and state.pet.dead == true end
             return unit == "player" and state.dead == true
@@ -1707,6 +1707,20 @@ do
     none.Login()
     Check("no shaman, no reminder", none.Shown(), "")
 
+    local away = Fixture({ settings = { raidBuffs = true, raidBuffsOwn = false, raidBuffPicks = PICKS },
+        group = "party", units = { player = "WARRIOR", party1 = "SHAMAN" }, auras = { player = {}, party1 = {} } })
+    away.state.offline = { party1 = true }
+    away.Login()
+    Check("the only shaman is offline: no reminder", away.Shown(), "")
+    away.state.offline = nil
+    away.Fire("GROUP_ROSTER_UPDATE"); away.Advance(0.5)
+    Check("the shaman is back: reminded", away.Shown(), "spell:10614")
+
+    local young = Fixture({ settings = { raidBuffs = true, raidBuffsOwn = false, raidBuffPicks = PICKS },
+        group = "party", units = { player = "SHAMAN", party1 = "WARRIOR" }, auras = { player = {}, party1 = {} } })
+    young.Login()
+    Check("a shaman without the totem is not their own giver", young.Shown(), "")
+
     local mage = Fixture({ settings = { raidBuffs = true, raidBuffsOwn = false, raidBuffPicks = PICKS },
         group = "party", units = { player = "MAGE", party1 = "SHAMAN", party2 = "ROGUE" },
         auras = { player = {}, party1 = {}, party2 = {} } })
@@ -1732,6 +1746,14 @@ do
     Check("the shaman counts melee in every group, not one out of range; an unknown range counts",
         shaman.Shown(), "spell:10614x3")
     Check("range is checked with Water Breathing", shaman.state.rangeSpell, 131)
+    shaman.Set("raidBuffRange", false)
+    Check("the same without Show Buff Range", shaman.Shown(), "spell:10614x3")
+    shaman.state.ranges.raid3 = true
+    shaman.Advance(0.5)
+    Check("one walks into range: counted with no event", shaman.Shown(), "spell:10614x4")
+    shaman.state.ranges.raid3 = false
+    shaman.Advance(0.5)
+    Check("and out again", shaman.Shown(), "spell:10614x3")
     shaman.state.ranges.raid4 = SECRET
     shaman.Fire("GROUP_ROSTER_UPDATE"); shaman.Advance(0.5)
     Check("a secret range counts", shaman.Shown(), "spell:10614x3")
@@ -1741,6 +1763,21 @@ do
     shaman.Fire("UNIT_AURA", "raid1"); shaman.Fire("UNIT_AURA", "raid2"); shaman.Fire("UNIT_AURA", "raid4")
     shaman.Fire("UNIT_AURA", "player"); shaman.Advance(0.5)
     Check("everyone in range has it: nothing for the one far off", shaman.Shown(), "")
+    shaman.state.ranges.raid3 = true
+    shaman.Advance(1)
+    Check("the one far off comes near: shown", shaman.Shown(), "spell:10614x1")
+    shaman.state.auras.raid3 = shaman.state.auras.player
+    shaman.Fire("UNIT_AURA", "raid3"); shaman.Advance(0.5)
+    Check("nobody missing it: hidden", shaman.Shown(), "")
+    local pending = shaman.Pending()
+    shaman.Advance(2)
+    Check("and no ticker left running", pending, 0)
+
+    local alone = Fixture({ settings = { raidBuffs = true, raidBuffsOwn = true, raidBuffPicks = PICKS },
+        units = { player = "SHAMAN" }, known = { [8512] = true }, auras = { player = {} } })
+    alone.Login()
+    Check("a shaman alone: no count", alone.Shown(), "spell:10614")
+    Check("and no range ticker", alone.Pending(), 0)
 end
 
 -- Shadow Protection is off until picked, and either the spell or its Prayer covers a member.

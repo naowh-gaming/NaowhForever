@@ -194,20 +194,20 @@ local function StopRange()
 end
 
 local function Hides(entry, inRange)
-    return S.Get("raidBuffRangeHide") and inRange == 0 and entry.rangeSpell ~= nil or false
+    return inRange == 0 and (entry.totem or S.Get("raidBuffRangeHide") and entry.rangeSpell ~= nil) or false
 end
 
 local function PaintRange(cell, entry, inRange)
     local missing = entry.rangeUnits and #entry.rangeUnits
     if missing or cell.rangeTracked then
-        Cell.Range(cell, inRange, missing)
+        Cell.Range(cell, inRange, missing, entry.totem)
         cell.rangeTracked = missing ~= nil and true or nil
     end
     Glow.Set(cell, S.Get("buffGlow") and not unlocked and not entry.up and (not missing or inRange > 0), "buffGlow")
 end
 
 local function OnRangeTick()
-    if not R.On() or not S.Get("raidBuffRange") or not frame:IsShown() then return StopRange() end
+    if not R.On() or not frame:IsShown() then return StopRange() end
     if R.Frozen() then return end
     for _, entry in ipairs(rangeList) do
         if entry.rangeUnits then

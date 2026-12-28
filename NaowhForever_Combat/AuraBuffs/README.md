@@ -221,7 +221,8 @@ NaowhForever_Combat/AuraBuffs/
   Group movement across a buff's casting range therefore uses a narrow exception to event-only
   updates: a `RANGE_INTERVAL` (0.5 seconds) ticker checking only cached missing recipients, without
   rescanning auras or bags or rebuilding the row. It exists only while range tracking is enabled
-  and a visible reminder has a learned spell and another missing group member. It stops on combat,
+  (or for a shaman's Windfury Totem, below) and a visible reminder has a learned spell and another
+  missing group member. It stops on combat,
   disable, Unlock Mode or no remaining reminders; restriction transitions freeze reads. Self-only
   and uncastable buffs need no ticker. Aura and roster events still rebuild the missing lists.
 - Hide Out of Range starts off and needs Show Buff Range. A raid buff with a learned spell and
@@ -278,18 +279,19 @@ NaowhForever_Combat/AuraBuffs/
   seen.
 - Shadow Protection (`shadow`, off until picked, `off` on its `D.RAID` entry) is for fights where shadow
   resistance matters: any rank or Prayer of Shadow Protection covers a member.
-- Windfury Totem (`windfury`, Taka's ask) is `totem`: only a shaman can fix it, so anyone else is reminded of
-  their own alone, with no count, while a shaman is in the group. Counting everyone showed the reminder for
-  healers and for members standing away from the totem (HornpubRole's report). A shaman who knows the totem
-  counts the melee in the whole group within its 30 yards, checked from the shaman with Water Breathing
-  (`TOTEM_RANGE_SPELL`, a 30 yard friendly spell trained before the totem); a range the client does not answer
-  counts as near. The count follows aura and roster events, not every step, so it needs no ticker. Raid groups
-  do not matter: Blizzard's October 15 beta notes made the totem raid-wide. Auras match on the totem's area
-  aura (`auras`: 8515, 10609, 10612, wago.tools SpellEffect, product wowf), not the totem spells, and casters
-  and hunters are skipped. Show Buff Range leaves it alone. The row cannot read anyone's auras in combat, so
+- Windfury Totem (`windfury`, Taka's ask) is `totem`: only a shaman can fix it, so anyone else is reminded
+  of their own alone, with no count, while another shaman in the group is online, alive and in view.
+  Counting everyone showed the reminder for healers and for members standing away from the totem
+  (HornpubRole's report). A shaman who knows the totem counts the melee in the whole group within its 30
+  yards, checked from the shaman with Water Breathing (`TOTEM_RANGE_SPELL`, a 30 yard friendly spell trained
+  before the totem); a range the client does not answer counts as near. The count is always the near ones
+  alone, kept current by the Show Buff Range ticker, and the icon hides with nobody near. Raid groups do not
+  matter: Blizzard's October 15 beta notes made the totem raid-wide. Auras match on the totem's area aura
+  (`auras`: 8515, 10609, 10612, wago.tools SpellEffect, product wowf), not the totem spells, and casters and
+  hunters are skipped. Show Buff Range does not change it. The row cannot read anyone's auras in combat, so
   while you are missing it yourself the cell carries the game's aura display on your Windfury (`watch`,
-  Alloy's report): a totem dropped mid-fight covers the icon with its timer, and the reminder is back when it
-  runs out.
+  Alloy's report): a totem dropped mid-fight covers the icon with its timer, and the reminder is back when
+  it runs out.
 - A camp buff stands in for the class buff of its stat (`camp` on the `D.RAID` family), so a member wearing it
   is not missing that buff: First Aid Kit (1230124) for Fortitude, Incense Candle (1229513) for Arcane
   Intellect, Faction Banner (1229718) for Divine Spirit and Enchanted Lute (1230653) for Mark of the Wild.

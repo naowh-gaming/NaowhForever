@@ -548,9 +548,11 @@ local function IsTank(unit)
     return GetPartyAssignment("MAINTANK", unit) and true or false
 end
 
-local function InTotemRange(unit)
-    local inRange = C_Spell.IsSpellInRange(D.TOTEM_RANGE_SPELL, unit)
-    return Secret(inRange) or inRange ~= false
+local function OtherSeen(class)
+    for m = 1, memberCount do
+        if members[m].class == class and not IsMe(members[m].unit) then return true end
+    end
+    return false
 end
 
 local function Missing(family, units, spell)
@@ -561,8 +563,7 @@ local function Missing(family, units, spell)
         local member = members[m]
         if not (family.skip and family.skip[member.class]) and not (family.skipTanks and IsTank(member.unit))
             and not Find(member.buffs, family.auras or family.spells) and not (family.camp and member.buffs[family.camp])
-            and not (stronger and Find(member.buffs, stronger))
-            and (not family.totem or InTotemRange(member.unit)) then
+            and not (stronger and Find(member.buffs, stronger)) then
             missing = missing + 1
             first = first or member.unit
             if units then units[missing] = member.unit end
@@ -588,13 +589,13 @@ local function RaidBuffs(list, playerBuffs)
                     unit = "player", up = true, unread = true, watch = WatchSet(ids, stronger, family.camp) }
             end
         elseif picked and family.totem and not spell then
-            if not own and classes[family.class] and not family.skip[playerClass]
+            if not own and OtherSeen(family.class) and not family.skip[playerClass]
                 and not UnitIsDeadOrGhost("player") and not Find(playerBuffs, ids) then
                 list[#list + 1] = { icon = C_Spell.GetSpellTexture(family.spells[1]), key = family, watch = WatchSet(ids) }
             end
         elseif picked and (spell or not (own or family.talent) and classes[family.class]) then
             local units
-            if S.Get("raidBuffRange") and not family.totem then
+            if family.totem and memberCount > 1 or S.Get("raidBuffRange") and not family.totem then
                 units = missingUnits[family.key]
                 if not units then units = {}; missingUnits[family.key] = units end
             end
@@ -615,7 +616,8 @@ local function RaidBuffs(list, playerBuffs)
                 local watch = family.totem and not Find(playerBuffs, ids)
                 list[#list + 1] = { icon = C_Spell.GetSpellTexture(group or family.spells[1]), key = family,
                     spell = spell or nil, unit = spell and first or nil, count = memberCount > 1 and missing,
-                    single = missing == 1, solo = memberCount == 1, rangeUnits = units, rangeSpell = units and spell,
+                    single = missing == 1, solo = memberCount == 1, rangeUnits = units,
+                    rangeSpell = units and (family.totem and D.TOTEM_RANGE_SPELL or spell), totem = family.totem,
                     watch = watch and WatchSet(ids) or nil }
             end
         end
@@ -1202,7 +1204,8 @@ function Reminders.InRange(entry)
                 count = count + 1
             else
                 local inRange = C_Spell.IsSpellInRange(entry.rangeSpell, unit)
-                if not Secret(inRange) and inRange == true then count = count + 1 end
+                if Secret(inRange) then inRange = nil end
+                if inRange == true or entry.totem and inRange == nil then count = count + 1 end
             end
         end
     end
