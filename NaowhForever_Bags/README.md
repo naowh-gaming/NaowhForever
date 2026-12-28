@@ -47,6 +47,10 @@ Section controls where the item appears in a grouped view. Existing locks start 
   conditions (Type, Name, Quality, Vendor Price and so on; all, any or none of them), or type the rule: each
   fills in the other. As you go it shows how many stacks fit, what they are, which ones a section checked earlier
   keeps, and lights them up in your bags. **Checked** picks which section gets an item that fits several.
+- **Hold Places** (off by default) keeps By Type still while your bags or bank are open: what you sell, use or move
+  away leaves a gap, so a quick second click can't land on the item that slid into its place. A new item takes a gap in
+  its own section, or goes at its end, not under New. The gaps close when you close the window, sort, change a setting or
+  finish a bulk move.
 - In By Type, right-click a section's title for **Group** and **Split Up**. A group is one title over the sections
   in it, folded and moved as one: drag a section onto the group's title or onto a section in it to add it, and
   onto one outside to take it out. Split Up shows a section as a part for each kind of item, gear slot or quality.
@@ -245,6 +249,18 @@ NaowhForever_Bags/
   they hold. The saved order stays one flat list with a group's sections next to each other, so a profile opened
   without groups still reads. Move Up and Move Down stay inside a group; a group's own moves take all of it. A group
   goes away with its last section, and gear set sections follow Gear Sets until they are moved on their own.
+- Hold Places (`holdPlaces`) remembers each section's order as last drawn (`v.places`), by slot and item, and never what
+  was in it. An item is matched to its place by its slot, then by its ID, so one that only moved, or that you bought
+  back, returns to it, as does the next stack of a combined item. A place nothing matches is a gap: nothing is drawn
+  there, and its slot shows under Empty as always. An item that changed section, as one you mark as junk does, leaves
+  one too. A split's gap keeps its part's number and title, since the slot it stood for may hold another item by then.
+  After anything that closes the gaps (`Layout.Settle`), none are made until no item is locked, as the last ones of
+  a bulk move are still on their way when it ends. An item whose data comes late is put in order only until
+  something leaves or arrives (`Layout.Loaded`), as that moves the rest. An item that arrives while places are held skips
+  New (`f.arrived`, which a title's menu goes by too):
+  New comes first, so its title would push everything down. Empty keeps the room it had (`v.cells`), and has room for
+  one from the start in full bags: the window grows up from its bottom corner, so a title added below the items moves
+  them all. The first item of a type you had none of still adds its section.
 - A split (`catSplit`) makes parts as it draws, so nothing about them is saved but their folds (`catFolded["trade>709"]`).
   An item dropped on a part is pinned to the whole section, and a part's menu is the section's but for its move row,
   which moves that part.

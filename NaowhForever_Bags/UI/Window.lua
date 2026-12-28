@@ -69,7 +69,7 @@ local READY_EVENTS = { "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED" }
 local RELAYOUT_KEYS = { compactHeader = true, showCharacters = true, showView = true, showSort = true,
     quickShortcut = true, ammoBag = true, ammoFolded = true, showReals = true, balanceIDs = true,
     bagCorner = true, bagX = true, bagY = true, barMode = true, goldPosition = true, mainFree = true, goldSize = true, freeSize = true, bagCountSize = true,
-    specialtyColors = true, reagentColor = true, ammoColor = true, soulColor = true, otherColor = true, columns = true, reagentSection = true, keyringSection = true, categories = true, splitSets = true,
+    specialtyColors = true, reagentColor = true, ammoColor = true, soulColor = true, otherColor = true, columns = true, reagentSection = true, keyringSection = true, categories = true, splitSets = true, holdPlaces = true,
     layout = true, foldEmpty = true, combineStacks = true, fillTopDown = true, markLevel = true, markBound = true, markJunk = true,
     markLock = true, markLook = true, quickActions = true, catOrder = true, catHidden = true, catFolded = true, catNames = true, catCustom = true,
     catPins = true, catBreak = true, catSpots = true, sortOrder = true, questLast = true, bagSections = true, bagPins = true,
@@ -567,6 +567,7 @@ local function OnEvent(_, event, bag, slot)
     elseif event == "GET_ITEM_INFO_RECEIVED" then
         local item, success = bag, slot
         if not (success and B.Items.Waiting(item)) then return end
+        Layout.Loaded(view)
         if S.Get("categories") then Refresh() else RedrawAll() end
     else
         if event == "EQUIPMENT_SETS_CHANGED" then B.Items.SetsChanged() end
@@ -908,6 +909,7 @@ end
 
 function Window.Relayout()
     if window then PaintViewButton() end
+    Layout.Settle()
     Refresh()
 end
 
@@ -928,7 +930,7 @@ end
 
 Window.Refresh = Refresh
 B.Lock.OnChange(Refresh)
-B.News.OnChange(Refresh)
+B.News.OnChange(Window.Relayout)
 
 S.OnChange(function(key)
     if RESIZE_KEYS[key] then

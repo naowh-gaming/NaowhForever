@@ -57,7 +57,7 @@ local function Finish()
     end
     if done.noRoom > 0 then ns.Print(TEXT_NO_ROOM:format(done.noRoom)) end
     if done.onDone then done.onDone() end
-    B.Window.Refresh()
+    B.Window.Relayout()
 end
 
 local function MailFull()

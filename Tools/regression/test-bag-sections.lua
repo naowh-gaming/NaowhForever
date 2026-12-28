@@ -808,6 +808,12 @@ for _, f in ipairs(made) do
 end
 bankWindow.scripts.OnShow()
 Check("the bank reads your gear sets when it opens", setReads == 1)
+local loads, Loaded, Waiting = 0, B.Layout.Loaded, B.Items.Waiting
+B.Layout.Loaded, B.Items.Waiting = function() loads = loads + 1 end, function(id) return id == 118 end
+bankEvents.scripts.OnEvent(bankEvents, "GET_ITEM_INFO_RECEIVED", 2488, true)
+bankEvents.scripts.OnEvent(bankEvents, "GET_ITEM_INFO_RECEIVED", 118, true)
+Check("late data may put the bank's items in order too", loads == 1)
+B.Layout.Loaded, B.Items.Waiting = Loaded, Waiting
 Check("opening the bank invalidates quest flags", questChanges == 1)
 B.matcher = ns.Shared.Search.Matcher("potion")
 Check("withdraw preview uses the open bank", buttonsBy["Withdraw Matches"].tip() == "Items  5    Slots  2")
