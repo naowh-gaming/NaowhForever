@@ -17,6 +17,7 @@ local BEST, WORST = 5, 0
 local ALL, ANY, NONE = "all", "any", "none"
 local JOINS = { [ALL] = "and", [ANY] = "or" }
 local OPPOSITE = { has = "hasnt", is = "isnt" }
+local NOT_QUOTES = '[^"]'
 local PLAIN = { hasnt = "has", isnt = "is" }
 
 local TEXT_LINE = "%s %s %s"
@@ -185,7 +186,7 @@ end
 
 local function Node(condition)
     local id, how, value = condition.field, condition.how, condition.value
-    if value == nil or value == "" or (how == "between" and not condition.high) then return nil end
+    if value == nil or not tostring(value):find(NOT_QUOTES) or (how == "between" and not condition.high) then return nil end
     local field, sign = byID[id], SIGNS[PLAIN[how] or how]
     local node
     if id == "any" then
@@ -246,7 +247,7 @@ function Rule.Read(text)
     if node.kind == "and" then return Conditions(ALL, node) end
     if node.kind == "or" then return Conditions(ANY, node) end
     if node.kind == "not" and node[1].kind == "or" then return Conditions(NONE, node[1]) end
-    return Conditions(ALL, { node })
+    return Conditions(ALL, { node }) or node.kind == "not" and Conditions(NONE, node) or nil
 end
 
 function Rule.Write(draft)

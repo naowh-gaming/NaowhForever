@@ -191,7 +191,7 @@ for _, id in ipairs(D.DEFAULT_GROUPS.battle.items) do
 end
 D.OTHER = {
     { name = "Rum", items = ns.RUM_ITEMS,
-        auras = { 25804, 22789, 25722, 20875, 25037 } },
+        auras = { 460332, 25804, 22789, 25722, 20875, 25037 } },
     { name = "Holiday Event", items = { 18284, D.MISTLETOE }, auras = { 22790, 26004 } },
     { name = "Juju Ember", items = { 12455 }, auras = { 16326 } },
     { name = "Juju Chill", items = { 12457 }, auras = { 16325 } },

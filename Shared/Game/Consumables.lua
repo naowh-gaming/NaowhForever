@@ -22,7 +22,7 @@ local REQUIRED_LEVEL = 5
 local TEXT_NO_FOOD = ns.L("No food in your bags")
 local TEXT_NO_DRINK = ns.L("No drink in your bags")
 
-ns.RUM_ITEMS = { 21151, 18269, 21114, 287972, 17048, 20709 }
+ns.RUM_ITEMS = { 227286, 21151, 18269, 21114, 287972, 17048, 20709 }
 ns.RUM_BUFF = {}
 for _, id in ipairs(ns.RUM_ITEMS) do ns.RUM_BUFF[id] = true end
 
