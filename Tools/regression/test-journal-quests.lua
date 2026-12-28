@@ -226,19 +226,14 @@ Case("part done: the row and waypoint name the open step and go to its giver", f
     assert(entry.where == "Next: Third (Bob)", entry.where)
 end)
 
-Case("part done: a step whose start is not known is named, with no waypoint to the first giver", function()
-    local entry, Q = PartDone(Outside())
-    assert(entry.where == "Next: Second" and not entry.canWaypoint, entry.where)
-    local name, map = Q.Spot(entry.quest)
-    assert(name == "Second" and map == nil)
-end)
-
-Case("part done: a quest from inside the dungeon keeps the entrance when the step's start is not known", function()
+Case("part done: a step whose start is not known is named and leads to the entrance", function()
     local inside = { 970, "First", 20, "B", true, "A drop", steps = { 971 } }
-    local entry, Q = PartDone(inside)
-    assert(entry.where == "Next: Second" and entry.canWaypoint, entry.where)
-    local _, map, x, y = Q.Spot(inside)
-    assert(map == ENTRANCE.map and x == ENTRANCE.x and y == ENTRANCE.y)
+    for _, quest in ipairs({ Outside(), inside }) do
+        local entry, Q = PartDone(quest)
+        assert(entry.where == "Next: Second" and entry.canWaypoint, entry.where)
+        local name, map, x, y = Q.Spot(quest)
+        assert(name == "Second" and map == ENTRANCE.map and x == ENTRANCE.x and y == ENTRANCE.y, name)
+    end
 end)
 
 Case("part done: a spot written on the quest wins, and an open first quest keeps its own giver", function()

@@ -595,7 +595,6 @@ local function ToNextStep(quest)
     local text = TEXT_NEXT:format(StepName(id))
     local map, x, y, note = StepSpot(step, id)
     if map then return text .. note, map, x, y, note end
-    if quest[MAP] then return text end
     return ToEntrance(quest, text)
 end
 
