@@ -168,6 +168,7 @@ ns.FEATURES = {
         petTracker = false,
         chatZones = false,
         chatZonesChat = false,
+        chatZonesListedOnly = false,
         whoZones = true,
         tradeFilter = false,
         finderRoles = false,

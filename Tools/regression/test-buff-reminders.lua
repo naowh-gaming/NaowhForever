@@ -25,7 +25,9 @@ local SETTINGS = Read("Shared/Settings/Settings.lua")
 -- itemID -> use spell, for the food scan.
 local ITEM_SPELLS = { [13931] = 1249513, [2679] = 433, [21023] = 25660 }
 local SPELL_NAMES = { [1248406] = "Well Fed", [1249520] = "Well Fed", [1319310] = "Well Fed", [1249927] = "Well Fed",
-    [1243969] = "Well Fed XP Boost", [19028] = "Soul Link", [25228] = "Soul Link" }
+    [1243969] = "Well Fed XP Boost", [19028] = "Soul Link", [25228] = "Soul Link",
+    [688] = "Summon Imp", [697] = "Summon Voidwalker", [712] = "Summon Succubus", [713] = "Summon Incubus",
+    [691] = "Summon Felhunter" }
 
 -- Methods (capitalised) are no-ops; an unset field reads nil, as on a real frame.
 local function Recorder(props)
@@ -59,7 +61,8 @@ local function Fixture(opts)
         classes = opts.classes or {},               -- itemID -> its class, when not a weapon
         instanceID = opts.instanceID,               -- GetInstanceInfo's instance ID
         target = opts.target,                       -- nil, or the target's classification
-        pet = opts.pet,                             -- nil for none, or { happiness = 1 to 3, dead = bool }
+        pet = opts.pet,                             -- nil for none, or { happiness = 1 to 3, dead = bool, family = its creature family }
+        mounted = opts.mounted, taxi = opts.taxi,
         cursor = nil,                               -- the item ID held on the cursor
         itemSpells = opts.itemSpells or {},         -- itemID -> use spell, once the item is cached
         levels = opts.levels or {},                 -- itemID -> required level
@@ -268,6 +271,9 @@ local function Fixture(opts)
             return unit == "player" and state.dead == true
         end,
         C_PetInfo = { GetPetHappiness = function() return state.pet and state.pet.happiness end },
+        UnitCreatureFamily = function() return "x", state.pet and state.pet.family end,
+        IsMounted = function() return state.mounted == true end,
+        UnitOnTaxi = function() return state.taxi == true end,
         GetCursorInfo = function() if state.cursor then return "item", state.cursor end end,
         ClearCursor = function() state.cursor = nil end,
         UnitGroupRolesAssigned = function(unit) return state.roles[unit] or "NONE" end,
@@ -2108,6 +2114,163 @@ do
     Check("voidwalker sacrificed", t.Shown(), "")
 end
 
+-- Demons: with none out, Demonic Sacrifice and Summon Demon offer the last one, and hovering lists them all.
+do
+    local SUMMONS = { [688] = true, [697] = true, [712] = true, [691] = true }
+    local function Warlock(opts)
+        local known = { [18788] = true }
+        for id in pairs(SUMMONS) do known[id] = true end
+        for id, on in pairs(opts.known or {}) do known[id] = on or nil end
+        opts.known, opts.units = known, { player = "WARLOCK" }
+        local picks = { demonArmor = false }
+        for key in pairs(opts.picks) do picks[key] = true end
+        opts.settings = opts.settings or {}
+        opts.settings.personalBuffPicks = picks
+        local t = Fixture(opts)
+        t.Login()
+        return t
+    end
+    local SACRIFICE, SUMMON = { demonicSacrifice = true }, { summonDemon = true }
+    local BOTH = { demonicSacrifice = true, summonDemon = true }
+    local function Cell(t)
+        for _, f in ipairs(t.frames) do if rawget(f, "count") and f.shown and rawget(f, "attributes") then return f end end
+    end
+    local function Click(t)
+        local a = Cell(t).attributes
+        if a.type1 == "macro" then return a.macrotext1 end
+        return tostring(a.type1) .. " " .. tostring(a.spell1) .. " " .. tostring(a.unit1)
+    end
+    local function Hover(t)
+        local cell = Cell(t)
+        cell.scripts.OnEnter(cell)
+        local out = {}
+        for _, f in ipairs(t.frames) do
+            if rawget(f, "owner") == cell and f.shown then
+                for _, b in ipairs(f.buttons) do if b.shown then out[#out + 1] = b.attributes.type1 .. b.attributes.spell1 end end
+            end
+        end
+        return table.concat(out, " ")
+    end
+    local function Pet(t, pet)
+        t.state.pet = pet
+        t.Fire("UNIT_PET", "player"); t.Advance(0.5)
+    end
+
+    local t = Warlock({ picks = SACRIFICE })
+    Check("no demon: the first one known is offered", t.Shown(), "spell:688")
+    Check("a click summons it, out of combat only", Click(t), "/cast [nocombat] Summon Imp")
+    Check("hovering lists every demon known", Hover(t), "spell688 spell697 spell712 spell691")
+    Pet(t, { family = 17 })
+    Check("demon out: a click sacrifices it", Click(t), "spell 18788 player")
+    Check("and hovering lists nothing", Hover(t), "")
+    Pet(t, nil)
+    Check("gone again: the last one is offered", t.Shown(), "spell:712")
+    t.state.auras.player = { { 18792, 1700, 1800 } }
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("sacrificed: no reminder", t.Shown(), "")
+    t.Set("personalBuffTimers", true)
+    Check("its timer never summons, which would end the buff", Click(t), "spell 18788 player")
+    Check("nor lists the demons", Hover(t), "")
+    t.Set("personalBuffTimers", false)
+    t.state.auras.player = { { 18792, 90, 1800 } }
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("running out: reminded, but a summon would end it early", Click(t) .. "|" .. Hover(t), "spell 18788 player|")
+    t.state.auras.player = {}
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("run out: the demon sacrificed is offered", t.Shown(), "spell:697")
+
+    t = Warlock({ picks = SACRIFICE, known = { [713] = true }, pet = { family = 302 } })
+    Pet(t, nil)
+    Check("an incubus is remembered", t.Shown(), "spell:713")
+    t.state.auras.player = { { 18791, 1700, 1800 } }
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    t.state.auras.player = {}
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("and stays so after its sacrifice, whose buff the succubus shares", t.Shown(), "spell:713")
+
+    t = Warlock({ picks = SACRIFICE, pet = { family = 17 } })
+    Pet(t, { family = SECRET })
+    Pet(t, nil)
+    Check("an unreadable demon keeps the last one", t.Shown(), "spell:712")
+    Pet(t, { family = 17, dead = true })
+    Check("a dead demon counts as none", Click(t), "/cast [nocombat] Summon Succubus")
+
+    t = Warlock({ picks = SACRIFICE, known = { [425464] = true }, pet = { family = 16 } })
+    t.state.auras.player = { { 18792, 1700, 1800 } }
+    Pet(t, nil)
+    Pet(t, { family = 17 })
+    Pet(t, nil)
+    t.Set("personalBuffTimers", true)
+    Check("Demonic Pact: the buff's timer stays a timer", t.Shown() .. "|" .. Click(t), "spell:18788(t)|spell 18788 player")
+    t.Set("personalBuffTimers", false)
+    t.state.auras.player = { { 18792, 90, 1800 } }
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("Demonic Pact: the demon out since, in combat too, before the buff ends", Click(t), "spell 712 player")
+
+    t = Warlock({ picks = SACRIFICE, known = { [688] = false, [697] = false, [712] = false, [691] = false } })
+    Check("no summon known: as before", Click(t), "spell 18788 player")
+    t = Warlock({ picks = SACRIFICE, known = { [697] = false, [712] = false, [691] = false } })
+    Check("one demon known: nothing to pick from", Click(t) .. "|" .. Hover(t), "/cast [nocombat] Summon Imp|")
+
+    t = Warlock({ picks = {} })
+    Check("Summon Demon is off until picked", t.Shown(), "")
+    Check("and nothing listens for it", tostring(t.Listening("UNIT_PET")) .. tostring(t.Listening("PLAYER_MOUNT_DISPLAY_CHANGED"))
+        .. tostring(t.Listening("PLAYER_CONTROL_GAINED")), "falsefalsefalse")
+    t = Warlock({ picks = SUMMON })
+    Check("picked, no demon", Click(t) .. "|" .. Hover(t),
+        "/cast [nocombat] Summon Imp|spell688 spell697 spell712 spell691")
+    Check("a demon needs no happiness or auras", tostring(t.Listening("UNIT_HAPPINESS")), "false")
+    Pet(t, { family = 15 })
+    Check("demon out", t.Shown(), "")
+    t.state.pet.dead = true
+    t.Fire("UNIT_HEALTH", "pet"); t.Advance(0.5)
+    Check("demon died", t.Shown(), "spell:691")
+    t.state.auras.player = { { 18790, 1700, 1800 } }
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("its sacrifice buff keeps it quiet", t.Shown(), "")
+    t.state.known[425464] = true
+    t.Fire("SPELLS_CHANGED"); t.Advance(0.5)
+    Check("unless Demonic Pact lets you have both", t.Shown(), "spell:691")
+    t = Warlock({ picks = BOTH })
+    Check("both picked: one icon", t.Shown(), "spell:688")
+    local cell = Cell(t)
+    cell.scripts.PostClick(cell, "MiddleButton", false); t.Advance(0.5)
+    Check("that one hidden: Summon Demon still asks", Click(t), "/cast [nocombat] Summon Imp")
+    t = Warlock({ picks = BOTH, known = { [19028] = true }, settings = { hideSacrificeWithLink = true } })
+    Check("sacrifice hidden by Soul Link: the demon is still asked for", t.Shown(), "spell:688")
+
+    t = Warlock({ picks = SUMMON, known = { [18788] = false } })
+    Check("no sacrifice buff to lose: a click summons in combat too", Click(t), "spell 688 player")
+    t.state.combat = true
+    Pet(t, { family = 15 })
+    Pet(t, nil)
+    t.state.combat = false
+    t.Fire("PLAYER_REGEN_ENABLED"); t.Advance(0.5)
+    Check("a demon had only in combat is the last one", t.Shown(), "spell:691")
+
+    t = Warlock({ picks = SUMMON, mounted = true })
+    Check("mounted: the demon is only put away", t.Shown(), "")
+    t.state.mounted = false
+    t.Fire("PLAYER_MOUNT_DISPLAY_CHANGED"); t.Advance(1)
+    Check("just dismounted: it may be coming back", t.Shown(), "")
+    t.Advance(5)
+    Check("it did not", t.Shown(), "spell:688")
+    t = Warlock({ picks = SUMMON, taxi = true })
+    Check("on a flight path", t.Shown(), "")
+    t.state.taxi = false
+    t.Fire("PLAYER_CONTROL_GAINED"); t.Advance(6)
+    Check("landed without it", t.Shown(), "spell:688")
+    t = Warlock({ picks = SACRIFICE, mounted = true })
+    Check("mounted: Demonic Sacrifice as before", Click(t), "spell 18788 player")
+
+    t = Warlock({ picks = SUMMON, instance = "pvp", secret = true })
+    Check("a hidden sacrifice buff may be up: left out", t.Shown(), "")
+    t = Warlock({ picks = SUMMON, instance = "pvp", secret = true, known = { [18788] = false } })
+    Check("without the talent it cannot be", t.Shown(), "spell:688")
+    t = Warlock({ picks = SACRIFICE, instance = "pvp", secret = true })
+    Check("a hidden sacrifice buff never offers a summon", tostring(Cell(t).attributes.spell1) .. "|" .. Hover(t), "nil|")
+end
+
 -- Poisons: every equipped weapon needs one; an expiring poison wakes the row.
 do
     local t = Fixture({ units = { player = "ROGUE" }, known = { [2842] = true }, weapons = { [16] = false } })
@@ -2793,7 +2956,7 @@ do
         if row.key == "personalBuffPicks" then fields[#fields + 1] = row.field end
     end
     Check("shaman picks come first, then every other class", table.concat(fields, " "),
-        "imbue shield soulLink demonArmor demonicSacrifice firestone spellstone soulstone healthstone mageArmor manaGem imbueScroll poisons battleShout innerFire shadowform aspect trueshot huntersMark feedPet thorns righteousFury paladinAura")
+        "imbue shield soulLink demonArmor demonicSacrifice summonDemon firestone spellstone soulstone healthstone mageArmor manaGem imbueScroll poisons battleShout innerFire shadowform aspect trueshot huntersMark feedPet thorns righteousFury paladinAura")
     local extra
     for _, row in ipairs(card.rows) do
         if row.key == "personalBuffExtra" then extra = row end

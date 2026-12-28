@@ -242,6 +242,12 @@ end
 
 D.SOUL_LINK = 19028
 D.LINK_BUFF = 25228
+D.DEMONIC_SACRIFICE = 18788
+D.DEMONIC_PACT = 425464
+D.SUMMON_DEMON = { key = "summonDemon", name = "Summon Demon", class = "WARLOCK", off = true, demon = true,
+    help = "While no demon is out. A click summons the one you last had; hover to pick another.",
+    spells = { 688, 697, 712, 713, 691 }, kinds = { 23, 16, 17, 302, 15 },
+    auras = { 18789, 18792, 18791, 18791, 18790 } }
 
 D.PERSONAL = {
     { key = "soulLink", name = "Soul Link", class = "WARLOCK", off = true, toggle = true,
@@ -249,8 +255,9 @@ D.PERSONAL = {
     { key = "demonArmor", name = "Demon Armor", class = "WARLOCK",
         spells = { 11735, 11734, 11733, 1086, 706, 696, 687, 403619 } },
     { key = "demonicSacrifice", name = "Demonic Sacrifice", class = "WARLOCK", off = true, sacrifice = true,
-        help = "Your sacrificed demon's buff. A click sacrifices the demon you have out.",
-        spells = { 18788 }, auras = { 18789, 18790, 18791, 18792 } },
+        help = "Your sacrificed demon's buff. A click summons a demon, then sacrifices it; hover to pick one.",
+        spells = { D.DEMONIC_SACRIFICE }, auras = { 18789, 18790, 18791, 18792 } },
+    D.SUMMON_DEMON,
     { key = "firestone", name = "Firestone", class = "WARLOCK", weapons = { 16 }, off = true, conjure = true,
         help = "A Firestone on your main hand. A click with none in your bags creates one.",
         spells = { 17953, 17952, 17951, 6366 }, items = { 13701, 13700, 13699, 1254 } },
