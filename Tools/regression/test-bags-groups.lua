@@ -1,0 +1,295 @@
+-- Loads the Bags module's groups and splits (NaowhForever_Bags/Rules/Groups.lua, Rules/Splits.lua) with its real
+-- categories, layout and menus on stub bags and buttons, and checks: a group keeps its sections together under one
+-- title, in every layout; moving a section stays inside its group and moving a group takes all of it; dragging one
+-- section onto another, or onto a group's title, joins that group; a group folds to its title and count, closes with
+-- a line before a section outside it, and goes away with its last section; grouping never changes what a rule takes;
+-- a split shows a part per kind, slot or quality that folds on its own and pins to the whole section; gear sets
+-- follow Gear Sets into its group; and Reset undoes both.
+-- Run from the repo root: lua Tools/regression/test-bags-groups.lua
+local checks = 0
+local function Check(label, ok) assert(ok, label); checks = checks + 1 end
+local function noop() end
+
+local Widget = {}
+Widget.__index = function(_, key)
+    return Widget[key] or (type(key) == "string" and key:find("^%u") and noop or nil)
+end
+local function New(parent) return setmetatable({ parent = parent, shown = true, scripts = {}, text = "" }, Widget) end
+function Widget:SetText(text) self.text = text end
+function Widget:GetUnboundedStringWidth() return #self.text * 6 end
+function Widget:SetScript(name, fn) self.scripts[name] = fn end
+function Widget:Show() self.shown = true end
+function Widget:Hide() self.shown = false end
+function Widget:IsShown() return self.shown end
+function Widget:IsMouseOver() return self.over == true end
+function Widget:SetPoint(_, _, _, x, y) self.x, self.y = x, y end
+function Widget:CreateTexture() return New(self) end
+
+local values, listeners, prompts, menus = {}, {}, {}, {}
+local color = { r = 1, g = 1, b = 1 }
+local function Entry()
+    local entry = { rows = {} }
+    function entry:CreateButton(name, fn)
+        local row = Entry()
+        row.click = fn
+        self.rows[name] = row
+        return row
+    end
+    entry.CreateRadio = function(self, name, on, fn)
+        local row = self:CreateButton(name, fn)
+        row.on = on
+        return row
+    end
+    entry.CreateCheckbox = entry.CreateRadio
+    entry.CreateTitle, entry.CreateDivider, entry.SetTooltip, entry.SetEnabled = noop, noop, noop, noop
+    return entry
+end
+local sets = {}
+local ns = {
+    L = function(s) return s end,
+    AccountSettings = function() return {} end,
+    THEME = { accent = color, muted = color, fg = color },
+    FEATURES = { bags = {} },
+    Font = New,
+    Hairline = function(line) return line end,
+    PromptText = function(_, _, _, fn) prompts[#prompts + 1] = fn end,
+    ContextMenu = function(owner, fill)
+        menus[#menus + 1] = Entry()
+        fill(owner, menus[#menus])
+    end,
+    UI = { ModuleSettings = function(_, defaults)
+        local S = {}
+        function S.Get(k) if values[k] == nil then return defaults[k] end return values[k] end
+        function S.Raw(k) return values[k] end
+        function S.DB() return values end
+        function S.Set(k, v) values[k] = v for _, fn in ipairs(listeners) do fn(k, v) end end
+        function S.OnChange(fn) listeners[#listeners + 1] = fn end
+        return S
+    end },
+    Shared = { Bags = {}, Style = { SMALL_SIZE = 11, TEXT_SIZE = 12 } },
+}
+local KINDS = { ["7:9"] = "Herb", ["7:7"] = "Metal & Stone", ["0:1"] = "Potion" }
+local env = setmetatable({
+    _G = { NaowhForever = ns, INVTYPE_CHEST = "Chest", INVTYPE_ROBE = "Chest", INVTYPE_HEAD = "Head",
+        ITEM_QUALITY1_DESC = "Common", ITEM_QUALITY2_DESC = "Uncommon" },
+    wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
+    CreateFrame = function(_, _, parent) return New(parent) end,
+    GetCursorInfo = noop, GameTooltip = New(),
+    C_Item = { GetItemClassInfo = function(id) return id == 4 and "Armor" or nil end,
+        GetItemSubClassInfo = function(id, sub) return KINDS[id .. ":" .. sub] end },
+    C_Container = { GetContainerNumFreeSlots = function() return 0, 0 end },
+    Enum = { BagIndex = setmetatable({}, { __index = function() return 0 end }),
+        ItemClass = { Consumable = 0, Container = 1, Weapon = 2, Armor = 4, Reagent = 5, Projectile = 6,
+            Tradegoods = 7, Recipe = 9, Quiver = 11, Questitem = 12, Key = 13 } },
+}, { __index = _G })
+local function Load(path)
+    local chunk = assert(loadfile(path))
+    setfenv(chunk, env)
+    chunk()
+end
+Load("Shared/Game/Search.lua")
+Load("NaowhForever_Bags/Bags.lua")
+Load("NaowhForever_Bags/Constants.lua")
+Load("Shared/Game/Bags.lua")
+Load("NaowhForever_Bags/Rules/Lock.lua")
+local B, C = ns.Bags, ns.Bags.C
+for _, file in ipairs({ "Checks", "Groups", "Splits", "Categories", "Sections" }) do
+    Load("NaowhForever_Bags/Rules/" .. file .. ".lua")
+end
+local Cat, Groups, Splits = B.Categories, B.Groups, B.Splits
+B.Items = { SetNames = function() return sets end, Fresh = function(f) return f end, Facts = noop }
+
+local STEP, GAP = 41, 4
+local bag = {}
+local function Item(facts)
+    local button = New()
+    button.facts, button.slot = facts, #bag + 1
+    button.GetParent = function() return { GetID = function() return 0 end } end
+    button.GetID = function() return button.slot end
+    facts.count, facts.name = facts.count or 1, facts.name or "item"
+    bag[#bag + 1] = button
+    return button
+end
+B.Button = { Free = noop, Total = noop, Held = noop, Take = noop, OnDrop = noop,
+    OnMenu = noop, Draw = function(button) return button.facts ~= nil end }
+B.Themes = { Header = function() return color end }
+B.Haul, B.Sorter = {}, { Running = noop }
+B.Grid = {
+    Step = function() return STEP end, Holder = noop, Hide = noop, HideFrom = noop,
+    Size = function() return #bag end, Free = function() return 0 end,
+    Slot = function(_, slot) return bag[slot] end, At = function(_, slot) return bag[slot] end,
+    Width = function(c) return c > 0 and c * STEP - GAP or 0 end,
+    Height = function(r) return r > 0 and r * STEP - GAP or 0 end,
+    Put = function(button, _, left, top) button.x, button.top, button.shown = left, top, true end,
+    Each = function(fn) for i, button in ipairs(bag) do if button.shown then fn(button, 0, i) end end end,
+}
+Load("NaowhForever_Bags/View/Layout.lua")
+B.RuleEditor, B.Window, B.BankWindow = {}, {}, {}
+Load("NaowhForever_Bags/UI/Menus.lua")
+local Layout = B.Layout
+
+local herb = Item({ id = 2447, classID = 7, subclassID = 9, type = "trade goods", subtype = "herb", quality = 1, count = 5 })
+local bar = Item({ id = 2840, classID = 7, subclassID = 7, type = "trade goods", subtype = "metal & stone", quality = 1 })
+local potion = Item({ id = 118, classID = 0, subclassID = 1, type = "consumable", subtype = "potion", quality = 1 })
+local robe = Item({ id = 1, classID = 4, subclassID = 1, equipLoc = "INVTYPE_ROBE", type = "armor", quality = 2 })
+local chest = Item({ id = 2, classID = 4, subclassID = 4, equipLoc = "INVTYPE_CHEST", type = "armor", quality = 2 })
+local helm = Item({ id = 3, classID = 4, subclassID = 4, equipLoc = "INVTYPE_HEAD", type = "armor", quality = 1 })
+
+local view = Layout.New(New(), "bags")
+local function Draw(layout, combine)
+    values.layout = layout or "rows"
+    Layout.Reset(view)
+    local height = Layout.Categories(view, { 0 }, 10, 0, nil, nil, combine)
+    Layout.Done(view)
+    return height
+end
+local function Head(key)
+    local header = view.headers[key]
+    return header and header.shown and header or nil
+end
+local function Y(key) return -Head(key).y end
+local function Ids()
+    local out = {}
+    for i, c in ipairs(Cat.Ordered()) do out[i] = c.id end
+    return table.concat(out, ",")
+end
+local ROW = C.LABEL_H + STEP - GAP + C.SECTION_GAP
+
+local plain = Draw()
+Check("three sections in three rows, with nothing grouped or split", Head("gear") and Head("consumable") and Head("trade")
+    and plain == 3 * ROW - C.SECTION_GAP and values.catGroups == nil and values.catSplit == nil)
+
+B.SectionMenu(New(), "trade")
+menus[#menus].rows["Group"].rows["New Group..."].click()
+prompts[#prompts]("  Mats ")
+local mats = Groups.Of("trade")
+Check("New Group puts the section in it", mats and Groups.Name(mats) == "Mats" and #Groups.List() == 1)
+Cat.SetGroup("consumable", mats)
+Check("a section that joins goes after the others in it", Ids():find("trade,consumable", 1, true))
+local height = Draw()
+Check("the group's title is above both", Head("group:" .. mats).text.text == "Mats" and Y("group:" .. mats) < Y("trade")
+    and Y("trade") < Y("consumable") and Y("gear") < Y("group:" .. mats))
+Check("and takes one line", height == plain + C.LABEL_H and not Head("end:" .. mats))
+
+Cat.MoveBy("consumable", -1)
+Check("Move Up inside a group", Ids():find("consumable,trade", 1, true) and Groups.Of("consumable") == mats)
+Cat.MoveBy("consumable", -1)
+Check("stops at its top", Ids():find("consumable,trade", 1, true) and Groups.Of("consumable") == mats)
+Cat.MoveTo(mats, 1)
+Check("moving the group takes all of it", Ids():find("^consumable,trade,new,"))
+Draw()
+Check("a line closes the group before a section outside it", Head("end:" .. mats) and Y("trade") < Y("end:" .. mats)
+    and Y("end:" .. mats) < Y("gear") and Head("end:" .. mats).cat == nil)
+for _, layout in ipairs({ "flow", "columns" }) do
+    Draw(layout)
+    Check("the group stays together in " .. layout, Y("group:" .. mats) < Y("consumable") and Y("trade") < Y("gear")
+        and potion.top < robe.top and herb.top < robe.top)
+end
+
+Cat.SetFolded(mats, true)
+herb.shown, potion.shown = true, true
+height = Draw()
+Check("folded, only its title and count show", Head("group:" .. mats).text.text == "Mats (3)" and not Head("trade")
+    and not herb.shown and not potion.shown and robe.shown)
+Check("and it takes less room", height < plain)
+Cat.SetFolded(mats, false)
+
+local function Drag(from, onto)
+    Draw()
+    Head(onto).over = true
+    Head(from).scripts.OnDragStart(Head(from))
+    Head(from).scripts.OnDragStop(Head(from))
+    view.headers[onto].over = nil
+end
+Drag("gear", "group:" .. mats)
+Check("dragging a section onto the group's title adds it, last", Groups.Of("gear") == mats
+    and Ids():find("^consumable,trade,gear,"))
+Drag("gear", "consumable")
+Check("dragging inside the group reorders it", Ids():find("^gear,consumable,trade,"))
+Cat.SetGroup("gear", nil)
+Check("leaving puts it right after the group", Groups.Of("gear") == nil and Ids():find("^consumable,trade,gear,"))
+Drag("gear", "trade")
+Check("dragging onto a section in a group joins it there", Groups.Of("gear") == mats and Ids():find("^consumable,gear,trade,"))
+Cat.SetGroup("gear", nil)
+Drag("trade", "gear")
+Check("and dragging onto one outside leaves it", Groups.Of("trade") == nil and Groups.Of("consumable") == mats)
+Cat.SetGroup("trade", mats)
+Drag("group:" .. mats, "gear")
+Check("a dragged group moves whole", Ids():find("gear,consumable,trade", 1, true))
+
+local cheap = Cat.Add("Cheap", "type:trade")
+local herbs = Cat.Add("Herbs", "type:herb")
+Check("the newest rule is checked first", Cat.Of(herb.facts) == herbs and Cat.Of(bar.facts) == cheap)
+Cat.SetGroup(herbs, mats)
+Check("and still is once it is in a group below", Cat.Of(herb.facts) == herbs and Cat.Of(bar.facts) == cheap
+    and Cat.Index(cheap) < Cat.Index(herbs))
+Cat.Remove(cheap)
+Cat.Remove(herbs)
+Check("a deleted section leaves its group", values.catGroup[herbs] == nil and Groups.Exists(mats))
+
+sets = { "Tank" }
+values.splitSets = true
+Cat.SetsChanged()
+Cat.SetGroup("sets", mats)
+Check("a gear set follows Gear Sets into its group", Groups.Of("set:Tank") == mats)
+Cat.SetGroup("set:Tank", nil)
+Check("until you take it out", Groups.Of("set:Tank") == nil and Groups.Of("sets") == mats)
+sets, values.splitSets = {}, nil
+Cat.SetsChanged()
+
+B.GroupMenu(New(), mats)
+menus[#menus].rows["Rename"].click()
+prompts[#prompts]("Materials")
+Check("a group renames", Groups.Name(mats) == "Materials")
+menus[#menus].rows["Ungroup"].click()
+Check("Ungroup keeps the sections and drops the group", #Groups.List() == 0 and Groups.Of("trade") == nil and Cat.Exists("trade"))
+Cat.NewGroup("Solo", "trade")
+Cat.SetGroup("trade", nil)
+Check("a group goes away with its last section", #Groups.List() == 0)
+Cat.NewGroup("   ", "trade")
+Check("a group needs a name", #Groups.List() == 0 and Groups.Of("trade") == nil)
+
+B.SectionMenu(New(), "trade")
+menus[#menus].rows["Split Up"].rows["By Kind"].click()
+Draw()
+Check("split by kind, a part each", Head("trade>709").text.text == "Herb" and Head("trade>707").text.text == "Metal & Stone"
+    and not Head("trade") and Y("trade>707") < Y("trade>709"))
+Check("whose items still belong to the section", herb.cat == "trade" and bar.cat == "trade" and Cat.Of(herb.facts) == "trade")
+Check("and whose title names both", Head("trade>709").store.Name(Head("trade>709")) == "Trade Goods: Herb")
+Head("trade>709").scripts.OnClick(Head("trade>709"), "LeftButton")
+herb.shown = true
+Draw()
+Check("a part folds on its own", Head("trade>709").text.text == "Herb (1)" and not herb.shown and bar.shown)
+Cat.SetFolded("trade", true)
+Draw()
+Check("the section folds whole", Head("trade").text.text == "Trade Goods (2)" and not Head("trade>707"))
+Cat.SetFolded("trade", false)
+Draw()
+Head("trade>707").store.Pin(Head("trade>707"), potion.facts.id)
+Check("an item dropped on a part is pinned to the section", Cat.PinOf(118) == "trade")
+Cat.Pin(118, nil)
+
+Splits.Set("gear", "slot")
+Draw()
+Check("split by slot, a robe goes with chests", Head("gear>5").text.text == "Chest" and Head("gear>1").text.text == "Head"
+    and robe.top == chest.top and helm.top < robe.top)
+Splits.Set("gear", "quality")
+Draw("flow", true)
+Check("split by quality, best first", Head("gear>5").text.text == "Uncommon" and Head("gear>6").text.text == "Common"
+    and Head("gear>5").x < Head("gear>6").x)
+values.catSplit.gear = "nonsense"
+Draw()
+Check("a split it doesn't know is no split", Splits.Of("gear") == nil and Head("gear"))
+Splits.Set("gear", "slot")
+
+Cat.NewGroup("All", "gear")
+Cat.SetGroup("trade", Groups.Of("gear"))
+Draw()
+Check("a split section sits in a group in parts", Head("gear>5") and Head("trade>707")
+    and Y("group:" .. Groups.Of("gear")) < Y("gear>1"))
+Cat.Reset()
+Draw()
+Check("Reset undoes groups and splits", #Groups.List() == 0 and Splits.Of("trade") == nil and Head("trade") and Head("gear")
+    and Ids():find("^new,quest,sets,gear,"))
+
+print(("PASS bags groups: %d checks"):format(checks))

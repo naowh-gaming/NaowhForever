@@ -3,11 +3,12 @@ local ns = _G.NaowhForever
 
 local B = ns.Bags
 local S = B.Settings
-local Checks = B.Checks
+local Checks, Groups = B.Checks, B.Groups
 local Class = Enum.ItemClass
 
 local ORDER, HIDDEN, FOLDED, NAMES, CUSTOM, PINS, BREAKS, SPOTS, CHECKS =
     "catOrder", "catHidden", "catFolded", "catNames", "catCustom", "catPins", "catBreak", "catSpots", "catChecks"
+local GROUPS, GROUP, SPLITS = "catGroups", "catGroup", "catSplit"
 local SPLIT_SETS = "splitSets"
 local CUSTOM_ID = "c%d"
 local SET_PREFIX = "set:"
@@ -36,7 +37,7 @@ local BY_CLASS = {
 local builtIn = {}
 for _, cat in ipairs(BUILT_IN) do builtIn[cat.id] = cat end
 local ordered, setSections, stale = {}, {}, true
-local checks
+local checks, blocks
 
 local Categories = {}
 B.Categories = Categories
@@ -93,6 +94,11 @@ local function Rebuild()
         if not seen[cat.id] then ordered[#ordered + 1], seen[cat.id] = cat, true end
     end
     PlaceSets(setList, seen)
+    blocks = Groups.Arrange(ordered)
+    wipe(ordered)
+    for _, block in ipairs(blocks) do
+        for _, cat in ipairs(block.sections) do ordered[#ordered + 1] = cat end
+    end
     local own = {}
     for _, cat in ipairs(ordered) do
         if cat.rule then own[#own + 1] = cat end
@@ -108,6 +114,11 @@ end
 function Categories.Ordered()
     if stale then Rebuild() end
     return ordered
+end
+
+function Categories.Blocks()
+    if stale then Rebuild() end
+    return blocks
 end
 
 function Categories.Name(id)
@@ -182,13 +193,15 @@ function Categories.Index(id)
     end
 end
 
-local function SaveOrder(moved)
+local function SaveOrder(sections)
+    local moved = {}
+    for _, cat in ipairs(sections) do moved[cat.id] = true end
     local list = B.Table(ORDER)
     local absent, before = {}, {}
     for _, id in ipairs(list) do
         if not Categories.Index(id) then
             if not Categories.IsCustom(id) then absent[#absent + 1] = id end
-        elseif id ~= moved then
+        elseif not moved[id] then
             before[id], absent = absent, {}
         end
     end
@@ -212,14 +225,31 @@ local function KeepChecks()
     if not Map(CHECKS) and #Checked().rules > 1 then SaveChecks(Checks.Ids(checks)) end
 end
 
+local function Where(id)
+    for i, block in ipairs(Categories.Blocks()) do
+        if block.id == id then return blocks, i end
+        for j, cat in ipairs(block.group and block.sections or {}) do
+            if cat.id == id then return block.sections, j, i end
+        end
+    end
+end
+
+local function SaveBlocks(sections)
+    wipe(ordered)
+    for _, block in ipairs(blocks) do
+        for _, cat in ipairs(block.sections) do ordered[#ordered + 1] = cat end
+    end
+    SaveOrder(sections)
+end
+
 local function Move(id, index)
-    local from = Categories.Index(id)
-    if not from then return end
-    index = math.max(1, math.min(#ordered, index))
+    local list, from = Where(id)
+    if not list then return end
+    index = math.max(1, math.min(#list, index))
     if index == from then return end
-    local cat = table.remove(ordered, from)
-    table.insert(ordered, index, cat)
-    SaveOrder(id)
+    local entry = table.remove(list, from)
+    table.insert(list, index, entry)
+    SaveBlocks(entry.sections or { entry })
 end
 
 function Categories.MoveTo(id, index)
@@ -228,14 +258,44 @@ function Categories.MoveTo(id, index)
 end
 
 function Categories.MoveBy(id, delta)
-    local from = Categories.Index(id)
-    if from then Categories.MoveTo(id, from + delta) end
+    local list, from = Where(id)
+    if list then Categories.MoveTo(id, from + delta) end
 end
 
-function Categories.MoveBefore(id, other)
-    local from, to = Categories.Index(id), Categories.Index(other)
-    if not (from and to) or from == to then return end
-    Categories.MoveTo(id, from < to and to - 1 or to)
+function Categories.SetGroup(id, group)
+    if Groups.Of(id) == group then return end
+    KeepChecks()
+    local list, at, home = Where(id)
+    if not list then return end
+    local cat = list == blocks and list[at].sections[1] or list[at]
+    table.remove(list, at)
+    local to
+    for _, block in ipairs(blocks) do
+        if group and block.id == group then to = block end
+    end
+    if to then
+        to.sections[#to.sections + 1] = cat
+    else
+        table.insert(blocks, home and home + 1 or at, { id = group or id, group = group, sections = { cat } })
+    end
+    SaveBlocks({ cat })
+    Groups.Set(id, group)
+end
+
+function Categories.NewGroup(name, id)
+    name = name and name:match("^%s*(.-)%s*$") or ""
+    if name ~= "" then Categories.SetGroup(id, Groups.New(name)) end
+end
+
+function Categories.DropOn(id, target)
+    if not Groups.Exists(id) then
+        Categories.SetGroup(id, Groups.Exists(target) and target or Groups.Of(target))
+        if Groups.Exists(target) then return end
+    else
+        target = Groups.Of(target) or target
+    end
+    local _, at = Where(target)
+    if at then Categories.MoveTo(id, at) end
 end
 
 function Categories.Add(name, rule)
@@ -280,6 +340,7 @@ function Categories.Remove(id)
     for i = #list, 1, -1 do
         if list[i].id == id then table.remove(list, i) end
     end
+    Groups.Forget(id)
     local saved = Map(CHECKS)
     for i = #(saved or {}), 1, -1 do
         if saved[i] == id then table.remove(saved, i) end
@@ -336,7 +397,7 @@ end)
 
 function Categories.Reset()
     KeepChecks()
-    for _, key in ipairs({ ORDER, HIDDEN, FOLDED, NAMES, BREAKS }) do S.Set(key, nil) end
+    for _, key in ipairs({ ORDER, HIDDEN, FOLDED, NAMES, BREAKS, GROUPS, GROUP, SPLITS }) do S.Set(key, nil) end
 end
 
 local function Open(id)
@@ -382,5 +443,8 @@ function Categories.SetsChanged()
 end
 
 S.OnChange(function(key)
-    if key == ORDER or key == HIDDEN or key == CUSTOM or key == NAMES or key == SPLIT_SETS or key == CHECKS then stale = true end
+    if key == ORDER or key == HIDDEN or key == CUSTOM or key == NAMES or key == SPLIT_SETS or key == CHECKS or key == GROUPS
+        or key == GROUP then
+        stale = true
+    end
 end)

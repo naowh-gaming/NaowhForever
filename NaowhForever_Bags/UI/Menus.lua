@@ -4,6 +4,7 @@ local ns = _G.NaowhForever
 local B = ns.Bags
 local S = B.Settings
 local Categories, Sections, Lock, Button = B.Categories, B.Sections, B.Lock, B.Button
+local Groups, Splits = B.Groups, B.Splits
 
 local NAME_LETTERS = 40
 local SET_SECTION = "^set:"
@@ -24,7 +25,7 @@ local TEXT_DELETE = ns.L("Delete Section")
 local TEXT_DELETE_ASK = ns.L("Delete the %s section? Its items go back where they were.")
 local TEXT_UNPIN = ns.L("Unpin %d Items")
 local TEXT_RESET = ns.L("Reset Sections")
-local TEXT_RESET_ASK = ns.L("Put every built-in section back in its first order, name and fold?")
+local TEXT_RESET_ASK = ns.L("Put built-in sections back in their first order, names and folds, and undo groups and splits?")
 local TEXT_PROTECT = ns.L("Protect")
 local TEXT_SORT_PIN = ns.L("Pin in Place (NF Sort)")
 local TEXT_PIN = ns.L("Pin to Section")
@@ -48,6 +49,12 @@ local TEXT_WHY_PIN, TEXT_WHY_RULE = ns.L("You Pinned It"), ns.L("Its Rule")
 local TEXT_WHY_SET, TEXT_WHY_TYPE = ns.L("In a Gear Set"), ns.L("Item Type")
 local WHY = { new = ns.L("Just Picked Up"), quest = ns.L("Quest Item"), sets = TEXT_WHY_SET, tools = ns.L("A Tool"),
     junk = ns.L("Junk"), other = ns.L("Nothing Else Fits") }
+local TEXT_GROUP, TEXT_NO_GROUP = ns.L("Group"), ns.L("No Group")
+local TEXT_NEW_GROUP, TEXT_NEW_GROUP_ASK = ns.L("New Group..."), ns.L("Name the new group")
+local TEXT_RENAME_GROUP_ASK = ns.L("Name this group")
+local TEXT_UNGROUP = ns.L("Ungroup")
+local TEXT_SPLIT, TEXT_NO_SPLIT = ns.L("Split Up"), ns.L("Don't Split")
+local SPLIT_NAMES = { kind = ns.L("By Kind"), slot = ns.L("By Slot"), quality = ns.L("By Quality") }
 local TEXT_WORTH = ns.L("Bag Worth")
 local TEXT_WORTH_TIP = ns.L("What your bags would fetch, along the bottom of the window.")
 local TEXT_WORTH_OFF = ns.L("Needs The Market on.")
@@ -71,16 +78,54 @@ local function Hidden(root)
     end
 end
 
+local function Moves(root, id)
+    root:CreateButton(TEXT_TOP, function() Categories.MoveTo(id, 1) end)
+    root:CreateButton(TEXT_UP, function() Categories.MoveBy(id, -1) end)
+    root:CreateButton(TEXT_DOWN, function() Categories.MoveBy(id, 1) end)
+    root:CreateButton(TEXT_BOTTOM, function() Categories.MoveTo(id, #Categories.Ordered()) end)
+    root:CreateDivider()
+    root:CreateCheckbox(TEXT_FOLD, function() return Categories.Folded(id) end,
+        function() Categories.SetFolded(id, not Categories.Folded(id)) end)
+end
+
+local function GroupPick(root, id)
+    local menu = root:CreateButton(TEXT_GROUP)
+    menu:CreateRadio(TEXT_NO_GROUP, function() return Groups.Of(id) == nil end, function() Categories.SetGroup(id, nil) end)
+    for _, group in ipairs(Groups.List()) do
+        local to = group.id
+        menu:CreateRadio(group.name, function() return Groups.Of(id) == to end, function() Categories.SetGroup(id, to) end)
+    end
+    menu:CreateDivider()
+    menu:CreateButton(TEXT_NEW_GROUP, function()
+        ns.PromptText(TEXT_NEW_GROUP_ASK, "", NAME_LETTERS, function(name) Categories.NewGroup(name, id) end)
+    end)
+end
+
+local function SplitPick(root, id)
+    local menu = root:CreateButton(TEXT_SPLIT)
+    menu:CreateRadio(TEXT_NO_SPLIT, function() return Splits.Of(id) == nil end, function() Splits.Set(id, nil) end)
+    for _, mode in ipairs(Splits.ORDER) do
+        menu:CreateRadio(SPLIT_NAMES[mode], function() return Splits.Of(id) == mode end, function() Splits.Set(id, mode) end)
+    end
+end
+
+function B.GroupMenu(owner, id)
+    ns.ContextMenu(owner, function(_, root)
+        root:CreateTitle(Groups.Name(id))
+        Moves(root, id)
+        root:CreateButton(TEXT_RENAME, function()
+            ns.PromptText(TEXT_RENAME_GROUP_ASK, Groups.Name(id), NAME_LETTERS, function(name) Groups.Rename(id, name) end)
+        end)
+        root:CreateButton(TEXT_UNGROUP, function() Groups.Remove(id) end)
+    end)
+end
+
 function B.SectionMenu(owner, id)
     ns.ContextMenu(owner, function(_, root)
         root:CreateTitle(Categories.Name(id))
-        root:CreateButton(TEXT_TOP, function() Categories.MoveTo(id, 1) end)
-        root:CreateButton(TEXT_UP, function() Categories.MoveBy(id, -1) end)
-        root:CreateButton(TEXT_DOWN, function() Categories.MoveBy(id, 1) end)
-        root:CreateButton(TEXT_BOTTOM, function() Categories.MoveTo(id, #Categories.Ordered()) end)
-        root:CreateDivider()
-        root:CreateCheckbox(TEXT_FOLD, function() return Categories.Folded(id) end,
-            function() Categories.SetFolded(id, not Categories.Folded(id)) end)
+        Moves(root, id)
+        GroupPick(root, id)
+        SplitPick(root, id)
         if S.Get("layout") == "flow" then
             root:CreateCheckbox(TEXT_BREAK, function() return Categories.Breaks(id) end,
                 function() Categories.SetBreak(id, not Categories.Breaks(id)) end)

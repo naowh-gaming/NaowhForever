@@ -174,6 +174,8 @@ local questChanges = 0
 function B.Items.QuestsChanged() questChanges = questChanges + 1 end
 
 Load("NaowhForever_Bags/Rules/Checks.lua")
+Load("NaowhForever_Bags/Rules/Groups.lua")
+Load("NaowhForever_Bags/Rules/Splits.lua")
 Load("NaowhForever_Bags/Rules/Categories.lua")
 Load("NaowhForever_Bags/Rules/Sections.lua")
 Load("NaowhForever_Bags/Rules/Sorter.lua")

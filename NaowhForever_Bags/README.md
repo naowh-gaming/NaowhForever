@@ -41,6 +41,9 @@ Section controls where the item appears in a grouped view. Existing locks start 
   conditions (Type, Name, Quality, Vendor Price and so on; all, any or none of them), or type the rule: each
   fills in the other. As you go it shows how many stacks fit, what they are, which ones a section checked earlier
   keeps, and lights them up in your bags. **Checked** picks which section gets an item that fits several.
+- In By Type, right-click a section's title for **Group** and **Split Up**. A group is one title over the sections
+  in it, folded and moved as one: drag a section onto the group's title or onto a section in it to add it, and
+  onto one outside to take it out. Split Up shows a section as a part for each kind of item, gear slot or quality.
 - Hover a section's title to read its rule in words. Alt-right-click an item to see why it is in its section;
   click that line to open the rule that put it there.
 
@@ -60,6 +63,8 @@ NaowhForever_Bags/
     Items.lua             one slot's item facts for search and categories, read once per item (Bags.Items)
     Checks.lua            the order your sections' rules are checked in, kept apart from the order they show in
                           (Bags.Checks)
+    Groups.lua            the groups By Type sections sit in, and which section is in which (Bags.Groups)
+    Splits.lua            a By Type section shown as a part per kind, gear slot or quality (Bags.Splits)
     Categories.lua        the sections: built-in, your own by search rule, pins; order, names, folds (Bags.Categories)
     Sections.lua          your own By Bag sections, one set for the bags and one for the bank: order, rules, pins,
                           folds, Ignore Sort (Bags.Sections)
@@ -90,7 +95,7 @@ NaowhForever_Bags/
                           vendor, bank and mail actions, gold
     BankWindow.lua        the bank window over the game's faded bank, its tools, and the account bank when open
     RuleEditor.lua        the New Section and Edit Section window (Bags.RuleEditor)
-    Menus.lua             the view's part of the More menu, the section menu (right-click a section's name) and item menu (Alt-right-click)
+    Menus.lua             the view's part of the More menu, the group menu, the section menu (right-click a section's name) and item menu (Alt-right-click)
     Dock.lua              Bag Space against the bag window while it is open
     Alts.lua              the Characters window: any character or guild bank offline, search everything, gold
     GuildBank.lua         the guild bank window over the game's faded one: tabs, search, log, paced tab sort
@@ -210,6 +215,12 @@ NaowhForever_Bags/
   can't show, such as one with brackets inside brackets, stays text only.
 - A rule the search can't read fits nothing, even inside a `!`, so a typo never sweeps every item into a section.
   The editor names the word it can't read and holds Save back until it is fixed.
+- Groups (`catGroups`, and `catGroup` for which section is in which) are only about where sections show, never what
+  they hold. The saved order stays one flat list with a group's sections next to each other, so a profile opened
+  without groups still reads. Move Up and Move Down stay inside a group; a group's own moves take all of it. A group
+  goes away with its last section, and gear set sections follow Gear Sets until they are moved on their own.
+- A split (`catSplit`) makes parts as it draws, so nothing about them is saved but their folds (`catFolded["trade>709"]`).
+  An item dropped on a part is pinned to the whole section, and a part's menu is the section's.
 - Separate Gear Sets (`splitSets`, off by default) gives each equipment set a section, placed before Gear Sets until
   you move it. An item in more than one set stays in Gear Sets, and so does one whose own set's section is hidden.
   Sets are matched by item ID, so a spare copy of a set piece lands with the set. The section's ID is the set's

@@ -66,11 +66,6 @@ local FLAGS = {
     { "set", ns.L("In a Gear Set") }, { "bis", ns.L("On Your BiS List") }, { "quest", ns.L("A Quest Item") },
     { "tool", ns.L("A Tool") }, { "locked", ns.L("Protected") }, { "junk", ns.L("Junk") }, { "new", ns.L("New") },
 }
-local SLOTS = { "INVTYPE_HEAD", "INVTYPE_NECK", "INVTYPE_SHOULDER", "INVTYPE_CLOAK", "INVTYPE_CHEST", "INVTYPE_WRIST",
-    "INVTYPE_HAND", "INVTYPE_WAIST", "INVTYPE_LEGS", "INVTYPE_FEET", "INVTYPE_FINGER", "INVTYPE_TRINKET",
-    "INVTYPE_WEAPON", "INVTYPE_2HWEAPON", "INVTYPE_WEAPONMAINHAND", "INVTYPE_WEAPONOFFHAND", "INVTYPE_SHIELD",
-    "INVTYPE_HOLDABLE", "INVTYPE_RANGED", "INVTYPE_THROWN", "INVTYPE_RELIC", "INVTYPE_BODY", "INVTYPE_TABARD",
-    "INVTYPE_BAG", "INVTYPE_AMMO" }
 local KINDS = {
     { Class.Weapon, 0, 1, 4, 5, 7, 8, 15, 13, 6, 10, 2, 18, 3, 16, 19, 20 },
     { Class.Armor, 1, 2, 3, 4, 6, 7, 8, 9, 0 },
@@ -143,7 +138,7 @@ local CHOICES = {
     end,
     slot = function()
         local list = {}
-        for _, name in ipairs(SLOTS) do
+        for _, name in ipairs(B.C.SLOTS) do
             if _G[name] and _G[name] ~= "" then list[#list + 1] = { _G[name]:lower(), _G[name] } end
         end
         return Listed(list)
