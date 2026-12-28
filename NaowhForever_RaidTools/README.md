@@ -73,7 +73,9 @@ NaowhForever_RaidTools/
   (`ENCOUNTER_START` passes both). Each boss's abilities are the spell keys its BigWigs_Forever module
   fires: run `python Tools/build/raid_abilities.py <BigWigs_Forever checkout>` after BigWigs changes
   (`--check` reports drift). Keys BigWigs only posts a message for are `messageOnly`, and a reminder made on
-  one starts as a message reminder. A boss with no module keeps the abilities it had.
+  one starts as a message reminder. A boss with no module keeps the abilities it had. When BigWigs moves an
+  ability to another key, add the old and new one to `MovedKeys`: saved and shared reminders keep the old key,
+  and without it they stop firing with no error.
 - Hyjal Summit and The Barrow Deeps use square 512x512 BLP portraits with mipmaps so the art
   scales with card width. The art fills the card behind the text: each boss's `BOSS_FACES` entry is where its
   face sits down the picture, and the card shows the strip around it at any card height, never stretched. The

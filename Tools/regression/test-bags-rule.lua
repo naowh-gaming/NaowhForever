@@ -44,8 +44,12 @@ Check("over a whole number is at least the next", Rule.Write(Rule.Read("ilvl>40"
 local all, any, none = Rule.Read("gear boe"), Rule.Read("gear | boe"), Rule.Read("!(gear | boe)")
 Check("all, any and none are told apart", all.match == "all" and any.match == "any" and none.match == "none"
     and #all == 2 and #any == 2 and #none == 2)
+for _, text in ipairs({ "!ilvl>=40", "!quality>=rare", "!price>1g", "!count:5-10" }) do
+    local one = Rule.Read(text)
+    Check(text .. " is none of one", one and one.match == "none" and #one == 1 and Rule.Write(one) == text)
+end
 Check("no rule is an empty list", #Rule.Read("") == 0 and Rule.Write(Rule.Read("")) == "")
-for _, text in ipairs({ "(gear boe) | quest", "gear & (boe | quest)", "!(gear boe)", "!ilvl>40", "quality>legendary",
+for _, text in ipairs({ "(gear boe) | quest", "gear & (boe | quest)", "!(gear boe)", "quality>legendary",
     "a b c d e f g", "ilvl<0" }) do
     local draft, problem = Rule.Read(text)
     Check(text .. " stays text", draft == nil and problem == nil)
@@ -63,6 +67,11 @@ new.match = "none"
 Check("none of several", Rule.Write(new) == "!(ilvl:5-10 | boe)")
 Check("none of one that is left out already is that one", Rule.Write({ match = "none", { field = "flag", how = "isnt",
     value = "boe" } }) == "boe")
+
+local quote = { match = "all", { field = "any", how = "has", value = '"' }, { field = "flag", how = "is", value = "gear" } }
+Check("only a quote mark is no value yet", Rule.Write(quote) == "gear")
+quote[1].value = '"copper'
+Check("a word beside one still counts", Rule.Write(quote) == "copper & gear")
 
 local type = Rule.New("type")
 type.value = "weapon"
