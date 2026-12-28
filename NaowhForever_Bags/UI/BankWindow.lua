@@ -1,6 +1,9 @@
 -- BankWindow.lua: the bank in the bag window's style over the game's faded bank: bank bags on a bar, one grid or by category, deposit and withdraw tools, the account bank when the server allows it.
 local ns = _G.NaowhForever
 
+local GetContainerNumSlots, GetContainerItemID = C_Container.GetContainerNumSlots, C_Container.GetContainerItemID
+local GetContainerNumFreeSlots = C_Container.GetContainerNumFreeSlots
+
 local Shared = ns.Shared
 local Parts, St = Shared.Parts, Shared.Style
 local B = ns.Bags
@@ -17,6 +20,8 @@ local BUTTON_W, BUTTON_H = 64, 22
 local ACTION_W = 118
 local BUY_NAME = "NaowhForeverBuyBankSlots"
 local SORT_KIND = "bank"
+local QUIVER, AMMO_POUCH, SOUL_BAG = 1, 2, 4
+local CLASS_BAGS = { [QUIVER] = true, [AMMO_POUCH] = true, [SOUL_BAG] = true }
 local TRADE = { [Enum.ItemClass.Tradegoods] = true, [Enum.ItemClass.Reagent] = true }
 local START_W, START_H = 400, 300
 local CHARACTER, ACCOUNT = Enum.BankType.Character, Enum.BankType.Account
@@ -30,6 +35,8 @@ local TEXT_UNDO_TIP = ns.L("Right-click to undo the last sort.")
 local TEXT_WITHDRAW = ns.L("Withdraw Matches")
 local TEXT_QUEST = ns.L("Withdraw Quest Items")
 local TEXT_TRADE = ns.L("Deposit Trade Goods")
+local TEXT_TOP_UP = ns.L("Top Up Bank")
+local TEXT_TOP_UP_TIP = ns.L("Deposits more of what your bank already holds. Protected items, quest items, gear sets and what is in an ammo or soul bag stay.")
 local TEXT_GROUPS = ns.L("Bank by Group")
 local TEXT_ACCOUNT = ns.L("Account")
 local TEXT_CHARACTER = ns.L("Bank")
@@ -41,7 +48,7 @@ local EVENTS = { "BAG_UPDATE", "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "PLAYE
     "EQUIPMENT_SETS_CHANGED", "QUEST_ACCEPTED", "QUEST_REMOVED" }
 
 local window, content, events, bar, sortButton, typeButton, view, listener
-local actions, withdraw, quests, trade, groups, search, buy
+local actions, withdraw, quests, trade, topUp, groups, search, buy
 local summary, arrow, expanded
 local own = {}
 local bankOpen, closing, bankType = false, false, CHARACTER
@@ -135,14 +142,18 @@ local function Draw(drawn)
         top = top + Layout.ByBag(view, list, columns, top, drawn)
     end
     Layout.Done(view)
+    local character, grouped = bankType == CHARACTER, ns.BankGroups ~= nil and ns.BankGroups.On()
+    local tools = 3 + (character and 1 or 0) + (grouped and 1 or 0)
     local width = math.max(Grid.Width(columns), BagBar.Width(bags) + C.BAR_ARROW_W + C.BAR_SLOT + PAD + C.SEARCH_MIN_W,
-        4 * (ACTION_W + C.BAR_GAP)) + 2 * PAD
+        tools * (ACTION_W + C.BAR_GAP)) + 2 * PAD
     content:SetSize(width, top + PAD)
     window:SetSize(width, HEADER + ROW_H + top + PAD + C.TOOL_H + FOOTER)
     Layout.Dim(view)
     PaintBar()
     B.Window.UpdateMatches(withdraw)
-    groups:SetShown(ns.BankGroups ~= nil and ns.BankGroups.On())
+    topUp:SetShown(character)
+    groups:SetShown(grouped)
+    groups:SetPoint("LEFT", character and topUp or trade, "RIGHT", C.BAR_GAP, 0)
     ns.Shared.Bags.OwnUpdated(own)
 end
 
@@ -299,6 +310,34 @@ local function DepositTrade()
     Mover.Run("bank", B.Window.Bags(), Trade, Refresh)
 end
 
+local function Held()
+    local held = {}
+    for _, bag in ipairs(bags) do
+        for slot = 1, GetContainerNumSlots(bag) do
+            local id = GetContainerItemID(bag, slot)
+            if id then held[id] = true end
+        end
+    end
+    return function(f) return held[f.id] == true and not f.quest and not f.set end
+end
+
+local function Carried()
+    local list = {}
+    for _, bag in ipairs(B.Window.Bags()) do
+        local _, family = GetContainerNumFreeSlots(bag)
+        if not CLASS_BAGS[family] then list[#list + 1] = bag end
+    end
+    return list
+end
+
+local function TopUpTip()
+    return TEXT_TOP_UP_TIP .. "\n" .. Mover.Preview("bank", Carried(), Held())
+end
+
+local function TopUp()
+    Mover.Run("bank", Carried(), Held(), Refresh)
+end
+
 local function Groups()
     if ns.BankGroups then ns.BankGroups.Show() end
 end
@@ -388,6 +427,26 @@ local function BuildBar()
     if B.query then search:SetText(B.query) end
 end
 
+local function BuildTools()
+    actions = CreateFrame("Frame", nil, window)
+    actions:SetHeight(C.TOOL_H)
+    actions:SetPoint("BOTTOMLEFT", PAD, FOOTER)
+    actions:SetPoint("BOTTOMRIGHT", -PAD, FOOTER)
+    quests = ns.Button(actions, TEXT_QUEST, ACTION_W, BUTTON_H, WithdrawQuests)
+    quests:SetPoint("LEFT")
+    ns.Tooltip(quests, TEXT_QUEST, QuestTip)
+    withdraw = ns.Button(actions, TEXT_WITHDRAW, ACTION_W, BUTTON_H, Withdraw)
+    withdraw:SetPoint("LEFT", quests, "RIGHT", C.BAR_GAP, 0)
+    ns.Tooltip(withdraw, TEXT_WITHDRAW, WithdrawTip)
+    trade = ns.Button(actions, TEXT_TRADE, ACTION_W, BUTTON_H, DepositTrade)
+    trade:SetPoint("LEFT", withdraw, "RIGHT", C.BAR_GAP, 0)
+    ns.Tooltip(trade, TEXT_TRADE, TradeTip)
+    topUp = ns.Button(actions, TEXT_TOP_UP, ACTION_W, BUTTON_H, TopUp)
+    topUp:SetPoint("LEFT", trade, "RIGHT", C.BAR_GAP, 0)
+    ns.Tooltip(topUp, TEXT_TOP_UP, TopUpTip)
+    groups = ns.Button(actions, TEXT_GROUPS, ACTION_W, BUTTON_H, Groups)
+end
+
 local function Build()
     window = Parts.Window(START_W, START_H, POSITION, SPOT)
     window.backdrop:Paint(1)
@@ -415,21 +474,7 @@ local function Build()
     content = CreateFrame("Frame", nil, window)
     content:SetPoint("TOPLEFT", 0, -(HEADER + ROW_H))
     view = Layout.New(content, SORT_KIND, PAD)
-    actions = CreateFrame("Frame", nil, window)
-    actions:SetHeight(C.TOOL_H)
-    actions:SetPoint("BOTTOMLEFT", PAD, FOOTER)
-    actions:SetPoint("BOTTOMRIGHT", -PAD, FOOTER)
-    quests = ns.Button(actions, TEXT_QUEST, ACTION_W, BUTTON_H, WithdrawQuests)
-    quests:SetPoint("LEFT")
-    ns.Tooltip(quests, TEXT_QUEST, QuestTip)
-    withdraw = ns.Button(actions, TEXT_WITHDRAW, ACTION_W, BUTTON_H, Withdraw)
-    withdraw:SetPoint("LEFT", quests, "RIGHT", C.BAR_GAP, 0)
-    ns.Tooltip(withdraw, TEXT_WITHDRAW, WithdrawTip)
-    trade = ns.Button(actions, TEXT_TRADE, ACTION_W, BUTTON_H, DepositTrade)
-    trade:SetPoint("LEFT", withdraw, "RIGHT", C.BAR_GAP, 0)
-    ns.Tooltip(trade, TEXT_TRADE, TradeTip)
-    groups = ns.Button(actions, TEXT_GROUPS, ACTION_W, BUTTON_H, Groups)
-    groups:SetPoint("LEFT", trade, "RIGHT", C.BAR_GAP, 0)
+    BuildTools()
     function own.IsShown() return window:IsShown() end
     function own.EnumerateValidItems() return ipairs(Layout.Placed(view)) end
     own.LevelFont = Button.LevelFont

@@ -103,6 +103,7 @@ local env = setmetatable({
             return item and { itemID = item.id, hyperlink = Link(item.id), stackCount = item.count,
                 quality = ITEMS[item.id].quality, itemName = ITEMS[item.id].name }
         end,
+        GetContainerItemID = At,
         PickupContainerItem = Pickup,
         SplitContainerItem = function() end,
         SortBags = function() end,
@@ -788,6 +789,23 @@ Check("withdraw preview uses the open bank", buttonsBy["Withdraw Matches"].tip()
 bags[0] = { size = 1 }
 Put(0, 1, 2447, 11)
 Check("trade deposit preview reads the bags", buttonsBy["Deposit Trade Goods"].tip() == "Items  11    Slots  1")
+bags[0] = { size = 6 }
+Put(0, 1, 2447, 11); Put(0, 2, 118, 3); Put(0, 3, 858, 4); Put(0, 4, 4865, 6); Put(0, 5, 2488)
+local topUp, facts = buttonsBy["Top Up Bank"], B.Items.Facts
+Check("Top Up Bank takes what the bank already has", topUp.shown and topUp.tip():find("Items  14    Slots  4", 1, true))
+B.Items.Facts = function(...)
+    local f = facts(...)
+    if f and f.id == 118 then f.quest = true elseif f and f.id == 2488 then f.set = "Tank" end
+    return f
+end
+Check("but no quest items or gear sets", topUp.tip():find("Items  10    Slots  2", 1, true))
+B.Items.Facts = facts
+B.Items.QuestsChanged()
+bags[0].family = 1
+Check("nor anything in a quiver", topUp.tip():find("Items  0    Slots  0", 1, true))
+bags[0].family = 32
+Check("a herb bag is not one", topUp.tip():find("Items  14    Slots  4", 1, true))
+questChanges = questChanges - 1
 bags[0] = nil
 B.matcher = nil
 local function Flush()
@@ -825,6 +843,7 @@ do
     Check("buy sits beside the account switch when available", switch.shown and buy.relative == switch)
     switch.click()
     Check("account bank counts only purchased tabs", B.BankWindow.Account() and select(2, summary.free()) == 0)
+    Check("the account bank has no Top Up", not buttonsBy["Top Up Bank"].shown)
     Check("no empty expander with zero account tabs", not bankArrow.shown and bankSearch.relative == summary)
     env.C_Bank.CanViewBank = function() return false end
     B.BankWindow.Relayout()
