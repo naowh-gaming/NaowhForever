@@ -8,6 +8,7 @@ if not Settings then return end
 
 local OFF = ns.L("Turn on Bags")
 local NOT_GROUPED = ns.L("Turn on Group by Type")
+local NO_QOL = ns.L("Turn on Quality of Life")
 local TEXT_OPEN = "Open Bags"
 local TEXT_STEPPED = ns.L("Stepping aside for %s")
 local TEXT_STEPPED_DETAIL = ns.L("Turn it off to use the Bags window.")
@@ -30,6 +31,10 @@ end
 
 local function Grouped()
     return B.On() and S.Get("categories")
+end
+
+local function CountsReady()
+    return ns.AltList ~= nil and ns.QoLSettings.Get("enabled") == true
 end
 
 local function WhyNotGrouped()
@@ -88,6 +93,8 @@ page:Card({
           help = "Shows your bank in the same style when you visit a banker." },
         { key = "guildBank", label = "Use for the Guild Bank", toggle = true, needs = Enabled, why = OFF,
           help = "Shows your guild bank in the same style, with search, the money log and a tab sort." },
+        { key = "altCounts", label = "Alt Item Counts", toggle = true, store = ns.QoLSettings, needs = CountsReady, why = NO_QOL,
+          help = "Item tooltips show which of your characters and guild banks hold the item, and how many." },
         { key = "quickActions", label = "Quick Actions", toggle = true, needs = Enabled, why = OFF,
           help = "Adds a button that disenchants, comprehends or picks the lock of the next item with each click." },
         { key = "dock", label = "Dock Bag Space", toggle = true, needs = Enabled, why = OFF,

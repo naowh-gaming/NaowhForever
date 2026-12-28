@@ -1,4 +1,4 @@
--- Inventory.lua: what each character holds in its bags, bank and mail as last seen, kept only while something reads it (Shared.Inventory).
+-- Inventory.lua: what each character holds in its bags, bank and mail, wears and has up for auction, and what its guild's bank holds, as last seen, kept only while something reads it (Shared.Inventory).
 local ns = _G.NaowhForever
 
 local STORE = "inventory"
@@ -11,8 +11,10 @@ local OLD_ALTS, OLD_BANK = "alts", "marketBank"
 local PLACES = { "bags", "bank", "mail" }
 local BANK_VISITS = { "BANKFRAME_OPENED", "BANKFRAME_CLOSED" }
 local BANK_CHANGES = { "PLAYERBANKSLOTS_CHANGED", "BAG_UPDATE_DELAYED" }
+local ENTRY = "^item:(%d+).*;(%d+)$"
 
 local readers, wanted, listeners = {}, {}, {}
+local tabCounts = setmetatable({}, { __mode = "k" })
 local events, here, mine, bankOpen, pending
 local GetContainerNumSlots, GetContainerItemID, GetContainerItemInfo, GetStackCount
 
@@ -142,6 +144,25 @@ end
 function Inventory.Count(rec, place, itemID)
     local list = rec and rec.counts and rec.counts[place]
     return list and list[itemID] or 0
+end
+
+local function TabCounts(tab)
+    local counts = tabCounts[tab]
+    if counts then return counts end
+    counts = {}
+    for _, entry in pairs(tab.items) do
+        local id, count = entry:match(ENTRY)
+        id = tonumber(id)
+        if id then counts[id] = (counts[id] or 0) + tonumber(count) end
+    end
+    tabCounts[tab] = counts
+    return counts
+end
+
+function Inventory.GuildCount(key, itemID)
+    local guild, count = Inventory.Root().guilds[key], 0
+    for _, tab in pairs(guild and guild.tabs or {}) do count = count + (TabCounts(tab)[itemID] or 0) end
+    return count
 end
 
 function Inventory.Forget(realmKey, name)
