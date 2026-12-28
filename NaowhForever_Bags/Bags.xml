@@ -3,9 +3,14 @@
     <Script file="Bags.lua"/>
     <Script file="Constants.lua"/>
     <Script file="Rules\Lock.lua"/>
+    <Script file="Rules\News.lua"/>
     <Script file="Rules\Items.lua"/>
+    <Script file="Rules\Checks.lua"/>
+    <Script file="Rules\Groups.lua"/>
+    <Script file="Rules\Splits.lua"/>
     <Script file="Rules\Categories.lua"/>
     <Script file="Rules\Sections.lua"/>
+    <Script file="Rules\Rule.lua"/>
     <Script file="Rules\Sorter.lua"/>
     <Script file="Rules\Haul.lua"/>
     <Script file="Rules\Mover.lua"/>
@@ -22,6 +27,8 @@
     <Script file="View\WorthBar.lua"/>
     <Script file="UI\Window.lua"/>
     <Script file="UI\BankWindow.lua"/>
+    <Script file="UI\RuleEditor.lua"/>
+    <Script file="UI\Share.lua"/>
     <Script file="UI\Menus.lua"/>
     <Script file="UI\Dock.lua"/>
     <Script file="UI\Alts.lua"/>

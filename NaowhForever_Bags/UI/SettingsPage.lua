@@ -20,6 +20,8 @@ local TEXT_COLUMNS = ns.L("%d columns")
 local GOLD_POSITION = { { bottom = "Bottom Right", header = "Header" }, { "bottom", "header" } }
 local BAR_MODES = { { always = "Always", hover = "Mouseover", hidden = "Collapsed" }, { "always", "hover", "hidden" } }
 local TEXT_RANGE = { 8, 18, 1 }
+local NEW_KEEPS = { { close = "Until You Close Your Bags", ten = "10 More Minutes", hour = "An Hour", clear = "Until You Clear Them" },
+    { "close", "ten", "hour", "clear" } }
 local LAYOUTS = { { flow = "Flow", columns = "Columns", rows = "Rows" }, { "flow", "columns", "rows" } }
 local SORTERS = { { nf = "NF", blizzard = "The Game's" }, { "nf", "blizzard" } }
 local ORDERS = { { type = "Type", quality = "Quality", ilvl = "Item Level", name = "Name", value = "Value" },
@@ -76,6 +78,8 @@ page:Card({
           help = "Drag section titles to reorder them or right-click one to add a section or edit its rule." },
         { key = "splitSets", label = "Separate Gear Sets", toggle = true, needs = Grouped, why = WhyNotGrouped,
           help = "Gives each of your equipment sets its own section." },
+        { key = "newKeep", label = "Keep New Items", choice = NEW_KEEPS, needs = Enabled, why = OFF,
+          help = "How long items stay new once you've seen them. Clear beside New ends it early." },
         { key = "columns", label = "Columns", slider = { B.C.MIN_COLUMNS, B.C.MAX_COLUMNS, 1 }, needs = Enabled, why = OFF,
           help = "Sets how many slots fit in a row." },
         { key = "barMode", label = "Bag Bar", choice = BAR_MODES, needs = Enabled, why = OFF,
@@ -208,5 +212,7 @@ page:Card({
           help = "A coin on junk, unless the Junk Marker already shows one." },
         { key = "markLock", label = "Padlock", toggle = true, needs = Enabled, why = OFF,
           help = "Mark protected items and use Alt-right-click to set Protect and Pin separately." },
+        { key = "markLook", label = "Looks to Collect", toggle = true, needs = Enabled, why = OFF,
+          help = "A transmog icon on gear whose look you don't have. Faded means only another character can learn it." },
     },
 })
