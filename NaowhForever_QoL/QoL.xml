@@ -101,6 +101,7 @@
     <Script file="Loot\DestroyCheapestDestroy.lua"/>
     <Script file="Loot\DestroyCheapestPopup.lua"/>
     <Script file="Loot\BagSpaceIgnore.lua"/>
+    <Script file="Loot\ItemUses.lua"/>
     <Script file="Loot\ScrapMarker.lua"/>
     <Script file="Loot\BankMove.lua"/>
     <Script file="Loot\BankMarker.lua"/>

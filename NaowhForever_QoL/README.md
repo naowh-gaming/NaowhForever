@@ -140,6 +140,7 @@ NaowhForever_QoL/
     DeleteConfirm.lua   Type DELETE For You, and the Looting card
     LockboxData.lua     the Lockpicking skill each lockbox needs (ns.LockboxSkills), generated
     Lockboxes.lua       Lockpicking Skill on lockbox tooltips
+    ItemUses.lua        Item Uses, what an item in your bags is still for on its tooltip
     QuestSellPrice.lua  Quest Reward Sell Price on quest reward tooltips
     Durability.lua      the low durability warning
     LootConfirm.lua     Skip Bind on Pickup Confirmation
@@ -2241,6 +2242,30 @@ NaowhForever_QoL/
   if the item moved or a quest it is for is no longer handed in, nothing is picked up and the list is rebuilt. If
   the delete does not take, the item stays on the cursor with a message to drop it outside the bags, where the
   game asks as usual.
+
+### Item Uses
+- It answers "can I get rid of this?" for an item in your bags or bank, so it adds lines only to a tooltip opened
+  from a bag slot (`GetBagItem`), never at a vendor, in the Auction House or on a link, and nothing in combat.
+- What counts as a use: a quest that needs it (the Quest List's data, the links Quest Item Info learned, and the
+  quest the item starts), a recipe (`ReagentUses.Best`: one you know, else one an alt knows, else how many use it),
+  a spell you know that takes it (Restock's reagents), a profession tool (Bag Space's list), a gear set, your BiS
+  lists. A quest of another class, faction or profession, or one closed to you, is not a use, nor is one the Quest List
+  leaves out as not in Forever (`Q.Listed`), unless it is in your log or handed in.
+- "No quest or recipe we know of needs this" is all it ever says against an item, never that it is safe to delete:
+  the data does not know every vendor or event turn-in. It shows only on trade goods and miscellaneous items, and
+  only while both the quest and the recipe data are there; gear, consumables, spell reagents, and anything you can
+  use, open, unlock or hand in get no such line. In build 71619's item list 412 trade goods have a use in the
+  data; those without one are mostly supply crates, clams, tools and items with a Use.
+- A quest item with no known quest says just that. The game abandons a quest whose given item is destroyed.
+- A line another feature already shows is left out: Quest Item Info's quests, Loot Intelligence's recipes and main BiS
+  list, the BiS List's Show on Tooltips, and a quest the Quest List's Quest Tooltips name. Those name a quest only while
+  this item's own objective is unfinished, so once you have enough of it the line comes from here (`QuestListNames`).
+- The first tooltip loads the quest and recipe data (Discovery Data and Professions Data), so it takes a moment
+  longer. An answer is kept for a second, as the game rebuilds an open bag tooltip several times a second.
+- The tooltip post-call is added the first time the switch is on and returns at once while it is off: a post-call
+  cannot be taken back.
+- Not yet checked in the client: whether the game already names an item's gear sets on its tooltip. If it does, the
+  Gear set line is left out.
 
 ### Quest Reward Sell Price
 - Forever's quest reward tooltips (`C_TooltipInfo.GetQuestLogItem` in the quest log, `GetQuestItem` at the quest

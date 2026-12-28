@@ -44,7 +44,7 @@ local S = UI.ModuleSettings("qol", {
     muteGhostWolf = F.muteGhostWolf, muteChicken = F.muteChicken,
     questProgress = F.questProgress, questProgressFinished = false,
     questLinkLevels = F.questLinkLevels,
-    questItemInfo = F.questItemInfo,
+    questItemInfo = F.questItemInfo, itemUses = F.itemUses,
     questShare = F.questShare,
     combatTimer = F.combatTimer, combatTimerInstanceOnly = false, combatTimerChat = true,
     combatTimerSticky = false, combatTimerHidePrefix = false, combatTimerBackground = "none",
