@@ -191,6 +191,63 @@ Case("handed in, part done, an alt handed in, and a lead-in not carried", functi
     assert(not Q.InLog("done") and not Q.InLog("next") and not Q.InLog("pickup"))
 end)
 
+-------------------------------------------------------------------------------
+--  A part done quest leads to its next step, not back to where it started
+-------------------------------------------------------------------------------
+local ENTRANCE = { map = 1411, x = 5, y = 6 }
+
+-- quest 970 handed in, plus `done`; starts: J.QuestChainStarts for its steps. Returns its list
+-- entry and the quests module.
+local function PartDone(quest, starts, done)
+    local Q, _, _, J = Fixture({ extra = { quest }, done = { 970, unpack(done or {}) } })
+    J.QuestChainNames[971], J.QuestChainNames[972] = "Second", "Third"
+    for id, start in pairs(starts or {}) do J.QuestChainStarts[id] = start end
+    J.Dungeons = function() return { { quests = J.QuestData[1], entrance = ENTRANCE } } end
+    for _, entry in ipairs(Q.List(J.QuestData[1], {}, {}, true, true)) do
+        if entry.quest == quest then return entry, Q end
+    end
+end
+
+local function Outside(extra)
+    local quest = { 970, "First", 20, "B", true, "First giver", 1411, 30, 30, steps = { 971, 972 } }
+    for key, value in pairs(extra or {}) do quest[key] = value end
+    return quest
+end
+
+local STARTS = { [971] = { 1436, 11, 12, "Ann" }, [972] = { 1436, 21, 22, "Bob" } }
+
+Case("part done: the row and waypoint name the open step and go to its giver", function()
+    local entry, Q = PartDone(Outside(), STARTS)
+    assert(entry.kind == "next" and entry.canWaypoint)
+    assert(entry.where == "Next: Second (Ann)", entry.where)
+    local name, map, x, y, note = Q.Spot(entry.quest)
+    assert(name == "Second" and map == 1436 and x == 11 and y == 12 and note == " (Ann)", name)
+    entry = PartDone(Outside(), STARTS, { 971 })
+    assert(entry.where == "Next: Third (Bob)", entry.where)
+end)
+
+Case("part done: a step whose start is not known is named and leads to the entrance", function()
+    local inside = { 970, "First", 20, "B", true, "A drop", steps = { 971 } }
+    for _, quest in ipairs({ Outside(), inside }) do
+        local entry, Q = PartDone(quest)
+        assert(entry.where == "Next: Second" and entry.canWaypoint, entry.where)
+        local name, map, x, y = Q.Spot(quest)
+        assert(name == "Second" and map == ENTRANCE.map and x == ENTRANCE.x and y == ENTRANCE.y, name)
+    end
+end)
+
+Case("part done: a spot written on the quest wins, and an open first quest keeps its own giver", function()
+    local entry, Q = PartDone(Outside({ next = { { 1437, 1, 2, "By hand" } } }), STARTS)
+    assert(entry.where == "By hand", entry.where)
+    local name, map = Q.Spot(entry.quest)
+    assert(name == "First" and map == 1437)
+    local quest = Outside()
+    local Q2 = Fixture({ extra = { quest }, done = { 971, 972 } })
+    assert(Q2.Kind(quest) == "next")
+    name, map = Q2.Spot(quest)
+    assert(name == "First" and map == 1411)
+end)
+
 Case("the quest itself in the log or done ignores its prerequisites", function()
     local Q, q = Fixture({ on = { 214 } })
     assert(Q.Kind(q[214]) == "active")
