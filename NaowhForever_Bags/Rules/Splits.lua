@@ -7,7 +7,7 @@ local GetItemSubClassInfo = C_Item.GetItemSubClassInfo
 local B = ns.Bags
 local S = B.Settings
 
-local SPLITS = "catSplit"
+local SPLITS, FOLDED = "catSplit", "catFolded"
 local KIND_STEP = 100
 local PART_KEY = "%s>%s"
 local QUALITY_NAME = "ITEM_QUALITY%d_DESC"
@@ -51,7 +51,17 @@ function Splits.Of(section)
     return MODES[mode] and mode or nil
 end
 
+function Splits.Forget(section)
+    B.Table(SPLITS)[section] = nil
+    local folded, first = B.Table(FOLDED), PART_KEY:format(section, "")
+    for key in pairs(folded) do
+        if key:sub(1, #first) == first then folded[key] = nil end
+    end
+end
+
 function Splits.Set(section, mode)
+    if mode == Splits.Of(section) then return end
+    Splits.Forget(section)
     B.Table(SPLITS)[section] = mode
     B.Changed(SPLITS)
 end

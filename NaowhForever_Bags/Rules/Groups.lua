@@ -4,7 +4,7 @@ local ns = _G.NaowhForever
 local B = ns.Bags
 local S = B.Settings
 
-local LIST, MEMBERS = "catGroups", "catGroup"
+local LIST, MEMBERS, FOLDED = "catGroups", "catGroup", "catFolded"
 local GROUP_ID = "g%d"
 local SET_SECTION, SETS = "^set:", "sets"
 
@@ -51,6 +51,11 @@ function Groups.Of(section)
     return id and Find(id) and id or nil
 end
 
+function Groups.Follows(section)
+    local members = Saved(MEMBERS)
+    return section:find(SET_SECTION) ~= nil and not (members and members[section] ~= nil)
+end
+
 function Groups.New(name)
     local list = B.Table(LIST)
     local n = 1
@@ -62,9 +67,9 @@ end
 local function DropEmpty()
     local used = {}
     for _, id in pairs(Saved(MEMBERS) or {}) do used[id] = true end
-    local list = Saved(LIST) or {}
+    local list, folded = Saved(LIST) or {}, Saved(FOLDED) or {}
     for i = #list, 1, -1 do
-        if not used[list[i].id] then table.remove(list, i) end
+        if not used[list[i].id] then folded[table.remove(list, i).id] = nil end
     end
 end
 

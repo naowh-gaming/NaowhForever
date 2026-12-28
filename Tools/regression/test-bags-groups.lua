@@ -4,7 +4,8 @@
 -- section onto another, or onto a group's title, joins that group; a group folds to its title and count, closes with
 -- a line before a section outside it, and goes away with its last section; grouping never changes what a rule takes;
 -- a split shows a part per kind, slot or quality that folds on its own and pins to the whole section; gear sets
--- follow Gear Sets into its group; and Reset undoes both.
+-- follow Gear Sets into its group; what a deleted section or group had doesn't pass to the next one; a pinned item
+-- takes a new place only in its own part; and Reset undoes both.
 -- Run from the repo root: lua Tools/regression/test-bags-groups.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -44,10 +45,10 @@ local function Entry()
     entry.CreateTitle, entry.CreateDivider, entry.SetTooltip, entry.SetEnabled = noop, noop, noop, noop
     return entry
 end
-local sets = {}
+local sets, account = {}, {}
 local ns = {
     L = function(s) return s end,
-    AccountSettings = function() return {} end,
+    AccountSettings = function() return account end,
     THEME = { accent = color, muted = color, fg = color },
     FEATURES = { bags = {} },
     Font = New,
@@ -110,7 +111,8 @@ local function Item(facts)
     bag[#bag + 1] = button
     return button
 end
-B.Button = { Free = noop, Total = noop, Held = noop, Take = noop, OnDrop = noop,
+local Dropped
+B.Button = { Free = noop, Total = noop, Held = noop, Take = noop, OnDrop = function(fn) Dropped = fn end,
     OnMenu = noop, Draw = function(button) return button.facts ~= nil end }
 B.Themes = { Header = function() return color end }
 B.Haul, B.Sorter = {}, { Running = noop }
@@ -234,6 +236,19 @@ Cat.SetGroup("sets", mats)
 Check("a gear set follows Gear Sets into its group", Groups.Of("set:Tank") == mats)
 Cat.SetGroup("set:Tank", nil)
 Check("until you take it out", Groups.Of("set:Tank") == nil and Groups.Of("sets") == mats)
+Cat.SetGroup("sets", nil)
+values.catGroup["set:Tank"] = nil
+Cat.MoveTo("set:Tank", 1)
+Cat.SetGroup("sets", mats)
+Check("joining a group further down leaves the group where it is, with the sets at its end",
+    Ids():find("^gear,consumable,trade,set:Tank,sets,"))
+Cat.SetGroup("sets", nil)
+Check("and leaving takes them out right after it", Ids():find("consumable,trade,set:Tank,sets", 1, true)
+    and Groups.Of("set:Tank") == nil)
+Cat.NewGroup("Outfits", "sets")
+Check("a new group starts with them too, in place", Ids():find("consumable,trade,set:Tank,sets", 1, true)
+    and Groups.Of("set:Tank") == Groups.Of("sets"))
+Cat.SetGroup("sets", nil)
 sets, values.splitSets = {}, nil
 Cat.SetsChanged()
 
@@ -246,6 +261,13 @@ Check("Ungroup keeps the sections and drops the group", #Groups.List() == 0 and 
 Cat.NewGroup("Solo", "trade")
 Cat.SetGroup("trade", nil)
 Check("a group goes away with its last section", #Groups.List() == 0)
+Cat.NewGroup("Solo", "trade")
+local solo = Groups.Of("trade")
+Cat.SetFolded(solo, true)
+Cat.SetGroup("trade", nil)
+Cat.NewGroup("Next", "trade")
+Check("the next group doesn't start folded", Groups.Of("trade") == solo and not Cat.Folded(solo))
+Cat.SetGroup("trade", nil)
 Cat.NewGroup("   ", "trade")
 Check("a group needs a name", #Groups.List() == 0 and Groups.Of("trade") == nil)
 
@@ -268,6 +290,29 @@ Draw()
 Head("trade>707").store.Pin(Head("trade>707"), potion.facts.id)
 Check("an item dropped on a part is pinned to the section", Cat.PinOf(118) == "trade")
 Cat.Pin(118, nil)
+
+B.Lock.Set(potion.facts.id, true)
+Cat.Pin(potion.facts.id, "trade")
+Splits.Set("trade", "kind")
+Draw()
+Dropped(potion, herb)
+Check("a pinned item dropped in another part keeps its place", herb.spot == 1 and Cat.Spot(potion.facts.id) == nil)
+Dropped(potion, potion)
+Check("and takes one in its own", Cat.Spot(potion.facts.id) == 1)
+B.Lock.Set(potion.facts.id, false)
+Cat.Pin(potion.facts.id, nil)
+
+local parted = Cat.Add("Parted", "type:trade")
+Splits.Set(parted, "kind")
+Cat.SetFolded(parted .. ">709", true)
+Cat.Remove(parted)
+Check("a new section isn't split like the deleted one whose id it takes", Cat.Add("Whole", "type:trade") == parted
+    and Splits.Of(parted) == nil and not Cat.Folded(parted .. ">709"))
+Cat.Remove(parted)
+Splits.Set("gear", "slot")
+Cat.SetFolded("gear>5", true)
+Splits.Set("gear", "quality")
+Check("a part folded in one split isn't folded in another", not Cat.Folded("gear>5"))
 
 Splits.Set("gear", "slot")
 Draw()

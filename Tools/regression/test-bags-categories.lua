@@ -26,6 +26,7 @@ local ns = {
 }
 local env = setmetatable({
     _G = { NaowhForever = ns },
+    C_Item = {},
     wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
     Enum = { ItemClass = { Consumable = 0, Container = 1, Weapon = 2, Armor = 4, Reagent = 5, Projectile = 6,
         Tradegoods = 7, Recipe = 9, Quiver = 11, Questitem = 12, Key = 13 } },
@@ -41,6 +42,8 @@ Load("Shared/Game/Bags.lua")
 Load("NaowhForever_Bags/Rules/Lock.lua")
 Load("NaowhForever_Bags/Rules/Checks.lua")
 Load("NaowhForever_Bags/Rules/Groups.lua")
+ns.Bags.C = { SLOTS = {} }
+Load("NaowhForever_Bags/Rules/Splits.lua")
 Load("NaowhForever_Bags/Rules/Categories.lua")
 local Cat = ns.Bags.Categories
 
