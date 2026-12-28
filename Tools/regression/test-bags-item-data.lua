@@ -94,6 +94,7 @@ local ns = { Bags = B, L = function(text) return text end, Button = Labelled, Bo
             FooterBrand = function() brand = Region() return brand end,
             SearchBox = function() search = Region() return search end,
             Backdrop = Region, Coins = tostring }, { __index = function() return noop end }) } }
+local bind, stack = nil, 1
 local env = setmetatable({
     NaowhForever = ns, wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
     CreateFrame = function()
@@ -113,11 +114,14 @@ local env = setmetatable({
         GetContainerItemInfo = function(bag, slot)
             reads = reads + 1
             local id = bag == BAG and SLOTS[slot]
-            return id and { itemID = id, hyperlink = "item:" .. id, stackCount = 1, quality = 1 }
+            return id and { itemID = id, hyperlink = "item:" .. id, stackCount = stack, quality = 1, isBound = bind ~= nil }
         end },
     ItemLocation = { CreateFromBagAndSlot = function(_, _, slot) return slot end },
     C_Item = { GetItemGUID = function(slot) return tostring(slot) end, GetItemInfoInstant = function(id) return id, "Trade Goods", "Cloth", "", 1, 7, 5 end,
-        GetItemInfo = function(link) return names[tonumber(link:match("%d+"))] end, GetDetailedItemLevelInfo = noop },
+        GetItemInfo = function(link)
+            local name = names[tonumber(link:match("%d+"))]
+            return name, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, name and bind
+        end, GetDetailedItemLevelInfo = noop },
     C_EquipmentSet = {
         GetEquipmentSetIDs = function()
             local ids = {}
@@ -346,5 +350,13 @@ settings.showReals, settings.balanceIDs = false, ""
 changed("balanceIDs")
 NextFrame()
 check("tracking disabled", not events.events.CURRENCY_DISPLAY_UPDATE and window.note.text.value == "123456")
+
+local function Soulbound(kind)
+    bind, stack = kind, stack + 1
+    return B.Items.Facts(BAG, 1).soulbound
+end
+check("an item bound to you is soulbound", Soulbound(1) and Soulbound(2) and Soulbound(4))
+check("one bound to your account is not", not Soulbound(7) and not Soulbound(8) and not Soulbound(9))
+check("nor one that isn't bound", not Soulbound(nil))
 
 print(("test-bags-item-data: %d checks passed"):format(checks))

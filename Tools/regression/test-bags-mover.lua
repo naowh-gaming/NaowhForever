@@ -69,6 +69,12 @@ Check("one free attachment takes the first stack", Tip() == "Items  4    Slots  
 Mover.Run(where, bags, match)
 Check("mail stops at capacity", #used == 1 and used[1] == slots[0][1] and message == "Requested transfer of 4 items.")
 Check("a full mail has zero room", Tip() == "Items  0    Slots  0\nFree Slots  0")
+busy, used, slots[0][1].soulbound = {}, {}, true
+Check("mail counts and attaches nothing soulbound", Tip() == "Items  8    Slots  2\nFree Slots  3"
+    and Mover.Run(where, bags, match) and #used == 2 and used[1] == slots[0][5] and used[2] == slots[5][1])
+slots[0][1].soulbound = nil
+Check("a count gives every match and what they sell for", Mover.Count("bank", bags, match) == 12
+    and select(2, Mover.Count("vendor", { 5 }, match)) == 20 and select(2, Mover.Count("vendor", bags, match)) == nil)
 where, used = "bank", {}
 for i = 1, 8 do slots[0][i] = { count = 2 } end
 Mover.Run(where, bags, match)

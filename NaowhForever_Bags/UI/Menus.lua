@@ -4,7 +4,7 @@ local ns = _G.NaowhForever
 local B = ns.Bags
 local S = B.Settings
 local Categories, Sections, Lock, Button = B.Categories, B.Sections, B.Lock, B.Button
-local Groups, Splits, Share = B.Groups, B.Splits, B.Share
+local Groups, Splits, Share, Mover = B.Groups, B.Splits, B.Share, B.Mover
 
 local NAME_LETTERS = 40
 local SET_SECTION = "^set:"
@@ -49,6 +49,13 @@ local TEXT_WHY_PIN, TEXT_WHY_RULE = ns.L("You Pinned It"), ns.L("Its Rule")
 local TEXT_WHY_SET, TEXT_WHY_TYPE = ns.L("In a Gear Set"), ns.L("Item Type")
 local WHY = { new = ns.L("Just Picked Up"), quest = ns.L("Quest Item"), sets = TEXT_WHY_SET, tools = ns.L("A Tool"),
     junk = ns.L("Junk"), other = ns.L("Nothing Else Fits") }
+local MOVE_ALL = { vendor = ns.L("Sell All"), bank = ns.L("Deposit All"), guild = ns.L("Deposit All"),
+    mail = ns.L("Attach All"), trade = ns.L("Trade All") }
+local TEXT_WITHDRAW_ALL, TEXT_MOVE_ALL = ns.L("Withdraw All"), ns.L("Move All")
+local TEXT_MOVE_PART = "%s: %s"
+local TEXT_MOVE_WHERE = ns.L("Open a vendor, mailbox, trade, your bank or the guild bank to move everything in here at once.")
+local TEXT_SELL_ASK = ns.L("Sell everything in %s (%d) for %s? Protected items and gear sets stay.")
+local TEXT_SELL_ASK_UNKNOWN = ns.L("Sell everything in %s (%d)? Protected items and gear sets stay.")
 local TEXT_CLEAR_NEW, TEXT_NOT_NEW = ns.L("Clear New Items"), ns.L("Not New")
 local TEXT_GROUP, TEXT_NO_GROUP = ns.L("Group"), ns.L("No Group")
 local TEXT_NEW_GROUP, TEXT_NEW_GROUP_ASK = ns.L("New Group..."), ns.L("Name the new group")
@@ -93,6 +100,29 @@ local function Moves(root, id)
         function() Categories.SetFolded(id, not Categories.Folded(id)) end)
 end
 
+local function SellAll(name, bags, test)
+    local count, value = Mover.Count("vendor", bags, test)
+    local text = value and TEXT_SELL_ASK:format(name, count, ns.Shared.Parts.Coins(value))
+        or TEXT_SELL_ASK_UNKNOWN:format(name, count)
+    ns.Confirm(text, function() B.Window.Move("vendor", bags, test) end)
+end
+
+local function MoveAll(root, owner, name, holds, part)
+    local where, bags = Mover.Where(), B.Layout.Bags(owner.view)
+    local test = where == "vendor" and function(f) return not f.set and holds(f) end or holds
+    local text = where == "bank" and owner.view.kind == "bank" and TEXT_WITHDRAW_ALL or MOVE_ALL[where] or TEXT_MOVE_ALL
+    local row = root:CreateButton(part and TEXT_MOVE_PART:format(text, part) or text, function()
+        if where == "vendor" then return SellAll(part or name, bags, test) end
+        B.Window.Move(where, bags, test)
+    end)
+    row:SetEnabled(where ~= nil and not Mover.Busy() and Mover.Count(where, bags, test) > 0)
+    row:SetTooltip(function(tip)
+        tip:SetText(text)
+        tip:AddLine(where and Mover.Preview(where, bags, test) or TEXT_MOVE_WHERE, 1, 1, 1, true)
+    end)
+    root:CreateDivider()
+end
+
 local function GroupPick(root, id)
     local menu = root:CreateButton(TEXT_GROUP)
     menu:CreateRadio(TEXT_NO_GROUP, function() return Groups.Of(id) == nil end, function() Categories.SetGroup(id, nil) end)
@@ -127,6 +157,7 @@ end
 function B.GroupMenu(owner, id)
     ns.ContextMenu(owner, function(_, root)
         root:CreateTitle(Groups.Name(id))
+        MoveAll(root, owner, Groups.Name(id), function(f) return Groups.Of(Categories.Under(f)) == id end)
         Moves(root, id)
         root:CreateButton(TEXT_RENAME, function()
             ns.PromptText(TEXT_RENAME_GROUP_ASK, Groups.Name(id), NAME_LETTERS, function(name) Groups.Rename(id, name) end)
@@ -136,9 +167,16 @@ function B.GroupMenu(owner, id)
     end)
 end
 
+local function UnderTitle(id, key)
+    return function(f)
+        return Categories.Under(f) == id and (key == nil or Splits.Of(id) ~= nil and Splits.Key(id, f) == key)
+    end
+end
+
 function B.SectionMenu(owner, id)
     ns.ContextMenu(owner, function(_, root)
         root:CreateTitle(Categories.Name(id))
+        MoveAll(root, owner, Categories.Name(id), UnderTitle(id, owner.part and owner.key), owner.part)
         if id == "new" then
             root:CreateButton(TEXT_CLEAR_NEW, function() B.News.Clear(owner.view.bags, owner.fresh) end)
                 :SetEnabled(owner.fresh ~= nil)
@@ -200,6 +238,7 @@ end
 function B.BagSectionMenu(owner, kind, id)
     ns.ContextMenu(owner, function(_, root)
         root:CreateTitle(Sections.Name(kind, id))
+        MoveAll(root, owner, Sections.Name(kind, id), function(f) return Sections.Of(kind, f) == id end)
         root:CreateButton(TEXT_TOP, function() Sections.MoveTo(kind, id, 1) end)
         root:CreateButton(TEXT_UP, function() Sections.MoveBy(kind, id, -1) end)
         root:CreateButton(TEXT_DOWN, function() Sections.MoveBy(kind, id, 1) end)

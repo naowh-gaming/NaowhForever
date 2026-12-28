@@ -432,6 +432,14 @@ function Categories.Of(f)
     return Pinned(f) or Checks.Take(checks, f) or BuiltIn(f)
 end
 
+function Categories.Under(f)
+    local category = f.category
+    f.category = nil
+    local id = Categories.Of(f)
+    f.category = category
+    return id
+end
+
 function Categories.Ahead(f, id, at)
     local pin = Pinned(f)
     if pin then return pin ~= id and pin or nil end

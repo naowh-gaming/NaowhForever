@@ -11367,3 +11367,12 @@ L["Takes what your search finds on this tab into your bags, a stack at a time."]
 L["Stopped: your bags are full, or you have no withdrawals left on this tab today."] = true
 L["Trade Matches"] = true
 L["Stops moving items."] = true
+L["Sell All"] = true
+L["Deposit All"] = true
+L["Attach All"] = true
+L["Trade All"] = true
+L["Withdraw All"] = true
+L["Move All"] = true
+L["Open a vendor, mailbox, trade, your bank or the guild bank to move everything in here at once."] = true
+L["Sell everything in %s (%d) for %s? Protected items and gear sets stay."] = true
+L["Sell everything in %s (%d)? Protected items and gear sets stay."] = true

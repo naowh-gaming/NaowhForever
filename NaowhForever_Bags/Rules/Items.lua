@@ -12,6 +12,7 @@ local C = B.C
 
 local POOR = Enum.ItemQuality.Poor
 local BIND_ON_EQUIP = 2
+local ACCOUNT_BINDS = { [7] = true, [8] = true, [9] = true }
 local GEAR = { [Enum.ItemClass.Weapon] = true, [Enum.ItemClass.Armor] = true }
 local SET_JOIN = " "
 local FACT_CLASS, FACT_SUBCLASS, FACT_REQUIRED = 1, 2, 4
@@ -84,6 +85,7 @@ local function Read(f, info)
     f.ilvl = GEAR[classID] and GetDetailedItemLevelInfo(info.hyperlink) or nil
     f.bound = info.isBound == true
     f.boe = not f.bound and bindType == BIND_ON_EQUIP
+    f.soulbound = f.bound and not ACCOUNT_BINDS[bindType]
     f.questVersion = nil
     f.noValue = info.hasNoValue == true
     f.gear = GEAR[classID] == true

@@ -60,6 +60,10 @@ function Splits.Set(section, mode)
     B.Changed(SPLITS)
 end
 
+function Splits.Key(section, f)
+    return PART_KEY:format(section, MODES[Splits.Of(section)].At(f))
+end
+
 function Splits.Parts(section, buttons)
     local mode = MODES[Splits.Of(section)]
     local parts, byAt = {}, {}

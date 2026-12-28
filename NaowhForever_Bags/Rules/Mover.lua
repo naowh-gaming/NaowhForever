@@ -80,7 +80,7 @@ local function Match(bag, slot, test, where)
     local info = GetContainerItemInfo(bag, slot)
     if not info or info.isLocked or (where == "vendor" and info.hasNoValue) or (PLACED[where] and info.isBound) then return end
     local f = Items.Facts(bag, slot)
-    if f and not f.locked and test(f) then return f end
+    if f and not f.locked and not (where == "mail" and f.soulbound) and test(f) then return f end
 end
 
 function Mover.Cancel(where)
@@ -202,6 +202,11 @@ end
 function Mover.JunkValue(bags)
     local value, _, _, known = Totals(bags, Mover.Junk, "vendor")
     if known then return value end
+end
+
+function Mover.Count(where, bags, test)
+    local value, count, _, known = Totals(bags, test, where)
+    return count, known and value or nil
 end
 
 function Mover.Preview(where, bags, test)

@@ -169,10 +169,15 @@ function Layout.Rest(from, to, bags)
     Haul.Start(f.id, stacks, SlotOf(from), to, bags, function() return v.content:IsVisible() end)
 end
 
-local function Stow(v, itemID)
+function Layout.Bags(v)
     local bags = {}
     for bag in pairs(v.bags) do bags[#bags + 1] = bag end
     table.sort(bags)
+    return bags
+end
+
+local function Stow(v, itemID)
+    local bags = Layout.Bags(v)
     local bag, slot = Sorter.FreeSlot(bags, itemID)
     if bag then PickupContainerItem(bag, slot) end
     return bags, bag and { bag = bag, slot = slot }

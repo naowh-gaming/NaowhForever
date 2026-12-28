@@ -44,6 +44,8 @@ Section controls where the item appears in a grouped view. Existing locks start 
 - In By Type, right-click a section's title for **Group** and **Split Up**. A group is one title over the sections
   in it, folded and moved as one: drag a section onto the group's title or onto a section in it to add it, and
   onto one outside to take it out. Split Up shows a section as a part for each kind of item, gear slot or quality.
+- Right-click a section, part or group's title to move everything under it to whatever is open: **Sell All**,
+  **Deposit All**, **Attach All** or **Trade All**, and **Withdraw All** in the bank window. Selling asks first.
 - **Share** on a section or group, or **Share Sections** in the More menu, makes a code of the sections you made.
   **Import Sections** adds a code's sections beside yours, after showing their names. Item types and slots in a rule
   arrive in the reader's own language.
@@ -235,7 +237,8 @@ NaowhForever_Bags/
   without groups still reads. Move Up and Move Down stay inside a group; a group's own moves take all of it. A group
   goes away with its last section, and gear set sections follow Gear Sets until they are moved on their own.
 - A split (`catSplit`) makes parts as it draws, so nothing about them is saved but their folds (`catFolded["trade>709"]`).
-  An item dropped on a part is pinned to the whole section, and a part's menu is the section's.
+  An item dropped on a part is pinned to the whole section, and a part's menu is the section's but for its move row,
+  which moves that part.
 - A shared code (`NFBAGS1:`) holds names, rules, check order, group names and splits, and is read as plain data with
   `Shared.Decode`. Types and slots travel as IDs (`#7:9`, `#invtype_chest`), looked up in the lists the rule editor
   offers and never passed to the game. Importing only ever adds, and leaves out a section you already have.
@@ -333,6 +336,10 @@ NaowhForever_Bags/
   waits until the tab's items have come from the server (`loaded`), as a tab that hasn't loaded looks empty.
   **Take Matches** in the guild bank window does the reverse for the tab you see, a stack at a time, and stops when one
   stays put. While either runs its button says Stop.
+- A title's move row takes what the title shows, by working out each item's section again as it goes (`Categories.Under`),
+  so an item that changed section since the click stays. Sell All leaves gear set items as well as protected ones, since
+  a set piece in your bags looks like any other gear, and asks first, since a vendor sells back only the last few.
+- Mail skips soulbound items, which the game refuses one error at a time; items bound to the account can be mailed.
 - Hovering a bulk action shows how many items and slots match across its source bags. Mail and
   a trade count only what fits in their free slots. Selling skips items with no vendor value. The counts are estimates
   because the game can refuse a move. Keeping the Matches button in place keeps the grid still during search.

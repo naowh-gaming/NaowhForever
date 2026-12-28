@@ -5,7 +5,8 @@
 -- a line before a section outside it, and goes away with its last section; grouping never changes what a rule takes;
 -- a split shows a part per kind, slot or quality that folds on its own and pins to the whole section; gear sets
 -- follow Gear Sets into its group; and Reset undoes both. And New's title has a Clear link while something under it
--- is new, which clears what that title shows.
+-- is new, which clears what that title shows. And a title's menu moves everything under it, with the real mover: only
+-- that section, part or group, to whatever is open, asking before it sells and never selling a gear set's items.
 -- Run from the repo root: lua Tools/regression/test-bags-groups.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -44,11 +45,16 @@ local function Entry()
         return row
     end
     entry.CreateCheckbox = entry.CreateRadio
-    entry.CreateTitle, entry.CreateDivider, entry.SetTooltip, entry.SetEnabled = noop, noop, noop, noop
+    entry.CreateTitle, entry.CreateDivider = noop, noop
+    function entry:SetEnabled(on) self.enabled = on end
+    function entry:SetTooltip(fill) self.tip = fill end
     return entry
 end
 local sets = {}
+local place, used, asked
+local function At(name) return { IsShown = function() return place == name end, IsVisible = function() return place == name end } end
 local ns = {
+    Print = noop, Confirm = function(text, yes) asked = { text = text, yes = yes } end,
     L = function(s) return s end,
     AccountSettings = function() return {} end,
     THEME = { accent = color, muted = color, fg = color },
@@ -60,7 +66,7 @@ local ns = {
         menus[#menus + 1] = Entry()
         fill(owner, menus[#menus])
     end,
-    UI = { ModuleSettings = function(_, defaults)
+    UI = { HideWidgetTooltip = noop, ModuleSettings = function(_, defaults)
         local S = {}
         function S.Get(k) if values[k] == nil then return defaults[k] end return values[k] end
         function S.Raw(k) return values[k] end
@@ -70,6 +76,7 @@ local ns = {
         return S
     end },
     Shared = { Bags = {}, Style = { SMALL_SIZE = 11, TEXT_SIZE = 12 }, Parts = {
+        Coins = function(copper) return copper .. "c" end,
         Link = function(parent, click)
             local link = New(parent)
             link.click = click
@@ -83,9 +90,12 @@ local env = setmetatable({
         ITEM_QUALITY1_DESC = "Common", ITEM_QUALITY2_DESC = "Uncommon" },
     wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
     CreateFrame = function(_, _, parent) return New(parent) end,
-    GetCursorInfo = noop, GameTooltip = New(),
+    GetCursorInfo = noop, GameTooltip = New(), C_AddOns = { IsAddOnLoaded = noop }, InCombatLockdown = noop, HasSendMailItem = noop,
+    MerchantFrame = At("vendor"), SendMailFrame = At("mail"), TradeFrame = At("trade"), C_Timer = { After = noop },
+    ItemLocation = { CreateFromBagAndSlot = function(_, _, slot) return slot end },
     C_Item = { GetItemClassInfo = function(id) return id == 4 and "Armor" or nil end,
-        GetItemSubClassInfo = function(id, sub) return KINDS[id .. ":" .. sub] end },
+        GetItemSubClassInfo = function(id, sub) return KINDS[id .. ":" .. sub] end,
+        GetItemGUID = function(slot) return slot end },
     C_Container = { GetContainerNumFreeSlots = function() return 0, 0 end },
     Enum = { BagIndex = setmetatable({}, { __index = function() return 0 end }),
         ItemClass = { Consumable = 0, Container = 1, Weapon = 2, Armor = 4, Reagent = 5, Projectile = 6,
@@ -121,6 +131,12 @@ local function Item(facts)
 end
 B.Button = { Free = noop, Total = noop, Held = noop, Take = noop, OnDrop = noop,
     OnMenu = noop, Draw = function(button) return button.facts ~= nil end }
+env.C_Container.GetContainerNumSlots = function() return #bag end
+env.C_Container.GetContainerItemInfo = function(_, slot) return {} end
+env.C_Container.UseContainerItem = function(_, slot) used[#used + 1] = bag[slot].facts.name end
+B.Items.Facts = function(_, slot) return bag[slot].facts end
+Load("NaowhForever_Bags/Rules/Mover.lua")
+local Mover = B.Mover
 local cleared
 B.News = { Clear = function(bags, ids) cleared = { bags = bags, ids = ids } end }
 B.Themes = { Header = function() return color end }
@@ -135,7 +151,9 @@ B.Grid = {
     Each = function(fn) for i, button in ipairs(bag) do if button.shown then fn(button, 0, i) end end end,
 }
 Load("NaowhForever_Bags/View/Layout.lua")
-B.RuleEditor, B.Window, B.BankWindow, B.Share = {}, {}, {}, { Sections = function() return {} end }
+B.RuleEditor, B.Share = {}, { Sections = function() return {} end }
+B.Window = { Move = Mover.Run }
+B.BankWindow = { IsOpen = function() return place == "bank" end }
 Load("NaowhForever_Bags/UI/Menus.lua")
 local Layout = B.Layout
 
@@ -164,14 +182,17 @@ local function Ids()
     for i, c in ipairs(Cat.Ordered()) do out[i] = c.id end
     return table.concat(out, ",")
 end
+local function Menu(id, header)
+    B.SectionMenu(header or { view = view }, id)
+    return menus[#menus].rows
+end
 local ROW = C.LABEL_H + STEP - GAP + C.SECTION_GAP
 
 local plain = Draw()
 Check("three sections in three rows, with nothing grouped or split", Head("gear") and Head("consumable") and Head("trade")
     and plain == 3 * ROW - C.SECTION_GAP and values.catGroups == nil and values.catSplit == nil)
 
-B.SectionMenu(New(), "trade")
-menus[#menus].rows["Group"].rows["New Group..."].click()
+Menu("trade")["Group"].rows["New Group..."].click()
 prompts[#prompts]("  Mats ")
 local mats = Groups.Of("trade")
 Check("New Group puts the section in it", mats and Groups.Name(mats) == "Mats" and #Groups.List() == 1)
@@ -248,7 +269,7 @@ Check("until you take it out", Groups.Of("set:Tank") == nil and Groups.Of("sets"
 sets, values.splitSets = {}, nil
 Cat.SetsChanged()
 
-B.GroupMenu(New(), mats)
+B.GroupMenu({ view = view }, mats)
 menus[#menus].rows["Rename"].click()
 prompts[#prompts]("Materials")
 Check("a group renames", Groups.Name(mats) == "Materials")
@@ -260,8 +281,7 @@ Check("a group goes away with its last section", #Groups.List() == 0)
 Cat.NewGroup("   ", "trade")
 Check("a group needs a name", #Groups.List() == 0 and Groups.Of("trade") == nil)
 
-B.SectionMenu(New(), "trade")
-menus[#menus].rows["Split Up"].rows["By Kind"].click()
+Menu("trade")["Split Up"].rows["By Kind"].click()
 Draw()
 Check("split by kind, a part each", Head("trade>709").text.text == "Herb" and Head("trade>707").text.text == "Metal & Stone"
     and not Head("trade") and Y("trade>707") < Y("trade>709"))
@@ -312,12 +332,10 @@ Check("New has a Clear link beside its title", new.clear.shown and new.clear.tex
 new.clear.click(new.clear)
 Check("which clears what is new under it, and nothing pinned there", cleared.bags == view.bags
     and cleared.ids[herb.facts.id] and cleared.ids[potion.facts.id] and not cleared.ids[bar.facts.id])
-B.SectionMenu(new, "new")
 cleared = nil
-menus[#menus].rows["Clear New Items"].click()
+Menu("new", new)["Clear New Items"].click()
 Check("its menu does the same", cleared.ids[herb.facts.id] and not cleared.ids[bar.facts.id])
-B.SectionMenu(New(), "trade")
-Check("no other section's menu has it", menus[#menus].rows["Clear New Items"] == nil)
+Check("no other section's menu has it", Menu("trade")["Clear New Items"] == nil)
 bar.facts.new, potion.facts.new = nil, nil
 Cat.Pin(bar.facts.id, nil)
 Draw("flow")
@@ -327,5 +345,80 @@ herb.facts.new = nil
 Draw("flow")
 Check("with nothing new left the link goes, and what is pinned stays", Head("new") and not Head("new").clear.shown)
 Cat.Pin(bar.facts.id, nil)
+
+values.enabled = true
+for name, item in pairs({ herb = herb, bar = bar, potion = potion, robe = robe, chest = chest, helm = helm }) do
+    item.facts.name, item.facts.price, item.facts.complete = name, 10, true
+end
+local function Tip(row)
+    local lines = {}
+    row.tip({ SetText = noop, AddLine = function(_, text) lines[#lines + 1] = text end })
+    return lines[1]
+end
+local function Click(row)
+    used, asked = {}, nil
+    row.click()
+    return table.concat(used, " ")
+end
+Draw()
+local row = Menu("trade", Head("trade"))["Move All"]
+Check("with nothing open there is nowhere to move a section, and it says what to open", row.enabled == false
+    and Tip(row):find("^Open a vendor"))
+place = "bank"
+row = Menu("trade", Head("trade"))["Deposit All"]
+Check("at the bank it deposits the section and nothing else", row.enabled and Tip(row):find("Items  6    Slots  2")
+    and Click(row) == "herb bar")
+herb.facts.locked = true
+Check("a protected item stays", Click(Menu("trade", Head("trade"))["Deposit All"]) == "bar")
+bar.facts.locked = true
+Check("a section with nothing to move has the row greyed", Menu("trade", Head("trade"))["Deposit All"].enabled == false)
+herb.facts.locked, bar.facts.locked = nil, nil
+view.kind = "bank"
+Check("in the bank window it withdraws", Click(Menu("trade", Head("trade"))["Withdraw All"]) == "herb bar")
+view.kind = "bags"
+place = "mail"
+bar.facts.soulbound = true
+Check("mail leaves what is soulbound", Click(Menu("trade", Head("trade"))["Attach All"]) == "herb")
+bar.facts.soulbound = nil
+
+place, robe.facts.set = "vendor", "tank"
+row = Menu("gear", Head("gear"))["Sell All"]
+Check("selling asks first, with the count and the price", Click(row) == ""
+    and asked.text == "Sell everything in Equipment (2) for 20c? Protected items and gear sets stay.")
+asked.yes()
+Check("then sells the section but not a gear set's items", table.concat(used, " ") == "chest helm")
+place = nil
+asked.yes()
+Check("a question answered after the vendor closed sells nothing", #used == 2)
+robe.facts.set, helm.facts.complete = nil, false
+place = "vendor"
+Click(Menu("gear", Head("gear"))["Sell All"])
+Check("a price it doesn't know yet is left out", asked.text:find("(3)?", 1, true) and not asked.text:find("0c", 1, true))
+helm.facts.complete = true
+
+place = "bank"
+Splits.Set("trade", "kind")
+Draw()
+Check("a part's menu moves the part and names it",
+    Click(Menu("trade", Head("trade>709"))["Deposit All: Herb"]) == "herb")
+Cat.SetFolded("trade", true)
+Draw()
+Check("folded whole, it moves the whole section", Click(Menu("trade", Head("trade"))["Deposit All"]) == "herb bar")
+Cat.SetFolded("trade", false)
+Cat.NewGroup("Mats", "trade")
+Cat.SetGroup("consumable", Groups.Of("trade"))
+Draw()
+B.GroupMenu(Head("group:" .. Groups.Of("trade")), Groups.Of("trade"))
+Check("a group moves every section in it", Click(menus[#menus].rows["Deposit All"]) == "herb bar potion")
+local stuff = Cat.Add("Trade Goods", "trade")
+for _, item in ipairs(bag) do item.facts.category = "trade goods" end
+Check("a rule sees no item's section as text, as when it is drawn", Cat.Under(potion.facts) == "consumable"
+    and Cat.Under(herb.facts) == stuff and potion.facts.category == "trade goods")
+Cat.Remove(stuff)
+
+values.categories = false
+local mine = B.Sections.Add("bags", "Herbs", "type:herb")
+B.BagSectionMenu({ view = view, kind = "bags" }, "bags", mine)
+Check("a By Bag section moves the same way", Click(menus[#menus].rows["Deposit All"]) == "herb")
 
 print(("PASS bags groups: %d checks"):format(checks))
