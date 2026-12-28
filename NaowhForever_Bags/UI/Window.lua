@@ -49,11 +49,13 @@ local TEXT_JUNK = ns.L("Sell Junk")
 local TEXT_SELL = ns.L("Sell Matches")
 local TEXT_DEPOSIT = ns.L("Deposit Matches")
 local TEXT_ATTACH = ns.L("Attach Matches")
+local TEXT_TRADE = ns.L("Trade Matches")
+local TEXT_STOP, TEXT_STOP_TIP = ns.L("Stop"), ns.L("Stops moving items.")
 local TEXT_KEYRING = ns.L("Keyring")
 local TEXT_STEPPED = ns.L("Bags steps aside while %s is loaded.")
 local EVENTS = { "BAG_UPDATE", "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "BAG_UPDATE_COOLDOWN", "PLAYER_MONEY",
     "MERCHANT_SHOW", "MERCHANT_CLOSED", "QUEST_ACCEPTED", "QUEST_REMOVED", "BAG_NEW_ITEMS_UPDATED",
-    "PLAYER_REGEN_ENABLED", "EQUIPMENT_SETS_CHANGED", "MAIL_SHOW", "MAIL_CLOSED", "BANKFRAME_OPENED",
+    "PLAYER_REGEN_ENABLED", "EQUIPMENT_SETS_CHANGED", "MAIL_SHOW", "MAIL_CLOSED", "TRADE_SHOW", "TRADE_CLOSED", "BANKFRAME_OPENED",
     "BANKFRAME_CLOSED", "GET_ITEM_INFO_RECEIVED", "PLAYER_LEVEL_CHANGED", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" }
 local CURSOR = "CURSOR_CHANGED"
 local READY_EVENTS = { "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED" }
@@ -242,7 +244,8 @@ end
 
 local function MoveText(where)
     if where == "vendor" then return TEXT_SELL end
-    if where == "bank" then return TEXT_DEPOSIT end
+    if where == "bank" or where == "guild" then return TEXT_DEPOSIT end
+    if where == "trade" then return TEXT_TRADE end
     return TEXT_ATTACH
 end
 
@@ -251,11 +254,12 @@ local function JunkTip()
 end
 
 local function MatchesTip()
+    if Mover.Busy() then return TEXT_STOP_TIP end
     return Mover.Preview(actions.where, ALL_BAGS, B.matcher)
 end
 
 function Window.UpdateMatches(button)
-    local active = B.matcher ~= nil
+    local active = B.matcher ~= nil or (button == moveMatches and Mover.Busy())
     button:SetEnabled(active)
     if not ns.foreverSkin then button:SetAlpha(active and 1 or DISABLED_ALPHA) end
 end
@@ -267,10 +271,9 @@ local function Actions()
     sellJunk:SetShown(junk ~= 0)
     if junk ~= 0 then sellJunk.label:SetText(junk and TEXT_SELL_JUNK:format(Parts.Coins(junk)) or TEXT_JUNK) end
     if where and actions.where ~= where then
-        local title = MoveText(where)
-        moveMatches.label:SetText(title)
-        ns.Tooltip(moveMatches, title, MatchesTip)
+        ns.Tooltip(moveMatches, MoveText(where), MatchesTip)
     end
+    if where then moveMatches.label:SetText(Mover.Busy() and TEXT_STOP or MoveText(where)) end
     actions.where = where
     Window.UpdateMatches(moveMatches)
     actions:SetShown(where ~= nil)
@@ -674,7 +677,8 @@ local function SellJunk()
 end
 
 local function MoveMatching()
-    Mover.Run(actions.where, ALL_BAGS, B.matcher, Refresh)
+    if Mover.Busy() then return Mover.Cancel() end
+    if Mover.Run(actions.where, ALL_BAGS, B.matcher, Refresh) then Refresh() end
 end
 
 local function GoldEnter(self)

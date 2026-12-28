@@ -1,4 +1,4 @@
--- GuildBank.lua: the guild bank in the bag window's style over the game's faded one: tabs with their access, search, click to deposit and withdraw, gold in and out, the tab and money log, a paced tab sort you can stop, and a saved copy for offline viewing (Bags.GuildBank).
+-- GuildBank.lua: the guild bank in the bag window's style over the game's faded one: tabs with their access, search, click to deposit and withdraw, gold in and out, the tab and money log, a paced tab sort and Take Matches you can stop, room for the bag window's Deposit Matches, and a saved copy for offline viewing (Bags.GuildBank).
 local ns = _G.NaowhForever
 
 local Shared = ns.Shared
@@ -17,10 +17,11 @@ local START_W, START_H = 400, 300
 local COLUMNS = 14
 local TAB_SIZE = 30
 local BUTTON_W, BUTTON_H = 64, 22
+local TAKE_W = 120
 local LOG_W = 260
 local LOG_LINES = 25
 local SORT_DELAY = 0.4
-local GIVE_UP = 5
+local GIVE_UP, TAKE_GIVE_UP = 5, 2
 local STACK_SIZE = 8
 local COPPER_PER_GOLD = 10000
 local GOLD_LETTERS = 9
@@ -38,6 +39,9 @@ local TEXT_TITLE = ns.L("Guild Bank")
 local TEXT_SORT = ns.L("Sort")
 local TEXT_STOP = ns.L("Stop")
 local TEXT_SORT_TIP = ns.L("Sorts this tab a slot at a time. Needs unlimited withdrawals on the tab.")
+local TEXT_TAKE = ns.L("Take Matches")
+local TEXT_TAKE_TIP = ns.L("Takes what your search finds on this tab into your bags, a stack at a time.")
+local TEXT_TAKE_STOPPED = ns.L("Stopped: your bags are full, or you have no withdrawals left on this tab today.")
 local TEXT_LOG = ns.L("Log")
 local TEXT_LOG_TIP = ns.L("Shows who put in or took out items on this tab, and money.")
 local TEXT_DEPOSIT = ns.L("Deposit")
@@ -70,10 +74,11 @@ local LOG_WORDS = { deposit = ns.L("put in"), withdraw = ns.L("took"), repair = 
 local EVENTS = { "GUILDBANKBAGSLOTS_CHANGED", "GUILDBANK_ITEM_LOCK_CHANGED", "GUILDBANK_UPDATE_TABS",
     "GUILDBANK_UPDATE_MONEY", "GUILDBANKLOG_UPDATE" }
 
-local window, grid, tabs, sortButton, logButton, depositButton, withdrawButton, log, listener, note
+local window, grid, tabs, sortButton, takeButton, logButton, depositButton, withdrawButton, log, listener, note
 local buttons, tabButtons = {}, {}
 local open, closing, queued, arrived = false, false, false, false
-local sorting
+local work
+local loaded = {}
 
 local Guild = {}
 B.GuildBank = Guild
@@ -237,7 +242,12 @@ function Guild.Draw()
     window:SetSize(width + 2 * C.PAD, HEADER + C.TOOL_H + grid:GetHeight() + 2 * C.PAD + FOOTER)
     window.note.text:SetText(TEXT_MONEY:format(Parts.Coins(GetGuildBankMoney())))
     window.note:SetWidth(math.max(1, math.ceil(window.note.text:GetStringWidth())))
-    sortButton.label:SetText(sorting and TEXT_STOP or TEXT_SORT)
+    local taking = work ~= nil and work.test ~= nil
+    sortButton:SetEnabled(not taking)
+    sortButton.label:SetText(work and not taking and TEXT_STOP or TEXT_SORT)
+    takeButton:SetShown(viewable == true and (taking or B.matcher ~= nil))
+    takeButton:SetEnabled(taking or (work == nil and left ~= 0))
+    takeButton.label:SetText(taking and TEXT_STOP or TEXT_TAKE)
     if viewable and arrived then Save(tab, name, icon) end
     arrived = false
 end
@@ -326,42 +336,111 @@ local function MoveOne(tab)
     return false
 end
 
-local function SortStep()
-    local job = sorting
+local function TakeOne(job)
+    for slot = job.from, SLOTS do
+        local link = GetGuildBankItemLink(job.tab, slot)
+        local f = link and Items.FromLink(link, (select(2, GetGuildBankItemInfo(job.tab, slot))))
+        if f and job.test(f) then
+            if slot ~= job.sent then
+                job.from, job.sent, job.at = slot, slot, GetTime()
+                AutoStoreGuildBankItem(job.tab, slot)
+            elseif GetTime() - job.at > TAKE_GIVE_UP then
+                ns.Print(TEXT_TAKE_STOPPED)
+                return false
+            end
+            return true
+        end
+    end
+    return false
+end
+
+local function WorkStep()
+    local job = work
     if not job or not open or InCombatLockdown() or Tab() ~= job.tab then
-        sorting = nil
+        work = nil
         return DrawSoon()
     end
     if Locked(job.tab) then
         if GetTime() - job.waited > GIVE_UP then
-            sorting = nil
+            work = nil
             return DrawSoon()
         end
-        return C_Timer.After(SORT_DELAY, SortStep)
+        return C_Timer.After(SORT_DELAY, WorkStep)
     end
     job.waited = GetTime()
     local moved
-    if job.merging then
+    if job.test then
+        moved = TakeOne(job)
+    elseif job.merging then
         moved = MergeOne(job.tab)
         if not moved then job.merging = false end
         moved = true
     else
         moved = MoveOne(job.tab)
     end
-    if moved then return C_Timer.After(SORT_DELAY, SortStep) end
-    sorting = nil
+    if moved then return C_Timer.After(SORT_DELAY, WorkStep) end
+    work = nil
     DrawSoon()
 end
 
-local function Sort()
-    if sorting then
-        sorting = nil
+local function Work(job)
+    if work then
+        work = nil
         return DrawSoon()
     end
-    if not CanSort() then return ns.Print(TEXT_NO_SORT) end
-    sorting = { tab = Tab(), merging = true, waited = GetTime() }
+    if B.Mover.Busy() then return end
+    job.tab, job.waited = Tab(), GetTime()
+    work = job
     DrawSoon()
-    SortStep()
+    WorkStep()
+end
+
+local function Sort()
+    if not work and not CanSort() then return ns.Print(TEXT_NO_SORT) end
+    Work({ merging = true })
+end
+
+local function Take()
+    if work or B.matcher then Work({ test = B.matcher, from = 1 }) end
+end
+
+function Guild.Tab()
+    return Tab()
+end
+
+function Guild.IsOpen()
+    return open and window ~= nil and window:IsShown()
+end
+
+function Guild.CanPut()
+    local _, _, viewable, canDeposit = GetGuildBankTabInfo(Tab())
+    return (viewable and canDeposit and loaded[Tab()] and not work) == true
+end
+
+function Guild.Free()
+    local free = 0
+    for slot = 1, SLOTS do
+        if not Link(slot) then free = free + 1 end
+    end
+    return free
+end
+
+function Guild.Room(f, used)
+    local free
+    for slot = 1, SLOTS do
+        local link = not used[slot] and Link(slot)
+        if link == nil then
+            free = free or slot
+        elseif link and (f.stack or 1) > 1 and C_Item.GetItemInfoInstant(link) == f.id then
+            local _, count, locked = GetGuildBankItemInfo(Tab(), slot)
+            if not locked and count + f.count <= f.stack then return slot end
+        end
+    end
+    return free
+end
+
+function Guild.Put(slot)
+    PickupGuildBankItem(Tab(), slot)
 end
 
 local function LogWord(kind)
@@ -442,7 +521,7 @@ end
 local function OnEvent(_, event)
     if event == "GUILDBANKLOG_UPDATE" then return DrawLog() end
     if event == "GUILDBANKBAGSLOTS_CHANGED" then
-        arrived = true
+        arrived, loaded[Tab()] = true, true
         DrawLog()
     end
     DrawSoon()
@@ -457,15 +536,19 @@ end
 
 local function OnHide()
     window.events:UnregisterAllEvents()
-    sorting = nil
+    work = nil
+    wipe(loaded)
+    B.Mover.Cancel("guild")
     if log then log:Hide() end
     if open and not closing then CloseGuildBankFrame() end
+    B.Window.Refresh()
 end
 
 local function OnShow()
     for _, name in ipairs(EVENTS) do window.events:RegisterEvent(name) end
     QueryGuildBankTab(Tab())
     Guild.Draw()
+    B.Window.Refresh()
 end
 
 local function Build()
@@ -501,6 +584,11 @@ local function Build()
     tabs:SetHeight(TAB_SIZE)
     tabs:SetPoint("TOPLEFT", C.PAD, -(HEADER + (C.TOOL_H - TAB_SIZE) / 2))
     tabs:SetPoint("RIGHT", window, "RIGHT", -C.PAD, 0)
+    takeButton = ns.Button(window, TEXT_TAKE, TAKE_W, BUTTON_H, Take)
+    takeButton:SetPoint("RIGHT", tabs, "RIGHT")
+    takeButton.tipTitle, takeButton.tipText = TEXT_TAKE, TEXT_TAKE_TIP
+    takeButton:SetScript("OnEnter", TipEnter)
+    takeButton:SetScript("OnLeave", GameTooltip_Hide)
     grid = CreateFrame("Frame", nil, window)
     grid:SetPoint("TOPLEFT", C.PAD, -(HEADER + C.TOOL_H + C.PAD))
     note = ns.Font(window, St.TEXT_SIZE, nil, ns.THEME.muted)
