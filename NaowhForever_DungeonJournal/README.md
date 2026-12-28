@@ -419,7 +419,10 @@ in the pull request it opens.
   database (2026-09-26), for the dungeons up to level 20 so far: `alt` (the same quest's other
   versions, one per faction, either of which counts), `steps` (the rest of its chain, all of which
   must be done for Done), `lead` (a lead-in that only counts while you carry it) and `next`
-  (`next[i] = { uiMapID, x, y, where }`, where `steps[i]` is picked up). A step is a quest ID or a
+  (`next[i] = { uiMapID, x, y, where }`, where `steps[i]` is picked up). Without a `next` spot a part
+  done quest names its open step and leads to that step's quest giver from `QuestChainStarts`. A step
+  with no known start gets no waypoint, or the dungeon's entrance when the quest itself starts
+  inside: the ones we know of start inside too. A step is a quest ID or a
   table of IDs (one per faction), any of which counts. `sides = { A = { where, uiMapID, x, y },
   H = { ... } }` is for a quest both factions take from different givers: once the player's
   faction is known (at load, or at PLAYER_LOGIN), its own giver replaces the text naming both
