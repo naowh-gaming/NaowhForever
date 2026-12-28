@@ -552,6 +552,7 @@ local function OnShow()
     for _, name in ipairs(EVENTS) do events:RegisterEvent(name) end
     B.Items.SetsChanged()
     B.Items.QuestsChanged()
+    Shared.Search.TipsChanged()
     Layout.Rerank(view)
     Relayout()
     if not titleNeed then
