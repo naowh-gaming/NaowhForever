@@ -468,9 +468,27 @@ check("the next visit opens the panel again, not the window last docked", Dock.S
 check("on the tab Blizzard's window opens on", Pages.buy.shown and not Pages.mine.shown)
 
 ah:Close()
-lib = { internalState = { Tabs = { Frame(), Frame() } } }
+lib = {}
+function lib:CreateTab()
+    self.internalState = self.internalState or { Tabs = {} }
+    table.insert(self.internalState.Tabs, Frame())
+end
+ah:Open()
+RunTimers()
+check("with no tab of another addon, they follow Blizzard's", row.after == ah.AuctionsTab)
+lib:CreateTab()
+check("one made once they are placed is followed at once, not covered until the next visit",
+    row.after == lib.internalState.Tabs[1])
+local placed = row.styled
+ah:Close()
+lib:CreateTab()
+check("with the auction house closed, a new one waits for the next visit", row.styled == placed)
 ah:Open()
 check("another addon's tabs after Blizzard's are followed, not covered", row.after == lib.internalState.Tabs[2])
+placed = row.styled
+lib:CreateTab()
+check("and a later visit places them once for each new one", row.styled == placed + 1
+    and row.after == lib.internalState.Tabs[3])
 ah:Close()
 lib = nil
 
