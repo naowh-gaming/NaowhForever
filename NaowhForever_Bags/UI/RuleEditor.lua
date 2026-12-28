@@ -64,7 +64,7 @@ local TEXT_NEEDS_RULE = ns.L("Fix the rule's text first.")
 local window, nameBox, matchLabel, matchPick, addLink, note, ruleBox, problemLine, checkLabel, checkPick, fitsLine, moreLine, save
 local events
 local rows, icons = {}, {}
-local store, bagsOf, id, text, draft, problem, at
+local store, bagsOf, id, text, draft, problem, at, after
 
 local Editor = {}
 B.RuleEditor = Editor
@@ -369,6 +369,20 @@ local function PaintCheck()
     checkPick._refreshLabel()
 end
 
+local function PickCheck(place)
+    at, after = place, place == FIRST and FIRST or store.CheckOthers(id)[place - 1]
+    Refresh()
+end
+
+local function CheckPlace()
+    if after == FIRST then return FIRST end
+    for i, other in ipairs(store.CheckOthers(id)) do
+        if other == after then return i + 1 end
+    end
+    after = nil
+    return store.CheckAt(id)
+end
+
 local function Blocked()
     if Trim(nameBox:GetText()) == "" then return TEXT_NEEDS_NAME end
     return problem and TEXT_NEEDS_RULE or nil
@@ -501,10 +515,7 @@ end
 
 local function BuildFound(above)
     checkLabel = Label(TEXT_CHECK, above, LINE_H + GAP)
-    checkPick = UI.BuildDropdownControl(window, CHECK_W, nil, {}, {}, function() return at end, function(place)
-        at = place
-        Refresh()
-    end)
+    checkPick = UI.BuildDropdownControl(window, CHECK_W, nil, {}, {}, function() return at end, PickCheck)
     checkPick:SetPoint("LEFT", checkLabel, "RIGHT", GAP, 0)
     ns.Tooltip(checkPick, TEXT_CHECK, TEXT_CHECK_TIP)
     fitsLine = ns.Font(window, St.TEXT_SIZE, nil, T.fg)
@@ -540,7 +551,7 @@ local function Open(owner, bags, section)
     window:Hide()
     store, bagsOf, id = owner, bags, section
     text = section and owner.Rule(section) or ""
-    at = owner.CheckAt(section)
+    at, after = owner.CheckAt(section), nil
     draft, problem = Rule.Read(text)
     window.title:SetText(section and TEXT_EDIT or TEXT_NEW)
     local action = section and TEXT_SAVE or TEXT_CREATE
@@ -578,5 +589,6 @@ end
 S.OnChange(function()
     if not (window and window:IsShown()) then return end
     if id and not store.Exists(id) then return window:Hide() end
+    at = CheckPlace()
     Refresh()
 end)

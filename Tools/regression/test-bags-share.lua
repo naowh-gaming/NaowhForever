@@ -167,10 +167,10 @@ Check("which says so", friend.said[#friend.said]:find("newer", 1, true))
 Bad("no sections", Encode.String("NFBAGS1:", { v = 1, s = {} }))
 Bad("a section with no name", Encode.String("NFBAGS1:", { v = 1, s = { { n = "  ", r = "junk" } } }))
 Bad("a rule that isn't text", Encode.String("NFBAGS1:", { v = 1, s = { { n = "A", r = { 1 } } } }))
-Bad("a rule past the limit", Encode.String("NFBAGS1:", { v = 1, s = { { n = "A", r = ("x"):rep(1001) } } }))
+Bad("a rule past the limit", Encode.String("NFBAGS1:", { v = 1, s = { { n = "A", r = ("x"):rep(4001) } } }))
 Bad("a rule with a line break", Encode.String("NFBAGS1:", { v = 1, s = { { n = "A", r = "a\nb" } } }))
 local many = {}
-for i = 1, 61 do many[i] = { n = "S" .. i, r = "x" .. i } end
+for i = 1, 201 do many[i] = { n = "S" .. i, r = "x" .. i } end
 Bad("too many sections", Encode.String("NFBAGS1:", { v = 1, s = many }))
 
 local crafted = friend.B.Share.Read(Encode.String("NFBAGS1:", { v = 1, l = "enUS", g = { "|cffff0000G|r" },
@@ -181,5 +181,27 @@ Check("an unknown type, split or group is dropped", crafted[1].split == nil and 
     and crafted[2].group == nil and crafted[2].split == "kind")
 friend.B.Share.Add(nil, crafted)
 Check("and a rule it can't read holds nothing", FCat.Of({ id = 5, name = "x", type = "consumable", classID = 0 }) == theirs)
+
+local writer, reader = Client(ENGLISH), Client(ENGLISH)
+local long = ("\208\182"):rep(990)
+writer.B.Categories.Add("Typo", "gear & ilvll>40")
+writer.B.Categories.Add("Gear", "gear")
+writer.B.Categories.Add("Long", "name:" .. long)
+local odd = writer.B.Share.Code(nil, writer.B.Share.Sections())
+reader.B.Categories.Add("Typo", "gear")
+reader.B.Share.Paste()
+reader.modal.opts.onAccept(odd)
+reader.asked[1].yes()
+local RCat = reader.B.Categories
+Check("a rule with a term it can't read is not the same rule without it", reader.asked[1].text:find("Add 3 sections", 1, true))
+local typo = RCat.Ordered()[3]
+RCat.SetCheck(typo.id, 1)
+Check("and arrives as it was, still holding nothing", typo.name == "Typo" and typo.rule == "gear & ilvll>40"
+    and RCat.Of({ id = 6, name = "axe", type = "weapon", gear = true, classID = 2 }) ~= typo.id)
+Check("the longest rule the editor takes arrives whole, in any alphabet", RCat.Ordered()[1].rule:find(long, 1, true))
+for i = 1, 200 do writer.B.Categories.Add("More " .. i, "junk") end
+writer.B.Share.Copy(nil, writer.B.Share.Sections())
+Check("more than a code can carry is said up front, not to whoever pastes it", writer.modal.opts == nil
+    and writer.said[1]:find("too much for one code", 1, true))
 
 print(("PASS bags share: %d checks"):format(checks))

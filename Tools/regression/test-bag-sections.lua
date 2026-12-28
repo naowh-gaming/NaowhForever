@@ -932,6 +932,21 @@ Check("on, two stacks of an item show as one tile with their total", #shown == 4
 Check("items that don't stack keep a tile each", buttons[0][2].stamp == typed.stamp
     and buttons[0][4].stamp == typed.stamp)
 Check("a single stack shows its own count", totals[buttons[0][5]] == 20)
+local lit, each = {}, B.Grid.Each
+B.Grid.Each = function(fn, only)
+    for bag, list in pairs(buttons) do
+        for _, button in pairs(only[bag] and list or {}) do fn(button, bag) end
+    end
+end
+B.Button.Dim = function(button, dim) lit[button] = not dim end
+B.trial = ns.Shared.Search.Matcher("consumables")
+Layout.Dim(typed)
+Check("a rule being written lights nothing by the name of its section", not lit[potionTile]
+    and potionTile.facts.category == "consumables")
+B.trial, B.matcher = nil, B.trial
+Layout.Dim(typed)
+Check("which a search still finds", lit[potionTile] and not lit[buttons[0][2]])
+B.matcher, B.Grid.Each = nil, each
 Put(0, 1, nil)
 Tiles(true)
 Check("when the first stack is used up the next one takes its place", buttons[0][3].stamp == typed.stamp
