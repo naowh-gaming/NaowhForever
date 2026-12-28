@@ -1132,6 +1132,17 @@ do
 end
 
 do
+    local t = Fixture({ settings = { personalBuffs = false, otherBuffs = true }, instance = "raid",
+        bags = { 227286 } })
+    t.Login()
+    Check("Warmed Rumsey Rum with Cream reminds", t.Shown(), "item:227286")
+    t.state.bags = { 227286, 21151 }
+    t.state.auras.player = { { 460332, 2700, 2700 } }
+    t.Fire("BAG_UPDATE_DELAYED"); t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("its buff covers every rum", t.Shown(), "")
+end
+
+do
     local t = Fixture({ instance = "raid", bags = { 12451, 12460 },
         settings = { personalBuffs = false, carriedPicks = { battle = false } } })
     t.Login()
