@@ -6,7 +6,7 @@ local S = B.Settings
 local Categories, Sections, Lock, Button = B.Categories, B.Sections, B.Lock, B.Button
 
 local NAME_LETTERS = 40
-local RULE_LETTERS = 200
+local SET_SECTION = "^set:"
 local TEXT_TOP = ns.L("Move to Top")
 local TEXT_UP = ns.L("Move Up")
 local TEXT_DOWN = ns.L("Move Down")
@@ -17,9 +17,7 @@ local TEXT_HIDE = ns.L("Hide (items go to the next section)")
 local TEXT_SHOW = ns.L("Hidden Sections")
 local TEXT_RENAME = ns.L("Rename")
 local TEXT_RENAME_ASK = ns.L("Name this section")
-local TEXT_RULE = ns.L("Edit Search Rule")
-local TEXT_SKIP = ns.L("Skip")
-local TEXT_RULE_ASK = ns.L("Items matching this search land here, e.g. trade goods & herb or ilvl>40 & boe")
+local TEXT_RULE = ns.L("Edit Section...")
 local TEXT_NEW = ns.L("New Section")
 local TEXT_NEW_ASK = ns.L("Name the new section")
 local TEXT_DELETE = ns.L("Delete Section")
@@ -45,6 +43,11 @@ local HEADER_BUTTONS = {
 }
 local TEXT_NEW_DOTS = ns.L("New Section...")
 local TEXT_LEAVE = ns.L("Remove from Section")
+local TEXT_WHY = ns.L("Why in %s? %s")
+local TEXT_WHY_PIN, TEXT_WHY_RULE = ns.L("You Pinned It"), ns.L("Its Rule")
+local TEXT_WHY_SET, TEXT_WHY_TYPE = ns.L("In a Gear Set"), ns.L("Item Type")
+local WHY = { new = ns.L("Just Picked Up"), quest = ns.L("Quest Item"), sets = TEXT_WHY_SET, tools = ns.L("A Tool"),
+    junk = ns.L("Junk"), other = ns.L("Nothing Else Fits") }
 local TEXT_WORTH = ns.L("Bag Worth")
 local TEXT_WORTH_TIP = ns.L("What your bags would fetch, along the bottom of the window.")
 local TEXT_WORTH_OFF = ns.L("Needs The Market on.")
@@ -56,18 +59,6 @@ local TEXT_SETS = ns.L("Separate Gear Sets")
 local TEXT_REAGENTS = ns.L("Show Reagent Bag")
 local TEXT_AMMO = ns.L("Show Ammo Bag")
 local TEXT_COMBINE = ns.L("Combine Stacks")
-
-local function NewSection(rule)
-    ns.PromptText(TEXT_NEW_ASK, "", NAME_LETTERS, function(name)
-        name = name and name:match("^%s*(.-)%s*$") or ""
-        if name == "" then return end
-        local id = Categories.Add(name, rule or "")
-        if not rule then
-            ns.PromptText(TEXT_RULE_ASK, "", RULE_LETTERS, function(text) Categories.SetRule(id, text or "") end,
-                nil, nil, nil, TEXT_SKIP)
-        end
-    end)
-end
 
 local function Hidden(root)
     local menu
@@ -103,17 +94,13 @@ function B.SectionMenu(owner, id)
         local pins = Categories.Pins(id)
         if pins > 0 then root:CreateButton(TEXT_UNPIN:format(pins), function() Categories.ClearPins(id) end) end
         if Categories.IsCustom(id) then
-            root:CreateButton(TEXT_RULE, function()
-                ns.PromptText(TEXT_RULE_ASK, Categories.Rule(id) or "", RULE_LETTERS, function(text)
-                    Categories.SetRule(id, text or "")
-                end)
-            end)
+            root:CreateButton(TEXT_RULE, function() B.RuleEditor.Type(id) end)
             root:CreateButton(TEXT_DELETE, function()
                 ns.Confirm(TEXT_DELETE_ASK:format(Categories.Name(id)), function() Categories.Remove(id) end)
             end)
         end
         root:CreateDivider()
-        root:CreateButton(TEXT_NEW, function() NewSection() end)
+        root:CreateButton(TEXT_NEW_DOTS, function() B.RuleEditor.Type() end)
         Hidden(root)
         root:CreateButton(TEXT_RESET, function() ns.Confirm(TEXT_RESET_ASK, Categories.Reset) end)
     end)
@@ -125,14 +112,10 @@ function B.NoSortReason(kind)
     return nil
 end
 
-local function NewBagSection(kind, itemID)
+local function NewPinned(kind, itemID)
     ns.PromptText(TEXT_NEW_ASK, "", NAME_LETTERS, function(name)
         name = name and name:match("^%s*(.-)%s*$") or ""
-        if name == "" then return end
-        local id = Sections.Add(kind, name, "")
-        if itemID then return Sections.Pin(kind, itemID, id) end
-        ns.PromptText(TEXT_RULE_ASK, "", RULE_LETTERS, function(text) Sections.SetRule(kind, id, text or "") end,
-            nil, nil, nil, TEXT_SKIP)
+        if name ~= "" then Sections.Pin(kind, itemID, Sections.Add(kind, name, "")) end
     end)
 end
 
@@ -163,18 +146,14 @@ function B.BagSectionMenu(owner, kind, id)
                 Sections.Rename(kind, id, name)
             end)
         end)
-        root:CreateButton(TEXT_RULE, function()
-            ns.PromptText(TEXT_RULE_ASK, Sections.Rule(kind, id) or "", RULE_LETTERS, function(text)
-                Sections.SetRule(kind, id, text or "")
-            end)
-        end)
+        root:CreateButton(TEXT_RULE, function() B.RuleEditor.Bag(kind, id) end)
         local pins = Sections.Pins(kind, id)
         if pins > 0 then root:CreateButton(TEXT_UNPIN:format(pins), function() Sections.ClearPins(kind, id) end) end
         root:CreateButton(TEXT_DELETE, function()
             ns.Confirm(TEXT_DELETE_ASK:format(Sections.Name(kind, id)), function() Sections.Remove(kind, id) end)
         end)
         root:CreateDivider()
-        root:CreateButton(TEXT_NEW, function() NewBagSection(kind) end)
+        root:CreateButton(TEXT_NEW_DOTS, function() B.RuleEditor.Bag(kind) end)
     end)
 end
 
@@ -209,7 +188,7 @@ end
 function B.ViewOptions(root)
     local grouped = S.Get("categories")
     root:CreateButton(TEXT_NEW_DOTS, function()
-        if grouped then NewSection() else NewBagSection("bags") end
+        if grouped then B.RuleEditor.Type() else B.RuleEditor.Bag("bags") end
     end)
     root:CreateDivider()
     if grouped then
@@ -268,10 +247,23 @@ local function SectionPick(root, f, kind)
             function() Sections.Pin(kind, f.id, id) end)
     end
     menu:CreateDivider()
-    menu:CreateButton(TEXT_NEW_DOTS, function() NewBagSection(kind, f.id) end)
+    menu:CreateButton(TEXT_NEW_DOTS, function() NewPinned(kind, f.id) end)
     if Sections.PinOf(kind, f.id) then
         menu:CreateButton(TEXT_LEAVE, function() Sections.Pin(kind, f.id, nil) end)
     end
+end
+
+local function Why(root, button, f, kind)
+    local id = button.cat
+    local store = kind and Sections.For(kind) or Categories
+    if not (id and store.Exists(id)) then return end
+    local pinned, rule = store.PinOf(f.id) == id, store.Rule(id)
+    local reason = pinned and TEXT_WHY_PIN or rule and TEXT_WHY_RULE or WHY[id]
+        or id:find(SET_SECTION) and TEXT_WHY_SET or TEXT_WHY_TYPE
+    local row = root:CreateButton(TEXT_WHY:format(store.Name(id), reason), function()
+        if kind then B.RuleEditor.Bag(kind, id) else B.RuleEditor.Type(id) end
+    end)
+    row:SetEnabled(rule ~= nil and not pinned)
 end
 
 local function ItemMenu(button)
@@ -280,6 +272,7 @@ local function ItemMenu(button)
     local kind = not S.Get("categories") and button.view and button.view.kind
     ns.ContextMenu(button, function(_, root)
         root:CreateTitle(f.link or "")
+        Why(root, button, f, kind)
         local id = f.id
         root:CreateCheckbox(TEXT_PROTECT, function() return Lock.Is(id) end,
             function() Lock.Protect(id, not Lock.Is(id)) end)

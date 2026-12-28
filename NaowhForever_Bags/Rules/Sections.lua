@@ -3,12 +3,13 @@ local ns = _G.NaowhForever
 
 local B = ns.Bags
 local S = B.Settings
+local Checks = B.Checks
 
-local LIST, PINS = "bagSections", "bagPins"
+local LIST, PINS, CHECKS = "bagSections", "bagPins", "bagChecks"
 local SECTION_ID = "b%d"
 local NONE = {}
 
-local rules, stale = { bags = {}, bank = {} }, { bags = true, bank = true }
+local checks, stale, stores = {}, { bags = true, bank = true }, {}
 
 local Sections = {}
 B.Sections = Sections
@@ -36,13 +37,33 @@ local function Changed(kind)
     B.Changed(LIST)
 end
 
-local function Rebuild(kind)
-    stale[kind] = false
-    local list = wipe(rules[kind])
-    for _, section in ipairs(Saved(LIST, kind) or NONE) do
-        local matcher = ns.Shared.Search.Matcher(section.rule)
-        if matcher then list[#list + 1] = { id = section.id, test = matcher } end
+local function Checked(kind)
+    if stale[kind] then
+        stale[kind] = false
+        checks[kind] = Checks.Read(Saved(LIST, kind) or NONE, Saved(CHECKS, kind))
     end
+    return checks[kind]
+end
+
+local function SaveChecks(kind, ids)
+    B.Table(CHECKS)[kind] = ids
+    stale[kind] = true
+    B.Changed(CHECKS)
+end
+
+local function KeepChecks(kind)
+    if not Saved(CHECKS, kind) and #Checked(kind).rules > 1 then SaveChecks(kind, Checks.Ids(checks[kind])) end
+end
+
+function Sections.For(kind)
+    if not stores[kind] then
+        stores[kind] = setmetatable({}, { __index = function(store, name)
+            local fn = Sections[name]
+            store[name] = function(...) return fn(kind, ...) end
+            return store[name]
+        end })
+    end
+    return stores[kind]
 end
 
 function Sections.Ordered(kind)
@@ -87,6 +108,10 @@ function Sections.Remove(kind, id)
     local _, index = Find(kind, id)
     if not index then return end
     table.remove(Own(LIST, kind), index)
+    local saved = Saved(CHECKS, kind) or NONE
+    for i = #saved, 1, -1 do
+        if saved[i] == id then table.remove(saved, i) end
+    end
     local pins = Saved(PINS, kind)
     for item, to in pairs(pins or NONE) do
         if to == id then pins[item] = nil end
@@ -112,9 +137,22 @@ function Sections.Index(kind, id)
     return index
 end
 
+function Sections.CheckAt(kind, id)
+    return id and Checks.At(Checked(kind), id) or 1
+end
+
+function Sections.CheckOthers(kind, id)
+    return Checks.Others(Checked(kind), id)
+end
+
+function Sections.SetCheck(kind, id, at)
+    if at ~= Sections.CheckAt(kind, id) then SaveChecks(kind, Checks.Put(Checked(kind), id, at)) end
+end
+
 function Sections.MoveTo(kind, id, index)
     local from = Sections.Index(kind, id)
     if not from then return end
+    KeepChecks(kind)
     local list = Own(LIST, kind)
     index = math.max(1, math.min(#list, index))
     if index == from then return end
@@ -178,23 +216,26 @@ function Sections.ClearPins(kind, id)
     B.Changed(PINS)
 end
 
-function Sections.Of(kind, f)
+local function Pinned(kind, f)
     local pin = Sections.PinOf(kind, f.id)
-    if pin and Find(kind, pin) then return pin end
-    if stale[kind] then Rebuild(kind) end
-    local list = rules[kind]
-    if #list == 0 then return nil end
+    return pin and Find(kind, pin) and pin or nil
+end
+
+function Sections.Of(kind, f)
+    local pin = Pinned(kind, f)
+    if pin then return pin end
+    if #Checked(kind).rules == 0 then return nil end
     local category = f.category
     f.category = nil
-    local id
-    for i = 1, #list do
-        if list[i].test(f) then
-            id = list[i].id
-            break
-        end
-    end
+    local id = Checks.Take(checks[kind], f)
     f.category = category
     return id
+end
+
+function Sections.Ahead(kind, f, id, at)
+    local pin = Pinned(kind, f)
+    if pin then return pin ~= id and pin or nil end
+    return Checks.Ahead(Checked(kind), f, id, at)
 end
 
 local function AnyNoSort(kind)
@@ -216,5 +257,5 @@ function Sections.Invalidate()
 end
 
 S.OnChange(function(key)
-    if key == LIST then Sections.Invalidate() end
+    if key == LIST or key == CHECKS then Sections.Invalidate() end
 end)

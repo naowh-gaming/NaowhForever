@@ -3,10 +3,11 @@ local ns = _G.NaowhForever
 
 local B = ns.Bags
 local S = B.Settings
+local Checks = B.Checks
 local Class = Enum.ItemClass
 
-local ORDER, HIDDEN, FOLDED, NAMES, CUSTOM, PINS, BREAKS, SPOTS =
-    "catOrder", "catHidden", "catFolded", "catNames", "catCustom", "catPins", "catBreak", "catSpots"
+local ORDER, HIDDEN, FOLDED, NAMES, CUSTOM, PINS, BREAKS, SPOTS, CHECKS =
+    "catOrder", "catHidden", "catFolded", "catNames", "catCustom", "catPins", "catBreak", "catSpots", "catChecks"
 local SPLIT_SETS = "splitSets"
 local CUSTOM_ID = "c%d"
 local SET_PREFIX = "set:"
@@ -34,7 +35,8 @@ local BY_CLASS = {
 
 local builtIn = {}
 for _, cat in ipairs(BUILT_IN) do builtIn[cat.id] = cat end
-local ordered, rules, setSections, stale = {}, {}, {}, true
+local ordered, setSections, stale = {}, {}, true
+local checks
 
 local Categories = {}
 B.Categories = Categories
@@ -74,7 +76,6 @@ end
 local function Rebuild()
     stale = false
     wipe(ordered)
-    wipe(rules)
     local all, seen = {}, {}
     local setList = ReadSetSections()
     for _, cat in ipairs(setList) do all[cat.id] = cat end
@@ -92,13 +93,16 @@ local function Rebuild()
         if not seen[cat.id] then ordered[#ordered + 1], seen[cat.id] = cat, true end
     end
     PlaceSets(setList, seen)
-    local hidden = Map(HIDDEN) or {}
+    local own = {}
     for _, cat in ipairs(ordered) do
-        if cat.rule and not hidden[cat.id] then
-            local matcher = ns.Shared.Search.Matcher(cat.rule)
-            if matcher then rules[#rules + 1] = { id = cat.id, test = matcher } end
-        end
+        if cat.rule then own[#own + 1] = cat end
     end
+    checks = Checks.Read(own, S.Raw(CHECKS), Map(HIDDEN))
+end
+
+local function Checked()
+    if stale then Rebuild() end
+    return checks
 end
 
 function Categories.Ordered()
@@ -198,7 +202,17 @@ local function SaveOrder(moved)
     B.Changed(ORDER)
 end
 
-function Categories.MoveTo(id, index)
+local function SaveChecks(ids)
+    S.DB()[CHECKS] = ids
+    stale = true
+    B.Changed(CHECKS)
+end
+
+local function KeepChecks()
+    if not Map(CHECKS) and #Checked().rules > 1 then SaveChecks(Checks.Ids(checks)) end
+end
+
+local function Move(id, index)
     local from = Categories.Index(id)
     if not from then return end
     index = math.max(1, math.min(#ordered, index))
@@ -206,6 +220,11 @@ function Categories.MoveTo(id, index)
     local cat = table.remove(ordered, from)
     table.insert(ordered, index, cat)
     SaveOrder(id)
+end
+
+function Categories.MoveTo(id, index)
+    KeepChecks()
+    Move(id, index)
 end
 
 function Categories.MoveBy(id, delta)
@@ -230,9 +249,23 @@ function Categories.Add(name, rule)
         id = CUSTOM_ID:format(n)
     end
     list[#list + 1] = { id = id, name = name, rule = rule }
+    local saved = Map(CHECKS)
+    if saved then table.insert(saved, 1, id) end
     stale = true
-    Categories.MoveTo(id, 1)
+    Move(id, 1)
     return id
+end
+
+function Categories.CheckAt(id)
+    return id and Checks.At(Checked(), id) or 1
+end
+
+function Categories.CheckOthers(id)
+    return Checks.Others(Checked(), id)
+end
+
+function Categories.SetCheck(id, at)
+    if at ~= Categories.CheckAt(id) then SaveChecks(Checks.Put(Checked(), id, at)) end
 end
 
 function Categories.SetRule(id, rule)
@@ -246,6 +279,10 @@ function Categories.Remove(id)
     local list = B.Table(CUSTOM)
     for i = #list, 1, -1 do
         if list[i].id == id then table.remove(list, i) end
+    end
+    local saved = Map(CHECKS)
+    for i = #(saved or {}), 1, -1 do
+        if saved[i] == id then table.remove(saved, i) end
     end
     local pins = Map(PINS)
     for item, cat in pairs(pins or {}) do
@@ -298,6 +335,7 @@ B.Lock.OnChange(function(itemID)
 end)
 
 function Categories.Reset()
+    KeepChecks()
     for _, key in ipairs({ ORDER, HIDDEN, FOLDED, NAMES, BREAKS }) do S.Set(key, nil) end
 end
 
@@ -323,14 +361,20 @@ local function BuiltIn(f)
     return "other"
 end
 
+local function Pinned(f)
+    local pin = Categories.PinOf(f.id)
+    return Open(pin) and Categories.Exists(pin) and pin or nil
+end
+
 function Categories.Of(f)
     if stale then Rebuild() end
-    local pin = Categories.PinOf(f.id)
-    if Open(pin) and Categories.Exists(pin) then return pin end
-    for i = 1, #rules do
-        if rules[i].test(f) then return rules[i].id end
-    end
-    return BuiltIn(f)
+    return Pinned(f) or Checks.Take(checks, f) or BuiltIn(f)
+end
+
+function Categories.Ahead(f, id, at)
+    local pin = Pinned(f)
+    if pin then return pin ~= id and pin or nil end
+    return Checks.Ahead(Checked(), f, id, at)
 end
 
 function Categories.SetsChanged()
@@ -338,5 +382,5 @@ function Categories.SetsChanged()
 end
 
 S.OnChange(function(key)
-    if key == ORDER or key == HIDDEN or key == CUSTOM or key == NAMES or key == SPLIT_SETS then stale = true end
+    if key == ORDER or key == HIDDEN or key == CUSTOM or key == NAMES or key == SPLIT_SETS or key == CHECKS then stale = true end
 end)

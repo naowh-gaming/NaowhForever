@@ -173,6 +173,7 @@ function B.Items.SetsChanged() setReads = setReads + 1 end
 local questChanges = 0
 function B.Items.QuestsChanged() questChanges = questChanges + 1 end
 
+Load("NaowhForever_Bags/Rules/Checks.lua")
 Load("NaowhForever_Bags/Rules/Categories.lua")
 Load("NaowhForever_Bags/Rules/Sections.lua")
 Load("NaowhForever_Bags/Rules/Sorter.lua")
@@ -205,7 +206,15 @@ Sec.Pin("bags", 118, nil)
 local both = Sec.Add("bags", "Both", "potion | peacebloom")
 Check("rules go in section order", Sec.Of("bags", potion) == healing and Sec.Of("bags", herb) == herbs)
 Sec.MoveTo("bags", both, 1)
-Check("and follow it when it changes", Sec.Of("bags", potion) == both and Sec.Of("bags", herb) == both)
+Check("and moving a section leaves what each takes alone", Sec.Index("bags", both) == 1
+    and Sec.Of("bags", potion) == healing and Sec.Of("bags", herb) == herbs)
+Sec.SetCheck("bags", both, 1)
+Check("checking it first gives it both", Sec.Of("bags", potion) == both and Sec.Of("bags", herb) == both
+    and Sec.CheckAt("bags", healing) == 2 and Sec.CheckAt("bags", both) == 1)
+local Bags = Sec.For("bags")
+Check("a store for one window takes the same calls without it", Bags.Name(both) == "Both" and Bags.Of(potion) == both
+    and Bags.Ahead(potion, healing, 2) == both and Bags.Ahead(potion, healing, 1) == nil and Bags == Sec.For("bags"))
+Check("the bank keeps its own order", Sec.CheckAt("bank", nil) == 1 and #Sec.CheckOthers("bank", nil) == 0)
 Sec.Pin("bags", 2488, both)
 Sec.Remove("bags", both)
 Check("deleting a section drops its pins", Sec.PinOf("bags", 2488) == nil and Sec.Of("bags", sword) == nil

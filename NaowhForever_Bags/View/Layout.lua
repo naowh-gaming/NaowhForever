@@ -77,6 +77,7 @@ local STORES = {
         Move = function(header, target) Categories.MoveTo(header.cat, Categories.Index(target.cat)) end,
         Tip = TEXT_SECTION_TIP,
         Note = function() return nil end,
+        Rule = function(header) return Categories.Rule(header.cat) end,
     },
     sections = {
         Name = function(header) return Sections.Name(header.kind, header.cat) end,
@@ -93,6 +94,7 @@ local STORES = {
             if not (B.NoSortReason and Sections.NoSort(header.kind, header.cat)) then return nil end
             return B.NoSortReason(header.kind)
         end,
+        Rule = function(header) return Sections.Rule(header.kind, header.cat) end,
     },
     ammo = {
         Name = function() return TEXT_AMMO_NAME end,
@@ -115,6 +117,7 @@ local STORES = {
         Menu = function() end,
         Tip = TEXT_AMMO_TIP,
         Note = function() return nil end,
+        Rule = function() return nil end,
     },
 }
 
@@ -172,12 +175,22 @@ local function OnClick(header, mouse)
     header.store.Fold(header)
 end
 
+local function RuleLines(header)
+    local rule = header.store.Rule(header)
+    if not rule then return end
+    local heading, lines = B.Rule.Lines(rule)
+    if not heading then return end
+    GameTooltip:AddLine(heading, T.accent.r, T.accent.g, T.accent.b, true)
+    for _, line in ipairs(lines) do GameTooltip:AddLine(line, 1, 1, 1, true) end
+end
+
 local function OnEnter(header)
     if not header.cat then return end
     Paint(header, true)
     GameTooltip:SetOwner(header, "ANCHOR_TOP")
     GameTooltip:SetText(header.store.Name(header))
     GameTooltip:AddLine(header.store.Tip, 1, 1, 1, true)
+    RuleLines(header)
     local note = header.store.Note(header)
     if note then GameTooltip:AddLine(note, 1, 1, 1, true) end
     GameTooltip:Show()
@@ -1049,9 +1062,10 @@ end
 local function Lit(button, bag)
     if B.pick then return B.pick(bag, button:GetID()) end
     if B.focus and B.focus ~= bag then return false end
-    if not B.matcher then return true end
+    local matcher = B.trial or B.matcher
+    if not matcher then return true end
     local f = button.facts or Items.Facts(bag, button:GetID())
-    return f ~= nil and B.matcher(f)
+    return f ~= nil and matcher(f)
 end
 
 local function DimOne(button, bag)

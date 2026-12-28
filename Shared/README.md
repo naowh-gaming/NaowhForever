@@ -47,9 +47,11 @@ Shared/
                    Bag Worth's bank and Professions' Gather; it moved them off `alts` and `marketBank`, which it
                    copies in once and leaves in place
   Game/Search.lua   the item search language (Shared.Search.Matcher): words (name, type, slot, section and
-                   set names), quality, flags such as boe, junk or locked, ilvl>40, & | and !, parsed once into
-                   a test of an item's facts; the Bags windows and their own sections use it. A typed | reads
-                   back from the game's edit box as ||, so || means | too
+                   set names), one of them only (name:, type:, slot:, set:, tip:), quality>=rare, flags such as
+                   boe, junk or locked, ilvl>40, ilvl:20-40, price>1g50s, "quotes", & | ! and brackets, parsed
+                   once into a test of an item's facts; the Bags windows and their own sections use it. Search.Parse
+                   gives the parts and what it couldn't read, and Search.Write turns parts back into text. A typed
+                   | reads back from the game's edit box as ||, so || means | too
   Game/Consumables.lua your best food and drink in your bags (ns.BestFoodAndDrink), the healthstones,
                    healing and mana potions, best first (ns.HEALTHSTONES, ns.HEALING_POTIONS,
                    ns.MANA_POTIONS), the food spells and Well Fed buffs (ns.FOOD_SPELLS, ns.WELL_FED),

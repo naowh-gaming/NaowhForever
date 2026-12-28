@@ -496,6 +496,10 @@ function Bank.Type()
     return bankType
 end
 
+function Bank.Bags()
+    return bags
+end
+
 function Bank.IsOpen()
     return bankOpen and window ~= nil and window:IsShown()
 end

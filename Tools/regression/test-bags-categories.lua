@@ -3,6 +3,7 @@
 -- hiding a section sends its items to the next one that fits; your own sections by search rule come first,
 -- and a pinned item beats every rule; renames, folds and Reset; a locked item's spot, cleared when it unlocks;
 -- Separate Gear Sets: a section per set, shared pieces in Gear Sets, and another character's sets kept in the order.
+-- The order rules are checked in stays when a section moves, and changes only when you change it.
 -- Run from the repo root: lua Tools/regression/test-bags-categories.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -38,6 +39,7 @@ Load("Shared/Game/Search.lua")
 Load("NaowhForever_Bags/Bags.lua")
 Load("Shared/Game/Bags.lua")
 Load("NaowhForever_Bags/Rules/Lock.lua")
+Load("NaowhForever_Bags/Rules/Checks.lua")
 Load("NaowhForever_Bags/Rules/Categories.lua")
 local Cat = ns.Bags.Categories
 
@@ -93,6 +95,32 @@ local again = Cat.Add("Ores", "ore")
 Check("a new section taking a deleted one's id starts unfolded, on no new row", again == id and not Cat.Folded(again)
     and not Cat.Breaks(again))
 Cat.Remove(again)
+
+local mats = Cat.Add("Mats", "trade goods")
+local herbs = Cat.Add("Herbs", "herb")
+Check("the newest section is checked first", Cat.Of(herb) == herbs and Cat.CheckAt(herbs) == 1 and Cat.CheckAt(mats) == 2)
+Cat.MoveTo(mats, 1)
+Check("moving a section above it doesn't change what either takes", Cat.Index(mats) < Cat.Index(herbs)
+    and Cat.Of(herb) == herbs)
+Cat.Reset()
+Check("nor does Reset Sections", Cat.Of(herb) == herbs)
+Cat.SetCheck(mats, 1)
+Check("checking it first does", Cat.Of(herb) == mats and Cat.CheckAt(mats) == 1 and Cat.CheckAt(herbs) == 2)
+Check("the section ahead of another is known, for the place asked about", Cat.Ahead(herb, herbs, 2) == mats
+    and Cat.Ahead(herb, herbs, 1) == nil and Cat.Ahead(herb, mats, 1) == nil and Cat.Ahead(potion, herbs, 2) == nil)
+Cat.Pin(herb.id, "trade")
+Check("and so is a pin elsewhere", Cat.Ahead(herb, herbs, 1) == "trade")
+Cat.Pin(herb.id, nil)
+Cat.SetHidden(mats, true)
+Check("a hidden section is ahead of nothing", Cat.Ahead(herb, herbs, 2) == nil and #Cat.CheckOthers(herbs) == 0)
+Cat.SetHidden(mats, false)
+local late = Cat.Add("Late", "peacebloom")
+Check("a new section still starts first once the order is kept", Cat.CheckAt(late) == 1 and Cat.Of(herb) == late)
+Cat.SetCheck(late, 3)
+Check("and can be checked last", Cat.CheckAt(late) == 3 and Cat.Of(herb) == mats)
+for _, gone in ipairs({ late, mats, herbs }) do Cat.Remove(gone) end
+Check("a deleted section leaves the order", #values.catChecks == 0 and Cat.Of(herb) == "trade")
+values.catChecks = nil
 
 Cat.Reset()
 Check("Reset puts the built-ins back", Cat.Name("trade") == "Trade Goods" and not Cat.Folded("trade")

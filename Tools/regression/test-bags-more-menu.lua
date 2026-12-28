@@ -1,5 +1,5 @@
 -- Loads the view's part of the bag window's More menu (NaowhForever_Bags/UI/Menus.lua) against stub settings and a
--- stub menu, and checks: New Section makes one for the view you are in, each switch writes the same setting as the
+-- stub menu, and checks: New Section opens the editor for the view you are in, each switch writes the same setting as the
 -- settings page, and a switch that does nothing in this view isn't offered;
 -- and Bag Worth's switches write The Market's own settings, and can't be used while its panels are off.
 -- Run from the repo root: lua Tools/regression/test-bags-more-menu.lua
@@ -8,7 +8,7 @@ local function check(label, ok) assert(ok, label); checks = checks + 1 end
 local function noop() end
 
 local values = { categories = true, combineStacks = false, foldEmpty = true, splitSets = false, reagentSection = true }
-local made, asked, root = {}, nil, nil
+local opened, root = {}, nil
 
 local function Row(kind, text, isOn, click)
     local row = { kind = kind, text = text, isOn = isOn, click = click }
@@ -32,21 +32,16 @@ local Root = {
 }
 local B = {
     Settings = { Get = function(key) return values[key] end, Set = function(key, value) values[key] = value end },
-    Categories = { Add = function(name) made[#made + 1] = "type:" .. name end, SetRule = noop },
-    Sections = { Add = function(kind, name) made[#made + 1] = kind .. ":" .. name end, SetRule = noop },
+    Categories = {}, Sections = {},
+    RuleEditor = { Type = function(id) opened[#opened + 1] = "type:" .. tostring(id) end,
+        Bag = function(kind, id) opened[#opened + 1] = kind .. ":" .. tostring(id) end },
     Lock = {}, Button = { OnMenu = noop },
 }
-local ns = { Bags = B, L = function(text) return text end,
-    PromptText = function(_, _, _, done)
-        if not asked then
-            asked = true
-            done("Herbs")
-        end
-    end }
+local ns = { Bags = B, L = function(text) return text end }
 setfenv(assert(loadfile("NaowhForever_Bags/UI/Menus.lua")), setmetatable({ _G = { NaowhForever = ns } }, { __index = _G }))()
 
 local function Open()
-    asked, root = nil, {}
+    root = {}
     B.ViewOptions(Root)
     local rows = {}
     for _, row in ipairs(root) do if row.text then rows[row.text] = row end end
@@ -55,7 +50,7 @@ end
 
 local rows = Open()
 rows["New Section..."].click()
-check("New Section makes a By Type section there", #made == 1 and made[1] == "type:Herbs")
+check("New Section opens a new By Type section there", #opened == 1 and opened[1] == "type:nil")
 check("only By Type's switches are offered", rows["Fold Empty Slots"] and rows["Separate Gear Sets"]
     and not rows["Show Reagent Bag"] and not rows["Show Ammo Bag"])
 check("a switch shows its setting", rows["Fold Empty Slots"].isOn() and not rows["Separate Gear Sets"].isOn())
@@ -98,7 +93,7 @@ rows = Open()
 check("By Bag has its own switches", rows["Show Reagent Bag"] and rows["Show Ammo Bag"] and not rows["Fold Empty Slots"])
 check("Combine Stacks is offered in both", rows["Combine Stacks"] and typed)
 rows["New Section..."].click()
-check("New Section makes a By Bag section there", #made == 2 and made[2] == "bags:Herbs")
+check("New Section opens a new By Bag section there", #opened == 2 and opened[2] == "bags:nil")
 
 root = {}
 values.showCharacters, values.showView, values.showSort, values.quickShortcut = true, false, true, false
