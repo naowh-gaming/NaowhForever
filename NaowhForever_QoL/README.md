@@ -140,6 +140,7 @@ NaowhForever_QoL/
     DeleteConfirm.lua   Type DELETE For You, and the Looting card
     LockboxData.lua     the Lockpicking skill each lockbox needs (ns.LockboxSkills), generated
     Lockboxes.lua       Lockpicking Skill on lockbox tooltips
+    OpenContainers.lua  Open Containers, the clams, crates and coin purses in your bags opened for you
     QuestSellPrice.lua  Quest Reward Sell Price on quest reward tooltips
     Durability.lua      the low durability warning
     LootConfirm.lua     Skip Bind on Pickup Confirmation
@@ -2204,6 +2205,25 @@ NaowhForever_QoL/
 - A lockbox already picked keeps its item ID, so it still shows the line.
 - Not yet checked in the client: that Forever still ranks Lockpicking as a skill rogues raise by picking locks,
   not by level.
+
+### Open Containers
+- What counts is the game's own `hasLoot` on the slot, so nothing is listed by hand and a container Forever adds works
+  the day it appears. A box whose tooltip still says Locked waits until it is picked. Quest items, items you protect
+  in Bags and items marked as junk are left alone, so Protect is how you keep one closed.
+- `UseContainerItem` does whatever a right-click would, so at a vendor it sells, at a mailbox it attaches and in a bank
+  it deposits. Every one of those is asked about right before each use (`AtWindow`), by the window and by the game's
+  own interaction, since a bag or vendor addon may hide the window. Gossip, quest and flight windows wait too, as
+  the loot window would close them.
+- It also waits for combat, stealth, a cast or channel, a loot window, something on the cursor and a spell looking for
+  its target, which a use would hit. While it waits it listens for each of those to end (`WAKES`), and only then.
+- One container opens at a time, half a second after the last bag change. With Auto Loot off, what is in it is taken
+  too (`isFromItem` on LOOT_OPENED), but only from one this opened, and within `GIVE_UP` seconds of the use: one that
+  failed to open must not have the next box you open by hand emptied.
+- It counts as opened when you have fewer of it, and a count that rose meanwhile, as one more looted makes it, is not
+  held against it. One that isn't gone after two tries, such as one that needs a higher level or holds something you
+  can't carry two of, is left until you reload or change the setting, and the next container is tried meanwhile.
+- Free Slots Needed counts plain bags only, as a quiver or herb bag takes little of what comes out.
+- Not yet checked in the client: that a wrapped gift doesn't count as having loot.
 
 ### Quest Item Info
 - No table in the game or the addon says which quest an item is for, so the links are learned while the quest is in
