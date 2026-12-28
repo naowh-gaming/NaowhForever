@@ -976,6 +976,9 @@ NaowhForever_QoL/
   in the Group Finder results, the guild roster, the friends list, your group, a /who you ran, or
   an answer from another player running the addon (asked with an addon whisper the first time
   they speak). A message from someone not yet known goes through untagged.
+- Only While Listed in LFG follows the active listing even when the Group Finder window is closed.
+  Delisting removes chat tags and [Where?] links from new messages and cancels queued zone requests.
+  The Group Finder still shows zones according to its own setting.
 - Who Zones: a /who answer names the area a player stands in, often a subzone, and no game API
   gives a subzone's zone. `WhoZonesData.lua` lists each open-world subzone's zone by area ID, from
   the client's AreaTable (ParentAreaID followed up to the top); names that belong to two zones, or
