@@ -6,9 +6,17 @@ local UR = ns.UndermineReal
 UR.ITEM = 226404
 
 UR.BOSSES = {
+    -- Sunken Temple
+    [3582] = 8580, -- Atal'alarion
+    [3588] = 5721, -- Dreamscythe
+    [3589] = 5710, -- Jammal'an the Prophet
+    [3586] = 5719, -- Morphaz
+    [3584] = 5709, -- Shade of Eranikus
+    [3583] = 8443, -- Avatar of Hakkar
     -- Blackrock Depths
     [234] = 9056, -- Fineous Darkvire
     [232] = 9017, -- Lord Incendius
+    [235] = 9016, -- Bael'Gar
     [238] = 9537, -- Hurley Blackbreath
     [239] = 9502, -- Phalanx
     [236] = 9033, -- General Angerforge
@@ -42,6 +50,21 @@ UR.BOSSES = {
     [347] = 11488, -- Illyanna Ravenoak
     [349] = 11496, -- Immol'thar
     [361] = 11486, -- Prince Tortheldrin
+    -- Blackmaw Hold
+    [3315] = 247195, -- Withermaw
+    [3316] = 247206, -- Impaan the Imprisoner
+    [3327] = 247209, -- Elder Shaman Bloodmane
+    [3322] = 247198, -- Bonesnout the Unbroken
+    [3334] = 247234, -- Varrox Bleakhoof
+    [3323] = 247207, -- Blackmaw Behemoth
+    [3336] = 247231, -- Unbound Spirit
+    -- The Shaper's Terrace
+    [3498] = 253201, -- Titanosaur
+    [3501] = 261813, -- Venomridge
+    [3500] = 261812, -- Thunderhoof
+    [3507] = 262127, -- Direhorn Matriarch
+    [3499] = 261811, -- Tor'Rel
+    [3502] = 261809, -- Nanaya
     -- Scholomance
     [2809] = 10433, -- Marduk Blackpool
     [2813] = 10432, -- Vectus
@@ -62,6 +85,9 @@ UR.BOSSES = {
     [474] = 10808, -- Timmy the Cruel
     [475] = 10997, -- Cannon Master Willey
     [477] = 10811, -- Archivist Galford
+    [478] = 10812, -- Grand Crusader Dathrohan (Balnazzar)
+    [476] = 11032, -- Malor the Zealous
+    [2797] = 11058, -- Ezra Grimm
     [482] = 10435, -- Magistrate Barthilas
     [480] = 10437, -- Nerub'enkan
     [481] = 10438, -- Maleki the Pallid
