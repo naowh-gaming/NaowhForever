@@ -461,9 +461,9 @@ ns.Shared.Settings.Page("QoL/Loot & Items", S):Card({
     id = "mailAlts", name = "Mail & Alts", order = 40, into = "lootTrade",
     rows = {
         { key = "altCounts", label = "Alt Item Counts", toggle = true,
-          help = "Item tooltips show how many your characters on this realm and faction hold in "
-              .. "their bags, bank and mailbox. Each character is counted once you log in on it, "
-              .. "and its bank once you open it." },
+          help = "Item tooltips show how many your characters on this realm and faction hold, wear and "
+              .. "have up for auction, and what their guild banks hold. A character counts once you log in on it, "
+              .. "its bank, mail and auctions once you open them, and a guild bank once you open it with Bags on." },
         { key = "mailAlts", label = "Alts Button on Mail", toggle = true,
           needs = ns.GamepadFree, why = ns.GamepadWhy,
           help = "An Alts button beside the mailbox's Send tab lists your characters on this realm "

@@ -412,6 +412,7 @@ Shared.Style = {
     STAR = MEDIA .. "star",
     UPGRADE_ATLAS = "bags-greenarrow",
     SCRAP_ATLAS = "bags-icon-scrappable",
+    LOOK_ATLAS = "lootroll-icon-transmog",
     SCRAP_RATIO = 32 / 36,
     CLOCK_ATLAS = "auctionhouse-icon-clock",
     QUEST_ATLAS = "smallquestbang",

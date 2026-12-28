@@ -103,6 +103,7 @@ local env = setmetatable({
             return item and { itemID = item.id, hyperlink = Link(item.id), stackCount = item.count,
                 quality = ITEMS[item.id].quality, itemName = ITEMS[item.id].name }
         end,
+        GetContainerItemID = At,
         PickupContainerItem = Pickup,
         SplitContainerItem = function() end,
         SortBags = function() end,
@@ -172,7 +173,12 @@ local setReads = 0
 function B.Items.SetsChanged() setReads = setReads + 1 end
 local questChanges = 0
 function B.Items.QuestsChanged() questChanges = questChanges + 1 end
+local lookChanges = 0
+function B.Items.LooksChanged() lookChanges = lookChanges + 1 end
 
+Load("NaowhForever_Bags/Rules/Checks.lua")
+Load("NaowhForever_Bags/Rules/Groups.lua")
+Load("NaowhForever_Bags/Rules/Splits.lua")
 Load("NaowhForever_Bags/Rules/Categories.lua")
 Load("NaowhForever_Bags/Rules/Sections.lua")
 Load("NaowhForever_Bags/Rules/Sorter.lua")
@@ -205,7 +211,15 @@ Sec.Pin("bags", 118, nil)
 local both = Sec.Add("bags", "Both", "potion | peacebloom")
 Check("rules go in section order", Sec.Of("bags", potion) == healing and Sec.Of("bags", herb) == herbs)
 Sec.MoveTo("bags", both, 1)
-Check("and follow it when it changes", Sec.Of("bags", potion) == both and Sec.Of("bags", herb) == both)
+Check("and moving a section leaves what each takes alone", Sec.Index("bags", both) == 1
+    and Sec.Of("bags", potion) == healing and Sec.Of("bags", herb) == herbs)
+Sec.SetCheck("bags", both, 1)
+Check("checking it first gives it both", Sec.Of("bags", potion) == both and Sec.Of("bags", herb) == both
+    and Sec.CheckAt("bags", healing) == 2 and Sec.CheckAt("bags", both) == 1)
+local Bags = Sec.For("bags")
+Check("a store for one window takes the same calls without it", Bags.Name(both) == "Both" and Bags.Of(potion) == both
+    and Bags.Ahead(potion, healing, 2) == both and Bags.Ahead(potion, healing, 1) == nil and Bags == Sec.For("bags"))
+Check("the bank keeps its own order", Sec.CheckAt("bank", nil) == 1 and #Sec.CheckOthers("bank", nil) == 0)
 Sec.Pin("bags", 2488, both)
 Sec.Remove("bags", both)
 Check("deleting a section drops its pins", Sec.PinOf("bags", 2488) == nil and Sec.Of("bags", sword) == nil
@@ -407,6 +421,17 @@ values.ammoFolded = true
 After(bagView, 4)
 Check("ammo in reagent slot folds, herb bag remains", #Layout.Placed(bagView) == 13
     and Label(ammo) == "+ Ammo (2/3)")
+values.ammoBag, bags[1].family = false, 1
+After(bagView, 4)
+Check("a hidden ammo bag is left out of what a title moves, but still takes ammo you drop",
+    table.concat(Layout.Bags(bagView, true), ",") == "0,2,3,4" and #Layout.Bags(bagView) == 6)
+Layout.Reset(bagView)
+Layout.Categories(bagView, { 0, 1 }, 4, C.PAD)
+Check("By Type shows its ammo, so a title moves it", #Layout.Bags(bagView, true) == 2)
+values.ammoBag = true
+After(bagView, 4)
+Check("and so does By Bag once it is shown", #Layout.Bags(bagView, true) == 6)
+bags[1].family = 32
 values.ammoBag, values.ammoFolded, env.bit.band = nil, nil, oldBand
 
 Reset({ [BANK_1] = 5, [BANK_2] = 5 })
@@ -767,6 +792,7 @@ env.C_Bank = { CanViewBank = function() return false end, CloseBankFrame = funct
     FetchPurchasedBankTabData = function() return {} end, FetchMaxNumBankTabs = function() return 2 end }
 env.C_Timer.After = function(_, fn) timers[#timers + 1] = fn end
 env.GameTooltip_Hide = function() end
+B.News = { OnChange = function() end }
 Load("NaowhForever_Bags/UI/BankWindow.lua")
 
 values.bagSections, values.bagPins, values.categories = nil, nil, false
@@ -788,6 +814,23 @@ Check("withdraw preview uses the open bank", buttonsBy["Withdraw Matches"].tip()
 bags[0] = { size = 1 }
 Put(0, 1, 2447, 11)
 Check("trade deposit preview reads the bags", buttonsBy["Deposit Trade Goods"].tip() == "Items  11    Slots  1")
+bags[0] = { size = 6 }
+Put(0, 1, 2447, 11); Put(0, 2, 118, 3); Put(0, 3, 858, 4); Put(0, 4, 4865, 6); Put(0, 5, 2488)
+local topUp, facts = buttonsBy["Top Up Bank"], B.Items.Facts
+Check("Top Up Bank takes what the bank already has", topUp.shown and topUp.tip():find("Items  14    Slots  4", 1, true))
+B.Items.Facts = function(...)
+    local f = facts(...)
+    if f and f.id == 118 then f.quest = true elseif f and f.id == 2488 then f.set = "Tank" end
+    return f
+end
+Check("but no quest items or gear sets", topUp.tip():find("Items  10    Slots  2", 1, true))
+B.Items.Facts = facts
+B.Items.QuestsChanged()
+bags[0].family = 1
+Check("nor anything in a quiver", topUp.tip():find("Items  0    Slots  0", 1, true))
+bags[0].family = 32
+Check("a herb bag is not one", topUp.tip():find("Items  14    Slots  4", 1, true))
+questChanges = questChanges - 1
 bags[0] = nil
 B.matcher = nil
 local function Flush()
@@ -798,6 +841,9 @@ Flush()
 bankEvents.scripts.OnEvent(bankEvents, "QUEST_REMOVED")
 Flush()
 Check("open bank refreshes quest flags", questChanges == 3)
+bankEvents.scripts.OnEvent(bankEvents, "TRANSMOG_COLLECTION_SOURCE_ADDED")
+Flush()
+Check("and looks, as it opens and as you learn one", lookChanges == 2)
 local function Update(...)
     for _, bag in ipairs({ ... }) do bankEvents.scripts.OnEvent(bankEvents, "BAG_UPDATE", bag) end
     bankEvents.scripts.OnEvent(bankEvents, "BAG_UPDATE_DELAYED")
@@ -825,6 +871,7 @@ do
     Check("buy sits beside the account switch when available", switch.shown and buy.relative == switch)
     switch.click()
     Check("account bank counts only purchased tabs", B.BankWindow.Account() and select(2, summary.free()) == 0)
+    Check("the account bank has no Top Up", not buttonsBy["Top Up Bank"].shown)
     Check("no empty expander with zero account tabs", not bankArrow.shown and bankSearch.relative == summary)
     env.C_Bank.CanViewBank = function() return false end
     B.BankWindow.Relayout()
@@ -920,6 +967,21 @@ Check("on, two stacks of an item show as one tile with their total", #shown == 4
 Check("items that don't stack keep a tile each", buttons[0][2].stamp == typed.stamp
     and buttons[0][4].stamp == typed.stamp)
 Check("a single stack shows its own count", totals[buttons[0][5]] == 20)
+local lit, each = {}, B.Grid.Each
+B.Grid.Each = function(fn, only)
+    for bag, list in pairs(buttons) do
+        for _, button in pairs(only[bag] and list or {}) do fn(button, bag) end
+    end
+end
+B.Button.Dim = function(button, dim) lit[button] = not dim end
+B.trial = ns.Shared.Search.Matcher("consumables")
+Layout.Dim(typed)
+Check("a rule being written lights nothing by the name of its section", not lit[potionTile]
+    and potionTile.facts.category == "consumables")
+B.trial, B.matcher = nil, B.trial
+Layout.Dim(typed)
+Check("which a search still finds", lit[potionTile] and not lit[buttons[0][2]])
+B.matcher, B.Grid.Each = nil, each
 Put(0, 1, nil)
 Tiles(true)
 Check("when the first stack is used up the next one takes its place", buttons[0][3].stamp == typed.stamp

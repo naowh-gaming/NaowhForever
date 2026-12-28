@@ -8,6 +8,7 @@ if not Settings then return end
 
 local OFF = ns.L("Turn on Bags")
 local NOT_GROUPED = ns.L("Turn on Group by Type")
+local NO_QOL = ns.L("Turn on Quality of Life")
 local TEXT_OPEN = "Open Bags"
 local TEXT_STEPPED = ns.L("Stepping aside for %s")
 local TEXT_STEPPED_DETAIL = ns.L("Turn it off to use the Bags window.")
@@ -19,6 +20,8 @@ local TEXT_COLUMNS = ns.L("%d columns")
 local GOLD_POSITION = { { bottom = "Bottom Right", header = "Header" }, { "bottom", "header" } }
 local BAR_MODES = { { always = "Always", hover = "Mouseover", hidden = "Collapsed" }, { "always", "hover", "hidden" } }
 local TEXT_RANGE = { 8, 18, 1 }
+local NEW_KEEPS = { { close = "Until You Close Your Bags", ten = "10 More Minutes", hour = "An Hour", clear = "Until You Clear Them" },
+    { "close", "ten", "hour", "clear" } }
 local LAYOUTS = { { flow = "Flow", columns = "Columns", rows = "Rows" }, { "flow", "columns", "rows" } }
 local SORTERS = { { nf = "NF", blizzard = "The Game's" }, { "nf", "blizzard" } }
 local ORDERS = { { type = "Type", quality = "Quality", ilvl = "Item Level", name = "Name", value = "Value" },
@@ -30,6 +33,10 @@ end
 
 local function Grouped()
     return B.On() and S.Get("categories")
+end
+
+local function CountsReady()
+    return ns.AltList ~= nil and ns.QoLSettings.Get("enabled") == true
 end
 
 local function WhyNotGrouped()
@@ -71,6 +78,8 @@ page:Card({
           help = "Drag section titles to reorder them or right-click one to add a section or edit its rule." },
         { key = "splitSets", label = "Separate Gear Sets", toggle = true, needs = Grouped, why = WhyNotGrouped,
           help = "Gives each of your equipment sets its own section." },
+        { key = "newKeep", label = "Keep New Items", choice = NEW_KEEPS, needs = Enabled, why = OFF,
+          help = "How long items stay new once you've seen them. Clear beside New ends it early." },
         { key = "columns", label = "Columns", slider = { B.C.MIN_COLUMNS, B.C.MAX_COLUMNS, 1 }, needs = Enabled, why = OFF,
           help = "Sets how many slots fit in a row." },
         { key = "barMode", label = "Bag Bar", choice = BAR_MODES, needs = Enabled, why = OFF,
@@ -88,6 +97,8 @@ page:Card({
           help = "Shows your bank in the same style when you visit a banker." },
         { key = "guildBank", label = "Use for the Guild Bank", toggle = true, needs = Enabled, why = OFF,
           help = "Shows your guild bank in the same style, with search, the money log and a tab sort." },
+        { key = "altCounts", label = "Alt Item Counts", toggle = true, store = ns.QoLSettings, needs = CountsReady, why = NO_QOL,
+          help = "Item tooltips show which of your characters and guild banks hold the item, and how many." },
         { key = "quickActions", label = "Quick Actions", toggle = true, needs = Enabled, why = OFF,
           help = "Adds a button that disenchants, comprehends or picks the lock of the next item with each click." },
         { key = "dock", label = "Dock Bag Space", toggle = true, needs = Enabled, why = OFF,
@@ -201,5 +212,7 @@ page:Card({
           help = "A coin on junk, unless the Junk Marker already shows one." },
         { key = "markLock", label = "Padlock", toggle = true, needs = Enabled, why = OFF,
           help = "Mark protected items and use Alt-right-click to set Protect and Pin separately." },
+        { key = "markLook", label = "Looks to Collect", toggle = true, needs = Enabled, why = OFF,
+          help = "A transmog icon on gear whose look you don't have. Faded means only another character can learn it." },
     },
 })

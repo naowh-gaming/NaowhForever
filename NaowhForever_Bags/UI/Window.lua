@@ -23,6 +23,7 @@ local TEXT_TRACK_FULL = ns.L("You can track %d at most. Right-click your gold to
 local TEXT_MORE, TEXT_QUICK = ns.L("More"), ns.L("Quick")
 local TEXT_MORE_TIP = ns.L("Settings, view options and any header buttons you hide.")
 local TEXT_SETTINGS, TEXT_UNDO = ns.L("Bag Settings"), ns.L("Undo Sort")
+local TEXT_CLEAR_NEW = ns.L("Clear New Items")
 local TEXT_QUICK_TIP = ns.L("Show or hide the Quick Actions row.")
 local BUTTON_W, BUTTON_H = 64, 22
 local ACTION_W = 120
@@ -53,12 +54,16 @@ local TEXT_JUNK = ns.L("Sell Junk")
 local TEXT_SELL = ns.L("Sell Matches")
 local TEXT_DEPOSIT = ns.L("Deposit Matches")
 local TEXT_ATTACH = ns.L("Attach Matches")
+local TEXT_TRADE = ns.L("Trade Matches")
+local TEXT_STOP, TEXT_STOP_TIP = ns.L("Stop"), ns.L("Stops moving items.")
 local TEXT_KEYRING = ns.L("Keyring")
 local TEXT_STEPPED = ns.L("Bags steps aside while %s is loaded.")
 local EVENTS = { "BAG_UPDATE", "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "BAG_UPDATE_COOLDOWN", "PLAYER_MONEY",
     "MERCHANT_SHOW", "MERCHANT_CLOSED", "QUEST_ACCEPTED", "QUEST_REMOVED", "BAG_NEW_ITEMS_UPDATED",
-    "PLAYER_REGEN_ENABLED", "EQUIPMENT_SETS_CHANGED", "MAIL_SHOW", "MAIL_CLOSED", "BANKFRAME_OPENED",
-    "BANKFRAME_CLOSED", "GET_ITEM_INFO_RECEIVED", "PLAYER_LEVEL_CHANGED", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" }
+    "PLAYER_REGEN_ENABLED", "EQUIPMENT_SETS_CHANGED", "MAIL_SHOW", "MAIL_CLOSED", "TRADE_SHOW", "TRADE_CLOSED",
+    "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "GET_ITEM_INFO_RECEIVED", "PLAYER_LEVEL_CHANGED", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED",
+    "TRANSMOG_COLLECTION_SOURCE_ADDED", "TRANSMOG_COLLECTION_SOURCE_REMOVED" }
+local LOOK_EVENT = "^TRANSMOG"
 local CURSOR = "CURSOR_CHANGED"
 local READY_EVENTS = { "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED" }
 local RELAYOUT_KEYS = { compactHeader = true, showCharacters = true, showView = true, showSort = true,
@@ -66,8 +71,9 @@ local RELAYOUT_KEYS = { compactHeader = true, showCharacters = true, showView = 
     bagCorner = true, bagX = true, bagY = true, barMode = true, goldPosition = true, mainFree = true, goldSize = true, freeSize = true, bagCountSize = true,
     specialtyColors = true, reagentColor = true, ammoColor = true, soulColor = true, otherColor = true, columns = true, reagentSection = true, keyringSection = true, categories = true, splitSets = true,
     layout = true, foldEmpty = true, combineStacks = true, fillTopDown = true, markLevel = true, markBound = true, markJunk = true,
-    markLock = true, quickActions = true, catOrder = true, catHidden = true, catFolded = true, catNames = true, catCustom = true,
-    catPins = true, catBreak = true, catSpots = true, sortOrder = true, questLast = true, bagSections = true, bagPins = true }
+    markLock = true, markLook = true, quickActions = true, catOrder = true, catHidden = true, catFolded = true, catNames = true, catCustom = true,
+    catPins = true, catBreak = true, catSpots = true, sortOrder = true, questLast = true, bagSections = true, bagPins = true,
+    catChecks = true, bagChecks = true, catGroups = true, catGroup = true, catSplit = true }
 local RESIZE_KEYS = { squareIcons = true, font = true, stackSize = true, markSize = true, cooldownSize = true,
     slotSize = true, spacing = true }
 local REAGENT_LIST, KEYRING_LIST = { C.REAGENT_BAG }, { C.KEYRING }
@@ -268,7 +274,8 @@ end
 
 local function MoveText(where)
     if where == "vendor" then return TEXT_SELL end
-    if where == "bank" then return TEXT_DEPOSIT end
+    if where == "bank" or where == "guild" then return TEXT_DEPOSIT end
+    if where == "trade" then return TEXT_TRADE end
     return TEXT_ATTACH
 end
 
@@ -277,11 +284,12 @@ local function JunkTip()
 end
 
 local function MatchesTip()
+    if Mover.Busy() then return TEXT_STOP_TIP end
     return Mover.Preview(actions.where, ALL_BAGS, B.matcher)
 end
 
 function Window.UpdateMatches(button)
-    local active = B.matcher ~= nil
+    local active = B.matcher ~= nil or (button == moveMatches and Mover.Busy())
     button:SetEnabled(active)
     if not ns.foreverSkin then button:SetAlpha(active and 1 or DISABLED_ALPHA) end
 end
@@ -293,10 +301,9 @@ local function Actions()
     sellJunk:SetShown(junk ~= 0)
     if junk ~= 0 then sellJunk.label:SetText(junk and TEXT_SELL_JUNK:format(Parts.Coins(junk)) or TEXT_JUNK) end
     if where and actions.where ~= where then
-        local title = MoveText(where)
-        moveMatches.label:SetText(title)
-        ns.Tooltip(moveMatches, title, MatchesTip)
+        ns.Tooltip(moveMatches, MoveText(where), MatchesTip)
     end
+    if where then moveMatches.label:SetText(Mover.Busy() and TEXT_STOP or MoveText(where)) end
     actions.where = where
     Window.UpdateMatches(moveMatches)
     actions:SetShown(where ~= nil)
@@ -563,13 +570,14 @@ local function OnEvent(_, event, bag, slot)
         if S.Get("categories") then Refresh() else RedrawAll() end
     else
         if event == "EQUIPMENT_SETS_CHANGED" then B.Items.SetsChanged() end
+        if event:find(LOOK_EVENT) then B.Items.LooksChanged() end
         if event == "QUEST_ACCEPTED" or event == "QUEST_REMOVED" then B.Items.QuestsChanged() end
         if Still() then RedrawAll() else Refresh() end
     end
 end
 
 local function ClearNew(button, bag, slot)
-    if C_NewItems.IsNewItem(bag, slot) then C_NewItems.RemoveNewItem(bag, slot) end
+    B.News.Closed(bag, slot)
     button:UpdateNewItem()
 end
 
@@ -577,6 +585,9 @@ local function OnShow()
     for _, name in ipairs(EVENTS) do events:RegisterEvent(name) end
     B.Items.SetsChanged()
     B.Items.QuestsChanged()
+    B.Items.LooksChanged()
+    Shared.Search.TipsChanged()
+    B.News.Age(MINE)
     Layout.Rerank(view)
     Relayout()
     if not titleNeed then
@@ -696,11 +707,16 @@ local function SearchEnter(self)
 end
 
 local function SellJunk()
-    Mover.Run("vendor", ALL_BAGS, Mover.Junk, Refresh)
+    Mover.Run("vendor", ALL_BAGS, Mover.Junk)
+end
+
+function Window.Move(where, bags, test)
+    if Mover.Run(where, bags, test) then Refresh() end
 end
 
 local function MoveMatching()
-    Mover.Run(actions.where, ALL_BAGS, B.matcher, Refresh)
+    if Mover.Busy() then return Mover.Cancel() end
+    Window.Move(actions.where, ALL_BAGS, B.matcher)
 end
 
 local function GoldEnter(self)
@@ -737,6 +753,7 @@ local function More(self)
                 root:CreateButton(TEXT_UNDO, function() SortClick(nil, "RightButton") end)
             end
         end
+        root:CreateButton(TEXT_CLEAR_NEW, function() B.News.Clear(MINE) end):SetEnabled(B.News.Any(MINE))
         B.ViewOptions(root)
         B.HeaderOptions(root)
         root:CreateButton(TEXT_SETTINGS, function() ns.OpenOptionsWindow(PAGE) end)
@@ -911,6 +928,7 @@ end
 
 Window.Refresh = Refresh
 B.Lock.OnChange(Refresh)
+B.News.OnChange(Refresh)
 
 S.OnChange(function(key)
     if RESIZE_KEYS[key] then

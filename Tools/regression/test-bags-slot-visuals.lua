@@ -17,6 +17,8 @@ local function Region()
     function r:SetAlpha(a) self.alpha = a end
     function r:Show() self.hidden = false end
     function r:Hide() self.hidden = true end
+    function r:SetShown(on) self.hidden = not on end
+    function r:SetDesaturated(on) self.grey = on end
     function r:SetTexCoord(c) self.crop = c end
     function r:AddMaskTexture() self.masked = true end
     function r:RemoveMaskTexture() self.masked = false end
@@ -26,10 +28,11 @@ end
 local family, bag, color, empty, quest = 0, 5, nil, false, { isQuestItem = false }
 local cooldownFont = Region()
 local class, classID, level = "PRIEST", 5, 39
+local bound, looks = false, { reads = 0 }
 local itemID, kind, sub, required, loc = 1, 7, 0, 0, ""
 local red = { r = 0.97, g = 0.44, b = 0.44 }
 local B = { C = { TOOLS = {}, FISHING_POLE = 20, SLOT = 37, MARK_IN = 2, ICON_ZOOM = 0.08, DIM_ALPHA = 0.25, REAGENT_BAG = 5 }, Themes = { Slot = function() return {} end, Dim = noop },
-    Settings = { Get = function(key) return settings[key] end }, Lock = { Is = noop } }
+    Settings = { Get = function(key) return settings[key] end }, Lock = { Is = noop }, News = { Is = noop } }
 local env = setmetatable({
     NaowhForever = { Bags = B, THEME = {}, L = tostring, Font = Region,
         UI = { FontPath = tostring }, Shared = { Items = {}, ClassLocks = {}, Style = { RED_RGB = red, FOREVER_GOLD_RGB = { r = 6 } }, Parts = { HudFont = function(fs, _, size) fs.size = size end } },
@@ -38,10 +41,20 @@ local env = setmetatable({
     Enum = { ItemQuality = { Poor = 0 }, ItemClass = { Armor = 4, Weapon = 2 } },
     C_Item = { GetItemInfoInstant = function(id) return id, nil, nil, loc, nil, kind, sub end,
         GetItemInfo = function() return "Item", nil, 3, 68, required end, GetDetailedItemLevelInfo = function() return 68 end },
-    C_NewItems = { IsNewItem = noop }, C_EquipmentSet = { GetEquipmentSetIDs = function() return {} end },
+    C_TransmogCollection = {
+        GetItemInfo = function()
+            looks.reads = looks.reads + 1
+            if looks.source then return 1, looks.source end
+        end,
+        GetAppearanceInfoBySource = function() return looks.info end,
+        PlayerHasTransmogByItemInfo = function() return looks.has == true end,
+        PlayerCanCollectSource = function() return true, looks.mine == true end,
+        AccountCanCollectSource = function() return true, looks.account == true end,
+    },
+    C_EquipmentSet = { GetEquipmentSetIDs = function() return {} end },
     wipe = function(t) for key in pairs(t) do t[key] = nil end end,
     C_Container = { GetContainerNumFreeSlots = function() return 1, family end,
-        GetContainerItemInfo = function() return not empty and { quality = 3, iconFileID = 10, itemID = itemID, hyperlink = "item:" .. itemID, stackCount = 1 } or nil end,
+        GetContainerItemInfo = function() return not empty and { quality = 3, iconFileID = 10, itemID = itemID, hyperlink = "item:" .. itemID, stackCount = 1, isBound = bound } or nil end,
         GetContainerItemQuestInfo = function() return quest end },
     bit = { band = function(value) return value % 4 end }, ITEM_QUALITY_COLORS = { [3] = { r = 5 } },
     SetItemButtonCount = noop, SetItemButtonDesaturated = noop,
@@ -68,6 +81,7 @@ local env = setmetatable({
     end,
 }, { __index = _G })
 env._G = env
+setfenv(assert(loadfile("Shared/Game/Search.lua")), env)()
 setfenv(assert(loadfile("Shared/Game/Bags.lua")), env)()
 setfenv(assert(loadfile("Shared/Game/Gear.lua")), env)()
 setfenv(assert(loadfile("NaowhForever_Bags/Rules/Items.lua")), env)()
@@ -187,6 +201,41 @@ empty = false
 Gear(7, 0, 60, "")
 B.Button.Draw(b)
 assert(b.icon.green == 1 and b.marks.level.text == "")
+
+-- A look you don't have: bright for this character, faded for another, gone once you have it from any item.
+local function Mark(state)
+    state.reads, looks = 0, state
+    B.Items.LooksChanged()
+    B.Button.Draw(b)
+    return not b.marks.look.hidden
+end
+local missing = { appearanceIsCollected = false, sourceIsCollected = false }
+Gear(4, 1, 1)
+assert(not Mark({ source = 5, info = missing, mine = true }) and looks.reads == 0, "off, it asks the game nothing")
+settings.markLook = true
+assert(Mark({ source = 5, info = missing, mine = true }) and not b.marks.look.grey and b.marks.look.alpha == 1)
+B.Button.Draw(b)
+assert(looks.reads == 1, "an item is looked up once")
+assert(Mark({ source = 5, info = missing, account = true }) and b.marks.look.grey and b.marks.look.alpha < 1)
+bound = true
+Gear(4, 1, 1)
+assert(not Mark({ source = 5, info = missing, account = true }), "a look for another character is no use once bound to you")
+bound = false
+Gear(4, 1, 1)
+assert(not Mark({ source = 5, info = missing }), "a look nobody can learn")
+assert(not Mark({ source = 5, info = { appearanceIsCollected = true, sourceIsCollected = false }, mine = true }),
+    "a look you have from another item")
+assert(not Mark({ source = 5, has = true, mine = true }) and Mark({ source = 5, mine = true }), "a look the game says nothing of")
+assert(not Mark({ mine = true }), "an item with no look")
+local newlook = env.NaowhForever.Shared.Search.Matcher("newlook")
+Mark({ source = 5, info = missing, account = true })
+assert(newlook(b.facts) and not env.NaowhForever.Shared.Search.Matcher("!newlook")(b.facts))
+settings.markLook = false
+Mark({ source = 5, info = missing, mine = true })
+assert(newlook(b.facts), "the search finds looks with the mark off")
+Gear(7, 0, 1, "")
+B.Button.Draw(b)
+assert(not newlook(b.facts))
 
 -- A guild bank slot has no marks or cooldown, but takes the same look.
 local guild = env.CreateFrame()
