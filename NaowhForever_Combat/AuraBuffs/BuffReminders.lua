@@ -971,8 +971,9 @@ local function OnGroup(list, family, buffs, warn, spell)
 end
 
 local function OnBags(list, family)
+    if family.any and FirstCarried(family.items) then return end
     for i, spell in ipairs(family.spells) do
-        if C_SpellBook.IsSpellKnown(spell) and C_Item.GetItemCount(family.items[i]) == 0 then
+        if C_SpellBook.IsSpellKnown(spell) and (family.any or C_Item.GetItemCount(family.items[i]) == 0) then
             list[#list + 1] = { icon = C_Spell.GetSpellTexture(spell), key = family, spell = spell, unit = "player" }
             return
         end

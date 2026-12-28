@@ -351,6 +351,9 @@ NaowhForever_Combat/AuraBuffs/
   is missing from the bags, Ruby first. `spells` and `items` pair by position (Conjure Mana Ruby 10054 makes 8008,
   Citrine 10053 8007, Jade 3552 5513, Agate 759 5514; Training data). A click only conjures, never uses a gem; the
   bag refresh then asks for the next one missing. Off until picked.
+- Healthstone (`healthstone`, Locko's ask) is `bags` too, but `any` stone of `ns.HEALTHSTONES` settles it: each rank
+  makes one of three items by the Improved Healthstone talent, so `spells` and `items` do not pair. Ranks 5 to 1 are
+  11730, 11729, 5699, 6202 and 6201 (wago.tools build 1.60.1.71542). A click only creates one, never uses it.
 - Feed Pet (`feedPet`, Neixi's ask) is `pet`: off until picked, it shows while the hunter's pet is out, alive and
   below Happy (C_PetInfo.GetPetHappiness under 3), and not while the pet eats (Feed Pet Effect, 1539, whose time
   left wakes it again). Feeding is a protected cast plus a bag use, so it can only happen on a click: the click runs
