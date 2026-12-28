@@ -56,7 +56,7 @@ local FIELDS = {
     { id = "price", text = ns.L("Vendor Price"), hows = PRICE, money = true },
     { id = "count", text = ns.L("Stack Size"), hows = AMOUNT, number = true },
     { id = "slot", text = ns.L("Equipment Slot"), hows = EITHER },
-    { id = "set", text = ns.L("Gear Set"), hows = PICK },
+    { id = "set", text = ns.L("Gear Set"), hows = EITHER },
     { id = "tip", text = ns.L("Tooltip"), hows = WORDS },
     { id = "any", text = ns.L("Any Text"), hows = WORDS },
     { id = "id", text = ns.L("Item ID"), hows = PICK, number = true },
@@ -202,7 +202,7 @@ local function Node(condition)
         if high and high < low then low, high = high, low end
         node = { kind = field.money and "money" or "number", field = id, sign = sign, value = low, high = high }
     else
-        node = { kind = "text", field = id, sign = id == "set" and ":" or sign, value = value:lower() }
+        node = { kind = "text", field = id, sign = sign, value = value:lower() }
     end
     return PLAIN[how] and { kind = "not", node } or node
 end
@@ -219,8 +219,6 @@ local function Condition(node)
         id, how, value = "flag", "is", node.field
     elseif node.kind == "quality" then
         id = "quality"
-    elseif node.kind == "text" and id == "set" then
-        how = "is"
     end
     if not (id and byID[id]) then return nil end
     local step = not byID[id].money and STEPS[node.sign]

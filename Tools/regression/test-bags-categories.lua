@@ -121,6 +121,16 @@ Check("and can be checked last", Cat.CheckAt(late) == 3 and Cat.Of(herb) == mats
 for _, gone in ipairs({ late, mats, herbs }) do Cat.Remove(gone) end
 Check("a deleted section leaves the order", #values.catChecks == 0 and Cat.Of(herb) == "trade")
 values.catChecks = nil
+local below = Cat.Add("Below", "herb")
+local above = Cat.Add("Above", "peacebloom")
+Cat.SetHidden(above, true)
+Cat.MoveTo(below, 1)
+Cat.SetHidden(above, false)
+Check("moving a section past a hidden one doesn't change what either takes", Cat.Index(below) < Cat.Index(above)
+    and Cat.Of(herb) == above)
+Cat.Remove(below)
+Cat.Remove(above)
+values.catChecks = nil
 
 Cat.Reset()
 Check("Reset puts the built-ins back", Cat.Name("trade") == "Trade Goods" and not Cat.Folded("trade")
