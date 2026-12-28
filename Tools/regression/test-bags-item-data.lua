@@ -48,6 +48,7 @@ B = { On = function() return true end, C = setmetatable({ BAGS = { 0, 1 }, BAG_P
     Settings = { Get = function(key) return settings[key] end, Set = function(key, v) settings[key] = v end, OnChange = function(fn) changed = fn end },
     Grid = { Size = function(bag) return bag == BAG and #SLOTS or 0 end, Width = function() return 300 end, Hide = noop,
         Free = function() return 0 end },
+    News = { Is = function() return false end, Age = noop, OnChange = noop },
     Button = {}, Categories = { SetsChanged = noop }, Layout = Layout, Sorter = {}, Lock = { OnChange = noop, Is = noop }, Themes = { Paint = noop, OnChange = noop, FooterColors = noop },
     BagBar = { New = function()
         local bar = Region()
@@ -117,7 +118,7 @@ local env = setmetatable({
     ItemLocation = { CreateFromBagAndSlot = function(_, _, slot) return slot end },
     C_Item = { GetItemGUID = function(slot) return tostring(slot) end, GetItemInfoInstant = function(id) return id, "Trade Goods", "Cloth", "", 1, 7, 5 end,
         GetItemInfo = function(link) return names[tonumber(link:match("%d+"))] end, GetDetailedItemLevelInfo = noop },
-    C_NewItems = { IsNewItem = function() return false end }, C_EquipmentSet = {
+    C_EquipmentSet = {
         GetEquipmentSetIDs = function()
             local ids = {}
             for i in ipairs(gearSets) do ids[i] = i end
@@ -294,12 +295,20 @@ check("hidden sort still reachable", buttons.More.shown and not buttons.Sort.sho
 local choices = {}
 ns.ContextMenu = function(owner, fn)
     assert(owner == buttons.More)
-    fn(owner, { CreateButton = function(_, label, click) choices[label] = click end })
+    fn(owner, { CreateButton = function(_, label, click)
+        choices[label] = click
+        return { SetEnabled = function(_, on) choices[label .. " on"] = on end }
+    end })
 end
 B.Sorter.CanUndo = function() return true end
 B.ViewOptions = function(root) root:CreateButton("view options", noop) end
 B.HeaderOptions = function(root) root:CreateButton("header buttons", noop) end
+local cleared
+B.News.Any = function(bags) return bags[BAG] and not bags[6] end
+B.News.Clear = function(bags, ids) cleared = bags[BAG] and ids == nil end
 buttons.More.scripts.OnClick(buttons.More)
+choices["Clear New Items"]()
+check("Clear New Items is there while something is new, for all your bags", choices["Clear New Items on"] and cleared)
 check("menu has sort, undo, the view's options, settings", choices.Sort and choices["view options"] and choices["header buttons"] and choices["Undo Sort"] and choices["Bag Settings"])
 buttons.Quick.click()
 check("header toggles the existing Quick Actions row", settings.quickActions)

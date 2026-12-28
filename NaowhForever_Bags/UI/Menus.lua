@@ -49,6 +49,7 @@ local TEXT_WHY_PIN, TEXT_WHY_RULE = ns.L("You Pinned It"), ns.L("Its Rule")
 local TEXT_WHY_SET, TEXT_WHY_TYPE = ns.L("In a Gear Set"), ns.L("Item Type")
 local WHY = { new = ns.L("Just Picked Up"), quest = ns.L("Quest Item"), sets = TEXT_WHY_SET, tools = ns.L("A Tool"),
     junk = ns.L("Junk"), other = ns.L("Nothing Else Fits") }
+local TEXT_CLEAR_NEW, TEXT_NOT_NEW = ns.L("Clear New Items"), ns.L("Not New")
 local TEXT_GROUP, TEXT_NO_GROUP = ns.L("Group"), ns.L("No Group")
 local TEXT_NEW_GROUP, TEXT_NEW_GROUP_ASK = ns.L("New Group..."), ns.L("Name the new group")
 local TEXT_RENAME_GROUP_ASK = ns.L("Name this group")
@@ -138,6 +139,10 @@ end
 function B.SectionMenu(owner, id)
     ns.ContextMenu(owner, function(_, root)
         root:CreateTitle(Categories.Name(id))
+        if id == "new" then
+            root:CreateButton(TEXT_CLEAR_NEW, function() B.News.Clear(owner.view.bags, owner.fresh) end)
+                :SetEnabled(owner.fresh ~= nil)
+        end
         Moves(root, id)
         GroupPick(root, id)
         SplitPick(root, id)
@@ -341,6 +346,7 @@ local function ItemMenu(button)
         root:CreateTitle(f.link or "")
         Why(root, button, f, kind)
         local id = f.id
+        if f.new then root:CreateButton(TEXT_NOT_NEW, function() B.News.Clear(button.view.bags, { [id] = true }) end) end
         root:CreateCheckbox(TEXT_PROTECT, function() return Lock.Is(id) end,
             function() Lock.Protect(id, not Lock.Is(id)) end)
         root:CreateCheckbox(TEXT_SORT_PIN, function() return Lock.Pinned(id) end,

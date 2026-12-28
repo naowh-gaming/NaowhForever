@@ -514,3 +514,4 @@ S.OnChange(function(key)
     if key ~= "enabled" and key ~= "bank" and key ~= "scale" and key ~= "dock" then Bank.Relayout() end
 end)
 B.Lock.OnChange(Bank.Relayout)
+B.News.OnChange(Bank.Relayout)

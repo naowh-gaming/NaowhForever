@@ -4,7 +4,8 @@
 -- section onto another, or onto a group's title, joins that group; a group folds to its title and count, closes with
 -- a line before a section outside it, and goes away with its last section; grouping never changes what a rule takes;
 -- a split shows a part per kind, slot or quality that folds on its own and pins to the whole section; gear sets
--- follow Gear Sets into its group; and Reset undoes both.
+-- follow Gear Sets into its group; and Reset undoes both. And New's title has a Clear link while something under it
+-- is new, which clears what that title shows.
 -- Run from the repo root: lua Tools/regression/test-bags-groups.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -20,6 +21,8 @@ function Widget:GetUnboundedStringWidth() return #self.text * 6 end
 function Widget:SetScript(name, fn) self.scripts[name] = fn end
 function Widget:Show() self.shown = true end
 function Widget:Hide() self.shown = false end
+function Widget:SetShown(on) self.shown = on end
+function Widget:GetParent() return self.parent end
 function Widget:IsShown() return self.shown end
 function Widget:IsMouseOver() return self.over == true end
 function Widget:SetPoint(_, _, _, x, y) self.x, self.y = x, y end
@@ -66,7 +69,13 @@ local ns = {
         function S.OnChange(fn) listeners[#listeners + 1] = fn end
         return S
     end },
-    Shared = { Bags = {}, Style = { SMALL_SIZE = 11, TEXT_SIZE = 12 } },
+    Shared = { Bags = {}, Style = { SMALL_SIZE = 11, TEXT_SIZE = 12 }, Parts = {
+        Link = function(parent, click)
+            local link = New(parent)
+            link.click = click
+            return link
+        end,
+        SetLink = function(link, text) link.text = text end } },
 }
 local KINDS = { ["7:9"] = "Herb", ["7:7"] = "Metal & Stone", ["0:1"] = "Potion" }
 local env = setmetatable({
@@ -112,6 +121,8 @@ local function Item(facts)
 end
 B.Button = { Free = noop, Total = noop, Held = noop, Take = noop, OnDrop = noop,
     OnMenu = noop, Draw = function(button) return button.facts ~= nil end }
+local cleared
+B.News = { Clear = function(bags, ids) cleared = { bags = bags, ids = ids } end }
 B.Themes = { Header = function() return color end }
 B.Haul, B.Sorter = {}, { Running = noop }
 B.Grid = {
@@ -291,5 +302,30 @@ Cat.Reset()
 Draw()
 Check("Reset undoes groups and splits", #Groups.List() == 0 and Splits.Of("trade") == nil and Head("trade") and Head("gear")
     and Ids():find("^new,quest,sets,gear,"))
+
+Check("with nothing new there is no Clear link", not Head("new") and not (view.headers.gear.clear))
+herb.facts.new, potion.facts.new = true, true
+Cat.Pin(bar.facts.id, "new")
+Draw("flow")
+local new = Head("new")
+Check("New has a Clear link beside its title", new.clear.shown and new.clear.text == "Clear")
+new.clear.click(new.clear)
+Check("which clears what is new under it, and nothing pinned there", cleared.bags == view.bags
+    and cleared.ids[herb.facts.id] and cleared.ids[potion.facts.id] and not cleared.ids[bar.facts.id])
+B.SectionMenu(new, "new")
+cleared = nil
+menus[#menus].rows["Clear New Items"].click()
+Check("its menu does the same", cleared.ids[herb.facts.id] and not cleared.ids[bar.facts.id])
+B.SectionMenu(New(), "trade")
+Check("no other section's menu has it", menus[#menus].rows["Clear New Items"] == nil)
+bar.facts.new, potion.facts.new = nil, nil
+Cat.Pin(bar.facts.id, nil)
+Draw("flow")
+Check("one new item still leaves room for the link", robe.top == herb.top and robe.x - herb.x == (C.MIN_SECTION + 1) * STEP)
+Cat.Pin(bar.facts.id, "new")
+herb.facts.new = nil
+Draw("flow")
+Check("with nothing new left the link goes, and what is pinned stays", Head("new") and not Head("new").clear.shown)
+Cat.Pin(bar.facts.id, nil)
 
 print(("PASS bags groups: %d checks"):format(checks))

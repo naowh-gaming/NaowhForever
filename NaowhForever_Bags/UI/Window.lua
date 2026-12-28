@@ -19,6 +19,7 @@ local TEXT_REALS = ns.L("Tarnished Undermine Reals")
 local TEXT_MORE, TEXT_QUICK = ns.L("More"), ns.L("Quick")
 local TEXT_MORE_TIP = ns.L("Settings, view options and any header buttons you hide.")
 local TEXT_SETTINGS, TEXT_UNDO = ns.L("Bag Settings"), ns.L("Undo Sort")
+local TEXT_CLEAR_NEW = ns.L("Clear New Items")
 local TEXT_QUICK_TIP = ns.L("Show or hide the Quick Actions row.")
 local BUTTON_W, BUTTON_H = 64, 22
 local ACTION_W = 120
@@ -544,7 +545,7 @@ local function OnEvent(_, event, bag, slot)
 end
 
 local function ClearNew(button, bag, slot)
-    if C_NewItems.IsNewItem(bag, slot) then C_NewItems.RemoveNewItem(bag, slot) end
+    B.News.Closed(bag, slot)
     button:UpdateNewItem()
 end
 
@@ -552,6 +553,7 @@ local function OnShow()
     for _, name in ipairs(EVENTS) do events:RegisterEvent(name) end
     B.Items.SetsChanged()
     B.Items.QuestsChanged()
+    B.News.Age(MINE)
     Layout.Rerank(view)
     Relayout()
     if not titleNeed then
@@ -696,6 +698,7 @@ local function More(self)
                 root:CreateButton(TEXT_UNDO, function() SortClick(nil, "RightButton") end)
             end
         end
+        root:CreateButton(TEXT_CLEAR_NEW, function() B.News.Clear(MINE) end):SetEnabled(B.News.Any(MINE))
         B.ViewOptions(root)
         B.HeaderOptions(root)
         root:CreateButton(TEXT_SETTINGS, function() ns.OpenOptionsWindow(PAGE) end)
@@ -869,6 +872,7 @@ end
 
 Window.Refresh = Refresh
 B.Lock.OnChange(Refresh)
+B.News.OnChange(Refresh)
 
 S.OnChange(function(key)
     if RESIZE_KEYS[key] then

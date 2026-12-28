@@ -778,6 +778,7 @@ env.C_Bank = { CanViewBank = function() return false end, CloseBankFrame = funct
     FetchPurchasedBankTabData = function() return {} end, FetchMaxNumBankTabs = function() return 2 end }
 env.C_Timer.After = function(_, fn) timers[#timers + 1] = fn end
 env.GameTooltip_Hide = function() end
+B.News = { OnChange = function() end }
 Load("NaowhForever_Bags/UI/BankWindow.lua")
 
 values.bagSections, values.bagPins, values.categories = nil, nil, false

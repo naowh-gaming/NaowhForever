@@ -3,6 +3,7 @@
     <Script file="Bags.lua"/>
     <Script file="Constants.lua"/>
     <Script file="Rules\Lock.lua"/>
+    <Script file="Rules\News.lua"/>
     <Script file="Rules\Items.lua"/>
     <Script file="Rules\Checks.lua"/>
     <Script file="Rules\Groups.lua"/>

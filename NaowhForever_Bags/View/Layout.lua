@@ -18,6 +18,7 @@ local FOLDED = "%s (%d)"
 local PART = "%s: %s"
 local LINE_GAP, LINE_ALPHA = 8, 0.35
 local TEXT_FREE = ns.L("Empty")
+local TEXT_CLEAR = "Clear"
 local AMMO_KEY, AMMO_FAMILY = "ammoBag", 3
 local TEXT_AMMO = ns.L("%s Ammo (%d/%d)")
 local TEXT_AMMO_NAME = ns.L("Ammo")
@@ -26,7 +27,7 @@ local TEXT_REAGENT = ns.L("Reagent Bag")
 local TEXT_SECTION_TIP = ns.L("Click to fold. Drag onto another section to move it there. Drop an item here to pin it. "
     .. "Right-click for more.")
 local TEXT_GROUP_TIP = ns.L("Click to fold. Drag a section here to add it, or drag this to move them all. Right-click for more.")
-local KEY_FREE = "free"
+local KEY_FREE, KEY_NEW = "free", "new"
 local KEY_REAGENT = "reagent"
 local KEY_SECTION = "bag:"
 local KEY_GROUP = "group:"
@@ -1003,9 +1004,37 @@ local function Spots(list)
     wipe(fixed)
 end
 
-local function Box(key, list, max)
+local function Fresh(cat, list)
+    if cat ~= KEY_NEW then return nil end
+    local ids
+    for _, button in ipairs(list) do
+        if button.facts.new then
+            ids = ids or {}
+            ids[button.facts.id] = true
+        end
+    end
+    return ids
+end
+
+local function ClearNew(link)
+    local header = link:GetParent()
+    B.News.Clear(header.view.bags, header.fresh)
+end
+
+local function ClearLink(header, fresh)
+    header.fresh = fresh
+    if fresh and not header.clear then
+        header.clear = ns.Shared.Parts.Link(header, ClearNew)
+        ns.Shared.Parts.SetLink(header.clear, TEXT_CLEAR)
+    end
+    if not header.clear then return end
+    header.clear:SetPoint("LEFT", header.text:GetUnboundedStringWidth() + LINE_GAP, 0)
+    header.clear:SetShown(fresh ~= nil)
+end
+
+local function Box(key, list, max, fresh)
     if #list == 0 or Categories.Folded(key) then return math.min(max, C.MIN_SECTION), 0 end
-    local w = math.min(#list, max)
+    local w = math.min(fresh and math.max(#list, C.MIN_SECTION) or #list, max)
     return w, Grid.Height(math.ceil(#list / w))
 end
 
@@ -1015,12 +1044,13 @@ local function Title(key, text, list)
 end
 
 local function Flow(v, key, cat, text, list, columns, at, newRow, part)
-    local w, h = Box(key, list, columns)
+    local fresh = Fresh(cat, list)
+    local w, h = Box(key, list, columns, fresh)
     if at.x > 0 and (newRow or at.x + w > columns) then
         at.top, at.x, at.lineH = at.top + at.lineH + C.SECTION_GAP, 0, 0
     end
     local left = v.pad + at.x * Grid.Step()
-    Header(v, key, Title(key, text, list), left, at.top, Grid.Width(w), cat, nil, part)
+    ClearLink(Header(v, key, Title(key, text, list), left, at.top, Grid.Width(w), cat, nil, part), fresh)
     if h > 0 then PlaceAll(v, list, w, left, at.top + C.LABEL_H, cat) end
     at.lineH = math.max(at.lineH, C.LABEL_H + h)
     at.x = at.x + w + 1
@@ -1033,10 +1063,11 @@ local function Stack(v, key, cat, text, list, columns, cols, part)
     for i = 2, k do
         if cols.tops[i] < cols.tops[pick] then pick = i end
     end
-    local bw, h = Box(key, list, w)
+    local fresh = Fresh(cat, list)
+    local bw, h = Box(key, list, w, fresh)
     local left = v.pad + (pick - 1) * (w + 1) * Grid.Step()
     local top = cols.tops[pick]
-    Header(v, key, Title(key, text, list), left, top, Grid.Width(bw), cat, nil, part)
+    ClearLink(Header(v, key, Title(key, text, list), left, top, Grid.Width(bw), cat, nil, part), fresh)
     if h > 0 then PlaceAll(v, list, bw, left, top + C.LABEL_H, cat) end
     cols.tops[pick] = top + C.LABEL_H + h + C.SECTION_GAP
 end

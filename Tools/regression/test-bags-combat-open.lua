@@ -10,7 +10,7 @@ local sizes = { [BACKPACK] = 20, [FIRST_BAG] = 16, [REAGENT] = 14, [KEYRING] = 4
 local settings = { categories = false, reagentSection = true, keyringSection = true, columns = 10, scale = 1,
     barMode = "always", font = "", goldSize = 12, slotSize = 37, spacing = 4 }
 local fighting, sorting, holding, behind, quiver = false, false, nil, nil, nil
-local fresh = {}
+local fresh, held = {}, {}
 local frames, timers, made = {}, {}, {}
 local B
 
@@ -82,7 +82,8 @@ B = { C = setmetatable({ BAGS = { BACKPACK, FIRST_BAG }, REAGENT_BAG = REAGENT, 
     Mover = { Where = noop }, QuickBar = { Update = function() return 0 end, Hold = function(height) return height end, Reset = noop }, WorthBar = { Update = function() return 0 end }, Takeover = {}, Sections = { Any = noop } }
 local ns = { Bags = B, UI = {}, L = function(text) return text end, Button = Labelled, Tooltip = noop, Border = noop,
     UIScale = function() return 1 end,
-    Shared = { Style = setmetatable({}, { __index = function() return 1 end }), Bags = { AddOwn = noop, OwnUpdated = noop },
+    Shared = { Inventory = { Mine = function() return held end },
+        Style = setmetatable({}, { __index = function() return 1 end }), Bags = { AddOwn = noop, OwnUpdated = noop },
         Parts = setmetatable({ BarButton = Region, Window = Window, TitleBar = Region, FooterBrand = Region, FooterNote = Note, SearchBox = Region,
             Backdrop = Region, Coins = tostring }, { __index = function() return noop end }) } }
 local env = setmetatable({
@@ -96,11 +97,16 @@ local env = setmetatable({
     InCombatLockdown = function() return fighting end, GetCursorInfo = function() return holding end,
     C_NewItems = { IsNewItem = function(bag, slot) return fresh[bag .. ":" .. slot] end,
         RemoveNewItem = function(bag, slot) fresh[bag .. ":" .. slot] = nil end },
+    C_Item = { GetItemGUID = function(spot) return spot.at end },
+    ItemLocation = { CreateEmpty = function()
+        return { SetBagAndSlot = function(self, bag, slot) self.at = bag .. ":" .. slot end }
+    end },
     C_Container = { GetContainerNumSlots = function(bag) return sizes[bag] or 0 end,
+        GetContainerItemID = function() return 118 end,
         GetContainerNumFreeSlots = function() return 0 end },
 }, { __index = _G })
 env._G = env
-for _, path in ipairs({ "NaowhForever_Bags/View/Grid.lua", "NaowhForever_Bags/UI/Window.lua" }) do
+for _, path in ipairs({ "NaowhForever_Bags/Rules/News.lua", "NaowhForever_Bags/View/Grid.lua", "NaowhForever_Bags/UI/Window.lua" }) do
     setfenv(assert(loadfile(path)), env)()
 end
 

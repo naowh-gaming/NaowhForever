@@ -47,6 +47,9 @@ Section controls where the item appears in a grouped view. Existing locks start 
 - **Share** on a section or group, or **Share Sections** in the More menu, makes a code of the sections you made.
   **Import Sections** adds a code's sections beside yours, after showing their names. Item types and slots in a rule
   arrive in the reader's own language.
+- Items you pick up stay in **New** until you close your bags, or for as long as **Keep New Items** says. **Clear**
+  beside the New title empties it now, Clear New Items in the More menu does it in any view, and Not New in an item's
+  Alt-right-click menu takes out one.
 - Hover a section's title to read its rule in words. Alt-right-click an item to see why it is in its section;
   click that line to open the rule that put it there.
 
@@ -63,6 +66,7 @@ NaowhForever_Bags/
     Guard.lua             keeps a click from selling, trading, mailing, auctioning, disenchanting or deleting a
                           locked item, and covers the vendor's Sell All Junk (Bags.Guard,
                           ns.LockedJunk for QoL)
+    News.lua              which items count as new, for how long, and clearing them (Bags.News)
     Items.lua             one slot's item facts for search and categories, read once per item (Bags.Items)
     Checks.lua            the order your sections' rules are checked in, kept apart from the order they show in
                           (Bags.Checks)
@@ -109,6 +113,11 @@ NaowhForever_Bags/
 
 ## Why
 
+- What is new is kept by item GUID in the character's inventory record (`News`), not read from the game each time: the
+  game forgets an item is new as soon as you point at it, which moved it out of New under your mouse. The game's mark
+  is still what adds an item, and its glow still goes when you point at it. An item in a folded section wasn't seen, so
+  closing the bags doesn't end it. A time you pick counts from when the bags close on the item, and is checked only as
+  they open, so nothing moves while you look. The Clear link clears what its title shows, not a new item pinned elsewhere.
 - It steps aside for another bag addon (`Shared.Bags.OtherAddon`): with one loaded the window never builds and the
   bag keys are left alone, and NF's marks keep drawing on that addon as before.
 - The bag keys are followed, not replaced: `ToggleAllBags`, `OpenAllBags`, `CloseAllBags`, `ToggleBackpack`,

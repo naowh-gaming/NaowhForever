@@ -29,7 +29,7 @@ local class, classID, level = "PRIEST", 5, 39
 local itemID, kind, sub, required, loc = 1, 7, 0, 0, ""
 local red = { r = 0.97, g = 0.44, b = 0.44 }
 local B = { C = { TOOLS = {}, FISHING_POLE = 20, SLOT = 37, MARK_IN = 2, ICON_ZOOM = 0.08, DIM_ALPHA = 0.25, REAGENT_BAG = 5 }, Themes = { Slot = function() return {} end, Dim = noop },
-    Settings = { Get = function(key) return settings[key] end }, Lock = { Is = noop } }
+    Settings = { Get = function(key) return settings[key] end }, Lock = { Is = noop }, News = { Is = noop } }
 local env = setmetatable({
     NaowhForever = { Bags = B, THEME = {}, L = tostring, Font = Region,
         UI = { FontPath = tostring }, Shared = { Items = {}, ClassLocks = {}, Style = { RED_RGB = red, FOREVER_GOLD_RGB = { r = 6 } }, Parts = { HudFont = function(fs, _, size) fs.size = size end } },
@@ -38,7 +38,7 @@ local env = setmetatable({
     Enum = { ItemQuality = { Poor = 0 }, ItemClass = { Armor = 4, Weapon = 2 } },
     C_Item = { GetItemInfoInstant = function(id) return id, nil, nil, loc, nil, kind, sub end,
         GetItemInfo = function() return "Item", nil, 3, 68, required end, GetDetailedItemLevelInfo = function() return 68 end },
-    C_NewItems = { IsNewItem = noop }, C_EquipmentSet = { GetEquipmentSetIDs = function() return {} end },
+    C_EquipmentSet = { GetEquipmentSetIDs = function() return {} end },
     wipe = function(t) for key in pairs(t) do t[key] = nil end end,
     C_Container = { GetContainerNumFreeSlots = function() return 1, family end,
         GetContainerItemInfo = function() return not empty and { quality = 3, iconFileID = 10, itemID = itemID, hyperlink = "item:" .. itemID, stackCount = 1 } or nil end,

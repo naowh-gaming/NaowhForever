@@ -6,7 +6,6 @@ local GetContainerItemQuestInfo = C_Container.GetContainerItemQuestInfo
 local GetItemInfo = C_Item.GetItemInfo
 local GetItemInfoInstant = C_Item.GetItemInfoInstant
 local GetDetailedItemLevelInfo = C_Item.GetDetailedItemLevelInfo
-local IsNewItem = C_NewItems.IsNewItem
 
 local B = ns.Bags
 local C = B.C
@@ -140,7 +139,7 @@ function Items.Facts(bag, slot)
         f.questID = quest and quest.questID
         f.questVersion = questVersion
     end
-    f.new = IsNewItem(bag, slot) == true
+    f.new = B.News.Is(bag, slot)
     return Items.Fresh(f)
 end
 
