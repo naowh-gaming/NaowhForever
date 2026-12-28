@@ -25,7 +25,9 @@ local SETTINGS = Read("Shared/Settings/Settings.lua")
 -- itemID -> use spell, for the food scan.
 local ITEM_SPELLS = { [13931] = 1249513, [2679] = 433, [21023] = 25660 }
 local SPELL_NAMES = { [1248406] = "Well Fed", [1249520] = "Well Fed", [1319310] = "Well Fed", [1249927] = "Well Fed",
-    [1243969] = "Well Fed XP Boost", [19028] = "Soul Link", [25228] = "Soul Link" }
+    [1243969] = "Well Fed XP Boost", [19028] = "Soul Link", [25228] = "Soul Link",
+    [688] = "Summon Imp", [697] = "Summon Voidwalker", [712] = "Summon Succubus", [713] = "Summon Incubus",
+    [691] = "Summon Felhunter" }
 
 -- Methods (capitalised) are no-ops; an unset field reads nil, as on a real frame.
 local function Recorder(props)
@@ -2135,6 +2137,7 @@ do
     end
     local function Click(t)
         local a = Cell(t).attributes
+        if a.type1 == "macro" then return a.macrotext1 end
         return tostring(a.type1) .. " " .. tostring(a.spell1) .. " " .. tostring(a.unit1)
     end
     local function Hover(t)
@@ -2155,7 +2158,7 @@ do
 
     local t = Warlock({ picks = SACRIFICE })
     Check("no demon: the first one known is offered", t.Shown(), "spell:688")
-    Check("a click summons it", Click(t), "spell 688 player")
+    Check("a click summons it, out of combat only", Click(t), "/cast [nocombat] Summon Imp")
     Check("hovering lists every demon known", Hover(t), "spell688 spell697 spell712 spell691")
     Pet(t, { family = 17 })
     Check("demon out: a click sacrifices it", Click(t), "spell 18788 player")
@@ -2169,6 +2172,9 @@ do
     Check("its timer never summons, which would end the buff", Click(t), "spell 18788 player")
     Check("nor lists the demons", Hover(t), "")
     t.Set("personalBuffTimers", false)
+    t.state.auras.player = { { 18792, 90, 1800 } }
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("running out: reminded, but a summon would end it early", Click(t) .. "|" .. Hover(t), "spell 18788 player|")
     t.state.auras.player = {}
     t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
     Check("run out: the demon sacrificed is offered", t.Shown(), "spell:697")
@@ -2187,12 +2193,24 @@ do
     Pet(t, nil)
     Check("an unreadable demon keeps the last one", t.Shown(), "spell:712")
     Pet(t, { family = 17, dead = true })
-    Check("a dead demon counts as none", Click(t), "spell 712 player")
+    Check("a dead demon counts as none", Click(t), "/cast [nocombat] Summon Succubus")
+
+    t = Warlock({ picks = SACRIFICE, known = { [425464] = true }, pet = { family = 16 } })
+    t.state.auras.player = { { 18792, 1700, 1800 } }
+    Pet(t, nil)
+    Pet(t, { family = 17 })
+    Pet(t, nil)
+    t.Set("personalBuffTimers", true)
+    Check("Demonic Pact: the buff's timer stays a timer", t.Shown() .. "|" .. Click(t), "spell:18788(t)|spell 18788 player")
+    t.Set("personalBuffTimers", false)
+    t.state.auras.player = { { 18792, 90, 1800 } }
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("Demonic Pact: the demon out since, in combat too, before the buff ends", Click(t), "spell 712 player")
 
     t = Warlock({ picks = SACRIFICE, known = { [688] = false, [697] = false, [712] = false, [691] = false } })
     Check("no summon known: as before", Click(t), "spell 18788 player")
     t = Warlock({ picks = SACRIFICE, known = { [697] = false, [712] = false, [691] = false } })
-    Check("one demon known: nothing to pick from", Click(t) .. "|" .. Hover(t), "spell 688 player|")
+    Check("one demon known: nothing to pick from", Click(t) .. "|" .. Hover(t), "/cast [nocombat] Summon Imp|")
 
     t = Warlock({ picks = {} })
     Check("Summon Demon is off until picked", t.Shown(), "")
@@ -2214,6 +2232,9 @@ do
     Check("unless Demonic Pact lets you have both", t.Shown(), "spell:691")
     t = Warlock({ picks = BOTH })
     Check("both picked: one icon", t.Shown(), "spell:688")
+    local cell = Cell(t)
+    cell.scripts.PostClick(cell, "MiddleButton", false); t.Advance(0.5)
+    Check("that one hidden: Summon Demon still asks", Click(t), "spell 688 player")
     t = Warlock({ picks = BOTH, known = { [19028] = true }, settings = { hideSacrificeWithLink = true } })
     Check("sacrifice hidden by Soul Link: the demon is still asked for", t.Shown(), "spell:688")
 

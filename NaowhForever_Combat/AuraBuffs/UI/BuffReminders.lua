@@ -22,6 +22,7 @@ local WATCH_LIFT, EDGE_LIFT = 2, 3
 local CARD = A.PAGE .. ":buffs"
 local TEXT_MOVER = "Buff Reminders"
 local COMBAT_DRIVER = "[combat] hide; show"
+local SUMMON_MACRO = "/cast [nocombat] %s"
 local KEYS = {
     enabled = true, consumablesMinutes = true, worldConsumables = true,
     displayItems = true, displaySpells = true, hideSacrificeWithLink = true,
@@ -240,7 +241,14 @@ local function SetAction(cell, entry)
     cell:SetAttribute("unit1", entry.unit
         or (entry.consumable and entry.item and entry.item ~= D.MISTLETOE
             and not (slot or D.SCROLL_AURAS[entry.item]) and "player" or nil))
-    if entry.spell then cell:SetAttribute("type1", "spell") elseif not entry.item then cell:SetAttribute("type1", nil) end
+    if entry.nocombat then
+        cell:SetAttribute("macrotext1", SUMMON_MACRO:format(C_Spell.GetSpellName(entry.spell)))
+        cell:SetAttribute("type1", "macro")
+    elseif entry.spell then
+        cell:SetAttribute("type1", "spell")
+    elseif not entry.item then
+        cell:SetAttribute("type1", nil)
+    end
 end
 
 local function Show(list)

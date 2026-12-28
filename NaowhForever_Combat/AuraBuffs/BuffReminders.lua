@@ -1162,7 +1162,11 @@ local function PersonalBuffs(list, buffs)
             end
             local has, aura = Has(family, buffs, family.seconds and S.Get(family.seconds) or warn)
             if family.lines and aura then lastArmor = aura.spellId end
-            if family.sacrifice and aura then NoteDemon(D.SUMMON_DEMON.auras, aura.spellId) end
+            local gone = family.sacrifice and NoDemon()
+            local pact = family.sacrifice and C_SpellBook.IsSpellKnown(D.DEMONIC_PACT)
+            if family.sacrifice and aura and not (pact and lastDemon) then
+                NoteDemon(D.SUMMON_DEMON.auras, aura.spellId)
+            end
             unread = unread and not aura
             local timed = unread
                 or S.Get("personalBuffTimers") and not (family.weapons or family.target or family.toggle)
@@ -1189,7 +1193,10 @@ local function PersonalBuffs(list, buffs)
                     if family.conjure and not entry.item then entry.spell, entry.unit = spell, "player" end
                 elseif not (unread and (family.toggle or family.sacrifice)) then
                     entry.spell, entry.unit = spell, family.target and "target" or "player"
-                    if family.sacrifice and not has and NoDemon() then offered = OfferDemon(entry) end
+                    if gone and not has and (pact or not aura) and OfferDemon(entry) then
+                        entry.nocombat = not pact
+                        offered = not hidden[family]
+                    end
                 end
                 list[#list + 1] = entry
             end
