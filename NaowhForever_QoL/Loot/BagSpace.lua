@@ -1007,7 +1007,7 @@ local boot = CreateFrame("Frame")
 boot:RegisterEvent("PLAYER_LOGIN")
 boot:SetScript("OnEvent", Apply)
 
-ns.BagSpace = { Ignored = Ignored, RequestScan = RequestScan }
+ns.BagSpace = { Ignored = Ignored, RequestScan = RequestScan, Tools = TOOLS }
 
 local Settings = ns.Shared and ns.Shared.Settings
 if not Settings then return end

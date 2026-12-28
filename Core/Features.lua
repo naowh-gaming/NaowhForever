@@ -28,6 +28,7 @@ ns.FEATURES = {
         openContainers = false,
         questSellPrice = false,
         questItemInfo = false,
+        itemUses = false,
         questAccept = true,
         questTurnIn = true,
         questGossip = true,

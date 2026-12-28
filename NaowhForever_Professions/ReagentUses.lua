@@ -118,6 +118,19 @@ function Uses.Example(item)
     if list then return #list, Uses.Name(list[1]) end
 end
 
+function Uses.Best(item)
+    if not uses then Build() end
+    local list = uses[item]
+    if not list then return end
+    local best, rank, alt = nil, NEW + 1, nil
+    for _, e in ipairs(list) do
+        local known, guid = Knower(e)
+        if known < rank then best, rank, alt = e, known, guid end
+        if rank == YOU then break end
+    end
+    return #list, best, rank, alt
+end
+
 function Uses.Begin()
     if not uses then Build() end
     pass = pass + 1

@@ -128,6 +128,14 @@ local function KnownReagent(family)
     return item
 end
 
+local function ReagentFor(itemID)
+    for _, family in ipairs(FAMILIES) do
+        for _, rank in ipairs(family) do
+            if rank[2] == itemID and C_SpellBook.IsSpellKnown(rank[1]) then return rank[1] end
+        end
+    end
+end
+
 local function RequestItem(itemID)
     if pendingItems[itemID] then return end
     pendingItems[itemID] = true
@@ -556,7 +564,7 @@ local function ShowSample()
 end
 
 events:SetScript("OnEvent", OnEvent)
-ns.Restock = { Items = Kept, Check = Check }
+ns.Restock = { Items = Kept, Check = Check, ReagentFor = ReagentFor }
 
 hooksecurefunc(S, "Set", function(key)
     if key == "enabled" or key == "sellJunk" or key == "autoRepair"
