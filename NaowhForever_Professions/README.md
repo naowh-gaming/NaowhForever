@@ -330,6 +330,9 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   A mouse press on the book or one of its attached parts schedules a lift for the next frame.
   Opening the Skill-up Plan to 300, Crafting Queue or floating Shopping List cancels that lift.
   Otherwise a quick release can open a window just before the book covers it.
+- The enchant item picker opens one strata above our window, whichever that is. An addon can raise
+  Blizzard's window (WoW FM put it on DIALOG), which raises ours too, and a picker fixed on DIALOG then
+  opened behind it.
 - It goes to zero alpha in its own OnShow, before it is drawn: ours takes over on the next frame, and
   Blizzard's window, put back to full alpha whenever it closes, showed for that frame on every open.
 - Macros click `ProfessionsFrame.CraftingPage.CreateButton`, which crafts the recipe selected in
