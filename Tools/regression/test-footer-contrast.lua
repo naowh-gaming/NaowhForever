@@ -69,7 +69,7 @@ for _, size in ipairs({ 8, 12, 18, 19, 28 }) do
     local brand = { text = Text(), SetWidth = function() end, SetAlpha = function() end }
     local note = { text = Text() }
     Parts.FooterText(brand, note, "", size, Themes.FooterColors())
-    Check("the gold is as big as Gold Size, the brand up to 18", note.text.size == size
+    Check("the gold is as big as Currency Size, the brand up to 18", note.text.size == size
         and brand.text.size == math.min(size, 18))
 end
 
@@ -84,7 +84,7 @@ for _, id in ipairs({ "nf", "blizzard", "flat" }) do
     local before = repaints
     values.goldColor = { r = 1, g = 0, b = 0 }
     changed("goldColor")
-    Check("a Gold Color is used as picked, for the gold alone", Themes.Gold() == values.goldColor
+    Check("a Currency Color is used as picked, for the gold alone", Themes.Gold() == values.goldColor
         and Themes.Header() == titles and Themes.FooterColors().muted ~= values.goldColor and repaints == before + 1)
     values.categoryColor = { r = 0, g = 0, b = 1 }
     changed("categoryColor")

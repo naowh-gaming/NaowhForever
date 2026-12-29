@@ -304,6 +304,6 @@ local drawn = draws
 check("the gold has its color", note.text.color == "1,1,1")
 gold = { r = 1, g = 0, b = 0.5 }
 repaint()
-check("a new Gold Color shows at once, without a new layout", note.text.color == "1,0,0.5" and draws == drawn)
+check("a new Currency Color shows at once, without a new layout", note.text.color == "1,0,0.5" and draws == drawn)
 
 print(("test-bags-combat-open: %d checks passed"):format(checks))

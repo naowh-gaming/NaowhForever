@@ -1,6 +1,6 @@
 -- Loads the bag window's Bag Worth line (NaowhForever_Bags/View/WorthBar.lua) against stub frames and a stub Market,
 -- and checks: without The Market or with Bag Worth off it makes nothing and takes no room; on, it shows the total and
--- follows it; turning Bag Worth on or off lays the open window out again; and the line grows with Gold Size.
+-- follows it; turning Bag Worth on or off lays the open window out again; and the line grows with Currency Size.
 -- Run from the repo root: lua Tools/regression/test-bags-worth-bar.lua
 local checks = 0
 local function check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -71,7 +71,7 @@ tell()
 check("turned off, the window is laid out again without it", refreshed == 2 and B.WorthBar.Update({}, 24) == 0
     and not bar.shown and made == 1)
 on = true
-check("at the default Gold Size its text is a line of 15 in 22", B.WorthBar.Update({}, 20) == 22 and bar.height == 22
+check("at the default Currency Size its text is a line of 15 in 22", B.WorthBar.Update({}, 20) == 22 and bar.height == 22
     and drawn == 12 and B.WorthBar.Line() == 15)
 for points, height in pairs({ [8] = 22, [15] = 22, [16] = 24, [18] = 26, [28] = 38 }) do
     size = points
