@@ -354,6 +354,17 @@ Fresh(nil, { 310, 308 })
 Check(Q.Available(403), "nor does taking it close the barrel's")
 Fresh({ 310 })
 Check(Q.State(308) == "closed" and Q.State(403) == "closed", "both close once Bitter Rivals is done")
+Shipped(WARRIOR, 60)
+Fresh()
+local plaguelands
+for _, area in ipairs(D.Zones) do
+    if area.name == "Eastern Plaguelands" then plaguelands = area end
+end
+local before = Q.ZoneProgress(plaguelands)
+Fresh({ 9131 })
+Check(not Q.Repeatable(9131) and Q.ZoneProgress(plaguelands) == before + 1,
+    "Binding the Dreadnaught is done once and counts toward Eastern Plaguelands")
+Check(Q.Repeatable(9132) and Q.Available(9132), "and opens the repeatable Dark Iron Scraps")
 Shipped(PALADIN, 13)
 Fresh({ 1781, 1786 }, { 1787 })
 Check(Q.Expected(1790, 1787) == "open" and Loses(1787), "a spare Symbol of Life is no breadcrumb")

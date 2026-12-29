@@ -139,7 +139,8 @@ quest and creature pages. Do not edit them by hand: change the tool and run it a
   copper, then each reputation), and `D.Instances[questID]`: the area ID of the instance a dungeon, raid or
   battleground quest is for, named in the client with `C_Map.GetAreaInfo`. In `Gains.lua`, from
   `Tools/build/quest_gains.py`: Wowhead Forever's quest rows, cached in `Tools/data/quest_gains.json`.
-- `D.Repeatable[questID] = true`: quests you can do again and again (Wowhead's repeatable flag).
+- `D.Repeatable[questID] = true`: quests you can do again and again, by the catalog's
+  specialFlags, or Wowhead's repeatable list for a quest the catalog lacks.
 - `D.Dungeon[questID] = true`: dungeon, raid and battleground quests, listed in the zone their quest
   giver stands in. Wowhead files them under the instance, so no zone page has them: they come from
   `Tools/build/dungeon_quests.py` (the Dungeon Journal's list and spots, CMaNGOS's levels, races,
