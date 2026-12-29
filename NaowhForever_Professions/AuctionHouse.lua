@@ -53,7 +53,6 @@ end
 local function SearchAuctionHouse(name)
     if not (name and AuctionHouseOpen()) then return end
     local ah = _G.AuctionHouseFrame
-    -- Searching through Blizzard's window from here would taint the bags' right-click (README).
     C_AuctionHouse.SendBrowseQuery({ searchString = name, filters = ALL_QUALITIES,
         sorts = ah:GetSortsForContext(ah:GetBrowseSearchContext()) })
     local market = ns.Market
