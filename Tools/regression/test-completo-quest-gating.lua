@@ -2,7 +2,8 @@
 -- count and off its giver's !: one of its exclusive group or its breadcrumb's target done or in your log,
 -- a quest that needs it done or in your log, a profession you lack or are short of its rank in, a camp
 -- recipe you know, a level or a reputation past what it is given to, a quest that closes it done or in
--- your log, or the one it is given until done, or one Forever does not offer yet. One needing more reputation
+-- your log, or the one it is given until done, or one Forever does not offer yet. One that is part of another
+-- waits for that one to be in your log, and closes once it is done. One needing more reputation
 -- is "Needs reputation". A closed quest its giver offers is open for good. Taking a quest loses the breadcrumbs and the
 -- quests it closes that you could still take, but no choice of one of two, no other lead-in once you have one, no
 -- repeatable or reopened one, and a grey one only when asked for. What each quest loses is worked out on the first ask.
@@ -284,8 +285,11 @@ Check(D.MinReputation[98911][1] == 2798 and D.MinReputation[98913][1] == 2799 an
     "Darkspear's Care Packages need the Darkspear, Theramore's Theramore, the Basic ones up to level 39")
 Check(D.MaxLevel[8368] == 19 and D.Breadcrumb[163] == 5 and D.Until[1462] == 1521,
     "Warsong Gulch's first bracket, Raven Hill to Jitters' Growling Gut, Earth Sapta until Call of Earth")
-Check(D.Until[1442] == 1654 and D.Until[1655] == 1654 and D.Until[3450] == 3449,
-    "a quest that is part of another is given until that one is done")
+Check(D.PartOf[1442] == 1654 and D.PartOf[1655] == 1654 and D.PartOf[3450] == 3449 and D.Until[1442] == nil,
+    "the quests that are part of another, given only during it")
+for id, whole in pairs(D.PartOf) do
+    Check(D.Quests[id] and D.Quests[whole], "the quest " .. id .. " and the one it is part of are both listed")
+end
 Check(D.ClosedBy[282][1] == 287 and D.ClosedBy[805][1] == 808,
     "Senir's Observations closes with Frostmane Hold, and the breadcrumb disabledByQuest names with its quest")
 Check(D.Quests[1203] and D.Quests[8769] and D.Quests[81570] == nil and D.Quests[79637] == nil and not GroupOf(1203),
@@ -329,11 +333,17 @@ Fresh(nil, { 7638 })
 Check(Q.State(7670) == "closed" and Q.Expected(7670, 7638) == "open" and Loses(7638),
     "and so is Lord Grayson Shadowbreaker from Stormwind or Ironforge")
 Shipped(PALADIN, 30)
+Fresh({ 1653 })
+Check(Q.State(1442) == "later" and not Q.Available(1442), "Seeking the Kor Gem waits for The Test of Righteousness")
+Check(#Q.Blocking(1442) == 1 and Q.Blocking(1442)[1] == 1654, "and says so")
 Fresh({ 1653 }, { 1654 })
-Check(Q.Repeatable(1442) and Q.State(1442) == "open", "Seeking the Kor Gem is given during The Test of Righteousness")
+Check(Q.Repeatable(1442) and Q.Available(1442) and #Q.Blocking(1442) == 0, "it is given with that one in your log")
+Fresh(nil, { 1654 })
+Check(Q.State(1442) == "later" and Q.Blocking(1442)[1] == 1653, "its other requirements still hold it back")
 Fresh({ 1653, 1654 })
 Check(Q.State(1442) == "closed", "and not after it, though the game never flags a repeatable quest as done")
 Q.SetReopened(1442)
+Q.SetOpened(1442)
 Check(Q.State(1442) == "open", "unless Thundris Windweaver offers it all the same")
 Shipped(PALADIN, 13)
 Fresh({ 1781, 1786 }, { 1787 })

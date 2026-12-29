@@ -23,7 +23,7 @@ local NONE = {}
 
 local mine, zoneOf, chains, chainOf, closers, recipes, needs, teaches, breadcrumbsTo, loses
 local ranks, untils, maxLevels, minReps, maxReps, factions
-local opened, reopened = {}, {}
+local opened, reopened, partOf = {}, {}, {}
 local done, logged, skills, known, standings = {}, {}, {}, {}, {}
 local byMap, classQuests
 local zoneChains, zoneSingles, seenChain = {}, {}, {}
@@ -91,6 +91,7 @@ end
 local function IndexClosers()
     closers, recipes, factions, breadcrumbsTo = {}, {}, {}, {}
     needs, teaches, ranks, untils = D.Profession or NONE, D.Recipe or NONE, D.SkillRank or NONE, D.Until or NONE
+    partOf = D.PartOf or NONE
     maxLevels, minReps, maxReps = D.MaxLevel or NONE, D.MinReputation or NONE, D.MaxReputation or NONE
     local groupOf = {}
     for _, group in ipairs(D.Exclusive or NONE) do
@@ -230,7 +231,7 @@ local function Closed(id, taken)
         state = "unavailable"
     elseif skill and (skills[skill] or 0) < (ranks[id] or 1) then
         state = "skill"
-    elseif known[teaches[id]] or done[untils[id]] or Outgrown(id) then
+    elseif known[teaches[id]] or done[untils[id]] or done[partOf[id]] or Outgrown(id) then
         state = "closed"
     else
         local list = closers[id] or NONE
@@ -537,6 +538,8 @@ local function Met(element)
 end
 
 function Q.Opened(id)
+    local whole = partOf[id]
+    if whole and not Q.InLog(whole) then return opened[id] == true end
     for _, element in ipairs(D.Requires[id] or NONE) do
         if not Met(element) then return opened[id] == true end
     end
@@ -553,6 +556,8 @@ end
 
 function Q.Blocking(id)
     wipe(blocking)
+    local whole = partOf[id]
+    if whole and not Q.InLog(whole) then blocking[1] = whole end
     for _, element in ipairs(D.Requires[id] or NONE) do
         if not Met(element) then
             local first = element
