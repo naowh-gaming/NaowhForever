@@ -794,6 +794,7 @@ local function BuildFlyout()
     B.Themes.Paint(flyout)
     flyout:Hide()
     flyoutView = Layout.New(flyout)
+    B.Tray.Avoid(flyout)
 end
 
 local function BuildActions()
@@ -830,6 +831,7 @@ end
 
 local function Build()
     window = Parts.Window(START_W, START_H, POSITION, SPOT)
+    B.Tray.Avoid(window)
     window.backdrop:Paint(1)
     B.Themes.Paint(window)
     window:SetScript("OnKeyDown", OnKey)

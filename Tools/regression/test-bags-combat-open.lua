@@ -13,6 +13,7 @@ local fighting, sorting, holding, behind, quiver = false, false, nil, nil, nil
 local fresh, held = {}, {}
 local frames, timers, made = {}, {}, {}
 local B, changed, shown
+local avoided = 0
 
 local function Region()
     local r = setmetatable({ scripts = {}, events = {}, shown = true },
@@ -84,7 +85,7 @@ B = { C = setmetatable({ BAGS = { BACKPACK, FIRST_BAG }, REAGENT_BAG = REAGENT, 
         Done = noop, Placed = function() return {} end, Section = function() return 0 end,
         IsAmmoBag = function(bag) return bag == quiver end, Plain = DrawBags, ByBag = DrawByBag },
     BagBar = { New = Region, Arrow = Labelled, AlignTitle = noop, Set = noop, Paint = noop, Width = function() return 100 end },
-    Mover = { Where = noop, Busy = noop }, QuickBar = { Update = function() return 0 end, Hold = function(height) return height end, Reset = noop }, WorthBar = { Update = function() return 0 end }, Takeover = {}, Sections = { Any = noop } }
+    Mover = { Where = noop, Busy = noop }, QuickBar = { Update = function() return 0 end, Hold = function(height) return height end, Reset = noop }, Tray = { Avoid = function() avoided = avoided + 1 end }, WorthBar = { Update = function() return 0 end }, Takeover = {}, Sections = { Any = noop } }
 local rereads = 0
 local ns = { Bags = B, UI = {}, L = function(text) return text end, Button = Labelled, Tooltip = noop, Border = noop,
     UIScale = function() return 1 end,
@@ -141,6 +142,7 @@ check("off, nothing is made or listened for", #frames == 0 and #made == 0)
 
 B.Window.Apply(true)
 check("on, every slot has its button at login", #made == Slots())
+check("the strip of empty sections keeps clear of the window and its keyring", avoided == 2)
 check("and the window stays closed", not B.Window.IsShown())
 local anyShown = false
 for _, button in ipairs(made) do anyShown = anyShown or button:IsShown() end

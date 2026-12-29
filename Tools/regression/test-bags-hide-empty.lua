@@ -4,13 +4,15 @@
 -- is back as soon as an item its rule or pin takes arrives, and a folded one with items stays; one that empties while you
 -- look waits until the mouse is off the window, nothing is held and no sort runs; one you just made shows until the window
 -- closes; with Hold Places its gap keeps it; and while an item is held the hidden ones are on a strip outside the window
--- that takes the drop, moves no tile, and stays where it is until you let go.
+-- that takes the drop, moves no tile, and stays where it is until you let go. The strip is never over a window, the logo that
+-- sticks out of it in the Forever skin, the keyring, Bag Space or the other strip while there is room, and is drawn above them.
 -- Run from the repo root: lua Tools/regression/test-bags-hide-empty.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
 local function noop() end
 
 local mouse, cursor, sorting, timers, window, trays = nil, nil, false, {}, nil, {}
+local screen
 local Widget = {}
 Widget.__index = function(_, key)
     return Widget[key] or (type(key) == "string" and key:find("^%u") and noop or nil)
@@ -35,7 +37,18 @@ function Widget:SetWidth(w) self.w = w end
 function Widget:SetHeight(h) self.h = h end
 function Widget:GetWidth() return self.w end
 function Widget:GetHeight() return self.h end
-function Widget:GetEffectiveScale() return 1 end
+function Widget:GetEffectiveScale() return self.scale or self.parent and self.parent:GetEffectiveScale() or 1 end
+function Widget:SetFrameStrata(strata) self.strata = strata end
+function Widget:GetScaledRect()
+    local scale, left, bottom, w, h = self:GetEffectiveScale(), self.left, self.bottom, self.w, self.h
+    if self.top and bottom then h = self.top - bottom end
+    if self.point == "BOTTOMLEFT" then
+        local at = screen:GetEffectiveScale() / scale
+        left, bottom = self.x + screen.left * at, self.y + screen.bottom * at
+    end
+    if not (left and bottom) then return nil end
+    return left * scale, bottom * scale, w * scale, h * scale
+end
 function Widget:GetFrameLevel() return 1 end
 function Widget:GetParent() return self.parent end
 function Widget:GetLeft() return self.left end
@@ -63,9 +76,10 @@ local ns = {
     Shared = { Bags = {}, Style = { SMALL_SIZE = 11, TEXT_SIZE = 12 },
         Parts = { Link = function() return New() end, SetLink = noop, Backdrop = New, WindowEdge = noop } },
 }
-local screen, tooltip, told = New(), New(), {}
+local tooltip, told = New(), {}
+screen = New()
 function tooltip.AddLine(_, text) told[#told + 1] = text end
-screen.h, screen.w = 1000, 1600
+screen.h, screen.w, screen.left, screen.bottom = 1000, 1600, 0, 0
 local env = setmetatable({
     _G = { NaowhForever = ns }, UIParent = screen, unpack = unpack,
     wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
@@ -148,6 +162,16 @@ local function Fill(names) for slot = 1, SLOTS do Put(slot, names[slot]) end end
 
 window = New()
 window.left, window.top, window.bottom, window.w = 600, 700, 100, 400
+local LOGO, HEADER = 24, 46
+local function Inside(logo)
+    function logo.GetScaledRect()
+        if not window.left then return nil end
+        return window.left + 9, window.top - (HEADER + LOGO) / 2, LOGO, LOGO
+    end
+    return logo
+end
+window.logo = Inside(New(window))
+if Tray.Avoid then Tray.Avoid(window) end
 local function View(kind)
     local v = Layout.New(New(window), kind)
     v.Redraw = function() v.redrawn = true end
@@ -345,12 +369,15 @@ for _, case in ipairs({ { "By Type", false, "bags" }, { "By Bag", true, "bags" }
     Check("and not a tile or title moves" .. how, Same(seen, Shot()) and #timers == first)
     Check("above the window, outside it" .. how, tray.x == window.left and tray.y > window.top)
     local x, y = tray.x, tray.y
-    window.top = 760
+    window.bottom = 60
     local more = store.Add("More", "nothing like this")
     Reopen()
     Tray.Update(view)
-    Check("while you hold it the strip stays put, whatever the window does" .. how, tray.x == x and tray.y == y
+    Check("while you hold it the strip stays put as the window grows beside it" .. how, tray.x == x and tray.y == y
         and tray.chips[2] == nil)
+    window.top, window.bottom = 760, 100
+    Tray.Update(view)
+    Check("but not when the window grows over it" .. how, tray.x == x and tray.y > window.top)
     window.top = 700
     chip.scripts.OnReceiveDrag(chip)
     Check("a drop pins the item to the section" .. how, store.PinOf(1) == bows and cursor == nil)
@@ -402,7 +429,8 @@ for _, case in ipairs({ { "By Type", false, "bags" }, { "By Bag", true, "bags" }
     Tray.Update(view)
     cursor = 1
     Tray.Update(view)
-    Check("and on a window that fills the screen, above, kept on it" .. how, tray.y > window.top and tray.x == 5)
+    Check("and on a window that fills the screen, at its top, beside the logo" .. how, tray.y + tray.h == screen.h
+        and tray.x > window.left + 9 + LOGO and tray.x + tray.w <= window.left + window.w)
     window.left, screen.w = 600, 1600
     window.top, window.bottom = 700, 100
     ns.BagsSettings.Set("hideEmpty", false)
@@ -415,6 +443,7 @@ for _, case in ipairs({ { "By Type", false, "bags" }, { "By Bag", true, "bags" }
     Reopen()
     cursor = 1
     Tray.Update(view)
+    Check("many fit beside the logo" .. how, tray.w <= window.w - (9 + LOGO) - 4)
     local pad, tall, lines, fits, apart = B.C.BAG_PAD, 24, {}, true, true
     for i, c in ipairs(tray.chips) do
         lines[c.y] = (lines[c.y] or 0) + 1
@@ -646,6 +675,7 @@ for seed = 1, tonumber(arg and arg[1]) or 60 do
         Check("seed " .. seed .. ": one wait at a time", #timers <= 1)
     end
     mouse, cursor, sorting = nil, nil, false
+    Tray.Update(view)
     Tick()
     Tick()
     if values.holdPlaces and not byBag then Reopen() end
@@ -656,5 +686,193 @@ for seed = 1, tonumber(arg and arg[1]) or 60 do
     end
     Check("seed " .. seed .. ": and nothing waits", #timers == 0)
 end
+
+-- The strip and all that sticks out: the logo and title bar of the Forever skin, the keyring, Bag Space, the bank and its
+-- strip. Sizes are the ones the skin draws; the ring's art is wider than the logo's own frame.
+local SIDE, TITLE_H, RING, RING_X, RING_TOP = 2, 21, 78, -15, 38
+local function Box(region)
+    local left, bottom, w, h = region:GetScaledRect()
+    return { left, bottom, left + w, bottom + h }
+end
+local function Over(a, b) return a[1] < b[3] - 0.01 and a[3] > b[1] + 0.01 and a[2] < b[4] - 0.01 and a[4] > b[2] + 0.01 end
+local function Skinned(frame, on)
+    frame.forever = nil
+    if not on then return end
+    local chrome, ring = New(frame), New(frame)
+    function chrome.GetScaledRect()
+        local s = frame:GetEffectiveScale()
+        return (frame.left - SIDE) * s, (frame.bottom - SIDE) * s, (frame.w + 2 * SIDE) * s,
+            (frame.top - frame.bottom + TITLE_H + SIDE) * s
+    end
+    function ring.GetScaledRect()
+        local s = frame:GetEffectiveScale()
+        return (frame.left + RING_X) * s, (frame.top + RING_TOP - RING) * s, RING * s, RING * s
+    end
+    chrome.portrait = { [math.random(2) == 1 and "ringArt" or "ring"] = ring }
+    frame.forever = chrome
+end
+local function Logo(frame)
+    local portrait = frame.forever and frame.forever.portrait
+    return portrait and (portrait.ringArt or portrait.ring) or frame.logo
+end
+
+values = { hideEmpty = true, byBag = true }
+for _, fn in ipairs(listeners) do fn("bagSections") end
+view, mouse, cursor, sorting, timers, combine = View("bags"), nil, nil, false, {}, nil
+Fill({ "axe", "ore" })
+for _, name in ipairs({ "Camping Gear", "Consumes", "Vendor" }) do Sec.Add("bags", name, "nothing like this") end
+Reopen()
+window.left, window.top, window.bottom, window.w = 600, 700, 100, 400
+Skinned(window, true)
+cursor = 1
+Tray.Update(view)
+local strip = trays[#trays]
+Check("the strip is clear of the NF logo", strip:IsShown() and not Over(Box(strip), Box(Logo(window))))
+Check("and of the title bar the logo is on", not Over(Box(strip), Box(window.forever)))
+Check("close above it, inside the window's width", strip.y - (window.top + TITLE_H) <= 10 and strip.x > window.left
+    and strip.x + strip.w <= window.left + window.w)
+Check("and drawn above every bag window, raised or not", strip.strata == "DIALOG")
+cursor = nil
+Tray.Update(view)
+
+window.top = 990
+cursor = 1
+Tray.Update(view)
+local wasX, wasY = strip.x, strip.y
+Check("with no room above, it is below", wasY + strip.h < window.bottom)
+window.top = 700
+Tray.Update(view)
+Check("where it stays, though there is room above by now", strip.x == wasX and strip.y == wasY)
+cursor = nil
+Tray.Update(view)
+window.top, window.bottom, cursor = 990, 10, 1
+Tray.Update(view)
+wasX, wasY = strip.x, strip.y
+Check("left of the window, clear of the logo there", wasX + strip.w < window.left + RING_X)
+window.top, window.bottom = 800, 100
+Tray.Update(view)
+Check("where it stays too", strip.x == wasX and strip.y == wasY)
+cursor = nil
+Tray.Update(view)
+window.left, window.top, window.bottom, cursor = -120, 700, 100, 1
+Tray.Update(view)
+Check("a window half off the screen has it on the screen, above", strip.x == 0
+    and strip.y > window.top + TITLE_H)
+cursor, window.left = nil, 600
+Tray.Update(view)
+
+local bank, flyout, card = New(), New(), New()
+bank.logo = New(bank)
+Tray.Avoid(bank)
+Tray.Avoid(flyout)
+env._G.NaowhForeverBagSpace = { card = card }
+local bankView = Layout.New(New(bank), "bank")
+local clear, tight, bankStrip, both = 0, 0, nil, 0
+env.CreateFrame = function(_, _, parent)
+    local frame = New(parent)
+    if parent == bank then bankStrip = bankStrip or frame end
+    return frame
+end
+for seed = 1, tonumber(arg and arg[1]) or 300 do
+    math.randomseed(seed)
+    local R = math.random
+    screen.w, screen.h, screen.scale = R(1000, 2400), R(700, 1200), R(50, 110) / 100
+    screen.left, screen.bottom = R(0, 1) * 20, R(0, 1) * 20
+    local wide, tall = (screen.left + screen.w) * screen.scale, (screen.bottom + screen.h) * screen.scale
+    local leftmost, lowest = screen.left * screen.scale, screen.bottom * screen.scale
+    window.scale = screen.scale * R(70, 130) / 100
+    bank.scale = window.scale
+    local function Move(frame, side)
+        frame.w = R(300, 480)
+        local h = math.min(R(150, 900), tall / frame.scale - 60)
+        local x = side == 1 and R(-20, 80) or R(-20, math.max(0, math.floor(wide / frame.scale - frame.w + 20)))
+        frame.left, frame.bottom = x, R(0, math.max(0, math.floor(tall / frame.scale - h)))
+        frame.top = frame.bottom + h
+    end
+    Move(window, R(2))
+    Move(bank, 1)
+    bank.shown = R(2) == 1
+    local skin = R(3) > 1
+    Skinned(window, skin)
+    Skinned(bank, skin)
+    for _, frame in ipairs({ window, bank }) do
+        if not skin then
+            function frame.logo.GetScaledRect()
+                local s = frame:GetEffectiveScale()
+                return (frame.left + 9) * s, (frame.top - (HEADER + LOGO) / 2) * s, LOGO * s, LOGO * s
+            end
+        end
+    end
+    flyout.shown, flyout.scale, flyout.w, flyout.h = R(3) == 1, window.scale, 180, R(60, 300)
+    flyout.left = R(2) == 1 and window.left - flyout.w - 4 or window.left + window.w + 4
+    flyout.bottom = window.top - flyout.h
+    card.shown, card.scale, card.w, card.h = R(3) == 1, screen.scale, R(80, 260), R(50, 120)
+    card.left = window.left * window.scale / card.scale
+    card.bottom = R(2) == 1 and (window.top * window.scale) / card.scale + 4 or (window.bottom * window.scale) / card.scale - card.h - 4
+    values.bagSections = nil
+    for _, fn in ipairs(listeners) do fn("bagSections") end
+    for i = 1, R(1, 12) do Sec.Add("bags", ("Section "):rep(R(2)) .. i, "nothing like this") end
+    if R(2) == 1 then Sec.Add("bank", "Stuff", "nothing like this") end
+    Reopen()
+    Draw(bankView)
+    Reopen(bankView)
+    cursor = nil
+    Tray.Update(view)
+    Tray.Update(bankView)
+    local function Strips()
+        return bank.shown and bankStrip and { strip, bankStrip } or { strip }
+    end
+    local function Judge(what)
+        for _, s in ipairs(Strips()) do
+            if s:IsVisible() then
+                local at, own, walls = Box(s), s:GetParent(), {}
+                local how = ("seed %d, %s: "):format(seed, what)
+                Check(how .. "it is on the screen", at[1] >= leftmost - 0.01 and at[2] >= lowest - 0.01 and at[3] <= wide + 0.01 and at[4] <= tall + 0.01)
+                Check(how .. "it is drawn above", s.strata == "DIALOG")
+                for _, frame in ipairs({ window, bank, flyout, card }) do
+                    if frame:IsShown() then
+                        walls[#walls + 1] = Box(frame.forever or frame)
+                        if frame.forever then walls[#walls + 1] = Box(Logo(frame)) end
+                    end
+                end
+                for _, other in ipairs(Strips()) do
+                    if other ~= s and other:IsVisible() then walls[#walls + 1] = Box(other) end
+                end
+                local hit, most = false, { wide, tall, 0, 0 }
+                for _, wall in ipairs(walls) do
+                    hit = hit or Over(at, wall)
+                    for i = 1, 2 do most[i], most[i + 2] = math.min(most[i], wall[i]), math.max(most[i + 2], wall[i + 2]) end
+                end
+                local w, h, gap = at[3] - at[1], at[4] - at[2], 5 * window.scale
+                local room = tall - most[4] >= h + gap or most[2] - lowest >= h + gap or most[1] - leftmost >= w + gap or wide - most[3] >= w + gap
+                Check(how .. "with room for it, it covers nothing", not (hit and room))
+                local inside = own.left * own.scale >= leftmost and (own.left + own.w) * own.scale <= wide
+                Check(how .. "it never covers its own logo", not inside or not Over(at, Box(Logo(own))))
+                if hit then tight = tight + 1 else clear = clear + 1 end
+            end
+        end
+    end
+    cursor = 1
+    Tray.Update(view)
+    if bank.shown then Tray.Update(bankView) end
+    Judge("picked up")
+    if bank.shown and bankStrip and bankStrip:IsShown() and strip:IsShown() then both = both + 1 end
+    local spots = {}
+    for i, s in ipairs(Strips()) do spots[i] = table.concat(Box(s), ",") end
+    Tray.Update(view)
+    for i, s in ipairs(Strips()) do
+        Check("seed " .. seed .. ": nothing changed, nothing moves", spots[i] == table.concat(Box(s), ","))
+    end
+    window.top = math.min(window.top + R(0, 120), tall / window.scale)
+    window.bottom = math.max(0, window.bottom - R(0, 120))
+    if not bank.shown and R(2) == 1 then
+        bank.shown = true
+        Tray.Update(bankView)
+    end
+    Tray.Update(view)
+    Judge("the windows changed while it is held")
+end
+Check("the random windows have both room and none", clear > 3 * tight and tight > 0
+    and both > 0)
 
 print(("PASS bags hide empty: %d checks"):format(checks))

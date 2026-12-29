@@ -244,7 +244,11 @@ NaowhForever_Bags/
 - Hide Empty Sections (`hideEmpty`) only ever hides your own sections, never a built-in one, and nothing about it is
   saved per section. The strip of titles (`View/Tray.lua`) is outside the window, above it, or below or beside it
   when there is no room, because putting the titles back among the items would move every tile as you pick one up. It is
-  laid out once per hold and pinned to the screen, so what you aim at stays put while loot arrives or the window grows.
+  laid out once per hold and pinned to the screen, so what you aim at stays put while loot arrives, and moves only when
+  something grows over it. It keeps clear of what is drawn past a window's own edges (the Forever skin's title bar and
+  logo, which the window's size leaves out), the keyring, Bag Space and the other windows given to `Tray.Avoid`. Its lines
+  are as wide as the room beside the logo, so with no room anywhere it lies over the header with the logo still in sight,
+  and its `DIALOG` strata draws it above the windows, which a frame level can't once one is raised.
   A section that empties while the window is open keeps its title until the mouse is off the window and nothing is held
   or being sorted (`Layout.Leave`, one timer, only while such a section waits): a moved item can be in no slot for a
   second, and a title that went at once would shift the tiles under your next click. A section you make, import or unhide

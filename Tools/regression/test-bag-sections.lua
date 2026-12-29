@@ -793,6 +793,8 @@ env.C_Bank = { CanViewBank = function() return false end, CloseBankFrame = funct
 env.C_Timer.After = function(_, fn) timers[#timers + 1] = fn end
 env.GameTooltip_Hide = function() end
 B.News = { OnChange = function() end }
+local avoided = 0
+B.Tray = { Avoid = function() avoided = avoided + 1 end }
 Load("NaowhForever_Bags/UI/BankWindow.lua")
 
 values.bagSections, values.bagPins, values.categories = nil, nil, false
@@ -802,6 +804,7 @@ Sec.Add("bank", "Heals", "healing")
 B.BankWindow.Apply(true)
 local listener = made[#made]
 listener.scripts.OnEvent(listener, "BANKFRAME_OPENED")
+Check("the strip of empty sections keeps clear of the bank", avoided == 1)
 local bankEvents
 for _, f in ipairs(made) do
     if f ~= listener and f.scripts and f.scripts.OnEvent then bankEvents = f end

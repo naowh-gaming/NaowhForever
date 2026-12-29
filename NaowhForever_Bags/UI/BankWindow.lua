@@ -466,6 +466,7 @@ end
 
 local function Build()
     window = Parts.Window(START_W, START_H, POSITION, SPOT)
+    B.Tray.Avoid(window)
     window.backdrop:Paint(1)
     B.Themes.Paint(window)
     local close = Parts.TitleBar(window, TEXT_TITLE, "", PAGE)
