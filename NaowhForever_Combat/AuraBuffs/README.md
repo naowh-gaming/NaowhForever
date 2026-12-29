@@ -241,8 +241,8 @@ NaowhForever_Combat/AuraBuffs/
   the row only holds groups you carry. The groups follow the first aura each elixir applies: one per stat
   (Elixir of Ferocity is Strength, Elixir of Cunning Agility, Elixir of the Phalanx Health, Wicked Regeneration
   with the Troll's Bloods), and the four that also give 2% crit (Grizzly, Owl, Sages, Whale) one
-  Critical Strike group of their own. Each of those four keeps its stat in `stats`, so a stronger scroll or class
-  buff of that stat still blocks it. Elixir of the Mongoose (first aura Agility) is in the Agility group: Robin
+  Critical Strike group of their own. Each of those four keeps its stat in `stats`, so one whose stat a stronger
+  scroll or class buff covers is offered only while no better one is carried. Elixir of the Mongoose (first aura Agility) is in the Agility group: Robin
   saw it and Greater Agility both remind, though they do not stack. Its buff still counts for the Critical Strike
   group. Juju Power is in the Strength group and Juju Might with the Firewaters, which they do not stack with on
   Forever (Robin). Forever keeps the classic IDs for flasks, elixirs, scrolls and class
@@ -452,10 +452,12 @@ NaowhForever_Combat/AuraBuffs/
   (the scroll's `raid` family, with `amounts` on `D.RAID`, build 1.60.1.71091): Gingi was asked for an
   Intellect elixir the game would not let them drink over their Intellect buff.
 - Elixir of the Sages gives Intellect and Spirit (`second` on its group), so it is left out only while both are
-  outranked (`D.SECOND_OUTRANKED_BY`): brag wanted it for the Spirit under Arcane Intellect. A stronger buff zeroes
-  only its own stat: WoWSims' in-game check drank a Spirit and crit elixir under Divine Spirit and read 0 Spirit on it
-  (EV-0185). Elixir of the Sages itself was not checked. In a battleground its icon stays even while hidden
-  buffs cover both stats, as the aura display cannot ask for two at once.
+  outranked (`D.SECOND_OUTRANKED_BY`): brag wanted it for the Spirit under Arcane Intellect. The four 2% crit
+  elixirs are never left out, as no scroll or class buff covers the crit (an empty list there). `Useful` offers a
+  half covered one only while its group has nothing carried that counts in full, so an Owl under Arcane Intellect
+  gives way to a Grizzly. A stronger buff zeroes only its own stat: WoWSims' in-game check drank Elixir of Sages under
+  Divine Spirit and read 0 Spirit on it (EV-0185). Elixir of the Sages itself was not checked. In a battleground a
+  hidden buff does not cover these icons, as the aura display cannot ask for two at once.
 - A raid buff does not count a member as missing it while they wear a scroll of its stat stronger than the highest
   rank you know (`outranked` on the `D.RAID` family, keyed by that rank, build 1.60.1.71309): z0mb was left with a
   reminder for a buff the game would not let them cast. Forever's Fortitude is stronger than Classic's (rank 6 is

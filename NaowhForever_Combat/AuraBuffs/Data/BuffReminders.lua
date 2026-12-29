@@ -141,7 +141,7 @@ for _, scroll in ipairs(D.SCROLLS) do
     end
 end
 
--- A stronger buff zeroes only its own stat, so an elixir with a second stat is outranked only when both are.
+-- A stronger buff zeroes only its own stat, so an elixir with a second effect is outranked only when both are.
 D.OUTRANKED_BY, D.SECOND_OUTRANKED_BY = {}, {}
 local function AddOutranked(into, items, amounts, others, otherAmounts)
     for i, id in ipairs(items) do
@@ -158,6 +158,7 @@ for _, elixir in ipairs(D.ELIXIRS) do
         local stat = elixir.stats and elixir.stats[i] or elixir.scroll or elixir.stat
         local second = elixir.second and elixir.second[id]
         local item, amount = { id }, { elixir.amounts[i] }
+        if elixir.stats then D.SECOND_OUTRANKED_BY[id] = {} end -- no class buff or scroll covers the crit
         for _, scroll in ipairs(D.SCROLLS) do
             local into = scroll.stat == stat and D.OUTRANKED_BY or scroll.stat == second and D.SECOND_OUTRANKED_BY
             if into then

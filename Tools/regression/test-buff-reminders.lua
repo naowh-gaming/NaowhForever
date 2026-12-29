@@ -1055,7 +1055,7 @@ end
 
 -- A stronger Arcane Intellect or Divine Spirit blocks the same stat's elixir in game, so it does not remind.
 do
-    local WISDOM, GREATER_INTELLECT, SPIRIT_ELIXIR = 3383, 9179, 250348
+    local WISDOM, GREATER_INTELLECT, GREATER_SPIRIT = 3383, 9179, 250347
     local t = Fixture({ settings = { personalBuffs = false }, instance = "raid",
         bags = { WISDOM }, auras = { player = { { 1461, 1700, 1800 } } } })
     t.Login()
@@ -1066,11 +1066,11 @@ do
     t.state.auras.player = { { 23028, 1700, 1800 } }
     t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
     Check("Arcane Brilliance (+31) up: Elixir of Greater Intellect does not remind", t.Shown(), "")
-    t.state.bags = { SPIRIT_ELIXIR }
+    t.state.bags = { GREATER_SPIRIT }
     t.state.auras.player = { { 27841, 1700, 1800 } }
     t.Fire("UNIT_AURA", "player")
     t.Fire("BAG_UPDATE_DELAYED"); t.Advance(0.5)
-    Check("Divine Spirit (+40) up: the +25 Spirit elixir does not remind", t.Shown(), "")
+    Check("Divine Spirit (+40) up: Elixir of Greater Spirit (+18) does not remind", t.Shown(), "")
 end
 
 -- Elixir of the Sages gives Intellect and Spirit, and a stronger buff of one leaves the other counting.
@@ -1087,6 +1087,14 @@ do
     t.state.auras.player = { INTELLECT, SPIRIT }
     t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
     Check("both up: nothing on it counts", t.Shown(), "")
+    t.state.bags = { SAGES, 9179 }
+    t.state.auras.player = { { 10156, 1700, 1800 } }
+    t.Fire("UNIT_AURA", "player")
+    t.Fire("BAG_UPDATE_DELAYED"); t.Advance(0.5)
+    Check("Arcane Intellect (+22) up: Greater Intellect (+25) counts in full, so it is offered", t.Shown(), "item:9179")
+    t.state.auras.player = { INTELLECT }
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("Arcane Intellect (+31) up: only the Sages still does anything", t.Shown(), "item:" .. SAGES)
     t.state.bags = { 1712 }
     t.state.auras.player = { { 17535, 3000, 3600 } }
     t.Fire("UNIT_AURA", "player")
@@ -1292,6 +1300,29 @@ do
     local cell
     for _, f in ipairs(t.frames) do if rawget(f, "items") and f.shown then cell = f end end
     Check("the blocked Owl is not in its menu", table.concat(cell.items, " "), "250351")
+end
+
+-- Its crit still counts, so a blocked one reminds while no better one is carried.
+do
+    local OWL, WHALE, SAGES = 250337, 250348, 250338
+    local t = Fixture({ settings = { personalBuffs = false }, instance = "raid", bags = { OWL },
+        levels = { [OWL] = 50, [WHALE] = 46 }, auras = { player = { { 10157, 3000, 3600 } } } })
+    t.Login()
+    Check("Arcane Intellect up, only the Owl carried", t.Shown(), "item:" .. OWL)
+    t.state.bags = { OWL, WHALE }
+    t.Fire("BAG_UPDATE_DELAYED"); t.Advance(0.5)
+    Check("the Whale counts in full, so it is offered", t.Shown(), "item:" .. WHALE)
+    t.state.auras.player = { { 10157, 3000, 3600 }, { 27841, 3000, 3600 } }
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("Divine Spirit up too: back to the higher level one", t.Shown(), "item:" .. OWL)
+    t.state.auras.player = { { 1250981, 3000, 3600 } }
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("one crit elixir up covers the rest", t.Shown(), "")
+    t.state.bags = { SAGES }
+    t.state.auras.player = { { 27841, 3000, 3600 } }
+    t.Fire("UNIT_AURA", "player")
+    t.Fire("BAG_UPDATE_DELAYED"); t.Advance(0.5)
+    Check("Divine Spirit up, only Elixir of Sages carried", t.Shown(), "item:" .. SAGES)
 end
 
 -- With Last Used, a last-used elixir blocked by a stronger buff is not the one offered.
@@ -4393,6 +4424,11 @@ do
     t.Login()
     Check("Elixir of the Sages reminds in a battleground", IconCell(t, "item:13447") ~= nil, true)
     Check("and a hidden Arcane Intellect does not cover it", Watched(t, "item:13447"), false)
+
+    t = Fixture({ instance = "pvp", secret = true, bags = { 250337 }, readable = Readable(1250986, 1250940, 1250941, 1250981, 17538),
+        settings = { consumablesPvP = true, personalBuffs = false } })
+    t.Login()
+    Check("nor the Owl, whose crit still counts", IconCell(t, "item:250337") ~= nil and not Watched(t, "item:250337"), true)
 
     local THORNS = Readable(9910, 9756, 8914, 1075, 782, 467)
     t = Fixture({ instance = "pvp", secret = true, group = "raid", me = "raid1", known = { [9910] = true }, readable = THORNS,
