@@ -3,7 +3,8 @@
 -- a quest that needs it done or in your log, a profession you lack or are short of its rank in, a camp
 -- recipe you know, a level or a reputation past what it is given to, a quest that closes it done or in
 -- your log, or the one it is given until done, or one Forever does not offer yet. One that is part of another
--- waits for that one to be in your log, and closes once it is done. One needing more reputation
+-- waits for that one to be in your log, and closes once it is done. One that needs a repeatable quest opens once
+-- that one is handed in. One needing more reputation
 -- is "Needs reputation". A closed quest its giver offers is open for good. Taking a quest loses the breadcrumbs and the
 -- quests it closes that you could still take, but no choice of one of two, no other lead-in once you have one, no
 -- repeatable or reopened one, and a grey one only when asked for. What each quest loses is worked out on the first ask.
@@ -345,6 +346,18 @@ Check(Q.State(1442) == "closed", "and not after it, though the game never flags 
 Q.SetReopened(1442)
 Q.SetOpened(1442)
 Check(Q.State(1442) == "open", "unless Thundris Windweaver offers it all the same")
+Shipped(PALADIN, 12)
+Fresh()
+Check(Q.State(1642) == "later" and Q.Blocking(1642)[1] == 1641, "The Tome of Divinity waits for the one that gives the book")
+Q.CountTurnIn(1641)
+Fresh()
+Check(Q.Available(1642) and #Q.Blocking(1642) == 0, "and opens once that one is handed in, though it is never flagged as done")
+Check(Q.State(1643) == "later", "the step after it still waits")
+Fresh(nil, { 1642 })
+Check(Q.State(1641) == "closed", "the first closes with the second in your log")
+Q.CountTurnIn(1642)
+Check(account.completoHandedIn["Me-Realm"][1641] and not account.completoHandedIn["Me-Realm"][1642],
+    "only a repeatable quest handed in is kept, per character")
 Shipped(WARRIOR, 8)
 Fresh()
 Check(Q.State(308) == "later" and Q.Blocking(308)[1] == 310, "Distracting Jarven waits for Bitter Rivals")

@@ -17,13 +17,13 @@ local CLASSIC_GREEN_RANGE = 8
 local MISSES_HELD = 2
 local NOT_OFFERED_STORE, TURN_INS_STORE = "completoNotOffered", "completoTurnIns"
 local OPENED_STORE, MINE_STORE, REOPENED_STORE = "completoOpened", "completoMine", "completoReopened"
-local HIDDEN_STORE = "completoHidden"
+local HIDDEN_STORE, HANDED_IN_STORE = "completoHidden", "completoHandedIn"
 local STALE_AFTER = 60
 local NONE = {}
 
 local mine, zoneOf, chains, chainOf, closers, recipes, needs, teaches, breadcrumbsTo, loses
 local ranks, untils, maxLevels, minReps, maxReps, factions
-local opened, reopened, partOf = {}, {}, {}
+local opened, reopened, handedIn, partOf = {}, {}, {}, {}
 local done, logged, skills, known, standings = {}, {}, {}, {}, {}
 local byMap, classQuests
 local zoneChains, zoneSingles, seenChain = {}, {}, {}
@@ -362,6 +362,7 @@ function Q.Refresh()
     Holidays.Read()
     Prepare()
     opened, reopened = CharStore(OPENED_STORE), CharStore(REOPENED_STORE)
+    handedIn = CharStore(HANDED_IN_STORE)
     ReadKnown()
     wipe(done)
     local all = C_QuestLog.GetAllCompletedQuestIDs and C_QuestLog.GetAllCompletedQuestIDs()
@@ -509,6 +510,7 @@ end
 
 function Q.CountTurnIn(id)
     Prepare()
+    if Q.Repeatable(id) then CharStore(HANDED_IN_STORE)[id] = true end
     local zone = zoneOf[id]
     if not zone then return end
     local turnIns = CharStore(TURN_INS_STORE)
@@ -527,11 +529,11 @@ end
 
 local function Met(element)
     if type(element) == "number" then
-        return done[element] or not Counts(element)
+        return done[element] or handedIn[element] or not Counts(element)
     end
     local counted = false
     for _, id in ipairs(element) do
-        if done[id] then return true end
+        if done[id] or handedIn[id] then return true end
         if Counts(id) then counted = true end
     end
     return not counted

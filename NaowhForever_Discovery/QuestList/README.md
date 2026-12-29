@@ -241,7 +241,10 @@ quest and creature pages. Do not edit them by hand: change the tool and run it a
 - `MAX_UNDER` is 10: Wowhead's required level is wrong for some quests (Mending Old Wounds says
   level 15 for a level 60 quest, and the game does not offer it at 15), so no quest is taken as
   needing less than its own level less 10.
-- A repeatable quest is never done for good, so zone counts leave it out.
+- A repeatable quest is never done for good, so zone counts leave it out. One you hand in is kept per
+  character (`completoHandedIn`, from `QUEST_TURNED_IN`), and a quest that needs it then has it: The Tome
+  of Divinity that starts from the book waits for the one that gives you the book. One handed in before
+  this was kept is not known.
 - A quest you can no longer take is "Not offered any more": one of its exclusive group, its breadcrumb's
   target (or one of the target's group), a quest that needs it or one of its `D.ClosedBy` is done or in
   your log, its `D.Until` or `D.PartOf` is done, you know the camp recipe it teaches, or you are past its level or the
@@ -259,8 +262,8 @@ quest and creature pages. Do not edit them by hand: change the tool and run it a
 - Your professions and their ranks (`GetProfessions`), the camp recipes you know
   (`C_SpellBook.IsSpellKnown`), your standing with each faction a quest names
   (`C_Reputation.GetFactionDataByID`; one it gives nothing for holds nothing back), the quests in your
-  log, `completoOpened` and `completoReopened` are read on each refresh with what you have done, not on
-  each check: a zone count checks every quest of every zone. The window and the map's
+  log, `completoOpened`, `completoReopened` and `completoHandedIn` are read on each refresh with what you
+  have done, not on each check: a zone count checks every quest of every zone. The window and the map's
   quest pins also redraw on `SKILL_LINES_CHANGED` and `LEARNED_SPELL_IN_SKILL_LINE` while shown.
   Camping 101: Cooking teaches cooking, so it needs no profession and teaches no recipe.
 - A quest with an unmet requirement is "Needs an earlier quest", with no ! on the map, and its row
