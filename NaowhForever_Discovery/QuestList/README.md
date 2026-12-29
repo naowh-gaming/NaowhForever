@@ -427,7 +427,10 @@ quest and creature pages. Do not edit them by hand: change the tool and run it a
 - In a dungeon a creature's GUID and name are secret (the Dungeon Journal's README, Why), so there the
   game's rare mark alone brings the alert. The card draws the name without reading it, in all the room a
   name has as its width is secret too, and has no kill note, pin or targeting button. Such rares cannot be
-  told apart: they alert again once none has been seen for `HIDDEN_AGAIN` (60 seconds).
+  told apart: they alert again once none has been seen for `HIDDEN_AGAIN` (60 seconds), and one whose
+  nameplate is still up or that is your target counts as seen.
+- A hidden rare's card has the star, not its portrait: a model's `SetUnit` is
+  `RequiresDeclassifiedUnitIdentity`, an error for a creature whose identity is secret.
 - The card's name is cleared (`ClearText`) before each new one: a font string stays secret after a secret text.
 - A rare's waypoint goes to the spawn spot or patrol dot nearest you while you are on its map,
   else to where it spawns most (its first spot).

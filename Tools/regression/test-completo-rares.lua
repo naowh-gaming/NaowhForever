@@ -90,6 +90,10 @@ local function Fixture(settings, units)
         local f = Region()
         f.parent = parent
         f.events, f.unitEvents = {}, {}
+        function f:SetUnit(unit)
+            assert(units[unit].guid ~= SECRET, "SetUnit on a hidden creature is an error")
+            self.unit = unit
+        end
         function f:RegisterForClicks() end
         function f:RegisterEvent(e) self.events[e] = true end
         function f:RegisterUnitEvent(e, unit) self.events[e] = true; self.unitEvents[e] = unit end
@@ -1127,8 +1131,9 @@ do
     Hidden("nameplate5", "rareelite")
     local alert = ns.alert
     Check(alert and alert:IsShown() and alert.name.text == SECRET, "a hidden rare alerts, its name shown")
+    Check(alert.star.shown and not alert.model.shown, "with the star: a hidden creature has no portrait to draw")
     Check(alert.name.width == 218, "in all the room a name has, as its width is secret too")
-    Check(alert.detail.text == "Level 45  \194\183  Rare elite", "its level and kind, with no kill note")
+    Check(alert.detail.text == "Level 45  -  Rare elite", "its level and kind, with no kill note")
     Check(not alert.pin.shown and env.sounds == 1, "no pin, and the sound plays")
     alert.OnEnter(alert)
     Check(ns.target == nil, "no secure button: a hidden name cannot be targeted from the card")
@@ -1136,10 +1141,18 @@ do
     ns.CompletoSettings.Set("rareAlertGlow", true)
     Check(alert.name.text == SECRET, "a settings change redraws it")
     alert:Hide()
+    env.Advance(61)
+    Hidden("mouseover", "rareelite")
+    env.Fire("UPDATE_MOUSEOVER_UNIT")
+    Check(not alert:IsShown(), "its nameplate still up, it does not repeat")
+    env.Advance(61)
+    env.Fire("NAME_PLATE_UNIT_REMOVED", "nameplate5")
     env.Advance(50)
     Hidden("nameplate6", "rareelite")
+    env.Fire("NAME_PLATE_UNIT_REMOVED", "nameplate6")
     env.Advance(50)
     Hidden("nameplate7", "rareelite")
+    env.Fire("NAME_PLATE_UNIT_REMOVED", "nameplate7")
     Check(not alert:IsShown(), "seen again within a minute each time, it does not repeat")
     env.Advance(61)
     Hidden("nameplate8", "rare")

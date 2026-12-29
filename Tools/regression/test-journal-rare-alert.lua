@@ -337,6 +337,39 @@ Case("a hidden rare alerts again once none was seen for a minute, or in the next
     assert(seen.shows == 3)
 end)
 
+Case("a hidden rare still up does not alert again, however long it is there", function()
+    local seen, Fire = Fixture()
+    Hide(seen, "nameplate1", "rareelite")
+    See(seen, Fire, "nameplate1", RARE)
+    Hide(seen, "target", "rareelite")
+    See(seen, Fire, "target", RARE)
+    seen.now = seen.now + 70
+    Hide(seen, "mouseover", "rareelite")
+    See(seen, Fire, "mouseover", RARE)
+    seen.now = seen.now + 70
+    See(seen, Fire, "target", RARE)
+    seen.now = seen.now + 70
+    Fire("NAME_PLATE_UNIT_REMOVED", "nameplate1")
+    seen.now = seen.now + 50
+    See(seen, Fire, "nameplate1", RARE)
+    assert(seen.shows == 1)
+end)
+
+Case("a hidden rare's corpse does not count as seen", function()
+    local seen, Fire = Fixture()
+    Hide(seen, "nameplate1", "rareelite")
+    See(seen, Fire, "nameplate1", RARE)
+    Fire("NAME_PLATE_UNIT_REMOVED", "nameplate1")
+    seen.now = seen.now + 40
+    Hide(seen, "mouseover", "rareelite")
+    seen.dead.mouseover = true
+    See(seen, Fire, "mouseover", RARE)
+    seen.now = seen.now + 30
+    Hide(seen, "nameplate2", "rareelite")
+    See(seen, Fire, "nameplate2", RARE)
+    assert(seen.shows == 2)
+end)
+
 Case("targeting a hidden rare ends its alert, and a known one after it has its Target button", function()
     local seen, Fire, _, _, Cover = Fixture()
     Hide(seen, "nameplate1", "rareelite")

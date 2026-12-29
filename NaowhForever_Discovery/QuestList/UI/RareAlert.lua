@@ -30,7 +30,7 @@ local TEXT_CLOSE = ns.L("Right-click to close it.")
 
 local alert, holder, target
 local shownNpc, shownGuid
-local alerted = {}
+local alerted, hiddenUnits = {}, {}
 local events = CreateFrame("Frame")
 
 local RareAlert = {}
@@ -266,14 +266,29 @@ local function Follow(unit, npc, guid)
     if guid == shownGuid then Retap(unit) end
 end
 
+local function StillSeen()
+    for unit in pairs(hiddenUnits) do
+        if RareKind(unit) and Hostile(unit) then return true end
+    end
+    return false
+end
+
+local function LoseHidden(unit)
+    if not hiddenUnits[unit] then return end
+    hiddenUnits[unit] = nil
+    alerted[HIDDEN] = GetTime()
+end
+
 local function CheckHidden(unit, kind)
     if not Hostile(unit) or ns.JournalRareHere and ns.JournalRareHere() then return end
     local now, last = GetTime(), alerted[HIDDEN]
+    local due = not last or now - last > HIDDEN_AGAIN and not StillSeen()
     alerted[HIDDEN] = now
-    if last and now - last <= HIDDEN_AGAIN then return end
+    if unit ~= "mouseover" then hiddenUnits[unit] = true end
+    if not due then return end
     local level = UnitLevel(unit)
     if R.IsSecret(level) then level = nil end
-    ShowAlert({ name = UnitName(unit), level = level, unit = unit, elite = kind == "rareelite" })
+    ShowAlert({ name = UnitName(unit), level = level, elite = kind == "rareelite" })
 end
 
 local function Check(unit)
@@ -350,7 +365,10 @@ local function OnEvent(_, event, unit, onMinimap)
         OnFlags(unit)
     elseif event == "NAME_PLATE_UNIT_ADDED" then
         Check(unit)
+    elseif event == "NAME_PLATE_UNIT_REMOVED" then
+        LoseHidden(unit)
     elseif event == "PLAYER_TARGET_CHANGED" then
+        hiddenUnits.target = nil
         Check("target")
     elseif event == "UPDATE_MOUSEOVER_UNIT" then
         Check("mouseover")
@@ -378,6 +396,7 @@ local function Apply()
         return
     end
     events:RegisterEvent("NAME_PLATE_UNIT_ADDED")
+    events:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
     events:RegisterEvent("PLAYER_TARGET_CHANGED")
     events:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
     if C_VignetteInfo and C_VignetteInfo.GetVignetteInfo then

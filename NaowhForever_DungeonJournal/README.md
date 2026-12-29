@@ -1068,6 +1068,7 @@ in the pull request it opens.
   in a macro leaves the toast no Target button.
 - Hidden rares cannot be told apart, so they alert again once none has been seen for `HIDDEN_AGAIN` (60
   seconds): once a run would miss a dungeon's second rare, and every nameplate would repeat the first.
+  One whose nameplate is still up or that is your target counts as seen, a dead one does not.
 - Its chime is the Sound picked (`rareAlertSoundKey`, from Shared.Sounds), the Gruntling Horn
   (Discovery's rare sound) by default and for a key no longer offered: at once, then `FIRST_GAP` (4
   seconds) later, each gap doubled (`GAP_GROWTH`), `CHIMES` (4) in all: at 0, 4, 12 and 28 seconds.

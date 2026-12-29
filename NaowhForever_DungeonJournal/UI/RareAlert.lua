@@ -35,7 +35,7 @@ local TEXT_LINE = ns.L("A rare of this dungeon is up")
 local TEXT_COMBAT = ns.L("A rare of this dungeon is up. Leave combat to target it from here.")
 local TEXT_TARGET, TEXT_DISMISS = "Target", "Dismiss"
 
-local rares, seen = {}, {}
+local rares, seen, hiddenUnits = {}, {}, {}
 local events, toast, cover, timer
 local activeBoss, activeNpc, activeName, activeUnit
 local chimes, gap = 0, FIRST_GAP
@@ -139,26 +139,40 @@ local function MarkedRare(unit)
     return not issecretvalue(hostile) and hostile
 end
 
-local function SeeHidden()
+local function Alive(unit)
+    local dead = UnitIsDead(unit)
+    return not issecretvalue(dead) and not dead
+end
+
+local function StillSeen()
+    for unit in pairs(hiddenUnits) do
+        if MarkedRare(unit) and Alive(unit) then return true end
+    end
+    return false
+end
+
+local function SeeHidden(unit)
     local now = GetTime()
-    if now - hiddenAt > HIDDEN_AGAIN then seen[HIDDEN] = nil end
+    if now - hiddenAt > HIDDEN_AGAIN and not StillSeen() then seen[HIDDEN] = nil end
     hiddenAt = now
+    if unit ~= "mouseover" then hiddenUnits[unit] = true end
+end
+
+local function LoseHidden(unit)
+    if not hiddenUnits[unit] then return end
+    hiddenUnits[unit] = nil
+    hiddenAt = GetTime()
 end
 
 local function RareOf(unit)
     local guid = UnitGUID(unit)
     if issecretvalue(guid) then
         if not MarkedRare(unit) then return nil end
-        SeeHidden()
+        if Alive(unit) then SeeHidden(unit) end
         return HIDDEN, HIDDEN_RARE
     end
     local npc = guid and J.NpcID(guid)
     return npc, npc and rares[npc]
-end
-
-local function Alive(unit)
-    local dead = UnitIsDead(unit)
-    return not issecretvalue(dead) and not dead
 end
 
 local function NameOf(unit, boss)
@@ -221,6 +235,7 @@ local function Enter()
         return
     end
     for _, event in ipairs(DUNGEON_EVENTS) do events:UnregisterEvent(event) end
+    wipe(hiddenUnits)
     End()
 end
 
@@ -230,8 +245,10 @@ local function OnEvent(_, event, unit)
     elseif event == "NAME_PLATE_UNIT_ADDED" then
         Check(unit)
     elseif event == "NAME_PLATE_UNIT_REMOVED" then
+        LoseHidden(unit)
         if unit == activeUnit then End() end
     elseif event == "PLAYER_TARGET_CHANGED" then
+        hiddenUnits.target = nil
         Check("target")
     elseif event == "UPDATE_MOUSEOVER_UNIT" then
         Check("mouseover")
