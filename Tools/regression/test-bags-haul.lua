@@ -87,11 +87,11 @@ function Frame:RegisterEvent(name) self.events[name] = true end
 function Frame:UnregisterAllEvents() self.events = {} end
 function Frame:GetUnboundedStringWidth() return 0 end
 
-local values = { ammoSection = true, ammoBag = true, fillTopDown = true }
+local values = { ammoSection = true, ammoBag = true, fillTopDown = true, categorySize = 11 }
 local ns = {
     L = function(s) return s end, Print = function() end, THEME = { accent = { r = 0, g = 0, b = 1 } },
     Font = function() return NewFrame() end, AccountSettings = function() return {} end,
-    Shared = { Bags = {}, Style = { SMALL_SIZE = 11 }, CharacterData = function() return {} end },
+    Shared = { Bags = {}, Style = { SMALL_SIZE = 11, TEXT_SIZE = 12 }, CharacterData = function() return {} end },
     Bags = {},
 }
 local B = ns.Bags

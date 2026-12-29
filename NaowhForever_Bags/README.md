@@ -183,7 +183,12 @@ NaowhForever_Bags/
   and colored by `Themes.FooterColors`: the theme's text, accent and muted colors, moved toward
   white (or black) just enough to reach 7:1 against the bag theme's background, so every letter is readable on every
   theme. A textured theme is measured against its tint darkened by the texture (`TEXTURE_SHADE`), an estimate of
-  what shows.
+  what shows. The brand stops growing at 18, and the footer, the Bag Worth line and the window's least width grow with
+  the gold so it never runs into the brand.
+- Category Size sizes the section titles. Above its default a title's row grows with it, Flow leaves room for the
+  whole title before the next section, and Columns cuts it at its column. At the default nothing is measured, so the
+  layout is the one it always was. The line that closes a group keeps its height, as a taller one would
+  catch clicks on the title below it.
 - The free count on the bag bar button, in the bank and on the folded Empty slot counts only bags any item fits
   in, and the reagent bag unless Main Bags Only is on. A profession, ammo or soul bag's empty slots don't count, as
   in the Top Bar's Bag Slots, since a looted or mailed item can't go in them, and that holds for one in the reagent

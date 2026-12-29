@@ -1,6 +1,7 @@
 -- Loads the shared text parts (Shared/UI/Text.lua) and the Bags module's themes (NaowhForever_Bags/Rules/Themes.lua)
 -- and checks the bag window's footer colors: the brand, its accent word, and the gold and free text all reach 7:1
--- against each bag theme's background, a color that already does is left alone, and the colors follow a theme change.
+-- against each bag theme's background, a color that already does is left alone, and the colors follow a theme change. And in the footer itself
+-- (Shared/UI/Window.lua) the gold takes any size, while the brand stops at 18 to leave it room.
 -- Run from the repo root: lua Tools/regression/test-footer-contrast.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -57,5 +58,19 @@ values.theme = "nf"
 Themes.Repaint()
 local fg = Themes.FooterColors().fg
 Check("a color that already passes is kept", fg.r == T.fg.r and fg.g == T.fg.g and fg.b == T.fg.b)
+
+T.panel, T.line, ns.UI = T.bg, T.muted, {}
+ns.Color = function(_, text) return text end
+Load("Shared/Style.lua")
+Load("Shared/UI/Window.lua")
+local function Text() return { SetTextColor = function() end, SetText = function() end, GetStringWidth = function() return 80 end } end
+Parts.HudFont = function(text, _, size) text.size = size end
+for _, size in ipairs({ 8, 12, 18, 19, 28 }) do
+    local brand = { text = Text(), SetWidth = function() end, SetAlpha = function() end }
+    local note = { text = Text() }
+    Parts.FooterText(brand, note, "", size, Themes.FooterColors())
+    Check("the gold is as big as Gold Size, the brand up to 18", note.text.size == size
+        and brand.text.size == math.min(size, 18))
+end
 
 print(("PASS footer contrast: %d checks"):format(checks))

@@ -20,6 +20,7 @@ local TEXT_COLUMNS = ns.L("%d columns")
 local GOLD_POSITION = { { bottom = "Bottom Right", header = "Header" }, { "bottom", "header" } }
 local BAR_MODES = { { always = "Always", hover = "Mouseover", hidden = "Collapsed" }, { "always", "hover", "hidden" } }
 local TEXT_RANGE = { 8, 18, 1 }
+local GOLD_RANGE = { 8, 28, 1 }
 local NEW_KEEPS = { { close = "Until You Close Your Bags", ten = "10 More Minutes", hour = "An Hour", clear = "Until You Clear Them" },
     { "close", "ten", "hour", "clear" } }
 local LAYOUTS = { { flow = "Flow", columns = "Columns", rows = "Rows" }, { "flow", "columns", "rows" } }
@@ -164,7 +165,10 @@ page:Card({
           help = "Set to zero for the default stack text size." },
         { key = "markSize", label = "Item Level and BoE Size", slider = TEXT_RANGE, needs = Enabled, why = OFF },
         { key = "cooldownSize", label = "Cooldown Text Size", slider = TEXT_RANGE, needs = Enabled, why = OFF },
-        { key = "goldSize", label = "Gold Size", slider = TEXT_RANGE, needs = Enabled, why = OFF },
+        { key = "goldSize", label = "Gold Size", slider = GOLD_RANGE, needs = Enabled, why = OFF,
+          help = "Sizes your gold, tracked balances and Bag Worth." },
+        { key = "categorySize", label = "Category Size", slider = TEXT_RANGE, needs = Enabled, why = OFF,
+          help = "Sizes the section titles in your bags and bank." },
         { key = "freeSize", label = "Empty Count Size", slider = TEXT_RANGE, needs = Enabled, why = OFF },
         { key = "bagCountSize", label = "Bag Bar Count Size", slider = TEXT_RANGE, needs = Enabled, why = OFF },
         { key = "specialtyColors", label = "Color Special Bag Slots", toggle = true, needs = Enabled, why = OFF },

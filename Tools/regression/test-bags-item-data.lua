@@ -34,6 +34,7 @@ local function Region()
     function r:UnregisterEvent(key) self.events[key] = nil end
     function r:GetStringWidth() return self.value and #self.value * 10 or 10 end
     function r:SetWidth(w) self.w = w end
+    function r:GetWidth() return self.w or 0 end
     function r:SetEnabled(on) self.enabled = on end
     function r:SetAlpha(alpha) self.alpha = alpha end
     return r
@@ -57,7 +58,7 @@ B = { On = function() return true end, C = setmetatable({ BAGS = { 0, 1 }, BAG_P
         bars[#bars + 1] = bar
         return bar
     end, Set = function(bar, bags) bar.bags = bags end, Paint = noop, Width = function() return 100 end },
-    QuickBar = { Update = function() return 0 end, Hold = function(height) return height end, Reset = noop }, WorthBar = { Update = function() return 0 end }, Takeover = {}, Sections = { Any = function() return false end } }
+    QuickBar = { Update = function() return 0 end, Hold = function(height) return height end, Reset = noop }, WorthBar = { Update = function() return 0 end, Line = function() return 15 end }, Takeover = {}, Sections = { Any = function() return false end } }
 local buttons, reads, moved = {}, 0, 0
 local function Labelled(_, title, _, _, click)
     local b = Region()

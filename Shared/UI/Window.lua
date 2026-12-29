@@ -36,6 +36,7 @@ local GRIP_TEXTURE = "Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-"
 local BAR_ICON_PAD, BAR_ICON_IN = 4, 2
 local BAR_LABEL_GAP, BAR_LABEL_ROOM = 4, 8
 local FOOTER_SIZE = 10
+local BRAND_MAX = 18
 local FOOTER_LOGO = 14
 local FOOTER_INSET = 8
 local FOOTER_LEFT = 6
@@ -613,7 +614,7 @@ function Parts.FooterBrand(window, page, left)
 end
 
 function Parts.FooterText(brand, note, font, size, colors)
-    Parts.HudFont(brand.text, font, size, "")
+    Parts.HudFont(brand.text, font, math.min(size, BRAND_MAX), "")
     brand.text:SetTextColor(colors.fg.r, colors.fg.g, colors.fg.b)
     brand.text:SetText(TEXT_BRAND .. ns.Color(colors.accent, TEXT_BRAND_ACCENT))
     brand:SetWidth(FOOTER_LOGO + BRAND_GAP + math.ceil(brand.text:GetStringWidth()))

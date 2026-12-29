@@ -17,6 +17,7 @@ local LABEL_RISE = 2
 local FOLDED = "%s (%d)"
 local PART = "%s: %s"
 local LINE_GAP, LINE_ALPHA = 8, 0.35
+local GROUP_STEP = St.TEXT_SIZE - St.SMALL_SIZE
 local TEXT_FREE = ns.L("Empty")
 local TEXT_CLEAR = "Clear"
 local AMMO_KEY, AMMO_FAMILY = "ammoBag", 3
@@ -259,10 +260,17 @@ local function OnDragStop(header)
     if target then header.store.Move(header, target) end
 end
 
+local function Grown()
+    return math.max(0, S.Get("categorySize") - St.SMALL_SIZE)
+end
+
+local function LabelH()
+    return C.LABEL_H + Grown()
+end
+
 local function NewHeader(v, size)
     local header = CreateFrame("Button", nil, v.content)
-    header:SetHeight(C.LABEL_H)
-    header.view = v
+    header.view, header.size = v, size
     header.text = ns.Font(header, size, nil, B.Themes.Header())
     header.text:SetPoint("LEFT")
     header.text:SetPoint("RIGHT")
@@ -289,10 +297,15 @@ end
 
 local function Header(v, key, text, left, top, width, cat, store, part)
     local header = v.headers[key]
+    local size = S.Get("categorySize") + (store == STORES.groups and GROUP_STEP or 0)
     if not header then
-        header = NewHeader(v, store == STORES.groups and St.TEXT_SIZE or St.SMALL_SIZE)
+        header = NewHeader(v, size)
         v.headers[key] = header
+    elseif header.size ~= size then
+        header.size = size
+        header.text:SetFont(ns.UIFontPath(), size, "")
     end
+    header:SetHeight(LabelH())
     header.key, header.cat, header.store, header.kind, header.part = key, cat, store or STORES.categories, v.kind, part
     Paint(header, false)
     header.text:SetText(text)
@@ -451,7 +464,7 @@ end
 
 function Layout.Section(v, key, text, top)
     Header(v, key, text, v.pad, top, Grid.Width(C.MIN_SECTION))
-    return top + C.LABEL_H
+    return top + LabelH()
 end
 
 local function Draw(button, bag, drawn)
@@ -834,7 +847,7 @@ local function Shelve(v, id, list, columns, top, combine)
     local open = #list > 0 and not Sections.Folded(kind, id)
     if not open then text = FOLDED:format(text, #list) end
     Header(v, KEY_SECTION .. id, text, v.pad, top, Grid.Width(columns), id, STORES.sections)
-    top = top + C.LABEL_H
+    top = top + LabelH()
     if not open then
         for _, button in ipairs(list) do
             button:Hide()
@@ -874,7 +887,7 @@ local function AmmoRow(v, list, columns, top)
     local text = TEXT_AMMO:format(folded and "+" or "-", count, #list)
     Header(v, AMMO_KEY, text, v.pad, top, Grid.Width(columns), AMMO_KEY, STORES.ammo)
     if folded then Tuck(v, list) end
-    top = top + C.LABEL_H
+    top = top + LabelH()
     return top + Fill(v, list, columns, top)
 end
 
@@ -1174,17 +1187,26 @@ local function Title(key, text, list)
     return text
 end
 
+local function Room(v, key, title, w, columns)
+    if Grown() == 0 then return w, w end
+    local text = Header(v, key, title, 0, 0, 0).text:GetUnboundedStringWidth() + LINE_GAP
+    local steps = math.min(columns, math.ceil(text / Grid.Step()))
+    return math.max(w, steps), math.max(w, steps - 1)
+end
+
 local function Flow(v, key, cat, text, list, columns, at, newRow, part)
     local fresh = Fresh(cat, list)
     local w, h = Box(key, list, columns, fresh or v.holds and cat == KEY_NEW)
-    if at.x > 0 and (newRow or at.x + w > columns) then
+    local title = Title(key, text, list)
+    local need, take = Room(v, key, title, w, columns)
+    if at.x > 0 and (newRow or at.x + need > columns) then
         at.top, at.x, at.lineH = at.top + at.lineH + C.SECTION_GAP, 0, 0
     end
     local left = v.pad + at.x * Grid.Step()
-    ClearLink(Header(v, key, Title(key, text, list), left, at.top, Grid.Width(w), cat, nil, part), fresh)
-    if h > 0 then PlaceAll(v, list, w, left, at.top + C.LABEL_H, cat, key) end
-    at.lineH = math.max(at.lineH, C.LABEL_H + h)
-    at.x = at.x + w + 1
+    ClearLink(Header(v, key, title, left, at.top, Grid.Width(w), cat, nil, part), fresh)
+    if h > 0 then PlaceAll(v, list, w, left, at.top + LabelH(), cat, key) end
+    at.lineH = math.max(at.lineH, LabelH() + h)
+    at.x = at.x + take + 1
 end
 
 local function Stack(v, key, cat, text, list, columns, cols, part)
@@ -1198,9 +1220,14 @@ local function Stack(v, key, cat, text, list, columns, cols, part)
     local bw, h = Box(key, list, w, fresh or v.holds and cat == KEY_NEW)
     local left = v.pad + (pick - 1) * (w + 1) * Grid.Step()
     local top = cols.tops[pick]
-    ClearLink(Header(v, key, Title(key, text, list), left, top, Grid.Width(bw), cat, nil, part), fresh)
-    if h > 0 then PlaceAll(v, list, bw, left, top + C.LABEL_H, cat, key) end
-    cols.tops[pick] = top + C.LABEL_H + h + C.SECTION_GAP
+    local header = Header(v, key, Title(key, text, list), left, top, Grid.Width(bw), cat, nil, part)
+    if Grown() > 0 then
+        local room = (w + 1) * Grid.Step() - LINE_GAP
+        header:SetWidth(math.max(Grid.Width(bw), math.min(header.text:GetUnboundedStringWidth(), room)))
+    end
+    ClearLink(header, fresh)
+    if h > 0 then PlaceAll(v, list, bw, left, top + LabelH(), cat, key) end
+    cols.tops[pick] = top + LabelH() + h + C.SECTION_GAP
 end
 
 local function HideStale(button)
@@ -1278,6 +1305,7 @@ local function EndGroup(pen)
     if not pen.group then return end
     local y = Below(pen)
     local header = Header(pen.v, KEY_END .. pen.group, "", pen.v.pad, y - C.LABEL_H / 2 + LABEL_RISE, Grid.Width(pen.columns))
+    header:SetHeight(C.LABEL_H)
     Line(header, 0)
     StartAt(pen, y + C.SECTION_GAP)
     pen.group = nil
@@ -1296,7 +1324,7 @@ local function PutGroup(pen, block)
     local header = Header(v, KEY_GROUP .. id, folded and FOLDED:format(name, count) or name, v.pad, y,
         Grid.Width(pen.columns), id, STORES.groups)
     Line(header, header.text:GetUnboundedStringWidth() + LINE_GAP)
-    StartAt(pen, y + C.LABEL_H + (folded and C.SECTION_GAP or 0))
+    StartAt(pen, y + LabelH() + (folded and C.SECTION_GAP or 0))
     pen.group = id
     if folded then return end
     for _, cat in ipairs(block.sections) do PutSection(pen, cat) end
