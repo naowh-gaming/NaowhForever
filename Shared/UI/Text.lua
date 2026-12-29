@@ -11,6 +11,7 @@ local GOLD, SILVER, COPPER = 10000, 100, 1
 local COLOR_CODE = "|c%x%x%x%x%x%x%x%x"
 local COLOR_END = "|r"
 local PLACE_DASH = "%s*%-%s+"
+local SOURCE_DOT = " \194\183 "
 local CELL_MARKS = { "-", "/" }
 local CELL_MARK_PAD = 2
 local LAST_DIGIT = 9
@@ -256,7 +257,7 @@ end
 function Parts.Plain(text)
     local out = plain[text]
     if out then return out end
-    out = text:gsub(COLOR_CODE, ""):gsub(COLOR_END, ""):gsub(PLACE_DASH, PLACE_DOT)
+    out = text:gsub(COLOR_CODE, ""):gsub(COLOR_END, ""):gsub(PLACE_DASH, PLACE_DOT):gsub(SOURCE_DOT, PLACE_DOT)
     plain[text] = out
     return out
 end

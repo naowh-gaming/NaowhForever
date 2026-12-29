@@ -242,7 +242,10 @@ your Second List: what Bag Space, Destroy Cheapest, the Scrap Marker and Disench
   lists some world-drop greens under bosses with no chance (Nightsky Wristbands on Grubbis), and
   naming the boss sent players to farm it there. A trash card still names its dungeon: Spirewind
   Fetter is Uldaman's trash.
-- `SOURCE_SEP` is the middle dot wowsrc puts between a boss and its place; each source is split once.
+- `SOURCE_SEP` is the middle dot wowsrc puts between a boss and its place; each source is split once. A source
+  shown whole goes through `Parts.Plain`, which shows the dot as a hyphen.
+- A place row's link column is as wide as the widest word a link can have in the player's language
+  (`LinkWidth`), so the gains line up beside it. A font not loaded yet measures 0, and is measured again.
 - A Journal drop's place is its dungeon's English name, as the list's own sources name it, so both
   are one place in any language. `R.PlaceName` shows a place in the player's language through the
   Journal's `J.PlaceName` (a dungeon by its name there, any other place by the game's), so without

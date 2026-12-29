@@ -346,7 +346,7 @@ check("the Upgrade Planner is registered", type(ns.OpenUpgradePlanner) == "funct
 -- A font the game has not loaded yet measures 0 wide, as on a first open after login.
 METHODS.GetStringWidth = function() return 0 end
 ns.OpenBisWindow()
-METHODS.GetStringWidth = function() return 40 end
+METHODS.GetStringWidth = function(f) return f.text == "Waypoint" and 100 or 40 end
 local view = Views(state, B)[1]
 check("the window draws", view ~= nil)
 check("a row per slot", view.pools.slotRow.used == 17)
@@ -387,6 +387,9 @@ check("and the window redraws with them: one row a slot, no backups open", view.
     and view.pools.pick.used == 0)
 check("with somewhere to run next", view.pools.place.used > 0 and view.pools.place.used <= 3)
 local place = view.pools.place[1]
+for i = 1, view.pools.place.used do
+    check("the gains stand in one column, clear of the widest link", view.pools.place[i].linkSlot.w == 112)
+end
 check("a place says which slots it is for, and who drops them", place.detail.text ~= "" and place.detail.text ~= nil)
 check("the summary's bar marks what is still to get", summary.segments[1].state == "get")
 check("the model tries your BiS on", tried > 0)

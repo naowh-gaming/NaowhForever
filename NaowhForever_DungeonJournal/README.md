@@ -867,7 +867,7 @@ in the pull request it opens.
   ("World drop", a quest, a crafting profession, a vendor, a container). That file is the BiS List's item
   sources, written by `Tools/build/bis_data.py` whenever it writes `NaowhForever_BiSData/BiS.lua`: the BiS data
   loads on demand and is too big to load for a tooltip. Its lines are English, with a middle dot between the
-  parts, as the BiS List shows them.
+  parts, shown as a hyphen (`Parts.Plain`).
 - `J.OPTION_GROUPS` is the one list the Filters menu and the settings page are built from, so
   both offer the same switches in the same words, and either changes the other.
 - Dungeons sharing one instance (Scarlet Monastery's wings, Lower and Upper Blackrock Spire, Dire

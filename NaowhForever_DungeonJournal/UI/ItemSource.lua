@@ -2,6 +2,7 @@
 local ns = _G.NaowhForever
 
 local T = ns.THEME
+local Parts = ns.Shared.Parts
 local J = ns.Journal
 local S = J.Settings
 local Quests = J.Quests
@@ -112,7 +113,7 @@ local function OnItemTooltip(tooltip, data)
     if list and #list > MAX_LINES then tooltip:AddLine(TEXT_MORE:format(#list - MAX_LINES), muted.r, muted.g, muted.b) end
     if rewarded then AddRewards(tooltip, rewarded, muted) end
     local source = not (list or rewarded) and J.ItemSources[id]
-    if source then tooltip:AddLine(TEXT_SOURCE:format(source), muted.r, muted.g, muted.b, true) end
+    if source then tooltip:AddLine(TEXT_SOURCE:format(Parts.Plain(source)), muted.r, muted.g, muted.b, true) end
 end
 
 local function Sync()

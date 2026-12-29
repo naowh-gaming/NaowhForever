@@ -397,6 +397,8 @@ Colors and sizes come from `ns.THEME` and `Style.lua`, never written as numbers 
 
 ## Why
 
+- `PLACE_DOT`, the separator between short facts, is a hyphen: the Russian client's `FRIZQT___CYR.TTF` has no
+  middle dot and draws a box, in the addon's Classic font and in every game tooltip.
 - A Naowh-skin window's edge (`Parts.WindowEdge`) matches EllesmereUI's window skins: a #333333 line, a dark
   line outside it, and EllesmereUI's `blizzWinCornerRadius` while EllesmereUIBlizzardSkin is loaded (it keeps
   the setting saved while disabled, and its windows are square then). The corners are nine-sliced masks,

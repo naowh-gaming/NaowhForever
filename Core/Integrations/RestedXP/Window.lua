@@ -26,7 +26,7 @@ local TEXT_WHY = {
     [WHY_CHANGED] = ns.L("RestedXP changed the interface the Naowh window needs, so it cannot show. Check for an update of Naowh Forever."),
 }
 local SHADOW, SHADOW_ALPHA = 1, 0.9
-local TEXT_FOLD, TEXT_UNFOLD, TEXT_DOT = "-", "+", " \194\183 "
+local TEXT_FOLD, TEXT_UNFOLD, TEXT_DOT = "-", "+", " - "
 local LOGO = "Interface\\AddOns\\RXPGuides\\Textures\\rxp_logo-64"
 local LOGO_FILTER = "TRILINEAR"
 local GRADIENT = ns.MEDIA .. "NaowhGradient.tga"

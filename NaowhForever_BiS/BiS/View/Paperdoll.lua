@@ -25,6 +25,7 @@ local LEFT_SLOTS = { 1, 2, 3, 15, 5, 4, 19, 9 }
 local RIGHT_SLOTS = { 10, 6, 7, 8, 11, 12, 13, 14 }
 local BOTTOM_SLOTS = { 16, 17, 18 }
 local COLUMN_H = #RIGHT_SLOTS * (SLOT + SLOT_GAP) - SLOT_GAP
+local MODEL_W = DOLL_W - 2 * (SLOT + MODEL_GAP)
 local DOLL_H = TOP_H + COLUMN_H + MODEL_GAP + SLOT + GAINS_H
 local COSMETIC = { [4] = ns.L("Shirt"), [19] = ns.L("Tabard") }
 local HAND = { [16] = "MAINHANDSLOT", [17] = "SECONDARYHANDSLOT" }
@@ -230,7 +231,7 @@ end
 local function Model(doll)
     local model = CreateFrame("DressUpModel", nil, doll)
     model:SetPoint("TOPLEFT", SLOT + MODEL_GAP, -TOP_H)
-    model:SetSize(DOLL_W - 2 * (SLOT + MODEL_GAP), COLUMN_H)
+    model:SetSize(MODEL_W, COLUMN_H)
     ns.Solid(doll, "BACKGROUND", T.panel, MODEL_ALPHA):SetAllPoints(model)
     model:EnableMouse(true)
     model:EnableMouseWheel(true)
@@ -300,6 +301,7 @@ function B.View.Paperdoll(parent, onHover, onClick)
     Parts.PaintTabs(doll.looks, doll.look)
     local hint = ns.Font(doll, St.TINY_SIZE, nil, T.muted)
     hint:SetPoint("BOTTOM", model, "BOTTOM", 0, HINT_Y)
+    hint:SetWidth(MODEL_W)
     hint:SetText(TEXT_HINT)
     Slots(doll)
     doll.gainsBlock = B.View.ScoreCard(doll, DOLL_W)

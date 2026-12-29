@@ -33,11 +33,13 @@ local TEXT_MAP_HINT = ns.L("Click to show %s on your map.")
 local TEXT_QUEST, TEXT_QUESTS = ns.L("quest"), ns.L("quests")
 local TEXT_OPEN, TEXT_WAYPOINT, TEXT_MAP = ns.L("Open"), ns.L("Waypoint"), ns.L("Map")
 local VIA_LINKS = { quest = ns.L("Quest"), recipe = ns.L("Recipe"), faction = ns.L("Open") }
+local LINK_WORDS = { TEXT_OPEN, TEXT_WAYPOINT, TEXT_MAP, VIA_LINKS.quest, VIA_LINKS.recipe }
 local VIA_WORDS = { quest = "Rewards ", recipe = "Crafts ", faction = "Sells " }
 local TEXT_EARLIER, TEXT_LATER = ns.L("Go here earlier"), ns.L("Go here later")
 
 local QuestsText = B.View.Memo("%d %s")
 local dungeonsByName
+local linkW
 local counts, details = {}, {}
 
 local function JournalDungeon(name)
@@ -215,10 +217,10 @@ end
 local function Columns(row)
     row.open = Parts.Link(row, GoLink, true)
     row.open:SetPoint("TOPRIGHT", -INSET, -LINK_Y)
-    local linkSlot = CreateFrame("Frame", nil, row)
-    linkSlot:SetSize(PLACE_LINK_W, LINK_H)
-    linkSlot:SetPoint("TOPRIGHT", -INSET, -LINK_Y)
-    Cells.Gain(row, linkSlot, PLACE_GAP)
+    row.linkSlot = CreateFrame("Frame", nil, row)
+    row.linkSlot:SetSize(PLACE_LINK_W, LINK_H)
+    row.linkSlot:SetPoint("TOPRIGHT", -INSET, -LINK_Y)
+    Cells.Gain(row, row.linkSlot, PLACE_GAP)
     row.count = ns.Font(row, St.TEXT_SIZE, nil, T.fg)
     row.count:SetPoint("RIGHT", row.gain, "LEFT", -PLACE_GAP, 0)
     row.count:SetWidth(PLACE_COUNT_W)
@@ -258,6 +260,17 @@ local function LinkText(place, dungeon, spot)
     return VIA_LINKS[place.kind] or dungeon and TEXT_OPEN or spot and TEXT_WAYPOINT or TEXT_MAP
 end
 
+local function LinkWidth(link)
+    if linkW then return linkW end
+    local width = PLACE_LINK_W
+    for _, word in ipairs(LINK_WORDS) do
+        Parts.SetLink(link, word)
+        width = math.max(width, link:GetWidth())
+    end
+    if link.text:GetStringWidth() > 0 then linkW = width end
+    return width
+end
+
 local function Set(row, place, index, steps)
     local view = row:GetParent()
     row.place, row.index = place, index
@@ -284,6 +297,7 @@ local function Set(row, place, index, steps)
     local quests = QuestCount(dungeon)
     row.quests:SetText(quests > 0 and QuestsText(quests, quests == 1 and TEXT_QUEST or TEXT_QUESTS) or "")
     row.open:SetShown(dungeon ~= nil or row.map ~= nil or place.via ~= nil)
+    row.linkSlot:SetWidth(LinkWidth(row.open))
     Parts.SetLink(row.open, LinkText(place, dungeon, row.spot))
     return PLACE_H, not loaded
 end

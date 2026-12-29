@@ -1083,8 +1083,10 @@ do
     check("a wide one stops at the most across", Columns(5000) == St.MAX_COLUMNS)
 
     local Plain = J.View.Parts.Plain
-    check("a where line loses its colors and has dots for dashes",
+    check("a where line loses its colors and separates its place as the house does",
         Plain("|cffffd100Ratchet|r - Crane Operator") == "Ratchet" .. St.PLACE_DOT .. "Crane Operator")
+    check("a source's middle dot is not shown: the Russian client's font has none",
+        Plain("Lady Sarevess \194\183 Blackfathom Deeps") == "Lady Sarevess - Blackfathom Deeps")
     check("a line with neither is unchanged", Plain("Plain place") == "Plain place")
 end
 
@@ -5644,7 +5646,7 @@ do
         lines, wrapped = {}, nil
         post(tooltip, { id = 226907 })
         check("Deathmist Bracers keep their quest source on each refresh",
-            #lines == 1 and lines[1] == "Source: " .. ns.Journal.ItemSources[226907])
+            #lines == 1 and lines[1] == "Source: An Earnest Proposition - Quest")
         check("the source can wrap within the item tooltip", wrapped == true)
     end
     lines = {}

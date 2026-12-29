@@ -464,7 +464,7 @@ Shared.Style = {
     CLASS_CROP = 0.02,
     ICON_CROP = 0.08,
     ICON_CROP_HIGH = 0.92,
-    PLACE_DOT = " \194\183 ",
+    PLACE_DOT = " - ",
 
     TEXT_SIZE = 12,
     SMALL_SIZE = 11,
