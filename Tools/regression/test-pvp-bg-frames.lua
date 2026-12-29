@@ -165,8 +165,8 @@ do -- Flag Carriers in Warsong Gulch
     check("the mover is on the Battlegrounds page", s.movers["Flag Carriers"].feature == "PvP/Battlegrounds:flagCarriers")
 
     s.Flag("CHAT_MSG_BG_SYSTEM_ALLIANCE", "The Horde flag was picked up by Glyadin Skywolf!")
-    check("a pickup names the carrier and aims the row at the first name", horde.text.text == "Glyadin Skywolf"
-        and horde.attrs.macrotext1 == "/targetexact Glyadin")
+    check("a pickup names the carrier and aims the row at the whole name", horde.text.text == "Glyadin Skywolf"
+        and horde.attrs.macrotext1 == "/targetexact Glyadin Skywolf")
     check("a friendly carrier is in class colour", horde.text.color.r == 0.78)
     s.Flag("CHAT_MSG_BG_SYSTEM_HORDE", "The Alliance Flag was picked up by Orcman!")
     check("the other flag: an enemy carrier in plain text", alliance.text.text == "Orcman"
@@ -314,6 +314,19 @@ do -- Enemy Team
         and not s.teamEvents.events.UPDATE_BATTLEFIELD_SCORE)
     s.S.Set("bgEnemies", false)
     check("off: every event dropped", next(s.teamEvents.events) == nil)
+end
+
+do -- Enemy Team aims at each name as the scoreboard spells it, surname or realm included
+    local s = Load({ instance = "pvp", instanceID = 529, locale = "zhCN" })
+    s.S.Set("enabled", true)
+    s.S.Set("bgEnemies", true)
+    local rows = s.Secure()
+    local realmName = "\229\188\160\228\184\137-\233\147\129\231\130\137"
+    s.scores = { Score("Abe Stonehand", 0, "WARRIOR"), Score(realmName, 0, "MAGE") }
+    s.Team("UPDATE_BATTLEFIELD_SCORE")
+    check("a surname stays in the macro", rows[1].attrs.macrotext1 == "/targetexact Abe Stonehand")
+    check("a Chinese name keeps its realm", rows[2].text.text == realmName
+        and rows[2].attrs.macrotext1 == "/targetexact " .. realmName)
 end
 
 do -- Enemy Team on a client with no way to ask for the scoreboard

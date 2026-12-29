@@ -191,11 +191,12 @@ Each crowd control ability and each debuff in the spell data has its own switch:
   `SHOWN` (ten) matches. The line for all of them has no reputation: each battleground's is a different faction's.
 
 - Flag Carriers and Enemy Team target by name: targeting is protected, so each row is a secure
-  button running `/targetexact` and the player's first name (`UnitName` gives only the first name on
-  Forever; a surname or realm in the announced name is cut off). A secure button's attributes cannot
-  change in combat, so a carrier or enemy that changes then is painted at once but the row's macro
-  waits for `PLAYER_REGEN_ENABLED`: until then a click targets the player the row named before, the
-  new name is greyed and its tooltip says so. Nothing is shown, hidden or moved in combat either.
+  button running `/targetexact` and the player's name as the game gave it, surname or realm included:
+  the game's own Target menu entry asks for an exact match on that whole name (`GetFullPlayerName`). A
+  secure button's attributes cannot change in combat, so a carrier or enemy that changes then is
+  painted at once but the row's macro waits for `PLAYER_REGEN_ENABLED`: until then a click targets the
+  player the row named before, the new name is greyed and its tooltip says so. Nothing is shown,
+  hidden or moved in combat either.
 - Flag Carriers reads `CHAT_MSG_BG_SYSTEM_ALLIANCE`, `_HORDE` and `_NEUTRAL`. Their text has no secret
   predicate in Forever's API docs (unlike most chat events, which are secret in a PvP match), but it
   is checked with `P.Readable` before it is matched. The text is the server's own and is not in the
