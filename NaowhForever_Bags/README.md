@@ -61,6 +61,8 @@ Section controls where the item appears in a grouped view. Existing locks start 
   arrive in the reader's own language.
 - **Looks to Collect** (off by default) puts a transmog icon on gear whose look you don't have. Bright, this character
   can learn it; faded, only another one can, and it isn't bound to you yet. `newlook` finds the same items in a search or a rule.
+- `upgrade` in a search or a rule finds gear that is an upgrade by your Stat Weights, as the arrow in Bag Marks does, and
+  `!upgrade` leaves it out. The ready-made rule **Soulbound, Not an Upgrade** collects old gear to sell.
 - Items you pick up stay in **New** until you close your bags, or for as long as **Keep New Items** says. **Clear**
   beside the New title empties it now, Clear New Items in the More menu does it in any view, and Not New in an item's
   Alt-right-click menu takes out one.
@@ -135,6 +137,8 @@ NaowhForever_Bags/
   closing the bags doesn't end it. A time you pick counts from when the bags close on the item, and is checked only as
   they open, so nothing moves while you look. The Clear link clears what its title shows, not a new item pinned elsewhere.
   Nothing is new in the bank, so what you deposit goes straight to its section there.
+- Gear that can't be judged counts as an upgrade: with the BiS module off, while planning for another character, or before
+  an item's stats are loaded. A section of what isn't one has Sell All, so a wrong guess must keep the item.
 - It steps aside for another bag addon (`Shared.Bags.OtherAddon`): with one loaded the window never builds and the
   bag keys are left alone, and NF's marks keep drawing on that addon as before.
 - The bag keys are followed, not replaced: `ToggleAllBags`, `OpenAllBags`, `CloseAllBags`, `ToggleBackpack`,

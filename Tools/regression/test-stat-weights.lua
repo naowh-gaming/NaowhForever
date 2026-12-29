@@ -1504,4 +1504,55 @@ do
     check("turning it off plans for you again", SW.Planned() == nil and not SW.CanPlan())
 end
 
+-------------------------------------------------------------------------------
+--  Whether an item is an upgrade, for a bag rule: yes, no, or can't say
+-------------------------------------------------------------------------------
+do
+    local ns, state, env = Fixture("ROGUE")
+    local SW, now = ns.StatWeights, 0
+    env.GetTime = function() return now end
+    local function Is(id)
+        now = now + 1
+        return SW.IsUpgrade(id, "item:" .. id)
+    end
+    state.worn = { [10] = 9 }
+    check("better gloves are an upgrade", Is(1) == true)
+    state.worn = { [10] = 1 }
+    check("worse ones aren't", Is(9) == false)
+    check("nor are the ones you wear", Is(1) == false)
+    state.worn = {}
+    check("anything for an empty slot is", Is(9) == true)
+    state.worn = { [10] = 1 }
+    state.uncached = { [10] = true }
+    check("before its stats are in, it can't say", Is(10) == nil)
+    local fresh, other, otherEnv = Fixture("ROGUE")
+    otherEnv.GetTime, other.worn, other.uncached = function() return 1 end, { [10] = 1 }, { [1] = true }
+    check("nor before those of what you wear are", fresh.StatWeights.IsUpgrade(9, "item:9") == nil)
+    state.uncached, state.worn = nil, { [6] = 32 }
+    check("an item without stats is left to you", Is(33) == nil)
+    check("and one that goes in no slot", Is(999) == nil)
+    state.worn, state.secret = { [10] = 1 }, true
+    local hidden, there, thereEnv = Fixture("ROGUE")
+    thereEnv.GetTime, there.worn, there.secret = function() return 1 end, { [10] = 1 }, true
+    check("with your stats hidden from the start, it can't say", hidden.StatWeights.IsUpgrade(9, "item:9") == nil)
+    state.secret = nil
+    local canWear = ns.ClassCanWear
+    ns.ClassCanWear = function(_, _, level) return level >= 60 end
+    state.level = 39
+    check("armor you will wear later is left to you", Is(9) == nil)
+    ns.ClassCanWear = function() return false end
+    check("armor you never will isn't an upgrade", Is(1) == false and Is(9) == false)
+    ns.ClassCanWear, state.level = canWear, nil
+    local planned = SW.Planned
+    SW.Planned = function() return { plan = {} } end
+    check("while you plan for another character, it can't say", Is(9) == nil)
+    SW.Planned = planned
+    check("and then it can again", Is(9) == false)
+    local reads, power = 0, SW.Power
+    SW.Power = function(...) reads = reads + 1 return power(...) end
+    now = now + 1
+    for _ = 1, 5 do SW.IsUpgrade(9, "item:9") end
+    check("a whole bag at once adds up your gear once", reads == 1)
+end
+
 print(("test-stat-weights: %d checks passed"):format(checks))

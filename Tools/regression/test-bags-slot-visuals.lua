@@ -86,6 +86,41 @@ setfenv(assert(loadfile("Shared/Game/Bags.lua")), env)()
 setfenv(assert(loadfile("Shared/Game/Gear.lua")), env)()
 setfenv(assert(loadfile("NaowhForever_Bags/Rules/Items.lua")), env)()
 setfenv(assert(loadfile("NaowhForever_Bags/View/Button.lua")), env)()
+
+-- Whether gear is an upgrade: the Stat Weights' word for it, and an upgrade when they can't say.
+do
+    local Items, ns = B.Items, env.NaowhForever
+    local made, refreshed, verdict, changed = {}, 0, nil, nil
+    local create = env.CreateFrame
+    env.CreateFrame = function()
+        local f = { events = {} }
+        function f:RegisterEvent(name) self.events[name] = true end
+        function f:SetScript(_, fn) self.fn = fn end
+        made[#made + 1] = f
+        return f
+    end
+    B.Window = { Refresh = function() refreshed = refreshed + 1 end }
+    B.BankWindow = { Relayout = function() refreshed = refreshed + 1 end }
+    local gear, cloth = { gear = true, id = 1, link = "item:1" }, { id = 2, link = "item:2" }
+    local Up = ns.Shared.Search.Matcher("upgrade")
+    assert(Up(gear) and Items.Upgrade(gear) == Items.UNKNOWN, "without the BiS module gear counts as an upgrade")
+    assert(not Up(cloth), "what isn't gear never does")
+    assert(#made == 0, "and nothing is watched")
+    ns.StatWeights = { OnChange = function(fn) changed = fn end,
+        IsUpgrade = function(id, link) assert(id == 1 and link == "item:1") return verdict end }
+    assert(not Up(cloth) and #made == 0, "nor for a rule that only meets other items")
+    assert(Up(gear) and Items.Upgrade(gear) == Items.UNKNOWN, "gear they can't judge counts as one")
+    verdict = true
+    assert(Up(gear) and Items.Upgrade(gear) == true, "an upgrade is one")
+    verdict = false
+    assert(not Up(gear) and ns.Shared.Search.Matcher("!upgrade")(gear), "one that isn't is left out")
+    assert(#made == 1 and made[1].events.PLAYER_EQUIPMENT_CHANGED, "from then on your gear is watched, once")
+    made[1].fn()
+    assert(refreshed == 2, "and what you put on sorts both windows again")
+    changed()
+    assert(refreshed == 4, "as new weights do")
+    ns.StatWeights, env.CreateFrame = nil, create
+end
 local b = B.Button.New({}, bag, 1)
 assert(b.size == 28 and b.IconBorder.target == b and b.IconQuestTexture.target == b and b.IconOverlay.target == b)
 assert(b.Count.font == "original" and b.Count.size == 13)
