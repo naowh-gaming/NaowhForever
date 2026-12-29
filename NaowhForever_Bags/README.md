@@ -64,6 +64,8 @@ Section controls where the item appears in a grouped view. Existing locks start 
 - Items you pick up stay in **New** until you close your bags, or for as long as **Keep New Items** says. **Clear**
   beside the New title empties it now, Clear New Items in the More menu does it in any view, and Not New in an item's
   Alt-right-click menu takes out one.
+- **Only New Kinds** (off by default) keeps more of an item you already carry out of New, whether it joins a stack or, as a
+  soul shard does, takes a slot of its own. Gear always counts as new.
 - Hover a section's title to read its rule in words. Alt-right-click an item to see why it is in its section;
   click that line to open the rule that put it there.
 
@@ -135,6 +137,8 @@ NaowhForever_Bags/
   closing the bags doesn't end it. A time you pick counts from when the bags close on the item, and is checked only as
   they open, so nothing moves while you look. The Clear link clears what its title shows, not a new item pinned elsewhere.
   Nothing is new in the bank, so what you deposit goes straight to its section there.
+- Only New Kinds goes by the item IDs that weren't new when the bags last closed (`carried`, beside the list of new
+  items), as the game marks a stack new again each time it grows and doesn't say what you had before.
 - It steps aside for another bag addon (`Shared.Bags.OtherAddon`): with one loaded the window never builds and the
   bag keys are left alone, and NF's marks keep drawing on that addon as before.
 - The bag keys are followed, not replaced: `ToggleAllBags`, `OpenAllBags`, `CloseAllBags`, `ToggleBackpack`,

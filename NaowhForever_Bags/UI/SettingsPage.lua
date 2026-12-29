@@ -82,6 +82,8 @@ page:Card({
           help = "An item you sell or use leaves a gap until you close your bags, so your next click can't hit the wrong one." },
         { key = "newKeep", label = "Keep New Items", choice = NEW_KEEPS, needs = Enabled, why = OFF,
           help = "How long items stay new once you've seen them. Clear beside New ends it early." },
+        { key = "newKinds", label = "Only New Kinds", toggle = true, needs = Enabled, why = OFF,
+          help = "More of an item you already carry, such as a soul shard, stays out of New; gear always counts." },
         { key = "columns", label = "Columns", slider = { B.C.MIN_COLUMNS, B.C.MAX_COLUMNS, 1 }, needs = Enabled, why = OFF,
           help = "Sets how many slots fit in a row." },
         { key = "barMode", label = "Bag Bar", choice = BAR_MODES, needs = Enabled, why = OFF,
