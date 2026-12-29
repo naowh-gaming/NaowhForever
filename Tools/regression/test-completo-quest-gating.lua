@@ -284,6 +284,8 @@ Check(D.MinReputation[98911][1] == 2798 and D.MinReputation[98913][1] == 2799 an
     "Darkspear's Care Packages need the Darkspear, Theramore's Theramore, the Basic ones up to level 39")
 Check(D.MaxLevel[8368] == 19 and D.Breadcrumb[163] == 5 and D.Until[1462] == 1521,
     "Warsong Gulch's first bracket, Raven Hill to Jitters' Growling Gut, Earth Sapta until Call of Earth")
+Check(D.Until[1442] == 1654 and D.Until[1655] == 1654 and D.Until[3450] == 3449,
+    "a quest that is part of another is given until that one is done")
 Check(D.ClosedBy[282][1] == 287 and D.ClosedBy[805][1] == 808,
     "Senir's Observations closes with Frostmane Hold, and the breadcrumb disabledByQuest names with its quest")
 Check(D.Quests[1203] and D.Quests[8769] and D.Quests[81570] == nil and D.Quests[79637] == nil and not GroupOf(1203),
@@ -326,6 +328,13 @@ Shipped(PALADIN, 60)
 Fresh(nil, { 7638 })
 Check(Q.State(7670) == "closed" and Q.Expected(7670, 7638) == "open" and Loses(7638),
     "and so is Lord Grayson Shadowbreaker from Stormwind or Ironforge")
+Shipped(PALADIN, 30)
+Fresh({ 1653 }, { 1654 })
+Check(Q.Repeatable(1442) and Q.State(1442) == "open", "Seeking the Kor Gem is given during The Test of Righteousness")
+Fresh({ 1653, 1654 })
+Check(Q.State(1442) == "closed", "and not after it, though the game never flags a repeatable quest as done")
+Q.SetReopened(1442)
+Check(Q.State(1442) == "open", "unless Thundris Windweaver offers it all the same")
 Shipped(PALADIN, 13)
 Fresh({ 1781, 1786 }, { 1787 })
 Check(Q.Expected(1790, 1787) == "open" and Loses(1787), "a spare Symbol of Life is no breadcrumb")

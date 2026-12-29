@@ -183,7 +183,9 @@ quest and creature pages. Do not edit them by hand: change the tool and run it a
 - `D.ClosedBy[questID]`: the quests that close it once done or in your log, less any it needs: the
   catalog's exclusiveTo, and for a breadcrumb each quest whose disabledByQuest names it (each names a
   breadcrumb to its own giver, as Report to Sen'jin Village leads to Master Gadrin's quests).
-  `D.Until[questID]`: the quest it is given until that is done (the Saptas, until Call of Earth).
+  `D.Until[questID]`: the quest it is given until that is done (the Saptas, until Call of Earth), or the
+  one it is a part of (Seeking the Kor Gem, of The Test of Righteousness): the catalog's parentQuest. Most
+  of those are repeatable, which the game never flags as done.
 - `D.Unavailable[questID] = true`: the quests Forever does not offer yet (Attunement to the Core,
   Blackhand's Command: their raids are not open), from `Tools/data/quest_info.json`'s hand-kept
   `unavailable`, the same list the Dungeon Journal greys its quests by.
