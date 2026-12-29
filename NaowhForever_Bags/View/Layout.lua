@@ -62,6 +62,10 @@ local function Holding()
     return kind == "item" and itemID or nil
 end
 
+function Layout.Stacks(f)
+    return (f.stack or 1) > 1 or f.id == C.SOUL_SHARD
+end
+
 function Layout.IsAmmoBag(bag)
     local _, family = GetContainerNumFreeSlots(bag)
     return bit.band(family or 0, AMMO_FAMILY) ~= 0
@@ -574,7 +578,7 @@ end
 local function NextHome(v, list, id)
     local home
     for _, button in ipairs(list) do
-        if Holds(button, id) and (button.facts.stack or 1) > 1 then
+        if Holds(button, id) and Layout.Stacks(button.facts) then
             if v.leads[button] == id then return nil end
             if v.stands[button] == id then home = button end
             home = home or button
@@ -728,7 +732,7 @@ local function Combine(v, list)
     for _, button in ipairs(list) do
         local f = button.facts
         button.total, button.vacant, button.tucked = f and f.count, not f, nil
-        if f and (f.stack or 1) > 1 then
+        if f and Layout.Stacks(f) then
             local home = homes[f.id]
             if not home or (leads[button] == f.id and leads[home] ~= f.id) then homes[f.id] = button end
             if stands[button] == f.id then stood[f.id] = stood[f.id] or button end

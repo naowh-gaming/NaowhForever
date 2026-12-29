@@ -553,7 +553,7 @@ local function OnEvent(_, event, bag, slot)
         local button = bag and slot and Grid.At(bag, slot)
         if button then
             Button.Locked(button)
-            if button.facts and (button.facts.stack or 1) > 1 then Restack() end
+            if button.facts and Layout.Stacks(button.facts) then Restack() end
         end
     elseif event == CURSOR then
         CursorChanged()

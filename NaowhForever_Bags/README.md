@@ -189,7 +189,7 @@ NaowhForever_Bags/
   in the Top Bar's Bag Slots, since a looted or mailed item can't go in them, and that holds for one in the reagent
   bag's slot too. With one bag picked on the bar, the
   folded Empty slot counts that bag's own, whatever it is.
-- Combine Stacks (off by default) shows a stackable item once in every bag window layout, with the count of all its
+- Combine Stacks (off by default) shows a stackable item, or soul shards, which the game never stacks, once in every bag window layout, with the count of all its
   stacks, on one of its stacks in that section: the first to begin with, and then the same one until it is used up
   or you sort (`leads`), so a split dropped in another slot doesn't move the tile. Dragging the tile moves it to the
   slot it was dropped on, once the bags show the move (`Land`). The other stacks' buttons are hidden, not merged, and

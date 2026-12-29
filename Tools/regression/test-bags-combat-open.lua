@@ -78,7 +78,7 @@ B = { C = setmetatable({ BAGS = { BACKPACK, FIRST_BAG }, REAGENT_BAG = REAGENT, 
     Layout = { New = function(content) return { content = content } end, Reset = noop, Dim = noop, Forget = noop, Rerank = noop, Settle = noop, Loaded = noop, Catch = noop,
         EachBehind = function(_, fn) if behind then fn(behind, behind.bag, behind.slot) end end,
         Done = noop, Placed = function() return {} end, Section = function() return 0 end,
-        IsAmmoBag = function(bag) return bag == quiver end, Plain = DrawBags, ByBag = DrawByBag },
+        IsAmmoBag = function(bag) return bag == quiver end, Stacks = function(f) return (f.stack or 1) > 1 end, Plain = DrawBags, ByBag = DrawByBag },
     BagBar = { New = Region, Arrow = Labelled, AlignTitle = noop, Set = noop, Paint = noop, Width = function() return 100 end },
     Mover = { Where = noop, Busy = noop }, QuickBar = { Update = function() return 0 end, Hold = function(height) return height end, Reset = noop }, WorthBar = { Update = function() return 0 end }, Takeover = {}, Sections = { Any = noop } }
 local rereads = 0

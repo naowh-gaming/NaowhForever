@@ -179,7 +179,7 @@ page:Card({
         { key = "foldEmpty", label = "Fold Empty Slots", toggle = true, needs = Enabled, why = OFF,
           help = "Shows your empty slots as one tile with a count instead of every slot." },
         { key = "combineStacks", label = "Combine Stacks", toggle = true, needs = Enabled, why = OFF,
-          help = "The bag window shows each item once with the count of all its stacks." },
+          help = "The bag window shows each item once with the count of all its stacks, and soul shards as one." },
         { key = "fillTopDown", label = "Fill From the Top", toggle = true, needs = Enabled, why = OFF,
           help = "In one grid, your first slot is top left; off, it is bottom right." },
     },
