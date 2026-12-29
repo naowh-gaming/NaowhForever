@@ -25,7 +25,10 @@ local function SellFrame(t, held, ...)
     local frame = { events = {}, shown = true, quantity = 20 }
     for _, event in ipairs({ ... }) do frame.events[event] = true end
     frame.QuantityInput = { SetQuantity = function(_, quantity) frame.quantity = quantity end }
+    frame.PostButton = { GetFrameLevel = function() return 350 end }
     function frame.GetItem() return t[held] end
+    function frame.SetItem(_, location) t[held] = location end
+    function frame.HookScript(_, name, fn) frame[name] = fn end
     function frame.IsShown() return frame.shown end
     function frame.RegisterEvent(_, event) frame.events[event] = true end
     function frame.UnregisterEvent(_, event) frame.events[event] = nil end
@@ -152,6 +155,8 @@ local function Setup(opts)
             GetItemIconByID = function(id) return id end,
         },
         C_AuctionHouse = {
+            SearchForFavorites = Noop,
+            SearchForItemKeys = Noop,
             IsSellItemValid = function(loc) local s = Slot(loc) return s ~= nil and not s.invalid end,
             GetItemCommodityStatus = function(loc) local s = Slot(loc) return s and (t.status[s.itemID] or ITEM) end,
             IsThrottledMessageSystemReady = function() return t.ready end,

@@ -319,8 +319,7 @@ t.Fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
 check("clearing removes server and local filters", #Rows() == 2 and not ran[#ran].exact and not ran[#ran].usable)
 
 Browse.Detach()
-M.Searches.Current = function() return { text = "typed" } end
-M.Searches.Recent = function() return { { text = "cloth" } } end
+M.Searches.Current = function() return { text = "cloth" } end
 local mode
 env.AuctionHouseFrameDisplayMode = { CommoditiesBuy = 4 }
 env.AuctionHouseFrame.CommoditiesBuyFrame = { GetItemID = function() return SILK end }
@@ -332,12 +331,7 @@ local result = Rows()[1]
 result.scripts.OnClick(result, "LeftButton")
 check("a compact result is searched for by name, to open in Blizzard's list", ran[#ran].text == result.name.text
     and result.itemKey == t.browse[2].itemKey)
-Browse.Detach()
-local found = t.browse
-t.browse = {}
-Browse.Attach(page)
-check("with nothing found yet it takes what Blizzard's box has", search.text == "typed")
-t.browse = found
+check("with its name in the box and the old results gone", search.text == result.name.text and #Rows() == 0)
 t.Fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
 ns.Print = function() end
 mode = 1

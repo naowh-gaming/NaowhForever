@@ -78,12 +78,21 @@ local function OnEvent(_, event, created, total)
     end
 end
 
-local function BlizzardTookItem()
-    if not quiet or quiet:GetItem() == quietItem then return end
+local function ShowQuiet()
+    local on = quiet ~= nil and quiet:IsShown()
+    if on then
+        for _, event in ipairs(quietEvents) do quiet:UnregisterEvent(event) end
+    end
+    if Post.onQuiet then Post.onQuiet(on and quiet or nil) end
+end
+
+local function BlizzardTookItem(frame)
+    if frame ~= quiet or quiet:GetItem() == quietItem then return end
     if quiet:IsShown() then
         for _, event in ipairs(quietEvents) do quiet:RegisterEvent(event) end
     end
     quiet, quietItem = nil, nil
+    ShowQuiet()
 end
 
 local function QuietBlizzardItem(entry)
@@ -93,10 +102,14 @@ local function QuietBlizzardItem(entry)
     if not (held and held:IsValid() and C_Item.GetItemID(held) == entry.itemID) then return end
     quiet, quietItem, quietEvents = frame, held, entry.commodity and COMMODITY_RESULTS or ITEM_RESULTS
     frame.QuantityInput:SetQuantity(1)
-    for _, event in ipairs(quietEvents) do frame:UnregisterEvent(event) end
+    ShowQuiet()
     if itemHooked then return end
     itemHooked = true
-    hooksecurefunc(ah, "SetPostItem", BlizzardTookItem)
+    for _, sell in ipairs({ ah.CommoditiesSellFrame, ah.ItemSellFrame }) do
+        hooksecurefunc(sell, "SetItem", BlizzardTookItem)
+        sell:HookScript("OnShow", ShowQuiet)
+        sell:HookScript("OnHide", ShowQuiet)
+    end
 end
 
 function Post.Ready()

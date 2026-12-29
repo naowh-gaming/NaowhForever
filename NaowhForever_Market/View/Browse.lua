@@ -109,6 +109,8 @@ function Browse.AddSelected()
     Browse.AddToCart(id and id > 0 and C_AuctionHouse.MakeItemKey(id) or nil)
 end
 
+local PickCategory
+
 local function RowClicked(row, button)
     if IsModifiedClick() then
         local key = row.itemKey
@@ -120,7 +122,8 @@ local function RowClicked(row, button)
     if compact then
         local info = C_AuctionHouse.GetItemKeyInfo(row.itemKey)
         if not info then return ns.Print("Item details are loading. Try again shortly.") end
-        return Searches.Run({ text = info.itemName })
+        search:SetText(info.itemName)
+        return PickCategory(ALL)
     end
     Browse.Pick(row.itemKey)
 end
@@ -268,7 +271,7 @@ local function IsCategory(key)
     return category == key
 end
 
-local function PickCategory(key)
+function PickCategory(key)
     category = key
     picker._refreshLabel()
     Run()
@@ -525,7 +528,7 @@ function Browse.Attach(page, column, bought, deal)
         Results.Start()
         if compact then
             Results.Sync()
-            local current = Results.searched and Searches.Recent()[1] or Searches.Current()
+            local current = Searches.Current()
             search:SetText(current and current.text or "")
             category = current and current.cat and table.concat(current.cat, PATH_JOIN) or ALL
             if category ~= ALL then labels[category] = Searches.CategoryName(current) or TEXT_ALL_CATEGORIES end

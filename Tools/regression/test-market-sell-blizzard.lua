@@ -35,4 +35,17 @@ t.Click(Row(GEAR))
 Check("the same item again searches again", #t.searches == searches + 2 and Sell.Focus().itemID == GEAR)
 Check("and Blizzard's Sell tab is never handed it", posted == 0)
 
+local form = t.env.AuctionHouseFrame.ItemSellFrame
+local function Covers()
+    for _, frame in ipairs(t.frames) do
+        if frame.parent == t.env.AuctionHouseFrame and frame.widget == "Frame" and frame.shown then return true end
+    end
+    return false
+end
+Check("Blizzard's Sell form is left alone until a post", not Covers())
+t.M.Post.onQuiet(form)
+Check("a post covers it, so the emptied slot is not hovered or posted from", Covers())
+t.M.Post.onQuiet(nil)
+Check("and the cover goes when it takes another item", not Covers())
+
 print("market sell to Blizzard: " .. checks .. " checks passed")

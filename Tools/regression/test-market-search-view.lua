@@ -53,6 +53,7 @@ local ready = true
 
 local ah = {}
 local categories = {}
+function categories:IsWoWTokenCategorySelected() return false end
 function categories:GetSelectedCategory() return unpack(self.picked or {}, 1, 3) end
 function ah:GetCategoriesList() return categories end
 function ah:GetDisplayMode() return "buy" end
@@ -63,6 +64,7 @@ ah.SearchBar = { SearchBox = { GetSearchString = function() return ah.typed or "
     FilterButton = { CalculateFiltersArray = function() return ALL end } }
 function ah.SearchBar:GetLevelFilterRange() return ah.min or 0, 0 end
 function ah:SendBrowseQuery() end
+function ah:HookScript(_, fn) self.close = fn end
 
 local function Menu(owner, generator)
     menu = { owner = owner, items = {} }
@@ -321,6 +323,10 @@ Click("Save Search")
 check("the same search again is not kept twice", Names() == "Copper Ore,Iron Ore"
     and printed[#printed] == "That search is already on the list.")
 ah.typed, ah.min, categories.picked = "", 0, nil
+Click("Save Search")
+check("with nothing typed the last search run is the one saved", Names() == "Copper Ore,Iron Ore"
+    and printed[#printed] == "That search is already on the list.")
+ah.close()
 Click("Save Search")
 check("an empty window saves nothing", printed[#printed] == "Type a search or pick a category in the auction house first.")
 

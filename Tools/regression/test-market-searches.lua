@@ -41,6 +41,8 @@ local function Setup()
     local ah = { mode = BUY, alpha = 1 }
     local list = {}
     function list:GetSelectedCategory() return unpack(self.picked or {}, 1, 3) end
+    function list:IsWoWTokenCategorySelected() return self.token end
+    function ah:HookScript(name, fn) self[name] = fn end
     function ah:GetCategoriesList() return list end
     function ah:GetDisplayMode() return self.mode end
     function ah:GetAlpha() return self.alpha end
@@ -186,7 +188,7 @@ local hooked = 0
 for _, name in ipairs(t.hooks) do
     if name == "SendBrowseQuery" then hooked = hooked + 1 end
 end
-Check("Blizzard's browse is hooked once, after it, never replaced", hooked == 1)
+Check("Blizzard's browse and the query under it are each hooked once, never replaced", hooked == 2)
 list.picked = { 1, 2 }
 ah:SendBrowseQuery("Blade", 20, 0, { 9, 10, FILTER.UsableOnly })
 local recent = S.Recent()
@@ -227,8 +229,24 @@ local current = S.Current()
 Check("the search in Blizzard's window is read from its box, level range, filters and category",
     current.text == "Wand" and current.min == 10 and current.max == 20 and Same(current.cat, { 1 })
     and Same(current.quality, { 2, 3, 4, 5 }))
+S.Run({ text = "from the panel" })
+Check("a search run from the panel is the one to save, though Blizzard's box has another",
+    S.Current().text == "from the panel")
+ah.typed = "Staff"
+Check("until something else is typed there", S.Current().text == "Staff")
+ah.typed = "  Wand "
+t.env.C_AuctionHouse.SearchForFavorites()
+Check("or another browse takes its results away", S.Current().text == "Wand")
+S.Run({ text = "from the panel" })
+ah.OnHide()
+Check("or the auction house closes", S.Current().text == "Wand")
 ah.typed, ah.min, ah.max, ah.filters, list.picked = "", 0, 0, nil, nil
 Check("an empty window is no search", S.Current() == nil)
+ah.mode, list.token, t.printed = SELL, true, {}
+S.Run({ text = "ore" })
+Check("with the WoW Token category picked, chat says to pick another", #t.printed == 1
+    and t.printed[1]:find("another category", 1, true))
+ah.mode, list.token = BUY, nil
 
 S = select(2, Setup())
 local gear = S.NewList("Gear")

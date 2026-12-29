@@ -32,9 +32,11 @@ local QUALITY_FILTERS = { [0] = FILTER.PoorQuality, FILTER.CommonQuality, FILTER
 local NONE = {}
 local TEXT_BUY_TAB = ns.L("Click Blizzard's Buy tab to see what the search found.")
 local TEXT_BACK = ns.L("Press Back in Blizzard's window to see what the search found.")
+local TEXT_CATEGORY = ns.L("Pick another category in Blizzard's window to see what the search found.")
 
 local names, on = {}, {}
-local pending, events, hooked
+local pending, events, hooked, othersHooked
+local last, typed
 local all, allEvents, sending
 local allGen = 0
 
@@ -171,6 +173,7 @@ local function Send(search)
     if recent then Searches.Note(recent) end
     local mode, modes = ah:GetDisplayMode(), AuctionHouseFrameDisplayMode
     if mode == modes.Buy or ah:GetAlpha() == 0 then return end
+    if ah:GetCategoriesList():IsWoWTokenCategorySelected() then return ns.Print(TEXT_CATEGORY) end
     ns.Print((mode == modes.ItemBuy or mode == modes.CommoditiesBuy) and TEXT_BACK or TEXT_BUY_TAB)
 end
 
@@ -238,7 +241,16 @@ local function OnAllEvent(_, event)
 end
 
 local function OnOtherBrowse()
+    last = nil
     if not sending and all and all.running then Finish() end
+end
+
+local function HookOthers()
+    if othersHooked then return end
+    othersHooked = true
+    hooksecurefunc(C_AuctionHouse, "SendBrowseQuery", OnOtherBrowse)
+    hooksecurefunc(C_AuctionHouse, "SearchForFavorites", OnOtherBrowse)
+    hooksecurefunc(C_AuctionHouse, "SearchForItemKeys", OnOtherBrowse)
 end
 
 local function OnReady()
@@ -268,7 +280,7 @@ function Searches.CategoryName(search)
     return table.concat(names, PATH_JOIN)
 end
 
-function Searches.Current()
+local function Typed()
     local ah = _G.AuctionHouseFrame
     local bar = ah.SearchBar
     local min, max = bar:GetLevelFilterRange()
@@ -276,7 +288,14 @@ function Searches.Current()
         ah:GetCategoriesList():GetSelectedCategory())
 end
 
+function Searches.Current()
+    local now = Typed()
+    if last and (now and Key(now)) == (typed and Key(typed)) then return last end
+    return now
+end
+
 function Searches.Note(search)
+    last, typed = search, Typed()
     local recent = Store(true).recent
     local at = Find(recent, search)
     if at then table.remove(recent, at) end
@@ -469,9 +488,7 @@ function Searches.RunAll(index)
     if not allEvents then
         allEvents = CreateFrame("Frame")
         allEvents:SetScript("OnEvent", OnAllEvent)
-        hooksecurefunc(C_AuctionHouse, "SendBrowseQuery", OnOtherBrowse)
-        hooksecurefunc(C_AuctionHouse, "SearchForFavorites", OnOtherBrowse)
-        hooksecurefunc(C_AuctionHouse, "SearchForItemKeys", OnOtherBrowse)
+        HookOthers()
     end
     for _, event in ipairs(ALL_EVENTS) do allEvents:RegisterEvent(event) end
     Advance()
@@ -490,5 +507,7 @@ end
 function Searches.Watch()
     if hooked then return end
     hooked = true
+    HookOthers()
     hooksecurefunc(_G.AuctionHouseFrame, "SendBrowseQuery", OnBrowse)
+    _G.AuctionHouseFrame:HookScript("OnHide", function() last = nil end)
 end
