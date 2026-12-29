@@ -692,8 +692,15 @@ local function TsmShown()
     return TSM_API ~= nil and TSM_API.IsUIVisible(TSM_UI)
 end
 
+local function ForeverPageShown()
+    local tabs = ForeverCore and ForeverCore.ProfessionTabs
+    return tabs ~= nil and tabs.Selected() ~= nil
+end
+
 local function Update()
-    if not (On() and ProfessionsFrame and ProfessionsFrame:IsShown()) or TsmShown() then return Deactivate() end
+    if not (On() and ProfessionsFrame and ProfessionsFrame:IsShown()) or TsmShown() or ForeverPageShown() then
+        return Deactivate()
+    end
     if BookOpen() and InCombatLockdown() and not bookPending then return Deactivate() end
     if BookOpen() and not Links.Viewing() and not C_TradeSkillUI.IsTradeSkillGuild() then
         return Activate("book")

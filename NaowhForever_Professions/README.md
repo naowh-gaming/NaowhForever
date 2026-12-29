@@ -349,9 +349,16 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   profession, trainer and merchant windows with the D-pad from secure code, which the invisible
   window under ours, the docked tabs and cards, and our hooks on those windows would taint.
 - Anything another addon builds on Blizzard's window inherits its zero alpha, so it is hidden behind
-  ours. The settings card names the ones known to do that (SkillUp Forever, AllTheThings) when they are
-  loaded and says to turn Professions off to use them. Their frames are laid out for Blizzard's window,
-  so they are not shown over ours.
+  ours. The settings card names the ones known to do that (AllTheThings) when they are loaded and says to
+  turn Professions off to use them. Their frames are laid out for Blizzard's window, so they are not shown
+  over ours.
+- SkillUp Forever, Commissions Forever and Tradewind Forever add their tabs through the ForeverCore library.
+  It puts the picked tab's page over ours, but ours is toplevel, so the game draws it over that page. While
+  `ForeverCore.ProfessionTabs.Selected()` names a page ours stays out of the way and Blizzard's window shows
+  it. Keep it that way: SkillUp's Craft button clicks Blizzard's Create, and with ours open its PreClick
+  would craft the recipe selected in ours. ForeverCore widens Blizzard's window for its pages and narrows it
+  again after, so `OnSizeChanged` is what brings ours back. SkillUp's numbers on Blizzard's own recipe list
+  stay hidden behind ours.
 - TradeSkillMaster's TSM button is one of those, so our title bar has its own TSM button (Tsm.lua), which
   runs TSM's `/tsm crafting`. Ours is hidden before that runs: TSM moves Blizzard's window off screen,
   and our SetPoint hook on it would otherwise drag it back to our window. While
