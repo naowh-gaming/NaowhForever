@@ -711,7 +711,15 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
 - Shift- and Ctrl-click on an item row of a `Popup` window (Disenchant Deals, Search Favorites AH) go to
   `P.AH.ModifiedClick`, as in the Professions window. The rows are Frames, so `OnMouseUp` checks the mouse
   is still over the row. A plain click on a Disenchant Deals row searches for the item, through The Market's
-  `ns.MarketSearchItem` when it is loaded (its Buy page in the full window) and Blizzard's search bar if not.
+  `ns.MarketSearchItem` when it is loaded (its Buy page in the full window) and `P.AH.Search` if not.
+- `P.AH.Search` sends `C_AuctionHouse.SendBrowseQuery` itself and changes nothing on Blizzard's window.
+  `SetDisplayMode` and the search bar's `StartSearch` leave that window's fields tainted until a reload; its
+  OnShow and OnHide carry that through `OpenAllBags` and `CloseAllBags` to `BankPanel.bankType` at the next
+  bank visit, and every right-click on a bag item hands that to the protected `C_Container.UseContainerItem`,
+  which is then blocked. The Market had the same fault (Terraztar, 2026-12-29); traced in Blizzard's source,
+  not yet reproduced in game. Blizzard's results list fills whoever asked, but its window stays on the tab it
+  is on, so chat says which button shows them. The search looks in every category and quality, whatever is
+  picked in Blizzard's window, and The Market is told of it for Recent, since its hook no longer sees it.
 - At a merchant only plain gold purchases are bought, never extended costs; items sold several to a
   purchase round up to whole purchases, and limited stock caps the amount.
 - Walking up to an anvil changes whether a recipe's requirements are met: SPELL_UPDATE_USABLE is
@@ -1293,6 +1301,11 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   sources, faction, ignoring, search, rank notice and waypoint). In game, turn it on, open the overview and
   click To Learn: each profession's unlearned recipes show under their group, a recipe's tooltip says where
   it comes from, and learning one at a trainer takes it off the open list.
+- Search AH: `test-professions-ah-panels.lua`. In game, at an auctioneer with The Market off, click Search AH on a
+  recipe, Shift-click a reagent and click a Disenchant Deals row: Blizzard's list shows each on its Buy tab, and
+  from its Sell tab or an item's page chat says which button to press. Close it, open and close the bank, then
+  right-click a quest item and food in your bags: each is used and nothing asks to disable Professions.
+  `/run print(issecurevariable(BankPanel, "bankType"))` prints true. With The Market on, the searches are in Recent.
 - Trade Enchants: `test-profession-trade-enchants.lua`; its recipe data is current: `Tools/tests/test_enchant_slots.py`.
 - Guild Crafters: `test-profession-guild-crafters.lua` (off is free, paced parts, keeping a list once every part
   is in, forged and malformed messages, answers by whisper, throttle and combat, pruning, the tooltip). In game,

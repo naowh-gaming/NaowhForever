@@ -5,6 +5,12 @@ local P = ns.Professions
 local S = P.Settings
 local ItemName = P.Recipes.ItemName
 
+local TEXT_BUY_TAB = ns.L("Click Blizzard's Buy tab to see what the search found.")
+local TEXT_BACK = ns.L("Press Back in Blizzard's window to see what the search found.")
+local FILTER = Enum.AuctionHouseFilter
+local ALL_QUALITIES = { FILTER.PoorQuality, FILTER.CommonQuality, FILTER.UncommonQuality, FILTER.RareQuality,
+    FILTER.EpicQuality, FILTER.LegendaryQuality }
+
 local edge
 local sides = {}
 
@@ -47,11 +53,14 @@ end
 local function SearchAuctionHouse(name)
     if not (name and AuctionHouseOpen()) then return end
     local ah = _G.AuctionHouseFrame
-    if ah.SetDisplayMode and _G.AuctionHouseFrameDisplayMode then
-        pcall(ah.SetDisplayMode, ah, _G.AuctionHouseFrameDisplayMode.Buy)
-    end
-    ah.SearchBar:SetSearchText(name)
-    ah.SearchBar:StartSearch()
+    -- Searching through Blizzard's window from here would taint the bags' right-click (README).
+    C_AuctionHouse.SendBrowseQuery({ searchString = name, filters = ALL_QUALITIES,
+        sorts = ah:GetSortsForContext(ah:GetBrowseSearchContext()) })
+    local market = ns.Market
+    if market and market.On() then market.Searches.Note({ text = name }) end
+    local mode, modes = ah:GetDisplayMode(), AuctionHouseFrameDisplayMode
+    if mode == modes.Buy or ah:GetAlpha() == 0 then return end
+    ns.Print((mode == modes.ItemBuy or mode == modes.CommoditiesBuy) and TEXT_BACK or TEXT_BUY_TAB)
 end
 
 local function TypingInChat()
