@@ -436,3 +436,7 @@ J.QuestTurnIns = {
     [6922] = { 1440, 11.6, 34.3, "Je'neu Sancrea, Zoram'gar Outpost" },
     [1200] = { 1457, 55.6, 24.2, "Dawnwatcher Selgorm, Darnassus" },
 }
+
+J.QuestPartOf = {
+    [1442] = 1654,
+}

@@ -530,6 +530,10 @@ in the pull request it opens.
   is not its quest giver; a quest in your log is tracked to it. From Wowhead Forever's NPC
   pages (2026-09-26), with Classic-era spots dropped on the redrawn maps; The Glowing Shard
   follows the in-game quest text, which Wowhead has wrong. Dungeons up to level 20 so far.
+- `J.QuestPartOf`: quest ID -> the quest it is part of, for a repeatable quest given only while that
+  one is in your log. The game never marks a repeatable quest completed, so it counts as done once the
+  other is. The Alliance's Seeking the Kor Gem gives the Purified Kor Gem that The Test of
+  Righteousness asks for; the Horde's (95042) is not repeatable.
 - `Data/QuestChains.lua`: `QuestChains` (questID -> every step of its chain in order),
   `QuestPrereqs` (the steps before it can be picked up), `QuestMinLevel`, `QuestMinRep`
   (`{ faction ID, reputation, faction name }`, the reputation as the game counts it: Neutral 0,

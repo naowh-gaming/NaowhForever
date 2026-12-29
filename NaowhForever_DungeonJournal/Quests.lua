@@ -4,7 +4,7 @@ local ns = _G.NaowhForever
 local IsOnQuest = C_QuestLog.IsOnQuest
 local GetRewardXP = GetQuestLogRewardXP
 local IsComplete = C_QuestLog.IsComplete
-local IsDone = C_QuestLog.IsQuestFlaggedCompleted
+local IsFlagged = C_QuestLog.IsQuestFlaggedCompleted
 local GetTitle = C_QuestLog.GetTitleForQuestID
 
 local J = ns.Journal
@@ -76,6 +76,11 @@ local leftOff = {}
 local closes
 local crumbOf, crumbsTo
 local EMPTY = {}
+
+local function IsDone(id)
+    local whole = J.QuestPartOf[id]
+    return IsFlagged(id) or whole ~= nil and IsFlagged(whole)
+end
 
 local function StepAny(step, check)
     if type(step) ~= "table" then return check(step) and step or nil end

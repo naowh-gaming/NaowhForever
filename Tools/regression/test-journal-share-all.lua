@@ -18,7 +18,7 @@ local function Data()
     return {
         QuestData = {},
         QuestPrereqs = {}, QuestChains = {}, QuestWhere = {}, QuestChainNames = {},
-        QuestChainStarts = {}, QuestTurnIns = {},
+        QuestChainStarts = {}, QuestTurnIns = {}, QuestPartOf = {},
         QuestMinLevel = { [214] = 14, [600] = 30 },
     }
 end

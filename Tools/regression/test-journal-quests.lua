@@ -49,6 +49,7 @@ local function Data()
         QuestTurnIns = {},
         QuestClosedBy = {}, QuestClosedByNames = {}, QuestUnavailable = {},
         QuestBreadcrumbs = {},
+        QuestPartOf = { [1442] = 1654 },
         QuestTips = {},
     }
 end
@@ -1088,6 +1089,10 @@ Case("the generated quest and chain data is well formed and free of loops", func
             end
         end
     end
+    for id, whole in pairs(J.QuestPartOf) do
+        assert(byID[id] and byID[whole], "quest " .. id .. " or the quest it is part of is not listed")
+        assert(J.QuestPartOf[whole] == nil, "quest " .. id .. " is part of a part")
+    end
     -- The example the feature started from.
     local bandanas = J.QuestPrereqs[214]
     assert(bandanas and bandanas[1] == 65 and #bandanas == 6, "Red Silk Bandanas starts with 65, 6 steps")
@@ -1288,6 +1293,25 @@ Case("a quest's objective is its shipped text, and a quest with none has none", 
     assert(Q.Text(byID[500]) == nil, "no objective shipped")
     J.QuestText[600] = "<Name>, brave <class>, you look like the <race> I slew. <o/a>"
     assert(Q.Text(byID[600]) == "Jaina, brave Mage, you look like the Human I slew. <o/a>", "the player's own name, class and race")
+end)
+
+Case("a repeatable quest that is part of another is done once that one is", function()
+    local extra = {
+        { 1442, "Seeking the Kor Gem", 20, "A", "pre", "Auberdine", 1439, 37.4, 40.1, class = "PALADIN" },
+        { 1654, "The Test of Righteousness", 20, "A", "pre", "Ironforge", 1426, 52.5, 36.9, class = "PALADIN" },
+    }
+    local function At(opts)
+        opts.extra, opts.class, opts.level = extra, "PALADIN", 22
+        return Fixture(opts)
+    end
+    local Q, q = At({ on = { 1654 } })
+    assert(Q.Kind(q[1442]) == "pickup", "still to pick up while the other is in the log")
+    Q, q = At({ on = { 1442, 1654 } })
+    assert(Q.Kind(q[1442]) == "active")
+    Q, q = At({ done = { 1654 } })
+    assert(Q.Kind(q[1442]) == "done" and Q.StepState(1442) == "done")
+    Q, q = At({ done = { 1442 } })
+    assert(Q.Kind(q[1654]) == "pickup", "the part does not finish the whole")
 end)
 
 Case("the shipped quest objectives cover every listed quest, each language replacing English only when picked", function()

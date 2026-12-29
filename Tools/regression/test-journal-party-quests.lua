@@ -43,7 +43,7 @@ local function Fixture(opts)
     local J = {
         QuestData = { data }, QuestPrereqs = {}, QuestChains = {}, QuestMinLevel = {}, QuestWhere = {},
         QuestChainNames = {}, QuestChainStarts = {}, QuestTurnIns = {}, QuestClosedBy = {},
-        QuestClosedByNames = {}, QuestUnavailable = {}, QuestBreadcrumbs = {}, QuestTips = {},
+        QuestClosedByNames = {}, QuestUnavailable = {}, QuestBreadcrumbs = {}, QuestTips = {}, QuestPartOf = {},
         Get = function(key) return key == "Deadmines" and dungeon or nil end,
     }
     local stored = { enabled = true, partyQuests = true, hiddenQuests = {} }
