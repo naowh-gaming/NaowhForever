@@ -57,7 +57,7 @@ local pendingBack, pendingBackText
 local function OnShow(frame)
     if not (InCombatLockdown() and frame:IsProtected()) then frame:Raise() end
     if ns.Planning and frame.launchTitle then ns.Planning.WindowShown(frame.launchTitle) end
-    if not InCombatLockdown() then
+    if not (frame.keysLayer or InCombatLockdown()) then
         frame:EnableKeyboard(true)
         frame:SetPropagateKeyboardInput(true)
     end
@@ -416,6 +416,36 @@ function Parts.Window(width, height, positionKey, spot, customSize)
     ns.PadWindow(window, { header = HEADER })
     if not customSize then Parts.ZoomGrip(window, positionKey) end
     return window
+end
+
+local function OnLayerShow(keys)
+    if InCombatLockdown() then return end
+    keys:EnableKeyboard(true)
+    keys:SetPropagateKeyboardInput(true)
+end
+
+local function OnLayerKeyDown(keys, key)
+    if InCombatLockdown() then return end
+    local close = key == "ESCAPE" and not (keys.passEscape and keys.passEscape())
+    keys:SetPropagateKeyboardInput(not close)
+    if not close then return end
+    keys:GetParent():Hide()
+    C_Timer.After(0, function()
+        if not InCombatLockdown() then keys:SetPropagateKeyboardInput(true) end
+    end)
+end
+
+function Parts.KeysLayer(window, passEscape)
+    window:SetScript("OnKeyDown", nil)
+    window:EnableKeyboard(false)
+    local keys = CreateFrame("Frame", nil, window)
+    keys:SetAllPoints()
+    keys.passEscape = passEscape
+    keys:SetScript("OnKeyDown", OnLayerKeyDown)
+    keys:SetScript("OnShow", OnLayerShow)
+    keys:EnableKeyboard(false)
+    window.keysLayer = keys
+    return keys
 end
 
 function Parts.ClassicIcon(texture, name)

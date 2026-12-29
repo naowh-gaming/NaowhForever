@@ -86,11 +86,10 @@ function methods.IsShown(self) return self.shown end
 function methods.SetAttribute(self, key, value) self.attributes[key] = value end
 function methods.GetAttribute(self, key) return self.attributes[key] end
 function methods.SetText(self, text) self.text = text end
-function methods.SetPropagateKeyboardInput(self, propagate) self.propagate = propagate end
 function methods.GetFrameLevel() return 1 end
 function methods.CreateTexture() return Widget() end
 
-local secureButton, eventFrame, keyFrame
+local secureButton, eventFrame, keyWindow, passEscape
 local timers, printed = {}, {}
 local targeting, refused = false, false
 local uiRecord = { bag = 1, slot = 2, itemID = 200, link = "[Test Item]", icon = 1,
@@ -120,6 +119,7 @@ local parts = {
         return icon
     end,
     MarkForever = Noop,
+    KeysLayer = function(window, pass) keyWindow, passEscape = window, pass end,
     TitleBar = Noop,
     FooterBrand = Noop,
 }
@@ -154,7 +154,6 @@ _G.CreateFrame = function()
     frame.SetScript = function(self, name, fn)
         setScript(self, name, fn)
         if name == "OnEvent" then eventFrame = self end
-        if name == "OnKeyDown" then keyFrame = self end
     end
     return frame
 end
@@ -236,8 +235,9 @@ assert(disenchant.Failed(uiRecord) and secureButton:GetAttribute("type") == nil,
     "a refused copy was not skipped without calling the protected API")
 assert(#printed > 0 and printed[#printed]:find("Right%-click") and printed[#printed]:find("Escape"),
     "a refused copy did not explain how to cancel the item cursor")
-assert(keyFrame, "the window keyboard frame was not built")
-keyFrame.scripts.OnKeyDown(keyFrame, "ESCAPE")
-assert(keyFrame.propagate == true, "Escape was not passed through to cancel the item cursor")
+assert(keyWindow, "the window keyboard frame was not built")
+assert(passEscape() == true, "Escape was not passed through to cancel the item cursor")
+targeting = false
+assert(not passEscape(), "Escape does not close the window with no item cursor")
 
 print("Profession disenchant regression test: PASS")

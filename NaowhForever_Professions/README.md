@@ -811,6 +811,9 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
 - Holding that layer makes a window protected, so it is a child of its button only out of combat: it is
   lifted onto UIParent on PLAYER_REGEN_DISABLED, the last moment that is still allowed, and put back on
   PLAYER_REGEN_ENABLED. In combat the plain button takes the click and a craft in a form fails as before.
+- That layer makes the Crafting Queue protected on a druid only, so its keyboard is on a child
+  (`Parts.KeysLayer`): on the window itself it kept every key, and only druids could not move, chat or use
+  a keybind with the queue open. The profession window takes no keyboard, so it needs none.
 - The layer passes hover through to its button (SetPropagateMouseMotion) and forwards the press, so the
   button looks the same. It acts on the mouse-up only (both registered, `useOnKeyDown` false, as
   Disenchant All) and does nothing while its button is disabled: PreClick clears its type.
@@ -1109,7 +1112,7 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
 - The clicked copy is remembered in PreClick: an item lock during the click redraws the window and
   arms the next copy before PostClick runs.
 - The window holds that secure button and so is protected: it opens out of combat only, and closes on
-  PLAYER_REGEN_DISABLED, the last moment it still may.
+  PLAYER_REGEN_DISABLED, the last moment it still may. Its keyboard is on a child (`Parts.KeysLayer`).
 - Disenchant takes Uncommon to Epic weapons and armor; shirts and tabards never. The skill an item
   needs is left to the game (the refused-item skip), not a table: Forever's may differ from classic's.
 - Right-click keeps one copy, by its item GUID (`profDisenchantKeepCopy`), which stays the same when it

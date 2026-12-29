@@ -409,6 +409,7 @@ end
 
 local function Build()
     window = Parts.Window(WIDTH, HEIGHT, "craftQueueWindow", nil, true)
+    Parts.KeysLayer(window)
     window.backdrop:Card(CARD_INSET, HEADER + CARD_INSET, CARD_INSET, FOOTER + CARD_INSET)
     Parts.TitleBar(window, TEXT_TITLE, TEXT_SUBTITLE, PAGE)
     Parts.FooterBrand(window, PAGE)

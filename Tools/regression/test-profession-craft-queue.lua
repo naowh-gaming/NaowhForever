@@ -485,6 +485,7 @@ ns.Shared = {
             window.width = 380
             return window
         end,
+        KeysLayer = Noop,
         TitleBar = function(window) return CreateFrame(nil, nil, window) end,
         FooterBrand = Noop,
         Resizable = Noop,

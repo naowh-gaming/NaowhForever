@@ -231,7 +231,8 @@ Each file uses only the ones above it in `Shared.xml`. Every part sits on `ns.Sh
   Nothing runs per frame except while dragging. The Campfire's Simple bar preview uses it.
 - **A window:** `Parts.Window`, `Parts.TitleBar`, `Parts.BarButton`,
   `Parts.Logo` (the title bar's logo alone, opening a settings page), `Parts.FooterBrand`, `Parts.Resizable(window, sizeKey, minW, minH, onSized, onReleased)` (a corner
-  grip; the size is kept; `onSized` and `onReleased`, run as the grip is let go, are optional). See
+  grip; the size is kept; `onSized` and `onReleased`, run as the grip is let go, are optional), `Parts.KeysLayer(window, passEscape)`
+  (a window that will hold a secure button: called right after `Parts.Window`; while the optional `passEscape()` is true Esc goes to the game). See
   `NaowhForever_BiS/BiS/UI/Window.lua` for a short one. On the Naowh skin a window's edge is
   `Parts.WindowEdge(window, fill)` (`window.edge`): a grey line, a dark shadow outside it, and corners
   rounded at EllesmereUI's window Corner Radius (square without its Blizzard Skin), read again each
@@ -771,6 +772,11 @@ What a comment in the code used to say, in short. The house rules behind it are 
   hidden, the first open runs it too, and takes the link back to the window it was opened from.
 - A window takes the keyboard only out of combat, where that is allowed, and passes on every key
   but Esc.
+- A window that holds a secure button is protected, and the game refuses `EnableKeyboard` from addon
+  code on a protected frame, so the window keeps every key: no keybind, chat or movement while it is
+  open. `Parts.KeysLayer` moves the keyboard onto a plain child, which stays unprotected, and turns the
+  window's own off, so it is called before the secure button is made. The Disenchant window kept the
+  keys this way until 1.1.18, and a druid's Crafting Queue from 1.2.12.
 - A window's size grip keeps its size account-wide under its `sizeKey`, as the options window's
   is; its place is kept account-wide under `positionKey`.
 - The title bar's subtitle is one line, cut short `BAR_GAP` before the close button: the header
