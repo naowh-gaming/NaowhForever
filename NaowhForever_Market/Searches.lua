@@ -1,4 +1,4 @@
--- Searches.lua: your searches kept in named lists and the last ones you ran, run in Blizzard's Buy tab, and a list as a string to share (Market.Searches).
+-- Searches.lua: your searches kept in named lists and the last ones you ran, found in Blizzard's Buy tab, and a list as a string to share (Market.Searches).
 local ns = _G.NaowhForever
 
 local Market = ns.Market
@@ -30,6 +30,8 @@ local FILTER = Enum.AuctionHouseFilter
 local QUALITY_FILTERS = { [0] = FILTER.PoorQuality, FILTER.CommonQuality, FILTER.UncommonQuality,
     FILTER.RareQuality, FILTER.EpicQuality, FILTER.LegendaryQuality }
 local NONE = {}
+local TEXT_BUY_TAB = ns.L("Click Blizzard's Buy tab to see what the search found.")
+local TEXT_BACK = ns.L("Press Back in Blizzard's window to see what the search found.")
 
 local names, on = {}, {}
 local pending, events, hooked
@@ -151,21 +153,25 @@ local function Filters(search)
     return filters
 end
 
-local function Send(search)
-    local ah = _G.AuctionHouseFrame
-    local path = Path(search) or NONE
-    ah:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)
-    ah:GetCategoriesList():SetSelectedCategory(path[1], path[2], path[3])
-    ah.SearchBar:SetSearchText(search.text)
-    ah:SendBrowseQuery(search.text, search.min or 0, search.max or 0, Filters(search))
-end
-
 local function Query(search)
     local filters = Filters(search)
     local _, node = Path(search)
     if node and node.implicitFilter then filters[#filters + 1] = node.implicitFilter end
     return { searchString = search.text, minLevel = search.min or 0, maxLevel = search.max or 0, filters = filters,
         itemClassFilters = node and node.filters, sorts = SORTS }
+end
+
+local function Send(search)
+    local ah = _G.AuctionHouseFrame
+    local query = Query(search)
+    query.sorts = ah:GetSortsForContext(ah:GetBrowseSearchContext())
+    C_AuctionHouse.SendBrowseQuery(query)
+    local path = Path(search) or NONE
+    local recent = FromQuery(search.text, search.min, search.max, query.filters, path[1], path[2], path[3])
+    if recent then Searches.Note(recent) end
+    local mode, modes = ah:GetDisplayMode(), AuctionHouseFrameDisplayMode
+    if mode == modes.Buy or ah:GetAlpha() == 0 then return end
+    ns.Print((mode == modes.ItemBuy or mode == modes.CommoditiesBuy) and TEXT_BACK or TEXT_BUY_TAB)
 end
 
 local function FoundKey(key)

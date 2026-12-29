@@ -21,6 +21,17 @@ local function FavouriteKey(key)
     return key.itemID .. ":" .. key.itemLevel .. ":" .. key.itemSuffix
 end
 
+local function SellFrame(t, held, ...)
+    local frame = { events = {}, shown = true, quantity = 20 }
+    for _, event in ipairs({ ... }) do frame.events[event] = true end
+    frame.QuantityInput = { SetQuantity = function(_, quantity) frame.quantity = quantity end }
+    function frame.GetItem() return t[held] end
+    function frame.IsShown() return frame.shown end
+    function frame.RegisterEvent(_, event) frame.events[event] = true end
+    function frame.UnregisterEvent(_, event) frame.events[event] = nil end
+    return frame
+end
+
 local function Setup(opts)
     opts = opts or {}
     local t = { bags = opts.bags or {}, status = opts.status or {}, scan = opts.scan or {}, vendor = opts.vendor or {},
@@ -228,9 +239,9 @@ local function Setup(opts)
         CreateFrame = function() return setmetatable({}, { __index = frameMethods }) end,
         StaticPopupDialogs = { AUCTION_HOUSE_POST_WARNING = dialog },
         AuctionHouseFrame = {
-            CommoditiesSellFrame = { GetItem = function() return t.heldCommodity end },
-            ItemSellFrame = { GetItem = function() return t.heldItem end },
-            ClearPostItem = function() t.heldCommodity, t.heldItem = nil, nil end,
+            CommoditiesSellFrame = SellFrame(t, "heldCommodity", "COMMODITY_SEARCH_RESULTS_UPDATED"),
+            ItemSellFrame = SellFrame(t, "heldItem", "ITEM_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_ADDED"),
+            SetPostItem = Noop,
         },
         hooksecurefunc = function(target, name, fn)
             local original = target[name]

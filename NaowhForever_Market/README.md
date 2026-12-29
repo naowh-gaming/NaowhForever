@@ -92,7 +92,7 @@ NaowhForever_Market/
   Watch.lua          the items you watch for a price, and the chat line when one is at or under it (Market.Watch)
   Results.lua        what the auction house's last browse search found, however it was sent bar a price scan's, and more as you scroll (Market.Results)
   Sniper.lua         the whole auction house read again and again while Sniper runs, what is listed under your share of its median price or a vendor's price, and buying one with a press (Market.Sniper)
-  Searches.lua       your searches in named lists and the last ones you ran, run in Blizzard's Buy tab, a list as a string to share, and Search All: every search of a list into one table (Market.Searches)
+  Searches.lua       your searches in named lists and the last ones you ran, found in Blizzard's Buy tab, a list as a string to share, and Search All: every search of a list into one table (Market.Searches)
   Upgrades.lua       the gear in your scans that would make you stronger than what you wear, at or under your price (Market.Upgrades)
   Orders.lua         the Waylaid Crates and Craftsman's Writs, each with what it still costs to buy and fill from your scans, what you hold, and its gold per Favor or reputation (Market.Orders)
   Plan.lua           a plan to earn an amount of reputation or Favor, what it still needs bought, the writs left out of plans, and each run's log with what it cost and what the Coin Pouches paid (Market.Plan)
@@ -309,16 +309,22 @@ NaowhForever_Market/
   Blizzard's auction house code never reads that lock.
   With the Sell tab showing, Blizzard's bag click sends empty slots to `SetPostItem` too, so the hook passes
   over a location with no item in it.
-- A left-click on an Up Next row, with the panel showing, goes to `SetPostItem` the same way, so Blizzard's Sell tab
-  shows the item and its listings beside the panel (Robin asked for this), and a click on the same row again searches
-  both again. Blizzard's tab sends its own search inside `SetPostItem`, before the hook; The Market's follows on
-  `AUCTION_HOUSE_THROTTLED_SYSTEM_READY` as usual, and is kept: it asks for your own listings apart
-  (`separateOwnerItems`), which Blizzard's sell search does not. Being for the same item, its answer fills Blizzard's
-  list too. With Full Window on Blizzard's window is faded and covered, so a click only picks the item on Sell.
+- The Market never calls a method of Blizzard's auction window that changes it (`SetPostItem`, `ClearPostItem`,
+  `SetDisplayMode`, `SelectBrowseResult`, `SendBrowseQuery`). Each leaves the window's own fields (its tab, the
+  item it sells) tainted until a reload. Its OnShow and OnHide read them on the way to `OpenAllBags` and
+  `CloseAllBags`, which keep the frame that opened the bags; the next bank visit reads that and sets
+  `BankPanel.bankType`, and every right-click on a bag item hands that to the protected
+  `C_Container.UseContainerItem`. Using any item from the bags was then blocked with The Market named, bank and
+  auction house long closed (Terraztar, 2026-12-29). Traced in Blizzard's source, not yet reproduced in game.
+  Hooks after those methods are fine.
+  `Tools/regression/test-taint-scan.lua` refuses the calls.
+- So a left-click on an Up Next row only picks it on the panel. It used to go to `SetPostItem` as well, which showed
+  the item in Blizzard's Sell tab beside the panel (Robin asked for that).
 - Blizzard's Sell tab doesn't watch the bags. Once The Market posts from the stack it holds, its quantity
   can be more than is left, `CalculateCommodityDeposit` returns nil, and its `CanPostItem` errors comparing
-  it. So a post clears Blizzard's tab with `ClearPostItem` when it holds the same item, as Blizzard does
-  after its own post.
+  it; with a piece of gear gone, each item search would compare with the empty slot's item level. So a post
+  sets that tab's quantity to 1, never more than is left, and takes the search result events off its frame until
+  it takes another item. Both are plain widget calls that write no field. The posted item stays drawn there till then.
 - `PostCommodity`, `PostItem` and their Confirm calls need a hardware event, so a post only ever runs
   from the Post button or from Space in the panel's OnKeyDown. The key is claimed with
   `SetPropagateKeyboardInput(false)` only for that press, out of combat, as the Dungeon Journal does.
@@ -1200,22 +1206,21 @@ NaowhForever_Market/
   `AuctionCategories` by index: category, subcategory, sub-subcategory), `min` and `max` level (1 to 999, Blizzard's
   three-digit boxes), `quality` (the item qualities left on, 0 to 5, absent when all are) and `price`. Blizzard's
   Usable Only and Uncollected Only are not kept: a saved search runs the same whatever its Filter button is on.
-- Running one drives Blizzard's window as Professions' `P.AH.Search` does; The Market shows no results and never
-  buys. `SetDisplayMode(Buy)` comes first, since the search bar empties its box each time it shows; then the
-  category through the categories list's own `SetSelectedCategory`, the text with `SearchBar:SetSearchText`, and
-  `AuctionHouseFrame:SendBrowseQuery(text, min, max, filters)`, the call Blizzard's Search button ends in. The level
-  range and filters go as its arguments, so Blizzard's saved Filter choices (`g_auctionHouseFilters`) are never
-  written. The filter list is made new each run: Blizzard keeps the one it is given for its sort headers.
+- Running one sends `C_AuctionHouse.SendBrowseQuery` itself, with the same query as Search All (below), in the order
+  Blizzard's list is sorted in (`GetSortsForContext`). Blizzard's results list fills from
+  `AUCTION_HOUSE_BROWSE_RESULTS_UPDATED` whoever asked, so the item is bought there as before. Turning Blizzard's
+  window to its Buy tab would taint it, so when another tab or an item's page is up a chat line says which button
+  shows the results. Blizzard's search box and category list are not filled in, and a click on one of its column
+  heads runs Blizzard's own last search again.
 - Exact Name is `Enum.AuctionHouseFilter.ExactMatch` added to that filter list. Forever's Filter menu has no tick for
   it, so it is set from a saved search's right-click menu. Unverified in game: that Forever's server honours it.
-- A category is kept as its indexes: they are the same in every client language and are what `SetSelectedCategory`
-  takes. Its name is read from `AuctionCategories` when drawn. One whose path is no longer there is left out of the
+- A category is kept as its indexes: they are the same in every client language and are what `GetSelectedCategory`
+  gives. Its name is read from `AuctionCategories` when drawn. One whose path is no longer there is left out of the
   run and the row.
 - Max Price is a note on the row when a search runs in Blizzard's window: a browse query has no price field. Search All
   has a result list of its own, so there it leaves out an item whose cheapest listing is over the term's max price.
 - Search All (`Searches.RunAll`) sends each term with `C_AuctionHouse.SendBrowseQuery` itself, the way QoL's price scan
-  does, not through Blizzard's window: driving the window once per term would flash every term's results there and
-  note each in Recent. A term goes only when `IsThrottledMessageSystemReady` says so (or on
+  does, and notes none of them in Recent. A term goes only when `IsThrottledMessageSystemReady` says so (or on
   `AUCTION_HOUSE_THROTTLED_SYSTEM_READY`, checked again then), the next only after its answer, and one unanswered in
   `SEARCH_TIMEOUT` is passed over. A browse answer carries nothing that names its query, so one that comes after its
   timeout is read as the next term's: dropping one answer after each timeout would instead lose every answer after
@@ -1235,11 +1240,13 @@ NaowhForever_Market/
 - A browse sent while the auction house is busy is dropped (Professions' Why), so a run waits for
   `AUCTION_HOUSE_THROTTLED_SYSTEM_READY`, listened to only while one waits. A newer click replaces it and leaving the
   page drops it.
-- Recent is the last `MAX_RECENT` (30) searches, newest first, each once, noted by a post-hook on
-  `AuctionHouseFrame:SendBrowseQuery`: the Search button's call and The Market's own, not the sort headers' query
-  again (`SendBrowseQueryInternal`) or QoL's scan (`ReplicateItems`). Its category is read back with
+- Recent is the last `MAX_RECENT` (30) searches, newest first, each once: The Market's own as they are sent, and
+  Blizzard's by a post-hook on `AuctionHouseFrame:SendBrowseQuery`, the Search button's call, not the sort headers'
+  query again (`SendBrowseQueryInternal`) or QoL's scan (`ReplicateItems`). Its category is read back with
   `GetSelectedCategory`. The hook goes on when the Buy page is first built and returns at once with The Market off.
   A browse with no text and no category is not noted.
+- Advanced Filters opens on the last search in Recent while there are results to show, else on what Blizzard's
+  search box has. A click on a result searches for it by name, to open in Blizzard's list.
 - Save Search reads Blizzard's window as it stands (`SearchBox:GetSearchString`, `GetLevelFilterRange`,
   `FilterButton:CalculateFiltersArray`, `GetSelectedCategory`), searched yet or not. On Recent it asks which list.
 - A list is shared as `!NFMS1!` and its data, serialized, deflated and printable, written by `Shared.Encode` and
@@ -1671,8 +1678,8 @@ At an auctioneer, on the panel's Buy tab:
 
 71. Watch List and Searches switch the page, both labels whole. Searches opens on Recent, or on your first list.
 72. Search in Blizzard's Buy tab with a category picked, a level range and a quality unticked: the search shows at
-    the top of Recent with those under its name. Clicking it runs it again in Blizzard's window, with the category
-    picked in Blizzard's list and the name in its search box.
+    the top of Recent with those under its name. Clicking it runs it again and Blizzard's list shows what it finds.
+    With Blizzard's Sell tab up chat says to click its Buy tab, and with an item's page up to press Back.
 73. The + on a recent search offers your lists and New List. With a list shown, Save Search keeps what Blizzard's
     window has now, and says so when it is already there.
 74. A saved search's right-click menu has Rename, Exact Name, Max Price, Move Up, Move Down and Delete; its x deletes
@@ -2065,3 +2072,11 @@ Resale and sell rate, with Record Gold on:
      same zone within a second or two: the two waypoints are different stops. Ride both loops: neither is sent to
      the stop the other rides to, and each still gets at least half the stops of a lap. One presses Stop Loop: the
      other can be sent anywhere again. One leaves the party: the same. Check it with Journeys on and off. No Lua error.
+194. Bags after the auction house. At an auctioneer: click a few Up Next rows, right-click a bag item and post it from
+     the panel, post part of a stack the same way, click a Watch List row and a saved search, and click a result
+     under Advanced Filters. Close it, open and close the bank, then right-click a quest item, food and a potion in
+     your bags, in Naowh Forever's bags and in Blizzard's: each is used and nothing asks to disable The Market.
+     `/run print(issecurevariable(BankPanel, "bankType"))` prints true. Do it again with Full Window on.
+195. With Blizzard's Sell tab up, right-click a piece of gear, post it from the panel and let the next item's listings
+     load. Then post 5 of a stack of 20 the same way. Blizzard's tab keeps the posted item with a quantity of 1; the
+     next right-click there shows the new item with its listings and price. No Lua error.
