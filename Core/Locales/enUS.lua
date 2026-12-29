@@ -10192,6 +10192,7 @@ L["No battlegrounds recorded yet. Turn on Battleground History and finish one."]
 L["All Battlegrounds"] = true
 L["%d won of %d (%d%%)"] = true
 L["%s honor an hour"] = true
+L["%s reputation a match"] = true
 L["Recent Matches"] = true
 L["Won"] = true
 L["Lost"] = true
