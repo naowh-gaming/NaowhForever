@@ -411,7 +411,7 @@ ns.FEATURES = {
     bags = {
         enabled = false, squareIcons = false, specialtyColors = false, mainFree = true, quickActions = false,
         questLast = false, compactHeader = false, quickShortcut = false, showReals = false,
-        splitSets = false, combineStacks = false, markLook = false, holdPlaces = false,
+        splitSets = false, combineStacks = false, markLook = false, holdPlaces = false, hideEmpty = false,
     },
     glimmer = {
         enabled = false,

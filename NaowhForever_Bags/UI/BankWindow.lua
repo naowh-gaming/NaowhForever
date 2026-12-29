@@ -48,6 +48,7 @@ local EVENTS = { "BAG_UPDATE", "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "PLAYE
     "EQUIPMENT_SETS_CHANGED", "QUEST_ACCEPTED", "QUEST_REMOVED",
     "TRANSMOG_COLLECTION_SOURCE_ADDED", "TRANSMOG_COLLECTION_SOURCE_REMOVED" }
 local LOOK_EVENT = "^TRANSMOG"
+local CURSOR = "CURSOR_CHANGED"
 
 local window, content, events, bar, sortButton, typeButton, view, listener
 local actions, withdraw, quests, trade, topUp, groups, search, buy
@@ -125,6 +126,13 @@ local function Expand(show)
     search:SetPoint("RIGHT", edge, "LEFT", -PAD, 0)
 end
 
+local function Painted()
+    ns.Shared.Bags.OwnUpdated(own)
+    if not S.Get("hideEmpty") then return end
+    B.Tray.Update(view)
+    Layout.Leave(view)
+end
+
 local function Draw(drawn)
     local columns = Columns()
     local top = PAD
@@ -156,7 +164,7 @@ local function Draw(drawn)
     topUp:SetShown(character)
     groups:SetShown(grouped)
     groups:SetPoint("LEFT", character and topUp or trade, "RIGHT", C.BAR_GAP, 0)
-    ns.Shared.Bags.OwnUpdated(own)
+    Painted()
 end
 
 local function SizesChanged()
@@ -180,6 +188,7 @@ local function Relayout()
     SizesChanged()
     if only and (not mine[only] or sizes[only] == 0) then only = nil end
     bar.only = only
+    if S.Get("hideEmpty") then events:RegisterEvent(CURSOR) else events:UnregisterEvent(CURSOR) end
     BagBar.Set(summary, SUMMARY, nil, true)
     BagBar.Set(bar, bags, bought, true)
     Expand(expanded == true)
@@ -199,7 +208,7 @@ local function RedrawInPlace()
     for bag in pairs(dirty) do Grid.Redraw(bag) end
     Layout.Dim(view)
     PaintBar()
-    ns.Shared.Bags.OwnUpdated(own)
+    Painted()
 end
 
 local function Redraw()
@@ -226,6 +235,8 @@ local function OnEvent(_, event, bag, slot)
     elseif event == "ITEM_LOCK_CHANGED" then
         local button = bag and slot and Grid.At(bag, slot)
         if button then Button.Locked(button) end
+    elseif event == CURSOR then
+        B.Tray.Update(view)
     elseif event == "BAG_UPDATE_COOLDOWN" then
         Grid.Each(Button.Cooldown, mine)
     elseif event == "BAG_UPDATE_DELAYED" then
@@ -414,6 +425,7 @@ end
 
 local function OnHide()
     events:UnregisterAllEvents()
+    if S.Get("hideEmpty") then Layout.Closed(view) end
     B.focus = nil
     only, expanded = nil, false
     if bankOpen and not closing then C_Bank.CloseBankFrame() end
@@ -479,6 +491,7 @@ local function Build()
     content = CreateFrame("Frame", nil, window)
     content:SetPoint("TOPLEFT", 0, -(HEADER + ROW_H))
     view = Layout.New(content, SORT_KIND, PAD)
+    view.Redraw = RedrawSoon
     BuildTools()
     function own.IsShown() return window:IsShown() end
     function own.EnumerateValidItems() return ipairs(Layout.Placed(view)) end
@@ -544,6 +557,10 @@ end
 
 function Bank.Type()
     return bankType
+end
+
+function Bank.View()
+    return window and window:IsShown() and view or nil
 end
 
 function Bank.Bags()

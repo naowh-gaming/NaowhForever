@@ -12,7 +12,7 @@ local settings = { categories = false, reagentSection = true, keyringSection = t
 local fighting, sorting, holding, behind, quiver = false, false, nil, nil, nil
 local fresh, held = {}, {}
 local frames, timers, made = {}, {}, {}
-local B
+local B, changed, shown
 
 local function Region()
     local r = setmetatable({ scripts = {}, events = {}, shown = true },
@@ -72,10 +72,14 @@ end
 B = { C = setmetatable({ BAGS = { BACKPACK, FIRST_BAG }, REAGENT_BAG = REAGENT, KEYRING = KEYRING, BANK_BAGS = {},
     ACCOUNT_BAGS = {} },
         { __index = function() return 1 end }),
-    Settings = { Get = function(key) return settings[key] end, OnChange = noop },
+    Settings = { Get = function(key) return settings[key] end, OnChange = function(fn) changed = fn end },
     Button = { New = NewButton, Locked = function(button) button.locked = true end }, Items = { SetsChanged = noop, QuestsChanged = noop, LooksChanged = noop }, Sorter = { Blocked = noop, Running = function() return sorting end }, Lock = { OnChange = noop },
     Themes = { Paint = noop, OnChange = noop, FooterColors = noop },
-    Layout = { New = function(content) return { content = content } end, Reset = noop, Dim = noop, Forget = noop, Rerank = noop, Settle = noop, Loaded = noop, Catch = noop,
+    Layout = { New = function(content, kind)
+        local v = { content = content }
+        shown = kind and v or shown
+        return v
+    end, Reset = noop, Dim = noop, Forget = noop, Rerank = noop, Settle = noop, Loaded = noop, Catch = noop,
         EachBehind = function(_, fn) if behind then fn(behind, behind.bag, behind.slot) end end,
         Done = noop, Placed = function() return {} end, Section = function() return 0 end,
         IsAmmoBag = function(bag) return bag == quiver end, Plain = DrawBags, ByBag = DrawByBag },
@@ -234,6 +238,55 @@ check("folded ammo does, as each kind is one tile", Lays("ITEM_LOCK_CHANGED", BA
 quiver, settings.ammoBag, settings.ammoFolded = nil, false, false
 B.Window.Refresh()
 Fire("NONE")
+
+-- Hide Empty Sections: the strip follows the cursor, and the wait for the mouse starts with every draw.
+local strip, waits, closed = 0, 0, 0
+B.Tray = { Update = function() strip = strip + 1 end }
+B.Layout.Leave = function() waits = waits + 1 end
+B.Layout.Closed = function() closed = closed + 1 end
+Fire("BAG_UPDATE_DELAYED")
+check("off, there is no strip and no wait", strip == 0 and waits == 0)
+settings.hideEmpty = true
+B.Window.Refresh()
+Fire("NONE")
+check("on, a draw checks both", strip == 1 and waits == 1)
+Fire("BAG_UPDATE_DELAYED")
+check("and so does an update that moves nothing", strip == 2 and waits == 2)
+holding = "item"
+check("picking an item up shows the strip and lays nothing out", Lays("CURSOR_CHANGED") == 0 and strip == 3)
+holding = nil
+check("letting go doesn't either", Lays("CURSOR_CHANGED") == 0 and strip == 4)
+laid = 0
+shown.Redraw()
+Fire("NONE")
+check("the wait ends in one update", laid == 0 and strip == 5 and waits == 3)
+settings.hideEmpty = false
+changed("hideEmpty")
+Fire("NONE")
+settings.hideEmpty = true
+changed("hideEmpty")
+laid = 0
+Fire("NONE")
+check("the switch lays the window out", laid == 1 and strip == 6)
+local catches = 0
+B.Layout.Catch = function() catches = catches + 1 end
+Fire("CURSOR_CHANGED")
+check("and a held stack still finds its tile", catches == 1 and strip == 7)
+strip = 4
+B.Window.Close()
+check("closing the window forgets what was waiting", closed == 1)
+holding = "item"
+Fire("CURSOR_CHANGED")
+check("and the cursor isn't followed", strip == 4)
+holding = nil
+B.Window.Open()
+settings.hideEmpty = false
+B.Window.Refresh()
+Fire("NONE")
+strip, holding = 0, "item"
+Fire("CURSOR_CHANGED")
+holding = nil
+check("turned off, nothing is left of it", strip == 0)
 
 behind = B.Grid.At(BACKPACK, 3)
 behind:Hide()

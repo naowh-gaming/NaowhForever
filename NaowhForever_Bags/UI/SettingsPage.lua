@@ -178,6 +178,8 @@ page:Card({
           help = "Sets the gap between slots." },
         { key = "foldEmpty", label = "Fold Empty Slots", toggle = true, needs = Enabled, why = OFF,
           help = "Shows your empty slots as one tile with a count instead of every slot." },
+        { key = "hideEmpty", label = "Hide Empty Sections", toggle = true, needs = Enabled, why = OFF,
+          help = "The sections you made stay out of sight until something goes in them." },
         { key = "combineStacks", label = "Combine Stacks", toggle = true, needs = Enabled, why = OFF,
           help = "The bag window shows each item once with the count of all its stacks." },
         { key = "fillTopDown", label = "Fill From the Top", toggle = true, needs = Enabled, why = OFF,

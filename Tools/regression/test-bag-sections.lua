@@ -922,6 +922,42 @@ local function InBagOrder()
     end
     return true
 end
+do
+    local strip, follow = 0, nil
+    bankEvents.RegisterEvent = function(_, event) if event == "CURSOR_CHANGED" then follow = true end end
+    bankEvents.UnregisterEvent = function(_, event) if event == "CURSOR_CHANGED" then follow = nil end end
+    B.Tray = { Update = function() strip = strip + 1 end }
+    local leave, waits = Layout.Leave, 0
+    Layout.Leave = function() waits = waits + 1 end
+    local spare = Sec.Add("bank", "Spare", "gladius")
+    Put(BANK_1, 2, nil)
+    B.BankWindow.Relayout()
+    local bank = B.BankWindow.View()
+    local header = bank.headers["bag:" .. spare]
+    Check("off, the bank follows no cursor and shows an empty section", not follow and strip == 0 and waits == 0
+        and header:IsShown())
+    values.hideEmpty = true
+    B.BankWindow.Relayout()
+    Check("on, it does, and hides it", follow and strip == 1 and waits == 1 and not header:IsShown()
+        and Layout.Out(bank)[1] == spare)
+    bankEvents.scripts.OnEvent(bankEvents, "CURSOR_CHANGED")
+    Check("an item picked up shows the strip", strip == 2)
+    Update(BANK_1)
+    Check("and an update that moves nothing checks both", strip == 3 and waits == 2)
+    bank.Redraw()
+    Flush()
+    Check("the wait ends in one update", strip == 4 and waits == 3)
+    strip = 3
+    Put(BANK_1, 2, 2488)
+    Update(BANK_1)
+    Check("an item it takes brings the section back", header:IsShown())
+    values.hideEmpty = nil
+    B.BankWindow.Relayout()
+    Check("off again, it lets go of the cursor", not follow and strip == 4)
+    Layout.Leave = leave
+    Sec.Remove("bank", spare)
+    B.BankWindow.Relayout()
+end
 values.fillTopDown = true
 local sort = buttonsBy["Sort"]
 sort.scripts.OnClick(sort, "LeftButton")

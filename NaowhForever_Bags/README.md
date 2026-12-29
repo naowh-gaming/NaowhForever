@@ -51,6 +51,10 @@ Section controls where the item appears in a grouped view. Existing locks start 
   away leaves a gap, so a quick second click can't land on the item that slid into its place. A new item takes a gap in
   its own section, or goes at its end, not under New. The gaps close when you close the window, sort, change a setting or
   finish a bulk move.
+- **Hide Empty Sections** (off by default, also in the More menu) keeps the sections you made out of sight while nothing
+  is in them, in either view and in the bank. One comes back when an item its rule or a pin gives it arrives. While you
+  hold an item, the hidden ones are on a strip outside the window, to drop it on. **Empty Sections** in the More menu
+  has each one's whole menu: edit, rename, move, delete.
 - In By Type, right-click a section's title for **Group** and **Split Up**. A group is one title over the sections
   in it, folded and moved as one: drag a section onto the group's title or onto a section in it to add it, and
   onto one outside to take it out. Split Up shows a section as a part for each kind of item, gear slot or quality.
@@ -108,6 +112,7 @@ NaowhForever_Bags/
                           item fits in (Bags.Grid)
     Layout.lua            a set of bags drawn as one grid under your By Bag sections or as category sections, and
                           dimmed by search
+    Tray.lua              the titles of your hidden empty sections, on a strip outside the window while you hold an item
     BuySlots.lua          Buy Slots passed to the game's own purchase button, and its question in the NF look
     BagBar.lua            the bag row: how full each bag is, hover lights it, click shows only it, drag to swap
     WorthBar.lua          The Market's Bag Worth as a line along the bottom, details on hover (Bags.WorthBar)
@@ -235,7 +240,15 @@ NaowhForever_Bags/
   ties fall back to type, then name, so stacks of one item sit together. Value is the price of one item, not the
   stack, for the same reason.
   Built-in sections show only with items in them; your own show even when empty, as "Name (0)", so you can
-  still edit or delete them.
+  still edit or delete them; Hide Empty Sections changes that.
+- Hide Empty Sections (`hideEmpty`) only ever hides your own sections, never a built-in one, and nothing about it is
+  saved per section. The strip of titles (`View/Tray.lua`) is outside the window, above it, or below or beside it
+  when there is no room, because putting the titles back among the items would move every tile as you pick one up. It is
+  laid out once per hold and pinned to the screen, so what you aim at stays put while loot arrives or the window grows.
+  A section that empties while the window is open keeps its title until the mouse is off the window and nothing is held
+  or being sorted (`Layout.Leave`, one timer, only while such a section waits): a moved item can be in no slot for a
+  second, and a title that went at once would shift the tiles under your next click. A section you make, import or unhide
+  while the window is open shows until it closes (`v.made`), or New Section would seem to do nothing.
 - Your sections' rules are checked in their own order (`catChecks`, and `bagChecks` per window), so moving a section
   never changes what it holds. Until that order is saved it is the order the sections show in, which is what
   decided before the two were split; the first move, or the first pick in Checked, saves it. A new section is
