@@ -2,13 +2,6 @@
 
 ## Unreleased
 
-### Fixed
-- Buff Reminders: Elixir of the Sages keeps reminding you under Arcane Intellect for its Spirit, and
-  under Divine Spirit for its Intellect. It stops only when both are covered.
-- Buff Reminders: Elixir of the Owl, Elixir of Sages and Elixir of the Whale keep reminding you for
-  their crit under Arcane Intellect or Divine Spirit, unless you carry a crit elixir that counts in full.
-- Buff Reminders: a Scroll of Spirit no longer reminds you while Elixir of the Sages is up.
-
 ## 3.3.0
 
 ### Added

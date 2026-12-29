@@ -1095,6 +1095,20 @@ do
     t.state.auras.player = { INTELLECT }
     t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
     Check("Arcane Intellect (+31) up: only the Sages still does anything", t.Shown(), "item:" .. SAGES)
+    for _, aura in ipairs({ 1250979, 1250941, 1250981 }) do
+        t.state.auras.player = { INTELLECT, { aura, 3000, 3600 } }
+        t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+        Check("Arcane Intellect and a Spirit elixir as strong up (" .. aura .. "): no Sages", t.Shown(), "")
+    end
+    t.state.auras.player = { INTELLECT, { 1250978, 3000, 3600 } }
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("a weaker Spirit elixir up: the Sages still reminds", t.Shown(), "item:" .. SAGES)
+    t.state.bags = { SAGES, 3383 }
+    t.state.levels = { [SAGES] = 46, [3383] = 10 }
+    t.state.auras.player = { SPIRIT }
+    t.Fire("UNIT_AURA", "player")
+    t.Fire("BAG_UPDATE_DELAYED"); t.Advance(0.5)
+    Check("Divine Spirit up: the Sages (+18) is offered over Elixir of Wisdom (+3)", t.Shown(), "item:" .. SAGES)
     t.state.bags = { 1712 }
     t.state.auras.player = { { 17535, 3000, 3600 } }
     t.Fire("UNIT_AURA", "player")

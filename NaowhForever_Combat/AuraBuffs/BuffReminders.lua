@@ -388,10 +388,9 @@ local function Useful(items, byItem, auras, buffs)
     for _, id in ipairs(items) do
         if byItem[id] == auras then
             local first, second = D.OUTRANKED_BY[id], D.SECOND_OUTRANKED_BY[id]
-            local firstUp, secondUp = first and Find(buffs, first), second and Find(buffs, second)
-            if not firstUp and not secondUp then
+            if not (first and Find(buffs, first)) then
                 whole[#whole + 1] = id
-            elseif second and not (firstUp and secondUp) then
+            elseif second and not Find(buffs, second) then
                 part[#part + 1] = id
             end
         end
