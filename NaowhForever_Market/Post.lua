@@ -86,7 +86,6 @@ local function BlizzardTookItem()
     quiet, quietItem = nil, nil
 end
 
--- ClearPostItem from here would taint the bags' right-click (README).
 local function QuietBlizzardItem(entry)
     local ah = _G.AuctionHouseFrame
     local frame = entry.commodity and ah.CommoditiesSellFrame or ah.ItemSellFrame
