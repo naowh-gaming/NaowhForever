@@ -14,6 +14,7 @@ local MINUTE = J.C.SECONDS_PER_MINUTE
 local LOOT_WINDOW = 15 * MINUTE
 local STRIPE_EVERY = J.C.STRIPE_EVERY
 local ITEM_ID = "|Hitem:(%d+)"
+local FIRST_NAME = "^[^ ]+"
 
 local TEXT_GROUP = ns.L("Group")
 local TEXT_NOT_KEPT = ns.L("Not kept for this one.")
@@ -37,7 +38,7 @@ local shown = {}
 local entries, spare = {}, {}
 local items = {}
 local members, rolls, byName = {}, {}, {}
-local dropIDs, dropRolls, dropped = {}, {}, {}
+local dropIDs, dropRolls, dropped, rolled = {}, {}, {}, {}
 
 local function Entry(at, kill)
     local entry = table.remove(spare) or { items = {} }
@@ -109,7 +110,7 @@ local function DrawRolls(text)
     end
     local won = false
     for _, roll in ipairs(rolls) do
-        local member = byName[roll.name]
+        local member = byName[roll.name] or byName[roll.name:match(FIRST_NAME)]
         roll.class = roll.class or (member and member.class)
         won = won or roll.winner
     end
@@ -122,6 +123,10 @@ local function KeepDrop(link, rollText)
     if not id then return end
     dropIDs[#dropIDs + 1], dropRolls[#dropRolls + 1] = id, rollText
     dropped[id] = true
+end
+
+local function KeepGiven(link, rollText)
+    if not rolled[ItemID(link)] then KeepDrop(link, rollText) end
 end
 
 local function DrawDrop(n, id, rollText)
@@ -138,11 +143,14 @@ local function CountLoot(own)
     return count
 end
 
-local function DrawLoot(dropsText, own)
+local function DrawLoot(dropsText, givenText, own)
     wipe(dropIDs)
     wipe(dropRolls)
     wipe(dropped)
+    wipe(rolled)
     Kills.EachDrop(dropsText, KeepDrop)
+    for _, id in ipairs(dropIDs) do rolled[id] = true end
+    Kills.EachDrop(givenText, KeepGiven)
     local count = CountLoot(own)
     if count == 0 then return end
     view:Add("label", TEXT_LOOT, count)
@@ -173,13 +181,14 @@ local function DrawKill(entry, record, bestAt)
     local teams = type(record.team) == "table" and record.team or nil
     local first = entry.items[1]
     DrawTeam(teams and teams[i] or (first and first.team))
-    DrawLoot(type(record.drops) == "table" and record.drops[i] or nil, entry.items)
+    DrawLoot(type(record.drops) == "table" and record.drops[i] or nil,
+        type(record.given) == "table" and record.given[i] or nil, entry.items)
 end
 
 local function DrawLooted(entry)
     view:Add("historyHead", nil, date(KILL_DATE, entry.at), TEXT_LOOTED)
     DrawTeam(entry.items[1].team)
-    DrawLoot(nil, entry.items)
+    DrawLoot(nil, nil, entry.items)
 end
 
 local function DrawEntry(entry, record, bestAt)

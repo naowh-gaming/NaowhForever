@@ -337,6 +337,8 @@ local function fixture(settings, noBis, language)
         UnitRace = function() return "Human", "Human", 1 end,
         IsInInstance = function() return state.instance ~= nil, state.instance and (state.instance.kind or "party") end,
         LOOT_ITEM_SELF = "You receive loot: %s.",
+        LOOT_ITEM = "%s receives loot: %s.",
+        C_PartyInfo = { GetLootMethod = function() return state.lootMethod or 3 end },
         GetInstanceInfo = function()
             local i = state.instance or {}
             return i.name, nil, nil, nil, nil, nil, nil, i.id
@@ -415,7 +417,7 @@ local function fixture(settings, noBis, language)
             return member and member.name
         end,
         QuestLogPushQuest = function(index) state.pushed[#state.pushed + 1] = index end,
-        Enum = { SendAddonMessageResult = { Success = 0 }, PvPRanks = { Rank_1 = 5 }, UIMapType = { Zone = 3 },
+        Enum = { SendAddonMessageResult = { Success = 0 }, LootMethod = { Masterlooter = 2 }, PvPRanks = { Rank_1 = 5 }, UIMapType = { Zone = 3 },
             TooltipDataType = { Item = 0 }, UITextureSliceMode = { Stretched = 1 },
             InventoryType = { IndexHeadType = 1, IndexNeckType = 2, IndexShoulderType = 3, IndexChestType = 5,
                 IndexWaistType = 6, IndexLegsType = 7, IndexFeetType = 8, IndexWristType = 9, IndexHandType = 10,
@@ -4870,6 +4872,8 @@ do
         GetAllEncounterInfos = function() return { { encounterID = 2747 } } end,
         GetSortedDropsForEncounter = function() return drops end,
         GetSortedInfoForDrop = function() return history end,
+        -- Its own clock, an hour ahead of GetTime.
+        GetLootHistoryTime = function() return state.clock * 1000 + 3600000 end,
     }
     ns.Apply()
     state.instance = { id = 36, name = "The Deadmines" }
@@ -4906,13 +4910,13 @@ do
     local record = J.Kills.Record(vanCleef)
     check("a kill keeps no drops before the rolls end", record.drops[#record.at] == false)
     local saw = "|cnIQ2:|Hitem:5191::::::::20:::::|h[Cruel Barb]|h|r"
-    drops[1] = { itemHyperlink = saw, startTime = state.clock * 1000 + 2000, rollInfos = {
+    drops[1] = { itemHyperlink = saw, startTime = state.clock * 1000 + 3602000, rollInfos = {
             { playerName = "Ding", state = 3, roll = 96, isWinner = true, playerClass = "SHAMAN" },
             { playerName = "Die Man", state = 3, roll = 74, isSelf = true, playerClass = "MAGE" } },
         winner = { playerName = "Ding" } }
-    drops[2] = { itemHyperlink = link, startTime = state.clock * 1000 - 3600000, winner = {},
+    drops[2] = { itemHyperlink = link, startTime = state.clock * 1000, winner = {},
         rollInfos = {} }   -- an hour before: another run's
-    drops[3] = { itemHyperlink = link, startTime = state.clock * 1000 + 3000, rollInfos = {} }   -- still rolling
+    drops[3] = { itemHyperlink = link, startTime = state.clock * 1000 + 3603000, rollInfos = {} }   -- still rolling
     kills.scripts.OnEvent(kills, "LOOT_HISTORY_UPDATE_DROP", 2747, 1)
     check("each drop with a winner is kept with the kill nearest it: only this run's, only ended rolls",
         record.drops[#record.at] == saw .. "\tDing,3,96,w,SHAMAN;Die Man,3,74,,MAGE")
@@ -4960,6 +4964,32 @@ do
     check("and everything that dropped, with who won it", Says("Ding"))
     check("the fastest kill says it is the record", Says("Record|r  took 1:00"))
     Panel.Show(vanCleef, from)
+
+    -- Master Loot: the history names no winner, the chat line does.
+    local function Chat(text) kills.scripts.OnEvent(kills, "CHAT_MSG_LOOT", text) end
+    Chat("Trudy receives loot: " .. link .. ".")
+    check("group loot leaves who won to the rolls", record.given[#record.at] == false)
+    state.lootMethod = 2
+    Chat("Trudy receives loot: |cnIQ1:|Hitem:2589::::::::20:::::|h[Linen Cloth]|h|r.")
+    check("an item the boss does not drop is not its loot", record.given[#record.at] == false)
+    Chat("Trudy Vale receives loot: " .. link .. ".")
+    check("an item the master looter hands out is kept with the kill, and who got it",
+        record.given[#record.at] == link .. "\tTrudy Vale,4,,w,")
+    Chat("You receive loot: " .. link .. ".")
+    check("so is one handed to you", record.given[#record.at]
+        == link .. "\tTrudy Vale,4,,w,\n" .. link .. "\tDie Man,4,,w,")
+    Panel.Show(vanCleef, from)
+    check("the panel shows who it went to", Says("Trudy Vale"))
+    Panel.Show(vanCleef, from)
+    record.drops[#record.at] = link .. "\tEmmy,0,87,w,DRUID"
+    Panel.Show(vanCleef, from)
+    check("an item with a finished roll shows the roll alone", Says("Emmy") and not Says("Trudy Vale"))
+    Panel.Show(vanCleef, from)
+    state.now = state.now + 16 * 60
+    local before = record.given[#record.at]
+    Chat("Trudy receives loot: " .. link .. ".")
+    check("long after the kill it is no longer its loot", record.given[#record.at] == before)
+    state.lootMethod = nil
     local unnamed
     for _, w in ipairs(J.Get("BlackfathomDeeps").wings) do
         for _, b in ipairs(w.bosses) do
