@@ -11,6 +11,7 @@ local settings = { categories = false, reagentSection = true, keyringSection = t
     barMode = "always", font = "", goldSize = 12, slotSize = 37, spacing = 4 }
 local fighting, sorting, holding, behind, quiver = false, false, nil, nil, nil
 local fresh, held = {}, {}
+local totals = false
 local frames, timers, made = {}, {}, {}
 local B
 
@@ -78,7 +79,7 @@ B = { C = setmetatable({ BAGS = { BACKPACK, FIRST_BAG }, REAGENT_BAG = REAGENT, 
     Layout = { New = function(content) return { content = content } end, Reset = noop, Dim = noop, Forget = noop, Rerank = noop, Settle = noop, Loaded = noop, Catch = noop,
         EachBehind = function(_, fn) if behind then fn(behind, behind.bag, behind.slot) end end,
         Done = noop, Placed = function() return {} end, Section = function() return 0 end,
-        IsAmmoBag = function(bag) return bag == quiver end, Plain = DrawBags, ByBag = DrawByBag },
+        IsAmmoBag = function(bag) return bag == quiver end, AmmoTotals = function() return totals end, Plain = DrawBags, ByBag = DrawByBag },
     BagBar = { New = Region, Arrow = Labelled, AlignTitle = noop, Set = noop, Paint = noop, Width = function() return 100 end },
     Mover = { Where = noop, Busy = noop }, QuickBar = { Update = function() return 0 end, Hold = function(height) return height end, Reset = noop }, WorthBar = { Update = function() return 0 end }, Takeover = {}, Sections = { Any = noop } }
 local rereads = 0
@@ -246,5 +247,21 @@ sizes[FIRST_BAG] = 24
 B.Window.Close()
 Fire("BAG_UPDATE_DELAYED")
 check("turned off, it stops listening", #made == Slots() - 4)
+
+-- Your folded Ammo section in By Type is combined too, without Combine Stacks.
+if not B.Window.IsShown() then B.Window.Open() end
+settings.categories, settings.combineStacks = true, false
+B.Layout.Categories = function() return 0 end
+local cursorOn
+for _, f in ipairs(frames) do if f.events and f.events.BAG_UPDATE then cursorOn = f end end
+B.Window.Relayout()
+for _, fn in ipairs(timers) do fn() end
+timers = {}
+check("with every stack shown it doesn't watch the cursor", not cursorOn.events.CURSOR_CHANGED)
+totals = true
+B.Window.Relayout()
+for _, fn in ipairs(timers) do fn() end
+timers = {}
+check("with folded ammo combined it does", cursorOn.events.CURSOR_CHANGED)
 
 print(("test-bags-combat-open: %d checks passed"):format(checks))

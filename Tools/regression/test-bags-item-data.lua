@@ -83,6 +83,7 @@ local function Note()
     n.text = Region()
     return n
 end
+B.Layout.AmmoTotals = noop
 local ns = { Bags = B, L = function(text) return text end, Button = Labelled, Border = noop, Font = Region,
     Tooltip = function(b, title, body) b.tipTitle, b.tip = title, body end,
     UI = { HideWidgetTooltip = noop }, Print = noop, UIScale = function() return 1 end,

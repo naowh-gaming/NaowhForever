@@ -33,6 +33,8 @@ Section controls where the item appears in a grouped view. Existing locks start 
   Click the count to fold or expand. Folded, each kind of ammo shows once with its total and the empty slots as
   one tile, whether Combine Stacks is on or not; expanded, every slot shows. Drop ammo on the count to stow it in
   an ammo bag, on a stack with room or in the first free slot, with every stack that fits when it was a combined tile. The count covers only the slots left after custom sections.
+- In By Type, **Show Folded Ammo** (off by default) does the same for the Ammo section: folded, it shows each kind once with
+  its total, and its title gets a + or - and the number of stacks.
 - **Top Up Bank** in the bank window deposits every item your bank already has some of. Protected items, quest items
   and gear sets stay, and so does what is in a quiver, ammo pouch or soul bag, as those are what you carry to use.
   The account bank has no such button: a bulk deposit goes to your own bank.

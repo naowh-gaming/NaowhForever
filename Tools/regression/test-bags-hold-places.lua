@@ -4,7 +4,8 @@
 -- where it was; a new one takes a gap in its section or goes at its end; the next stack of a combined item takes the
 -- place of the one sold; and the gaps close when the bags open again, are sorted, a setting changes or a bulk move is
 -- done, once nothing is on its way. What arrives goes to its own section, not New, and Empty keeps its size. Off, By Type
--- closes up as it always has.
+-- closes up as it always has. And Show Folded Ammo: the folded Ammo section shows each kind once with its total, in
+-- the bag window only; off, a folded section shows nothing, as every other one does.
 -- Run from the repo root: lua Tools/regression/test-bags-hold-places.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -74,7 +75,8 @@ for slot = 1, SLOTS do
     button.GetID = function() return slot end
     bag[slot] = button
 end
-B.Button = { Free = noop, Total = noop, OnDrop = noop, Held = noop,
+local totals = {}
+B.Button = { Free = noop, Total = function(button, n) totals[button] = n end, OnDrop = noop, Held = noop,
     Draw = function(button) return button.facts ~= nil end }
 B.News, B.Haul, B.Sorter = {}, {}, { Running = noop }
 B.Themes = { Header = function() return color end }
@@ -95,6 +97,7 @@ local ITEMS = {
     cap = { id = 3, classID = 4, equipLoc = "INVTYPE_HEAD" }, dirk = { id = 4, classID = 4, equipLoc = "INVTYPE_CHEST" },
     ale = { id = 11, classID = 0, stack = 20 }, bun = { id = 12, classID = 0, stack = 20 },
     ore = { id = 21, classID = 7, stack = 20 },
+    shot = { id = 31, classID = 6, stack = 200 }, slug = { id = 32, classID = 6, stack = 200 },
 }
 local function Put(slot, name)
     if not name then
@@ -405,5 +408,61 @@ Draw()
 shownBag = 5
 Draw()
 Check("so does the window turned to another bank", Title("consumable") == nil and Title("gear") == "Equipment")
+
+local AMMO = { "axe", "shot", "ale", "shot", "slug", "shot", "ore" }
+local function Shows(slot) return bag[slot].stamp == view.stamp and bag[slot].shown end
+for _, layout in ipairs({ "flow", "columns", "rows" }) do
+    for _, hold in ipairs({ false, true }) do
+        for _, stacks in ipairs({ false, true }) do
+            local how = (" (%s%s%s)"):format(layout, hold and ", Hold Places" or "", stacks and ", Combine Stacks" or "")
+            values.layout, values.holdPlaces, combine = layout, hold, stacks
+            values.foldedAmmo, values.catFolded = false, {}
+            local open = Fill(AMMO)
+            Check("off, the title is as it was" .. how, Title("ammo") == "Ammo")
+            values.catFolded = { ammo = true }
+            Fill(AMMO)
+            Check("off and folded it shows none" .. how, not Shows(2) and not Shows(4) and not Shows(5) and not Shows(6)
+                and Title("ammo") == ("Ammo (%d)"):format(stacks and 2 or 4) and not Layout.AmmoTotals("bags"))
+            values.foldedAmmo = true
+            for slot = 1, SLOTS do totals[bag[slot]] = nil end
+            Layout.Forget(view)
+            Fill(AMMO)
+            Check("on and folded, each kind shows once" .. how, Shows(2) and Shows(5) and not Shows(4) and not Shows(6))
+            Check("with the count of its stacks" .. how, totals[bag[2]] == 3 and totals[bag[5]] == 1)
+            Check("side by side where there is room" .. how, bag[2].top == bag[5].top and bag[5].x - bag[2].x == STEP)
+            Check("under a + and how many stacks there are" .. how, Title("ammo") == "+ Ammo (4)")
+            Check("other items are as they were" .. how, Shows(1) and Shows(3) and Shows(7))
+            local ammo, used = view.headers.ammo, {}
+            for slot = 1, SLOTS do
+                if Shows(slot) then
+                    Check("no two tiles share a place" .. how, not used[At(slot)])
+                    used[At(slot)] = true
+                end
+            end
+            Check("its tiles are under its title" .. how, bag[2].top == ammo.y and bag[2].x == ammo.x or ammo.y == nil
+                or bag[2].top > -ammo.y)
+            Put(2)
+            Draw()
+            Check("when a stack is used up the next one takes over" .. how, Shows(4) and totals[bag[4]] == 2
+                and Title("ammo") == "+ Ammo (3)")
+            values.catFolded = {}
+            Layout.Forget(view)
+            Fill(AMMO)
+            Check("open, it has a - and " .. (stacks and "Combine Stacks decides" or "every stack") .. how,
+                Title("ammo") == "- Ammo" and Shows(2) and Shows(5) and Shows(4) == not stacks and Draw() == open)
+            values.catFolded = { ammo = true, consumable = true }
+            Fill(AMMO)
+            Check("another folded section still shows nothing" .. how, not Shows(3) and Title("consumable") == "Consumables (1)")
+        end
+    end
+end
+values.catFolded, combine = { ammo = true }, false
+view = Layout.New(New(), "bank")
+Fill(AMMO)
+Check("in the bank it shows nothing, as before", not Shows(2) and Title("ammo") == "Ammo (4)" and not Layout.AmmoTotals("bank"))
+values.catHidden = { ammo = true }
+view = Layout.New(New(), "bags")
+Fill(AMMO)
+Check("hidden, ammo is with the rest and none is combined", Title("ammo") == nil and Shows(2) and Shows(4) and Shows(6))
 
 print(("PASS bags hold places: %d checks"):format(checks))

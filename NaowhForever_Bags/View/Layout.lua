@@ -27,7 +27,8 @@ local TEXT_REAGENT = ns.L("Reagent Bag")
 local TEXT_SECTION_TIP = ns.L("Click to fold. Drag onto another section to move it there. Drop an item here to pin it. "
     .. "Right-click for more.")
 local TEXT_GROUP_TIP = ns.L("Click to fold. Drag a section here to add it, or drag this to move them all. Right-click for more.")
-local KEY_FREE, KEY_NEW = "free", "new"
+local KEY_FREE, KEY_NEW, KEY_AMMO = "free", "new", "ammo"
+local SIGNED = "%s %s"
 local SPACE = { gap = true }
 local KEY_REAGENT = "reagent"
 local KEY_SECTION = "bag:"
@@ -1162,26 +1163,38 @@ local function ClearLink(header, fresh)
     header.clear:SetShown(fresh ~= nil)
 end
 
-local function Box(key, list, max, wide)
-    if #list == 0 or Categories.Folded(key) then return math.min(max, C.MIN_SECTION), 0 end
+function Layout.AmmoTotals(kind)
+    return kind == "bags" and S.Get("foldedAmmo") == true and Categories.Folded(KEY_AMMO)
+end
+
+local function Shut(v, key)
+    return Categories.Folded(key) and not (key == KEY_AMMO and v.ammoStacks)
+end
+
+local function Box(v, key, list, max, wide)
+    if #list == 0 or Shut(v, key) then return math.min(max, C.MIN_SECTION), 0 end
+    if key == KEY_AMMO and v.ammoStacks then wide = true end
     local w = math.min(wide and math.max(#list, C.MIN_SECTION) or #list, max)
     return w, Grid.Height(math.ceil(#list / w))
 end
 
-local function Title(key, text, list)
-    local count = Count(list)
+local function Title(v, key, text, list)
+    local count = key == KEY_AMMO and v.ammoStacks or Count(list)
+    if key == KEY_AMMO and v.kind == "bags" and S.Get("foldedAmmo") then
+        text = SIGNED:format(Categories.Folded(key) and "+" or "-", text)
+    end
     if count == 0 or Categories.Folded(key) then return FOLDED:format(text, count) end
     return text
 end
 
 local function Flow(v, key, cat, text, list, columns, at, newRow, part)
     local fresh = Fresh(cat, list)
-    local w, h = Box(key, list, columns, fresh or v.holds and cat == KEY_NEW)
+    local w, h = Box(v, key, list, columns, fresh or v.holds and cat == KEY_NEW)
     if at.x > 0 and (newRow or at.x + w > columns) then
         at.top, at.x, at.lineH = at.top + at.lineH + C.SECTION_GAP, 0, 0
     end
     local left = v.pad + at.x * Grid.Step()
-    ClearLink(Header(v, key, Title(key, text, list), left, at.top, Grid.Width(w), cat, nil, part), fresh)
+    ClearLink(Header(v, key, Title(v, key, text, list), left, at.top, Grid.Width(w), cat, nil, part), fresh)
     if h > 0 then PlaceAll(v, list, w, left, at.top + C.LABEL_H, cat, key) end
     at.lineH = math.max(at.lineH, C.LABEL_H + h)
     at.x = at.x + w + 1
@@ -1195,10 +1208,10 @@ local function Stack(v, key, cat, text, list, columns, cols, part)
         if cols.tops[i] < cols.tops[pick] then pick = i end
     end
     local fresh = Fresh(cat, list)
-    local bw, h = Box(key, list, w, fresh or v.holds and cat == KEY_NEW)
+    local bw, h = Box(v, key, list, w, fresh or v.holds and cat == KEY_NEW)
     local left = v.pad + (pick - 1) * (w + 1) * Grid.Step()
     local top = cols.tops[pick]
-    ClearLink(Header(v, key, Title(key, text, list), left, top, Grid.Width(bw), cat, nil, part), fresh)
+    ClearLink(Header(v, key, Title(v, key, text, list), left, top, Grid.Width(bw), cat, nil, part), fresh)
     if h > 0 then PlaceAll(v, list, bw, left, top + C.LABEL_H, cat, key) end
     cols.tops[pick] = top + C.LABEL_H + h + C.SECTION_GAP
 end
@@ -1259,7 +1272,9 @@ end
 local function PutSection(pen, cat)
     local v, id, list = pen.v, cat.id, ListOf(pen.v, cat)
     if not list then return end
-    if pen.combine then Combine(v, list) end
+    local totals = id == KEY_AMMO and #list > 0 and Layout.AmmoTotals(v.kind)
+    v.ammoStacks = totals and #list or nil
+    if pen.combine or totals then Combine(v, list) end
     if v.holds then Reseat(v, id, list) end
     local newRow = Categories.Breaks(id)
     if #list == 0 or Categories.Folded(id) or not Splits.Of(id) then

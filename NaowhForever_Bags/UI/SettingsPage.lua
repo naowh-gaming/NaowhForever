@@ -91,6 +91,8 @@ page:Card({
           help = "Exclude the reagent bag from the folded Empty count and free space on the bag button." },
         { key = "ammoBag", label = "Show Ammo Bag", toggle = true, needs = Enabled, why = OFF,
           help = "Shows your quiver or ammo pouch below your bags when they are in one grid." },
+        { key = "foldedAmmo", label = "Show Folded Ammo", toggle = true, needs = Grouped, why = WhyNotGrouped,
+          help = "Your folded Ammo section still shows each kind of ammo once with its total." },
         { key = "reagentSection", label = "Show Reagent Bag", toggle = true, needs = Enabled, why = OFF,
           help = "Shows your reagent bag below your bags when they are in one grid." },
         { key = "keyringSection", label = "Show Keyring Button", toggle = true, needs = Enabled, why = OFF,
