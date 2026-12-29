@@ -384,8 +384,8 @@ local function CarriedBuiltIn(category, builtIn)
 end
 
 local function Outranked(item, buffs)
-    local auras = D.OUTRANKED_BY[item]
-    return auras and Find(buffs, auras)
+    local auras, second = D.OUTRANKED_BY[item], D.SECOND_OUTRANKED_BY[item]
+    return auras and Find(buffs, auras) and (not second or Find(buffs, second))
 end
 
 local function FamilyGroup(items, byItem)
@@ -395,7 +395,9 @@ local function FamilyGroup(items, byItem)
         if need > bestNeed then best, bestNeed = i, need end
     end
     items[1], items[best] = items[best], items[1]
-    return { items = items, auras = byItem[items[1]], stronger = D.OUTRANKED_BY[items[1]] }, items[1]
+    local item = items[1]
+    local stronger = not D.SECOND_OUTRANKED_BY[item] and D.OUTRANKED_BY[item] or nil
+    return { items = items, auras = byItem[item], stronger = stronger }, item
 end
 
 local function Families(list, buffs, carriedItems, byItem, last)

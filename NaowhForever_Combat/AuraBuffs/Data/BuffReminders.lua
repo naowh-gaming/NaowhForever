@@ -33,7 +33,7 @@ D.ELIXIRS = {
     { stat = "Nature Power", items = { 250343 }, auras = { 1250972 } },
     { stat = "Healing", items = { 250333, 250332, 250331, 250330 }, auras = { 1250926, 1250925, 1250924, 1250922 } },
     { stat = "Intellect", items = { 250354, 13447, 9179, 250353, 3383 },
-        auras = { 1250989, 17535, 11396, 1250988, 3166 }, amounts = { 10, 18, 25, 6, 3 } },
+        auras = { 1250989, 17535, 11396, 1250988, 3166 }, amounts = { 10, 18, 25, 6, 3 }, second = { [13447] = "Spirit" } },
     { stat = "Spirit", items = { 250347, 250346, 250345, 250344 },
         auras = { 1250979, 1250978, 1250976, 1250974 }, amounts = { 18, 10, 6, 3 } },
     { stat = "Armor", items = { 13445, 8951, 3389, 5997 }, auras = { 11348, 11349, 3220, 673 },
@@ -141,7 +141,8 @@ for _, scroll in ipairs(D.SCROLLS) do
     end
 end
 
-D.OUTRANKED_BY = {}
+-- A stronger buff zeroes only its own stat, so an elixir with a second stat is outranked only when both are.
+D.OUTRANKED_BY, D.SECOND_OUTRANKED_BY = {}, {}
 local function AddOutranked(into, items, amounts, others, otherAmounts)
     for i, id in ipairs(items) do
         local auras = into[id] or {}
@@ -155,13 +156,15 @@ end
 for _, elixir in ipairs(D.ELIXIRS) do
     for i, id in ipairs(elixir.amounts and elixir.items or {}) do
         local stat = elixir.stats and elixir.stats[i] or elixir.scroll or elixir.stat
+        local second = elixir.second and elixir.second[id]
         local item, amount = { id }, { elixir.amounts[i] }
         for _, scroll in ipairs(D.SCROLLS) do
-            if scroll.amounts and scroll.stat == stat then
-                AddOutranked(D.OUTRANKED_BY, item, amount, scroll.auras, scroll.amounts)
+            local into = scroll.stat == stat and D.OUTRANKED_BY or scroll.stat == second and D.SECOND_OUTRANKED_BY
+            if into then
+                AddOutranked(into, item, amount, scroll.auras, scroll.amounts)
                 AddOutranked(D.OUTRANKED_BY, scroll.items, scroll.amounts, { elixir.auras[i] }, amount)
                 local raid = raidFamily[scroll.raid]
-                if raid then AddOutranked(D.OUTRANKED_BY, item, amount, raid.spells, raid.amounts) end
+                if raid then AddOutranked(into, item, amount, raid.spells, raid.amounts) end
             end
         end
     end

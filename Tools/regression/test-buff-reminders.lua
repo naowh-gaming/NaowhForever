@@ -1073,6 +1073,27 @@ do
     Check("Divine Spirit (+40) up: the +25 Spirit elixir does not remind", t.Shown(), "")
 end
 
+-- Elixir of the Sages gives Intellect and Spirit, and a stronger buff of one leaves the other counting.
+do
+    local SAGES = 13447
+    local INTELLECT, SPIRIT = { 10157, 1700, 1800 }, { 27841, 1700, 1800 }
+    local t = Fixture({ settings = { personalBuffs = false }, instance = "raid",
+        bags = { SAGES }, auras = { player = { INTELLECT } } })
+    t.Login()
+    Check("Arcane Intellect up: Elixir of the Sages reminds for its Spirit", t.Shown(), "item:" .. SAGES)
+    t.state.auras.player = { SPIRIT }
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("Divine Spirit up: it reminds for its Intellect", t.Shown(), "item:" .. SAGES)
+    t.state.auras.player = { INTELLECT, SPIRIT }
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("both up: nothing on it counts", t.Shown(), "")
+    t.state.bags = { 1712 }
+    t.state.auras.player = { { 17535, 3000, 3600 } }
+    t.Fire("UNIT_AURA", "player")
+    t.Fire("BAG_UPDATE_DELAYED"); t.Advance(0.5)
+    Check("Elixir of the Sages (+18 Spirit) up: Scroll of Spirit II (+7) does not remind", t.Shown(), "")
+end
+
 -- A carried scroll reminds for its stat, the class buff it does not stack with counts as
 -- its buff, and a scroll you do not carry never reminds, with Only If I Carry One on or off.
 do
@@ -4366,6 +4387,12 @@ do
     local elixir = IconCell(t, "item:13452")
     Check("an elixir a hidden buff may outrank is under the display", Watched(t, "item:13452"), true)
     Check("which that buff covers too", elixir and elixir.watchIDs and elixir.watchIDs[1250986], true)
+
+    t = Fixture({ instance = "pvp", secret = true, bags = { 13447 }, readable = Readable(1250989, 17535, 11396, 1250988, 3166),
+        settings = { consumablesPvP = true, personalBuffs = false } })
+    t.Login()
+    Check("Elixir of the Sages reminds in a battleground", IconCell(t, "item:13447") ~= nil, true)
+    Check("and a hidden Arcane Intellect does not cover it", Watched(t, "item:13447"), false)
 
     local THORNS = Readable(9910, 9756, 8914, 1075, 782, 467)
     t = Fixture({ instance = "pvp", secret = true, group = "raid", me = "raid1", known = { [9910] = true }, readable = THORNS,

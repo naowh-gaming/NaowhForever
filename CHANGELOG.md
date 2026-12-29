@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fixed
+- Buff Reminders: Elixir of the Sages keeps reminding you under Arcane Intellect for its Spirit, and
+  under Divine Spirit for its Intellect. It stops only when both are covered.
+- Buff Reminders: a Scroll of Spirit no longer reminds you while Elixir of the Sages is up.
+
 ## 3.3.0
 
 ### Added

@@ -451,6 +451,11 @@ NaowhForever_Combat/AuraBuffs/
 - An Intellect or Spirit elixir also does not remind while a stronger Arcane Intellect or Divine Spirit is up
   (the scroll's `raid` family, with `amounts` on `D.RAID`, build 1.60.1.71091): Gingi was asked for an
   Intellect elixir the game would not let them drink over their Intellect buff.
+- Elixir of the Sages gives Intellect and Spirit (`second` on its group), so it is left out only while both are
+  outranked (`D.SECOND_OUTRANKED_BY`): brag wanted it for the Spirit under Arcane Intellect. A stronger buff zeroes
+  only its own stat: WoWSims' in-game check drank a Spirit and crit elixir under Divine Spirit and read 0 Spirit on it
+  (EV-0185). Elixir of the Sages itself was not checked. In a battleground its icon stays even while hidden
+  buffs cover both stats, as the aura display cannot ask for two at once.
 - A raid buff does not count a member as missing it while they wear a scroll of its stat stronger than the highest
   rank you know (`outranked` on the `D.RAID` family, keyed by that rank, build 1.60.1.71309): z0mb was left with a
   reminder for a buff the game would not let them cast. Forever's Fortitude is stronger than Classic's (rank 6 is
