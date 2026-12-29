@@ -309,7 +309,7 @@ Sec.SetNoSort("bags", healing, false)
 -- Layout: stub buttons in place of the game's.
 local buttons = {}
 local STEP, GAP = 41, 4
-B.Themes = { Header = function() return { r = 1, g = 1, b = 1 } end }
+B.Themes = { OnChange = function() end, Header = function() return { r = 1, g = 1, b = 1 } end }
 local Dropped, taking
 B.Button = { Free = function() end, Held = function() return taking end, OnDrop = function(fn) Dropped = fn end }
 function B.Button.Total() end

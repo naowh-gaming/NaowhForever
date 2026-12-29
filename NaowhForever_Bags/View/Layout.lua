@@ -317,15 +317,28 @@ local function Header(v, key, text, left, top, width, cat, store, part)
     return header
 end
 
-local function Line(header, left)
+local function TintLine(header)
     local c = B.Themes.Header()
+    header.line:SetColorTexture(c.r, c.g, c.b, LINE_ALPHA)
+end
+
+local function Line(header, left)
     if not header.line then
         header.line = ns.Hairline(header:CreateTexture(nil, "ARTWORK"), "h")
         header.line:SetPoint("RIGHT")
     end
-    header.line:SetColorTexture(c.r, c.g, c.b, LINE_ALPHA)
+    TintLine(header)
     header.line:SetPoint("LEFT", left, 0)
 end
+
+B.Themes.OnChange(function()
+    for _, v in ipairs(views) do
+        for _, header in pairs(v.headers) do
+            Paint(header, header == dragging)
+            if header.line then TintLine(header) end
+        end
+    end
+end)
 
 local function Track(v, bags, only)
     for _, bag in ipairs(bags) do

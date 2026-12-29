@@ -164,6 +164,8 @@ end
 local function Gold()
     local note = window.note
     Parts.FooterText(brand, note, S.Get("font"), S.Get("goldSize"), B.Themes.FooterColors())
+    local color = B.Themes.Gold()
+    note.text:SetTextColor(color.r, color.g, color.b)
     local coins = Parts.Coins(GetMoney())
     wipe(balances)
     for _, entry in ipairs(tracked) do

@@ -23,6 +23,8 @@ local function New(parent) return setmetatable({ parent = parent, shown = true, 
 function Widget:SetText(text) self.text = text end
 function Widget:GetUnboundedStringWidth() return #self.text * 6 * (self.points or 11) / 11 end
 function Widget:SetFont(_, points) self.points = points end
+function Widget:SetTextColor(r, g, b) self.color = r .. "," .. g .. "," .. b end
+function Widget:SetColorTexture(r, g, b, a) self.color = r .. "," .. g .. "," .. b .. "," .. a end
 function Widget:SetWidth(width) self.width = width end
 function Widget:SetHeight(height) self.height = height end
 function Widget:SetScript(name, fn) self.scripts[name] = fn end
@@ -151,7 +153,8 @@ Load("NaowhForever_Bags/Rules/Mover.lua")
 local Mover = B.Mover
 local cleared
 B.News = { Clear = function(bags, ids) cleared = { bags = bags, ids = ids } end }
-B.Themes = { Header = function() return color end }
+local retint
+B.Themes = { Header = function() return values.categoryColor or color end, OnChange = function(fn) retint = fn end }
 B.Haul, B.Sorter = {}, { Running = noop }
 B.Grid = {
     Step = function() return STEP end, Holder = noop, Hide = noop, HideFrom = noop,
@@ -625,5 +628,34 @@ for _, layout in ipairs({ "flow", "columns", "rows" }) do
     view.headers.new.clear:Hide()
 end
 for _, button in ipairs(bag) do button.facts.new = nil end
+
+values.categoryColor = nil
+Draw("rows")
+local placed = Shot()
+values.categoryColor = { r = 1, g = 0, b = 0.5 }
+retint()
+local tinted, lines = 0, 0
+for _, header in pairs(view.headers) do
+    Check("a new Category Color shows at once on every title", header.text.color == "1,0,0.5")
+    tinted = tinted + 1
+    if header.line then
+        lines = lines + 1
+        Check("and on a group's lines", header.line.color == "1,0,0.5,0.35")
+    end
+end
+Check("without a new layout", tinted > 0 and lines > 0 and Shot() == placed)
+Draw("rows")
+Check("and stays when drawn again", Head("group:" .. group).text.color == "1,0,0.5")
+for _, header in pairs(view.headers) do if header.line then header.line.color = nil end end
+Draw("rows")
+Check("a line is drawn in it too", Head("group:" .. group).line.color == "1,0,0.5,0.35")
+Head("group:" .. group).scripts.OnDragStart(Head("group:" .. group))
+color = { r = 0, g = 1, b = 0 }
+ns.THEME.accent = color
+retint()
+Check("the title being dragged stays lit", Head("group:" .. group).text.color == "0,1,0")
+Head("group:" .. group).scripts.OnDragStop(Head("group:" .. group))
+Check("until it is let go", Head("group:" .. group).text.color == "1,0,0.5")
+values.categoryColor = nil
 
 print(("PASS bags groups: %d checks"):format(checks))

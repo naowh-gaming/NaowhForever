@@ -13,6 +13,7 @@ local settings = { categories = false, reagentSection = true, keyringSection = t
 local fighting, sorting, holding, behind, quiver = false, false, nil, nil, nil
 local fresh, held = {}, {}
 local line, worthAt, brand, note, changed, coins = 15, nil, nil, nil, nil, 10
+local repaint, gold = nil, { r = 1, g = 1, b = 1 }
 local frames, timers, made = {}, {}, {}
 local B
 
@@ -55,6 +56,7 @@ local function Labelled() return With("label") end
 local function Note()
     note = With("text")
     note.text.GetStringWidth = function() return coins end
+    note.text.SetTextColor = function(self, r, g, b) self.color = r .. "," .. g .. "," .. b end
     return note
 end
 local function Brand()
@@ -89,7 +91,7 @@ B = { C = setmetatable({ BAGS = { BACKPACK, FIRST_BAG }, REAGENT_BAG = REAGENT, 
         { __index = function() return 1 end }),
     Settings = { Get = function(key) return settings[key] end, OnChange = function(fn) changed = fn end },
     Button = { New = NewButton, Locked = function(button) button.locked = true end }, Items = { SetsChanged = noop, QuestsChanged = noop, LooksChanged = noop }, Sorter = { Blocked = noop, Running = function() return sorting end }, Lock = { OnChange = noop },
-    Themes = { Paint = noop, OnChange = noop, FooterColors = noop },
+    Themes = { Paint = noop, OnChange = function(fn) repaint = fn end, FooterColors = noop, Gold = function() return gold end },
     Layout = { New = function(content) return { content = content } end, Reset = noop, Dim = noop, Forget = noop, Rerank = noop, Settle = noop, Loaded = noop, Catch = noop,
         EachBehind = function(_, fn) if behind then fn(behind, behind.bag, behind.slot) end end,
         Done = noop, Placed = function() return {} end, Section = function() return 0 end,
@@ -297,5 +299,11 @@ settings.goldPosition = "header"
 Sized(34)
 check("in the header the brand takes no width", window.width < BRAND_X + brand.width + coins and not brand.shown)
 settings.goldPosition, coins = "bottom", 10
+
+local drawn = draws
+check("the gold has its color", note.text.color == "1,1,1")
+gold = { r = 1, g = 0, b = 0.5 }
+repaint()
+check("a new Gold Color shows at once, without a new layout", note.text.color == "1,0,0.5" and draws == drawn)
 
 print(("test-bags-combat-open: %d checks passed"):format(checks))

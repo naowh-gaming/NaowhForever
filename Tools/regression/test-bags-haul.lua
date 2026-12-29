@@ -98,7 +98,7 @@ local B = ns.Bags
 B.Settings = { Get = function(k) return values[k] end, Set = function(k, v) values[k] = v end }
 B.On = function() return true end
 B.Lock = { Pinned = function() return false end }
-B.Themes = { Header = function() return { r = 1, g = 1, b = 1 } end }
+B.Themes = { OnChange = function() end, Header = function() return { r = 1, g = 1, b = 1 } end }
 B.Items = { Fresh = function(f) return f end }
 local sections, pins = {}, {}
 B.Sections = {

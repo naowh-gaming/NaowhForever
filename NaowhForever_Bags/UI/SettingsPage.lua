@@ -28,6 +28,15 @@ local SORTERS = { { nf = "NF", blizzard = "The Game's" }, { "nf", "blizzard" } }
 local ORDERS = { { type = "Type", quality = "Quality", ilvl = "Item Level", name = "Name", value = "Value" },
     { "type", "quality", "ilvl", "name", "value" } }
 
+local function Follows(key, themed)
+    return function()
+        local c = themed()
+        return c.r, c.g, c.b, 1
+    end, function(r, g, b) S.Set(key, { r = r, g = g, b = b }) end
+end
+local GetGold, SetGold = Follows("goldColor", B.Themes.Gold)
+local GetCategory, SetCategory = Follows("categoryColor", B.Themes.Header)
+
 local function Enabled()
     return B.On()
 end
@@ -167,8 +176,12 @@ page:Card({
         { key = "cooldownSize", label = "Cooldown Text Size", slider = TEXT_RANGE, needs = Enabled, why = OFF },
         { key = "goldSize", label = "Gold Size", slider = GOLD_RANGE, needs = Enabled, why = OFF,
           help = "Sizes your gold, tracked balances and Bag Worth." },
+        { key = "goldColor", label = "Gold Color", colour = true, needs = Enabled, why = OFF,
+          get = GetGold, set = SetGold, help = "Follows your bag theme until you pick one." },
         { key = "categorySize", label = "Category Size", slider = TEXT_RANGE, needs = Enabled, why = OFF,
           help = "Sizes the section titles in your bags and bank." },
+        { key = "categoryColor", label = "Category Color", colour = true, needs = Enabled, why = OFF,
+          get = GetCategory, set = SetCategory, help = "Follows your bag theme until you pick one." },
         { key = "freeSize", label = "Empty Count Size", slider = TEXT_RANGE, needs = Enabled, why = OFF },
         { key = "bagCountSize", label = "Bag Bar Count Size", slider = TEXT_RANGE, needs = Enabled, why = OFF },
         { key = "specialtyColors", label = "Color Special Bag Slots", toggle = true, needs = Enabled, why = OFF },

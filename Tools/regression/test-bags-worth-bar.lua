@@ -13,6 +13,7 @@ Region.__index = function(_, key) return Region[key] or (key:find("^%u") and noo
 function Region:Show() self.shown = true end
 function Region:Hide() self.shown = false end
 function Region:IsShown() return self.shown end
+function Region:SetTextColor(r, g, b) self.color = r .. "," .. g .. "," .. b end
 function Region:SetText(text) self.value = text end
 function Region:SetPoint(point, _, y) self[point] = y end
 function Region:SetHeight(height) self.height = height end
@@ -22,7 +23,7 @@ function Region:SetScript(name, fn) self[name] = fn end
 local bar, themed
 local left, side, out, size, drawn = 0, nil, nil, 12, nil
 local B = { C = { BAG_PAD = 8, BAR_GAP = 4, WORTH_H = 22, WORTH_PAD = 4, LINE_SHARE = 1.2, MARK_SIZE = 11 }, Settings = { Get = function() return size end },
-    Themes = { OnChange = function(fn) themed = fn end, FooterColors = function() return { muted = { r = 1, g = 1, b = 1 } } end },
+    Themes = { OnChange = function(fn) themed = fn end, Gold = function() return { r = 1, g = 0.5, b = 0 } end },
     Window = { IsShown = function() return open end, Refresh = function() refreshed = refreshed + 1 end } }
 local ns = { Bags = B, Font = function() return setmetatable({}, Region) end, Shared = { Parts = { HudFont = function(_, _, points) drawn = points end } } }
 setfenv(assert(loadfile("NaowhForever_Bags/View/WorthBar.lua")), setmetatable({ _G = { NaowhForever = ns },
@@ -45,6 +46,7 @@ tell()
 check("turned on, the open window is laid out again", refreshed == 1)
 check("and the line takes its room above the footer", B.WorthBar.Update({}, 24) == 22 and bar.shown
     and bar.BOTTOMLEFT == 24 and bar.text.value == "worth 10")
+check("in the gold's color", bar.text.color == "1,0.5,0")
 total = 15
 tell()
 check("a new total is shown without a new layout", bar.text.value == "worth 15" and refreshed == 1 and tips == 0)
