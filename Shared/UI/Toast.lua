@@ -102,6 +102,7 @@ function Parts.Toast(spec)
     toast.title = Shadowed(ns.Font(toast, FONT_TITLE, nil, T.accent, true), BANNER_W)
     toast.title:SetPoint("TOP", toast.line, "BOTTOM", 0, -TEXT_GAP)
     toast.title:SetWordWrap(false)
+    toast.titleH = FONT_TITLE
     toast.icons = {}
     for i = 1, spec.icons do
         local icon = toast:CreateTexture(nil, "ARTWORK")
@@ -146,8 +147,9 @@ end
 function Parts.FillToast(toast, title, line, textures)
     toast.title:SetText(title)
     toast.line:SetText(line)
-    local band = LINE_H + BAND_PAD + math.ceil(toast.line:GetStringHeight()) + TEXT_GAP
-        + math.ceil(toast.title:GetStringHeight()) + BAND_PAD
+    local titleH = toast.title:GetStringHeight()
+    if not issecretvalue(titleH) then toast.titleH = math.ceil(titleH) end
+    local band = LINE_H + BAND_PAD + math.ceil(toast.line:GetStringHeight()) + TEXT_GAP + toast.titleH + BAND_PAD
     Span(toast, toast.fill, 0, -(band + LINE_H))
     Span(toast, toast.bottom, -band, -(band + LINE_H))
     local y = PlaceIcons(toast, textures, -(band + LINE_H + ICONS_GAP))

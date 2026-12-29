@@ -25,6 +25,9 @@ local NAMEPLATE = "^nameplate"
 local TOAST_NAME = "NaowhForeverJournalRareToast"
 local POS_KEY = "rareAlertPos"
 local NO_DUNGEONS = {}
+local RARE = { rare = true, rareelite = true }
+local HIDDEN, HIDDEN_RARE = "hidden", {}
+local HIDDEN_AGAIN = 60
 local DUNGEON_EVENTS = { "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED", "PLAYER_TARGET_CHANGED",
     "UPDATE_MOUSEOVER_UNIT", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }
 
@@ -36,6 +39,7 @@ local rares, seen = {}, {}
 local events, toast, cover, timer
 local activeBoss, activeNpc, activeName, activeUnit
 local chimes, gap = 0, FIRST_GAP
+local hiddenAt = 0
 
 local function On()
     return S.Get("enabled") and S.Get("rareAlert") and true or false
@@ -90,7 +94,7 @@ local function BuildCover()
 end
 
 local function PlaceCover()
-    if InCombatLockdown() or not (activeNpc and toast:IsShown()) then return end
+    if InCombatLockdown() or not (activeNpc and toast:IsShown()) or issecretvalue(activeName) then return end
     if not cover then BuildCover() end
     local button = toast.buttons[1]
     local scale = button:GetEffectiveScale() / UIParent:GetEffectiveScale()
@@ -104,9 +108,15 @@ local function PlaceCover()
 end
 
 local function Fill(combat)
-    local model = activeBoss.model
-    Parts.FillToast(toast, activeName, combat and TEXT_COMBAT or TEXT_LINE, model and FACES or NO_FACES)
+    local model, nameless = activeBoss.model, issecretvalue(activeName)
+    local line = combat and not nameless and TEXT_COMBAT or TEXT_LINE
+    Parts.FillToast(toast, activeName, line, model and FACES or NO_FACES)
     if model then SetPortraitTextureFromCreatureDisplayID(toast.icons[1], model) end
+    local target, dismiss = toast.buttons[1], toast.buttons[2]
+    target:SetShown(not nameless)
+    if not nameless then return end
+    dismiss:ClearAllPoints()
+    dismiss:SetPoint("CENTER", target, "LEFT", toast.buttonsW / 2, 0)
 end
 
 local function Waiting()
@@ -122,10 +132,28 @@ local function Build()
     toast:HookScript("OnDragStop", PlaceCover)
 end
 
-local function NpcOf(unit)
+local function MarkedRare(unit)
+    local kind = UnitClassification(unit)
+    if issecretvalue(kind) or not RARE[kind] then return false end
+    local hostile = UnitCanAttack("player", unit)
+    return not issecretvalue(hostile) and hostile
+end
+
+local function SeeHidden()
+    local now = GetTime()
+    if now - hiddenAt > HIDDEN_AGAIN then seen[HIDDEN] = nil end
+    hiddenAt = now
+end
+
+local function RareOf(unit)
     local guid = UnitGUID(unit)
-    if not guid or issecretvalue(guid) then return nil end
-    return J.NpcID(guid)
+    if issecretvalue(guid) then
+        if not MarkedRare(unit) then return nil end
+        SeeHidden()
+        return HIDDEN, HIDDEN_RARE
+    end
+    local npc = guid and J.NpcID(guid)
+    return npc, npc and rares[npc]
 end
 
 local function Alive(unit)
@@ -135,8 +163,8 @@ end
 
 local function NameOf(unit, boss)
     local name = UnitName(unit)
-    if not name or issecretvalue(name) then return boss.name end
-    return (name:gsub(CONTROL, ""))
+    if issecretvalue(name) then return boss.name or name end
+    return name and name:gsub(CONTROL, "") or boss.name
 end
 
 local function Alert(boss, npc, unit)
@@ -153,8 +181,7 @@ local function Alert(boss, npc, unit)
 end
 
 local function Check(unit)
-    local npc = NpcOf(unit)
-    local boss = npc and rares[npc]
+    local npc, boss = RareOf(unit)
     if not boss then return end
     if npc == activeNpc then
         if unit == "target" or not Alive(unit) then
@@ -230,7 +257,9 @@ local function Sync()
 end
 
 function ns.JournalRareHere(npc)
-    return On() and rares[npc] ~= nil and Kills.RunStart() ~= nil
+    if not On() or Kills.RunStart() == nil then return false end
+    if npc then return rares[npc] ~= nil end
+    return next(rares) ~= nil
 end
 
 local function OnSettingChanged(key, value)

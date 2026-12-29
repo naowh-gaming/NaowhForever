@@ -26,11 +26,15 @@ local function Strsplit(sep, s)
     return unpack(out)
 end
 
+-- A value the game keeps secret: any sum, join or method on it is an error.
+local SECRET = {}
+
 local function Region()
     local r = { shown = true, text = "" }
     function r:SetText(t) self.text = t or "" end
     function r:GetText() return self.text end
-    function r:GetStringWidth() return #self.text * 7 end
+    function r:GetStringWidth() return self.text == SECRET and SECRET or #self.text * 7 end
+    function r:SetWidth(w) self.width = w end
     function r:GetStringHeight() return 14 end
     function r:SetShown(on) self.shown = on and true or false end
     function r:Show() self.shown = true end
@@ -376,7 +380,7 @@ local function Fixture(settings, units)
     env.worldMap = map
     env.NaowhForever = ns
     env._G = env
-    env.issecretvalue = function() return false end
+    env.issecretvalue = function(v) return v == SECRET end
     env.GetLocale = function() return "enUS" end
     Load({ "Shared/Game/Layers.lua", "NaowhForever_Discovery/QuestList/Constants.lua", "Shared/Game/Sounds.lua",
         "NaowhForever_Discovery/QuestList/Names.lua", "NaowhForever_Discovery/QuestList/Rares.lua", "NaowhForever_Discovery/QuestList/Kills.lua", "NaowhForever_Discovery/QuestList/Sounds.lua",
@@ -1099,6 +1103,51 @@ do
     ns.JournalRareHere = function() return false end
     env.Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
     Check(ns.alert and ns.alert:IsShown(), "with the Journal's alert off it alerts as before")
+end
+
+-- In a dungeon a rare's GUID and name are secret: the game's rare mark is enough, and the name is shown, never read
+do
+    local units = {}
+    local ns, env = Fixture({ enabled = true, rareAlert = true, rareSound = true, rareSoundInstances = true,
+        rareAlertKilled = false }, units)
+    local function Hidden(unit, kind, extra)
+        units[unit] = { guid = SECRET, name = SECRET, kind = kind, level = 45 }
+        for k, v in pairs(extra or {}) do units[unit][k] = v end
+        env.Fire("NAME_PLATE_UNIT_ADDED", unit)
+    end
+    Hidden("nameplate1", "elite")
+    Hidden("nameplate2", SECRET)
+    Hidden("nameplate3", "rareelite", { dead = true })
+    Hidden("nameplate4", "rareelite", { friend = true })
+    Check(ns.alert == nil, "no alert for a hidden mob the game does not mark rare, a dead rare or a friendly one")
+    ns.JournalRareHere = function(npc) return npc == nil end
+    Hidden("nameplate5", "rareelite")
+    Check(ns.alert == nil, "the Journal's alert has it while it covers the dungeon")
+    ns.JournalRareHere = function() return false end
+    Hidden("nameplate5", "rareelite")
+    local alert = ns.alert
+    Check(alert and alert:IsShown() and alert.name.text == SECRET, "a hidden rare alerts, its name shown")
+    Check(alert.name.width == 218, "in all the room a name has, as its width is secret too")
+    Check(alert.detail.text == "Level 45  \194\183  Rare elite", "its level and kind, with no kill note")
+    Check(not alert.pin.shown and env.sounds == 1, "no pin, and the sound plays")
+    alert.OnEnter(alert)
+    Check(ns.target == nil, "no secure button: a hidden name cannot be targeted from the card")
+    Check(#env.tip == 1 and env.tip[1][1] == "Right-click to close it.", "its tooltip still shows")
+    ns.CompletoSettings.Set("rareAlertGlow", true)
+    Check(alert.name.text == SECRET, "a settings change redraws it")
+    alert:Hide()
+    env.Advance(50)
+    Hidden("nameplate6", "rareelite")
+    env.Advance(50)
+    Hidden("nameplate7", "rareelite")
+    Check(not alert:IsShown(), "seen again within a minute each time, it does not repeat")
+    env.Advance(61)
+    Hidden("nameplate8", "rare")
+    Check(alert:IsShown(), "after a minute without one it alerts again")
+    units.nameplate9 = { guid = Guid(10644), name = "Mist Howler", kind = "rare", level = 22 }
+    env.Fire("NAME_PLATE_UNIT_ADDED", "nameplate9")
+    Check(alert.name.text == "Mist Howler" and alert.name.width == 78 and alert.pin.shown,
+        "a rare it can read is drawn as before")
 end
 
 print(("test-completo-rares: %d checks passed"):format(checks))

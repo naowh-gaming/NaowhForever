@@ -1058,9 +1058,16 @@ in the pull request it opens.
 - While it is on, Discovery's Rare Alerts leave this dungeon's rares to it (`ns.JournalRareHere`), once
   a run has started: before that this one does not alert, so Discovery's does.
 - Rare Alert sees a rare only where the game shows it: its nameplate, your target or your mouseover,
-  inside a dungeon the Journal lists. A GUID or a death the game keeps secret is skipped. It alerts
+  inside a dungeon the Journal lists. A death the game keeps secret is skipped. It alerts
   once a run (`Kills.RunStart`), and ends when you target the rare, its nameplate goes (dead,
   gone or out of range), you click Target or Dismiss, or after `TOAST_SECONDS` (60).
+- `UnitGUID` and `UnitName` are `SecretWhenUnitIdentityRestricted` for a dungeon's creatures: none of ten
+  saved runs (2026-12-05 to 2026-12-16) had read a creature's GUID from a kill, target or nameplate. So
+  with the GUID secret, a creature you can attack that `UnitClassification` calls rare or rare elite
+  alerts too. The toast is given its secret name to draw and never reads it, and a name that cannot go
+  in a macro leaves the toast no Target button.
+- Hidden rares cannot be told apart, so they alert again once none has been seen for `HIDDEN_AGAIN` (60
+  seconds): once a run would miss a dungeon's second rare, and every nameplate would repeat the first.
 - Its chime is the Sound picked (`rareAlertSoundKey`, from Shared.Sounds), the Gruntling Horn
   (Discovery's rare sound) by default and for a key no longer offered: at once, then `FIRST_GAP` (4
   seconds) later, each gap doubled (`GAP_GROWTH`), `CHIMES` (4) in all: at 0, 4, 12 and 28 seconds.

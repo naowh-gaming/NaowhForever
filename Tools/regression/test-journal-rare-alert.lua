@@ -1,6 +1,7 @@
 -- Run with Lua 5.1 from the repository root: the Dungeon Journal's Rare Alert
 -- (NaowhForever_DungeonJournal/UI/RareAlert.lua). A rare of the dungeon you are in is seen on its
--- nameplate, as your target or under the mouse; a secret GUID or a dead rare is skipped; it alerts
+-- nameplate, as your target or under the mouse; with its GUID secret the game's rare mark is enough, its
+-- name shown but never read, so with no Target button; a dead rare is skipped; it alerts
 -- once a run; the chime backs off and stops; it plays the Sound picked, the Gruntling Horn by default
 -- and for a sound no longer there; the Target button is a secure macro set up only out of combat; and
 -- nothing is made or listened to while the alert is off.
@@ -47,6 +48,7 @@ function Frame:Hide()
     self:Fire("OnHide")
 end
 function Frame:IsShown() return self.shown end
+function Frame:SetShown(on) if on then self:Show() else self:Hide() end end
 function Frame:ClearAllPoints() self.point = nil end
 function Frame:SetPoint(...) self.point = { ... } end
 function Frame:SetSize(w, h) self.w, self.h = w, h end
@@ -69,6 +71,7 @@ local function Fixture(opts)
     opts = opts or {}
     local seen = { frames = {}, sounds = 0, timers = {}, filled = {}, shows = 0, played = {} }
     seen.units, seen.secret, seen.dead, seen.combat = {}, {}, {}, false
+    seen.names, seen.kinds, seen.friends, seen.now = {}, {}, {}, 5000
     seen.run = opts.run or 1000
     local values = { enabled = opts.journal ~= false, rareAlert = opts.on ~= false,
         rareAlertSound = opts.sound ~= false, rareAlertSoundKey = opts.soundKey or "file:gruntlinghorn" }
@@ -91,6 +94,7 @@ local function Fixture(opts)
             toast.shown, toast.spec = false, spec
             toast.buttons = { NewFrame(seen), NewFrame(seen) }
             toast.icons = { {} }
+            toast.buttonsW = 198
             seen.toast = toast
             return toast
         end,
@@ -131,7 +135,10 @@ local function Fixture(opts)
             if seen.secret[unit] then return SECRET end
             return seen.units[unit] and Guid(seen.units[unit])
         end,
-        UnitName = function(unit) return seen.units[unit] and "Miner Johnson" end,
+        UnitName = function(unit) return seen.names[unit] or seen.units[unit] and "Miner Johnson" end,
+        UnitClassification = function(unit) return seen.kinds[unit] or "elite" end,
+        UnitCanAttack = function(_, unit) return not seen.friends[unit] end,
+        GetTime = function() return seen.now end,
         UnitIsDead = function(unit) return seen.dead[unit] == true end,
         IsInRaid = function() return opts.raid == true end,
         UnitIsGroupLeader = function() return opts.leader == true end,
@@ -250,11 +257,107 @@ Case("a boss or a creature not in the dungeon does not alert", function()
     assert(seen.shows == 0 and seen.sounds == 0)
 end)
 
-Case("a secret GUID is skipped without an error", function()
+-- A creature whose GUID and name are secret, as every one is in a dungeon.
+local function Hide(seen, unit, kind)
+    seen.secret[unit], seen.names[unit], seen.kinds[unit] = true, SECRET, kind
+end
+
+Case("a secret GUID the game does not mark rare is skipped without an error", function()
     local seen, Fire = Fixture()
-    seen.secret.nameplate1 = true
+    Hide(seen, "nameplate1", "elite")
     See(seen, Fire, "nameplate1", RARE)
+    Hide(seen, "nameplate2", SECRET)
+    See(seen, Fire, "nameplate2", RARE)
     assert(seen.shows == 0)
+end)
+
+Case("a secret GUID the game marks rare alerts: the name shown, no portrait, no Target button", function()
+    for _, kind in ipairs({ "rare", "rareelite" }) do
+        local seen, Fire, _, _, Cover = Fixture()
+        Hide(seen, "nameplate1", kind)
+        See(seen, Fire, "nameplate1", RARE)
+        assert(seen.shows == 1 and seen.sounds == 1 and seen.filled.title == SECRET)
+        assert(#seen.filled.faces == 0 and seen.toast.icons[1].model == nil)
+        assert(not seen.toast.buttons[1]:IsShown() and seen.toast.buttons[2]:IsShown() and Cover() == nil)
+        assert(seen.toast.buttons[2].point[1] == "CENTER" and seen.toast.buttons[2].point[4] == 99, "Dismiss is centred")
+    end
+end)
+
+Case("a hidden rare in combat: the toast never offers to target it", function()
+    local seen, Fire, _, _, Cover = Fixture()
+    Hide(seen, "nameplate1", "rareelite")
+    See(seen, Fire, "nameplate1", RARE)
+    local line = seen.filled.line
+    seen.combat = true
+    Fire("PLAYER_REGEN_DISABLED")
+    assert(seen.filled.line == line and not seen.toast.buttons[1]:IsShown())
+    seen.combat = false
+    Fire("PLAYER_REGEN_ENABLED")
+    assert(seen.toast:IsShown() and Cover() == nil)
+end)
+
+Case("a hidden rare that is dead or friendly does not alert", function()
+    local seen, Fire = Fixture()
+    Hide(seen, "nameplate1", "rareelite")
+    seen.dead.nameplate1 = true
+    See(seen, Fire, "nameplate1", RARE)
+    Hide(seen, "nameplate2", "rareelite")
+    seen.friends.nameplate2 = true
+    See(seen, Fire, "nameplate2", RARE)
+    assert(seen.shows == 0)
+end)
+
+Case("a hidden GUID with a readable name keeps the Target button", function()
+    local seen, Fire, _, _, Cover = Fixture()
+    Hide(seen, "nameplate1", "rareelite")
+    seen.names.nameplate1 = "Zerillis"
+    See(seen, Fire, "nameplate1", RARE)
+    assert(seen.filled.title == "Zerillis" and seen.toast.buttons[1]:IsShown())
+    assert(Cover().attributes.macrotext:find("/targetexact Zerillis", 1, true))
+end)
+
+Case("a hidden rare alerts again once none was seen for a minute, or in the next run", function()
+    local seen, Fire = Fixture()
+    local function Pass(unit)
+        Hide(seen, unit, "rareelite")
+        See(seen, Fire, unit, RARE)
+        Fire("NAME_PLATE_UNIT_REMOVED", unit)
+    end
+    Pass("nameplate1")
+    seen.now = seen.now + 50
+    Pass("nameplate2")
+    seen.now = seen.now + 50
+    Pass("nameplate3")
+    assert(seen.shows == 1, "still about: seen less than a minute ago each time")
+    seen.now = seen.now + 61
+    Pass("nameplate4")
+    assert(seen.shows == 2)
+    seen.run = 2000
+    Pass("nameplate5")
+    assert(seen.shows == 3)
+end)
+
+Case("targeting a hidden rare ends its alert, and a known one after it has its Target button", function()
+    local seen, Fire, _, _, Cover = Fixture()
+    Hide(seen, "nameplate1", "rareelite")
+    See(seen, Fire, "nameplate1", RARE)
+    Hide(seen, "target", "rareelite")
+    See(seen, Fire, "target", RARE)
+    assert(not seen.toast:IsShown() and seen.timers[1].cancelled)
+    See(seen, Fire, "nameplate2", RARE)
+    assert(seen.toast.buttons[1]:IsShown() and Cover():IsShown())
+end)
+
+Case("Discovery is told this one covers the dungeon's hidden rares", function()
+    local seen, _, _, S, _, ns = Fixture()
+    assert(ns.JournalRareHere())
+    seen.run = nil
+    assert(not ns.JournalRareHere())
+    seen.run = 1000
+    S.Set("rareAlert", false)
+    assert(not ns.JournalRareHere())
+    local _, _, _, _, _, outside = Fixture({ inside = false })
+    assert(not outside.JournalRareHere(), "outside a dungeon it covers none")
 end)
 
 Case("a dead rare does not alert", function()
