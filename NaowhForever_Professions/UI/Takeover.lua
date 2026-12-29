@@ -68,6 +68,7 @@ local outlines = setmetatable({}, { __mode = "k" })
 local tabLayers = {}
 local bookDocked, bookPending = false, nil
 local gameScale, ourScale
+local aside, asideFrom = false, nil
 local events = CreateFrame("Frame")
 
 local function On()
@@ -474,16 +475,33 @@ local function Shift(low, high, size)
     return 0
 end
 
+local function StretchTabs(scale, left, right, bottom, top)
+    left, right, bottom, top = Stretch(ProfessionsFrame.ProfessionsOverviewTab, scale, left, right, bottom, top)
+    for _, tab in ipairs(ProfessionsFrame.rightProfessionTabs or EMPTY) do
+        left, right, bottom, top = Stretch(tab, scale, left, right, bottom, top)
+    end
+    return left, right, bottom, top
+end
+
+function Drag.FitBlizzard()
+    local pf, scale = ProfessionsFrame, ProfessionsFrame:GetEffectiveScale()
+    local left, right, bottom, top = StretchTabs(scale, Stretch(pf, scale, math.huge, -math.huge, math.huge, -math.huge))
+    if left == math.huge then return end
+    local screen = UIParent:GetEffectiveScale() / scale
+    local dx = Shift(left, right, UIParent:GetWidth() * screen)
+    local dy = Shift(bottom, top, UIParent:GetHeight() * screen)
+    if math.abs(dx) < FIT_SLACK and math.abs(dy) < FIT_SLACK then return end
+    local x, y = pf:GetLeft() + dx, pf:GetTop() + dy
+    pf:ClearAllPoints()
+    getmetatable(pf).__index.SetPoint(pf, "TOPLEFT", UIParent, "BOTTOMLEFT", x, y)
+end
+
 function Drag.Fit()
     if not (win and win:IsShown() and savedTabPoints) or Drag.pending then return end
     local winLeft, winTop = win:GetLeft(), win:GetTop()
     if not (winLeft and winTop) then return end
     local scale = win:GetEffectiveScale()
-    local left, right, bottom, top = math.huge, -math.huge, math.huge, -math.huge
-    left, right, bottom, top = Stretch(ProfessionsFrame.ProfessionsOverviewTab, scale, left, right, bottom, top)
-    for _, tab in ipairs(ProfessionsFrame.rightProfessionTabs or EMPTY) do
-        left, right, bottom, top = Stretch(tab, scale, left, right, bottom, top)
-    end
+    local left, right, bottom, top = StretchTabs(scale, math.huge, -math.huge, math.huge, -math.huge)
     left, right, bottom, top = Stretch(ns.DockedShoppingList(), scale, left, right, bottom, top)
     if left == math.huge then return end
     if win.nfZoom and not S.Get("windowPos") then left, right, bottom, top = Stretch(win, scale, left, right, bottom, top) end
@@ -692,15 +710,34 @@ local function TsmShown()
     return TSM_API ~= nil and TSM_API.IsUIVisible(TSM_UI)
 end
 
-local function ForeverPageShown()
+local function EndAside()
+    aside, asideFrom = false, nil
+end
+
+local function ForeverPageOpen()
     local tabs = ForeverCore and ForeverCore.ProfessionTabs
-    return tabs ~= nil and tabs.Selected() ~= nil
+    if not tabs or InCombatLockdown() and win and win:IsShown() then return false end
+    local profession = R.Profession()
+    local at = BookOpen() and "book" or profession and profession.id ~= 0 and profession.id
+    if asideFrom and at and at ~= asideFrom then
+        EndAside()
+        if tabs.Selected() then tabs.ShowNative() end
+        return false
+    end
+    if tabs.Selected() then aside = true end
+    if aside then asideFrom = asideFrom or at end
+    return aside
+end
+
+local function StepAside()
+    local ours = win and win:IsShown()
+    Deactivate()
+    if ours then Drag.FitBlizzard() end
 end
 
 local function Update()
-    if not (On() and ProfessionsFrame and ProfessionsFrame:IsShown()) or TsmShown() or ForeverPageShown() then
-        return Deactivate()
-    end
+    if not (On() and ProfessionsFrame and ProfessionsFrame:IsShown()) or TsmShown() then return Deactivate() end
+    if ForeverPageOpen() then return StepAside() end
     if BookOpen() and InCombatLockdown() and not bookPending then return Deactivate() end
     if BookOpen() and not Links.Viewing() and not C_TradeSkillUI.IsTradeSkillGuild() then
         return Activate("book")
@@ -743,8 +780,15 @@ local function OnBlizzardShow()
 end
 
 local function OnBlizzardHide()
+    EndAside()
     Links.End()
     Deactivate()
+end
+
+local function OnNativeTab()
+    if not aside then return end
+    EndAside()
+    Queue()
 end
 
 local function OnBlizzardPlaced()
@@ -796,9 +840,13 @@ local function HookBlizzard()
     ProfessionsFrame:HookScript("OnSizeChanged", Queue)
     hooksecurefunc(ProfessionsFrame, "SetPoint", OnBlizzardPlaced)
     local head = ProfessionsFrame.ProfessionsOverviewTab
-    if head then hooksecurefunc(head, "SetPoint", OnTabPlaced) end
+    if head then
+        hooksecurefunc(head, "SetPoint", OnTabPlaced)
+        head:HookScript("OnMouseUp", OnNativeTab)
+    end
     for _, tab in ipairs(ProfessionsFrame.rightProfessionTabs or EMPTY) do
         hooksecurefunc(tab, "SetPoint", OnTabPlaced)
+        tab:HookScript("OnMouseUp", OnNativeTab)
     end
     local book = ProfessionsFrame.BookPage
     if not book then return end

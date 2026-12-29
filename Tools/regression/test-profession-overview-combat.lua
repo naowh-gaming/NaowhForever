@@ -33,7 +33,7 @@ local Update, SetPending = Load("local bookPending\n" .. Slice("local function U
     On = function() return true end,
     ProfessionsFrame = { IsShown = function() return true end },
     TsmShown = function() return false end,
-    ForeverPageShown = function() return false end,
+    ForeverPageOpen = function() return false end,
     BookOpen = function() return book end,
     InCombatLockdown = function() return combat end,
     Links = { Viewing = function() return false end },
