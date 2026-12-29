@@ -121,8 +121,10 @@ Data that loads on first read
   of `t[key]`. That read loads the addon and every other field the same addon registered.
 - The hook is an `__index` on the owning table (`ns`, `P`, `Market`), not a stand-in table: the modules
   walk their data with `pairs`, and Lua 5.1 has no `__pairs`, so a stand-in would walk empty. The hook comes off once nothing on that table is left to load.
-- When the addon is missing or disabled, each of its fields gets its fallback, so the feature shows
-  nothing instead of erroring.
+- A data addon turned off in the AddOns list is turned on for this character and loaded: nothing else
+  in NF turns it back on, and without its data the BiS List has no spec tabs and Generate does nothing.
+- When the addon still does not load, a chat line says why and each of its fields gets its fallback, so
+  the feature shows nothing instead of erroring.
 - A module whose files read its data while loading gains nothing: the Dungeon Journal's
   `QuestChains.lua` stays in the Journal, because `Quests.lua` patches its tables at load.
 

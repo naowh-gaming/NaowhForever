@@ -40,6 +40,7 @@ globals = {
 -- The game's API and constants the addon reads. A name missing here is flagged, which is
 -- how a misspelled global, or one Forever does not have, gets caught.
 read_globals = {
+    "ADDON_LOAD_FAILED",
     "ContainerFrame_AllowedToOpenBags", "C_NewItems", "SetItemButtonTexture", "SetItemButtonCount",
     "SetItemButtonDesaturated",
     "PickupBagFromSlot",
