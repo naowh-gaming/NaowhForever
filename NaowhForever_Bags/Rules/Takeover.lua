@@ -12,6 +12,7 @@ local PRESSES = { ToggleAllBags = TOGGLE, ToggleBackpack = TOGGLE, ToggleBag = T
 
 local faded, muted, walked = {}, {}, {}
 local blizzard = {}
+local characterHooked = false
 local hooked, active, bankOn, guildOn, queued, wanted, wantedFrom, opener
 
 local Takeover = {}
@@ -133,6 +134,25 @@ local function Hook()
     if BankFrame then BankFrame:HookScript("OnShow", FadeBank) end
 end
 
+local function WithCharacter()
+    return active and S.Get("withCharacter") == true
+end
+
+local function CharacterShown(frame)
+    if WithCharacter() then Ask(OPEN, frame) end
+end
+
+local function CharacterHidden(frame)
+    if WithCharacter() then Ask(CLOSE, frame) end
+end
+
+local function HookCharacter()
+    if characterHooked or not (WithCharacter() and CharacterFrame) then return end
+    characterHooked = true
+    CharacterFrame:HookScript("OnShow", CharacterShown)
+    CharacterFrame:HookScript("OnHide", CharacterHidden)
+end
+
 local function Apply(reapply)
     local on = B.On()
     local bank = on and S.Get("bank") == true
@@ -152,6 +172,7 @@ local function Apply(reapply)
         return
     end
     if not hooked then Hook() end
+    HookCharacter()
     for _, frame in ipairs(blizzard) do
         if frame:IsShown() then Takeover.Fade(frame) end
     end
@@ -164,12 +185,14 @@ end
 
 S.OnChange(function(key)
     if key == "enabled" or key == "bank" or key == "guildBank" then Apply() end
+    if key == "withCharacter" then HookCharacter() end
 end)
 
 ns.OnApply(function()
     B.Sections.Invalidate()
     B.Items.SetsChanged()
     Apply(true)
+    HookCharacter()
     if active then
         Window.Relayout()
         B.BankWindow.Relayout()

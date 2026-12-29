@@ -3,7 +3,8 @@
 -- on, the bag keys open and close its window (the outermost of nested calls wins, a frame later, and a vendor that
 -- did not open the bags does not close them); the game's bag frames are faded and let clicks through, and put back
 -- when it goes off; it never closes the game's bags itself (that taints the game's bank); the alts' copies and the
--- guild bank follow the switches; Escape sees the game's bags open.
+-- guild bank follow the switches; Escape sees the game's bags open. Open With Character Window opens them with it and
+-- closes only what it opened; off, the character window is never touched.
 -- Run from the repo root: lua Tools/regression/test-bags-takeover.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -26,6 +27,7 @@ local function Widget(protected)
     function w:IsProtected() return protected == true end
     function w:GetChildren() return unpack(self.kids) end
     function w:IsShown() return self.shown end
+    function w:Hide() self.shown = false if self.scripts.OnHide then self.scripts.OnHide(self) end end
     function w:Show() self.shown = true if self.scripts.OnShow then self.scripts.OnShow(self) end end
     function w:HookScript(k, fn) self.scripts[k] = fn end
     function w:SetScript(k, fn) self.scripts[k] = fn end
@@ -40,12 +42,15 @@ local combined = Widget()
 local item, locked = Widget(), Widget(true)
 combined.kids = { item, locked }
 local single, bank, purchase = Widget(), Widget(), Widget()
+local sheet, sheetHooks = Widget(), 0
+function sheet:HookScript(k, fn) self.scripts[k], sheetHooks = fn, sheetHooks + 1 end
 local hover = Widget()
 hover.mouse = false
 bank.kids = { purchase, hover }
 
 local OPENS, TOGGLES = 1, 2
 local pressing, selfCloses = false, 0
+local allowed = true
 local function Bag(name, does)
     return function()
         hooks[#hooks + 1] = name
@@ -95,10 +100,10 @@ local env = setmetatable({
         target[name] = function(...) was(...) fn(...) end
     end,
     C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end },
-    ContainerFrame_AllowedToOpenBags = function() return true end,
+    ContainerFrame_AllowedToOpenBags = function() return allowed end,
     ContainerFrameContainer = { ContainerFrames = { single } },
     ContainerFrameCombinedBags = combined,
-    BankFrame = bank, InCombatLockdown = function() return false end,
+    CharacterFrame = sheet, BankFrame = bank, InCombatLockdown = function() return false end,
     wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
 }, { __index = function(_, k) if blizzard[k] then return blizzard[k] end return _G[k] end })
 local function Load(path)
@@ -211,6 +216,73 @@ S.Set("guildBank", true)
 
 single:Show()
 Check("a game bag frame shown later is faded too", single.alpha == 0 and not single.mouse)
+
+local function Sheet(open)
+    if open then sheet:Show() else sheet:Hide() end
+    RunTimers()
+end
+window.shown = false
+Sheet(true)
+Check("by default the character window opens nothing, and isn't hooked", not window.shown and not sheet.scripts.OnShow)
+S.Set("withCharacter", true)
+RunTimers()
+Check("turned on with it open, the bags wait for the next time", not window.shown and sheet.scripts.OnShow)
+Sheet(false)
+Check("closing it then does nothing", not window.shown)
+Sheet(true)
+Check("on, your bags open with it", window.shown)
+Sheet(false)
+Check("and close with it", not window.shown)
+Press("ToggleAllBags")
+RunTimers()
+Sheet(true)
+Sheet(false)
+Check("bags you had open already stay open", window.shown)
+Press("ToggleAllBags")
+RunTimers()
+Sheet(true)
+Press("ToggleAllBags")
+RunTimers()
+Check("you can close them and keep it open", not window.shown and sheet.shown)
+Press("ToggleAllBags")
+RunTimers()
+Sheet(false)
+Check("and opened again by hand they are yours", window.shown)
+Press("CloseAllBags")
+RunTimers()
+Sheet(true)
+Press("OpenAllBags", "merchant")
+RunTimers()
+Press("CloseAllBags", "merchant")
+RunTimers()
+Check("a vendor in between doesn't close them", window.shown)
+Sheet(false)
+Check("the character window still does", not window.shown)
+sheet:Show()
+sheet:Hide()
+RunTimers()
+Check("opened and closed at once, they stay closed", not window.shown)
+allowed = false
+Sheet(true)
+Check("nor do they open where the game keeps bags shut", not window.shown)
+allowed = true
+Sheet(false)
+S.Set("withCharacter", false)
+Sheet(true)
+Check("off again, nothing opens", not window.shown and #timers == 0)
+Sheet(false)
+values.withCharacter = true
+apply()
+Sheet(true)
+Check("a profile that has it on works at once", window.shown)
+Check("and through all of that it was hooked once", sheetHooks == 2, sheetHooks)
+window.shown = true
+S.Set("enabled", false)
+Sheet(false)
+Sheet(true)
+Check("with Bags off the character window opens nothing", not window.shown and #timers == 0)
+Sheet(false)
+S.Set("enabled", true)
 
 window.shown = true
 S.Set("enabled", false)
