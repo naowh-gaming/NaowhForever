@@ -13,14 +13,6 @@ local bar, listening
 local WorthBar = {}
 B.WorthBar = WorthBar
 
-function WorthBar.Line()
-    return math.ceil(S.Get("goldSize") * C.LINE_SHARE)
-end
-
-local function Height()
-    return math.max(C.WORTH_H, WorthBar.Line() + C.WORTH_PAD)
-end
-
 local function Worth()
     return ns.Market and ns.Market.BagWorth
 end
@@ -62,6 +54,7 @@ end
 
 local function Build(window)
     bar = CreateFrame("Frame", nil, window)
+    bar:SetHeight(C.WORTH_H)
     bar.text = ns.Font(bar, C.MARK_SIZE)
     bar.text:SetPoint("LEFT")
     bar.text:SetPoint("RIGHT")
@@ -87,8 +80,7 @@ function WorthBar.Update(window, bottom)
     if not bar then Build(window) end
     bar:SetPoint("BOTTOMLEFT", C.BAG_PAD, bottom)
     bar:SetPoint("BOTTOMRIGHT", -C.BAG_PAD, bottom)
-    bar:SetHeight(Height())
     Paint()
     bar:Show()
-    return Height()
+    return C.WORTH_H
 end

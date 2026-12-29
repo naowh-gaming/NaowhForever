@@ -20,7 +20,6 @@ local TEXT_COLUMNS = ns.L("%d columns")
 local GOLD_POSITION = { { bottom = "Bottom Right", header = "Header" }, { "bottom", "header" } }
 local BAR_MODES = { { always = "Always", hover = "Mouseover", hidden = "Collapsed" }, { "always", "hover", "hidden" } }
 local TEXT_RANGE = { 8, 18, 1 }
-local GOLD_RANGE = { 8, 28, 1 }
 local NEW_KEEPS = { { close = "Until You Close Your Bags", ten = "10 More Minutes", hour = "An Hour", clear = "Until You Clear Them" },
     { "close", "ten", "hour", "clear" } }
 local LAYOUTS = { { flow = "Flow", columns = "Columns", rows = "Rows" }, { "flow", "columns", "rows" } }
@@ -174,10 +173,9 @@ page:Card({
           help = "Set to zero for the default stack text size." },
         { key = "markSize", label = "Item Level and BoE Size", slider = TEXT_RANGE, needs = Enabled, why = OFF },
         { key = "cooldownSize", label = "Cooldown Text Size", slider = TEXT_RANGE, needs = Enabled, why = OFF },
-        { key = "goldSize", label = "Currency Size", slider = GOLD_RANGE, needs = Enabled, why = OFF,
-          help = "Sizes your gold, tracked balances and Bag Worth." },
-        { key = "goldColor", label = "Currency Color", colour = true, needs = Enabled, why = OFF,
-          get = GetGold, set = SetGold, help = "Follows your bag theme until you pick one." },
+        { key = "goldSize", label = "Gold Size", slider = TEXT_RANGE, needs = Enabled, why = OFF },
+        { key = "goldColor", label = "Gold Color", colour = true, needs = Enabled, why = OFF,
+          get = GetGold, set = SetGold, help = "Colors your gold, tracked balances and Bag Worth; follows your bag theme until you pick one." },
         { key = "categorySize", label = "Category Size", slider = TEXT_RANGE, needs = Enabled, why = OFF,
           help = "Sizes the section titles in your bags and bank." },
         { key = "categoryColor", label = "Category Color", colour = true, needs = Enabled, why = OFF,

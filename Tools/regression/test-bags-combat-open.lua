@@ -5,15 +5,13 @@ local checks = 0
 local function check(label, ok) assert(ok, label); checks = checks + 1 end
 local function noop() end
 
-local BRAND_X, GRIP_W = 14, 22
 local BACKPACK, FIRST_BAG, REAGENT, KEYRING = 0, 1, 5, -2
 local sizes = { [BACKPACK] = 20, [FIRST_BAG] = 16, [REAGENT] = 14, [KEYRING] = 4 }
 local settings = { categories = false, reagentSection = true, keyringSection = true, columns = 10, scale = 1,
     barMode = "always", font = "", goldSize = 12, slotSize = 37, spacing = 4 }
 local fighting, sorting, holding, behind, quiver = false, false, nil, nil, nil
 local fresh, held = {}, {}
-local line, worthAt, brand, note, changed, coins = 15, nil, nil, nil, nil, 10
-local repaint, gold = nil, { r = 1, g = 1, b = 1 }
+local note, repaint, gold = nil, nil, { r = 1, g = 1, b = 1 }
 local frames, timers, made = {}, {}, {}
 local B
 
@@ -36,10 +34,6 @@ local function Region()
     function r:SetShown(on) self.shown = on == true end
     function r:IsShown() return self.shown end
     function r:GetStringWidth() return 10 end
-    function r:SetWidth(width) self.width = width end
-    function r:SetHeight(height) self.height = height end
-    function r:SetSize(width, height) self.width, self.height = width, height end
-    function r:GetWidth() return self.width or 0 end
     return r
 end
 local function With(...)
@@ -55,14 +49,8 @@ end
 local function Labelled() return With("label") end
 local function Note()
     note = With("text")
-    note.text.GetStringWidth = function() return coins end
     note.text.SetTextColor = function(self, r, g, b) self.color = r .. "," .. g .. "," .. b end
     return note
-end
-local function Brand()
-    brand = Region()
-    brand.width = 100
-    return brand
 end
 local function NewButton(_, bag, slot)
     local button = Region()
@@ -89,7 +77,7 @@ end
 B = { C = setmetatable({ BAGS = { BACKPACK, FIRST_BAG }, REAGENT_BAG = REAGENT, KEYRING = KEYRING, BANK_BAGS = {},
     ACCOUNT_BAGS = {} },
         { __index = function() return 1 end }),
-    Settings = { Get = function(key) return settings[key] end, OnChange = function(fn) changed = fn end },
+    Settings = { Get = function(key) return settings[key] end, OnChange = noop },
     Button = { New = NewButton, Locked = function(button) button.locked = true end }, Items = { SetsChanged = noop, QuestsChanged = noop, LooksChanged = noop }, Sorter = { Blocked = noop, Running = function() return sorting end }, Lock = { OnChange = noop },
     Themes = { Paint = noop, OnChange = function(fn) repaint = fn end, FooterColors = noop, Gold = function() return gold end },
     Layout = { New = function(content) return { content = content } end, Reset = noop, Dim = noop, Forget = noop, Rerank = noop, Settle = noop, Loaded = noop, Catch = noop,
@@ -97,14 +85,14 @@ B = { C = setmetatable({ BAGS = { BACKPACK, FIRST_BAG }, REAGENT_BAG = REAGENT, 
         Done = noop, Placed = function() return {} end, Section = function() return 0 end,
         IsAmmoBag = function(bag) return bag == quiver end, Plain = DrawBags, ByBag = DrawByBag },
     BagBar = { New = Region, Arrow = Labelled, AlignTitle = noop, Set = noop, Paint = noop, Width = function() return 100 end },
-    Mover = { Where = noop, Busy = noop }, QuickBar = { Update = function() return 0 end, Hold = function(height) return height end, Reset = noop }, WorthBar = { Update = function(_, bottom) worthAt = bottom return 0 end, Line = function() return line end }, Takeover = {}, Sections = { Any = noop } }
+    Mover = { Where = noop, Busy = noop }, QuickBar = { Update = function() return 0 end, Hold = function(height) return height end, Reset = noop }, WorthBar = { Update = function() return 0 end }, Takeover = {}, Sections = { Any = noop } }
 local rereads = 0
 local ns = { Bags = B, UI = {}, L = function(text) return text end, Button = Labelled, Tooltip = noop, Border = noop,
     UIScale = function() return 1 end,
     Shared = { Inventory = { Mine = function() return held end },
-        Style = setmetatable({ WINDOW_FOOTER = 20 }, { __index = function() return 1 end }), Bags = { AddOwn = noop, OwnUpdated = noop },
+        Style = setmetatable({}, { __index = function() return 1 end }), Bags = { AddOwn = noop, OwnUpdated = noop },
         Search = { TipsChanged = function() rereads = rereads + 1 end },
-        Parts = setmetatable({ BarButton = Region, Window = Window, TitleBar = Region, FooterBrand = Brand, FooterNote = Note, SearchBox = Region,
+        Parts = setmetatable({ BarButton = Region, Window = Window, TitleBar = Region, FooterBrand = Region, FooterNote = Note, SearchBox = Region,
             Backdrop = Region, Coins = tostring }, { __index = function() return noop end }) } }
 local env = setmetatable({
     NaowhForever = ns, wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
@@ -264,46 +252,11 @@ B.Window.Close()
 Fire("BAG_UPDATE_DELAYED")
 check("turned off, it stops listening", #made == Slots() - 4)
 
-local window = B.Window.Frame()
-local function Sized(points)
-    line = points
-    changed("goldSize")
-    for _, fn in ipairs(timers) do fn() end
-    timers = {}
-    return window.height
-end
-settings.categories, settings.goldPosition = false, "bottom"
 if not B.Window.IsShown() then B.Window.Open() end
-Sized(15)
-local footer, height, width = worthAt, window.height, window.width
-check("small gold takes the footer it always had", Sized(17) == height and Sized(9) == height and worthAt == footer)
-check("bigger gold makes the footer and the window taller by as much", Sized(34) == height + 37 - footer and worthAt == 37)
-check("and its text and the brand share that line", note.height == 34 and brand.height == 34)
-coins = 900
-Sized(34)
-check("a long sum widens the window rather than run into the brand", window.width > width
-    and window.width >= brand.width + note.width)
-coins = 1200
-Fire("PLAYER_MONEY")
-check("also when the sum grows", window.width >= brand.width + 1200)
-settings.goldPosition = "header"
-Sized(34)
-check("in the header it takes no footer", worthAt == 0)
-settings.goldPosition, coins = "bottom", 10
-check("and back at the default all of it is as before", Sized(15) == height and worthAt == footer and window.width == width)
-
-coins = 900
-Sized(34)
-check("the window is just wide enough for the brand, a gap, the gold and the grip", window.width == BRAND_X + brand.width + 1 + coins + GRIP_W)
-settings.goldPosition = "header"
-Sized(34)
-check("in the header the brand takes no width", window.width < BRAND_X + brand.width + coins and not brand.shown)
-settings.goldPosition, coins = "bottom", 10
-
 local drawn = draws
 check("the gold has its color", note.text.color == "1,1,1")
 gold = { r = 1, g = 0, b = 0.5 }
 repaint()
-check("a new Currency Color shows at once, without a new layout", note.text.color == "1,0,0.5" and draws == drawn)
+check("a new Gold Color shows at once, without a new layout", note.text.color == "1,0,0.5" and draws == drawn)
 
 print(("test-bags-combat-open: %d checks passed"):format(checks))

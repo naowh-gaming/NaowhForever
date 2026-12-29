@@ -33,7 +33,6 @@ local PAD = C.BAG_PAD
 local ROW_H = PAD + C.BAR_SLOT
 local GRIP_SIZE, GRIP_INSET = 16, 3
 local GOLD_INSET = GRIP_SIZE + 2 * GRIP_INSET
-local BRAND_INSET = 14
 local SORT_KIND = "bags"
 local TEXT_TITLE = ns.L("Bags")
 local TEXT_SORT = ns.L("Sort")
@@ -258,10 +257,7 @@ local function Chrome()
     Header()
     WatchBalances()
     local header = S.Get("goldPosition") == "header"
-    local line = B.WorthBar.Line()
-    footerHeight = header and 0 or math.max(FOOTER, GRIP_INSET + line)
-    brand:SetHeight(math.max(FOOTER, line))
-    window.note:SetHeight(math.max(FOOTER, line))
+    footerHeight = header and 0 or FOOTER
     brand:SetShown(not header)
     window.note:ClearAllPoints()
     local grip = window.resizeGrip
@@ -330,13 +326,9 @@ local function TitleNeed()
     return titleNeed + extra
 end
 
-local function FooterNeed()
-    return footerHeight > 0 and BRAND_INSET + brand:GetWidth() + C.TOOL_GAP + goldWidth + GOLD_INSET or 0
-end
-
 local function WindowWidth(columns)
     return math.max(Grid.Width(columns) + 2 * PAD, C.SEARCH_MIN_W + PAD + C.BAR_ARROW_W
-        + BagBar.Width(barBags) + BagBar.Width(ALL_BAGS) + 2 * PAD, TitleNeed(), FooterNeed())
+        + BagBar.Width(barBags) + BagBar.Width(ALL_BAGS) + 2 * PAD, TitleNeed())
 end
 
 local function SizesChanged()
@@ -538,7 +530,7 @@ end
 local function UpdateGold()
     local before = goldWidth
     Gold()
-    if before ~= goldWidth then
+    if footerHeight == 0 and before ~= goldWidth then
         local width = WindowWidth(Columns())
         content:SetWidth(width)
         window:SetWidth(width)

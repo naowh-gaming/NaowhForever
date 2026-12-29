@@ -1,6 +1,6 @@
 -- Loads the bag window's Bag Worth line (NaowhForever_Bags/View/WorthBar.lua) against stub frames and a stub Market,
 -- and checks: without The Market or with Bag Worth off it makes nothing and takes no room; on, it shows the total and
--- follows it; turning Bag Worth on or off lays the open window out again; and the line grows with Currency Size.
+-- follows it; and turning Bag Worth on or off lays the open window out again.
 -- Run from the repo root: lua Tools/regression/test-bags-worth-bar.lua
 local checks = 0
 local function check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -16,16 +16,15 @@ function Region:IsShown() return self.shown end
 function Region:SetTextColor(r, g, b) self.color = r .. "," .. g .. "," .. b end
 function Region:SetText(text) self.value = text end
 function Region:SetPoint(point, _, y) self[point] = y end
-function Region:SetHeight(height) self.height = height end
 function Region:GetCenter() return center end
 function Region:GetEffectiveScale() return 1 end
 function Region:SetScript(name, fn) self[name] = fn end
 local bar, themed
-local left, side, out, size, drawn = 0, nil, nil, 12, nil
-local B = { C = { BAG_PAD = 8, BAR_GAP = 4, WORTH_H = 22, WORTH_PAD = 4, LINE_SHARE = 1.2, MARK_SIZE = 11 }, Settings = { Get = function() return size end },
+local left, side, out = 0, nil, nil
+local B = { C = { BAG_PAD = 8, BAR_GAP = 4, WORTH_H = 22, MARK_SIZE = 11 }, Settings = { Get = function() return 12 end },
     Themes = { OnChange = function(fn) themed = fn end, Gold = function() return { r = 1, g = 0.5, b = 0 } end },
     Window = { IsShown = function() return open end, Refresh = function() refreshed = refreshed + 1 end } }
-local ns = { Bags = B, Font = function() return setmetatable({}, Region) end, Shared = { Parts = { HudFont = function(_, _, points) drawn = points end } } }
+local ns = { Bags = B, Font = function() return setmetatable({}, Region) end, Shared = { Parts = { HudFont = noop } } }
 setfenv(assert(loadfile("NaowhForever_Bags/View/WorthBar.lua")), setmetatable({ _G = { NaowhForever = ns },
     CreateFrame = function()
         made = made + 1
@@ -70,13 +69,5 @@ open, on = true, false
 tell()
 check("turned off, the window is laid out again without it", refreshed == 2 and B.WorthBar.Update({}, 24) == 0
     and not bar.shown and made == 1)
-on = true
-check("at the default Currency Size its text is a line of 15 in 22", B.WorthBar.Update({}, 20) == 22 and bar.height == 22
-    and drawn == 12 and B.WorthBar.Line() == 15)
-for points, height in pairs({ [8] = 22, [15] = 22, [16] = 24, [18] = 26, [28] = 38 }) do
-    size = points
-    check("it makes room for text of " .. points, B.WorthBar.Update({}, 20) == height and bar.height == height
-        and drawn == points and B.WorthBar.Line() >= points)
-end
 
 print("PASS bags worth bar (" .. checks .. " checks)")
