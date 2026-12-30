@@ -77,6 +77,12 @@ Cat.SetHidden("junk", true)
 Check("a hidden section's items go to the next that fits", Cat.Of(grey) == "other" and Cat.Hidden("junk"))
 Cat.SetHidden("junk", false)
 
+local looted = { id = 118, classID = 0, name = "minor healing potion", type = "consumable", new = true }
+Check("a new item lands in New", Cat.Of(looted) == "new")
+Cat.SetHidden("new", true)
+Check("and in its usual section with New hidden", Cat.Of(looted) == "consumable")
+Cat.SetHidden("new", false)
+
 local id = Cat.Add("Herbs", "trade goods & herb")
 Check("your own section is added at the top", Cat.Index(id) == 1 and Cat.Name(id) == "Herbs" and Cat.IsCustom(id))
 Check("and takes what its rule matches", Cat.Of(herb) == id and Cat.Of(potion) == "consumable")

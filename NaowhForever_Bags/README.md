@@ -65,7 +65,8 @@ Section controls where the item appears in a grouped view. Existing locks start 
   can learn it; faded, only another one can, and it isn't bound to you yet. `newlook` finds the same items in a search or a rule.
 - Items you pick up stay in **New** until you close your bags, or for as long as **Keep New Items** says. **Clear**
   beside the New title empties it now, Clear New Items in the More menu does it in any view, and Not New in an item's
-  Alt-right-click menu takes out one.
+  Alt-right-click menu takes out one. **Show New Section** off, or Hide in the title's right-click menu, does without
+  the section: new items go straight to their usual one.
 - Hover a section's title to read its rule in words. Alt-right-click an item to see why it is in its section;
   click that line to open the rule that put it there.
 

@@ -52,6 +52,14 @@ local function WhyNotGrouped()
     return B.On() and NOT_GROUPED or OFF
 end
 
+local function ShowsNew()
+    return not B.Categories.Hidden("new")
+end
+
+local function SetShowsNew(on)
+    B.Categories.SetHidden("new", not on)
+end
+
 local function Headline()
     local other = B.Other()
     if other then return TEXT_STEPPED:format(other) end
@@ -89,6 +97,8 @@ page:Card({
           help = "Gives each of your equipment sets its own section." },
         { key = "holdPlaces", label = "Hold Places", toggle = true, needs = Grouped, why = WhyNotGrouped,
           help = "An item you sell or use leaves a gap until you close your bags, so your next click can't hit the wrong one." },
+        { label = "Show New Section", toggle = true, get = ShowsNew, set = SetShowsNew, needs = Grouped, why = WhyNotGrouped,
+          help = "Turn it off to put what you pick up straight into its usual section." },
         { key = "newKeep", label = "Keep New Items", choice = NEW_KEEPS, needs = Enabled, why = OFF,
           help = "How long items stay new once you've seen them. Clear beside New ends it early." },
         { key = "columns", label = "Columns", slider = { B.C.MIN_COLUMNS, B.C.MAX_COLUMNS, 1 }, needs = Enabled, why = OFF,
