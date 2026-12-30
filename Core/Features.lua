@@ -161,6 +161,7 @@ ns.FEATURES = {
         hideScreenshot = false,
         skipCinematics = false,
         hideAlerts = false,
+        moveAlerts = false,
         hideEventToasts = false,
         hideZoneText = false,
         hideBagBar = false,

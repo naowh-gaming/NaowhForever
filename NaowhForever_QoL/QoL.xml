@@ -73,6 +73,7 @@
     <Script file="Loot\LootRolls.lua"/>
     <Script file="Loot\RollBars.lua"/>
     <Script file="Loot\RollBarsSettings.lua"/>
+    <Script file="Loot\AlertPopups.lua"/>
     <Script file="Loot\WaylaidCratesData.lua"/>
     <Script file="Loot\WritRequestsData.lua"/>
     <Script file="Loot\VendorSoldData.lua"/>

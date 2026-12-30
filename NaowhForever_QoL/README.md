@@ -169,6 +169,7 @@ NaowhForever_QoL/
     LootRolls.lua       Loot Rolls: the group's choices, rolls and winner for each drop, in a small window
     RollBars.lua        Roll Bars: Blizzard's Need / Greed / Pass popups restyled, with roll counts, who rolled and a BiS glow (ns.RollBars)
     RollBarsSettings.lua the Roll Bars settings card and the preview it edits
+    AlertPopups.lua     Move Alert Pop-ups: the game's pop-ups for loot, achievements and the like stacked up from a spot set in the HUD Editor
     Restock.lua         the Restock Reminder, Auto Repair and Auto Sell Junk
     RestockItems.lua    the Restock Reminder's own item list window (ns.ShowRestockItems)
     BulkBuy.lua         Bulk Buy: a Shift-click on a vendor item asks how many to buy, past one stack
@@ -2451,6 +2452,15 @@ NaowhForever_QoL/
 - On the bar, Item Name is a copy of the name on the bar's own layer, as the bar covers Blizzard's.
 - The BiS Flash plays once per roll (its `rollID`). Samples have none, so the preview and Test Rolls flash again on every repaint.
 - EllesmereUI's Blizzard Skin restyles the same popups a frame later, and the two looks mix. Its switch (Blizzard Skin > Loot Roll Popups) is the saved key `EllesmereUIDB.reskinLootRoll`, read when it loads, false being off. Turn Off EllesmereUI's Popup Skin writes false and keeps the value it had in `lootRollBarsEuiWas` to put back; either change needs a reload.
+
+### Alert Pop-ups
+- Off by default (`moveAlerts`): no hook and no frame until it is first turned on.
+- The game stacks every pop-up (loot won, achievements, recipes, honor) in one column up from `AlertFrame`, so they move together. Moving only the loot ones would leave the others anchored on top of them.
+- `AlertFrame` itself is not moved. While a roll popup or the talking head is up, the game starts the column on that instead, so moving `AlertFrame` would leave the pop-ups jumping between two spots, and with Roll Bars moved they would hang over an empty `GroupLootContainer`. After the game anchors the column (`AlertFrame:UpdateAnchors`), its first pop-up is put on our anchor; the rest are anchored to that one and follow.
+- The first pop-up is the first active one in `alertFrameSubSystems`, which `UpdateAnchors` has just sorted into the order it anchors them in; `GetNextActive` gives the same frame its own loop starts with.
+- While a full-screen shop has the pop-ups (`baseAnchorFrame` is not `AlertFrame`) they are left in it.
+- The default spot is where the game puts the first pop-up with no roll up: `AlertFrame` sits 128 from the bottom, is 10 tall, and the game leaves 10 above it. The box is a loot pop-up's size (`LootWonAlertFrameTemplate`).
+- EllesmereUI's own Alert Toasts mover moves `AlertFrame`, so with both on this one decides.
 
 ### XP Bar
 - Its colors: Naowh's blue for the fill, his logo's gold for quest XP, a darker blue for rested. A color the player picked wins; an unset one follows the theme, and the shipped one while the theme leaves the accent alone. `FILL_DARK` is how dark the fill's left end is against its color, `RESTED_DARK` how dark rested is against a theme's changed accent. A theme turns quest XP to its lighter accent, which reads apart from the fill, and the black border to its line color. Incomplete quests, unpicked, are the completed quests color faded over the background (`OPEN_ALPHA`), as its swatch shows it.

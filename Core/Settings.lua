@@ -299,6 +299,7 @@ local S = UI.ModuleSettings("qol", {
     hideErrors = F.hideErrors, hideTutorials = F.hideTutorials, hideScreenshot = F.hideScreenshot,
     minimapButtons = F.minimapButtons, minimapButtonsClose = 5,
     skipCinematics = F.skipCinematics,
+    moveAlerts = F.moveAlerts, moveAlertsPos = { point = "BOTTOM", relPoint = "BOTTOM", x = 0, y = 148 },
     hideAlerts = F.hideAlerts, hideEventToasts = F.hideEventToasts, hideZoneText = F.hideZoneText,
     hideBagBar = F.hideBagBar, hideDrunk = F.hideDrunk,
     cursorClip = F.cursorClip,
