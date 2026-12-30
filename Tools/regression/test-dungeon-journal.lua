@@ -80,6 +80,8 @@ local METHODS = {
     SetText = function(frame, text) frame.text = text end,
     GetText = function(frame) return rawget(frame, "text") or "" end,
     IsShown = function(frame) return rawget(frame, "shown") ~= false end,
+    IsForbidden = function() return false end,
+    Click = function(frame) frame.scripts.OnClick(frame, "LeftButton") end,
     SetDesaturated = function(frame, value) frame.desaturated = value end,
     SetTexture = function(frame, texture) frame.texture = texture end,
     SetTexCoord = function(frame, left, right, top, bottom)
@@ -6409,6 +6411,21 @@ do
     local row = infoView:Find("item", function(r, id) return r.itemID == id end, item)
     check("an item jump shows its boss's page, scrolled to the item", infoScroll:IsShown() and infoView.boss == last
         and row and (infoScroll.scrolled or 0) > 0)
+
+    -- The mouse's Back button goes up one page at a time: the boss, then its dungeon.
+    local function MouseBack()
+        for _, event in ipairs({ "GLOBAL_MOUSE_DOWN", "GLOBAL_MOUSE_UP" }) do
+            for _, frame in ipairs(state.made) do
+                if frame.events[event] then frame.scripts.OnEvent(frame, event, "Button4") break end
+            end
+        end
+    end
+    _G.GetMouseFoci = function() return { infoView } end
+    MouseBack()
+    check("on a boss's page the mouse's Back button shows all bosses", not infoScroll:IsShown() and J.DungeonPane.shown)
+    MouseBack()
+    check("and on the dungeon's, all dungeons", not J.DungeonPane.shown)
+    _G.GetMouseFoci = nil
 
     local noMap, alcazMap = J.Get("AlcazPrison"), J.Maps.AlcazPrison
     J.Maps.AlcazPrison = nil

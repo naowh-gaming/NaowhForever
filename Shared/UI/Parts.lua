@@ -21,10 +21,10 @@ local HOVER_ALPHA, PUSHED_ALPHA = 0.15, 0.35
 local FLAT_BLEND = "BLEND"
 local PUSHED_LAYER, PUSHED_SUBLEVEL = "ARTWORK", 1
 local LOGO_FILL, LOGO_INSET = 0.9, 4
-local BACK_EVENT = "GLOBAL_MOUSE_UP"
+local BACK_DOWN, BACK_UP = "GLOBAL_MOUSE_DOWN", "GLOBAL_MOUSE_UP"
 
-local backLinks = {}
-local backEvents
+local backLinks, backWhen = {}, {}
+local backEvents, pressedOn
 
 Parts.BACK_BUTTON = "Button4"
 
@@ -250,29 +250,47 @@ local function TopFrame(frame)
     return frame
 end
 
-local function OnBackEvent(_, _, button)
-    if button ~= Parts.BACK_BUTTON then return end
+local function WindowUnderMouse()
     local focus = GetMouseFoci()[1]
-    if not focus or focus:IsForbidden() then return end
-    local top = TopFrame(focus)
+    if focus and not focus:IsForbidden() then return TopFrame(focus) end
+end
+
+local function GoesBack(link)
+    local when = backWhen[link]
+    return link:IsVisible() and (not when or when(link))
+end
+
+local function OnBackEvent(_, event, button)
+    if button ~= Parts.BACK_BUTTON then return end
+    local top, from = WindowUnderMouse(), pressedOn
+    pressedOn = event == BACK_DOWN and top or nil
+    if event == BACK_DOWN or not top or top ~= from then return end
     for i = #backLinks, 1, -1 do
         local link = backLinks[i]
-        if link:IsVisible() and TopFrame(link) == top then return link:Click() end
+        if GoesBack(link) and TopFrame(link) == top then return link:Click() end
     end
 end
 
 local function WatchBack()
     for _, link in ipairs(backLinks) do
-        if link:IsVisible() then return backEvents:RegisterEvent(BACK_EVENT) end
+        if link:IsVisible() then
+            backEvents:RegisterEvent(BACK_DOWN)
+            backEvents:RegisterEvent(BACK_UP)
+            return
+        end
     end
-    backEvents:UnregisterEvent(BACK_EVENT)
+    backEvents:UnregisterEvent(BACK_DOWN)
+    backEvents:UnregisterEvent(BACK_UP)
+    pressedOn = nil
 end
 
-function Parts.MouseBack(link)
+function Parts.MouseBack(link, when)
+    if backWhen[link] ~= nil then return end
     if not backEvents then
         backEvents = CreateFrame("Frame")
         backEvents:SetScript("OnEvent", OnBackEvent)
     end
+    backWhen[link] = when or false
     backLinks[#backLinks + 1] = link
     link:HookScript("OnShow", WatchBack)
     link:HookScript("OnHide", WatchBack)

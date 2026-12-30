@@ -105,6 +105,7 @@ ns.Shared = {
     Items = { Name = function(id) return itemNames[id] end, QualityColor = function() return nil end,
         OnLoaded = function(ids, fn) asked[#asked + 1] = { ids = ids, fn = fn } end },
     Parts = {
+        MouseBack = function(link, when) link.goesBack = when end,
         SearchBox = function(parent, _, onChange)
             local box = Frame("EditBox", parent)
             box.text = ""
@@ -800,6 +801,7 @@ planState.current.toBuy, planState.current.pouches = {}, 250
 Buy.Draw()
 check("all bought, it says what is left to hand in, with the pouches", orderFrame.children[2].text
     == "1 left to hand in; a click marks where on your map; Coin Pouches about 250")
+check("Runs is no way back for the mouse's Back button", not runsButton.goesBack())
 planState.runs[1] = { kind = "crates", began = 0, ended = 1800, reward = 40, spent = 900, pouch = 0,
     done = { { id = 302, reward = 40, cost = 800 } } }
 runsButton.click()
@@ -807,7 +809,7 @@ rows = RowsOf(orderFrame)
 check("Runs lists what each run handed in and its cost", #rows == 1 and rows[1].itemID == 302
     and rows[1].price.text == "40 Favor  800")
 check("with the last run's summary", orderFrame.children[2].text == "Last run: 40 Favor in 30 min, spent 900")
-check("Runs becomes Back", runsButton.text == "Back")
+check("Runs becomes Back, for the mouse's Back button too", runsButton.text == "Back" and runsButton.goesBack())
 check("the Buy button hides with the runs", not shopButton.parent.shown)
 check("Route hides with the runs", not routeButton.shown)
 runsButton.click()

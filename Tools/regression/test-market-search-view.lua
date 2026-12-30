@@ -130,6 +130,7 @@ ns.Shared = {
     Items = { Name = function() return "" end, QualityColor = function() return nil end,
         QualityHex = function() return "" end, OnLoaded = function(ids) loadedAsked = #ids end },
     Parts = {
+        MouseBack = function(link, when) link.goesBack = when end,
         SearchBox = function(parent, _, onChange)
             local box = Frame("EditBox", parent)
             box.text = ""
@@ -436,7 +437,8 @@ check("Search All is not offered on Recent", not allButton.shown)
 pick.click()
 menu.items[2].pick()
 local terms = #Searches.Lists()[1].searches
-check("a list with searches offers Search All", allButton.shown and allButton.label == "Search All")
+check("a list with searches offers Search All", allButton.shown and allButton.label == "Search All"
+    and not allButton.goesBack())
 local note
 local function FindNote(f)
     if f.kind == "FontString" and f.text == "Click a search to run it. Right-click it for more." then note = f end
@@ -445,14 +447,14 @@ end
 FindNote(root)
 browsed = {}
 allButton.click()
-check("which sends its first search and offers Stop", #browsed == 1 and allButton.label == "Stop"
+check("which sends its first search and offers Stop", #browsed == 1 and allButton.label == "Stop" and not allButton.goesBack()
     and note.text == "Searching 1 of " .. terms)
 browseResults = { { itemKey = { itemID = 10, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 }, minPrice = 150,
     totalQuantity = 5 } }
 for _ = 1, terms do FireEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED") end
 local found = FoundRows()
 check("then lists what every search found, one row an item, with its price and how many", #browsed == terms
-    and allButton.label == "Back" and #found == 1 and found[1].line.text == "150c each, 5 listed"
+    and allButton.label == "Back" and allButton.goesBack() and #found == 1 and found[1].line.text == "150c each, 5 listed"
     and not found[1].act.shown and #Rows() == 0 and loadedAsked == 1)
 check("with how many it found", note.text == "1 items from " .. terms .. " searches. Click one to search for it.")
 env.C_Item.GetItemNameByID = function(id) return id == 10 and "Thorium Ore" or nil end

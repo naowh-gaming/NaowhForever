@@ -781,9 +781,12 @@ What a comment in the code used to say, in short. The house rules behind it are 
   until the fight ends.
 - `Parts.MouseBack(link)` makes the mouse's Back button (side button 4) press a return link, as in a
   web browser. It presses the newest made link showing in the window under the mouse, so a page's own
-  link goes before the window's: All Raids, then Back to Settings. It hears `GLOBAL_MOUSE_UP`, since a
-  row under the mouse keeps the click from the window, and only while a return link shows. A row whose
-  `OnMouseUp` takes any button leaves `Parts.BACK_BUTTON` alone, or one press would open it and go back.
+  link goes before the window's: All Bosses, then All Raids, then Back to Settings. A button that is a
+  way back only at times, or a pooled row's link, passes `when(link)`. It hears `GLOBAL_MOUSE_DOWN` and
+  `GLOBAL_MOUSE_UP`, since a row under the mouse keeps the click from the window, and only while such a
+  link is on screen. Both have to land on the same window: a key on that button opens a window on the
+  press, and the release would send it straight back. An `OnMouseUp` that takes any button leaves
+  `Parts.BACK_BUTTON` alone, or one press would open a row, or drop the item on the cursor, and go back.
 - A window that holds a secure button is protected, and the game refuses `EnableKeyboard` from addon
   code on a protected frame, so the window keeps every key: no keybind, chat or movement while it is
   open. `Parts.KeysLayer` moves the keyboard onto a plain child, which stays unprotected, and turns the

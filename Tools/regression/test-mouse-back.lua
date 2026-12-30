@@ -2,7 +2,8 @@
 -- (Parts.MouseBack), as in a web browser. The real shared parts and window run here on frames that
 -- show and hide as the game's do: a child is visible only while its parents are, and OnShow and OnHide
 -- run on every frame whose visibility changed. Checks which link a press takes, that a press outside
--- the window or on another one does nothing, and that nothing listens while no return link shows.
+-- the window, on another one or begun elsewhere does nothing, and that nothing listens while no return
+-- link shows.
 local Load = dofile("Tools/regression/load_files.lua")
 
 local checks = 0
@@ -10,7 +11,7 @@ local function check(label, value) assert(value, label); checks = checks + 1 end
 
 local NOTHING = function() end
 local WHITE = { r = 1, g = 1, b = 1 }
-local BACK, EVENT = "Button4", "GLOBAL_MOUSE_UP"
+local BACK, DOWN, UP = "Button4", "GLOBAL_MOUSE_DOWN", "GLOBAL_MOUSE_UP"
 
 local frames, focus = {}, nil
 local Frame
@@ -111,14 +112,21 @@ local Parts = ns.Shared.Parts
 
 local function Listening()
     local on = 0
-    for _, f in ipairs(frames) do if f.events[EVENT] then on = on + 1 end end
+    for _, f in ipairs(frames) do
+        assert(f.events[DOWN] == f.events[UP], "the press and the release are heard together")
+        if f.events[UP] then on = on + 1 end
+    end
     return on
 end
-local function Press(over, button)
+local function Mouse(event, over, button)
     focus = over
     for _, f in ipairs(frames) do
-        if f.events[EVENT] then return f.scripts.OnEvent(f, EVENT, button or BACK) end
+        if f.events[event] then return f.scripts.OnEvent(f, event, button or BACK) end
     end
+end
+local function Press(over, button)
+    Mouse(DOWN, over, button)
+    Mouse(UP, over, button)
 end
 
 local function Window()
@@ -172,5 +180,38 @@ journal:Hide()
 check("a window closed with its link showing stops listening", Listening() == 0)
 journal:Show()
 check("and listens again when it opens", Listening() == 1)
+
+presses = 0
+journal:Hide()
+Mouse(DOWN, screen)
+journal:Show()
+Mouse(UP, journal.row)
+check("a key on the button that opens the window does not go back on its release", presses == 0)
+other:Show()
+Mouse(DOWN, other.row)
+Mouse(UP, journal.row)
+check("nor does a press begun on another window", presses == 0)
+Mouse(DOWN, journal.row)
+journal:Hide()
+journal:Show()
+Mouse(UP, journal.row)
+check("nor one from before the window closed", presses == 0)
+Press(journal.row)
+check("a press and release on it still do", presses == 1)
+
+local runs, runsShown = 0, false
+journal.runs = Parts.Link(journal, function() runs = runs + 1; runsShown = false end)
+Parts.MouseBack(journal.runs, function(link) return link == journal.runs and runsShown end)
+journal.home:Show()
+Press(journal.row)
+check("a button that is not a way back now is passed over", runs == 0 and presses == 2)
+runsShown = true
+journal.home:Show()
+Press(journal.row)
+check("and goes first while it is one", runs == 1 and presses == 2)
+Parts.MouseBack(journal.home)
+runsShown = true
+Press(journal.row)
+check("a link given again, as a pooled row's is on each draw, keeps its place", runs == 2 and presses == 2)
 
 print(("test-mouse-back: %d checks passed"):format(checks))
