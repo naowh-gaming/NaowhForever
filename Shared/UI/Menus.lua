@@ -352,7 +352,7 @@ local function OnShow(self)
         self:EnableKeyboard(true)
         self:SetPropagateKeyboardInput(true)
     elseif not self:GetPropagateKeyboardInput() then
-        self:EnableKeyboard(false)
+        ns.KeysAfterCombat(self)
     end
 end
 

@@ -908,7 +908,7 @@ local function OnWindowShow(self)
         self:EnableKeyboard(true)
         self:SetPropagateKeyboardInput(true)
     elseif not self:GetPropagateKeyboardInput() then
-        self:EnableKeyboard(false)
+        ns.KeysAfterCombat(self)
     end
     local loaded = LoadedNow()
     if pendingRefresh or loaded ~= builtLoaded then
@@ -1065,7 +1065,7 @@ local function OnModuleWindowShow(self)
         self:EnableKeyboard(true)
         self:SetPropagateKeyboardInput(true)
     elseif not self:GetPropagateKeyboardInput() then
-        self:EnableKeyboard(false)
+        ns.KeysAfterCombat(self)
     end
     if self.pendingRefresh then
         self.pendingRefresh = nil

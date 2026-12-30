@@ -61,7 +61,7 @@ local function OnShow(frame)
         frame:EnableKeyboard(true)
         frame:SetPropagateKeyboardInput(true)
     elseif not (frame.keysLayer or frame:GetPropagateKeyboardInput() or frame:IsProtected()) then
-        frame:EnableKeyboard(false)
+        ns.KeysAfterCombat(frame)
     end
     if pendingBack then
         Parts.SetBack(frame, pendingBack, pendingBackText)

@@ -894,6 +894,25 @@ function ns.Tooltip(frame, title, body)
     frame:HookScript("OnLeave", OnTooltipLeave)
 end
 
+do
+local keylessFrames = {}
+local keyEvents = CreateFrame("Frame")
+keyEvents:SetScript("OnEvent", function(self, event)
+    self:UnregisterEvent(event)
+    for frame in pairs(keylessFrames) do
+        frame:EnableKeyboard(true)
+        frame:SetPropagateKeyboardInput(true)
+    end
+    wipe(keylessFrames)
+end)
+
+function ns.KeysAfterCombat(frame)
+    frame:EnableKeyboard(false)
+    keylessFrames[frame] = true
+    keyEvents:RegisterEvent("PLAYER_REGEN_ENABLED")
+end
+end
+
 local nextModalLevel = MODAL_LEVEL_BASE
 
 local shells = {}
@@ -1001,7 +1020,7 @@ function ns.MakeModal(width, height, key)
             self:EnableKeyboard(true)
             self:SetPropagateKeyboardInput(true)
         elseif not self:GetPropagateKeyboardInput() then
-            self:EnableKeyboard(false)
+            ns.KeysAfterCombat(self)
         end
         if nextModalLevel > MODAL_LEVEL_CAP then nextModalLevel = MODAL_LEVEL_BASE end
         nextModalLevel = nextModalLevel + MODAL_LEVEL_STEP

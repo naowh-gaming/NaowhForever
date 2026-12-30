@@ -14,7 +14,7 @@ local WHITE = { r = 1, g = 1, b = 1 }
 
 local function World()
     local state = { combat = false, refused = 0 }
-    local frames, timers = {}, {}
+    local frames, timers, events = {}, {}, {}
     local Frame
     local METHODS = {}
 
@@ -47,6 +47,8 @@ local function World()
     end
     function METHODS.GetPropagateKeyboardInput(f) return rawget(f, "propagate") == true end
     function METHODS.IsProtected(f) return Protected(f) end
+    function METHODS.RegisterEvent(f, event) events[f] = event end
+    function METHODS.UnregisterEvent(f) events[f] = nil end
     function METHODS.GetParent(f) return rawget(f, "parent") end
     function METHODS.GetWidth() return 380 end
     function METHODS.GetHeight() return 24 end
@@ -101,6 +103,7 @@ local function World()
         CreateColor = function() return { SetRGBA = NOTHING } end,
         InCombatLockdown = function() return state.combat end,
         hooksecurefunc = NOTHING,
+        wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
         GetCursorPosition = function() return 0, 0 end,
         C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end },
         C_AddOns = { IsAddOnLoaded = function() return false end },
@@ -141,6 +144,15 @@ local function World()
         timers = {}
         for _, fn in ipairs(due) do fn() end
     end
+    function state.EndCombat()
+        state.combat = false
+        local due = {}
+        for f, event in pairs(events) do
+            if event == "PLAYER_REGEN_ENABLED" then due[#due + 1] = f end
+        end
+        for _, f in ipairs(due) do f.scripts.OnEvent(f, "PLAYER_REGEN_ENABLED") end
+        return #due
+    end
     -- A window with a key handler of its own, as the bags, the Journal and the Market set.
     function state.Window()
         local window = ns.Shared.Parts.Window(400, 300, "testWindow")
@@ -178,6 +190,7 @@ local function World()
         ns.UI.BeginReusableRows = NOTHING
         return state.Own("Core/Core.lua", "function ns.MakeModal(", "function ns.NewEditBox(", "nil") or ns.MakeModal(300, 200)
     end
+    state.Own("Core/Core.lua", "do\nlocal keylessFrames = {}", "local nextModalLevel", "nil")
     state.Frame = Frame
     return state
 end
@@ -205,8 +218,20 @@ do
     local window = w.Window()
     window:Show()
     check("made in combat too, as after a /reload in a fight, keys reach the game", w.Press("W"))
+    w.EndCombat()
+    check("still open when the fight ends, it closes on Escape", w.Press("W") and not w.Press("ESCAPE")
+        and not window:IsShown())
+    check("and stops listening for the end of a fight", w.EndCombat() == 0)
+    check("with nothing the game refuses", w.refused == 0)
+end
+
+do
+    local w = World()
+    w.combat = true
+    local window = w.Window()
+    window:Show()
     window:Hide()
-    w.combat = false
+    w.EndCombat()
     window:Show()
     check("the next open out of combat takes Escape again", w.Press("W") and not w.Press("ESCAPE")
         and not window:IsShown())
@@ -238,10 +263,8 @@ do
     w.combat = true
     local menu = w.Menu()
     check("a menu first opened in combat leaves the keys to the game", menu.IsShown() and w.Press("W"))
-    menu.Close()
-    w.combat = false
-    menu = w.Menu()
-    check("and closes on Escape out of it", w.Press("W") and not w.Press("ESCAPE") and not menu.IsShown())
+    w.EndCombat()
+    check("and closes on Escape once the fight ends", w.Press("W") and not w.Press("ESCAPE") and not menu.IsShown())
     check("with nothing the game refuses", w.refused == 0)
 end
 
@@ -259,10 +282,8 @@ for label, Make in pairs({
     w.combat = true
     window:Show()
     check(label .. " first opened in combat leaves the keys to the game", w.Press("W"))
-    window:Hide()
-    w.combat = false
-    window:Show()
-    check(label .. " closes on Escape out of it", w.Press("W") and not w.Press("ESCAPE") and not window:IsShown())
+    w.EndCombat()
+    check(label .. " closes on Escape once the fight ends", w.Press("W") and not w.Press("ESCAPE") and not window:IsShown())
     check(label .. " asks nothing the game refuses", w.refused == 0)
 end
 
