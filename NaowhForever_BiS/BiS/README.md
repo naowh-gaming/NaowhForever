@@ -180,7 +180,9 @@ your Second List: what Bag Space, Destroy Cheapest, the Scrap Marker and Disench
   percent (`SW.HitRoom`: what your talents, race, set bonuses and enchants leave). When the picks go past
   it, hit's weight is halved toward the price where they just fit (`FitHit`, `HIT_STEPS`), and the set
   worth the most with only the hit that counts is kept: within half a percent of the best set found for
-  every spec at 60. The backups are ranked at that price too. Hit and spell hit are fitted apart.
+  every spec at 60. The backups are ranked at that price too. Hit and spell hit are fitted apart. A slot you
+  changed yourself counts with your item's hit. Filled while your stats are secret, the list goes by the hit
+  last read and is filled again when that lifts (`ADDON_RESTRICTION_STATE_CHANGED`).
 - An item's level (`R.ReqLevel`) is the level you can first take a quest that rewards it when that is
   higher than its own: many classic quest rewards need no level (Thrash Blade, from a level 45
   Maraudon quest), so the Auto list picked them for low-level characters.
@@ -228,7 +230,8 @@ your Second List: what Bag Space, Destroy Cheapest, the Scrap Marker and Disench
   Bear") is only known once you have the item, and what you wear is read by its link.
 - A one-hander's worth in the main hand counts the best off hand beside it, so a two-hander wins
   only when it beats the pair. Ring 2 and Trinket 2 skip what Ring 1 and Trinket 1 took.
-- When a two-hander is the main hand's top pick, the Auto list leaves the off hand empty.
+- When a two-hander is the main hand's top pick, the Auto list leaves the off hand empty. A spec whose
+  ranking has no off hand (Arms, Retribution) never gets one: the weights alone would give Arms two one-handers.
 - An item of a level's list that neither the Journal nor wowsrc and ForeverChanges place takes the
   leveling data's source, so its row still says where it comes from.
 - A list's name shows in chat and tooltips, so its escape codes are neutralised (`|` doubled) and it

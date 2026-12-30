@@ -38,6 +38,7 @@ local function Fixture(o)
         wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
         UnitLevel = function() return o.level or 20 end,
         CanDualWield = function() return o.dualWield == true end,
+        C_Secrets = { ShouldUnitStatsBeSecret = function() return o.secret == true end },
         GetInventoryItemID = function(_, slot) return (o.worn or {})[slot] end,
         GetInventoryItemLink = function(_, slot) return (o.worn or {})[slot] and "worn:" .. o.worn[slot] end,
         C_Item = { RequestLoadItemDataByID = function(id) requested[id] = true end },
@@ -372,6 +373,41 @@ Case("two weapons have their own cap, so a two-hander wins when their hit does n
     assert(picks[16][1] == 20 and picks[17][1] == 24, "20% hit is under 27%")
     o.dualRoom = 8
     picks = m.Auto.Build(m.spec)
+    assert(picks[16][1] == 21 and #picks[17] == 0, Join(picks[16]))
+end)
+
+Case("a slot you changed yourself fills the cap with your item, not with the pick it replaced", function()
+    local function List(id) return { auto = true, slots = { [1] = id }, extra = {}, kept = { [1] = true } } end
+    local o = { room = 5, worth = { [10] = 8, [11] = 2, [13] = 7, [1] = 1, [2] = 1, [3] = 30 }, hit = { [2] = 5, [11] = 5, [3] = 5 },
+        ranked = { [1] = { 3 }, [11] = { 10, 11, 13 }, [12] = { 10, 11, 13 } }, weights = { str = 1, hit = 2 } }
+    o.list = List(2)
+    local m = Fixture(o)
+    m.Auto.Fill(o.list)
+    assert(o.list.slots[1] == 2 and o.list.slots[11] == 10 and o.list.slots[12] == 13, "your 5% hit head fills it")
+    o.list = List(1)
+    m.Auto.Fill(o.list)
+    assert(o.list.slots[1] == 1 and o.list.slots[11] == 11, "your head has no hit, so the ring's counts")
+    o.loading, o.list = { [4] = true }, List(4)
+    m = Fixture(o)
+    m.Auto.Fill(o.list)
+    assert(m.requested[4] and m.frame.events.GET_ITEM_INFO_RECEIVED, "yours not loaded yet: waited on")
+end)
+
+Case("filled while your stats are secret, the list is filled again once that lifts", function()
+    local o = { room = 15, secret = true, list = { id = 1, auto = true, slots = {}, extra = {} } }
+    local m = HitFixture(o)
+    m.B.ListChanged()
+    m.timers[1]()
+    assert(o.list.slots[1] == 2 and m.frame.events.ADDON_RESTRICTION_STATE_CHANGED)
+    o.secret, o.room = false, 5
+    m.frame.script(m.frame, "ADDON_RESTRICTION_STATE_CHANGED")
+    m.timers[2]()
+    assert(o.list.slots[1] == 1 and not m.frame.events.ADDON_RESTRICTION_STATE_CHANGED, "then no longer listened for")
+end)
+
+Case("a spec whose ranking has no off hand gets none, worn or not", function()
+    local m = Fixture({ worn = { [17] = 24 }, ranked = { [16] = { 20, 21, 24 } }, worth = { [20] = 5, [21] = 7, [24] = 5 } })
+    local picks = m.Auto.Build(m.spec)
     assert(picks[16][1] == 21 and #picks[17] == 0, Join(picks[16]))
 end)
 

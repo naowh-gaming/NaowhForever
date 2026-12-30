@@ -21,12 +21,14 @@ local TRINKETS = { [13] = true, [14] = true }
 local EVENTS = { "PLAYER_LEVEL_UP", "PLAYER_EQUIPMENT_CHANGED", "LEARNED_SPELL_IN_SKILL_LINE",
     "TRAIT_CONFIG_UPDATED", "ACTIVE_TALENT_GROUP_CHANGED" }
 local LOADED = "GET_ITEM_INFO_RECEIVED"
+local RESTRICTED = "ADDON_RESTRICTION_STATE_CHANGED"
 local SKILLS_CHANGED = "SKILL_LINES_CHANGED"
 local NONE = {}
 
 local pool, pending = {}, {}
 local base, worths, scores, ranked, chosen, current = {}, {}, {}, {}, {}, {}
-local hits, wornHits, hitPrice = {}, {}, {}
+local hits, ownHits, hitPrice = {}, {}, {}
+local keeper, offHand
 local scoredKey, scoredWeights, scoredTop, scoredDualWield, poolWaiting
 local simRank = {}
 local sortBy
@@ -115,19 +117,36 @@ local function AddWorn(byID, from, slot, weights)
     local stats = SW.Stats(Items.WornLink(from))
     if not stats then return Wait(id) end
     local worth = SW.Worth(stats, weights, SW.DpsShare(slot))
-    if not byID[id] or worth > byID[id] then byID[id], wornHits[id] = worth, Hits(stats) end
+    if not byID[id] or worth > byID[id] then byID[id], ownHits[id] = worth, Hits(stats) end
 end
 
 local function Weigh(slot, weights)
     local byID = wipe(worths[slot] or {})
     worths[slot] = byID
+    if slot == OFF_HAND and not offHand then return end
     for id, worth in pairs(base[slot]) do byID[id] = worth end
     AddWorn(byID, slot, slot, weights)
     if PAIR[slot] then AddWorn(byID, PAIR[slot], slot, weights) end
 end
 
+local function Kept(slot)
+    return keeper and keeper.kept and keeper.kept[slot]
+end
+
+local function HitKept()
+    for _, gear in ipairs(Items.GEAR_SLOTS) do
+        local id = Kept(gear[1]) and keeper.slots[gear[1]]
+        local stats = id and SW.Stats(id)
+        if stats then
+            ownHits[id] = ownHits[id] or Hits(stats)
+        elseif id then
+            Wait(id)
+        end
+    end
+end
+
 local function Hit(id, kind)
-    local hit = wornHits[id] or hits[id]
+    local hit = ownHits[id] or hits[id]
     return hit and hit[kind] or 0
 end
 
@@ -170,8 +189,12 @@ local function Choose(weights)
     PairWeapons()
     for _, gear in ipairs(Items.GEAR_SLOTS) do
         local slot = gear[1]
-        local before = AFTER[slot] and chosen[AFTER[slot]][1]
-        chosen[slot] = Take(ranked[slot], before, chosen[slot] or {})
+        if Kept(slot) then
+            chosen[slot] = B.Picks(keeper, slot, chosen[slot])
+        else
+            local before = AFTER[slot] and chosen[AFTER[slot]][1]
+            chosen[slot] = Take(ranked[slot], before, chosen[slot] or {})
+        end
     end
     local main = chosen[MAIN_HAND][1]
     if main and Items.IsTwoHand(main) then wipe(chosen[OFF_HAND]) end
@@ -231,13 +254,15 @@ local function Listen()
     elseif events then
         events:UnregisterEvent(LOADED)
     end
+    if C_Secrets.ShouldUnitStatsBeSecret() then Frame():RegisterEvent(RESTRICTED) end
 end
 
 local Auto = {}
 B.Auto = Auto
 
-function Auto.Build(spec)
+function Auto.Build(spec, list)
     local weights = SW.For(spec.key)
+    keeper, offHand = list, spec.slots[OFF_HAND] and #spec.slots[OFF_HAND] > 0
     if not weights then
         waiting = false
         return Listen()
@@ -252,9 +277,10 @@ function Auto.Build(spec)
         scoredKey, scoredWeights, scoredTop, scoredDualWield, poolWaiting = spec.key, weights, top, dualWield, waiting
     end
     waiting = poolWaiting
-    wipe(wornHits)
+    wipe(ownHits)
     wipe(hitPrice)
     for _, gear in ipairs(Items.GEAR_SLOTS) do Weigh(gear[1], weights) end
+    HitKept()
     Choose(weights)
     for _, kind in ipairs(SW.HIT_KINDS) do FitHit(kind, weights) end
     Listen()
@@ -262,12 +288,12 @@ function Auto.Build(spec)
 end
 
 function Auto.Fill(list)
-    local picks = Auto.Build(L.CurrentSpec())
+    local picks = Auto.Build(L.CurrentSpec(), list)
     if not picks then return false end
     local changed = false
     for _, gear in ipairs(Items.GEAR_SLOTS) do
         local slot = gear[1]
-        if not (list.kept and list.kept[slot]) and not Same(list, slot, picks[slot]) then
+        if not Kept(slot) and not Same(list, slot, picks[slot]) then
             B.Store(list, slot, picks[slot])
             changed = true
         end
@@ -343,6 +369,8 @@ function OnEvent(_, event, itemID, success)
     if event == LOADED then
         if not (pending[itemID] and success) then return end
         scoredKey = nil
+    elseif event == RESTRICTED then
+        events:UnregisterEvent(RESTRICTED)
     end
     Queue()
 end
