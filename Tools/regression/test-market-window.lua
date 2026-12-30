@@ -242,7 +242,7 @@ check("a page the panel shows is built in a holder of the panel's", Pages.sell.b
     and Pages.sell.parent.parent == panelBody)
 ah.w, ah.h, ah.scale = 800, 538, 1
 local asides = 0
-Window.Cover(ah, function() asides = asides + 1 end)
+Window.Cover(ah, function() asides = asides + 1 end, 0)
 local fullBar = tabBars[2]
 check("Full Window shows it over Blizzard's window, from its top left corner", window.shown
     and window.points.TOPLEFT[1] == ah and window.points.TOPLEFT[2] == "TOPLEFT" and Window.Covering())
@@ -288,7 +288,7 @@ check("and as with Escape, closing it closes the auction house", closes == 1 and
 check("and it goes back to its free spot", window.w == 1144 and window.h == 650 and window.strata == "HIGH"
     and window.points.CENTER and tabBars[1].shown and not fullBar.shown and not bars["Scan Prices"].shown)
 settings.postKeys = true
-Window.Cover(ah, function() asides = asides + 1 end)
+Window.Cover(ah, function() asides = asides + 1 end, 0)
 check("next time it opens on the page it was last on", Pages.sell.shown and fullBar.painted == "sell")
 window.scripts.OnKeyDown(window, "SPACE")
 check("with Post With Keys on, Space posts", acted == 1 and window.shown)
@@ -301,7 +301,7 @@ Window.Open()
 check("opened free afterwards, it is on one of its own pages", Pages.farm.shown and tabBars[1].painted == "farm")
 window:Hide()
 
-Window.Cover(ah, function() asides = asides + 1 end)
+Window.Cover(ah, function() asides = asides + 1 end, 0)
 uiHidden = true
 Window.Uncover()
 uiHidden = false
@@ -332,7 +332,9 @@ window:Hide()
 Window.Open("farm")
 check("and a hidden tab does not open", Pages.reagents.shown and not Pages.farm.shown)
 window:Hide()
-Window.Cover(ah, function() asides = asides + 1 end)
+Window.Cover(ah, function() asides = asides + 1 end, 36)
+check("with a second row of tabs under Blizzard's window, it reaches down over that too",
+    window.h == (538 + 36) / 0.8 + 40)
 settings.hiddenTabs = { sell = true }
 settingChanged("hiddenTabs")
 check("over the auction house, a hidden page moves to the first tab still listed", Pages.buy.shown

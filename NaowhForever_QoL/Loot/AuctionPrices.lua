@@ -851,8 +851,10 @@ local function ButtonTip()
 end
 
 local function LastTab(frame)
-    local market = ns.MarketAuctionTabs and ns.MarketAuctionTabs()
-    if market then return market end
+    if ns.MarketAuctionTabs then
+        local last, rowStart = ns.MarketAuctionTabs()
+        if last then return last, rowStart end
+    end
     local lib = LibStub and LibStub("LibAHTab-1-0", true)
     local tabs = lib and lib.internalState and lib.internalState.Tabs
     if tabs and #tabs > 0 then return tabs[#tabs] end
@@ -863,13 +865,17 @@ local function Anchor()
     local frame = _G.AuctionHouseFrame
     if not (button and frame) then return end
     button:ClearAllPoints()
-    local tab = LastTab(frame)
-    if tab then
+    local tab, rowStart = LastTab(frame)
+    if rowStart and tab:GetRight() + BUTTON_GAP + BUTTON_W > frame:GetRight() then
+        button:SetPoint("TOPLEFT", rowStart, "BOTTOMLEFT", 0, -BUTTON_GAP)
+    elseif tab then
         button:SetPoint("LEFT", tab, "RIGHT", BUTTON_GAP, 0)
     else
         button:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", -BUTTON_GAP, -BUTTON_DROP)
     end
 end
+
+ns.AuctionTabsPlaced = Anchor
 
 local function BuildButton(frame)
     button = ns.Button(frame, TEXT_SCAN, BUTTON_W, BUTTON_H, Scan)
