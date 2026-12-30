@@ -82,7 +82,8 @@ Shared/
                    Treasure alongside (Shared.Tracking.On): Class Tracking and the Professions Tracking Reminder
   UI/Parts.lua     the small parts: icons in text (Parts.Inline), smooth textures, hover cards (Parts.Tip,
                    Parts.TipLines), the chevron, links (Parts.FlipLink puts the chevron first, pointing
-                   back: the Action Bars window's back link), icon buttons, the logo button (Parts.LogoButton:
+                   back: the Action Bars window's back link), the mouse's Back button on a return link
+                   (Parts.MouseBack), icon buttons, the logo button (Parts.LogoButton:
                    the Town Pins button on the world map, the Talent Overlay's on the talent window), the flat hover
                    and pressed look on a bar button (Parts.Press: the item bars, Blessings, Gear Set and
                    Trinket bars, Group Buttons), a short label in a pill of its color
@@ -778,6 +779,11 @@ What a comment in the code used to say, in short. The house rules behind it are 
   movement and keybinds through 3.4.0. So a window passes its keys on from the moment it is made, and a
   window, menu, dialog or options window shown in combat before it could do that gives the keyboard up
   until the fight ends.
+- `Parts.MouseBack(link)` makes the mouse's Back button (side button 4) press a return link, as in a
+  web browser. It presses the newest made link showing in the window under the mouse, so a page's own
+  link goes before the window's: All Raids, then Back to Settings. It hears `GLOBAL_MOUSE_UP`, since a
+  row under the mouse keeps the click from the window, and only while a return link shows. A row whose
+  `OnMouseUp` takes any button leaves `Parts.BACK_BUTTON` alone, or one press would open it and go back.
 - A window that holds a secure button is protected, and the game refuses `EnableKeyboard` from addon
   code on a protected frame, so the window keeps every key: no keybind, chat or movement while it is
   open. `Parts.KeysLayer` moves the keyboard onto a plain child, which stays unprotected, and turns the

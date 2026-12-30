@@ -2921,6 +2921,8 @@ do
         local open = ns.Journal.View.OpenBossLoot
         local plunderRow = Card("Plunder")
         plunderRow:GetParent().openBoss = function(boss, dungeon) opened = { boss = boss, dungeon = dungeon } end
+        plunderRow.scripts.OnMouseUp(plunderRow, "Button4")
+        check("the mouse's Back button leaves a boss alone", opened == nil)
         plunderRow.scripts.OnMouseUp(plunderRow, "LeftButton")
         check("clicking a boss opens its page", opened ~= nil and opened.boss.name == "Plunder" and opened.dungeon == hall)
         plunderRow.canPin = true
@@ -4451,6 +4453,8 @@ do
     check("into the chat box, nothing sent", #state.said == sayCount)
     -- Shift-click links it into the open chat box, and opens nothing else.
     state.inserted, state.shift = nil, true
+    logged.scripts.OnMouseUp(logged, "Button4")
+    check("the mouse's Back button leaves a quest alone", state.inserted == nil)
     logged.scripts.OnMouseUp(logged, "LeftButton")
     check("Shift-click links the quest into the chat box", state.inserted == "|Hquest:70001|h[Quest 70001]|h")
     state.shift = nil
