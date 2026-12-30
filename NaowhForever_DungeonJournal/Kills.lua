@@ -156,7 +156,6 @@ local function KillThatDropped(id)
     return record
 end
 
--- Under Master Loot the loot history names no winner unless the item is rolled for; the chat line does.
 local function KeepGiven(text)
     if C_PartyInfo.GetLootMethod() ~= MASTER_LOOT then return end
     local link, id, name = Items.GroupLoot(text)
