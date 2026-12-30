@@ -1099,6 +1099,20 @@ Fire(keys, "OnKeyDown", "ESCAPE")
 tailFollows = nil
 DragBy(leadMover, lead, 0, 3)
 Check(Near(lead:GetBottom(), leadBottom + 3), "once it keeps its own spot, a drag snaps to it again")
+-- The Simple Campfire saves its left edge, which Undo does not keep: undoing its drag must not
+-- save the bag at the spot it followed to.
+tailFollows = "Lead"
+leadMover._placement.save = function()
+    local x, y = lead:GetLeft(), select(2, Center(lead))
+    lead:ClearAllPoints()
+    lead:SetPoint("LEFT", UIParent, "BOTTOMLEFT", x, y)
+end
+DragBy(leadMover, lead, 0, 5)
+DragBy(leadMover, lead, 0, 200)
+Check(ns.HudEditor.Snapshot().spots.Tail == nil, "while it follows, Undo and layouts leave it out")
+Fire(toolbar._undo, "OnClick")
+Check(#tailSaved == 0 and Near(tail:GetLeft(), lead:GetRight() + 15) and Near(select(2, Center(tail)), lead:GetBottom()),
+    "undoing a drag of the element it follows leaves it beside it")
 leadMover:Hide()
 tailMover:Hide()
 ns.HideUnlockMode()

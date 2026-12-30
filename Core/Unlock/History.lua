@@ -24,7 +24,10 @@ local function Snapshot()
     local snap = { spots = {}, anchors = {} }
     for _, item in ipairs(placement.items) do
         local point, rel, relPoint, x, y = item.frame:GetPoint(1)
-        if point == "CENTER" and rel == UIParent then snap.spots[item.label] = { x, y, relPoint } end
+        local following = item.follows and item.follows()
+        if point == "CENTER" and rel == UIParent and not following then
+            snap.spots[item.label] = { x, y, relPoint }
+        end
     end
     for label, info in pairs(Anchors()) do
         if type(info) == "table" then snap.anchors[label] = CopyAnchor(info) end

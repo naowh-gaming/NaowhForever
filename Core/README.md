@@ -407,7 +407,8 @@ HUD Editor
   `UI.SetAnchor` anchors an element from its own settings (Reset Position), `UI.HasAnchor` asks.
 - An element its module keeps beside another (the Campfire Bag beside the Campfire) names it
   through `UI.SetMoverFollows` while it does, and counts as following it like an anchored one: a
-  drag of that element does not snap to it, and a selection of both moves it once.
+  drag of that element does not snap to it, and a selection of both moves it once. Undo and layouts
+  leave it out meanwhile: putting its spot back would save it and end the follow.
 - Size and position changes are queued and handled once a frame.
 - The eye beside each lock in Elements fades that element until the editor closes. Its row stays
   available to show it again. Session choices follow the label across view changes and rebinds,

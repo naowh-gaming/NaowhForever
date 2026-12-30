@@ -666,8 +666,8 @@ NaowhForever_Combat/AuraBuffs/
   and Discovery's tracker is already the Sleeping Bag. The HUD Editor shows it whenever it is
   carried, with or without a campfire in range; leaving it hides the bag's plate at once, even in
   combat, as the plate is not a protected frame.
-- Undo, Revert and layouts never put the bag back beside the fire: they keep only elements placed
-  on the screen centre, and a following bag is placed from the fire. Sleeping Bag Position does.
+- Undo, Revert and layouts never put the bag back beside the fire: they leave a following bag out,
+  since putting back a spot saves it as the bag's own. Sleeping Bag Position does.
 - `CAMP_BAG_SCALE` makes the bag about half the fire, as in Jason's mockup; `CAMP_BAG_FALLBACK_ICON`
   is the question mark, shown until the client has the bag's icon.
 - Well-Rested (429959, read in game 2026-10-20) is the bag's stacking buff: three stacks, two
