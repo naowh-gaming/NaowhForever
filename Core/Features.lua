@@ -367,6 +367,8 @@ ns.FEATURES = {
         barCheckNotice = false,
     },
     auraBuffs = {
+        conjured = false, conjuredSolo = false, conjuredAnnounce = false, conjuredManual = false,
+        conjuredAuto = false,
         hideSacrificeWithLink = false,
         enabled = true,
         raidBuffs = false,
