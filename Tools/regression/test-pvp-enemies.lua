@@ -1,7 +1,7 @@
 -- PvP Nearby Enemies: the list of enemy players seen around you and the Kill on Sight list. Loads
 -- NaowhForever_Combat/PvP's settings, Enemies.lua, the list and its settings card on stubs: nothing made or
 -- listened to while off, who is listed and how they are keyed, in range and seen ago, expiry, the cap,
--- Kill on Sight and its alerts, instances, the HUD Editor and the ticker. Secret values are a userdata that
+-- Kill on Sight and its alerts, a click that targets, instances, the HUD Editor and the ticker. Secret values are a userdata that
 -- raises on concatenation, comparison and indexing. Does not emulate taint, rendering or the game's events.
 -- From the repo root: lua5.1 Tools/regression/test-pvp-enemies.lua
 local Load = dofile("Tools/regression/load_files.lua")
@@ -28,6 +28,42 @@ local function Frame(kind)
     return f
 end
 
+-- A frame with a place on screen; a secure one raises when touched in combat, as the client blocks it.
+local function Placed(f, combat)
+    f.attrs, f.level, f.points = {}, 1, {}
+    local function Set(name, fn)
+        f[name] = function(self, ...)
+            assert(not (combat and combat()), name .. " on a protected frame in combat")
+            return fn(self, ...)
+        end
+    end
+    Set("Show", function(self)
+        if self.shown then return end
+        self.shown = true
+        if self.OnShow then self:OnShow() end
+    end)
+    Set("Hide", function(self)
+        if not self.shown then return end
+        self.shown = false
+        if self.OnHide then self:OnHide() end
+    end)
+    Set("SetAttribute", function(self, k, v) self.attrs[k] = v end)
+    Set("ClearAllPoints", function(self) self.points = {} end)
+    Set("SetPoint", function(self, ...) self.points[#self.points + 1] = { ... } end)
+    Set("SetSize", function(self, w, h) self.w, self.h = w, h end)
+    Set("SetFrameLevel", function(self, level) self.level = level end)
+    function f:SetFrameStrata(strata) self.strata = strata end
+    function f:RegisterForClicks() end
+    function f:UnregisterEvent(e) self.events[e] = nil end
+    function f:GetFrameLevel() return self.level end
+    function f:GetEffectiveScale() return self.scale or 1 end
+    function f:GetLeft() return self.left end
+    function f:GetBottom() return self.bottom end
+    function f:GetWidth() return self.w end
+    function f:GetHeight() return self.h end
+    return f
+end
+
 local function Store(values)
     local S = { Get = function(k) return values[k] end }
     function S.Set(k, v) values[k] = v end
@@ -40,8 +76,14 @@ local function Fixture()
         tip = {}, confirms = {}, units = {}, now = 1000, inside = false, account = {} }
     local env = setmetatable({}, { __index = _G })
     env._G = env
-    env.CreateFrame = function(kind)
+    env.InCombatLockdown = function() return s.combat == true end
+    env.UIParent = Placed(Frame("UIParent"))
+    env.CreateFrame = function(kind, _, parent, template)
         local f = Frame(kind)
+        if template == "SecureActionButtonTemplate" then
+            Placed(f, env.InCombatLockdown)
+            f.parent, s.cover = parent, f
+        end
         s.frames[#s.frames + 1] = f
         return f
     end
@@ -67,7 +109,7 @@ local function Fixture()
     env.FlashClientIcon = function() s.flashes = s.flashes + 1 end
     env.RAID_CLASS_COLORS = { WARRIOR = { r = 0.78, g = 0.61, b = 0.43 }, MAGE = { r = 0.25, g = 0.78, b = 0.92 } }
     env.GameTooltip = { SetText = function(_, text, r) s.tip = { text = text, r = r } end,
-        AddLine = function(_, text) s.tip[#s.tip + 1] = text end }
+        AddLine = function(_, text) s.tip[#s.tip + 1] = text end, Show = function() end, Hide = function() s.tip = {} end }
     env.IsInInstance = function() return s.inside end
 
     local function Unit(token)
@@ -87,7 +129,7 @@ local function Fixture()
 
     local pvp = {}
     local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
-        PvPSpells = { crowdControl = {}, debuffs = {} },
+        PvPSpells = { crowdControl = {}, debuffs = {} }, Solid = function() return { SetAllPoints = function() end } end,
         THEME = { fg = { r = 1, g = 1, b = 1 }, muted = { r = 0.5, g = 0.5, b = 0.5 }, accentSoft = { r = 0, g = 0, b = 1 } },
         Apply = function() end, ShowUnlockMode = function() end, HideUnlockMode = function() end }
     function ns.OnApply(fn) local was = ns.Apply ns.Apply = function(...) was(...) fn(...) end end
@@ -110,18 +152,30 @@ local function Fixture()
         Ago = function(when) return ("%ds ago"):format(s.now - when) end,
         Parts = { TrackerPanel = function(title, opts)
             local p = Frame("Tracker")
-            p.title, p.opts, p.rows = title, opts, {}
+            p.title, p.opts, p.rows, p.frames = title, opts, {}, {}
+            function p:GetFrameStrata() return "MEDIUM" end
             p.mover = opts.mover(p, function(pos) opts.save(pos.point, pos.relPoint, pos.x, pos.y) end)
             function p:Place() self.at = { opts.load() } end
             function p:Paint() end
             function p:SetRows(entries)
                 self.rows = {}
-                for i, e in ipairs(entries) do self.rows[i] = e end
+                for i, e in ipairs(entries) do
+                    self.rows[i] = e
+                    local f = self.frames[i] or Placed(Frame("Button"))
+                    f.entry, f.shown, f.scale, f.level = e, true, 0.5, 7
+                    f.left, f.bottom, f.w, f.h = 40, 400 - 30 * i, 300, 30
+                    self.frames[i] = f
+                end
+                for i = #entries + 1, #self.frames do self.frames[i].shown = false end
                 return #entries
             end
             function p:Fit(height) self.height = height end
             s.panels[#s.panels + 1] = p
             return p
+        end, Tip = function(owner)
+            if s.menuOpen then return false end
+            s.tip = { owner = owner }
+            return true
         end },
         Settings = { Page = function(key) return { Card = function(_, card) s.page, s.card = key, card end } end } }
     env.NaowhForever = ns
@@ -134,7 +188,8 @@ local function Fixture()
         s.menus[#s.menus + 1] = menu
     end
     Load({ "Core/Features.lua", "NaowhForever_Combat/PvP/PvP.lua", "NaowhForever_Combat/PvP/View/Style.lua",
-        "NaowhForever_Combat/PvP/Enemies.lua", "NaowhForever_Combat/PvP/UI/EnemyList.lua",
+        "NaowhForever_Combat/PvP/View/TargetRow.lua", "NaowhForever_Combat/PvP/Enemies.lua",
+        "NaowhForever_Combat/PvP/UI/EnemyList.lua",
         "NaowhForever_Combat/PvP/UI/EnemiesPage.lua" }, env)
     s.env, s.ns, s.S, s.pvp = env, ns, ns.PvPSettings, pvp
     s.Enemies = ns.PvP.Enemies
@@ -162,6 +217,11 @@ local function Fixture()
     function s.Row(i)
         local p = s.Panel()
         return p and p.rows[i]
+    end
+    function s.Hover(i)
+        local frame = s.Panel().frames[i]
+        frame.entry.tip(frame)
+        return frame
     end
     function s.Click(i)
         local entry = s.Row(i)
@@ -413,8 +473,9 @@ do -- Kill on Sight
     s.Fire("NAME_PLATE_UNIT_ADDED", "nameplate2")
     local vexAt
     for i = 1, 2 do if s.Row(i).enemy.name == "Vex" then vexAt = i end end
-    s.Row(vexAt).tip({ entry = s.Row(vexAt) })
-    Check(s.tip.text == "Vex" and s.tip[1] and s.tip[1]:find("Kill on Sight", 1, true), "the row's tip says how")
+    s.Hover(vexAt)
+    Check(s.tip.text == "Vex" and s.tip[1] == "Click to target them." and s.tip[2]:find("^Right%-click.*Kill on Sight"),
+        "the row's tip says how")
     local menu = s.Click(vexAt)
     Check(menu.title == "Vex" and #menu.buttons == 1 and menu.buttons[1].text == "Add to Kill on Sight",
         "its menu offers Kill on Sight")
@@ -487,6 +548,68 @@ do -- instances, loading screens and switching off
     s.S.Set("nearbyEnemies", true)
     s.Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
     Check(#s.sounds == 2, "switched off and on again: they alert afresh")
+end
+
+do -- a click targets: one secure button over the row under the mouse
+    local s = Fixture()
+    On(s)
+    s.units.nameplate1 = Enemy("Player-1-001", "Grimtusk", { realm = "Ironhide" })
+    s.Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    Check(s.cover == nil, "no secure button until a row is hovered")
+    local row = s.Hover(1)
+    local cover = s.cover
+    Check(cover and cover.shown and cover.parent == s.env.UIParent and cover.attrs.type1 == "macro",
+        "hovered: a secure button of its own, outside the list")
+    Check(cover.attrs.macrotext1 == "/targetexact Grimtusk Ironhide", "it targets the whole name")
+    local at = cover.points[1]
+    Check(at[2] == s.env.UIParent and at[4] == 20 and at[5] == 185 and cover.w == 150 and cover.h == 15
+        and cover.level == row.level + 1 and cover.strata == "MEDIUM", "laid over the row at the screen's scale")
+    cover:OnEnter()
+    Check(s.tip.text == "Grimtusk" and s.tip[1] == "Click to target them.", "the tooltip stays up on it")
+
+    cover:PostClick("LeftButton", false)
+    Check(#s.menus == 0, "a left click opens no menu")
+    cover:PostClick("RightButton", true)
+    cover:PostClick("RightButton", false)
+    Check(#s.menus == 1 and s.menus[1].title == "Grimtusk" and s.menus[1].owner == row, "a right click opens Kill on Sight, once")
+
+    s.units.nameplate2 = Enemy("Player-1-002", "Vex", { realm = "" })
+    s.account.pvpKillOnSight = { ["Player-1-002"] = "Vex" }
+    s.Fire("NAME_PLATE_UNIT_ADDED", "nameplate2")
+    Check(s.Row(1).enemy.name == "Vex" and cover.attrs.macrotext1 == "/targetexact Vex" and s.tip.text == "Vex",
+        "the list reorders under the mouse: a click targets the name now shown, a name without a surname as it is")
+    cover:OnLeave()
+    Check(not cover.shown and not cover.events.PLAYER_REGEN_DISABLED and s.tip.text == nil,
+        "the mouse leaves: hidden, nothing heard, the tooltip gone")
+
+    s.Hover(2)
+    Check(cover.shown and cover.events.PLAYER_REGEN_DISABLED, "hovered again: the same button")
+    s.Fire("PLAYER_REGEN_DISABLED")
+    s.combat = true
+    Check(not cover.shown, "combat starts: hidden before the lockdown")
+    cover:OnLeave()
+    s.Hover(1)
+    Check(not cover.shown and s.tip[1] == "Leave combat to target them from here.", "in combat: no button, and the tooltip says why")
+    s.Row(1).click(s.Panel().frames[1], "LeftButton")
+    Check(#s.menus == 1, "in combat a left click does nothing")
+    s.Click(1)
+    Check(#s.menus == 2, "Kill on Sight still opens in combat")
+    s.units.nameplate3 = Enemy("Player-1-003", "Mork")
+    s.Fire("NAME_PLATE_UNIT_ADDED", "nameplate3")
+    Check(#s.Enemies.list == 3 and s.Panel().shown, "the list still grows in combat")
+    s.Panel().opts.onClose()
+    Check(not s.Panel().shown, "and closes in combat")
+    s.combat = false
+
+    s.units.nameplate4 = Enemy("Player-1-004", "Zug")
+    s.Fire("NAME_PLATE_UNIT_ADDED", "nameplate4")
+    s.Hover(4)
+    s.Fire("NAME_PLATE_UNIT_REMOVED", "nameplate4")
+    s.Tick(300)
+    Check(#s.Enemies.list == 3 and not cover.shown, "the row under the mouse goes: the button too")
+    s.Hover(1)
+    s.Panel().opts.onClose()
+    Check(not cover.shown, "the list closes: the button too")
 end
 
 do -- the HUD Editor

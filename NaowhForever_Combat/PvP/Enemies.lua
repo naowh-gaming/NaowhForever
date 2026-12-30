@@ -56,7 +56,7 @@ local function IsEnemy(unit)
 end
 
 local function Fill(enemy, unit, name)
-    enemy.name = name
+    enemy.name, enemy.fullName = name, P.FullName(unit)
     local level = UnitLevel(unit)
     if Readable(level) then enemy.level = level end
     local _, class = UnitClass(unit)

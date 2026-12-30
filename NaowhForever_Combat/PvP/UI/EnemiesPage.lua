@@ -28,6 +28,6 @@ Settings.Page("PvP/Nearby Enemies", S):Card({
         { key = "enemiesKillAlert", label = "Kill on Sight Alert", toggle = true,
           help = "A raid warning and a line in chat when someone on your Kill on Sight list shows up." },
         { label = "Kill on Sight List", buttonText = "Clear", button = AskClear, needs = HasKills, why = TEXT_EMPTY,
-          help = "Click a name in the Nearby Enemies list to add or remove it." },
+          help = "Right-click a name in the Nearby Enemies list to add or remove it." },
     },
 })

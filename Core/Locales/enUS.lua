@@ -9094,7 +9094,8 @@ L["KoS"] = true
 L["Kill on Sight: %s is nearby."] = true
 L["Add to Kill on Sight"] = true
 L["Remove from Kill on Sight"] = true
-L["Click to add or remove them from Kill on Sight."] = true
+L["Leave combat to target them from here."] = true
+L["Right-click to add or remove them from Kill on Sight."] = true
 L["Enemy players you see show up here."] = true
 L["Nearby Enemies settings"] = true
 L["Opens the Nearby Enemies settings."] = true
@@ -9162,7 +9163,7 @@ L["Pings and flashes the game's icon when an enemy player first shows up."] = tr
 L["Kill on Sight Alert"] = true
 L["A raid warning and a line in chat when someone on your Kill on Sight list shows up."] = true
 L["Kill on Sight List"] = true
-L["Click a name in the Nearby Enemies list to add or remove it."] = true
+L["Right-click a name in the Nearby Enemies list to add or remove it."] = true
 L["Seal of Righteousness"] = true
 L["Seal of the Crusader"] = true
 L["Seal of Command"] = true
@@ -10252,7 +10253,7 @@ L["Leave combat to target them: until then a click targets the one shown before.
 L["Waiting for the scoreboard"] = true
 L["Names hidden by the game until the match ends"] = true
 L["Who carries each flag in Warsong Gulch; click a name to target them."] = true
-L["The enemy team from the battleground scoreboard; click a name to target them."] = true
+L["The battleground's enemy team: click a name to target them; a bar marks those in range."] = true
 L["Puts the flag carriers back in their first spot."] = true
 L["Puts the enemy team list back in its first spot."] = true
 

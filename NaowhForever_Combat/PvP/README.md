@@ -13,9 +13,10 @@ how soon (Win Estimate, off). **Battleground History** (`bgHistory`, off) keeps 
 finish, with your final scores and the reputation you earned, and shows your win rate, honor an hour and
 reputation a match in each. **Flag Carriers**
 (`bgFlags`, off) names who holds each flag in Warsong Gulch, and **Enemy Team** (`bgEnemies`, off) lists the
-other side from the scoreboard; a click on a name in either targets that player. **Nearby Enemies** is a small list of the enemy players seen around
-you in the open world: name in class colour, level, guild and how long ago, with a Kill on Sight
-list and its stronger alert (`nearbyEnemies`, off). Off by default (`enabled` in the `pvp` store,
+other side from the scoreboard, a bar beside those in range; a click on a name in either targets that player.
+**Nearby Enemies** is a small list of the enemy players seen around you in the open world: name in class
+colour, level, guild and how long ago, a click to target them out of combat, with a Kill on Sight list and
+its stronger alert (`nearbyEnemies`, off). Off by default (`enabled` in the `pvp` store,
 from `ns.FEATURES.pvp`).
 
 ## Layout
@@ -52,8 +53,8 @@ NaowhForever_Combat/PvP/
   UI/
     AurasPreview.lua         the PvP Auras card's preview with sample auras (P.AurasPreview)
     SpellGrid.lua            the crowd control and debuff grids, one icon per spell (P.SpellGrid)
-    EnemyList.lua            Nearby Enemies on screen: the list, its alerts and Kill on Sight menu,
-                             movable in the HUD Editor
+    EnemyList.lua            Nearby Enemies on screen: the list, a click that targets, its alerts and
+                             Kill on Sight menu, movable in the HUD Editor
     AurasPage.lua            the PvP/Auras settings page, declared as cards
     BattlegroundsPage.lua    the PvP/Battlegrounds settings page: Battleground Displays, Timers,
                              History, Flag Carriers and Enemy Team, and the history's win rates and
@@ -219,6 +220,15 @@ Each crowd control ability and each debuff in the spell data has its own switch:
   tab is.
 - Enemy Team shows `MAX_ROWS` (15), Arathi Basin's team size; in Alterac Valley it lists the first 15 by
   name. Health is not shown: no unit token reaches an enemy listed from the scoreboard.
+- An enemy is in range while their nameplate is up, as in Nearby Enemies, so it reaches only as far as
+  the game draws nameplates and needs enemy nameplates turned on. The nameplate is matched to the
+  scoreboard by whole name (`P.FullName`, first name and surname): the scoreboard's GUID is secret in a
+  match, and `UnitGUID` limits the unit tokens addons may ask about in PvP, while the scoreboard's `name`
+  is never secret and `UnitName` stays readable there for players (`SecretWhenUnitNameIdentityRestricted`).
+- The bar is a texture on the row, so it follows nameplates in combat, when the row itself is locked. It
+  goes by the name the row shows (`row.name`), not the last scoreboard read, which can be ahead of the
+  rows until combat ends.
+- Nameplates are listened to in a battleground only.
 
 - PvP Flag is a secure button running `/pvp`: `C_PvP.TogglePVP` and `SetPVP` are restricted.
   The art is the game's War Mode ring and swords (their `-disabled` atlases while unflagged) over
@@ -253,6 +263,15 @@ Each crowd control ability and each debuff in the spell data has its own switch:
 - The list keeps `MAX_ENEMIES` (eight) so it stays short; past that the one seen longest ago goes.
   It is ordered Kill on Sight first, then those in range, then the most recently seen, so Kill on
   Sight is the last to go.
+- A click targets through one secure button laid over the row under the mouse (`cover`), with
+  `/targetexact` and the enemy's whole name: `UnitName`'s first name alone targets nobody. The button
+  hangs from UIParent, never from the row: a secure button inside the list, or anchored to it, would lock
+  the list, which has to open, grow and reorder in combat.
+- The button cannot move or change its macro in combat, when the list may put someone else under it, so
+  it hides as combat starts (`PLAYER_REGEN_DISABLED` still comes before the lockdown). Until combat ends a
+  left click does nothing, and the tooltip says so; the right click's Kill on Sight menu always works.
+- When the list is drawn again under the mouse the button takes the row's new enemy, so a click always
+  targets the name shown.
 - Kill on Sight is saved account-wide (`pvpKillOnSight` in the account settings, GUID to name),
   outside every profile, so a profile switch or a shared profile never carries it. It is set from
   the list's own menu, not the game's unit menus.
@@ -279,8 +298,8 @@ Each crowd control ability and each debuff in the spell data has its own switch:
   its scores are readable, won, lost and draw, one record per match, the reputation earned and when it is not
   known, the cap, per character, clearing, and the win rates and recent matches on the page.
 - `lua Tools/regression/test-pvp-bg-frames.lua`: Flag Carriers and Enemy Team off and on, the
-  announcements, the scoreboard read and its secret case, the throttle, and changes in combat waiting
-  for its end.
+  announcements, the scoreboard read and its secret case, the throttle, who is in range, and changes in
+  combat waiting for its end.
 - `lua Tools/regression/test-pvp-enemies.lua`: Nearby Enemies off and on, who is listed and how
   they are keyed, secret values left out, in range and seen ago, expiry, the cap, Kill on Sight
-  and its alerts, instances, the HUD Editor and the ticker.
+  and its alerts, a click that targets and its button in combat, instances, the HUD Editor and the ticker.

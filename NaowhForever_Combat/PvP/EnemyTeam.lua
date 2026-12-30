@@ -1,10 +1,11 @@
--- EnemyTeam.lua: Enemy Team, the other side's players from the battleground scoreboard, a click on a name targets them; movable in the HUD Editor.
+-- EnemyTeam.lua: Enemy Team, the other side's players from the battleground scoreboard, a click on a name targets them and a bar marks those in range; movable in the HUD Editor.
 local ns = _G.NaowhForever
 
 local GetTime = GetTime
 
 local P = ns.PvP
 local S = P.Settings
+local St = P.Style
 local T = ns.THEME
 local UI = ns.UI
 local TargetRow = P.TargetRow
@@ -13,12 +14,14 @@ local PAGE, CARD = "PvP/Battlegrounds", "PvP/Battlegrounds:enemyTeam"
 local MOVER_LABEL = "Enemy Team"
 local HOME_X, HOME_Y = -320, 60
 local ROW_W, ROW_H, ROW_GAP = 150, 18, 1
+local NEAR_W, TEXT_LEFT = 4, 8
 local MAX_ROWS = 15
 local SCORE_REQUEST = 10
 local READ_GAP = 2
 local PVP_INSTANCE = "pvp"
 local FACTIONS = { Horde = 0, Alliance = 1 }
 local KEYS = { enabled = true, bgEnemies = true, bgEnemiesPos = true }
+local PLATE_ADDED, PLATE_REMOVED = "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED"
 local TEXT_WAITING = ns.L("Waiting for the scoreboard")
 local TEXT_HIDDEN = ns.L("Names hidden by the game until the match ends")
 
@@ -27,6 +30,7 @@ local Readable = P.Readable
 local holder, moving, inBattleground, hidden, ticker, catchUp
 local lastRead, shown = 0, ""
 local rows, found, names = {}, {}, {}
+local plates, near = {}, {}
 local events = CreateFrame("Frame")
 
 local function On()
@@ -62,9 +66,24 @@ local function Signature()
     return table.concat(names, "\n")
 end
 
+local function PaintNear()
+    for _, row in ipairs(rows) do row.near:SetShown(near[row.name] == true) end
+end
+
+local function OnPlate(event, unit)
+    if not Readable(unit) then return end
+    local old, new = plates[unit], event == PLATE_ADDED and P.FullName(unit) or nil
+    if not (old or new) then return end
+    if old then near[old] = nil end
+    if new then near[new] = true end
+    plates[unit] = new
+    PaintNear()
+end
+
 local function Render()
     for i, row in ipairs(rows) do
         local info = found[i]
+        row.name = info and info.name
         if info then
             local class = Readable(info.classToken) and RAID_CLASS_COLORS[info.classToken]
             TargetRow.Paint(row, info.name, class or T.fg, info.name)
@@ -75,6 +94,7 @@ local function Render()
         end
         row:SetShown(info ~= nil or i == 1)
     end
+    PaintNear()
 end
 
 local function Refresh()
@@ -118,6 +138,11 @@ local function Build()
     for i = 1, MAX_ROWS do
         local row = TargetRow.New(holder, ROW_W, ROW_H)
         row:SetPoint("TOP", holder, "TOP", 0, -(i - 1) * (ROW_H + ROW_GAP))
+        row.text:SetPoint("LEFT", TEXT_LEFT, 0)
+        row.near = ns.Solid(row, "BORDER", T.accent)
+        row.near:SetPoint("TOPLEFT", St.BORDER, -St.BORDER)
+        row.near:SetPoint("BOTTOMLEFT", St.BORDER, St.BORDER)
+        row.near:SetWidth(NEAR_W)
         rows[i] = row
     end
 end
@@ -142,10 +167,14 @@ local function OnZone()
     local _, kind = IsInInstance()
     inBattleground = kind == PVP_INSTANCE
     wipe(found)
+    wipe(plates)
+    wipe(near)
     hidden, lastRead = false, 0
     StopRequests()
     if inBattleground then
         events:RegisterEvent("UPDATE_BATTLEFIELD_SCORE")
+        events:RegisterEvent(PLATE_ADDED)
+        events:RegisterEvent(PLATE_REMOVED)
         if RequestBattlefieldScoreData then
             -- The client's C_Timer rejects a C function as the callback.
             ticker = C_Timer.NewTicker(SCORE_REQUEST, function() RequestBattlefieldScoreData() end)
@@ -153,13 +182,17 @@ local function OnZone()
         end
     else
         events:UnregisterEvent("UPDATE_BATTLEFIELD_SCORE")
+        events:UnregisterEvent(PLATE_ADDED)
+        events:UnregisterEvent(PLATE_REMOVED)
     end
 end
 
 local Apply
 
-local function OnEvent(_, event)
-    if event == "UPDATE_BATTLEFIELD_SCORE" then
+local function OnEvent(_, event, unit)
+    if event == PLATE_ADDED or event == PLATE_REMOVED then
+        OnPlate(event, unit)
+    elseif event == "UPDATE_BATTLEFIELD_SCORE" then
         OnScores()
     elseif event == "PLAYER_ENTERING_WORLD" then
         OnZone()

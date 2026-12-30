@@ -51,6 +51,13 @@ function P.Readable(value)
     return value ~= nil and not (issecretvalue and issecretvalue(value))
 end
 
+function P.FullName(unit)
+    local first, surname = UnitName(unit)
+    if not P.Readable(first) then return nil end
+    if P.Readable(surname) and surname ~= "" then return first .. " " .. surname end
+    return first
+end
+
 function P.Needs(key)
     return function() return S.Get("enabled") == true and S.Get(key) == true end
 end
