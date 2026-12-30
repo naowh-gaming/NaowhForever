@@ -2,14 +2,15 @@
 -- the pool, that need no more than Levels Ahead (default 5) levels over yours; a one-hander counts
 -- the best off hand beside it; Ring 2 skips Ring 1's pick; an item not loaded yet is asked for and
 -- waited on; a kept slot is never refilled; a gear change ranks against the pool already scored;
--- learning or dropping a profession scores the pool again while Hide Gear Needing Other Professions is on.
+-- learning or dropping a profession scores the pool again while Hide Gear Needing Other Professions is on;
+-- hit past the cap counts for nothing over the whole set, talents' hit included.
 local Load = dofile("Tools/regression/load_files.lua")
 local FILES = { "NaowhForever_BiS/BiS/BiS.lua", "NaowhForever_BiS/BiS/Constants.lua", "NaowhForever_BiS/BiS/Auto.lua" }
 
 local EQUIP = {
     [1] = "head", [2] = "head", [3] = "head", [4] = "head", [5] = "head",
-    [10] = "ring", [11] = "ring", [12] = "ring",
-    [20] = "one", [21] = "two", [22] = "off",
+    [10] = "ring", [11] = "ring", [12] = "ring", [13] = "ring",
+    [20] = "one", [21] = "two", [22] = "off", [24] = "one",
     [30] = "trinket", [31] = "trinket", [32] = "trinket", [33] = "trinket",
 }
 local SLOTS = { head = { 1 }, ring = { 11, 12 }, one = { 16, 17 }, two = { 16 }, off = { 17 }, trinket = { 13, 14 } }
@@ -77,9 +78,14 @@ local function Fixture(o)
         Stats = function(item)
             local id = type(item) == "number" and item or tonumber(item:match("%d+"))
             if loading[id] then return nil end
-            return { str = o.worth[id] or 0, agi = (o.agi or {})[id] or 0 }
+            return { str = o.worth[id] or 0, agi = (o.agi or {})[id] or 0, hit = (o.hit or {})[id] or 0 }
         end,
-        Worth = function(stats, weights) return stats.str * weights.str + stats.agi * (weights.agi or 0) end,
+        Worth = function(stats, weights)
+            return stats.str * weights.str + stats.agi * (weights.agi or 0) + stats.hit * (weights.hit or 0)
+        end,
+        HIT_KINDS = { "hit", "shit" },
+        HitOf = function(stats) return stats.hit end,
+        HitRoom = function(_, off) return EQUIP[off] == "one" and o.dualRoom or o.room or 0 end,
         DpsShare = function() return 1 end,
         OnChange = function(fn) o.onWeights = fn end,
         OnPlan = function(fn) o.onPlan = fn end,
@@ -312,6 +318,61 @@ Case("with no raid list out, the raid drops and pre-raid picks are ranked by the
     slots, _, loading = m.Auto.Raid("holy-paladin")
     assert(slots[1] == 1 and loading[1] == 4 and m.requested[4], "an item not loaded yet is asked for, the rest shown")
     assert(Fixture({ worth = {} }).Auto.Raid("holy-paladin") == nil, "no pre-raid list, no raid list")
+end)
+
+-- Head 2 and rings 11 and 12 are worth the most each, and together carry 15% hit.
+local function HitFixture(o)
+    o.ranked, o.weights = { [1] = { 1, 2 }, [11] = { 10, 11, 12 } }, { str = 1, hit = 2 }
+    o.ranked[12] = o.ranked[11]
+    o.worth = { [1] = 10, [2] = 4, [10] = 8, [11] = 2, [12] = 1 }
+    o.hit = { [2] = 5, [11] = 5, [12] = 5 }
+    return Fixture(o)
+end
+
+Case("hit past the cap is not stacked: the set keeps what fits where it costs least", function()
+    local m = HitFixture({ room = 15 })
+    local picks = m.Auto.Build(m.spec)
+    assert(Join(picks[1]) == "2,1" and Join(picks[11]) == "11,12,10" and picks[12][1] == 12, "under the cap: all of it")
+    m = HitFixture({ room = 5 })
+    picks = m.Auto.Build(m.spec)
+    assert(Join(picks[1]) == "1,2", Join(picks[1]))
+    assert(picks[11][1] == 10 and picks[12][1] == 11, "one hit ring fills it")
+    m = HitFixture({ room = 0 })
+    picks = m.Auto.Build(m.spec)
+    assert(picks[1][1] == 1 and picks[11][1] == 10 and picks[12][1] == 11, "at the cap already: by the other stats")
+end)
+
+Case("a talent change moves the room under the cap, so the list is filled again", function()
+    local o = { room = 15, list = { id = 1, auto = true, slots = {}, extra = {} } }
+    local m = HitFixture(o)
+    m.B.ListChanged()
+    m.timers[1]()
+    assert(o.list.slots[1] == 2)
+    o.room = 5
+    m.frame.script(m.frame, "TRAIT_CONFIG_UPDATED")
+    m.timers[2]()
+    assert(o.list.slots[1] == 1 and m.frame.events.TRAIT_CONFIG_UPDATED and m.frame.events.ACTIVE_TALENT_GROUP_CHANGED)
+end)
+
+Case("a worn item's hit fills the cap too", function()
+    local o = { room = 5, worn = { [1] = 3 }, ranked = { [11] = { 10, 11, 13 }, [12] = { 10, 11, 13 } },
+        weights = { str = 1, hit = 2 }, worth = { [3] = 20, [10] = 8, [11] = 2, [13] = 7 }, hit = { [3] = 5, [11] = 5 } }
+    local m = Fixture(o)
+    local picks = m.Auto.Build(m.spec)
+    assert(picks[1][1] == 3 and picks[11][1] == 10 and picks[12][1] == 13, Join(picks[11]))
+    o.worn = nil
+    assert(m.Auto.Build(m.spec)[11][1] == 11, "taken off: the ring's hit counts again")
+end)
+
+Case("two weapons have their own cap, so a two-hander wins when their hit does not count", function()
+    local o = { room = 8, dualRoom = 27, ranked = { [16] = { 20, 21, 24 }, [17] = { 20, 24 } },
+        weights = { str = 1, hit = 1 }, worth = { [20] = 5, [24] = 5, [21] = 22 }, hit = { [20] = 10, [24] = 10 } }
+    local m = Fixture(o)
+    local picks = m.Auto.Build(m.spec)
+    assert(picks[16][1] == 20 and picks[17][1] == 24, "20% hit is under 27%")
+    o.dualRoom = 8
+    picks = m.Auto.Build(m.spec)
+    assert(picks[16][1] == 21 and #picks[17] == 0, Join(picks[16]))
 end)
 
 print(("bis auto: %d cases passed"):format(count))

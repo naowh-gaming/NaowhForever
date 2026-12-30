@@ -733,6 +733,14 @@ do
         math.abs(SW.Gain(34, 16, w, power, 17) - SW.Gain(35, 16, w, power, 17)) < 1e-6)
     state.worn[17], state.talentHit, state.worn[6] = nil, 6, nil
     local before = SW.Power(w)
+    check("the room under the cap is what talents leave, your gear aside", SW.HitRoom("hit") == 2)
+    check("a weapon in the off hand leaves room up to 27%", SW.HitRoom("hit", 8) == 21)
+    state.worn[6] = 32
+    check("gear's hit takes none of that room", SW.HitRoom("hit") == 2)
+    state.worn[6], state.talentHit = nil, 9
+    check("past the cap from talents: no room", SW.HitRoom("hit") == 0)
+    state.talentHit = 6
+    SW.Power(w)
     state.secret = true
     state.talentHit = 0
     check("secret stats: hit as last read", math.abs(SW.Gain(30, 10, w, SW.Power(w)) - 100 * 2 * w.hit / before) < 1e-6)

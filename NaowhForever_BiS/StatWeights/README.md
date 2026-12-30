@@ -76,7 +76,8 @@ The percent is the item's weighted stats minus what you wear there, over what yo
 worth now (your five stats as the game sums them, the rest from your gear; a weapon's damage
 per second counts too, the off hand's at half, a hunter's ranged weapon's instead). Hit counts
 only up to the hit cap, your talents' and race's hit included: 8% for attacks (27% with a weapon
-in each hand), 17% for spells. The BiS List's Gear Score card shows only the hit that counts. An
+in each hand), 17% for spells. The BiS List's Gear Score card shows only the hit that counts, and
+Auto BiS stops adding hit there. An
 estimate: it orders upgrades, it does not promise a number on a meter.
 
 ## Layout
@@ -226,9 +227,9 @@ StatWeights/
   it. Mana and Feral Attack Power have no stat here and are left out, and so is a negative weight.
 - Weights are checked against the item tables of Wowhead's BiS guides: of two items a guide ranks apart
   (BiS, Great, Good, Option), the weights should price the better one higher. Wowhead also gives numbers
-  for Retribution, Protection Paladin and Protection Warrior, and puts hit first for most fighters; those
-  hold until the hit cap, which the Auto list does not know, so it would stack hit far past it. These
-  specs keep the simmed weights.
+  for Retribution, Protection Paladin and Protection Warrior, and puts hit first for Arms, Combat,
+  Subtlety, Fury and Shadow. Those price its own items worse than the simmed weights or bring the Auto
+  list further from its raid set, so these specs keep the simmed ones.
 - MythicSim's Weapon damage is a point of damage a swing: a weapon's dps weight is it times
   `SPEED` (2.6), two thirds of it for a rogue's two weapons, since the off hand counts half.
 - Healer Mana's Spirit is 0.25 mana a second a point under 50 Spirit and 0.125 from 50, as

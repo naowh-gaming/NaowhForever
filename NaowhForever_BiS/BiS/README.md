@@ -168,13 +168,19 @@ your Second List: what Bag Space, Destroy Cheapest, the Scrap Marker and Disench
 - Generate BiS List offers the same Pre-raid and Raid picks as Use This List on those tabs.
   If the spec has no published list, its tab opens so you can review any fallback first.
 - Auto BiS makes a spec-only list marked `auto` ("Auto <Spec>"),
-  uses it and shows Your List. While it is the list you use, it is refilled when you level or change gear: each slot
+  uses it and shows Your List. While it is the list you use, it is refilled when you level or change gear or
+  talents: each slot
   gets the items worth most to your spec's weights, best first (`PICKS`, 3), from what you wear, the
   spec's ranking, its leveling lists and the Journal's drops near your level, that your class can
   use and that need no more than Levels Ahead (`bisAutoAhead`, default 5) levels over yours. What
   you wear competes, so the list never asks you to wear worse. Trinkets go in the order of Wowhead's guide (its raid set's first),
   then MythicSim's sim order (the spec's `trinkets`), and those neither ranks after them by weights:
   weights give an on-use or proc trinket next to nothing.
+- Hit past the cap counts for nothing over the Auto list's whole set, by the same caps as the upgrade
+  percent (`SW.HitRoom`: what your talents, race, set bonuses and enchants leave). When the picks go past
+  it, hit's weight is halved toward the price where they just fit (`FitHit`, `HIT_STEPS`), and the set
+  worth the most with only the hit that counts is kept: within half a percent of the best set found for
+  every spec at 60. The backups are ranked at that price too. Hit and spell hit are fitted apart.
 - An item's level (`R.ReqLevel`) is the level you can first take a quest that rewards it when that is
   higher than its own: many classic quest rewards need no level (Thrash Blade, from a level 45
   Maraudon quest), so the Auto list picked them for low-level characters.
