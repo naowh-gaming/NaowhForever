@@ -234,12 +234,17 @@ NaowhForever_Market/
   would pass the window's right edge starts a row under the first tab of the row above. Blizzard's window is 800
   wide and LibAHTab only ever adds to one line, so a few auction addons ran their tabs off its side. Blizzard's
   three tabs are read, never moved. A tab that fits keeps its place: 3 after the one before, LibAHTab's own gap.
-  Rows are 4 apart, enough for the picked tab's taller art not to cover the row under it.
+  Rows are 4 apart, enough for the picked tab's taller art not to cover the row under it. Each is anchored to
+  Blizzard's Buy tab at a worked out offset, not to the tab before it: an addon that hangs its own tab on a later
+  one would otherwise anchor in a circle, which is a Lua error in that addon.
 - Other addons' tabs are found under the auction house, not in LibAHTab's list: an addon that makes its tab itself
   puts it right after Blizzard's Auctions tab, where LibAHTab's first one goes too. They are the shown buttons one or
   two levels down with `LeftActive` and `Text` (Blizzard's bottom tab template) whose middle is below the window.
 - An addon can put its tab back on its own while the auction house is open (WaylaidCost does on every page change),
-  which would pull the rest of its row off the side, so a `SetPoint` on another addon's tab places them all again.
+  or size it again after placing it (OneForAll and WaylaidCost do), so a `SetPoint` or a new size on another addon's
+  tab places them all again.
+- While Full Window covers Blizzard's window, `ns.MarketAuctionTabs` gives Blizzard's Auctions tab, so Scan Prices
+  waits under the window. On a row of its own it stuck out below, unseen but still taking clicks.
 - An addon can make its LibAHTab tab a frame after Blizzard's window opens (TransmogSweep does), later than the
   tabs are placed, so each new one (`CreateTab`) places them again. Without it both took the same spot until the
   next visit.

@@ -176,6 +176,7 @@ local Activate
 
 local function Changed()
     if ns.AuctionWindowChanged then ns.AuctionWindowChanged() end
+    if ns.AuctionTabsPlaced then ns.AuctionTabsPlaced() end
 end
 
 local function Close()
@@ -546,6 +547,7 @@ function ns.MarketAuctionWindow()
 end
 
 function ns.MarketAuctionTabs()
+    if Market.Window.Covering() then return ah.AuctionsTab end
     if row and row:IsShown() then return row.last, row.first end
 end
 

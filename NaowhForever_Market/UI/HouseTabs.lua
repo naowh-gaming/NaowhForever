@@ -204,29 +204,30 @@ end
 local function Follow(row, tab)
     if followed[tab] then return end
     followed[tab] = true
-    hooksecurefunc(tab, "SetPoint", function()
+    local function PlaceAgain()
         if row:IsShown() and not row.placing then HouseTabs.Place(row) end
-    end)
+    end
+    hooksecurefunc(tab, "SetPoint", PlaceAgain)
+    tab:HookScript("OnSizeChanged", PlaceAgain)
 end
 
 function HouseTabs.Place(row)
     local ah = row:GetParent()
-    local first, last = ah.BuyTab, ah.AuctionsTab
-    local left, right, edge = first:GetLeft(), last:GetRight(), ah:GetRight()
+    local buy = ah.BuyTab
+    local first, last = buy, ah.AuctionsTab
+    local left = buy:GetLeft()
+    local edge = ah:GetRight() - left
     local seam = last:GetLeft() - ah.SellTab:GetRight()
-    local drop = 0
+    local x, drop = last:GetRight() - left, 0
     local function Add(tab, gap)
         local width = tab:GetWidth()
-        tab:ClearAllPoints()
-        if right + gap + width > edge then
-            tab:SetPoint("TOPLEFT", first, "BOTTOMLEFT", 0, -ROW_GAP)
-            drop = drop + first:GetHeight() + ROW_GAP
-            first, right = tab, left + width
-        else
-            tab:SetPoint("TOPLEFT", last, "TOPRIGHT", gap, 0)
-            right = right + gap + width
+        if x + gap + width > edge then
+            x, gap, drop = 0, 0, drop + first:GetHeight() + ROW_GAP
+            first = tab
         end
-        last = tab
+        tab:ClearAllPoints()
+        tab:SetPoint("TOPLEFT", buy, "TOPLEFT", x + gap, -drop)
+        x, last = x + gap + width, tab
     end
     row.placing = true
     for _, tab in ipairs(AddedTabs(ah)) do

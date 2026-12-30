@@ -363,6 +363,8 @@ local styled = row.styled
 RunTimers()
 check("and drawn again a frame later, once a skin has had its turn", row.styled == styled + 1)
 local lastTab, rowStart = ns.MarketAuctionTabs()
+local scanTab
+ns.AuctionTabsPlaced = function() scanTab = ns.MarketAuctionTabs() end
 check("QoL's Scan Prices hears the last tab placed and the first of its row", lastTab == row.buttons[4]
     and rowStart == ah.BuyTab)
 
@@ -549,8 +551,9 @@ check("with Full Window on, The Market's window covers Blizzard's", covering and
 check("down to the tabs' last row", covering.drop == 36)
 check("Blizzard's window is faded out, not hidden", ah.alpha == 0 and ah.shown)
 check("and keeps its own strata, so the window covers it from one above", ah.strata == "MEDIUM")
-check("and the panel and the tabs under Blizzard's window stay away", not Dock.Shown() and not row.shown
-    and ns.MarketAuctionTabs() == nil)
+check("and the panel and the tabs under Blizzard's window stay away", not Dock.Shown() and not row.shown)
+check("Scan Prices goes back beside Blizzard's Auctions tab, under the window that covers it",
+    scanTab == ah.AuctionsTab)
 check("Professions' panels sit beside the window", ns.MarketAuctionWindow() == window)
 check("bag items and Farm's Sell count it as at the auction house", Dock.AtAuction())
 check("nothing sits above Blizzard's window", buttons == 0)
@@ -561,6 +564,7 @@ check("right-clicking a bag item opens the window's Sell with it", opened == "se
 
 covering.aside()
 check("its Blizzard button fades Blizzard's window back in and lets go of it", ah.alpha == 1 and not covering)
+check("and Scan Prices follows the last tab again", scanTab == row.buttons[4])
 check("with the panel and the tabs under it, as without Full Window", Dock.Shown() and row.shown
     and ah.strata == "HIGH")
 local back = lastButton

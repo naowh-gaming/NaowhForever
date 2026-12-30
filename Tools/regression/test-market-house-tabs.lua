@@ -22,11 +22,22 @@ function Top(f)
 end
 function Bottom(f) return f.bottom or Top(f) - f.h end
 
+local function DependsOn(f, on)
+    if f == on then return true end
+    for _, point in ipairs(f.points or {}) do
+        if type(point[2]) == "table" and DependsOn(point[2], on) then return true end
+    end
+    return false
+end
+
 local function Region(kind, parent)
     local r = { kind = kind, parent = parent, points = {}, shown = true, scripts = {}, children = {}, regions = {} }
     if parent then parent.regions[#parent.regions + 1] = r end
     function r:GetObjectType() return self.kind end
-    function r:SetPoint(...) self.points[#self.points + 1] = { ... } end
+    function r:SetPoint(point, to, ...)
+        assert(type(to) ~= "table" or not DependsOn(to, self), "Cannot anchor to a region dependent on it")
+        self.points[#self.points + 1] = { point, to, ... }
+    end
     function r:ClearAllPoints() self.points = {} end
     function r:GetPoint(i) local p = self.points[i or 1]; if p then return unpack(p) end end
     function r:GetNumPoints() return #self.points end
@@ -78,6 +89,15 @@ local function Frame(kind, parent)
     function f:GetRight() return Right(self) end
     function f:GetBottom() return Bottom(self) end
     function f:GetWidth() return self.w end
+    function f:SetWidth(w)
+        local was = self.w
+        self.w = w
+        if was ~= w and self.scripts.OnSizeChanged then self.scripts.OnSizeChanged(self) end
+    end
+    function f:HookScript(name, hook)
+        local original = self.scripts[name]
+        self.scripts[name] = function(...) if original then original(...) end; hook(...) end
+    end
     function f:GetCenter() return (Left(self) + Right(self)) / 2, (Top(self) + Bottom(self)) / 2 end
     function f:GetChildren() return unpack(self.children) end
     function f:IsObjectType(name) return self.kind == name end
@@ -192,9 +212,10 @@ check("as tall as Blizzard's, on its layer", farm.h == 32 and farm.level == 5)
 check("each label in Blizzard's own font, at its offset", farm.label.fontObject == NORMAL
     and farm.label.text == "Farm" and graph.label.text == "Price Graph" and farm.label.points[1][3] == 2)
 check("sized as Blizzard sizes its tabs", farm.w == 70 and graph.w == #"Price Graph" * 6 + 40)
+local seam = tabs[3].left - tabs[2].right
 check("following Blizzard's last tab, with the same seam as between its tabs",
-    farm.points[1][2] == tabs[3] and farm.points[1][4] == tabs[3].left - tabs[2].right
-    and graph.points[1][2] == farm and reagents.points[1][2] == graph)
+    Left(farm) == Right(tabs[3]) + seam and Left(graph) == Right(farm) + seam
+    and Left(reagents) == Right(graph) + seam and Top(farm) == Top(tabs[3]) and Top(reagents) == Top(farm))
 check("on Blizzard's tab art, copied piece by piece", farm.art.Left.atlas == PIECES.Left
     and farm.art.MiddleActive.atlas == PIECES.MiddleActive and farm.art.LeftHighlight.atlas == PIECES.LeftHighlight
     and farm.art.Left.atlasSize and farm.art.Middle.tile and farm.art.LeftHighlight.alpha == 0.4
@@ -244,7 +265,7 @@ writes = 0
 Draw(row, "prices")
 check("under a skin, the stock art is hidden and the skin's flat block drawn", not farm.art.Left.shown
     and not farm.art.LeftActive.shown and not farm.art.LeftHighlight.shown and farm.fill.shown)
-check("at the skin's height and seam", farm.h == 30 and farm.points[1][4] == 1)
+check("at the skin's height and seam", farm.h == 30 and Left(farm) == Right(tabs[3]) + 1)
 check("in the skin's font", farm.label.font[1] == "skin.ttf" and farm.label.font[2] == 11
     and farm.label.font[3] == "OUTLINE" and farm.label.points[1][3] == 0)
 check("with its idle and picked label colours", farm.label.color[4] == 0.5 and graph.label.color[4] == 1)
@@ -323,7 +344,7 @@ local shopping = Added(shared, 80, shared, "TOPLEFT")
 Draw(row, nil)
 check("an added tab that fits stays right where its addon put it", Left(shopping) == tabs[3].right + 3
     and Top(shopping) == Top(tabs[3]))
-check("The Market's tabs follow it", farm.points[1][2] == shopping and row.drop == 0)
+check("The Market's tabs follow it", Left(farm) == Right(shopping) + 3 and row.drop == 0)
 
 local selling = Added(shared, 80, shopping)
 local cancelling = Added(shared, 95, selling)
@@ -344,7 +365,6 @@ check("tabs that addons made on their own no longer sit on top of the library's"
     alone, direct }))
 check("with more than fit, none passes the window's edge and none covers another", Laid(all))
 check("the ones over the edge start a second row under the first tab", row.first ~= tabs[1]
-    and row.first.points[1][2] == tabs[1] and row.first.points[1][3] == "BOTTOMLEFT"
     and Left(row.first) == tabs[1].left and Top(row.first) == Bottom(tabs[1]) - 4)
 check("and the drop is that row's height", row.drop == 36 and row.last == reagents)
 check("Blizzard's three tabs are only read", writes == 0)
@@ -356,10 +376,18 @@ placedCalls = 0
 cancelling:ClearAllPoints()
 cancelling:SetPoint("TOPLEFT", selling, "TOPRIGHT", 3, 0)
 check("a tab its addon puts back is placed again at once, a single time", Laid(all) and placedCalls == 1)
+alone:ClearAllPoints()
+alone:SetPoint("LEFT", direct, "RIGHT", 3, 0)
+check("so is one its addon hangs on a later tab, with no anchor going in a circle", Laid(all))
+cancelling:SetWidth(700)
+check("a tab that grows moves the ones after it", Laid(all) and row.drop == 72)
+cancelling:SetWidth(95)
+check("and one that shrinks lets them back up", Laid(all) and row.drop == 36)
+placedCalls = 0
 rowShown = false
 alone:ClearAllPoints()
 alone:SetPoint("TOPLEFT", own, "TOPLEFT", 3, 0)
-check("with The Market's tabs away, other addons place their own", alone.points[1][2] == own and placedCalls == 1)
+check("with The Market's tabs away, other addons place their own", alone.points[1][2] == own and placedCalls == 0)
 rowShown = true
 
 for i = 1, 6 do all[#all + 1] = Added(shared, 120, i == 1 and cancelling or all[#all]) end
