@@ -8747,6 +8747,7 @@ L["Prints the last hidden messages to chat."] = "将最近隐藏的消息输出�
 L["The simmed stat weights each damage and tank spec starts with, the BiS List's level-60 picks and trinket order, and the sim its Sim on MythicSim exports to."] = "每个伤害和坦克专精初始使用的模拟属性权重、BiS列表的60级选择和饰品排序，以及其“在 MythicSim 模拟”导出到的模拟。"
 L["Expertise %"] = "精准 %"
 L["Armor Penetration"] = "护甲穿透"
+L["Spell Piercing"] = "法术穿透"
 L["Block Value"] = "格挡值"
 L["% mana|r"] = "% 法力值|r"
 L["2 minutes"] = "2分钟"

@@ -10453,6 +10453,7 @@ L["Prints the last hidden messages to chat."] = "Affiche les derniers messages m
 L["The simmed stat weights each damage and tank spec starts with, the BiS List's level-60 picks and trinket order, and the sim its Sim on MythicSim exports to."] = "Les poids des caractéristiques simulés de départ de chaque spécialisation de dégâts et de tank, les choix de niveau 60 et l'ordre des bijoux de la liste BiS, et la simulation vers laquelle exporte son bouton Sim on MythicSim."
 L["Expertise %"] = "Expertise %"
 L["Armor Penetration"] = "Pénétration d'armure"
+L["Spell Piercing"] = "Pénétration des sorts"
 L["Block Value"] = "Valeur de blocage"
 L["% mana|r"] = "% mana|r"
 L["2 minutes"] = "2 minutes"

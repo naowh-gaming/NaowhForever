@@ -261,6 +261,23 @@ do
         check("and its crit off a crit item: " .. key, (weights.scrit or 0) > 0
             and math.abs(SW.Worth({ ITEM_MOD_CRIT_RATING_SHORT = 14 }, weights) - weights.scrit) < 1e-9)
     end
+    -- Spell Piercing counts by the point, as an item gives it and a simulator names it.
+    check("a caster's Spell Piercing", math.abs(SW.Worth({ ITEM_MOD_SPELL_PENETRATION_SHORT = 10 },
+        SW.For("destruction-warlock")) - 10 * SW.For("destruction-warlock").pierce) < 1e-9)
+    check("a simulator's too", SW.Import('( Pawn: v1: "x": Class=Mage, SpellPen=1.5, SpellDamage=1 )', "fire-mage")
+        and SW.For("fire-mage").pierce == 1.5)
+    SW.Reset("fire-mage")
+    -- What Wowhead's stat guides rank, point for point.
+    for _, key in ipairs({ "holy-paladin", "discipline-priest", "holy-priest", "restoration-shaman" }) do
+        local weights = SW.For(key)
+        check("a healer: healing, then Intellect, then Spirit: " .. key, weights.heal >= weights.int
+            and weights.int > weights.spi)
+    end
+    local resto = SW.For("restoration-druid")
+    check("a Restoration druid: Spirit first", resto.spi > resto.heal and resto.heal > resto.int)
+    check("Destruction: fire over shadow", SW.For("destruction-warlock").fire > SW.For("destruction-warlock").shadow)
+    check("Demonology and Affliction: shadow over fire", SW.For("demonology-warlock").shadow
+        > SW.For("demonology-warlock").fire and (SW.For("affliction-warlock").fire or 0) == 0)
     -- A fighter's hit and crit off the same ratings; a percent from its rating.
     local fury = SW.For("fury-warrior")
     check("a fighter's hit item: its hit", math.abs(SW.Worth({ ITEM_MOD_HIT_RATING_SHORT = 20 }, fury)
@@ -467,14 +484,14 @@ do
         and SW.For(key).spi == 0.5 and SW.For(key).str == SW.Default(key, "str") and SW.For(key).fire == nil)
     -- A simulator's export: its stats for the spec on the page, the rest to 0.
     ok = SW.Import('( Pawn: v1: "Combat WoWSims Weights": Class=Rogue,Agility=2.100,Ap=1.000,'
-        .. 'HitRating=13.200,MeleeDps=3.000,RangedDps=9.000,SpellPen=1.000 )', key)
+        .. 'HitRating=13.200,MeleeDps=3.000,RangedDps=9.000,Mana=1.000 )', key)
     local weights = SW.For(key)
     check("a WoWSims export: its stats", ok and weights.agi == 2.1 and weights.ap == 1 and weights.hit == 13.2
         and weights.dps == 3)
     check("what it does not name goes to 0, what we have no stat for is left out", weights.str == 0
         and weights.crit == 0 and weights.sta == 0)
     check("another class's export is refused", not SW.Import('( Pawn: v1: "x": Class=Mage, Intellect=1 )', key))
-    check("one with no stat we read is refused", not SW.Import('( Pawn: v1: "x": SpellPen=1 )', key))
+    check("one with no stat we read is refused", not SW.Import('( Pawn: v1: "x": Mana=1 )', key))
     check("a line that is not ours is refused", not SW.Import("hello") and not SW.Import("NFSW1:nobody:agi=1")
         and not SW.Import("NFSW1:combat-rogue:agi=x"))
 end
@@ -1008,7 +1025,7 @@ do
     check("percents and weapon dps apart; an enchant's weapon damage is worked out",
         Shown(2) == "Weapon DPS,Hit %,Crit %,Haste %,Expertise %")
     check("each list under its title", weights.groups[1].text == "PER POINT" and weights.groups[2].text == "PER 1% OR WEAPON DPS")
-    check("the footer says whose weights", window.note.text.text == "Default weights  -  2 Dec 2026"
+    check("the footer says whose weights", window.note.text.text == "Default weights  -  30 Dec 2026"
         and window.reset.alpha == 0.35 and window.reset.mouse == false)
     check("what the tooltip line looks like", window.sample.text:find("Assassination", 1, true)
         and window.sample.text:find("+9% upgrade", 1, true))
@@ -1347,8 +1364,8 @@ do
     S.Set("fightLength", 300)
     check("a longer fight: the pool counts for less", SW.For(key).int < w.int)
     check("not a healer: untouched", SW.For("shadow-priest").int == SW.Default("shadow-priest", "int"))
-    SW.Set(key, "spi", 0.9)
-    check("a Spirit of your own stays yours", SW.For(key).spi == 0.9 and not SW.Derived(key, "spi"))
+    SW.Set(key, "spi", 1.1)
+    check("a Spirit of your own stays yours", SW.For(key).spi == 1.1 and not SW.Derived(key, "spi"))
     check("Export shares your own weights, not the worked-out ones", not SW.Export(key):find("int=", 1, true))
     SW.Reset(key)
     local ok = SW.Import('( Pawn: v1: "Total (3 fights)": Class=Priest, Spec=1, Healing=1.00, SpellCritRating=0.50, '

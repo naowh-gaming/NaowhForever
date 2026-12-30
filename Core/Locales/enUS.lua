@@ -9079,6 +9079,7 @@ L["For later levels"] = true
 L["The simmed stat weights each damage and tank spec starts with, the BiS List's level-60 picks and trinket order, and the sim its Sim on MythicSim exports to."] = true
 L["Expertise %"] = true
 L["Armor Penetration"] = true
+L["Spell Piercing"] = true
 L["Block Value"] = true
 L["% mana|r"] = true
 L["2 minutes"] = true
