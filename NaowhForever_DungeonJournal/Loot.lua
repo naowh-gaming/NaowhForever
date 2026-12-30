@@ -105,7 +105,7 @@ function Loot.LevelFits(level, filters)
 end
 local LevelFits = Loot.LevelFits
 
-function Loot.Usable(itemID)
+function Loot.Usable(itemID, ownArmor)
     local classes = ClassLocks[itemID]
     if classes then
         classBit = classBit or 2 ^ (select(3, UnitClass("player")) - 1)
@@ -113,7 +113,10 @@ function Loot.Usable(itemID)
     end
     local facts = J.Facts(itemID)
     if facts == nil or ClassCanUse(playerClass, facts) then return true end
-    return Loot.Rank(itemID) ~= nil and ClassCanWear(playerClass, facts, UnitLevel("player"))
+    if ownArmor or Loot.Rank(itemID) == nil then return false end
+    local SW = ns.StatWeights
+    if SW and SW.Class() ~= playerClass then return false end
+    return ClassCanWear(playerClass, facts, UnitLevel("player"))
 end
 
 function Loot.Rank(itemID)
@@ -296,7 +299,7 @@ end
 
 function Loot.ListNewLooks(items, filters, new, looks)
     for i = 1, #items do
-        if Shown(items[i], filters) then
+        if (not filters.usableOnly or Loot.Usable(items[i], true)) and Shown(items[i], filters) then
             local look = Appearance(items[i])
             if look ~= nil then looks = looks + 1 end
             if look == false then new = new + 1 end

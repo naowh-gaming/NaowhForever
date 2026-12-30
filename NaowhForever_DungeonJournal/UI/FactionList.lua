@@ -252,12 +252,12 @@ local function Unlocked(faction, reaction)
         c = {}
         counted[faction] = c
     end
-    local skills = SkillsKey()
+    local skills, level = SkillsKey(), UnitLevel("player")
     if c.total == nil or c.reaction ~= reaction or c.usable ~= filters.usableOnly or c.mine ~= filters.myRecipes
         or c.skills ~= skills or c.minLevel ~= filters.minLevel or c.maxLevel ~= filters.maxLevel
-        or c.bisOn ~= filters.bisOn then
+        or c.bisOn ~= filters.bisOn or c.level ~= level then
         c.reaction, c.usable, c.mine, c.skills = reaction, filters.usableOnly, filters.myRecipes, skills
-        c.minLevel, c.maxLevel, c.bisOn = filters.minLevel, filters.maxLevel, filters.bisOn
+        c.minLevel, c.maxLevel, c.bisOn, c.level = filters.minLevel, filters.maxLevel, filters.bisOn, level
         c.unlocked, c.total = Rep.Unlocked(faction, reaction, filters)
     end
     return c.unlocked, c.total
