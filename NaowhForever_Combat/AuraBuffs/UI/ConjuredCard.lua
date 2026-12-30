@@ -38,7 +38,7 @@ Settings.Page(A.PAGE, S):Card({
         { key = "conjuredShards", label = "Warn Below Shards", slider = SHARDS, hidden = NotWarlock,
           help = "Disable creation below this many Soul Shards without blocking an existing stone." },
         { key = "conjuredAuto", label = "Fill Trades Automatically", toggle = true, needs = NotManual, why = MANUAL,
-          help = "Adds your supplies when a trade with a group member opens. You still accept it yourself." },
+          help = "Adds your supplies when a trade with a group member opens; you still accept it yourself." },
         { key = "conjuredManual", label = "Manual Placement Only", toggle = true,
           help = "Show the bag slot to drag instead of adding an item on click." },
         { key = "conjuredAnnounce", label = "Announcement Menu", toggle = true,

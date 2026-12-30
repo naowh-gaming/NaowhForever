@@ -14,7 +14,8 @@ defaults come from `ns.FEATURES.auraBuffs`.
   - Target a group member in range and left-click a stocked icon to open the trade.
   - Turn on Fill Trades Automatically to add your stone, or water and food up to their limits,
     whenever a trade with a group member opens, whoever opened it. Each trade is filled once, so
-    a stack you take back out stays out. Warriors and Rogues get no water.
+    a stack you take back out stays out. Warriors and Rogues get no water. An imported profile
+    leaves it off unless you tick it under Also Import.
   - Otherwise, left-click Add in the open trade for one full stack or one stone at a time.
     Set separate water and food limits. There are six exchange slots in total. Hover for the bag
     location or use Manual Placement Only and drag the stack. Right-click to review. Always
