@@ -79,6 +79,7 @@ ns.Shared.Settings.Page("QoL/Loot & Items", S):Card({
         { key = "lootBindConfirm", label = "Skip Bind on Pickup Confirmation", toggle = true,
           help = "Answers the will-bind prompt for you when you loot or roll on a Bind on Pickup item." },
         { key = "autoGreed", label = "Auto Greed Green Items", toggle = true,
+          needs = ns.GamepadFree, why = ns.GamepadWhy,
           help = "Rolls Greed for you on green items in dungeons, except those on your BiS lists." },
     },
 })
