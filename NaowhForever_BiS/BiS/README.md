@@ -172,7 +172,7 @@ your Second List: what Bag Space, Destroy Cheapest, the Scrap Marker and Disench
   gets the items worth most to your spec's weights, best first (`PICKS`, 3), from what you wear, the
   spec's ranking, its leveling lists and the Journal's drops near your level, that your class can
   use and that need no more than Levels Ahead (`bisAutoAhead`, default 5) levels over yours. What
-  you wear competes, so the list never asks you to wear worse. Trinkets go in the order of Wowhead's guide,
+  you wear competes, so the list never asks you to wear worse. Trinkets go in the order of Wowhead's guide (its raid set's first),
   then MythicSim's sim order (the spec's `trinkets`), and those neither ranks after them by weights:
   weights give an on-use or proc trinket next to nothing.
 - An item's level (`R.ReqLevel`) is the level you can first take a quest that rewards it when that is
