@@ -17,6 +17,7 @@ local REFRESH_DELAY = 0.5
 local HIT_STEPS = 7
 local PAIR = Items.PAIR
 local AFTER = { [12] = 11, [14] = 13, [OFF_HAND] = MAIN_HAND }
+local BEFORE = { [11] = 12, [13] = 14, [MAIN_HAND] = OFF_HAND }
 local TRINKETS = { [13] = true, [14] = true }
 local EVENTS = { "PLAYER_LEVEL_UP", "PLAYER_EQUIPMENT_CHANGED", "LEARNED_SPELL_IN_SKILL_LINE",
     "TRAIT_CONFIG_UPDATED", "ACTIVE_TALENT_GROUP_CHANGED" }
@@ -133,12 +134,14 @@ local function Kept(slot)
     return keeper and keeper.kept and keeper.kept[slot]
 end
 
-local function HitKept()
+local function WeighKept(weights)
     for _, gear in ipairs(Items.GEAR_SLOTS) do
-        local id = Kept(gear[1]) and keeper.slots[gear[1]]
+        local slot = gear[1]
+        local id = Kept(slot) and keeper.slots[slot]
         local stats = id and SW.Stats(id)
         if stats then
             ownHits[id] = ownHits[id] or Hits(stats)
+            worths[slot][id] = worths[slot][id] or SW.Worth(stats, weights, SW.DpsShare(slot))
         elseif id then
             Wait(id)
         end
@@ -167,9 +170,11 @@ end
 local function PairWeapons()
     local main, off, offScores = ranked[MAIN_HAND], ranked[OFF_HAND], scores[OFF_HAND]
     local byID = scores[MAIN_HAND]
+    local kept = Kept(OFF_HAND)
     for _, id in ipairs(main) do
         local other = off[1] == id and off[2] or off[1]
-        if other and not Items.IsTwoHand(id) then byID[id] = byID[id] + offScores[other] end
+        if kept then other = keeper.slots[OFF_HAND] end
+        if other and not Items.IsTwoHand(id) then byID[id] = byID[id] + (offScores[other] or 0) end
     end
     sortBy = byID
     table.sort(main, ByScore)
@@ -192,8 +197,13 @@ local function Choose(weights)
         if Kept(slot) then
             chosen[slot] = B.Picks(keeper, slot, chosen[slot])
         else
-            local before = AFTER[slot] and chosen[AFTER[slot]][1]
-            chosen[slot] = Take(ranked[slot], before, chosen[slot] or {})
+            local paired
+            if AFTER[slot] then
+                paired = chosen[AFTER[slot]][1]
+            elseif Kept(BEFORE[slot]) then
+                paired = keeper.slots[BEFORE[slot]]
+            end
+            chosen[slot] = Take(ranked[slot], paired, chosen[slot] or {})
         end
     end
     local main = chosen[MAIN_HAND][1]
@@ -280,7 +290,7 @@ function Auto.Build(spec, list)
     wipe(ownHits)
     wipe(hitPrice)
     for _, gear in ipairs(Items.GEAR_SLOTS) do Weigh(gear[1], weights) end
-    HitKept()
+    WeighKept(weights)
     Choose(weights)
     for _, kind in ipairs(SW.HIT_KINDS) do FitHit(kind, weights) end
     Listen()

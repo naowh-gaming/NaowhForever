@@ -82,7 +82,7 @@ local function Fixture(o)
             return { str = o.worth[id] or 0, agi = (o.agi or {})[id] or 0, hit = (o.hit or {})[id] or 0 }
         end,
         Worth = function(stats, weights)
-            return stats.str * weights.str + stats.agi * (weights.agi or 0) + stats.hit * (weights.hit or 0)
+            return stats.str * weights.str + stats.agi * (weights.agi or 0) + stats.hit * ((weights.hit or 0) + (weights.shit or 0))
         end,
         HIT_KINDS = { "hit", "shit" },
         HitOf = function(stats) return stats.hit end,
@@ -94,7 +94,7 @@ local function Fixture(o)
     dofile("Tools/regression/plan_stub.lua")(env, ns.StatWeights)
     Load({ FILES[3] }, env)
     return { Auto = B.Auto, list = list, spec = spec, requested = requested, B = B, timers = timers, frame = frame,
-        frames = frames }
+        frames = frames, weights = o.weights }
 end
 
 local count = 0
@@ -341,6 +341,10 @@ Case("hit past the cap is not stacked: the set keeps what fits where it costs le
     m = HitFixture({ room = 0 })
     picks = m.Auto.Build(m.spec)
     assert(picks[1][1] == 1 and picks[11][1] == 10 and picks[12][1] == 11, "at the cap already: by the other stats")
+    m = HitFixture({ room = 5 })
+    m.weights.hit, m.weights.shit = nil, 2
+    picks = m.Auto.Build(m.spec)
+    assert(picks[1][1] == 1 and picks[11][1] == 10 and picks[12][1] == 11, "spell hit has its own cap")
 end)
 
 Case("a talent change moves the room under the cap, so the list is filled again", function()
@@ -391,6 +395,34 @@ Case("a slot you changed yourself fills the cap with your item, not with the pic
     m = Fixture(o)
     m.Auto.Fill(o.list)
     assert(m.requested[4] and m.frame.events.GET_ITEM_INFO_RECEIVED, "yours not loaded yet: waited on")
+end)
+
+Case("a ring you keep in Ring 2 is not picked for Ring 1 too", function()
+    local o = { room = 5, ranked = { [1] = { 1, 2 }, [11] = { 10, 11 }, [12] = { 10, 11 } }, weights = { str = 1, hit = 2 },
+        worth = { [1] = 5, [2] = 4, [10] = 8, [11] = 9 }, hit = { [2] = 2, [11] = 3 } }
+    o.list = { auto = true, slots = { [12] = 11 }, extra = {}, kept = { [12] = true } }
+    local m = Fixture(o)
+    m.Auto.Fill(o.list)
+    assert(o.list.slots[11] == 10 and o.list.slots[12] == 11, tostring(o.list.slots[11]))
+    assert(o.list.slots[1] == 2, "its 3% counts once, which leaves room for the head's 2%")
+end)
+
+Case("a main hand is weighed with the off hand you keep, none included", function()
+    local function Filled(slots, worth)
+        local o = { ranked = { [16] = { 20, 21 }, [17] = { 22 } }, worth = worth }
+        o.list = { auto = true, slots = slots, extra = {}, kept = { [17] = true } }
+        Fixture(o).Auto.Fill(o.list)
+        return o.list.slots
+    end
+    assert(Filled({}, { [20] = 5, [21] = 8, [22] = 5 })[16] == 21, "you emptied it, so the best off hand is no help")
+    assert(Filled({ [17] = 24 }, { [20] = 5, [21] = 8, [22] = 1, [24] = 4 })[16] == 20, "yours counts, ranked or not")
+end)
+
+Case("a two-hander you keep leaves the off hand empty", function()
+    local o = { ranked = { [16] = { 20 }, [17] = { 22 } }, worth = { [20] = 5, [21] = 1, [22] = 5 } }
+    o.list = { auto = true, slots = { [16] = 21, [17] = 22 }, extra = {}, kept = { [16] = true } }
+    Fixture(o).Auto.Fill(o.list)
+    assert(o.list.slots[16] == 21 and o.list.slots[17] == nil)
 end)
 
 Case("filled while your stats are secret, the list is filled again once that lifts", function()
