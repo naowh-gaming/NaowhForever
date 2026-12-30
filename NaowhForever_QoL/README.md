@@ -794,7 +794,9 @@ NaowhForever_QoL/
   added through LibAHTab (Auctionator's Shopping, Selling, Cancelling and Auctionator), read from the
   library's `internalState.Tabs`, which is not public API; without either it sits next to Auctions.
   Those tabs can be made on the same AUCTION_HOUSE_SHOW, after us, so the button is placed again
-  a frame later.
+  a frame later. The Market also gives the first tab of its last row: when the button would pass the window's
+  right edge it starts a row under that one. It says when it places its tabs (`ns.AuctionTabsPlaced`), and the
+  button is placed again.
 - Blizzard allows one full replication scan every 15 minutes (`SCAN_COOLDOWN` 900s). The
   listings arrive all at once and are read 1000 a frame (`CHUNK`), so a large auction house does
   not stall; bid-only listings are skipped. The profession window's crafting profit reads these

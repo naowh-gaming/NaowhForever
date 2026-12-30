@@ -298,16 +298,10 @@ local function TabClicked(key)
     Dock.Place()
 end
 
-local function LastTab()
-    local lib = LibStub and LibStub(AH_TABS, true)
-    local added = lib and lib.internalState and lib.internalState.Tabs
-    if added and #added > 0 then return added[#added] end
-    return ah.AuctionsTab
-end
-
 local function StyleRow()
     if not (row and row:IsShown()) then return end
-    Market.HouseTabs.Style(row, LastTab(), ah.Tabs)
+    Market.HouseTabs.Style(row, { ah.BuyTab, ah.SellTab, ah.AuctionsTab })
+    Market.HouseTabs.Place(row)
     Market.HouseTabs.Paint(row, docked)
 end
 
@@ -358,7 +352,7 @@ local function Cover()
     if row then row:Hide() end
     if back then back:Hide() end
     ah:SetAlpha(0)
-    Market.Window.Cover(ah, StepAside)
+    Market.Window.Cover(ah, StepAside, row and row.drop or 0)
     Changed()
 end
 
@@ -552,10 +546,7 @@ function ns.MarketAuctionWindow()
 end
 
 function ns.MarketAuctionTabs()
-    if not (row and row:IsShown()) then return end
-    for i = #row.buttons, 1, -1 do
-        if row.buttons[i]:IsShown() then return row.buttons[i] end
-    end
+    if row and row:IsShown() then return row.last, row.first end
 end
 
 local function OnPostItem(_, location)

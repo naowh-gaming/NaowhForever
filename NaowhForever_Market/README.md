@@ -44,7 +44,7 @@ prices, and My Auctions offers a grouped auction for cancel only when its repost
 what your Shopping List and your alts' still need; a row clicked there shows its listings with Buy, and what you
 buy there or in Blizzard's window counts on that character's list. Farm, Price Graph, Reagents and Ledger tabs, after Blizzard's Auctions tab and drawn like it,
 dock The Market's own window in the panel's place; the same tab again or the window's X brings the panel
-back. Shift + drag moves the auction house with whatever is docked. Away from it, `/market` (or
+back. When these and other addons' tabs do not all fit, they wrap into rows under Blizzard's window. Shift + drag moves the auction house with whatever is docked. Away from it, `/market` (or
 `/nfmarket`) or its key binding open that window, anywhere, with four tabs along the
 bottom: Farm, the zones where your Herbalism and Mining gather the most, a zone's map with every herb
 and vein priced, and a loop through it you can follow by waypoint (click nodes to loop only their items); Reagents, what each reagent in your
@@ -147,7 +147,7 @@ NaowhForever_Market/
     Buy.lua          the Buy page: your Watch List with any item in your scans to add to it, your saved searches, Cheap Upgrades' gear, or Crates & Writs' Orders with its plan and runs, and in the full window Browse beside them
     Shopping.lua     the Shopping List page: yours and your alts' materials still to buy, counted when bought, and the picked one's listings with Buy
     Move.lua         Shift + drag moving Blizzard's auction house, and keeping it there (Market.Move)
-    HouseTabs.lua    the Farm, Price Graph, Reagents and Ledger tabs under Blizzard's window, drawn as its own tabs (Market.HouseTabs)
+    HouseTabs.lua    the Farm, Price Graph, Reagents and Ledger tabs under Blizzard's window, drawn as its own tabs, and those and other addons' tabs in rows inside its width (Market.HouseTabs)
     Dock.lua         the panel docked beside Blizzard's auction house, the tabs that dock the window there instead, or with Full Window on the window over it (Market.Dock)
     BagWorth.lua     the Bag Worth card on your bags, with your bank if you ask, and the numbers on their most valuable slots
     Tooltip.lua      The Market's lines on item tooltips
@@ -220,8 +220,8 @@ NaowhForever_Market/
   quest-item button), which could draw over them.
 - The panel's X closes only the panel, and nothing is left above Blizzard's window to bring it back: the next
   visit opens it again, and so does putting away a window docked by the tabs below.
-- Farm, Price Graph and Reagents are tabs along the bottom of Blizzard's window, one row after its last tab
-  (`AuctionsTab`, or the last tab another addon added through LibAHTab, read as QoL reads it), parented to it so
+- Farm, Price Graph and Reagents are tabs along the bottom of Blizzard's window, after its last tab
+  (`AuctionsTab`, or the last tab another addon added), parented to it so
   they show and hide with it. QoL's Scan Prices follows them (`ns.MarketAuctionTabs`). They are The Market's own
   plain buttons, never made from Blizzard's tab templates: `PanelTabButtonTemplate` puts each button in its
   parent's `Tabs` list (`parentArray`) and runs Blizzard's tab code on it. Nothing of Blizzard's is written to or
@@ -230,6 +230,16 @@ NaowhForever_Market/
   see `Shared/README.md`). The panel, a docked window and Full Window step aside while `ns.AuctionHouseShown` is
   false and come back a frame after it is true again, once the other addon has put Blizzard's window back where it
   was, so the panel's width is measured beside it. TSM's tab is made through LibAHTab, so the tabs follow it.
+- Every added tab, other addons' first and The Market's after them, is placed after the one before it, and one that
+  would pass the window's right edge starts a row under the first tab of the row above. Blizzard's window is 800
+  wide and LibAHTab only ever adds to one line, so a few auction addons ran their tabs off its side. Blizzard's
+  three tabs are read, never moved. A tab that fits keeps its place: 3 after the one before, LibAHTab's own gap.
+  Rows are 4 apart, enough for the picked tab's taller art not to cover the row under it.
+- Other addons' tabs are found under the auction house, not in LibAHTab's list: an addon that makes its tab itself
+  puts it right after Blizzard's Auctions tab, where LibAHTab's first one goes too. They are the shown buttons one or
+  two levels down with `LeftActive` and `Text` (Blizzard's bottom tab template) whose middle is below the window.
+- An addon can put its tab back on its own while the auction house is open (WaylaidCost does on every page change),
+  which would pull the rest of its row off the side, so a `SetPoint` on another addon's tab places them all again.
 - An addon can make its LibAHTab tab a frame after Blizzard's window opens (TransmogSweep does), later than the
   tabs are placed, so each new one (`CreateTab`) places them again. Without it both took the same spot until the
   next visit.
@@ -1499,7 +1509,7 @@ runs, `test-market-extras.lua` sales, `test-market-ledger.lua` the Ledger's reco
 `test-market-resale.lua` the posts it counts, each item's resale and sell rate and their tooltip lines, and
 `test-market-ledger-page.lua` its page; all load the rules through `Tools/regression/market_world.lua`.
 `test-market-dock.lua` checks the panel and the tabs beside Blizzard's window, `test-market-house-tabs.lua`
-those tabs' look, `test-market-window.lua` the window free and docked, `test-market-move.lua` Shift + drag
+those tabs' look and their rows, `test-market-window.lua` the window free and docked, `test-market-move.lua` Shift + drag
 and the spot kept, `test-market-shopping.lua` the
 Shopping List page, `test-market-tabs.lua` the tab bars, `test-market-searches.lua` the saved searches, running them
 and their share string, `test-market-search-view.lua` Buy's Watch List and Searches views, and
@@ -1522,7 +1532,7 @@ In game, at an auctioneer, with The Market on:
    tabs all work as without The Market.
 2. The panel's tabs read Buy, Sell, My Auctions and Shopping List, every label whole, with counts after
    Sell's and My Auctions'. With Professions off, Shopping List is not there.
-3. Farm, Price Graph and Reagents follow Blizzard's Auctions tab in one row, as tall as its tabs, in
+3. Farm, Price Graph and Reagents follow Blizzard's Auctions tab, as tall as its tabs, in
    their font and art, none picked; Scan Prices follows them. With EllesmereUI's skin on, they are the
    same flat dark tabs as Blizzard's, the same height and font, and a picked one has the line under it.
 4. The first item's listing count fills in top right, and its price is one step under the cheapest that
@@ -2091,3 +2101,11 @@ Resale and sell rate, with Record Gold on:
 196. Pick WoW Token in Blizzard's category list, then click a saved search: the chat line asks for another category,
      and picking one shows the results. Click a saved search and press Save Search: it saves that search, not what
      Blizzard's box has. Type something else in Blizzard's box and press it again: it saves what you typed.
+197. With only Naowh Forever on, the tabs under Blizzard's window are where they were, in one row. Turn on Auctionator,
+     TradeSkillMaster and any other auction addons until the tabs no longer fit: none passes the window's right edge,
+     the rest start a row under Buy, none covers another, and Buy, Sell and Auctions have not moved. Click every tab,
+     the ones in the second row too: each opens its page, and no tab moves. Scan Prices is after the last tab, or on a
+     row of its own when it does not fit. Close and reopen the auction house, and `/reload`: the same. No Lua error.
+198. With tabs in two rows, open TSM's tab and press Switch to Default UI: the rows come back as they were. Turn on Full
+     Window, step aside with its Blizzard button and go back: nothing shows or takes a click under the window. Use
+     a bag item after closing the auction house: it is used, and nothing asks to disable The Market.

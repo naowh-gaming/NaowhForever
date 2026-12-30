@@ -1,4 +1,4 @@
--- HouseTabs.lua: The Market's tabs along the bottom of Blizzard's auction house, drawn as Blizzard's own tabs beside them are, stock or skinned (Market.HouseTabs).
+-- HouseTabs.lua: The Market's tabs along the bottom of Blizzard's auction house, drawn as Blizzard's own tabs beside them are, stock or skinned, and every added tab wrapped into rows inside the window's width (Market.HouseTabs).
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -7,6 +7,7 @@ local Parts = ns.Shared.Parts
 
 local MIN_W, TEXT_PAD = 70, 40
 local LINE_H = 1
+local TAB_GAP, ROW_GAP = 3, 4
 local SKIN_FILL_RGB = { r = 0.068, g = 0.056, b = 0.052 }
 local IDLE = { "Left", "Middle", "Right" }
 local ACTIVE = { "LeftActive", "MiddleActive", "RightActive" }
@@ -15,7 +16,7 @@ local LAYERS = { Left = "BACKGROUND", Middle = "BACKGROUND", Right = "BACKGROUND
     MiddleActive = "BACKGROUND", RightActive = "BACKGROUND", LeftHighlight = "HIGHLIGHT",
     MiddleHighlight = "HIGHLIGHT", RightHighlight = "HIGHLIGHT" }
 
-local names = {}
+local names, followed = {}, {}
 
 local HouseTabs = {}
 Market.HouseTabs = HouseTabs
@@ -152,17 +153,15 @@ end
 function HouseTabs.New(parent, pages, onClick)
     local row = CreateFrame("Frame", nil, parent)
     row:SetSize(1, 1)
-    row.onClick, row.look, row.buttons = onClick, {}, {}
+    row.onClick, row.look, row.buttons, row.drop = onClick, {}, {}, 0
     for i, page in ipairs(pages) do row.buttons[i] = NewTab(row, page) end
     return row
 end
 
-function HouseTabs.Style(row, after, tabs)
+function HouseTabs.Style(row, tabs)
     local look = row.look
     ReadLook(look, tabs)
     local model = tabs[#tabs]
-    local seam = model:GetLeft() - tabs[#tabs - 1]:GetRight()
-    local previous = after
     for _, button in ipairs(row.buttons) do
         local listed = Market.Window.Listed(button.page)
         if button.page.children then
@@ -178,12 +177,68 @@ function HouseTabs.Style(row, after, tabs)
             PaintLabel(button, look, false)
             button.label:SetText(ns.L(button.title))
             button:SetSize(math.max(MIN_W, button.label:GetStringWidth() + TEXT_PAD), look.height)
-            button:ClearAllPoints()
-            button:SetPoint("LEFT", previous, "RIGHT", seam, 0)
-            previous = button
             PaintTab(button)
         end
     end
+end
+
+local function IsAdded(frame, ah)
+    if not (frame:IsShown() and frame:IsObjectType("Button") and frame.LeftActive and frame.Text) then return false end
+    local _, y = frame:GetCenter()
+    return y ~= nil and y < ah:GetBottom()
+end
+
+local function AddedTabs(ah)
+    local added = {}
+    for _, child in ipairs({ ah:GetChildren() }) do
+        if child:IsShown() and child ~= ah.BuyTab and child ~= ah.SellTab and child ~= ah.AuctionsTab then
+            if IsAdded(child, ah) then added[#added + 1] = child end
+            for _, inner in ipairs({ child:GetChildren() }) do
+                if IsAdded(inner, ah) then added[#added + 1] = inner end
+            end
+        end
+    end
+    return added
+end
+
+local function Follow(row, tab)
+    if followed[tab] then return end
+    followed[tab] = true
+    hooksecurefunc(tab, "SetPoint", function()
+        if row:IsShown() and not row.placing then HouseTabs.Place(row) end
+    end)
+end
+
+function HouseTabs.Place(row)
+    local ah = row:GetParent()
+    local first, last = ah.BuyTab, ah.AuctionsTab
+    local left, right, edge = first:GetLeft(), last:GetRight(), ah:GetRight()
+    local seam = last:GetLeft() - ah.SellTab:GetRight()
+    local drop = 0
+    local function Add(tab, gap)
+        local width = tab:GetWidth()
+        tab:ClearAllPoints()
+        if right + gap + width > edge then
+            tab:SetPoint("TOPLEFT", first, "BOTTOMLEFT", 0, -ROW_GAP)
+            drop = drop + first:GetHeight() + ROW_GAP
+            first, right = tab, left + width
+        else
+            tab:SetPoint("TOPLEFT", last, "TOPRIGHT", gap, 0)
+            right = right + gap + width
+        end
+        last = tab
+    end
+    row.placing = true
+    for _, tab in ipairs(AddedTabs(ah)) do
+        Follow(row, tab)
+        Add(tab, TAB_GAP)
+    end
+    for _, button in ipairs(row.buttons) do
+        if button:IsShown() then Add(button, seam) end
+    end
+    row.placing = false
+    row.first, row.last, row.drop = first, last, drop
+    if ns.AuctionTabsPlaced then ns.AuctionTabsPlaced() end
 end
 
 function HouseTabs.Paint(row, key)
