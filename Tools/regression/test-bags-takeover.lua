@@ -66,6 +66,7 @@ local function Bag(name, does)
 end
 local blizzard = {
     ToggleAllBags = Bag("ToggleAllBags", TOGGLES), ToggleBackpack = Bag("ToggleBackpack", TOGGLES),
+    ToggleBackpack_Combined = Bag("ToggleBackpack_Combined", TOGGLES),
     ToggleBag = Bag("ToggleBag", TOGGLES), OpenBackpack = Bag("OpenBackpack", OPENS), OpenBag = Bag("OpenBag", OPENS),
     OpenAllBags = Bag("OpenAllBags", OPENS), CloseAllBags = Bag("CloseAllBags"),
 }
@@ -244,6 +245,12 @@ Sheet(true)
 Press("ToggleAllBags")
 RunTimers()
 Check("you can close them and keep it open", not window.shown and sheet.shown)
+Sheet(false)
+Sheet(true)
+Press("OpenBackpack")
+Press("ToggleBackpack_Combined")
+RunTimers()
+Check("the gamepad's bags button closes them too", not window.shown and sheet.shown)
 Press("ToggleAllBags")
 RunTimers()
 Sheet(false)

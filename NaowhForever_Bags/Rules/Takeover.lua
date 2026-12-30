@@ -7,8 +7,8 @@ local Window = B.Window
 
 local OPEN, CLOSE, TOGGLE = 1, 2, 3
 local FADED, SHOWN = 0, 1
-local PRESSES = { ToggleAllBags = TOGGLE, ToggleBackpack = TOGGLE, ToggleBag = TOGGLE, OpenBackpack = OPEN,
-    OpenBag = OPEN }
+local PRESSES = { ToggleAllBags = TOGGLE, ToggleBackpack = TOGGLE, ToggleBackpack_Combined = TOGGLE,
+    ToggleBag = TOGGLE, OpenBackpack = OPEN, OpenBag = OPEN }
 
 local faded, muted, walked = {}, {}, {}
 local blizzard = {}
