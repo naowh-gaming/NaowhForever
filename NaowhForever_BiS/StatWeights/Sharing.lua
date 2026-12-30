@@ -27,7 +27,7 @@ local PAWN_STATS = {
     frost = "FrostSpellDamage",
     shadow = "ShadowSpellDamage", nature = "NatureSpellDamage", arcane = "ArcaneSpellDamage",
     holy = "HolySpellDamage", def = "DefenseRating", dodge = "DodgeRating", block = "BlockRating",
-    bv = "BlockValue", armor = "Armor", pierce = "SpellPen",
+    bv = "BlockValue", armor = "Armor", pierce = "SpellPenetration",
 }
 local TEXT_PICK_SPEC = ns.L("Pick your spec first.")
 local TEXT_OTHER_CLASS = ns.L("Those weights are for a %s.")

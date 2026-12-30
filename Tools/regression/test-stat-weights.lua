@@ -1273,6 +1273,8 @@ do
     check("a hunter's weapon is its ranged one", SW.ExportPawn("marksmanship-hunter"):find("RangedDps=", 1, true)
         and not SW.ExportPawn("marksmanship-hunter"):find("MeleeDps", 1, true))
     check("nothing for a spec that is not there", SW.ExportPawn("nobody") == "")
+    check("Spell Piercing goes out under Pawn's own name",
+        SW.ExportPawn("destruction-warlock"):find("SpellPenetration=2,", 1, true))
     local enh = SW.ExportPawn("enhancement-shaman")
     check("spell hit and crit go out summed into Pawn's one hit and one crit", enh:find("HitRating=34.1,", 1, true)
         and enh:find("CritRating=24.8,", 1, true) and not enh:find("SpellHitRating", 1, true)
