@@ -239,7 +239,8 @@ Modals and windows
   back past 150 so the panel stays under 200, the hardcoded dropdown level.
 - Escape is our own keyboard handler, not UISpecialFrames: a named addon frame in that table taints
   CloseAllWindows. `SetPropagateKeyboardInput` is protected, so in combat the keyboard is not taken
-  at all (taking it without propagation swallows every keybind); the close button still works.
+  at all (taking it without propagation swallows every keybind); the close button still works. Setting
+  `OnKeyDown` turns the keyboard on, so a dialog first shown in combat turns it off again.
 - The full-screen dimmer keeps the mouse off so what is underneath stays clickable.
 - The game menu button goes in through `MainMenuFrameMixin.AddButton`, not the menu's own
   `AddButton`, which also lists it in `GameMenuFrame.buttons`. In gamepad mode the menu's OnHide

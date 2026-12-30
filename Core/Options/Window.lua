@@ -907,6 +907,8 @@ local function OnWindowShow(self)
     if not InCombatLockdown() then
         self:EnableKeyboard(true)
         self:SetPropagateKeyboardInput(true)
+    elseif not self:GetPropagateKeyboardInput() then
+        self:EnableKeyboard(false)
     end
     local loaded = LoadedNow()
     if pendingRefresh or loaded ~= builtLoaded then
@@ -1062,6 +1064,8 @@ local function OnModuleWindowShow(self)
     if not InCombatLockdown() then
         self:EnableKeyboard(true)
         self:SetPropagateKeyboardInput(true)
+    elseif not self:GetPropagateKeyboardInput() then
+        self:EnableKeyboard(false)
     end
     if self.pendingRefresh then
         self.pendingRefresh = nil

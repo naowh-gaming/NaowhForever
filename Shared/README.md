@@ -773,7 +773,10 @@ What a comment in the code used to say, in short. The house rules behind it are 
 - A window is made hidden: a frame is made shown, and `Show()` on a shown frame runs no OnShow;
   hidden, the first open runs it too, and takes the link back to the window it was opened from.
 - A window takes the keyboard only out of combat, where that is allowed, and passes on every key
-  but Esc.
+  but Esc. Setting `OnKeyDown` already turns a frame's keyboard on, and a frame keeps every key until
+  `SetPropagateKeyboardInput`, which the game refuses in combat: bags first opened in a fight took all
+  movement and keybinds through 3.4.0. So a window passes its keys on from the moment it is made, and a
+  window, menu, dialog or options window shown in combat before it could do that gives the keyboard up.
 - A window that holds a secure button is protected, and the game refuses `EnableKeyboard` from addon
   code on a protected frame, so the window keeps every key: no keybind, chat or movement while it is
   open. `Parts.KeysLayer` moves the keyboard onto a plain child, which stays unprotected, and turns the

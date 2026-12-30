@@ -1000,6 +1000,8 @@ function ns.MakeModal(width, height, key)
         if not InCombatLockdown() then
             self:EnableKeyboard(true)
             self:SetPropagateKeyboardInput(true)
+        elseif not self:GetPropagateKeyboardInput() then
+            self:EnableKeyboard(false)
         end
         if nextModalLevel > MODAL_LEVEL_CAP then nextModalLevel = MODAL_LEVEL_BASE end
         nextModalLevel = nextModalLevel + MODAL_LEVEL_STEP
