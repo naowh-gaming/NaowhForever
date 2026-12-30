@@ -131,7 +131,7 @@ end
 
 function C.Begin()
     C.trading, partner, pending, accepted, manual = true, Member("npc"), nil, false, false
-    for _, kind in ipairs(C.types) do kind.auto = AutoStacks(kind) end
+    for _, kind in ipairs(C.types) do kind.auto, kind.seen = AutoStacks(kind), 0 end
 end
 
 function C.End()
@@ -174,7 +174,7 @@ local function ReadOffer()
         end
     end
     if pending then
-        if pending.kind.offered <= pending.before then return WAIT end
+        if not GetTradePlayerItemLink(pending) then return WAIT end
         pending = nil
     end
     if not room then
@@ -222,7 +222,7 @@ function C.Place(kind, expected, before)
         ClearCursor()
         return Fallback()
     end
-    pending = { kind = kind, before = before }
+    pending = room
     local ok = pcall(ClickTradeButton, room)
     cursor, id = GetCursorInfo()
     if secret(cursor) or secret(id) then return Fallback() end
@@ -231,10 +231,16 @@ function C.Place(kind, expected, before)
 end
 
 function C.Fill()
-    if not C.trading or C.Manual() then return end
+    if not C.trading or C.Manual() or not S.Get("conjuredAuto") then return end
+    for _, kind in ipairs(C.types) do
+        if kind.offered < kind.seen then kind.auto = 0 end
+        kind.seen = kind.offered
+    end
     for _, kind in ipairs(C.types) do
         if kind.auto > 0 and kind.id and kind.offered < C.Limit(kind) then
-            if not C.Place(kind, kind.id, kind.offered) then kind.auto = kind.auto - 1 end
+            if not C.Place(kind, kind.id, kind.offered) then
+                kind.auto, kind.seen = kind.auto - 1, kind.seen + 1
+            end
             return
         end
     end

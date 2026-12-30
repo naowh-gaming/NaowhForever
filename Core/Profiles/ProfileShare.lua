@@ -498,6 +498,7 @@ local ACTING = {
     { module = "qol", key = "scrapMarker", label = "Junk Marker selling without asking", when = SellsScrap,
         calm = function(values) values.scrapMarkerVendor = "ask" end },
     { module = "journal", key = "acceptShared", label = "Accept Shared Dungeon Quests" },
+    { module = "auraBuffs", key = "conjuredAuto", label = "Fill Trades Automatically" },
 }
 
 local function ActingOn(settings, item)
