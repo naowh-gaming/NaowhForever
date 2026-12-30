@@ -34,6 +34,7 @@
     <Script file="Questing\LeftoverQuests.lua"/>
     <Script file="Questing\FinderRoles.lua"/>
     <Script file="Loot\LootConfirm.lua"/>
+    <Script file="Loot\AutoGreed.lua"/>
     <Script file="Cursor\CursorClip.lua"/>
     <Script file="Combat\CombatTimer.lua"/>
     <Script file="Combat\CursorCooldown.lua"/>

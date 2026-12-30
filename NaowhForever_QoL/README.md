@@ -145,6 +145,7 @@ NaowhForever_QoL/
     QuestSellPrice.lua  Quest Reward Sell Price on quest reward tooltips
     Durability.lua      the low durability warning
     LootConfirm.lua     Skip Bind on Pickup Confirmation
+    AutoGreed.lua       Auto Greed Green Items, Greed rolled for you on the green items a dungeon drops
     WaylaidCratesData.lua what each Waylaid Crate can be filled with (ns.WaylaidCrates), generated
     WritRequestsData.lua the item each Craftsman's Writ asks for (ns.WritRequests), generated
     VendorSoldData.lua  the items vendors sell for copper and what one costs there (ns.VendorSold, ns.VendorSoldLimited, ns.VendorSoldSide), generated
@@ -455,6 +456,10 @@ NaowhForever_QoL/
 - Skip Bind on Pickup Confirmation saves as `lootBindConfirm`, not the retired `lootConfirm`, so a
   profile that had the old all-prompts skip on does not start skipping again by itself. It answers the
   loot and roll bind prompts only, not the disenchant roll.
+- Auto Greed Green Items rolls a frame after `START_LOOT_ROLL`: the game closes a roll popup on
+  `CANCEL_LOOT_ROLL`, which can fire inside `RollOnLoot`, so the popup has to be up by then.
+- It leaves a Bind on Pickup item to the player unless Skip Bind on Pickup Confirmation is on, as
+  Greed on one opens the will-bind prompt, and an item on either BiS list, as Greed cannot be taken back.
 - Type DELETE For You drops the second paragraph of `DELETE_GOOD_ITEM` (the "type DELETE"
   instruction), which no longer applies once the box is filled in.
 - Filling the delete box from code left Yes greyed out on Forever, so the dialog's own
