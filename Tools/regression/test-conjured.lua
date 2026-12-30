@@ -59,8 +59,11 @@ local function Run(class)
     end
     local env = setmetatable({
         NaowhForever = ns, C_AddOns = { DoesAddOnExist = function() return false end },
-        UnitClass = function() return class, class end,
-        UnitGUID = function() return t.guid end, UnitInParty = function() return t.party end,
+        UnitClass = function(unit) local c = unit == "npc" and t.partnerClass or class return c, c end,
+        UnitGUID = function(unit) return unit == "player" and "me" or t.guid end,
+        CheckInteractDistance = function(_, range) assert(not t.combat and range == 2) return t.near end,
+        InitiateTrade = function(unit) assert(unit == "target") t.opened = (t.opened or 0) + 1 end,
+        IsShiftKeyDown = function() return t.shift end, UnitInParty = function() return t.party end,
         UnitInRaid = function() return t.raid and 1 end, IsInRaid = function() return t.raid end,
         IsInGroup = function() return t.party or t.raid end,
         InCombatLockdown = function() return t.combat end, issecretvalue = function(v) return v == "secret" end,
@@ -232,6 +235,69 @@ lag.fire("TRADE_SHOW")
 lag.click(lag.c.types[1].cell)
 lag.click(lag.c.types[1].cell)
 Check(lag.calls == 1, "delayed trade update cannot double place")
+
+local function Auto(class, setup)
+    local g = Run(class)
+    g.set("conjured", true)
+    g.set("conjuredAuto", true)
+    if setup then setup(g) end
+    g.fire("TRADE_SHOW")
+    return g
+end
+local function Stone(g) g.put(1, 5512, 1) end
+local a = Auto("WARLOCK", Stone)
+Check(a.calls == 1 and a.offered[1].itemID == 5512, "a stone goes in as the trade opens")
+a.fire("TRADE_PLAYER_ITEM_CHANGED", 1)
+Check(a.calls == 1, "one stone per trade")
+a.offered[1] = nil
+a.fire("TRADE_PLAYER_ITEM_CHANGED", 1)
+Check(a.calls == 1 and a.c.stone.cell.offer == 5512, "a stone taken back out stays out, a click still adds it")
+a.fire("TRADE_CLOSED")
+a.fire("TRADE_SHOW")
+Check(a.calls == 2, "the next trade is filled again")
+Check(Auto("WARLOCK").calls == 0, "no stone, nothing added")
+Check(Auto("WARLOCK", function(g) Stone(g); g.set("conjuredAuto", false) end).calls == 0, "off by choice")
+Check(Auto("WARLOCK", function(g) Stone(g); g.set("conjuredManual", true) end).calls == 0, "manual placement wins")
+Check(Auto("WARLOCK", function(g) Stone(g); g.combat = true end).calls == 0, "not in combat")
+Check(Auto("WARLOCK", function(g) Stone(g); g.set("conjuredSolo", true); g.party = false end).calls == 0, "not for a stranger")
+Check(Auto("WARLOCK", function(g) Stone(g); g.incoming[1] = "item" end).calls == 0, "not into someone else's offer")
+Check(Auto("WARLOCK", function(g) Stone(g); g.cursor = { itemID = 1 } end).calls == 0, "not over a held item")
+local function Drinks(g)
+    g.put(1, 8079, 20)
+    g.put(2, 22895, 20)
+    g.set("conjuredWater", 2)
+end
+local m = Auto("MAGE", Drinks)
+for _ = 1, 5 do m.fire("TRADE_PLAYER_ITEM_CHANGED", 1) end
+Check(m.calls == 3 and m.offered[1].itemID == 8079 and m.offered[2].itemID == 8079 and m.offered[3].itemID == 22895,
+    "water and food up to their limits")
+local r = Auto("MAGE", function(g) Drinks(g); g.partnerClass = "ROGUE" end)
+for _ = 1, 5 do r.fire("TRADE_PLAYER_ITEM_CHANGED", 1) end
+Check(r.calls == 1 and r.offered[1].itemID == 22895, "no water for a class without mana")
+Check(Auto("MAGE", function(g) Drinks(g); g.partnerClass = "secret" end).offered[1].itemID == 8079, "an unreadable class still gets water")
+
+local o = Run("WARLOCK")
+o.set("conjured", true)
+o.click(o.c.stone.cell)
+Check(not o.opened, "a click that conjures opens nothing")
+Stone(o)
+o.fire("BAG_UPDATE_DELAYED")
+o.click(o.c.stone.cell)
+Check(not o.opened and o.last == "Move closer to trade", "too far")
+o.near = true
+o.click(o.c.stone.cell, "LeftButton", true)
+Check(not o.opened, "mouse down opens nothing")
+o.click(o.c.stone.cell)
+Check(o.opened == 1 and o.calls == 0, "a stocked icon opens the trade")
+o.guid = "me"
+o.click(o.c.stone.cell)
+Check(o.opened == 1 and o.last == "Target a group member first", "not with yourself")
+o.guid = "secret"
+o.click(o.c.stone.cell)
+Check(o.opened == 1, "not with an unreadable target")
+o.guid, o.shift = "friend", true
+o.click(o.c.stone.cell)
+Check(o.opened == 1, "Shift is for conjuring more")
 
 local w = Run("WARLOCK")
 w.shards = 4

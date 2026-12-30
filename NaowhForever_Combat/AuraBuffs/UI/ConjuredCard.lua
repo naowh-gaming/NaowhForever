@@ -11,6 +11,8 @@ local ORDER = 15
 local ITEMS = { { both = "Water and Food", water = "Water", food = "Food" }, { "both", "water", "food" } }
 local STACKS, SHARDS, STOCK, SIZE = { 1, C.slots, 1 }, { 0, 32, 1 }, { 1, 120, 1 }, { 28, 64, 1 }
 local OFF = ns.L("Turn on Buff Reminders")
+local MANUAL = ns.L("Turn off Manual Placement Only")
+local function NotManual() return not S.Get("conjuredManual") end
 local function NotMage() return not C.mage end
 local function NotWarlock() return C.mage or #C.types == 0 end
 
@@ -35,6 +37,8 @@ Settings.Page(A.PAGE, S):Card({
           help = "Water and food share six trade slots." },
         { key = "conjuredShards", label = "Warn Below Shards", slider = SHARDS, hidden = NotWarlock,
           help = "Disable creation below this many Soul Shards without blocking an existing stone." },
+        { key = "conjuredAuto", label = "Fill Trades Automatically", toggle = true, needs = NotManual, why = MANUAL,
+          help = "Adds your supplies when a trade with a group member opens. You still accept it yourself." },
         { key = "conjuredManual", label = "Manual Placement Only", toggle = true,
           help = "Show the bag slot to drag instead of adding an item on click." },
         { key = "conjuredAnnounce", label = "Announcement Menu", toggle = true,

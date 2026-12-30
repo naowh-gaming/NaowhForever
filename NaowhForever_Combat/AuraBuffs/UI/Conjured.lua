@@ -75,7 +75,13 @@ end
 local function Click(cell, button, down)
     if down or InCombatLockdown() or unlocked or not C.On() then return end
     if button == "RightButton" then return Review(cell) end
-    if button ~= "LeftButton" or not C.trading then return end
+    if button ~= "LeftButton" then return end
+    if not C.trading then
+        if cell.kind.full == 0 or IsShiftKeyDown() then return end
+        local why = C.Open()
+        if why then ns.Print(why) end
+        return
+    end
     if not cell.offer then
         ns.Print(cell.reason or cell.action)
     else
@@ -98,8 +104,9 @@ local function Enter(cell)
         end
         if cell.offer then GameTooltip:AddLine(ns.L("Left-click to add one stack.")) end
         GameTooltip:AddLine(ns.L("Confirm in Blizzard's trade window."))
-    elseif C.mage and kind.count > 0 then
-        GameTooltip:AddLine(ns.L("Shift-left-click to conjure more."))
+    else
+        if kind.full > 0 then GameTooltip:AddLine(ns.L("Left-click to trade with your target.")) end
+        if C.mage and kind.count > 0 then GameTooltip:AddLine(ns.L("Shift-left-click to conjure more.")) end
     end
     GameTooltip:AddLine(SECOND)
     GameTooltip:Show()
@@ -232,6 +239,10 @@ function Refresh()
     end
     C.Scan()
     local why = C.Check()
+    if C.trading and not why and not unlocked then
+        C.Fill()
+        why = C.Check()
+    end
     for _, kind in ipairs(C.types) do
         if C.Selected(kind) then Paint(kind, why) end
     end

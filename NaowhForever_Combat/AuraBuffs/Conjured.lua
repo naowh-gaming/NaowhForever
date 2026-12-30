@@ -7,6 +7,8 @@ local C = {}
 A.Conjured = C
 
 local SHARD, SLOTS, ENCHANT = 6265, 6, 7
+local TRADE_RANGE = 2
+local NO_MANA = { WARRIOR = true, ROGUE = true }
 local _, class = UnitClass("player")
 local water = { key = "water", name = ns.L("Water"), icon = 132794, quota = "conjuredWater",
     spells = { 468766, 10140, 10139, 10138, 6127, 5506, 5505, 5504 },
@@ -37,6 +39,8 @@ local CURSOR = ns.L("Clear your cursor first")
 local FULL = ns.L("Trade window full")
 local ACCEPTED = ns.L("Trade already accepted")
 local CHANGED = ns.L("Offer changed. Review it first.")
+local TARGET = ns.L("Target a group member first")
+local RANGE = ns.L("Move closer to trade")
 local secret = issecretvalue
 
 function C.On()
@@ -108,16 +112,26 @@ function C.CanMake(kind)
 end
 
 local partner, pending, accepted, manual
-local function Partner()
-    local id = UnitGUID("npc")
+local function Member(unit)
+    local id = UnitGUID(unit)
     if secret(id) or not id then return end
-    local party, raid = UnitInParty("npc"), UnitInRaid("npc")
+    local party, raid = UnitInParty(unit), UnitInRaid(unit)
     if secret(party) or secret(raid) then return end
     if party or raid then return id end
 end
 
+local function AutoStacks(kind)
+    if not S.Get("conjuredAuto") or not C.Selected(kind) then return 0 end
+    if kind == water then
+        local _, theirs = UnitClass("npc")
+        if not secret(theirs) and NO_MANA[theirs] then return 0 end
+    end
+    return C.Limit(kind)
+end
+
 function C.Begin()
-    C.trading, partner, pending, accepted, manual = true, Partner(), nil, false, false
+    C.trading, partner, pending, accepted, manual = true, Member("npc"), nil, false, false
+    for _, kind in ipairs(C.types) do kind.auto = AutoStacks(kind) end
 end
 
 function C.End()
@@ -137,7 +151,7 @@ local function ReadOffer()
     if not C.trading or not TradeFrame then return REVIEW end
     local shown = TradeFrame:IsShown()
     if secret(shown) or not shown then return REVIEW end
-    if not IsInGroup() or not partner or partner ~= Partner() then return GROUP end
+    if not IsInGroup() or not partner or partner ~= Member("npc") then return GROUP end
     if accepted then return ACCEPTED end
     if not EmptyMoney() then return REVIEW end
     local room
@@ -214,4 +228,23 @@ function C.Place(kind, expected, before)
     if secret(cursor) or secret(id) then return Fallback() end
     if cursor == "item" and id == expected then ClearCursor() end
     if not ok or cursor then return Fallback() end
+end
+
+function C.Fill()
+    if not C.trading or C.Manual() then return end
+    for _, kind in ipairs(C.types) do
+        if kind.auto > 0 and kind.id and kind.offered < C.Limit(kind) then
+            if not C.Place(kind, kind.id, kind.offered) then kind.auto = kind.auto - 1 end
+            return
+        end
+    end
+end
+
+function C.Open()
+    if InCombatLockdown() or not C.On() or C.trading then return end
+    local id = Member("target")
+    if not id or id == UnitGUID("player") then return TARGET end
+    local near = CheckInteractDistance("target", TRADE_RANGE)
+    if secret(near) or not near then return RANGE end
+    InitiateTrade("target")
 end

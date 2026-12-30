@@ -5,6 +5,7 @@ local F = ns.FEATURES.auraBuffs
 
 local S = ns.UI.ModuleSettings("auraBuffs", {
     conjured = F.conjured, conjuredSolo = F.conjuredSolo, conjuredManual = F.conjuredManual,
+    conjuredAuto = F.conjuredAuto,
     conjuredItems = "both", conjuredFood = 1, conjuredWater = 1, conjuredShards = 5,
     conjuredAnnounce = F.conjuredAnnounce, conjuredStock = 5, conjuredSize = 38,
     enabled = F.enabled,
