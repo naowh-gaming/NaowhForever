@@ -4362,6 +4362,14 @@ do
     local unlocked, total = Rep.Unlocked(druids, 6, Loot.ReadFilters(filters))
     check("Honored unlocks the Friendly and Honored rewards for you", unlocked > 0 and unlocked < total)
     check("the row says how many", Said(unlocked .. "/" .. total) ~= nil)
+    local CountUnlocked, counts = Rep.Unlocked, 0
+    Rep.Unlocked = function(...) counts = counts + 1 return CountUnlocked(...) end
+    J.FactionList.Paint(druids)
+    check("a repaint keeps the counts", counts == 0)
+    state.level = state.level + 1
+    J.FactionList.Paint(druids)
+    check("a new level counts them again: at 40 a class wears heavier armor", counts > 0)
+    state.level, Rep.Unlocked = state.level - 1, CountUnlocked
 
     -- Reputation's factions are no side's: the switch has nothing to do there.
     local switch
