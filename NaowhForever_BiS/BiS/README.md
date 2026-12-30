@@ -352,6 +352,8 @@ your Second List: what Bag Space, Destroy Cheapest, the Scrap Marker and Disench
   the list scrolls.
 - The paperdoll leaves the ranged slot off the model, as trying it on takes a hand. A new model frame
   starts shown, so its OnShow covers only later shows and the first dress is made at once.
+- In Now, hovering a slot tries your BiS on the model, while its tooltip shows what you wear, as the
+  icon does, with your picks under it.
 - Handing the screen to the Dungeon Journal or the world map (Run Next, a source) puts the window
   away; it comes back when that one closes, unless it was opened again meanwhile.
 - The Quests page is a Journal view, made the first time the page opens, as the Journal loads after

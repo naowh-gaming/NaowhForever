@@ -481,10 +481,22 @@ check("and the card follows: what you wear now, big", Number(gains.value.text) =
     and gains.which.text == "now" and gains.other.text == "with your BiS")
 check("and its slots show what you wear: the head you wear, an empty neck",
     head.icon.tex == 134400 and neck.icon.tex == 136516 and head.worn.shown == true)
+local dollTip, tipShows = getfenv(ns.OpenBisWindow).GameTooltip, nil
+dollTip.SetHyperlink = function(_, link) tipShows = link end
+dollTip.SetItemByID = function(_, id) tipShows = id end
+dollTip.SetText = function(_, text) tipShows = text end
 neck.scripts.OnEnter(neck)
 check("hovering a slot in Now tries its BiS on", tried == before + 1)
+check("and an empty slot's tooltip names the slot, not its BiS", tipShows == "Neck")
 neck.scripts.OnLeave(neck)
+head.scripts.OnEnter(head)
+check("a slot's tooltip in Now is what you wear", tipShows == getfenv(ns.OpenBisWindow).GetInventoryItemLink("player", 1))
+head.scripts.OnLeave(head)
 doll:SetLook("bis")
+neck.scripts.OnEnter(neck)
+check("and in Your BiS, your BiS", tipShows == doll.list.slots[2])
+neck.scripts.OnLeave(neck)
+dollTip.SetHyperlink, dollTip.SetItemByID, dollTip.SetText = nil, nil, nil
 check("Your BiS tries it all on again", tried > before)
 check("and its slots show your BiS again", neck.icon.tex == 134400)
 
