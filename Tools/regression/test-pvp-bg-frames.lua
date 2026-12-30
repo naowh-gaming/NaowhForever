@@ -49,13 +49,14 @@ local function Load(opts)
     local settings = { enabled = false, bgFlags = false, bgFlagsPos = false, bgEnemies = false, bgEnemiesPos = false }
     local s = { built = {}, movers = {}, settings = settings, now = 100, combat = false, tickers = {}, timers = {},
         instance = opts.instance or "none", instanceID = opts.instanceID or 0, locale = opts.locale or "enUS",
-        faction = "Alliance", group = {}, scores = {}, requests = 0 }
+        faction = "Alliance", group = {}, scores = {}, requests = 0, units = {}, notPlayers = {}, plates = {} }
     local S = { Get = function(k) return settings[k] end }
     function S.Set(k, v) settings[k] = v end
     local P = { Settings = S, Style = { BORDER = 1, OUTLINE = "OUTLINE", HUD_CARD_ALPHA = 0.85,
         BORDER_RGB = {}, ICON_CROP = 0.08, ICON_CROP_HIGH = 0.92 } }
     function P.Enabled() return settings.enabled == true end
     function P.Readable(v) return v ~= nil and v ~= SECRET end
+    function P.FullName(unit) return s.units[unit] end
     function P.Needs(key) return function() return settings.enabled and settings[key] end end
     local THEME = { bg = {}, fg = { r = 1, g = 1, b = 1 }, muted = { r = 0.5, g = 0.5, b = 0.5 } }
     local ns = { L = dofile("Tools/regression/locale_stub.lua").L, PvP = P, PvPSettings = S, THEME = THEME,
@@ -83,6 +84,17 @@ local function Load(opts)
         GetInstanceInfo = function() return "", s.instance, 0, "", 0, 0, false, s.instanceID end,
         GetLocale = function() return s.locale end,
         UnitFactionGroup = function() return s.faction end,
+        UnitIsPlayer = function(unit)
+            assert(unit ~= SECRET, "a secret unit token was passed to the game")
+            local other = s.notPlayers[unit]
+            if other == SECRET then return SECRET end
+            return not other
+        end,
+        C_NamePlate = { GetNamePlates = function()
+            local list = {}
+            for i, unit in ipairs(s.plates) do list[i] = { unitToken = unit } end
+            return list
+        end },
         GetNumGroupMembers = function() return #s.group end,
         UnitName = function(unit) local m = s.group[tonumber(unit:match("%d+"))]; return m and m.name end,
         UnitClass = function(unit) local m = s.group[tonumber(unit:match("%d+"))]; return m.class, m.class end,
@@ -327,6 +339,94 @@ do -- Enemy Team aims at each name as the scoreboard spells it, surname or realm
     check("a surname stays in the macro", rows[1].attrs.macrotext1 == "/targetexact Abe Stonehand")
     check("a Chinese name keeps its realm", rows[2].text.text == realmName
         and rows[2].attrs.macrotext1 == "/targetexact " .. realmName)
+end
+
+do -- Enemy Team marks who is in range: whose nameplate is up
+    local s = Load({ instance = "pvp", instanceID = 529 })
+    s.S.Set("enabled", true)
+    s.S.Set("bgEnemies", true)
+    local rows = s.Secure()
+    local function InRange()
+        local list = {}
+        for i, row in ipairs(rows) do if row.near.shown then list[#list + 1] = i end end
+        return table.concat(list, ",")
+    end
+    check("listens to nameplates in a battleground", s.teamEvents.events.NAME_PLATE_UNIT_ADDED
+        and s.teamEvents.events.NAME_PLATE_UNIT_REMOVED and s.teamEvents.events.UNIT_NAME_UPDATE)
+    s.units = { nameplate1 = "Zed Ironfist", nameplate2 = "Glyadin Skywolf", nameplate3 = "Abe Stonehand" }
+    s.Team("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    check("nobody marked before the scoreboard", InRange() == "")
+    s.scores = { Score("Abe Stonehand", 0, "WARRIOR"), Score("Abe Frostmane", 0, "MAGE"), Score("Zed Ironfist", 0, "MAGE") }
+    s.Team("UPDATE_BATTLEFIELD_SCORE")
+    check("a nameplate already up is marked as the scoreboard lists them", rows[3].text.text == "Zed Ironfist"
+        and InRange() == "3")
+    s.Team("NAME_PLATE_UNIT_ADDED", "nameplate2")
+    s.Team("NAME_PLATE_UNIT_ADDED", "nameplate4")
+    s.Team("NAME_PLATE_UNIT_ADDED", SECRET)
+    s.Team("NAME_PLATE_UNIT_REMOVED", SECRET)
+    check("a friend, an unreadable name and a secret token mark nobody", InRange() == "3")
+
+    s.combat = true
+    s.Team("NAME_PLATE_UNIT_ADDED", "nameplate3")
+    check("marked in combat, by the whole name", rows[2].text.text == "Abe Stonehand" and InRange() == "2,3")
+    s.Team("NAME_PLATE_UNIT_REMOVED", "nameplate1")
+    check("unmarked in combat as the nameplate goes", InRange() == "2")
+    s.scores[4] = Score("Aaron Grim", 0, "MAGE")
+    s.now = 103
+    s.Team("UPDATE_BATTLEFIELD_SCORE")
+    s.units.nameplate1 = "Aaron Grim"
+    s.Team("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    check("a newcomer in combat: the marks stay with the names shown", rows[2].text.text == "Abe Stonehand" and InRange() == "2")
+    s.combat = false
+    s.Team("PLAYER_REGEN_ENABLED")
+    check("after combat they follow the new order", rows[1].text.text == "Aaron Grim"
+        and rows[3].text.text == "Abe Stonehand" and InRange() == "1,3")
+    s.units.nameplate1 = "Zed Ironfist"
+    s.Team("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    check("a nameplate handed to someone else moves the mark", rows[4].text.text == "Zed Ironfist" and InRange() == "3,4")
+
+    s.units.nameplate5, s.notPlayers.nameplate5 = "Aaron Grim", true
+    s.units.nameplate6, s.notPlayers.nameplate6 = "Aaron Grim", SECRET
+    s.Team("NAME_PLATE_UNIT_ADDED", "nameplate5")
+    s.Team("NAME_PLATE_UNIT_ADDED", "nameplate6")
+    check("a pet with an enemy's name, or a unit that may be one, marks nobody", InRange() == "3,4")
+    s.units.nameplate7 = "Zed Ironfist"
+    s.Team("NAME_PLATE_UNIT_ADDED", "nameplate7")
+    s.Team("NAME_PLATE_UNIT_REMOVED", "nameplate1")
+    check("two nameplates of one name: marked until both go", InRange() == "3,4")
+    s.Team("NAME_PLATE_UNIT_REMOVED", "nameplate7")
+    check("then unmarked", InRange() == "3")
+
+    s.units.nameplate8 = nil
+    s.Team("NAME_PLATE_UNIT_ADDED", "nameplate8")
+    s.units.nameplate8, s.units.target = "Aaron Grim", "Zed Ironfist"
+    s.Team("UNIT_NAME_UPDATE", "target")
+    s.Team("UNIT_NAME_UPDATE", SECRET)
+    check("a name for a unit that is no nameplate marks nobody", InRange() == "3")
+    s.Team("UNIT_NAME_UPDATE", "nameplate8")
+    check("a nameplate up before its name: marked once the name arrives", InRange() == "1,3")
+
+    s.instance = "none"
+    s.Team("PLAYER_ENTERING_WORLD")
+    check("leaving: nameplates unheard, nobody marked", not s.teamEvents.events.NAME_PLATE_UNIT_ADDED
+        and not s.teamEvents.events.NAME_PLATE_UNIT_REMOVED and not s.teamEvents.events.UNIT_NAME_UPDATE
+        and InRange() == "")
+end
+
+do -- Enemy Team switched on in the middle of a battleground, enemies already near
+    local s = Load({ instance = "pvp", instanceID = 529 })
+    s.S.Set("enabled", true)
+    s.units = { nameplate1 = "Zed Ironfist", nameplate2 = "Abe Stonehand" }
+    s.notPlayers.nameplate2 = true
+    s.plates = { "nameplate1", "nameplate2", SECRET, "nameplate3" }
+    s.scores = { Score("Abe Stonehand", 0, "WARRIOR"), Score("Zed Ironfist", 0, "MAGE") }
+    s.S.Set("bgEnemies", true)
+    s.Team("UPDATE_BATTLEFIELD_SCORE")
+    local rows = s.Secure()
+    check("the nameplates already up count, players only", rows[2].text.text == "Zed Ironfist"
+        and rows[2].near.shown and not rows[1].near.shown)
+    s.Team("NAME_PLATE_UNIT_REMOVED", "nameplate1")
+    check("and go as they do", not rows[2].near.shown)
 end
 
 do -- Enemy Team on a client with no way to ask for the scoreboard

@@ -178,7 +178,7 @@ Settings.Page("PvP/Battlegrounds", S):Card({
 
 Settings.Page("PvP/Battlegrounds", S):Card({
     id = "enemyTeam", name = "Enemy Team", order = 60, switch = "bgEnemies",
-    help = "The enemy team from the battleground scoreboard; click a name to target them.",
+    help = "The battleground's enemy team: click a name to target them; a bar marks those in range.",
     rows = {
         { key = "bgEnemiesPos", label = "Reset Position", buttonText = "Reset", button = ResetEnemies,
           help = "Puts the enemy team list back in its first spot." },

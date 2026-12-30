@@ -145,6 +145,7 @@ NaowhForever_QoL/
     QuestSellPrice.lua  Quest Reward Sell Price on quest reward tooltips
     Durability.lua      the low durability warning
     LootConfirm.lua     Skip Bind on Pickup Confirmation
+    AutoGreed.lua       Auto Greed Green Items, Greed rolled for you on the green items a dungeon drops
     WaylaidCratesData.lua what each Waylaid Crate can be filled with (ns.WaylaidCrates), generated
     WritRequestsData.lua the item each Craftsman's Writ asks for (ns.WritRequests), generated
     VendorSoldData.lua  the items vendors sell for copper and what one costs there (ns.VendorSold, ns.VendorSoldLimited, ns.VendorSoldSide), generated
@@ -256,7 +257,7 @@ NaowhForever_QoL/
 - Under Forever's Gamepad interface style (`ns.GamepadStandDown()`) the features that hook, move or
   add to the game's own windows stay off and their settings say why: Zone Info and the Town Pins
   button on the world map, the Map Window, Type DELETE For You, Auto-Accept Layer Swap, Decline Requests,
-  Accept Summons, Saved Quest Rewards, Hide Blizzard Loot Window, the Alts, Quick Attach and Send Groups buttons on the
+  Auto Greed Green Items, Accept Summons, Saved Quest Rewards, Hide Blizzard Loot Window, the Alts, Quick Attach and Send Groups buttons on the
   mailbox, the Scan Prices button, Group Finder Roles, Zones in Group Finder, Land Early Button, Glow New
   Abilities and the Click Casting Button. That
   style opens and navigates those windows, popups and action bars from secure code, and our work on
@@ -455,6 +456,15 @@ NaowhForever_QoL/
 - Skip Bind on Pickup Confirmation saves as `lootBindConfirm`, not the retired `lootConfirm`, so a
   profile that had the old all-prompts skip on does not start skipping again by itself. It answers the
   loot and roll bind prompts only, not the disenchant roll.
+- Auto Greed Green Items rolls a frame after `START_LOOT_ROLL`: the game closes a roll popup on
+  `CANCEL_LOOT_ROLL`, which can fire inside `RollOnLoot`, so the popup has to be up by then.
+- The game shows four roll popups and queues the rest in `GroupLootContainer.waitingRolls`, and a
+  cancel does not take a roll out of that queue: rolled on there, its popup could still open later.
+  Such a roll is held until its popup opens (`GroupLootContainer_AddRoll`). No event says so: a popup
+  you picked Need on closes from a timer.
+- It leaves a Bind on Pickup item to the player unless Skip Bind on Pickup Confirmation is on, as
+  Greed on one opens the will-bind prompt, and an item on either BiS list, as Greed cannot be taken back.
+  One the game offers Transmog on is left too: its popup has no Greed button then.
 - Type DELETE For You drops the second paragraph of `DELETE_GOOD_ITEM` (the "type DELETE"
   instruction), which no longer applies once the box is filled in.
 - Filling the delete box from code left Yes greyed out on Forever, so the dialog's own
@@ -794,7 +804,9 @@ NaowhForever_QoL/
   added through LibAHTab (Auctionator's Shopping, Selling, Cancelling and Auctionator), read from the
   library's `internalState.Tabs`, which is not public API; without either it sits next to Auctions.
   Those tabs can be made on the same AUCTION_HOUSE_SHOW, after us, so the button is placed again
-  a frame later.
+  a frame later. The Market also gives the first tab of its last row: when the button would pass the window's
+  right edge it starts a row under that one. It says when it places its tabs (`ns.AuctionTabsPlaced`), and the
+  button is placed again.
 - Blizzard allows one full replication scan every 15 minutes (`SCAN_COOLDOWN` 900s). The
   listings arrive all at once and are read 1000 a frame (`CHUNK`), so a large auction house does
   not stall; bid-only listings are skipped. The profession window's crafting profit reads these

@@ -353,7 +353,7 @@ local function Above(strata)
     return FREE_STRATA
 end
 
-function Window.Cover(ah, onAside)
+function Window.Cover(ah, onAside, tabsDrop)
     if not window then Build() end
     if not fullTabs then BuildFullTabs() end
     if window:IsShown() then Window.HidePage(shown) end
@@ -361,7 +361,8 @@ function Window.Cover(ah, onAside)
     window:SetScale(ns.UIScale(window))
     window:SetFrameStrata(Above(ah:GetFrameStrata()))
     local scale = ah:GetEffectiveScale() / window:GetEffectiveScale()
-    window:SetSize(math.max(W, ah:GetWidth() * scale), math.max(H, ah:GetHeight() * scale + BLIZZARD_TABS))
+    window:SetSize(math.max(W, ah:GetWidth() * scale),
+        math.max(H, (ah:GetHeight() + tabsDrop) * scale + BLIZZARD_TABS))
     window:ClearAllPoints()
     window:SetPoint("TOPLEFT", ah, "TOPLEFT")
     tabs:Hide()

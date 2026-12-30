@@ -652,14 +652,21 @@ t.Flush()
 Check("and hears once when it does", changed == 1)
 
 t = Setup(true, false, true)
-local marketTab = {}
+local marketTab, rowStart, tabRight = {}, {}, 672
 local marketShown = true
-t.ns.MarketAuctionTabs = function() if marketShown then return marketTab end end
+function marketTab:GetRight() return tabRight end
+function t.frame:GetRight() return 800 end
+t.ns.MarketAuctionTabs = function() if marketShown then return marketTab, rowStart end end
 t.Fire("AUCTION_HOUSE_SHOW")
-Check("Scan Prices follows The Market's tabs on the auction house", t.Button().at[2] == marketTab)
+Check("Scan Prices follows The Market's tabs on the auction house", t.Button().at[1] == "LEFT"
+    and t.Button().at[2] == marketTab)
+tabRight = 673
+t.ns.AuctionTabsPlaced()
+Check("and starts a row under them when it would pass the window's edge", t.Button().at[1] == "TOPLEFT"
+    and t.Button().at[2] == rowStart and t.Button().at[3] == "BOTTOMLEFT")
 marketShown = false
 t.Run(0)
-Check("and Blizzard's Auctions tab without them", t.Button().at[2] == t.frame.AuctionsTab)
+Check("and Blizzard's Auctions tab without them", t.Button().at[1] == "LEFT" and t.Button().at[2] == t.frame.AuctionsTab)
 
 local function Row(id, each, quantity, suffix)
     return { itemKey = { itemID = id, itemLevel = 0, itemSuffix = suffix or 0 }, minPrice = each,
