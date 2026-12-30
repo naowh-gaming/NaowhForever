@@ -3,6 +3,12 @@ local ns = _G.NaowhForever
 
 local MAX_DEPTH = 20
 local ROUND = 0.5
+local EDGE_SHARE = 1 / 12
+local SCREEN_SPOT = {
+    [-1] = { [-1] = "BOTTOMLEFT", [0] = "BOTTOM", [1] = "BOTTOMRIGHT" },
+    [0] = { [-1] = "LEFT", [0] = "CENTER", [1] = "RIGHT" },
+    [1] = { [-1] = "TOPLEFT", [0] = "TOP", [1] = "TOPRIGHT" },
+}
 local HELD_EDGE = { RIGHT = { -1, 0 }, LEFT = { 1, 0 }, UP = { 0, -1 }, DOWN = { 0, 1 },
     TOPLEFT = { -1, 1 }, TOPRIGHT = { 1, 1 }, BOTTOMLEFT = { -1, -1 }, BOTTOMRIGHT = { 1, -1 } }
 local NO_EDGE = { 0, 0 }
@@ -65,32 +71,48 @@ local function Box(item)
     return fl, fr, ft, fb, ratio
 end
 
-local function Place(item, x, y)
-    local es = item.frame:GetEffectiveScale()
-    x, y = PixelUtil.GetNearestPixelSize(x, es), PixelUtil.GetNearestPixelSize(y, es)
-    item.frame:ClearAllPoints()
-    item.frame:SetPoint("CENTER", UIParent, "CENTER", x, y)
-    return x, y
+local function NearEdge(offset, size, screen)
+    local gap, reach = (screen - size) / 2, screen * EDGE_SHARE
+    local low, high = gap + offset < reach, gap - offset < reach
+    if low == high then return 0 end
+    return low and -1 or 1
 end
 
-local function AtCenter(frame, x, y)
+local function Spot(frame, x, y)
+    local es = frame:GetEffectiveScale()
+    local ratio = es / UIParent:GetEffectiveScale()
+    local w, h = UIParent:GetWidth() / ratio, UIParent:GetHeight() / ratio
+    local sideX, sideY = NearEdge(x, frame:GetWidth(), w), NearEdge(y, frame:GetHeight(), h)
+    return PixelUtil.GetNearestPixelSize(x - sideX * w / 2, es), PixelUtil.GetNearestPixelSize(y - sideY * h / 2, es),
+        SCREEN_SPOT[sideY][sideX]
+end
+
+local function Put(frame, x, y, spot)
+    frame:ClearAllPoints()
+    frame:SetPoint("CENTER", UIParent, spot, x, y)
+end
+
+local function Save(item, x, y, spot)
+    item.save({ point = "CENTER", relPoint = spot, x = x, y = y })
+end
+
+local function AtSpot(frame, x, y, spot)
     local point, rel, relPoint, px, py = frame:GetPoint(1)
-    return point == "CENTER" and rel == UIParent and relPoint == "CENTER" and px == x and py == y
+    return point == "CENTER" and rel == UIParent and relPoint == spot and px == x and py == y
 end
 
 local function MoveTo(item, cx, cy)
     local bl, br, bt, bb = Box(item)
     local fl, fr, ft, fb, ratio = Bounds(item.frame)
     if not (bl and fl) then return end
-    local es = item.frame:GetEffectiveScale()
-    local x = PixelUtil.GetNearestPixelSize((cx - ((bl + br) - (fl + fr)) / 2 - UIParent:GetWidth() / 2) / ratio, es)
-    local y = PixelUtil.GetNearestPixelSize((cy - ((bt + bb) - (ft + fb)) / 2 - UIParent:GetHeight() / 2) / ratio, es)
-    if AtCenter(item.frame, x, y) then return end
-    Place(item, x, y)
+    local x, y, spot = Spot(item.frame, (cx - ((bl + br) - (fl + fr)) / 2 - UIParent:GetWidth() / 2) / ratio,
+        (cy - ((bt + bb) - (ft + fb)) / 2 - UIParent:GetHeight() / 2) / ratio)
+    if AtSpot(item.frame, x, y, spot) then return end
+    Put(item.frame, x, y, spot)
     if placement.dragging then
         placement.unsaved[item] = true
     else
-        item.save({ point = "CENTER", relPoint = "CENTER", x = x, y = y })
+        Save(item, x, y, spot)
     end
 end
 
@@ -290,7 +312,7 @@ H.placement = placement
 H.Grouped, H.Pixel, H.Bounds, H.Box = Grouped, Pixel, Bounds, Box
 H.GroupOf, H.Filtered, H.InView = GroupOf, Filtered, InView
 H.HUD_VIEW, H.REMINDERS_VIEW = HUD_VIEW, REMINDERS_VIEW
-H.Place, H.AtCenter, H.MoveTo, H.Position = Place, AtCenter, MoveTo, Position
+H.Spot, H.Put, H.Save, H.AtSpot, H.MoveTo, H.Position = Spot, Put, Save, AtSpot, MoveTo, Position
 H.CopyAnchor, H.Anchors, H.AnchorOf, H.Marks = CopyAnchor, Anchors, AnchorOf, Marks
 H.IsLocked, H.SideOf, H.Gap, H.SetGap = IsLocked, SideOf, Gap, SetGap
 H.Follows, H.Capture, H.Apply, H.Propagate = Follows, Capture, Apply, Propagate

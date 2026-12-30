@@ -271,7 +271,7 @@ page:Card({
     help = "What your items are worth, away from the auction house too.",
     rows = {
         { key = "bagWorth", label = "Bag Worth", toggle = true, needs = PanelsOn, why = PanelsWhy,
-          help = "A card on your bags with what they would fetch at your last scan, and their five most "
+          help = "What your bags would fetch at your last scan, on a card or a line in NF Bags, and their five most "
               .. "valuable items, numbered on their slots." },
         { key = "bagWorthBank", label = "Include Bank", toggle = true, needs = BagWorthOn, why = BagWorthWhy,
           help = "Bag Worth also counts your bank, as it was when you last had it open." },

@@ -95,6 +95,7 @@ local function CharKey()
     ns.CharKey(account.bis)
     ns.CharKey(account.bisActive)
     ns.CharKey(account.bisClassActive)
+    ns.CharKey(account.bisSecond)
     return ns.CharKey(account.bisSpecActive)
 end
 
@@ -321,6 +322,8 @@ B.Lists = L
 L.FreeSlot = FreeSlot
 L.List = List
 L.Changed = Changed
+L.CharKey = CharKey
+L.SpecOf = SpecOf
 
 function L.CurrentSpec()
     local specs = R.ClassSpecs()
@@ -341,8 +344,19 @@ function L.All()
     return (ClassLists()).lists
 end
 
+function L.Find(id)
+    return FindList((ClassLists()), id)
+end
+
+function L.UseOn(id, key)
+    local _, account = ClassLists()
+    account.bisActive[CharKey()] = id
+    Use(SwapPicks(List(), key))
+    Changed()
+end
+
 function L.PicksOn(id, key)
-    local list = FindList((ClassLists()), id)
+    local list = L.Find(id)
     if list then return PicksOn(list, key) end
 end
 
@@ -355,8 +369,8 @@ function L.AddList(name, spec, slots, extra, specOnly, route)
     return list
 end
 
-function L.SlotOf(itemID)
-    local list, best, bestRank = List(), nil, nil
+function L.SlotOf(itemID, from)
+    local list, best, bestRank = from or List(), nil, nil
     for slot in pairs(SLOT_NAME) do
         local picks = Picks(list, slot)
         for rank = 1, #picks do

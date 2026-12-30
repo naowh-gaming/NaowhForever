@@ -257,6 +257,22 @@ FitDrag.pending = nil
 check("after combat the queued move is made, then the window fit", source:find(
     "if Drag.pending then\n            Drag.Follow()\n            Drag.Fit()\n        end", 1, true))
 
+-- Blizzard's window, widened for another addon's page, is moved itself: the saved spot is ours to go back to.
+local wide, sideTab, spot = Widget("wide"), Box(1910, 700, 40, 60), { x = 1156, y = 900 }
+wide.left, wide.top, wide.right, wide.bottom = 1060, 900, 1910, 300
+for _, name in ipairs({ "GetLeft", "GetTop", "GetRight", "GetBottom", "GetEffectiveScale", "IsShown", "ClearAllPoints" }) do
+    wide[name] = wide[name] or pf[name]
+end
+wide.ProfessionsOverviewTab = sideTab
+env.ProfessionsFrame, settings.windowPos = wide, spot
+FitDrag.FitBlizzard()
+check("a widened window comes back with its tabs", wide.points[1][2] == ui and wide.points[1][4] == 1030 and wide.points[1][5] == 900)
+check("and the saved spot is kept", settings.windowPos == spot and spot.x == 1156)
+wide.points, wide.left, wide.right, sideTab.left = {}, 100, 950, 950
+FitDrag.FitBlizzard()
+check("one that fits is left alone", #wide.points == 0)
+env.ProfessionsFrame, settings.windowPos = pf, nil
+
 docked = nil
 check("a full-size window below the screen's edge is left there", Fit(500, -200, 1300, 200) == nil)
 do

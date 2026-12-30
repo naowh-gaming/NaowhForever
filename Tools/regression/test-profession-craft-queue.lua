@@ -485,6 +485,7 @@ ns.Shared = {
             window.width = 380
             return window
         end,
+        KeysLayer = Noop,
         TitleBar = function(window) return CreateFrame(nil, nil, window) end,
         FooterBrand = Noop,
         Resizable = Noop,
@@ -661,5 +662,14 @@ queue.Clear()
 settings.craftGather = false
 ns.Professions.CraftQueueView.Render()
 assert(not tabBar.shown, "turning Gathering Plan off left the tabs up")
+
+queue.Clear()
+inventory[2000] = 2
+bagRoom = 5
+queue.Add(tradeSkill.GetRecipeInfo(101), 1)
+ns.Professions.State.frame, ns.Professions.State.selectedID = nil, nil
+ns.Professions.List.Render = function() error("the recipe list was drawn before its window was built") end
+queue.Click()
+assert(ns.Professions.State.selectedID == 101, "a craft could not be prepared before the profession window was built")
 
 print("Crafting queue regression test: PASS")

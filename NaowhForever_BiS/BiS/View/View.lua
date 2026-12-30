@@ -68,6 +68,11 @@ local NOTHING_LEFT = {
     enchant = "Everything you wear has the best enchant for your level.",
 }
 
+local NOTHING_COMPARED = {
+    get = ns.L("Every BiS on both lists is yours."),
+    both = ns.L("No slot has the same BiS on both lists."),
+}
+
 local NONE = {}
 
 local function KeepAll() return true end
@@ -195,11 +200,24 @@ function ViewMixin:DrawRunNext()
     self:Space(SECTION_SPACE)
 end
 
-function ViewMixin:DrawList()
-    self.page = "list"
-    self:Begin()
-    wipe(self.rows)
-    self.list = L.List()
+function ViewMixin:DrawCompare()
+    B.Compare.Read()
+    local filter, shown = self.compareFilter, 0
+    B.View.PaintCompareHead(self.compareHead, filter)
+    for _, entry in ipairs(B.Compare.entries) do
+        if filter == "all" or entry[filter] then
+            shown = shown + 1
+            self.striped = shown % 2 == 1
+            local slot = entry.slots[B.Compare.used]
+            self.rowTops[slot] = self.cursor
+            self.rows[slot] = self:Add("compare", entry)
+        end
+    end
+    self.striped = false
+    if shown == 0 then self:Note(NOTHING_COMPARED[filter]) end
+end
+
+function ViewMixin:DrawSlots()
     self:Count()
     self.gains, self.wholeGains = B.Upgrades.Read(self.list)
     self.mostGain = Most(self.gains)
@@ -208,6 +226,14 @@ function ViewMixin:DrawList()
     local keep, shown = FILTERS[self.filter], 0
     for _, group in ipairs(GROUPS) do shown = shown + self:DrawGroup(group, keep) end
     if shown == 0 then self:Note(NOTHING_LEFT[self.filter]) end
+end
+
+function ViewMixin:DrawList()
+    self.page = "list"
+    self:Begin()
+    wipe(self.rows)
+    self.list = L.List()
+    if B.Second.Comparing() then self:DrawCompare() else self:DrawSlots() end
     self:Fit(EVENTS)
     self:Light(self.lit)
     if self.onDrawn then self.onDrawn() end
@@ -237,6 +263,11 @@ end
 
 function ViewMixin:SetFilter(key)
     self.filter = key
+    self:Redraw()
+end
+
+function ViewMixin:SetCompareFilter(key)
+    self.compareFilter = key
     self:Redraw()
 end
 
@@ -428,7 +459,7 @@ function View.New(parent)
     local view = Shared.View.New(parent, View.Kinds, ViewMixin)
     view.picks, view.picked, view.counts, view.open = {}, {}, {}, {}
     view.rankedNow, view.nowRanks, view.rankedLater, view.laterRanks = {}, {}, {}, {}
-    view.rows, view.rowTops, view.filter = {}, {}, "all"
+    view.rows, view.rowTops, view.filter, view.compareFilter = {}, {}, "all", "all"
     view.inset = St.STATUS_W
     B.OnListChange(view.redrawFn)
     ns.StatWeights.OnChange(view.redrawFn)

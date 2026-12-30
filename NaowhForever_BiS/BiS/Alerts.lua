@@ -10,6 +10,7 @@ local SAME_DROP = 300
 local FORGET = 3600
 local RAID_WARNING, EPIC_LOOT = "game:raidwarning", "game:epicloot"
 local NO_SOUND = "none"
+local PLACE_DOT = ns.Shared.Style.PLACE_DOT
 local SOUND_CHANNEL = "Master"
 local ROLL_KEY = "roll"
 local GAP = "  "
@@ -29,11 +30,6 @@ local events
 
 local function Tag() return ns.Color("accent", "Naowh BiS") end
 
-local function Rank(link)
-    if not link or issecretvalue(link) then return nil end
-    return ns.IsBisItem(Items.IDFrom(link))
-end
-
 local function AlertOn()
     return B.On() and S.Get("bisLootAlert")
 end
@@ -52,16 +48,33 @@ local function Alerts(rank)
     return rank ~= nil and rank <= (ALERT_FOR[S.Get("bisAlertFor")] or math.huge)
 end
 
-local function ChatLine(link, rank, event)
-    local slot = B.Lists.SlotOf(Items.IDFrom(link))
-    local detail = TEXT_DETAIL:format(WHAT[event], RANK_WORDS[rank] or TEXT_PICK:format(rank),
-        slot and TEXT_FOR .. Items.SlotName(slot) or "")
-    return Tag() .. GAP .. RankMark(rank) .. GAP .. link .. ns.Color("muted", detail)
+local function Ranks(id)
+    local rank, second = ns.IsBisItem(id), B.Second.Rank(id)
+    return Alerts(rank) and rank or nil, Alerts(second) and second or nil
 end
 
-local function Say(link, rank, event)
-    if S.Get("bisToast") then B.Toast.Show(link, rank, event) end
-    if S.Get("bisAlertChat") then ns.Print(ChatLine(link, rank, event)) end
+local function LinkRanks(link)
+    if not link or issecretvalue(link) then return nil end
+    return Ranks(Items.IDFrom(link))
+end
+
+local function ListNames(rank, second)
+    local main, other = B.Second.Labels()
+    if not main then return "" end
+    return PLACE_DOT .. (rank and main or "") .. (rank and second and ", " or "") .. (second and other or "")
+end
+
+local function ChatLine(link, rank, event, second)
+    local slot = B.Lists.SlotOf(Items.IDFrom(link), not rank and B.Second.List() or nil)
+    local best = rank or second
+    local detail = TEXT_DETAIL:format(WHAT[event], RANK_WORDS[best] or TEXT_PICK:format(best),
+        slot and TEXT_FOR .. Items.SlotName(slot) or "")
+    return Tag() .. GAP .. RankMark(best) .. GAP .. link .. ns.Color("muted", detail .. ListNames(rank, second))
+end
+
+local function Say(link, rank, event, second)
+    if S.Get("bisToast") then B.Toast.Show(link, rank, event, second) end
+    if S.Get("bisAlertChat") then ns.Print(ChatLine(link, rank, event, second)) end
     Play(S.Get(event == "yours" and "bisYoursSound" or "bisDropSound"))
 end
 
@@ -85,13 +98,13 @@ local function New(key, id)
 end
 
 local function Dropped(link, event, key)
-    local rank = Rank(link)
-    if Alerts(rank) and New(key, Items.IDFrom(link)) then Say(link, rank, event) end
+    local rank, second = LinkRanks(link)
+    if (rank or second) and New(key, Items.IDFrom(link)) then Say(link, rank, event, second) end
 end
 
 local function Yours(link, id)
-    local rank = id and ns.IsBisItem(id)
-    if Alerts(rank) and not C_Item.IsEquippedItem(id) then Say(link, rank, "yours") end
+    local rank, second = Ranks(id)
+    if (rank or second) and not C_Item.IsEquippedItem(id) then Say(link, rank, "yours", second) end
 end
 
 local function ReadLootWindow()
@@ -134,8 +147,7 @@ A.GAME_SOUND_NAMES = GAME_SOUND_NAMES
 A.GAME_SOUND_ORDER = { RAID_WARNING, EPIC_LOOT }
 A.Play = Play
 A.On = AlertOn
-A.Rank = Rank
-A.Wanted = Alerts
+A.Ranks = LinkRanks
 A.Say = Say
 
 S.OnChange(OnSetting)

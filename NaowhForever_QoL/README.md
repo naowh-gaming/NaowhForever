@@ -140,6 +140,8 @@ NaowhForever_QoL/
     DeleteConfirm.lua   Type DELETE For You, and the Looting card
     LockboxData.lua     the Lockpicking skill each lockbox needs (ns.LockboxSkills), generated
     Lockboxes.lua       Lockpicking Skill on lockbox tooltips
+    OpenContainers.lua  Open Containers, the clams, crates and coin purses in your bags opened for you
+    ItemUses.lua        Item Uses, what an item in your bags is still for on its tooltip
     QuestSellPrice.lua  Quest Reward Sell Price on quest reward tooltips
     Durability.lua      the low durability warning
     LootConfirm.lua     Skip Bind on Pickup Confirmation
@@ -160,13 +162,14 @@ NaowhForever_QoL/
     LootFeed.lua        the Loot Feed, gold per hour and quick loot (ns.ResetLootFeedSession, ns.LootFeed)
     GoldPerHourCard.lua the Gold per Hour Box as a card: rate or session total, clock and zone, earnings in coin columns, kills, a stripe of value by quality
     LootAlert.lua       Loot Alert: a toast, a chat line and a sound when one loot is worth at least the amount set for its quality or for money (LF.Alert)
-    LootZones.lua       Start in Farm Zones: the session starts as you enter a farm zone, pauses as you leave
+    LootZones.lua       the farm zones: Start in Farm Zones and the box's Only in Farm Zones
     LootFeedSettings.lua the Loot Feed's settings card and the live preview it edits
     LootSession.lua     the Loot Session window: the session's breakdown, the mobs killed, every item gold per hour counted, the
                         farm history by day, zone and mob, Prices, Report and Reset Instances (ns.OpenLootSession)
     LootRolls.lua       Loot Rolls: the group's choices, rolls and winner for each drop, in a small window
     RollBars.lua        Roll Bars: Blizzard's Need / Greed / Pass popups restyled, with roll counts, who rolled and a BiS glow (ns.RollBars)
     RollBarsSettings.lua the Roll Bars settings card and the preview it edits
+    AlertPopups.lua     Move Alert Pop-ups: the game's pop-ups for loot, achievements and the like stacked up from a spot set in the HUD Editor
     Restock.lua         the Restock Reminder, Auto Repair and Auto Sell Junk
     RestockItems.lua    the Restock Reminder's own item list window (ns.ShowRestockItems)
     BulkBuy.lua         Bulk Buy: a Shift-click on a vendor item asks how many to buy, past one stack
@@ -628,6 +631,10 @@ NaowhForever_QoL/
 - The Forever bank is the character bank tabs; a tab not bought has no slots.
 - The bank is scanned while Alt Item Counts or the Loot Feed's Count Bank Items is on, the bags only for
   Alt Item Counts: the Loot Feed counts the bags itself.
+- Alt Item Counts also counts worn gear and your auctions. It asks for the auctions two seconds after the auction
+  house opens or you last post or cancel, and not at all when another part of NF or the game's own tab asked
+  first. An auction counts until its time is up; one sold sooner counts until your next visit. Guild banks are the
+  ones Bags saved, for the guilds your characters on this realm are in, and are left out of Total owned.
 - The loot session counts kills from `PARTY_KILL`, since the combat log is closed on Forever: it counts
   killing blows by you and your group, not mobs that die to others.
 - Keep Farm History stores each finished session per character in `account.lootFeedHistory`: running totals,
@@ -642,6 +649,12 @@ NaowhForever_QoL/
   for a zone not on the list pauses it. A session you start or pause yourself inside or outside the list
   stays as you left it until the next crossing. Its first check waits for `PLAYER_ENTERING_WORLD`, after
   the session saved at logout is restored.
+- The Show or Hide Gold per Hour key also starts or pauses the session, so time spent with the box hidden
+  is not counted. With Only in Farm Zones on, its choice holds until you next cross a farm zone's edge,
+  through a /reload too; otherwise it is the Gold per Hour Box switch. A session that has been paused is
+  saved at logout even with the box off, or a /reload while it is hidden would lose the farm. A reset
+  drops the saved session too, and so does a logout with nothing to save, or it would come back at the
+  next login or /reload. The HUD Editor shows the box in any zone.
 - The bag and bank counts read each slot's item ID and stack count through one reused item location,
   not `C_Container.GetContainerItemInfo`, which builds a new table per slot on every bag change.
 - The mail scan (attachments, letters waiting, the soonest expiry) waits a second for a burst of
@@ -668,7 +681,7 @@ NaowhForever_QoL/
   moved. A row opens an NF window: Characters, Find searching for mailboxes for your own mail (the nearest
   first, a click from a waypoint), or the Shopping List; it never opens the game's own windows.
 - Alt Item Counts are added to a tooltip only when some of the item is somewhere other than the
-  bags you are looking at.
+  bags you are looking at or what you wear.
 - Auction Prices keeps one price table per auction house (realm and faction), as prices differ;
   the key is worked out once because it is read on every item tooltip.
 - Random-suffix gear ("of the Bear") also keeps a price per variant: `house.suffixes`, item ID to the
@@ -970,6 +983,9 @@ NaowhForever_QoL/
   in the Group Finder results, the guild roster, the friends list, your group, a /who you ran, or
   an answer from another player running the addon (asked with an addon whisper the first time
   they speak). A message from someone not yet known goes through untagged.
+- Only While Listed in LFG follows the active listing even when the Group Finder window is closed.
+  Delisting removes chat tags and [Where?] links from new messages and cancels queued zone requests.
+  The Group Finder still shows zones according to its own setting.
 - Who Zones: a /who answer names the area a player stands in, often a subzone, and no game API
   gives a subzone's zone. `WhoZonesData.lua` lists each open-world subzone's zone by area ID, from
   the client's AreaTable (ParentAreaID followed up to the top); names that belong to two zones, or
@@ -1407,6 +1423,16 @@ NaowhForever_QoL/
   Uncommon and better go on the cursor, where dropping them brings up the game's prompt (type
   DELETE for Rare and up). A quest item takes a second Ctrl-click within 5 seconds: a warning,
   not a popup, since the delete must come straight from the click.
+- Extra Soul Shards First (Ns asked for it: a Destruction warlock's bags fill up mid-dungeon, and the game
+  asks for a confirmation per shard). A shard sells for nothing, so the row never offered one. The ones
+  over the number to keep are offered whatever the quality limit and Protect Needed Items say, ahead of
+  everything, as the player asked for them; the Ignore List and an account lock still keep them. The
+  count is all you carry, a soul bag's too, but only plain bags are read, so a soul bag's shards stay.
+  It is one Ctrl-click a shard, with no chat line each: `DeleteCursorItem` deletes one item per click,
+  so no addon can clear them by itself. A shard still locked by the last delete uses up its place, so a
+  scan in between never offers one of the shards to keep. Once the last extra shard is gone the cheapest
+  item slides under the cursor, so for 2 seconds after a Ctrl-click on a shard nothing else is deleted,
+  and each click in that time starts the wait again.
 - The ignore list keeps the time each item was ignored, so it shows the newest first (an entry
   without a time sorts last). An item dropped or clicked onto its drop zone is ignored and goes
   straight back to its bag; the zone lights up while an item is held over it. Its rows' X shows
@@ -1572,6 +1598,7 @@ NaowhForever_QoL/
 - A quest that asks for gold to hand in (`GetQuestMoneyToGet`) is left on its reward step for the player: the gold is taken by `GetQuestReward`, and Blizzard's Complete button asks to confirm the payment first (`CONFIRM_COMPLETE_EXPENSIVE_QUEST`), which handing it in for them would skip. The progress step before it still continues.
 - An NPC with several quests: the first finished one is handed in, else the first on offer is opened. A choice of rewards waits for the player unless this class has a pick for it.
 - Skip Grey Quests reads the same grey flag the game's quest windows grey a title by: `isTrivial` on a gossip quest, `GetAvailableQuestInfo`'s first answer in a quest greeting, and `C_QuestLog.IsQuestTrivial` as a quest's text opens. A grey quest is neither opened nor accepted for you, the first one on offer that is not grey is opened instead, and hand-ins are not changed. Accept Shared Dungeon Quests leaves a quest to Accept Quests while that is on, so a grey one shared with you is left too.
+- A quest you dropped from Discovery's Breadcrumb Warnings (`ns.DroppedForBreadcrumb`, there only while Discovery is loaded) is left for you the same way while it would still close the breadcrumb: Accept Quests would otherwise take it straight back.
 - The quest Modifier key keeps its saved key `questSkipModifier`; `questModifierMode` says whether holding it skips the quest steps (the default) or is what triggers them.
 - Auto Gossip picks a lone option only when its icon is one of `GOSSIP_ICON_PATHS` (vendor, trainer, banker, auctioneer, stable master), resolved with GetFileIDFromPath on first use. The binder (hearthstone), the generic gossip icon and the rest are never picked, so nothing that costs money or moves you. A lone taxi option is picked only at a flight master: some lone flight options fly you straight off, so it needs a flight point within `MASTER_REACH` (50 yards) of you, the reach FlightPoint already takes as having spoken to that point's master (`ns.AtFlightMaster`, in `Travel/FlightPoint.lua`, read with the Flight Point Reminder off too). Quest Path and retired nodes do not count. Without GetFileIDFromPath it does nothing.
 - Auto Gossip leaves a flagged `selectOptionWhenOnlyOption` option to Blizzard's gossip frame, which selects it before GOSSIP_SHOW reaches the addon unless the game forces the window open (`ForceGossip`). It does pick in a forced window, flagged or not: Forever forces a banker's, whose lone option is the deposit box, so leaving forced windows meant bankers were never picked. It never acts with a quest listed (that is the quest automation's), with more than one option, with an option that is not Available, or in combat, and selects once until GOSSIP_CLOSED or PLAYER_INTERACTION_MANAGER_FRAME_HIDE (any NPC window closing), so a missed GOSSIP_CLOSED cannot stop it for the session.
@@ -2191,6 +2218,25 @@ NaowhForever_QoL/
 - Not yet checked in the client: that Forever still ranks Lockpicking as a skill rogues raise by picking locks,
   not by level.
 
+### Open Containers
+- What counts is the game's own `hasLoot` on the slot, so nothing is listed by hand and a container Forever adds works
+  the day it appears. A box whose tooltip still says Locked waits until it is picked. Quest items, items you protect
+  in Bags and items marked as junk are left alone, so Protect is how you keep one closed.
+- `UseContainerItem` does whatever a right-click would, so at a vendor it sells, at a mailbox it attaches and in a bank
+  it deposits. Every one of those is asked about right before each use (`AtWindow`), by the window and by the game's
+  own interaction, since a bag or vendor addon may hide the window. Gossip, quest and flight windows wait too, as
+  the loot window would close them.
+- It also waits for combat, stealth, a cast or channel, a loot window, something on the cursor and a spell looking for
+  its target, which a use would hit. While it waits it listens for each of those to end (`WAKES`), and only then.
+- One container opens at a time, half a second after the last bag change. With Auto Loot off, what is in it is taken
+  too (`isFromItem` on LOOT_OPENED), but only from one this opened, and within `GIVE_UP` seconds of the use: one that
+  failed to open must not have the next box you open by hand emptied.
+- It counts as opened when you have fewer of it, and a count that rose meanwhile, as one more looted makes it, is not
+  held against it. One that isn't gone after two tries, such as one that needs a higher level or holds something you
+  can't carry two of, is left until you reload or change the setting, and the next container is tried meanwhile.
+- Free Slots Needed counts plain bags only, as a quiver or herb bag takes little of what comes out.
+- Not yet checked in the client: that a wrapped gift doesn't count as having loot.
+
 ### Quest Item Info
 - No table in the game or the addon says which quest an item is for, so the links are learned while the quest is in
   your log: its item objectives (an objective's text holds the item's name), its usable item
@@ -2227,6 +2273,30 @@ NaowhForever_QoL/
   if the item moved or a quest it is for is no longer handed in, nothing is picked up and the list is rebuilt. If
   the delete does not take, the item stays on the cursor with a message to drop it outside the bags, where the
   game asks as usual.
+
+### Item Uses
+- It answers "can I get rid of this?" for an item in your bags or bank, so it adds lines only to a tooltip opened
+  from a bag slot (`GetBagItem`), never at a vendor, in the Auction House or on a link, and nothing in combat.
+- What counts as a use: a quest that needs it (the Quest List's data, the links Quest Item Info learned, and the
+  quest the item starts), a recipe (`ReagentUses.Best`: one you know, else one an alt knows, else how many use it),
+  a spell you know that takes it (Restock's reagents), a profession tool (Bag Space's list), a gear set, your BiS
+  lists. A quest of another class, faction or profession, or one closed to you, is not a use, nor is one the Quest List
+  leaves out as not in Forever (`Q.Listed`), unless it is in your log or handed in.
+- "No quest or recipe we know of needs this" is all it ever says against an item, never that it is safe to delete:
+  the data does not know every vendor or event turn-in. It shows only on trade goods and miscellaneous items, and
+  only while both the quest and the recipe data are there; gear, consumables, spell reagents, and anything you can
+  use, open, unlock or hand in get no such line. In build 71619's item list 412 trade goods have a use in the
+  data; those without one are mostly supply crates, clams, tools and items with a Use.
+- A quest item with no known quest says just that. The game abandons a quest whose given item is destroyed.
+- A line another feature already shows is left out: Quest Item Info's quests, Loot Intelligence's recipes and main BiS
+  list, the BiS List's Show on Tooltips, and a quest the Quest List's Quest Tooltips name. Those name a quest only while
+  this item's own objective is unfinished, so once you have enough of it the line comes from here (`QuestListNames`).
+- The first tooltip loads the quest and recipe data (Discovery Data and Professions Data), so it takes a moment
+  longer. An answer is kept for a second, as the game rebuilds an open bag tooltip several times a second.
+- The tooltip post-call is added the first time the switch is on and returns at once while it is off: a post-call
+  cannot be taken back.
+- Not yet checked in the client: whether the game already names an item's gear sets on its tooltip. If it does, the
+  Gear set line is left out.
 
 ### Quest Reward Sell Price
 - Forever's quest reward tooltips (`C_TooltipInfo.GetQuestLogItem` in the quest log, `GetQuestItem` at the quest
@@ -2274,6 +2344,12 @@ NaowhForever_QoL/
 - Ctrl-click hides the bags icon until you leave the Plaguelands (`skipped`), and the worn icon like the others.
 
 ### Waypoint Pin
+- Use Metric Units starts off. It shows whole meters below 1 km and kilometers to one decimal place on
+  the pin and Navigator Bar. Fade Up Close and Arrival Distance show and accept whole meters.
+  The game reports yards, so both thresholds stay stored in yards. Switching units leaves walking
+  time and the actual fade and arrival distances unchanged.
+  A distance set in meters can fall between five-yard marks. In that case the yard slider uses
+  one-yard steps so it can show the nearest yard.
 - Quest Objectives and Downward Arrows are independent switches, initially off. Objectives come from the tracked quest or guide context and refresh on quest-log changes, which do not bring back a pin that went inside the quest's area. The three chevrons use the existing shared arrow art and disappear in off-screen and arrival modes.
 - Follow RestedXP is initially off and uses the shared guide waypoint feed. Guide destinations skip our manual-pin auto-clear; if native navigation ends at arrival, the pin waits for the next guide destination. RestedXP's own arrow stays shown throughout. A manual pin temporarily takes priority until the next guide destination.
 - Follow Polestar is initially off and uses the same feed, from Polestar's public `Polestar.Nav.API` (Core/Integrations/Polestar/README.md). Polestar's Next Stop, on with it, pins the end of the leg Polestar's arrow is on (the flight master, then the landing) rather than the end of the trip.
@@ -2364,6 +2440,8 @@ NaowhForever_QoL/
 ### Roll Bars
 - It restyles Blizzard's own GroupLootFrame1-4 in place (hooks on `GroupLootFrame_SetupItemDisplay` and `GroupLootContainer_Update`) rather than drawing its own, so the roll buttons stay Blizzard's. `GroupLootContainer` is a managed bottom frame and is never moved: the frames are anchored to Roll Bars' own anchor instead, which sits on the container until the player moves it. Blizzard places the container only once it first shows a roll, so until then the anchor uses `DEFAULT_Y`.
 - Everything Roll Bars changes on a frame is put back when it is turned off: the regions it moves are snapshotted the first time it styles a frame.
+- On the Forever skin the countdown is centred until a place is picked, as the frame's border covers the bar's right end, and the background is the theme's until a color is picked. The Naowh skin keeps the stored values.
+- With Icon Border on Item Quality the Forever skin fits the game's icon frame to the icon. Turning Roll Bars off always sets its own place and size again, as Icon Border can have been changed since.
 - The roll counts and who rolled come from the loot history (`LOOT_HISTORY_UPDATE_DROP`, `C_LootHistory.GetSortedInfoForDrop`), matched to a popup by its link the first time it shows, as picks made before it showed are already in the history. Every ID, link and name is checked with `issecretvalue` first.
 - The hover lists a button's picks by roll, highest first, with main-spec Need above off-spec Need as the game ranks them; the history's `isWinner` gets Blizzard's own loot history checkmark (`lootroll-icon-checkmark`). A pick the history has no roll for yet keeps its blank or "off spec".
 - Blizzard hides its popup as soon as you pick, or when the roll ends. With Show Winner on, a copy of it stays in the stack until the history names a winner, then shows "Won by" for Winner Time. A popup hidden only because the whole UI was (Alt+Z, a cinematic) is still shown, so it is left alone.
@@ -2374,6 +2452,15 @@ NaowhForever_QoL/
 - On the bar, Item Name is a copy of the name on the bar's own layer, as the bar covers Blizzard's.
 - The BiS Flash plays once per roll (its `rollID`). Samples have none, so the preview and Test Rolls flash again on every repaint.
 - EllesmereUI's Blizzard Skin restyles the same popups a frame later, and the two looks mix. Its switch (Blizzard Skin > Loot Roll Popups) is the saved key `EllesmereUIDB.reskinLootRoll`, read when it loads, false being off. Turn Off EllesmereUI's Popup Skin writes false and keeps the value it had in `lootRollBarsEuiWas` to put back; either change needs a reload.
+
+### Alert Pop-ups
+- Off by default (`moveAlerts`): no hook and no frame until it is first turned on.
+- The game stacks every pop-up (loot won, achievements, recipes, honor) in one column up from `AlertFrame`, so they move together. Moving only the loot ones would leave the others anchored on top of them.
+- `AlertFrame` itself is not moved. While a roll popup or the talking head is up, the game starts the column on that instead, so moving `AlertFrame` would leave the pop-ups jumping between two spots, and with Roll Bars moved they would hang over an empty `GroupLootContainer`. After the game anchors the column (`AlertFrame:UpdateAnchors`), its first pop-up is put on our anchor; the rest are anchored to that one and follow.
+- The first pop-up is the first active one in `alertFrameSubSystems`, which `UpdateAnchors` has just sorted into the order it anchors them in; `GetNextActive` gives the same frame its own loop starts with.
+- While a full-screen shop has the pop-ups (`baseAnchorFrame` is not `AlertFrame`) they are left in it.
+- The default spot is where the game puts the first pop-up with no roll up: `AlertFrame` sits 128 from the bottom, is 10 tall, and the game leaves 10 above it. The box is a loot pop-up's size (`LootWonAlertFrameTemplate`).
+- EllesmereUI's own Alert Toasts mover moves `AlertFrame`, so with both on this one decides.
 
 ### XP Bar
 - Its colors: Naowh's blue for the fill, his logo's gold for quest XP, a darker blue for rested. A color the player picked wins; an unset one follows the theme, and the shipped one while the theme leaves the accent alone. `FILL_DARK` is how dark the fill's left end is against its color, `RESTED_DARK` how dark rested is against a theme's changed accent. A theme turns quest XP to its lighter accent, which reads apart from the fill, and the black border to its line color. Incomplete quests, unpicked, are the completed quests color faded over the background (`OPEN_ALPHA`), as its swatch shows it.
@@ -2386,7 +2473,9 @@ NaowhForever_QoL/
 - Blizzard's experience bar is faded with SetAlpha, never hidden or unregistered: Edit Mode stacks the bottom action bars on these containers, and a Show/Hide from addon code taints that layout, so the next re-layout in combat (the pet or stance bar changing) is blocked. Retail-engine clients keep XP in the status tracking containers, older ones in MainMenuExpBar. Each container fades only while it shows a bar that is replaced (`ns.HideBlizzardBar`): the XP Bar replaces experience, the Reputation Bar reputation, and at max level the experience container carries the watched reputation.
 - The container swaps bars without hiding when XP comes back on at max level (the ApplyPendingBarToShow hook), and its own fade-in animation runs after those hooks and ends at full alpha, which is how the bar came back after a /reload. Animations do not go through SetAlpha, so an OnUpdate hook catches it, only while it is shown and only once its alpha has crept back up.
 - The texts are measured and placed only when one of them, or the bar, changed. `TEXT_GAP` sits between two texts in a row and `SLOT_FONT_MIN` is the smallest they shrink to before they cut off; a text is measured with a pixel spare so rounding never cuts it. Side texts start at the bar's ends; the middle one is centred while it has room and slides away from a long side text when not; when a row does not fit even at its smallest, it is split evenly and long texts cut off. The rows above and below shrink only as far as their own texts need; the texts beside the bar keep the full size. The texts inside follow the bar's height (`INSIDE_SHARE`).
-- Rested runs from the end of your XP, like Blizzard's, the full height of the bar and over the incomplete quests, so a bar full of quest XP cannot push it off the end; at least `RESTED_MIN_W` (3 px), so a sliver of rest still reads.
+- Rested runs from the end of the quest XP shown, the full height of the bar; at least `RESTED_MIN_W` (3 px), so a sliver of rest still reads. When quest XP leaves less room than that, rested runs from the end of your XP instead, as stripes over the quest XP with no band under them, so both still read. Those stripes show with Rested Stripes off too, since nothing else on the bar would say you are rested. `b.rested` is still placed while it is hidden, as the stripes are anchored to it.
+- Completed Quests off (`xpBarQuests`) takes only the segment away: rested, or the quests in progress, start where your XP ends. The Completed Quests texts and the breakdown still count them, and Ready to Level keeps its star but not its glow, which lies on that segment.
+- Over quest XP the stripes, at `OVER_ALPHA`, and the line rested ends in use the rested color as it is: the lifted color they have on the band is nearly a theme's quest color, and cannot be seen on it.
 - Hunter Pet XP and the Pet XP text read `GetPetExperience` only while `HasPetUI` says the pet is a hunter's: other pets have no experience. A pet at max level (`GetMaxLevelForPlayerExpansion`) has nothing left to earn, so the line and the text go; so does a pet that reports nothing to go. The text shows at max level too, since a max-level hunter levelling a new pet is the case it is for. The line is `Pet.LINE` (3 px) along the bottom of the bar over a strip of the background color, so it reads apart from the fill. UNIT_PET_EXPERIENCE and UNIT_PET are registered only while the line or the text is in use, and the bar's one-second clock catches anything they miss. Its numbers and functions share the `Pet` table because XPBar.lua is at Lua 5.1's 200-local cap.
 - In a battleground or an arena (`PVP_INSTANCES`, from IsInInstance) the bar hides, like Blizzard's stays faded: the instance type only changes behind a loading screen, so it is read on PLAYER_ENTERING_WORLD and when the bar turns on, never per update. The HUD Editor still shows it there, to place it.
 - The bar takes clicks only while Ctrl is down, for its reset click; otherwise a click or a camera drag that starts over it goes through to the world. It follows the mouse without taking clicks (SetMouseMotionEnabled) while Show Texts On Mouseover or Hover Breakdown is on; its hover area then reaches the texts around it (SetHitRectInsets), so moving onto a text keeps them up.
@@ -2600,6 +2689,19 @@ NaowhForever_QoL/
   when the effect is released. Effect Height (`giverOffset`, pixels, 0 by default) moves a giver's effect from the
   same anchor an object's uses, since a plate over a creature's head sits at a different height than one over an
   object. Both apply on the next frame, like the other settings.
+- Platynator draws its own health bar, health text and level. With Hide Health Bar and Level on, Glimmer
+  fades those parts and the elite marker and target arrows that would otherwise float beside the missing bar.
+  It matches parts by role because profiles can reorder them. It leaves the name alone and restores each
+  part's previous opacity when the highlight ends.
+- Clicking a giver or turning the camera can briefly clear the interaction target. Glimmer waits up to
+  700 ms before restoring the bar in that case. It prepares both Platynator layouts and checks the plate
+  again after a target change. When the game removes a plate, Glimmer restores it immediately for reuse.
+  If the same giver returns within 700 ms, a matching unit GUID lets Glimmer hide the bar before the
+  quest cursor returns.
+- At maximum interaction range, the quest cursor can appear after the nameplate. Glimmer checks again
+  after 150 ms so the player need not move closer. Overlapping events share one pending check.
+  When the giver and cursor return together, Glimmer reuses the parts it found during that event and
+  still checks the next frame for a late redraw.
 - Corpses with Loot (`corpse`, off by default) lights a corpse that still has loot for you: the soft target is
   dead (`UnitIsDead`) and `CanLootUnit` on its GUID says it has loot and that you may take it. Loot that is
   someone else's leaves it dark. With the option off, no unit is read as a corpse.

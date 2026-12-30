@@ -253,9 +253,9 @@ local function Loot(tooltip, data)
             end
         end
         local source = ns.BiSSource and ns.BiSSource(id)
-        if source then tooltip:AddLine(source, 0.7, 0.8, 1, true) end
+        if source then tooltip:AddLine(ns.Shared.Parts.Plain(source), 0.7, 0.8, 1, true) end
         local other = ns.BiSData and ns.BiSData.sources and ns.BiSData.sources[id]
-        if other and other ~= source then tooltip:AddLine(other, 0.7, 0.8, 1, true) end
+        if other and other ~= source then tooltip:AddLine(ns.Shared.Parts.Plain(other), 0.7, 0.8, 1, true) end
     end
     local prof = ns.Professions
     if prof and prof.On() and prof.ReagentUses then

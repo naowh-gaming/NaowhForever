@@ -442,10 +442,11 @@ end
 local function SelectForCrafting(entry, count)
     if not ProfessionOpen(entry) then return end
     W.selectedID, W.selectedUnlearned = entry.recipeID, nil
+    local frame = W.frame
+    if not frame then return end
     if P.List and P.List.Render then P.List.Render() end
     if P.Detail and P.Detail.Render then P.Detail.Render() end
-    local frame = W.frame
-    if frame and frame.qty then frame.qty:SetText(tostring(count or entry.count)) end
+    if frame.qty then frame.qty:SetText(tostring(count or entry.count)) end
 end
 
 local function CraftContextReady(entry)

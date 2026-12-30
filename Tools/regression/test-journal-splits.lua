@@ -106,6 +106,8 @@ local function Fixture(opts)
         IsInRaid = function() return false end,
         GetNumSubgroupMembers = function() return 0 end,
         INSTANCE_RESET_SUCCESS = "%s has been reset.",
+        Enum = { LootMethod = { Masterlooter = 2 } },
+        C_PartyInfo = { GetLootMethod = function() return 3 end },
     }, { __index = _G })
     function ns.OnApply(fn) applied[#applied + 1] = fn end
     for _, path in ipairs({ "Team.lua", "Kills.lua", "Runs.lua", "Splits.lua" }) do

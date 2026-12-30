@@ -268,8 +268,8 @@ function Render()
     window.backdrop:Paint(FULL_OPACITY)
 end
 
-local function BoxDrop()
-    Drop()
+local function BoxDrop(_, button)
+    if button ~= Parts.BACK_BUTTON then Drop() end
 end
 
 local function Wheel(self, delta)

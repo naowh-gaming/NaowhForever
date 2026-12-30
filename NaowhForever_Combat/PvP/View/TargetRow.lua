@@ -7,11 +7,10 @@ local St = P.Style
 
 local TEXT_SIZE, TEXT_INSET = 11, 4
 local TARGET_MACRO = "/targetexact %s"
-local FIRST_NAME = "^[^%s%-]+"
 local TEXT_CLICK = ns.L("Click to target them.")
 local TEXT_STALE = ns.L("Leave combat to target them: until then a click targets the one shown before.")
 
-local TargetRow = { FIRST_NAME = FIRST_NAME }
+local TargetRow = {}
 P.TargetRow = TargetRow
 
 function TargetRow.New(parent, w, h, withIcon)
@@ -50,5 +49,5 @@ function TargetRow.Paint(row, text, color, name, stale)
 end
 
 function TargetRow.Aim(row, name)
-    row:SetAttribute("macrotext1", name and TARGET_MACRO:format(name:match(FIRST_NAME)) or nil)
+    row:SetAttribute("macrotext1", name and TARGET_MACRO:format(name) or nil)
 end

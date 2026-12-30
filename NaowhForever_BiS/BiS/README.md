@@ -3,8 +3,8 @@
 Your best-in-slot picks for every gear slot, ranked: your BiS (an orange star), your second
 pick (a silver one), then the rest. Picks come from what Wowhead's Forever BiS guide for your spec
 ranks BiS, then what most level-60 pre-raid lists agree on for it, then MythicSim's simmed level-60 gear for it (its pre-raid BiS, and its best trinkets in
-sim order), then wowsrc.com's ranking for it, then ForeverChanges' picks for it that wowsrc does not
-rank, then every other item those pre-raid lists name, from every dungeon drop, every piece of
+sim order), then every other item those guides and lists name, then the leveling picks: wowsrc.com's
+ranking for it, then ForeverChanges' picks for it that wowsrc does not rank; from every dungeon drop, every piece of
 crafted gear, every class quest reward and every rare or epic world drop your class can use, or from Alt+Shift-clicking any item. The list has its
 own window (`/nfbis`, a key binding, or the BiS stat in the Dungeon Journal): your paperdoll
 on the left, a card per slot with its picks on the right, where to run next (a waypoint on
@@ -44,8 +44,11 @@ BiS/
     QuestLevels.lua   the level you can first take a quest that rewards a piece of gear, where above its own (Tools/build/bis_quest_levels.py)
     Spots.lua         where the NPC with a BiS stands out in the world, the other faction's vendor and who each seller sells to (Tools/build/bis_spots.py)
     Enchants.lua      every enchant, what it gives and goes on, the skill it needs (Tools/build/enchants.py)
+    SpecIcons.lua     each spec's icon, for Second List
   Rankings.lua        rankings, a level's picks, dungeon drops, crafts, class quest rewards, world drops, sources, Run Next (B.Rankings)
   Lists.lua           your lists, their old formats, the Auto list's, and the ns calls that change them (B.Lists)
+  Second.lua          Second List: another list, often your off spec's, marked beside yours (B.Second)
+  Compare.lua         your list and your Second List slot by slot, for the Compare view (B.Compare)
   Gains.lua           what your BiS gets you: Gear Score and stats over what you wear (B.Gains)
   Upgrades.lua        how much stronger each BiS makes you, in percent, by your spec's weights (B.Upgrades)
   Auto.lua            the Auto list: your best gear for your level, refreshed as you level and gear up (B.Auto)
@@ -65,6 +68,8 @@ BiS/
     SlotRow.lua       a slot's row: the slot, its BiS, the gain, where it drops, its picks
     PickRow.lua       a pick in the picker, and the hover, clicks and move buttons a backup shares
     BackupRow.lua     a backup pick under its slot's row, joined by a tree line
+    CompareHead.lua   the Compare view's filter and a heading per list, pinned over the rows
+    CompareRow.lua    a slot in the Compare view: both lists' BiS, or one wide cell when they match
     PlaceRow.lua      a place to run next, or a step of the Route with its move buttons
     ScoreCard.lua     the Gear Score card under the paperdoll
     Paperdoll.lua     your model in your BiS, turned and zoomed, the slots as the game lays them out
@@ -77,13 +82,14 @@ BiS/
     Actions.lua       new, rename, delete, import, export, test: the window and page share them (B.Actions)
     Picker.lua        a slot's picker, in a side panel beside the window
     Window.lua        the window (ns.OpenBisWindow, /nfbis, its key binding)
-    AlertTest.lua     Play Test: Drop Alert with your first BiS (B.Alerts.Test)
+    AlertTest.lua     Play Test: Drop Alert with your first BiS, and your Second List's (B.Alerts.Test)
     AlertPreview.lua  Drop Alert's live preview on its settings card (B.AlertStudio)
     SettingsPage.lua  its settings page (BiS List/Settings); Stat Weights, the Character Panel and the
                       Gear Score add their cards
 ```
 
-Other modules call in through `ns`: `ns.IsBisItem` (the Journal, Bag Space, the loot feed),
+Other modules call in through `ns`: `ns.IsBisItem` (the Journal, the loot feed), `ns.OnBisLists` (your list or
+your Second List: what Bag Space, Destroy Cheapest, the Scrap Marker and Disenchant keep),
 `ns.AddBisItem`, `ns.PromoteBisItem`, `ns.RemoveBisItem` (the Journal's item menu),
 `ns.ImportBisList` (the profile import), `ns.OpenBisWindow`.
 
@@ -121,6 +127,22 @@ Other modules call in through `ns`: `ns.IsBisItem` (the Journal, Bag Space, the 
   no stat on the card. Shared list strings do not carry the planned enchants.
 - Picking a class list keeps the spec tab you are on, even when the list has no picks there:
   the tab is the spec you are editing, and its spec-only lists are offered beside it.
+- Second List (None until you pick one, in Lists or the list menu) is one other list and spec whose items are
+  marked too: a line with its spec's icon on the tooltip, that icon after your star in the bags, its name on
+  Drop Alert and the roll badge. `ns.IsBisItem` stays your own list's rank, so the Journal, the loot feed and the
+  roll bars read as before; `ns.OnBisLists` answers for both, for what must never be sold or destroyed.
+- It is kept per character as `bisSecond[char] = { id, spec, mainID, mainSpec }`. When you use the list it
+  names, the one you came from takes its place, so opening your off spec's tab does not leave your main spec's gear
+  unmarked and unprotected. `mainID` follows the list you use on that spec.
+- Compare, over Your List, shows your list and your Second List side by side; picking one there makes it your Second
+  List. It is kept with the Second List (`compare`), so it is as you left it next time. A heading uses its list, as a
+  spec tab does, so the paperdoll, the score card and the picker need nothing of their own and either list can be
+  changed. The two keep their columns when they swap (`leftKey`).
+- A ring or trinket on both lists but in the other slot of its pair is lined up (`Crossed`), so it shows as on both.
+- The bag icon sits by the star at the bottom left, as the item level has the bottom right.
+- Drop Alert is taller while there is a Second List, for the line that names it: `NAMED_LINES` times your font size
+  plus `NAMED_ROOM` fits the name, the tag and the line under them. An item for the second list only has no
+  gain, as that is worked out against what you wear for your own spec.
 - Lists are kept per class in the account store, so every character of a class shares them and none
   travels in an exported profile; each character remembers which one it uses.
 - A list made with "Only for <spec>" ticked is `specOnly`: it keeps one spec's picks (no
@@ -220,7 +242,10 @@ Other modules call in through `ns`: `ns.IsBisItem` (the Journal, Bag Space, the 
   lists some world-drop greens under bosses with no chance (Nightsky Wristbands on Grubbis), and
   naming the boss sent players to farm it there. A trash card still names its dungeon: Spirewind
   Fetter is Uldaman's trash.
-- `SOURCE_SEP` is the middle dot wowsrc puts between a boss and its place; each source is split once.
+- `SOURCE_SEP` is the middle dot wowsrc puts between a boss and its place; each source is split once. A source
+  shown whole goes through `Parts.Plain`, which shows the dot as a hyphen.
+- A place row's link column is as wide as the widest word a link can have in the player's language
+  (`LinkWidth`), so the gains line up beside it. A font not loaded yet measures 0, and is measured again.
 - A Journal drop's place is its dungeon's English name, as the list's own sources name it, so both
   are one place in any language. `R.PlaceName` shows a place in the player's language through the
   Journal's `J.PlaceName` (a dungeon by its name there, any other place by the game's), so without
@@ -327,6 +352,8 @@ Other modules call in through `ns`: `ns.IsBisItem` (the Journal, Bag Space, the 
   the list scrolls.
 - The paperdoll leaves the ranged slot off the model, as trying it on takes a hand. A new model frame
   starts shown, so its OnShow covers only later shows and the first dress is made at once.
+- In Now, hovering a slot tries your BiS on the model, while its tooltip shows what you wear, as the
+  icon does, with your picks under it.
 - Handing the screen to the Dungeon Journal or the world map (Run Next, a source) puts the window
   away; it comes back when that one closes, unless it was opened again meanwhile.
 - The Quests page is a Journal view, made the first time the page opens, as the Journal loads after

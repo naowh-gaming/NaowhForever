@@ -207,7 +207,7 @@ local function Protection(id)
     if not S.Get("scrapMarkerProtect") then return nil end
     if setsDirty then RebuildSets() end
     if setItems[id] then return "set" end
-    if ns.IsBisItem and ns.IsBisItem(id) then return "bis" end
+    if ns.OnBisLists and ns.OnBisLists(id) then return "bis" end
 end
 
 local function CanWear(classID, sub)

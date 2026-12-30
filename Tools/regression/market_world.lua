@@ -21,6 +21,20 @@ local function FavouriteKey(key)
     return key.itemID .. ":" .. key.itemLevel .. ":" .. key.itemSuffix
 end
 
+local function SellFrame(t, held, ...)
+    local frame = { events = {}, shown = true, quantity = 20 }
+    for _, event in ipairs({ ... }) do frame.events[event] = true end
+    frame.QuantityInput = { SetQuantity = function(_, quantity) frame.quantity = quantity end }
+    frame.PostButton = { GetFrameLevel = function() return 350 end }
+    function frame.GetItem() return t[held] end
+    function frame.SetItem(_, location) t[held] = location end
+    function frame.HookScript(_, name, fn) frame[name] = fn end
+    function frame.IsShown() return frame.shown end
+    function frame.RegisterEvent(_, event) frame.events[event] = true end
+    function frame.UnregisterEvent(_, event) frame.events[event] = nil end
+    return frame
+end
+
 local function Setup(opts)
     opts = opts or {}
     local t = { bags = opts.bags or {}, status = opts.status or {}, scan = opts.scan or {}, vendor = opts.vendor or {},
@@ -119,7 +133,7 @@ local function Setup(opts)
         C_Item = {
             GetItemInfo = function(link)
                 local id = tonumber(tostring(link):match("(%d+)"))
-                if not id then return end
+                if not id or (t.unloaded and t.unloaded[id]) then return end
                 local info = t.info[id] or {}
                 return "Item " .. id, link, info.quality or 1, info.level or 1, 1, "", "", 1, info.equip or "", 0,
                     t.vendor[id] or 0, info.class
@@ -141,6 +155,8 @@ local function Setup(opts)
             GetItemIconByID = function(id) return id end,
         },
         C_AuctionHouse = {
+            SearchForFavorites = Noop,
+            SearchForItemKeys = Noop,
             IsSellItemValid = function(loc) local s = Slot(loc) return s ~= nil and not s.invalid end,
             GetItemCommodityStatus = function(loc) local s = Slot(loc) return s and (t.status[s.itemID] or ITEM) end,
             IsThrottledMessageSystemReady = function() return t.ready end,
@@ -228,9 +244,9 @@ local function Setup(opts)
         CreateFrame = function() return setmetatable({}, { __index = frameMethods }) end,
         StaticPopupDialogs = { AUCTION_HOUSE_POST_WARNING = dialog },
         AuctionHouseFrame = {
-            CommoditiesSellFrame = { GetItem = function() return t.heldCommodity end },
-            ItemSellFrame = { GetItem = function() return t.heldItem end },
-            ClearPostItem = function() t.heldCommodity, t.heldItem = nil, nil end,
+            CommoditiesSellFrame = SellFrame(t, "heldCommodity", "COMMODITY_SEARCH_RESULTS_UPDATED"),
+            ItemSellFrame = SellFrame(t, "heldItem", "ITEM_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_ADDED"),
+            SetPostItem = Noop,
         },
         hooksecurefunc = function(target, name, fn)
             local original = target[name]

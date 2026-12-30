@@ -15,6 +15,7 @@ local BADGE_LIFT = 10
 local STARRED = 3
 local ROLL_FRAMES = 4
 local ROLL_FRAME = "GroupLootFrame"
+local PLACE_DOT = St.PLACE_DOT
 local BADGE_WORDS = { ns.L("Your BiS"), ns.L("Your second pick") }
 local TEXT_PICK = ns.L("Your #%d pick")
 
@@ -47,26 +48,35 @@ local function Place(badge, starred)
     end
 end
 
-local function Show(frame, rank)
-    if not rank then
+local function Words(rank, second)
+    local best = rank or second
+    local words = BADGE_WORDS[best] or TEXT_PICK:format(best)
+    if not second then return words end
+    local main, other = B.Second.Labels()
+    return words .. PLACE_DOT .. (rank and main .. "  " or "") .. other
+end
+
+local function Show(frame, rank, second)
+    local best = rank or second
+    if not best then
         if badges[frame] then badges[frame]:Hide() end
         return
     end
     local badge = Badge(frame)
-    local color, starred = Parts.RankColor(rank), rank <= STARRED
+    local color, starred = Parts.RankColor(best), best <= STARRED
     badge:SetFrameStrata(frame:GetFrameStrata())
     badge:SetFrameLevel(frame:GetFrameLevel() + BADGE_LIFT)
     Place(badge, starred)
     badge.star:SetVertexColor(color.r, color.g, color.b)
-    badge.text:SetText(BADGE_WORDS[rank] or TEXT_PICK:format(rank))
+    badge.text:SetText(Words(rank, second))
     badge.text:SetTextColor(color.r, color.g, color.b)
     badge:SetWidth(math.ceil(badge.text:GetStringWidth()) + BADGE_PAD * 2 + (starred and BADGE_STAR + STAR_GAP or 0))
     badge:Show()
 end
 
 local function MarkRoll(frame)
-    local rank = A.On() and S.Get("bisAlertBadge") and frame.rollID and A.Rank(GetLootRollItemLink(frame.rollID))
-    Show(frame, A.Wanted(rank or nil) and rank or nil)
+    if not (A.On() and S.Get("bisAlertBadge") and frame.rollID) then return Show(frame, nil) end
+    Show(frame, A.Ranks(GetLootRollItemLink(frame.rollID)))
 end
 
 local function UnmarkRoll(frame)

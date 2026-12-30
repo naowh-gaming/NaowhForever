@@ -174,6 +174,32 @@ do
         "a reminder with no boss loads on every boss")
 end
 
+-- An ability BigWigs moved to another key
+do
+    local RT = Fixture(false)
+    local Alerts = RT.Alerts
+    local sonya = Named(RT.Raids, "BarrowDeeps").bosses[8]
+    local function Add(trigger, key, spellID)
+        local alert = Alerts.New()
+        alert.boss, alert.encounterID, alert.trigger, alert.modKey = sonya.name, sonya.encounter, trigger, key
+        alert.spellID = spellID
+        return Alerts.Add(alert)
+    end
+    local fixate, avatar = Add("bar", "1308908"), Add("message", "", 1292836)
+    local bars, messages = Alerts.Watches(sonya.encounter, sonya.name, ME)
+    Check(bars["1308915"][1] == fixate and bars["1308908"][1] == fixate, "a bar reminder on the old key listens for both")
+    Check(messages["1295565"][1] == avatar and messages["1292836"][1] == avatar, "so does a message one going by its spell")
+    local listed = {}
+    for _, raid in ipairs(RT.Raids) do
+        for _, boss in ipairs(raid.bosses) do
+            for _, id in ipairs(boss.abilities) do listed[id] = true end
+        end
+    end
+    for old, new in pairs(RT.MovedKeys) do
+        Check(listed[new] and not listed[old], "the bosses list the new key " .. new .. ", not " .. old)
+    end
+end
+
 -- A boss renamed in the raid data
 do
     local RT = Fixture(false)

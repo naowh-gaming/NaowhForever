@@ -16,7 +16,7 @@ local WHISPER = "WHISPER"
 local GLOW_LIB, GLOW_KEY = "LibCustomGlow-1.0", "NaowhBless"
 local GLOW_LINES, GLOW_THICKNESS = 8, 1
 local HOME_Y = 230
-local PREFIX, SCREEN, CENTER = "bless", "UIParent", "CENTER"
+local PREFIX, SCREEN = "bless", "UIParent"
 local BUFFS_MOVER = "Buff Reminders"
 local DOCK_GAP = 18
 local RESCAN_DELAY = 1
@@ -411,7 +411,7 @@ end
 local function Settle()
     local pos = S.Get("blessPos")
     if not pos or ItemBar.Anchored(S, PREFIX) or bar:GetWidth() == 0 then return end
-    if pos.point == Look.corner and pos.relPoint == CENTER then return end
+    if pos.point == Look.corner then return end
     local corner = ToCorner(pos)
     if not corner then return end
     S.Set("blessPos", corner)

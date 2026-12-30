@@ -132,6 +132,7 @@ state.upgrades = { [102] = 4 }
 ns.BiS = {
     On = function() return state.values.bis end,
     OnListChange = function(fn) state.lists[#state.lists + 1] = fn end,
+    Second = { BagMark = function(id) return state.second == id and "[Prot]" or nil end },
 }
 
 -- EllesmereUI's bags: the hook it offers, and a refresh that repaints through it.
@@ -269,6 +270,17 @@ RANK[102] = 2
 for _, fn in ipairs(state.lists) do fn() end
 check("a new list paints the stars again", chest.rank.text ~= "")
 RANK[102] = nil
+
+-- Second List: its spec's icon, after your star when the item is on both.
+state.second = 102
+bagFrame:UpdateItems()
+check("an item on your Second List only: that spec's icon, over the shade", chest.rank.text == "[Prot]"
+    and chest.shade.shown == true and not helm.rank.text:find("[Prot]", 1, true))
+state.second = 101
+bagFrame:UpdateItems()
+check("on both: your star, then its icon", helm.rank.text:find("^|T.+%[Prot%]$") ~= nil and chest.rank.text == "")
+state.second = nil
+bagFrame:UpdateItems()
 
 -- Your head is bare: the helm is an upgrade whatever its stats.
 state.fills = 101

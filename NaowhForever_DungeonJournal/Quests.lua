@@ -4,7 +4,7 @@ local ns = _G.NaowhForever
 local IsOnQuest = C_QuestLog.IsOnQuest
 local GetRewardXP = GetQuestLogRewardXP
 local IsComplete = C_QuestLog.IsComplete
-local IsDone = C_QuestLog.IsQuestFlaggedCompleted
+local IsFlagged = C_QuestLog.IsQuestFlaggedCompleted
 local GetTitle = C_QuestLog.GetTitleForQuestID
 
 local J = ns.Journal
@@ -41,6 +41,7 @@ local TEXT_ENTRANCE = ns.L(" (dungeon entrance)")
 local TEXT_TURN_IN = ns.L(" (turn in: %s)")
 local TEXT_REQUIRES = ns.L("Requires%s: %s (%d/%d)")
 local TEXT_IN_LOG = ns.L(" (in your log)")
+local TEXT_NEXT = ns.L("Next: %s")
 local TEXT_NO_START = ns.L("Where %s starts is not known.")
 local TEXT_NO_ROUTE = ns.L("The game has no route for %s, and its quest giver's spot is not known.")
 local TEXT_TRACKING = ns.L("Tracking %s. Press L to see it in your quest log.")
@@ -49,6 +50,11 @@ local TEXT_GREY = ns.L("None to pick up at your level: the rest have gone grey. 
 local TEXT_NONE_HERE = ns.L("None for you here. The rest: %s.")
 local TEXT_COUNT = "%d %s"
 local TEXT_HIDDEN = ns.L("hidden")
+local TEXT_NOT_LISTED = ns.L("%d not listed by your filters: %s.")
+local LEFT_OFF = {
+    { why = "low", text = ns.L("%d low-level") }, { why = "unavailable", text = ns.L("%d not offered yet") },
+    { why = "unconfirmed", text = ns.L("%d unconfirmed") }, { why = "hidden", text = ns.L("%d hidden by you") },
+}
 local TEXT_JOIN = ", "
 local TEXT_LOST_IF = ns.L("Lost if you take %s first.")
 local TEXT_LOSES = ns.L("Taking it loses %s for good.")
@@ -66,9 +72,15 @@ local stubs = {}
 local stepAfter
 local byID, dungeonOf
 local noneParts, noneClasses, noneOrder = {}, {}, {}
+local leftOff = {}
 local closes
 local crumbOf, crumbsTo
 local EMPTY = {}
+
+local function IsDone(id)
+    local whole = J.QuestPartOf[id]
+    return IsFlagged(id) or whole ~= nil and IsFlagged(whole)
+end
 
 local function StepAny(step, check)
     if type(step) ~= "table" then return check(step) and step or nil end
@@ -168,11 +180,15 @@ local function LeftOff(quest)
     return not S.Get("showHiddenQuests") and IsHidden(quest)
 end
 
-local function ForMe(quest, class, faction, unit)
-    if not unit and LeftOff(quest) and not LoggedID(quest) then return false end
+local function Fits(quest, class, faction, unit)
     if not ForClass(quest.class, class) then return false end
     if quest.races and not ForRace(quest.races, unit or "player") then return false end
     return ForSide(quest[SIDE], faction)
+end
+
+local function ForMe(quest, class, faction, unit)
+    if not unit and LeftOff(quest) and not LoggedID(quest) then return false end
+    return Fits(quest, class, faction, unit)
 end
 
 local function Covers(step, id)
@@ -322,11 +338,10 @@ local function StepSpot(step, id)
     end
 end
 
-local function NextSpot(quest)
-    local steps, spots = quest.steps, quest.next
-    if not (steps and spots) then return end
+local function NextStep(quest)
+    local steps, spots = quest.steps or EMPTY, quest.next or EMPTY
     for i = 1, #steps do
-        if not StepDone(steps[i]) then return spots[i] or nil end
+        if not StepDone(steps[i]) then return steps[i], spots[i] end
     end
 end
 
@@ -491,9 +506,20 @@ local function Grey(quest)
     return level ~= nil and GetQuestDifficultyColor(level) == QuestDifficultyColors.trivial
 end
 
+local function TooLow(quest, kind)
+    return ToPickUp(kind) and Grey(quest) and not quest.turnin
+end
+
 local function Listed(quest, kind, class, faction, withDone, withLow)
-    return ForMe(quest, class, faction) and (withDone or kind ~= "done")
-        and (withLow or not (ToPickUp(kind) and Grey(quest) and not quest.turnin))
+    return ForMe(quest, class, faction) and (withDone or kind ~= "done") and (withLow or not TooLow(quest, kind))
+end
+
+local function WhyNotListed(quest, kind, withLow)
+    if LeftOff(quest) and not LoggedID(quest) then
+        if IsHidden(quest) and not S.Get("showHiddenQuests") then return "hidden" end
+        return quest.unconfirmed and S.Get("hideUnconfirmed") and "unconfirmed" or "unavailable"
+    end
+    return not withLow and TooLow(quest, kind) and "low" or nil
 end
 
 Q.ForClass = ForClass
@@ -581,19 +607,40 @@ local function PrereqLine(quest)
     return text, step, state, id
 end
 
+local function ToEntrance(quest, where)
+    local entrance = EntranceOf(quest)
+    if entrance then return where, entrance.map, entrance.x, entrance.y, TEXT_ENTRANCE end
+    return where
+end
+
+local function ToNextStep(quest)
+    local step, spot = NextStep(quest)
+    if spot then return spot[4], spot[1], spot[2], spot[3] end
+    if not step then return end
+    local id = OwnStep(step)
+    local text = TEXT_NEXT:format(StepName(id))
+    local map, x, y, note = StepSpot(step, id)
+    if map then return text .. note, map, x, y, note end
+    return ToEntrance(quest, text)
+end
+
+local function StopName(quest, kind)
+    if kind ~= "next" then return Q.Name(quest) end
+    local step, spot = NextStep(quest)
+    return step and not spot and StepName(OwnStep(step)) or Q.Name(quest)
+end
+
 local function Destination(quest, kind)
     if kind == "next" then
-        local spot = NextSpot(quest)
-        if spot then return spot[4], spot[1], spot[2], spot[3] end
+        local where, map, x, y, note = ToNextStep(quest)
+        if where then return where, map, x, y, note end
     elseif kind == "prereq" or kind == "prereqLog" then
         local text, step, _, id = PrereqLine(quest)
         local map, x, y, note = StepSpot(step, id)
         return map and text .. note or text, map, x, y
     end
     if quest[MAP] then return Where(quest), quest[MAP], quest[X], quest[Y] end
-    local entrance = EntranceOf(quest)
-    if entrance then return Where(quest), entrance.map, entrance.x, entrance.y, TEXT_ENTRANCE end
-    return Where(quest)
+    return ToEntrance(quest, Where(quest))
 end
 
 function Q.StepWaypoint(step, state, id, name)
@@ -624,7 +671,7 @@ function Q.Spot(quest)
     local kind = Kind(quest)
     if kind == "prereq" or kind == "prereqLog" then return PrereqSpot(quest) end
     local _, map, x, y, note = Destination(quest, kind)
-    return Q.Name(quest), map, x, y, note
+    return StopName(quest, kind), map, x, y, note
 end
 
 function Q.Waypoint(quest)
@@ -650,7 +697,7 @@ end
 local function AddGiver(stops, quest, kind)
     local _, map, x, y, note = Destination(quest, kind)
     if not map or note == TEXT_ENTRANCE or not ns.CanPlaceWaypoint(map) then return end
-    local name = Q.Name(quest)
+    local name = StopName(quest, kind)
     for _, stop in ipairs(stops) do
         if stop[2] == map and stop[3] == x and stop[4] == y then
             stop[1] = stop[1] .. TEXT_GIVER_JOIN .. name
@@ -735,6 +782,42 @@ function Q.Progress(data)
         end
     end
     return done, total
+end
+
+function Q.Counts(data)
+    local _, class = UnitClass("player")
+    local faction = UnitFactionGroup("player")
+    local withLow = S.Get("showLowQuests")
+    local done, total, filtered = 0, 0, 0
+    local quests = data and data.quests
+    for i = 1, #LEFT_OFF do leftOff[LEFT_OFF[i].why] = 0 end
+    for i = 1, quests and #quests or 0 do
+        local quest = quests[i]
+        if Fits(quest, class, faction) then
+            local kind = Kind(quest)
+            local why = WhyNotListed(quest, kind, withLow)
+            if kind == "done" then
+                if not why then done, total = done + 1, total + 1 end
+            elseif why then
+                filtered = filtered + 1
+                leftOff[why] = leftOff[why] + 1
+            elseif kind ~= "lost" then
+                total = total + 1
+            end
+        end
+    end
+    return done, total, filtered, total - done + leftOff.low
+end
+
+function Q.NotListed(data)
+    local _, _, filtered = Q.Counts(data)
+    if filtered == 0 then return nil end
+    wipe(noneParts)
+    for i = 1, #LEFT_OFF do
+        local count = leftOff[LEFT_OFF[i].why]
+        if count > 0 then noneParts[#noneParts + 1] = LEFT_OFF[i].text:format(count) end
+    end
+    return TEXT_NOT_LISTED:format(filtered, table.concat(noneParts, TEXT_JOIN))
 end
 
 function Q.NoneWhy(data)

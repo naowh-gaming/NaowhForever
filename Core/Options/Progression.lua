@@ -139,6 +139,7 @@ local function Plan(view, includeChains)
     for _, row in ipairs(rows) do
         row.reward = rewards[row.id]
         row.group = Source(b, row)
+        row.source = ns.Shared.Parts.Plain(row.source)
         if row.quest and q and q.Listed(row.quest) then
             if not refreshed then q.Refresh(); refreshed = true end
             local state = q.State(row.quest)

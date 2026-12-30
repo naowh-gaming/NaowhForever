@@ -104,7 +104,7 @@ local function New(kind, parent)
     end })
 end
 
-local SHARED = { "Core/Core.lua", "Shared/Shared.lua", "Shared/Style.lua", "Core/Options/Widgets.lua",
+local SHARED = { "Core/Core.lua", "Core/Features.lua", "Shared/Shared.lua", "Shared/Style.lua", "Core/Options/Widgets.lua",
     "Shared/UI/Parts.lua", "Shared/UI/Menus.lua", "Shared/UI/GamepadNav.lua", "Shared/UI/Marks.lua", "Shared/UI/Text.lua", "Shared/UI/Hud.lua", "Shared/UI/Timer.lua",
     "Shared/UI/Share.lua", "Shared/UI/Panels.lua", "Shared/UI/Window.lua", "Shared/UI/Forever.lua",
     "Shared/UI/Tabs.lua", "Shared/UI/SettingsCard.lua", "Shared/View/View.lua",

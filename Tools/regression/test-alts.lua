@@ -2,7 +2,8 @@
 -- lines (who holds the item and where, most first, nothing when it is only in the bags you
 -- look at), the bag count kept for this character, and what a tooltip refresh and a bag scan
 -- cost: an item tooltip in the bags is redrawn several times a second while hovered. Also the mail scan's
--- count of letters waiting: unread, or with items or money attached.
+-- count of letters waiting: unread, or with items or money attached. Worn gear, auctions still running and the
+-- guild banks of your characters are counted too, and your auctions are asked for once a visit, after the last post.
 -- Run from the repo root: lua Tools/regression/test-alts.lua
 local f = assert(io.open(arg[1] or "NaowhForever_QoL/Loot/Alts.lua", "rb"))
 local source = f:read("*a"); f:close()
@@ -44,6 +45,8 @@ local account = { alts = { ["Realm-Alliance"] = {
 -- letter -> money, items attached, read, as GetInboxHeaderInfo hands them back.
 local INBOX = { { 0, 0, false }, { 0, 2, true }, { 500, 0, true }, { 0, 0, true }, { 0, 0, true } }
 local timers = {}
+local WORN = {}
+local OWNED, queries, ready, now = {}, 0, true, 1000000
 
 local post
 local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
@@ -75,7 +78,8 @@ local env = setmetatable({
     UnitLevel = function() return 20 end,
     GetMoney = function() return 1234 end,
     BACKPACK_CONTAINER = 0, NUM_TOTAL_EQUIPPED_BAG_SLOTS = 4,
-    Enum = { TooltipDataType = { Item = 0 }, BagIndex = { CharacterBankTab_1 = 6, CharacterBankTab_9 = 14 } },
+    Enum = { AuctionStatus = { Active = 0, Sold = 1 }, AuctionHouseSortOrder = { Price = 0 },
+        TooltipDataType = { Item = 0 }, BagIndex = { CharacterBankTab_1 = 6, CharacterBankTab_9 = 14 } },
     select = select,
     C_Container = {
         GetContainerNumSlots = function(bag) return BAGS[bag] and #BAGS[bag] or 0 end,
@@ -89,7 +93,12 @@ local env = setmetatable({
     C_ClassColor = { GetClassColor = function(class) return COLORS[class] end },
     TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) post = fn end },
     C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end },
-    time = function() return 1000000 end,
+    time = function() return now end,
+    GetInventoryItemID = function(_, slot) return WORN[slot] end,
+    C_AuctionHouse = { GetNumOwnedAuctions = function() return #OWNED end,
+        GetOwnedAuctionInfo = function(i) return OWNED[i] end,
+        IsThrottledMessageSystemReady = function() return ready end,
+        QueryOwnedAuctions = function() queries = queries + 1 end },
     GetInboxNumItems = function() return #INBOX, #INBOX end,
     GetInboxHeaderInfo = function(i)
         local letter = INBOX[i]
@@ -165,6 +174,63 @@ events.scripts.OnEvent(events, "BAG_UPDATE_DELAYED")
 check("only in the bags you look at: no lines", Lines(30) == "")
 check("nobody has it: no lines", Lines(40) == "")
 
+local counting
+for _, w in ipairs(frames) do
+    if w.events.OWNED_AUCTIONS_UPDATED then counting = w end
+end
+local function Count(event) counting.scripts.OnEvent(counting, event) end
+WORN[1], WORN[11], WORN[12] = 10, 60, 60
+Count("PLAYER_EQUIPMENT_CHANGED")
+check("what you wear is counted", Lines(10):find("6 bags, 3 bank, 1 worn", 1, true) and Lines(10):find("Total owned = 13", 1, true))
+check("worn only by you: no lines", held.worn[60] == 2 and Lines(60) == "")
+store["legacy:Realm-Alliance:Third"].counts.worn = { [60] = 1 }
+check("worn by an alt: both are listed", Lines(60) == "Total owned = 3"
+    .. " |   |cfff58cbaYou Surname|r = 2 worn |   |cfffff569Third|r = 1 worn")
+WORN[1], WORN[11], WORN[12] = nil, nil, nil
+store["legacy:Realm-Alliance:Third"].counts.worn = nil
+Count("PLAYER_EQUIPMENT_CHANGED")
+
+Count("AUCTION_HOUSE_SHOW")
+Count("AUCTION_HOUSE_AUCTION_CREATED")
+check("your auctions are not asked for while you post", queries == 0)
+ready = false
+RunTimers()
+check("or while the auction house is busy", queries == 0)
+ready = true
+Count("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
+Count("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
+check("then once", queries == 1)
+OWNED = { { itemKey = { itemID = 80 }, quantity = 5, status = 0, timeLeftSeconds = 3600 },
+    { itemKey = { itemID = 80 }, quantity = 2, status = 0, timeLeftSeconds = 7200 },
+    { itemKey = { itemID = 80 }, quantity = 9, status = 1, timeLeftSeconds = 7200 },
+    { itemKey = { itemID = 81 }, quantity = 1, status = 0 } }
+Count("OWNED_AUCTIONS_UPDATED")
+check("what you have up is counted, sold ones aside", Lines(80) == "Total owned = 7 |   |cfff58cbaYou Surname|r = 7 at auction")
+now = now + 7200
+check("until the last of them has run out", Lines(80) == "" and Lines(81) ~= "")
+now = now + 48 * 3600
+check("two days for one without a time", Lines(81) == "")
+Count("AUCTION_HOUSE_SHOW")
+Count("OWNED_AUCTIONS_UPDATED")
+RunTimers()
+check("not asked again when something else already did", queries == 1)
+Count("AUCTION_CANCELED")
+Count("AUCTION_HOUSE_CLOSED")
+RunTimers()
+check("or after you leave", queries == 1)
+
+account.inventory.guilds["Raiders-Realm"] = { tabs = { { items = { [3] = "item:90:0:0;20", [5] = "item:90;5" } },
+    { items = { "item:91::::;1" } } } }
+check("a guild bank none of your characters is in is left out", Lines(90) == "")
+store["legacy:Realm-Alliance:Third"].guild = "Raiders-Realm"
+check("your alt's guild bank is listed, apart from what you own", Lines(90) == "Total owned = 0 |   Raiders = 25 guild bank")
+account.inventory.guilds["Raiders-Realm"].tabs[1] = { items = { "item:90;1" } }
+check("a tab saved again is counted again", Lines(90) == "Total owned = 0 |   Raiders = 1 guild bank")
+store["legacy:Realm-Alliance:Third"].realm = "Elsewhere"
+check("another realm's guild isn't", Lines(90) == "")
+store["legacy:Realm-Alliance:Third"].realm = "Realm"
+store["legacy:Realm-Alliance:Third"].guild = nil
+
 local listed, full = {}, {}
 for _, alt in ipairs(ns.AltList()) do full[alt.name] = alt.full end
 check("the list says which alts were saved by their whole name", full["Third Other"] == true and full.Third == false)
@@ -215,7 +281,8 @@ RunTimers()
 check("the bank follows while it is open", ns.BankCount(50) == 4)
 events.scripts.OnEvent(events, "BANKFRAME_CLOSED")
 S.Set("lootFeedBank", false)
-check("with neither on, nothing is listened to", next(events.events) == nil and next(roster.events) == nil)
+check("with neither on, nothing is listened to", next(events.events) == nil and next(roster.events) == nil
+    and next(counting.events) == nil)
 S.Set("altCounts", true)
 
 S.Set("mailAlts", true)
@@ -224,6 +291,15 @@ timers[#timers]()
 check("the mail scan keeps every letter and the ones waiting: unread, or with items or money",
     you.mailCount == 5 and you.mailWaiting == 3 and held.mail[70] == 2)
 
+do
+    local tabs = {}
+    for i = 1, 8 do
+        tabs[i] = { items = {} }
+        for slot = 1, 98 do tabs[i].items[slot] = "item:" .. slot .. ":0:0:0;20" end
+    end
+    account.inventory.guilds["Raiders-Realm"] = { tabs = tabs }
+    store["legacy:Realm-Alliance:Third"].guild = "Raiders-Realm"
+end
 Measure("an item tooltip refresh", 0.05, function() tip.n, data.id = 0, 10; post(tip, data) end)
 Measure("a bag scan", 0.05, function() events.scripts.OnEvent(events, "BAG_UPDATE_DELAYED") end)
 

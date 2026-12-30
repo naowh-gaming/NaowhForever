@@ -15,9 +15,15 @@ local SPOT = { "BOTTOMRIGHT", -90, 110 }
 local HEADER, FOOTER = St.WINDOW_HEADER, St.WINDOW_FOOTER
 local COMPACT_H, CLOSE_INSET = 34, 8
 local REAL_CURRENCY, REAL_ITEM = 3469, 226404
+local MAX_TRACKED = 24
+local TOKEN, ITEM_TOKEN = "[^,%s]+", "item:%d"
 local TEXT_REALS = ns.L("Tarnished Undermine Reals")
+local TEXT_UNTRACK, TEXT_UNTRACK_TIP = ns.L("Stop Tracking"), ns.L("Right-click to stop tracking one.")
+local TEXT_TRACK_FULL = ns.L("You can track %d at most. Right-click your gold to stop tracking one.")
 local TEXT_MORE, TEXT_QUICK = ns.L("More"), ns.L("Quick")
+local TEXT_MORE_TIP = ns.L("Settings, view options and any header buttons you hide.")
 local TEXT_SETTINGS, TEXT_UNDO = ns.L("Bag Settings"), ns.L("Undo Sort")
+local TEXT_CLEAR_NEW = ns.L("Clear New Items")
 local TEXT_QUICK_TIP = ns.L("Show or hide the Quick Actions row.")
 local BUTTON_W, BUTTON_H = 64, 22
 local ACTION_W = 120
@@ -48,20 +54,26 @@ local TEXT_JUNK = ns.L("Sell Junk")
 local TEXT_SELL = ns.L("Sell Matches")
 local TEXT_DEPOSIT = ns.L("Deposit Matches")
 local TEXT_ATTACH = ns.L("Attach Matches")
+local TEXT_TRADE = ns.L("Trade Matches")
+local TEXT_STOP, TEXT_STOP_TIP = ns.L("Stop"), ns.L("Stops moving items.")
 local TEXT_KEYRING = ns.L("Keyring")
 local TEXT_STEPPED = ns.L("Bags steps aside while %s is loaded.")
 local EVENTS = { "BAG_UPDATE", "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "BAG_UPDATE_COOLDOWN", "PLAYER_MONEY",
     "MERCHANT_SHOW", "MERCHANT_CLOSED", "QUEST_ACCEPTED", "QUEST_REMOVED", "BAG_NEW_ITEMS_UPDATED",
-    "PLAYER_REGEN_ENABLED", "EQUIPMENT_SETS_CHANGED", "MAIL_SHOW", "MAIL_CLOSED", "BANKFRAME_OPENED",
-    "BANKFRAME_CLOSED", "GET_ITEM_INFO_RECEIVED", "PLAYER_LEVEL_CHANGED", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" }
+    "PLAYER_REGEN_ENABLED", "EQUIPMENT_SETS_CHANGED", "MAIL_SHOW", "MAIL_CLOSED", "TRADE_SHOW", "TRADE_CLOSED",
+    "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "GET_ITEM_INFO_RECEIVED", "PLAYER_LEVEL_CHANGED", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED",
+    "TRANSMOG_COLLECTION_SOURCE_ADDED", "TRANSMOG_COLLECTION_SOURCE_REMOVED" }
+local LOOK_EVENT = "^TRANSMOG"
+local CURSOR = "CURSOR_CHANGED"
 local READY_EVENTS = { "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED" }
 local RELAYOUT_KEYS = { compactHeader = true, showCharacters = true, showView = true, showSort = true,
-    quickShortcut = true, ammoSection = true, ammoFolded = true, showReals = true, balanceIDs = true,
-    bagCorner = true, bagX = true, bagY = true, barMode = true, goldPosition = true, mainFree = true, goldSize = true, freeSize = true, bagCountSize = true,
-    specialtyColors = true, reagentColor = true, ammoColor = true, soulColor = true, otherColor = true, columns = true, reagentSection = true, keyringSection = true, categories = true, splitSets = true,
-    layout = true, foldEmpty = true, fillTopDown = true, markLevel = true, markBound = true, markJunk = true,
-    markLock = true, quickActions = true, catOrder = true, catHidden = true, catFolded = true, catNames = true, catCustom = true,
-    catPins = true, catBreak = true, catSpots = true, sortOrder = true, questLast = true, bagSections = true, bagPins = true }
+    quickShortcut = true, ammoBag = true, ammoFolded = true, showReals = true, balanceIDs = true,
+    bagCorner = true, bagX = true, bagY = true, barMode = true, goldPosition = true, mainFree = true, goldSize = true, categorySize = true, freeSize = true, bagCountSize = true,
+    specialtyColors = true, reagentColor = true, ammoColor = true, soulColor = true, otherColor = true, columns = true, reagentSection = true, keyringSection = true, categories = true, splitSets = true, holdPlaces = true,
+    layout = true, foldEmpty = true, combineStacks = true, fillTopDown = true, markLevel = true, markBound = true, markJunk = true,
+    markLock = true, markLook = true, quickActions = true, catOrder = true, catHidden = true, catFolded = true, catNames = true, catCustom = true,
+    catPins = true, catBreak = true, catSpots = true, sortOrder = true, questLast = true, bagSections = true, bagPins = true,
+    catChecks = true, bagChecks = true, catGroups = true, catGroup = true, catSplit = true }
 local RESIZE_KEYS = { squareIcons = true, font = true, stackSize = true, markSize = true, cooldownSize = true,
     slotSize = true, spacing = true }
 local REAGENT_LIST, KEYRING_LIST = { C.REAGENT_BAG }, { C.KEYRING }
@@ -74,8 +86,9 @@ MINE[C.KEYRING] = true
 local window, content, events, search, bar, viewButton, flyout, flyoutView, view, listener
 local actions, sellJunk, moveMatches, firstTitleButton, titleNeed
 local queued, relayout, sizes, dirty, barBags = false, false, {}, {}, {}
+local ammoBags, hasAmmo = {}, false
 local only, expanded, summary, arrow, brand, footerHeight, goldWidth
-local barMode, collapsePending
+local barMode, collapsePending, carrying
 local titleButtons, balances, tracked = {}, {}, {}
 local close, fixed, dragStart
 local own, ownList = {}, {}
@@ -94,7 +107,7 @@ local function Free()
 end
 
 local function TrackBalance(id, item)
-    if not id or id < 1 or id > 2147483647 or #tracked >= 24 then return end
+    if not id or id < 1 or id > 2147483647 or #tracked >= MAX_TRACKED then return end
     if item and id == REAL_ITEM and S.Get("showReals") then return end
     for _, entry in ipairs(tracked) do
         if entry.id == id and entry.item == item then return end
@@ -105,12 +118,34 @@ end
 local function WatchBalances()
     wipe(tracked)
     if S.Get("showReals") then TrackBalance(REAL_CURRENCY, false) end
-    for token in (S.Get("balanceIDs") or ""):gmatch("[^,%s]+") do
+    for token in (S.Get("balanceIDs") or ""):gmatch(TOKEN) do
         local item = token:match("^item:(%d+)$")
         TrackBalance(tonumber(item or token:match("^(%d+)$") or ""), item ~= nil)
     end
     if #tracked > 0 then events:RegisterEvent("CURRENCY_DISPLAY_UPDATE")
     else events:UnregisterEvent("CURRENCY_DISPLAY_UPDATE") end
+end
+
+local function SetTracked(token, on)
+    local tokens = {}
+    for other in (S.Get("balanceIDs") or ""):gmatch(TOKEN) do
+        if other ~= token then tokens[#tokens + 1] = other end
+    end
+    if on then tokens[#tokens + 1] = token end
+    S.Set("balanceIDs", table.concat(tokens, " "))
+end
+
+function Window.Tracks(itemID)
+    local token = ITEM_TOKEN:format(itemID)
+    for other in (S.Get("balanceIDs") or ""):gmatch(TOKEN) do
+        if other == token then return true end
+    end
+    return false
+end
+
+function Window.Track(itemID, on)
+    if on and #tracked >= MAX_TRACKED then return ns.Print(TEXT_TRACK_FULL:format(MAX_TRACKED)) end
+    SetTracked(ITEM_TOKEN:format(itemID), on)
 end
 
 local function Balance(entry)
@@ -128,6 +163,8 @@ end
 local function Gold()
     local note = window.note
     Parts.FooterText(brand, note, S.Get("font"), S.Get("goldSize"), B.Themes.FooterColors())
+    local color = B.Themes.Gold()
+    note.text:SetTextColor(color.r, color.g, color.b)
     local coins = Parts.Coins(GetMoney())
     wipe(balances)
     for _, entry in ipairs(tracked) do
@@ -202,11 +239,10 @@ local function Header()
     close:SetPoint("RIGHT", window, "TOPRIGHT", -CLOSE_INSET, -HEADER / 2)
     summary:SetPoint("TOPRIGHT", window, "TOPRIGHT", -PAD, -(HEADER + PAD))
     content:SetPoint("TOPLEFT", 0, -(HEADER + ROW_H))
-    local more = not (S.Get("showCharacters") and S.Get("showView") and S.Get("showSort"))
     firstTitleButton, titleNeed = close, nil
     for _, entry in ipairs(titleButtons) do
         local button = entry.button
-        local shown = entry.key and S.Get(entry.key) or (not entry.key and more)
+        local shown = not entry.key or S.Get(entry.key)
         button:SetShown(shown)
         if shown then
             button:SetPoint("RIGHT", firstTitleButton, "LEFT", -C.BAR_GAP, 0)
@@ -235,15 +271,13 @@ local function Chrome()
         grip:SetPoint("BOTTOMRIGHT", -GRIP_INSET, GRIP_INSET)
         window.note:SetPoint("BOTTOMRIGHT", -GOLD_INSET, GRIP_INSET)
     end
-    actions:ClearAllPoints()
-    actions:SetPoint("BOTTOMLEFT", PAD, footerHeight)
-    actions:SetPoint("BOTTOMRIGHT", -PAD, footerHeight)
     Gold()
 end
 
 local function MoveText(where)
     if where == "vendor" then return TEXT_SELL end
-    if where == "bank" then return TEXT_DEPOSIT end
+    if where == "bank" or where == "guild" then return TEXT_DEPOSIT end
+    if where == "trade" then return TEXT_TRADE end
     return TEXT_ATTACH
 end
 
@@ -252,11 +286,12 @@ local function JunkTip()
 end
 
 local function MatchesTip()
+    if Mover.Busy() then return TEXT_STOP_TIP end
     return Mover.Preview(actions.where, ALL_BAGS, B.matcher)
 end
 
 function Window.UpdateMatches(button)
-    local active = B.matcher ~= nil
+    local active = B.matcher ~= nil or (button == moveMatches and Mover.Busy())
     button:SetEnabled(active)
     if not ns.foreverSkin then button:SetAlpha(active and 1 or DISABLED_ALPHA) end
 end
@@ -268,15 +303,17 @@ local function Actions()
     sellJunk:SetShown(junk ~= 0)
     if junk ~= 0 then sellJunk.label:SetText(junk and TEXT_SELL_JUNK:format(Parts.Coins(junk)) or TEXT_JUNK) end
     if where and actions.where ~= where then
-        local title = MoveText(where)
-        moveMatches.label:SetText(title)
-        ns.Tooltip(moveMatches, title, MatchesTip)
+        ns.Tooltip(moveMatches, MoveText(where), MatchesTip)
     end
+    if where then moveMatches.label:SetText(Mover.Busy() and TEXT_STOP or MoveText(where)) end
     actions.where = where
     Window.UpdateMatches(moveMatches)
     actions:SetShown(where ~= nil)
-    local height = where and C.TOOL_H or 0
-    return height + B.QuickBar.Update(window, footerHeight + height)
+    local bottom = footerHeight + B.WorthBar.Update(window, footerHeight)
+    actions:SetPoint("BOTTOMLEFT", PAD, bottom)
+    actions:SetPoint("BOTTOMRIGHT", -PAD, bottom)
+    if where then bottom = bottom + C.TOOL_H end
+    return bottom - footerHeight + B.QuickBar.Update(window, bottom)
 end
 
 local function TitleNeed()
@@ -296,9 +333,14 @@ end
 
 local function SizesChanged()
     local changed = false
+    hasAmmo = false
     for bag in pairs(MINE) do
         local size = Grid.Size(bag)
-        if sizes[bag] ~= size then sizes[bag], changed = size, true end
+        local ammo = size > 0 and Layout.IsAmmoBag(bag)
+        if sizes[bag] ~= size or ammoBags[bag] ~= ammo then
+            sizes[bag], ammoBags[bag], changed = size, ammo, true
+        end
+        hasAmmo = hasAmmo or ammo
     end
     return changed
 end
@@ -335,15 +377,16 @@ local function Draw(drawn)
     local columns = Columns()
     local top = PAD
     Layout.Reset(view)
+    local combine = S.Get("combineStacks")
     if S.Get("categories") then
-        top = top + Layout.Categories(view, ALL_BAGS, columns, top, only, drawn)
+        top = top + Layout.Categories(view, ALL_BAGS, columns, top, only, drawn, combine)
     elseif only then
-        top = top + Layout.Plain(view, ALL_BAGS, columns, top, only, drawn)
+        top = top + Layout.Plain(view, ALL_BAGS, columns, top, only, drawn, combine)
     else
-        local reagents = Grid.Size(C.REAGENT_BAG) > 0 and (S.Get("reagentSection")
-            or (S.Get("ammoSection") and Layout.IsAmmoBag(C.REAGENT_BAG)))
+        local reagents = Grid.Size(C.REAGENT_BAG) > 0
+            and S.Get(Layout.IsAmmoBag(C.REAGENT_BAG) and "ammoBag" or "reagentSection")
         if not reagents then Grid.Hide(C.REAGENT_BAG) end
-        top = top + Layout.ByBag(view, C.BAGS, columns, top, drawn, reagents and REAGENT_LIST or nil)
+        top = top + Layout.ByBag(view, C.BAGS, columns, top, drawn, reagents and REAGENT_LIST or nil, combine)
     end
     Layout.Done(view)
     local width = WindowWidth(columns)
@@ -351,6 +394,7 @@ local function Draw(drawn)
     actions.was = Actions()
     window:SetSize(width, B.QuickBar.Hold(HEADER + ROW_H + top + PAD + actions.was + footerHeight, window))
     Layout.Dim(view)
+    Layout.Catch(view)
     PaintBags()
     LayoutFlyout()
     Painted()
@@ -393,11 +437,16 @@ local function LeaveBar()
     C_Timer.After(0, CollapseAway)
 end
 
+local function Combines()
+    return S.Get("combineStacks") or (hasAmmo and not S.Get("categories") and S.Get("ammoBag") and S.Get("ammoFolded"))
+end
+
 local function Relayout()
     SizesChanged()
     Chrome()
     local mode = S.Get("barMode")
     if barMode ~= mode then barMode, expanded, only = mode, mode == "always", nil end
+    if Combines() then events:RegisterEvent(CURSOR) else events:UnregisterEvent(CURSOR) end
     wipe(barBags)
     barBags[1] = C.BAG_TOGGLE
     if S.Get("keyringSection") and Grid.Size(C.KEYRING) > 0 then barBags[2] = C.KEYRING end
@@ -422,7 +471,8 @@ local function Redraw()
         wipe(dirty)
         return Relayout()
     end
-    if S.Get("categories") or (not only and S.Get("ammoSection")) or (Still() and Layout.NeedsPlace(view, dirty)) then
+    if S.Get("categories") or S.Get("combineStacks") or (not only and hasAmmo and S.Get("ammoBag"))
+        or (Still() and Layout.NeedsPlace(view, dirty)) then
         Draw(dirty)
     else
         for bag in pairs(dirty) do Grid.Redraw(bag) end
@@ -487,12 +537,28 @@ local function UpdateGold()
     end
 end
 
+local function Restack()
+    if Combines() and not Sorter.Running() then RedrawSoon() end
+end
+
+local function CursorChanged()
+    local was = carrying
+    carrying = GetCursorInfo() == "item"
+    if was and not carrying then Restack() end
+    if window:IsShown() then Layout.Catch(view) end
+end
+
 local function OnEvent(_, event, bag, slot)
     if event == "BAG_UPDATE" then
         if MINE[bag] then dirty[bag] = true end
     elseif event == "ITEM_LOCK_CHANGED" then
         local button = bag and slot and Grid.At(bag, slot)
-        if button then Button.Locked(button) end
+        if button then
+            Button.Locked(button)
+            if button.facts and Layout.Stacks(button.facts) then Restack() end
+        end
+    elseif event == CURSOR then
+        CursorChanged()
     elseif event == "BAG_UPDATE_COOLDOWN" then
         Grid.Each(Button.Cooldown, MINE)
     elseif event == "PLAYER_MONEY" or event == "CURRENCY_DISPLAY_UPDATE" then
@@ -503,16 +569,18 @@ local function OnEvent(_, event, bag, slot)
     elseif event == "GET_ITEM_INFO_RECEIVED" then
         local item, success = bag, slot
         if not (success and B.Items.Waiting(item)) then return end
+        Layout.Loaded(view)
         if S.Get("categories") then Refresh() else RedrawAll() end
     else
         if event == "EQUIPMENT_SETS_CHANGED" then B.Items.SetsChanged() end
+        if event:find(LOOK_EVENT) then B.Items.LooksChanged() end
         if event == "QUEST_ACCEPTED" or event == "QUEST_REMOVED" then B.Items.QuestsChanged() end
         if Still() then RedrawAll() else Refresh() end
     end
 end
 
 local function ClearNew(button, bag, slot)
-    if C_NewItems.IsNewItem(bag, slot) then C_NewItems.RemoveNewItem(bag, slot) end
+    B.News.Closed(bag, slot)
     button:UpdateNewItem()
 end
 
@@ -520,7 +588,10 @@ local function OnShow()
     for _, name in ipairs(EVENTS) do events:RegisterEvent(name) end
     B.Items.SetsChanged()
     B.Items.QuestsChanged()
-    Layout.Forget(view)
+    B.Items.LooksChanged()
+    Shared.Search.TipsChanged()
+    B.News.Age(MINE)
+    Layout.Rerank(view)
     Relayout()
     if not titleNeed then
         relayout = true
@@ -531,6 +602,7 @@ end
 local function OnHide()
     events:UnregisterAllEvents()
     Grid.Each(ClearNew, MINE)
+    Layout.EachBehind(view, ClearNew)
     B.focus = nil
     B.QuickBar.Reset()
     if barMode == "hover" then expanded = false end
@@ -638,19 +710,40 @@ local function SearchEnter(self)
 end
 
 local function SellJunk()
-    Mover.Run("vendor", ALL_BAGS, Mover.Junk, Refresh)
+    Mover.Run("vendor", ALL_BAGS, Mover.Junk)
+end
+
+function Window.Move(where, bags, test)
+    if Mover.Run(where, bags, test) then Refresh() end
 end
 
 local function MoveMatching()
-    Mover.Run(actions.where, ALL_BAGS, B.matcher, Refresh)
+    if Mover.Busy() then return Mover.Cancel() end
+    Window.Move(actions.where, ALL_BAGS, B.matcher)
 end
 
 local function GoldEnter(self)
     if B.Alts then B.Alts.GoldTip(self) end
     if #balances > 0 then
         for _, entry in ipairs(balances) do GameTooltip:AddDoubleLine(entry.name, tostring(entry.value)) end
+        GameTooltip:AddLine(TEXT_UNTRACK_TIP, 1, 1, 1, true)
         GameTooltip:Show()
     end
+end
+
+local function Untrack(entry)
+    if entry.id == REAL_CURRENCY and not entry.item and S.Get("showReals") then return S.Set("showReals", false) end
+    SetTracked(entry.item and ITEM_TOKEN:format(entry.id) or tostring(entry.id), false)
+end
+
+local function GoldMenu(self, mouse)
+    if mouse ~= "RightButton" or #tracked == 0 then return end
+    ns.ContextMenu(self, function(_, root)
+        root:CreateTitle(TEXT_UNTRACK)
+        for _, entry in ipairs(tracked) do
+            root:CreateButton((Balance(entry)) or tostring(entry.id), function() Untrack(entry) end)
+        end
+    end)
 end
 
 local function More(self)
@@ -663,6 +756,9 @@ local function More(self)
                 root:CreateButton(TEXT_UNDO, function() SortClick(nil, "RightButton") end)
             end
         end
+        root:CreateButton(TEXT_CLEAR_NEW, function() B.News.Clear(MINE) end):SetEnabled(B.News.Any(MINE))
+        B.ViewOptions(root)
+        B.HeaderOptions(root)
         root:CreateButton(TEXT_SETTINGS, function() ns.OpenOptionsWindow(PAGE) end)
     end)
 end
@@ -744,13 +840,13 @@ local function Build()
     viewButton = TitleButton(TEXT_BY_TYPE, sort, FlipView, TEXT_BY_TYPE, ViewTip)
     local alts = TitleButton(TEXT_ALTS, viewButton, OpenAlts, TEXT_ALTS, AltsTip)
     local quick = TitleButton(TEXT_QUICK, alts, ToggleQuick, TEXT_QUICK, function() return TEXT_QUICK_TIP end)
-    local more = TitleButton(TEXT_MORE, quick, nil, TEXT_MORE, function() return TEXT_SETTINGS end)
-    more:SetScript("OnClick", More)
-    titleButtons = { { button = sort, key = "showSort" }, { button = viewButton, key = "showView" },
-        { button = alts, key = "showCharacters" }, { button = quick, key = "quickShortcut" }, { button = more } }
+    local more = Parts.BarButton(window, ns.UI.COGS_ICON, TEXT_MORE, TEXT_MORE_TIP, More)
+    titleButtons = { { button = more }, { button = sort, key = "showSort" }, { button = viewButton, key = "showView" },
+        { button = alts, key = "showCharacters" }, { button = quick, key = "quickShortcut" } }
     brand = Parts.FooterBrand(window, PAGE)
     B.Themes.OnChange(function() if window:IsShown() then Gold() end end)
     window.note = Parts.FooterNote(window, "", GoldEnter)
+    window.note:SetScript("OnMouseUp", GoldMenu)
     BuildBar()
     search = Parts.SearchBox(window, TEXT_SEARCH, Window.Search)
     if B.query then search:SetText(B.query) end
@@ -774,6 +870,7 @@ local function Build()
     function own.IsShown() return window:IsShown() end
     own.EnumerateValidItems = EnumerateOwn
     own.LevelFont = Button.LevelFont
+    own.Fronts = Layout.Fronts
     Shared.Bags.AddOwn(own)
     PaintViewButton()
 end
@@ -814,6 +911,7 @@ end
 
 function Window.Relayout()
     if window then PaintViewButton() end
+    Layout.Settle()
     Refresh()
 end
 
@@ -834,6 +932,7 @@ end
 
 Window.Refresh = Refresh
 B.Lock.OnChange(Refresh)
+B.News.OnChange(Window.Relayout)
 
 S.OnChange(function(key)
     if RESIZE_KEYS[key] then

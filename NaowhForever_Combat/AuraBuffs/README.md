@@ -242,7 +242,8 @@ NaowhForever_Combat/AuraBuffs/
   Group movement across a buff's casting range therefore uses a narrow exception to event-only
   updates: a `RANGE_INTERVAL` (0.5 seconds) ticker checking only cached missing recipients, without
   rescanning auras or bags or rebuilding the row. It exists only while range tracking is enabled
-  and a visible reminder has a learned spell and another missing group member. It stops on combat,
+  (or for a shaman's Windfury Totem, below) and a visible reminder has a learned spell and another
+  missing group member. It stops on combat,
   disable, Unlock Mode or no remaining reminders; restriction transitions freeze reads. Self-only
   and uncastable buffs need no ticker. Aura and roster events still rebuild the missing lists.
 - Hide Out of Range starts off and needs Show Buff Range. A raid buff with a learned spell and
@@ -261,9 +262,9 @@ NaowhForever_Combat/AuraBuffs/
   the row only holds groups you carry. The groups follow the first aura each elixir applies: one per stat
   (Elixir of Ferocity is Strength, Elixir of Cunning Agility, Elixir of the Phalanx Health, Wicked Regeneration
   with the Troll's Bloods), and the four that also give 2% crit (Grizzly, Owl, Sages, Whale) one
-  Critical Strike group of their own. Each of those four keeps its stat in `stats`, so a stronger scroll or class
-  buff of that stat still blocks it. Elixir of the Mongoose (first aura Agility) is in the Agility group: Robin
-  saw it and Greater Agility both remind, though they do not stack. Its buff still counts for the Critical Strike
+  Critical Strike group of their own. Each of those four keeps its stat in `stats`, so one whose stat a stronger
+  scroll or class buff covers is offered only while no better one is carried. Elixir of the Mongoose (first aura
+  Agility) is in the Agility group: Robin saw it and Greater Agility both remind, though they do not stack. Its buff still counts for the Critical Strike
   group. Juju Power is in the Strength group and Juju Might with the Firewaters, which they do not stack with on
   Forever (Robin). Forever keeps the classic IDs for flasks, elixirs, scrolls and class
   buffs; cooked food moved to Forever-only "Nutritious Food" spells with one shared Well Fed aura
@@ -299,13 +300,19 @@ NaowhForever_Combat/AuraBuffs/
   seen.
 - Shadow Protection (`shadow`, off until picked, `off` on its `D.RAID` entry) is for fights where shadow
   resistance matters: any rank or Prayer of Shadow Protection covers a member.
-- Windfury Totem (`windfury`, Taka's ask) is `party`: the totem reaches only the shaman's own party, so in a
-  raid only members of your raid group count (`GetRaidRosterInfo` subgroup), and it fires only with a shaman in
-  that group. Members match on the totem's party aura (`auras`: 8515, 10609, 10612, wago.tools SpellEffect,
-  product wowf), not the totem spells, and casters and hunters are skipped. Show Buff Range leaves it alone,
-  since a totem has no target to range-check. The row cannot read anyone's auras in combat, so while you are
-  missing it yourself the cell carries the game's aura display on your Windfury (`watch`, Alloy's report): a
-  totem dropped mid-fight covers the icon with its timer, and the reminder is back when it runs out.
+- Windfury Totem (`windfury`, Taka's ask) is `totem`: only a shaman can fix it, so anyone else is reminded
+  of their own alone, with no count, while another shaman in the group is online, alive and in view.
+  Counting everyone showed the reminder for healers and for members standing away from the totem
+  (HornpubRole's report). A shaman who knows the totem counts the melee in the whole group within its 30
+  yards, checked from the shaman with Water Breathing (`TOTEM_RANGE_SPELL`, a 30 yard friendly spell trained
+  before the totem); a range the client does not answer counts as near. The count is always the near ones
+  alone, kept current by the Show Buff Range ticker, and the icon hides with nobody near. Raid groups do not
+  matter: Blizzard's October 15 beta notes made the totem raid-wide. Auras match on the totem's area aura
+  (`auras`: 8515, 10609, 10612, wago.tools SpellEffect, product wowf), not the totem spells, and casters and
+  hunters are skipped. Show Buff Range does not change it. The row cannot read anyone's auras in combat, so
+  while you are missing it yourself the cell carries the game's aura display on your Windfury (`watch`,
+  Alloy's report): a totem dropped mid-fight covers the icon with its timer, and the reminder is back when
+  it runs out.
 - A camp buff stands in for the class buff of its stat (`camp` on the `D.RAID` family), so a member wearing it
   is not missing that buff: First Aid Kit (1230124) for Fortitude, Incense Candle (1229513) for Arcane
   Intellect, Faction Banner (1229718) for Divine Spirit and Enchanted Lute (1230653) for Mark of the Wild.
@@ -357,12 +364,17 @@ NaowhForever_Combat/AuraBuffs/
   on every visible group member, dead ones included since the stone outlasts death, and only while you are in a
   group. A member out of sight leaves it unknown, so it stays quiet rather than nag about a stone it cannot see.
   A click uses the best stone carried, as using it from the bags would, or with none carried casts the best
-  Create rank (`conjure`). After a stone is used its item cooldown runs on, so the reminder waits for it.
+  Create rank (`conjure`). Using a stone spends it, but its 30-minute cooldown runs on and every rank shares it
+  (category 831, wago.tools ItemEffect, product wowf), so the reminder waits for it rather than ask for a shard
+  (Locko's report). With none carried only the rank just used may report it, so every rank is read.
   With Show Timers on it stays up while the stone is out, and its tooltip names who has it.
 - Mana Gem (`manaGem`, Biel's ask) is `bags`: a mage can carry one of each gem, so it shows while any rank known
   is missing from the bags, Ruby first. `spells` and `items` pair by position (Conjure Mana Ruby 10054 makes 8008,
   Citrine 10053 8007, Jade 3552 5513, Agate 759 5514; Training data). A click only conjures, never uses a gem; the
   bag refresh then asks for the next one missing. Off until picked.
+- Healthstone (`healthstone`, Locko's ask) is `bags` too, but `any` stone of `ns.HEALTHSTONES` settles it: each rank
+  makes one of three items by the Improved Healthstone talent, so `spells` and `items` do not pair. Ranks 5 to 1 are
+  11730, 11729, 5699, 6202 and 6201 (wago.tools build 1.60.1.71542). A click only creates one, never uses it.
 - Feed Pet (`feedPet`, Neixi's ask) is `pet`: off until picked, it shows while the hunter's pet is out, alive and
   below Happy (C_PetInfo.GetPetHappiness under 3), and not while the pet eats (Feed Pet Effect, 1539, whose time
   left wakes it again). Feeding is a protected cast plus a bag use, so it can only happen on a click: the click runs
@@ -374,7 +386,24 @@ NaowhForever_Combat/AuraBuffs/
 - Demonic Sacrifice (`demonicSacrifice`, Zodi's ask) is cast as spell 18788 but leaves one of four buffs, one per
   demon (18789 Burning Shadow, 18790 Fel Stamina, 18791 Touch of Fire, 18792 Fel Energy, wago.tools build
   1.60.1.71037), so the family lists those as `auras` and `Has` looks for them instead of `spells`. It is off until
-  picked, since a Soul Link build has the talent but keeps its demon out. With no demon out the click does nothing.
+  picked, since a Soul Link build has the talent but keeps its demon out. With no demon out it offers a summon
+  instead (Locko's ask), and once the demon is out the next click sacrifices it. Summoning any demon ends the
+  sacrifice buff, so a summon is offered only once that buff is gone: not while it runs out, on its timer or while
+  the client hides it. The row is worked out again only out of combat, and a demon can be sacrificed during it, so
+  while Demonic Sacrifice is known every summon on the row is a `[nocombat]` macro. Demonic Pact (425464) keeps the
+  buff with another demon out, so with it known neither limit applies.
+- Summon Demon (`summonDemon`, Locko's ask) shows with no living demon out, and offers the same summons. One icon
+  covers both when Demonic Sacrifice already offers one, unless that icon was hidden with a middle-click. It stays
+  quiet while a sacrifice buff is up, unless Demonic Pact is known. While that buff is hidden, as in a battleground,
+  it is left out for a warlock who knows Demonic Sacrifice.
+- The summon offered is the last demon seen out or sacrificed (`lastDemon`, this session only), until then the first
+  known; hovering lists the rest. `UNIT_PET` notes it too, as the row is not worked out in combat. With Demonic
+  Pact the demon last out can be newer than the one sacrificed, so the buff does not replace it. `spells`, `kinds`
+  (the ID from `UnitCreatureFamily`, secret where unit identity is) and `auras` pair by position. The Succubus and
+  Incubus share a buff, and on Forever the Voidwalker gives 18792 and the Felhunter 18790, the other way round from
+  classic (Demonic Sacrifice's text, wago.tools build 1.60.1.71542).
+- Mounting and flight paths put the demon away and it comes back up to `DISMOUNT_DELAY` (5) seconds after, as Pet
+  Tracker found, so no summon is offered until then. `PLAYER_CONTROL_GAINED` is the landing.
 - The glow of a reminder (the buff icons, the Campfire's refresh reminder, Low Health) is Pixel Glow or
   Standard Glow, both LibCustomGlow's. Standard is its ButtonGlow, the action button spell alert: Blizzard's
   own `ActionButtonSpellAlertManager` only drives action buttons. Each feature has its own switch
@@ -443,6 +472,15 @@ NaowhForever_Combat/AuraBuffs/
 - An Intellect or Spirit elixir also does not remind while a stronger Arcane Intellect or Divine Spirit is up
   (the scroll's `raid` family, with `amounts` on `D.RAID`, build 1.60.1.71091): Gingi was asked for an
   Intellect elixir the game would not let them drink over their Intellect buff.
+- Elixir of the Sages gives Intellect and Spirit (`second` on its group), so it is left out only while both are
+  outranked (`D.SECOND_OUTRANKED_BY`): brag wanted it for the Spirit under Arcane Intellect. An elixir up with as
+  much Spirit (Greater Spirit, Elixir of Sages, Whale) covers its Spirit too. The four 2% crit elixirs are never
+  left out, as no scroll or class buff covers the crit (an empty list there). `Useful` offers one
+  whose first stat is covered only while its group has nothing carried whose first stat counts, so an Owl under
+  Arcane Intellect gives way to a Grizzly. Under Divine Spirit alone the Sages ranks as usual, ahead of a weak
+  Intellect elixir. A stronger buff zeroes only its own stat: WoWSims' in-game check drank Elixir of Sages under
+  Divine Spirit and read 0 Spirit on it (EV-0185). Elixir of the Sages itself was not checked. In a battleground a
+  hidden buff does not cover these icons, as the aura display cannot ask for two at once.
 - A raid buff does not count a member as missing it while they wear a scroll of its stat stronger than the highest
   rank you know (`outranked` on the `D.RAID` family, keyed by that rank, build 1.60.1.71309): z0mb was left with a
   reminder for a buff the game would not let them cast. Forever's Fortitude is stronger than Classic's (rank 6 is
@@ -649,8 +687,8 @@ NaowhForever_Combat/AuraBuffs/
   and Discovery's tracker is already the Sleeping Bag. The HUD Editor shows it whenever it is
   carried, with or without a campfire in range; leaving it hides the bag's plate at once, even in
   combat, as the plate is not a protected frame.
-- Undo, Revert and layouts never put the bag back beside the fire: they keep only elements placed
-  on the screen centre, and a following bag is placed from the fire. Sleeping Bag Position does.
+- Undo, Revert and layouts never put the bag back beside the fire: they leave a following bag out,
+  since putting back a spot saves it as the bag's own. Sleeping Bag Position does.
 - `CAMP_BAG_SCALE` makes the bag about half the fire, as in Jason's mockup; `CAMP_BAG_FALLBACK_ICON`
   is the question mark, shown until the client has the bag's icon.
 - Well-Rested (429959, read in game 2026-10-20) is the bag's stacking buff: three stacks, two

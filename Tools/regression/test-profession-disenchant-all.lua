@@ -90,6 +90,7 @@ _G.NaowhForever.Shared = {
         MarkForever = Noop,
         TitleBar = Noop,
         FooterBrand = Noop,
+        KeysLayer = Noop,
     },
     Style = {
         WINDOW_HEADER = 1, WINDOW_PAD = 1, WINDOW_FOOTER = 1, SCROLLBAR = 1, CONTENT_INSET = 1,

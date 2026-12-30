@@ -121,8 +121,10 @@ Data that loads on first read
   of `t[key]`. That read loads the addon and every other field the same addon registered.
 - The hook is an `__index` on the owning table (`ns`, `P`, `Market`), not a stand-in table: the modules
   walk their data with `pairs`, and Lua 5.1 has no `__pairs`, so a stand-in would walk empty. The hook comes off once nothing on that table is left to load.
-- When the addon is missing or disabled, each of its fields gets its fallback, so the feature shows
-  nothing instead of erroring.
+- A data addon turned off in the AddOns list is turned on for this character and loaded: nothing else
+  in NF turns it back on, and without its data the BiS List has no spec tabs and Generate does nothing.
+- When the addon still does not load, a chat line says why and each of its fields gets its fallback, so
+  the feature shows nothing instead of erroring.
 - A module whose files read its data while loading gains nothing: the Dungeon Journal's
   `QuestChains.lua` stays in the Journal, because `Quests.lua` patches its tables at load.
 
@@ -237,7 +239,9 @@ Modals and windows
   back past 150 so the panel stays under 200, the hardcoded dropdown level.
 - Escape is our own keyboard handler, not UISpecialFrames: a named addon frame in that table taints
   CloseAllWindows. `SetPropagateKeyboardInput` is protected, so in combat the keyboard is not taken
-  at all (taking it without propagation swallows every keybind); the close button still works.
+  at all (taking it without propagation swallows every keybind); the close button still works. Setting
+  `OnKeyDown` turns the keyboard on, so a dialog first shown in combat turns it off
+  (`ns.KeysAfterCombat`) and takes it back when the fight ends, so Escape closes it again.
 - The full-screen dimmer keeps the mouse off so what is underneath stays clickable.
 - The game menu button goes in through `MainMenuFrameMixin.AddButton`, not the menu's own
   `AddButton`, which also lists it in `GameMenuFrame.buttons`. In gamepad mode the menu's OnHide
@@ -262,6 +266,12 @@ Modals and windows
   builds (previews, lazy journal reads) never run off-screen. A profile import can change any tab, so
   every cached tab is invalidated, not only the one on show.
 - Window scale is set from a dropdown, not a slider: the control sits inside the frame it resizes.
+- `ns.AllowOffscreen` lets a window that is clamped to the screen go `OFFSCREEN` (90%) past the left,
+  right and bottom edges, never the top, where its title bar is. Keep Windows on Screen leaves that out,
+  so the plain clamp holds the whole window. It is read as a window is made and asks for a reload:
+  `SetClampRectInsets` is protected, so a window with secure buttons could not follow the switch in combat.
+- Keep Windows on Screen is for the addon's own windows. Blizzard's, moved by Game Windows, the Map
+  Window or the character panel, are not held by it.
 - A module with a command, and a window added with `ns.RegisterMinimapFeature`, gets its broker
   launcher only while it is on: at login, or when it is turned on. A feature names its `module`
   addon, and its `switch` when it has one. LibDataBroker cannot remove an object, so one turned off
@@ -371,13 +381,20 @@ Widgets
   pointed at another binding each time its panel opens; its `_refreshValue` shows the new one.
 
 HUD Editor
-- An element is placed CENTER on the screen centre in whole pixels. An anchor keeps, along the
-  target's side, a centre-to-centre offset and, across it, the gap between the facing edges, so a
-  target that grows pushes the element out. The offset along the side is taken from the target's
-  frame, not its plate: the Alerts plate grows from the bottom with every alert and with the HUD
-  Editor's previews, and an element off its side followed it up and down. Anchors are reapplied
-  parents first, after entering the world, every profile switch and combat (a protected element
-  waits for combat to end).
+- An element is placed by its centre in whole pixels, from the screen centre or, near an edge, from
+  that edge or corner (`H.Spot`). The UI scale changes how many units tall the screen is, so a
+  profile made on one scale and used on a larger one pushed everything along the top off the
+  screen, where it was held at the edge and piled up: the Biome Text landed on the Top Bar. Near is a
+  gap under a twelfth of the screen, how far a 20% larger scale moves the edge in; everything further
+  in keeps its place around the middle, with the unit frames. An element wide enough to be near both
+  edges stays in the middle across. A spot saved before this keeps the centre until it is next moved,
+  and a layout from before, with no edge, is read from the centre.
+- An anchor keeps, along the target's side, a centre-to-centre offset and, across it, the gap
+  between the facing edges, so a target that grows pushes the element out. The offset along the
+  side is taken from the target's frame, not its plate: the Alerts plate grows from the bottom
+  with every alert and with the HUD Editor's previews, and an element off its side followed it up
+  and down. Anchors are reapplied parents first, after entering the world, every profile switch
+  and combat (a protected element waits for combat to end).
 - Installs before 1.1.3 shipped the Loot Feed anchored to Alerts by accident, and players who
   moved it kept an anchor to Alerts, some on its top side where the growing plate still carried
   the feed. Each profile lets go of any Loot Feed anchor to Alerts once, in its saved layouts too
@@ -390,7 +407,8 @@ HUD Editor
   `UI.SetAnchor` anchors an element from its own settings (Reset Position), `UI.HasAnchor` asks.
 - An element its module keeps beside another (the Campfire Bag beside the Campfire) names it
   through `UI.SetMoverFollows` while it does, and counts as following it like an anchored one: a
-  drag of that element does not snap to it, and a selection of both moves it once.
+  drag of that element does not snap to it, and a selection of both moves it once. Undo and layouts
+  leave it out meanwhile: putting its spot back would save it and end the follow.
 - Size and position changes are queued and handled once a frame.
 - The eye beside each lock in Elements fades that element until the editor closes. Its row stays
   available to show it again. Session choices follow the label across view changes and rebinds,
@@ -494,6 +512,20 @@ Waypoints
 - Zygor's internal `Pointer.ShowArrow`, `HideArrow` and `SetupArrow` hooks queue one read of the settled arrow.
   The feed reads `Pointer.ArrowFrame.waypoint` and converts its normalized coordinates to map percentages.
   Check those fields and the arrow title getter when Zygor Forever updates.
+- `ns.RestGuideWaypoint(details)` takes a guide destination down for a while (you died, or picked a quest
+  close by) and leaves the corpse or quest the game tracks alone, where `ns.ClearWaypoint` untracks everything.
+  The feed that placed it puts it back. A pin that a journey of yours is about to replace is left: clearing it
+  would read as you ending that journey.
+- `ns.GuideWaypointTaken(details)` says whether something of yours has the way in place of that guide destination: a
+  journey, a pin, a quest that is not the guide's own (`details.ownsQuest`) or another tracked map icon. Nothing up
+  at all, or your corpse, is not.
+- `ns.KeepTracked(quest)` gives the game's arrow back to what had it, that quest or else the waypoint that is up, after
+  a guide tracked a quest of its own or you let go of one.
+- `ns.ClearWaypoint(true)` takes the waypoint down and leaves what the game tracks: a quest picked before the world map
+  closes would go with it.
+- `ns.NoWaypoint` is what a feed asks before it puts its pin back. A journey waiting to resume after a death
+  counts as a waypoint, so a guide does not take the place of the quest you were on. Its argument leaves out
+  what the game tracks, for a feed that knows the tracked quest is its own.
 - `ns.DismissGuideWaypoint(details)` is the player letting go of a guide destination by hand (the Waypoint Pin's Navigator Bar clear): it clears the waypoint, and the feed that placed `details` hooks it to tell its guide.
 - With Journeys on, a guide destination becomes a journey whose steps all carry that context; clearing the guide waypoint ends the journey too. On a journey the pin names the step's own title, not the guide's.
 - The game redraws the world map's waypoint pin inside every change to its waypoint, so while that

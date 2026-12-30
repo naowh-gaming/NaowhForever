@@ -2,9 +2,13 @@
 -- count and off its giver's !: one of its exclusive group or its breadcrumb's target done or in your log,
 -- a quest that needs it done or in your log, a profession you lack or are short of its rank in, a camp
 -- recipe you know, a level or a reputation past what it is given to, a quest that closes it done or in
--- your log, or the one it is given until done, or one Forever does not offer yet. One needing more reputation
--- is "Needs reputation". A closed quest its giver offers is open for good. Then the shipped data's gates, with Season of Discovery's
--- versions of classic quests left out, and the zone counts' cost.
+-- your log, or the one it is given until done, or one Forever does not offer yet. One that is part of another
+-- waits for that one to be in your log, and closes once it is done. One that needs a repeatable quest opens once
+-- that one is handed in. One needing more reputation
+-- is "Needs reputation". A closed quest its giver offers is open for good. Taking a quest loses the breadcrumbs and the
+-- quests it closes that you could still take, but no choice of one of two, no other lead-in once you have one, no
+-- repeatable or reopened one, and a grey one only when asked for. What each quest loses is worked out on the first ask.
+-- Then the shipped data's gates, with Season of Discovery's versions of classic quests left out, and the zone counts' cost.
 local function Read(path)
     local f = assert(io.open(path, "rb"))
     local s = f:read("*a"):gsub("\r\n", "\n"); f:close()
@@ -19,19 +23,23 @@ local ALCHEMY, SKINNING, BLACKSMITHING = 171, 393, 164
 local MANA_WELL = 1230564
 local ALCHEMY_INDEX = 1
 local MAGRAM, RATCHET = 93, 470
+local WARRIOR, PALADIN = 1, 2
+local ORC = 2
 
 local account, completed, inLog, professions, spells, standings = {}, {}, {}, {}, {}, {}
 local logIDs = {}
 local rank = 1
+local class, level = WARRIOR, 10
 
 local function Env(ns)
     return setmetatable({
         _G = { NaowhForever = ns },
         wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
+        GetTime = function() return 0 end,
         UnitFactionGroup = function() return "Alliance" end,
         UnitRace = function() return "Human", "Human", 1 end,
-        UnitClass = function() return "Warrior", "WARRIOR", 1 end,
-        UnitLevel = function() return 10 end,
+        UnitClass = function() return "Class", "CLASS", class end,
+        UnitLevel = function() return level end,
         GetProfessions = function() return professions[1], professions[2] end,
         GetProfessionInfo = function(index)
             return "Profession", nil, rank, 300, 0, 0, index == ALCHEMY_INDEX and ALCHEMY or SKINNING
@@ -62,19 +70,20 @@ ns.CompletoQuestData = {
         [7] = Quest("Rough Wolf Pelts"), [8] = Quest("Camping 101: Alchemy"), [9] = Quest("Kobold Camp Cleanup"),
         [10] = Quest("Elixirs for the Bladeleafs"), [11] = Quest("Broken Tears"), [12] = Quest("Mending Old Wounds"),
         [13] = Quest("Fight for Warsong Gulch"), [14] = Quest("Journey to the Crossroads"),
-        [15] = Quest("Plainstrider Menace"), [16] = Quest("Earth Sapta"), [17] = Quest("Attunement to the Core") },
-    Repeatable = {}, Dungeon = {},
+        [15] = Quest("Plainstrider Menace"), [16] = Quest("Earth Sapta"), [17] = Quest("Attunement to the Core"),
+        [18] = Quest("Candles of Beckoning"), [19] = { "Your Place in the World", 6, 1, 1, ORC, 0, 1429, 40.0, 50.0, "Sam" } },
+    Repeatable = { [18] = true }, Dungeon = {},
     Requires = { [6] = { 5 } },
     Chains = {}, Events = {}, Holidays = {}, FaireSpots = {},
     Exclusive = { { 1, 2, 4 } },
-    Breadcrumb = { [3] = 4 },
+    Breadcrumb = { [3] = 4, [19] = 9 },
     Profession = { [7] = SKINNING, [8] = ALCHEMY, [10] = ALCHEMY },
     Recipe = { [8] = MANA_WELL },
     SkillRank = { [10] = 20 },
     MinReputation = { [11] = { MAGRAM, 3000 } },
     MaxReputation = { [12] = { RATCHET, 0 } },
     MaxLevel = { [13] = 9 },
-    ClosedBy = { [14] = { 15 } },
+    ClosedBy = { [14] = { 15 }, [18] = { 15 }, [11] = { 12 }, [12] = { 11 }, [4] = { 1 } },
     Until = { [16] = 15 },
     Unavailable = { [17] = true },
 }
@@ -187,6 +196,63 @@ Fresh()
 Q.SetReopened(17)
 Check(Q.State(17) == "open" and Pinned(17), "one its giver offers is open")
 
+local function Loses(id, ...)
+    local lost, wanted = Q.LostTo(id), { ... }
+    if #lost ~= #wanted then return false end
+    for i, other in ipairs(wanted) do
+        if lost[i] ~= other then return false end
+    end
+    return true
+end
+local function Indexed()
+    for i = 1, math.huge do
+        local name, value = debug.getupvalue(Q.LostTo, i)
+        assert(name, "Q.LostTo keeps what each quest loses in loses")
+        if name == "loses" then return value ~= nil end
+    end
+end
+Fresh(nil, { 4 })
+Check(not Indexed(), "what each quest loses is not worked out until it is asked for")
+Check(Q.State(3) == "closed" and Loses(4, 3), "taking a breadcrumb's target loses the breadcrumb you could still take")
+Fresh(nil, { 1 })
+Check(Loses(1, 3), "and so does taking another version of the target")
+Fresh()
+Check(Loses(4, 3), "it is known before the quest is taken too")
+Fresh(nil, { 15 })
+Check(Loses(15, 14) and Q.Expected(18, 15) == "open", "a quest that closes another loses it, but not a repeatable one")
+Fresh({ 3 }, { 4 })
+Check(Loses(4), "a breadcrumb you did is not lost")
+Fresh(nil, { 3, 4 })
+Check(Loses(4), "nor is one in your log")
+Fresh({ 1 }, { 4 })
+Check(Loses(4), "nor one that was closed already")
+Fresh(nil, { 6 })
+Check(Loses(6), "a quest that needs another does not lose it")
+Fresh(nil, { 11 })
+Check(Q.Expected(12, 11) == "open" and Loses(11), "two quests that close each other are a choice, neither is lost")
+Fresh(nil, { 1 })
+Check(Q.State(4) == "closed" and Loses(1, 3), "nor is one of the same exclusive group, though it still closes")
+Fresh(nil, { 4 })
+Q.SetOffered(3, false)
+Check(Loses(4), "one its giver does not offer is not lost")
+Q.SetOffered(3, true)
+Q.SetHidden(3, true)
+Check(Loses(4), "nor one hidden from the map")
+Q.SetHidden(3, false)
+Check(Loses(4, 3), "until it is shown again")
+level = 30
+Check(Loses(4) and Q.LostTo(4, true)[1] == 3, "a grey one is lost only when grey ones are asked for")
+level = 10
+Q.SetReopened(3)
+Check(Q.State(3) == "open" and Loses(4), "one its giver offers all the same is not lost")
+Fresh()
+Check(Loses(4), "nor before the quest is taken")
+Check(Indexed() and Loses(9), "a quest that is not yours is not lost")
+Q.SetMine({ [19] = true })
+Check(not Indexed(), "a quest made yours has it worked out again")
+Fresh()
+Check(Loses(9, 19), "and is lost from then on")
+
 local real = setmetatable({ _G = { NaowhForever = { CompletoQuestData = {} } } }, { __index = _G })
 local data = assert(loadstring(Read("NaowhForever_DiscoveryData/Quests.lua")))
 setfenv(data, real)
@@ -220,17 +286,100 @@ Check(D.MinReputation[98911][1] == 2798 and D.MinReputation[98913][1] == 2799 an
     "Darkspear's Care Packages need the Darkspear, Theramore's Theramore, the Basic ones up to level 39")
 Check(D.MaxLevel[8368] == 19 and D.Breadcrumb[163] == 5 and D.Until[1462] == 1521,
     "Warsong Gulch's first bracket, Raven Hill to Jitters' Growling Gut, Earth Sapta until Call of Earth")
+Check(D.PartOf[1442] == 1654 and D.PartOf[1655] == 1654 and D.PartOf[3450] == 3449 and D.Until[1442] == nil,
+    "the quests that are part of another, given only during it")
+for id, whole in pairs(D.PartOf) do
+    Check(D.Quests[id] and D.Quests[whole], "the quest " .. id .. " and the one it is part of are both listed")
+end
 Check(D.ClosedBy[282][1] == 287 and D.ClosedBy[805][1] == 808,
     "Senir's Observations closes with Frostmane Hold, and the breadcrumb disabledByQuest names with its quest")
 Check(D.Quests[1203] and D.Quests[8769] and D.Quests[81570] == nil and D.Quests[79637] == nil and not GroupOf(1203),
     "Jarl Needs a Blade and A Ticking Present are the classic ones, not Season of Discovery's")
 
 ns.CompletoQuestData = D
-chunk = assert(loadstring(Read("NaowhForever_Discovery/QuestList/Quests.lua")))
-setfenv(chunk, Env(ns))
-chunk()
-Q = ns.Completo.Quests
+local function Shipped(asClass, atLevel)
+    class, level, account = asClass, atLevel, {}
+    local quests = assert(loadstring(Read("NaowhForever_Discovery/QuestList/Quests.lua")))
+    setfenv(quests, Env(ns))
+    quests()
+    Q = ns.Completo.Quests
+end
+Shipped(WARRIOR, 10)
+Fresh({ 76 }, { 11 })
+Check(Loses(11, 239), "Riverpaw Gnoll Bounty loses Westbrook Garrison Needs Help!")
+Fresh(nil, { 1639 })
+Check(#Q.LostTo(1639) > 1, "Bartleby the Drunk has a lead-in in each city")
+Fresh({ 1638 }, { 1639 })
+Check(Loses(1639), "with one of them done the other cities' are not lost")
+Fresh(nil, { 1638, 1639 })
+Check(Loses(1639), "nor with one in your log")
 Fresh({ 95998, 96627 }, { 97915 })
 Measure("every zone's count", 15, Q.Progress)
+
+Fresh({ 76 })
+Check(Loses(11, 239), "Westbrook Garrison Needs Help! is known to be lost before Riverpaw Gnoll Bounty is taken")
+Q.SetReopened(239)
+Check(Loses(11), "not once Marshal Dughan has offered it all the same")
+Fresh({ 76 }, { 11 })
+Check(Q.State(239) == "open" and Loses(11), "and it stays open with Riverpaw Gnoll Bounty in your log")
+Shipped(WARRIOR, 60)
+Fresh({ 76 }, { 11 })
+Check(Q.Trivial(239) and Loses(11) and Q.LostTo(11, true)[1] == 239, "grey at 60, it is lost only when grey ones are asked for")
+Shipped(WARRIOR, 30)
+Fresh({ 321 }, { 324 })
+Check(Q.State(526) == "closed" and Q.Expected(526, 324) == "open" and Loses(324),
+    "The Lost Ingots or Lightforge Ingots is a choice: one closes the other, neither is lost")
+Shipped(PALADIN, 60)
+Fresh(nil, { 7638 })
+Check(Q.State(7670) == "closed" and Q.Expected(7670, 7638) == "open" and Loses(7638),
+    "and so is Lord Grayson Shadowbreaker from Stormwind or Ironforge")
+Shipped(PALADIN, 30)
+Fresh({ 1653 })
+Check(Q.State(1442) == "later" and not Q.Available(1442), "Seeking the Kor Gem waits for The Test of Righteousness")
+Check(#Q.Blocking(1442) == 1 and Q.Blocking(1442)[1] == 1654, "and says so")
+Fresh({ 1653 }, { 1654 })
+Check(Q.Repeatable(1442) and Q.Available(1442) and #Q.Blocking(1442) == 0, "it is given with that one in your log")
+Fresh(nil, { 1654 })
+Check(Q.State(1442) == "later" and Q.Blocking(1442)[1] == 1653, "its other requirements still hold it back")
+Fresh({ 1653, 1654 })
+Check(Q.State(1442) == "closed", "and not after it, though the game never flags a repeatable quest as done")
+Q.SetReopened(1442)
+Q.SetOpened(1442)
+Check(Q.State(1442) == "open", "unless Thundris Windweaver offers it all the same")
+Shipped(PALADIN, 12)
+Fresh()
+Check(Q.State(1642) == "later" and Q.Blocking(1642)[1] == 1641, "The Tome of Divinity waits for the one that gives the book")
+Q.CountTurnIn(1641)
+Fresh()
+Check(Q.Available(1642) and #Q.Blocking(1642) == 0, "and opens once that one is handed in, though it is never flagged as done")
+Check(Q.State(1643) == "later", "the step after it still waits")
+Fresh(nil, { 1642 })
+Check(Q.State(1641) == "closed", "the first closes with the second in your log")
+Q.CountTurnIn(1642)
+Check(account.completoHandedIn["Me-Realm"][1641] and not account.completoHandedIn["Me-Realm"][1642],
+    "only a repeatable quest handed in is kept, per character")
+Shipped(WARRIOR, 8)
+Fresh()
+Check(Q.State(308) == "later" and Q.Blocking(308)[1] == 310, "Distracting Jarven waits for Bitter Rivals")
+Fresh(nil, { 310 })
+Check(Q.Available(308) and Q.Available(403), "and not for the barrel Jarven guards, a repeatable quest that is never done")
+Fresh(nil, { 310, 308 })
+Check(Q.Available(403), "nor does taking it close the barrel's")
+Fresh({ 310 })
+Check(Q.State(308) == "closed" and Q.State(403) == "closed", "both close once Bitter Rivals is done")
+Shipped(WARRIOR, 60)
+Fresh()
+local plaguelands
+for _, area in ipairs(D.Zones) do
+    if area.name == "Eastern Plaguelands" then plaguelands = area end
+end
+local before = Q.ZoneProgress(plaguelands)
+Fresh({ 9131 })
+Check(not Q.Repeatable(9131) and Q.ZoneProgress(plaguelands) == before + 1,
+    "Binding the Dreadnaught is done once and counts toward Eastern Plaguelands")
+Check(Q.Repeatable(9132) and Q.Available(9132), "and opens the repeatable Dark Iron Scraps")
+Shipped(PALADIN, 13)
+Fresh({ 1781, 1786 }, { 1787 })
+Check(Q.Expected(1790, 1787) == "open" and Loses(1787), "a spare Symbol of Life is no breadcrumb")
 
 print(("test-completo-quest-gating: %d checks passed"):format(checks))

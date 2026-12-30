@@ -1,4 +1,4 @@
--- AlertTest.lua: Play Test: Drop Alert with your first BiS, up for a roll, dropped, then yours (B.Alerts.Test).
+-- AlertTest.lua: Play Test: Drop Alert with your first BiS, up for a roll, dropped, then yours, and your Second List's first (B.Alerts.Test).
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -15,7 +15,7 @@ local ICON_X, TEXT_X, TEXT_Y = 6, 8, 2
 local TEXT_TEST_ROLL = ns.L("Test roll")
 local PLAIN_LINK = "|cffffffff|Hitem:%d::|h[%s]|h|r"
 
-local preview, testLink, testRank
+local preview, testLink, testRank, testSecond
 
 local function Preview()
     if preview then return preview end
@@ -39,34 +39,45 @@ local function Preview()
     return preview
 end
 
-local function TestDropped() A.Say(testLink, testRank, "dropped") end
+local function TestDropped() A.Say(testLink, testRank, "dropped", testSecond) end
 
 local function TestYours()
-    A.Say(testLink, testRank, "yours")
+    A.Say(testLink, testRank, "yours", testSecond)
     B.RollBadge.Show(preview, nil)
     preview:Hide()
 end
 
-local function FirstBis()
-    local list = B.Lists.List()
+local function Link(id)
+    return select(2, C_Item.GetItemInfo(id)) or PLAIN_LINK:format(id, Items.Name(id))
+end
+
+local function FirstBis(list)
     for _, gear in ipairs(Items.GEAR_SLOTS) do
         local id = list.slots[gear[1]]
         if id then return id end
     end
 end
 
+local function TestSecondList()
+    local list = B.Second.List()
+    local id = list and FirstBis(list)
+    if id then A.Say(Link(id), nil, "roll", 1) end
+end
+
 function A.Test()
-    local id = FirstBis()
+    local id = FirstBis(B.Lists.List())
     if not id then return false end
     testRank = ns.IsBisItem(id) or 1
-    testLink = select(2, C_Item.GetItemInfo(id)) or PLAIN_LINK:format(id, Items.Name(id))
+    testSecond = B.Second.Rank(id)
+    testLink = Link(id)
     local frame = Preview()
     frame.icon:SetTexture(C_Item.GetItemIconByID(id))
     frame.name:SetText(testLink)
     frame:Show()
-    B.RollBadge.Show(frame, S.Get("bisAlertBadge") and testRank or nil)
-    A.Say(testLink, testRank, "roll")
+    if S.Get("bisAlertBadge") then B.RollBadge.Show(frame, testRank, testSecond) end
+    A.Say(testLink, testRank, "roll", testSecond)
     C_Timer.After(TEST_STEP, TestDropped)
     C_Timer.After(TEST_STEP * 2, TestYours)
+    if B.Second.List() then C_Timer.After(TEST_STEP * 3, TestSecondList) end
     return true
 end

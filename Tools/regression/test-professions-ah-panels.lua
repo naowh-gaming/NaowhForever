@@ -1,5 +1,6 @@
 -- Run with Lua 5.1 from the repository root: the edge the Professions panels at the auction house sit
--- beside: Blizzard's auction house window, or The Market's while it covers it.
+-- beside: Blizzard's auction house window, or The Market's while it covers it. And Search AH: it sends
+-- the search itself and changes nothing on Blizzard's window.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
 
@@ -12,10 +13,26 @@ local function Frame()
 end
 
 local ah, market = Frame(), Frame()
+local ready, waiter, registered = true, nil, {}
 local covering = false
-local ns = { Professions = { Settings = {}, Recipes = {} } }
+local printed, sent, noted = {}, {}, {}
+local ahShown, marketOn = true, true
+local ns = { Professions = { Settings = {}, Recipes = {} }, L = function(text) return text end,
+    Print = function(text) printed[#printed + 1] = text end, AuctionHouseShown = function() return ahShown end }
 function ns.MarketAuctionWindow() if covering then return market end end
-local env = setmetatable({ CreateFrame = function() return Frame() end, UIParent = Frame(), AuctionHouseFrame = ah },
+local MODES = { Buy = 1, ItemBuy = 2, CommoditiesBuy = 3, ItemSell = 4 }
+local env = setmetatable({ CreateFrame = function()
+        local f = Frame()
+        function f:SetScript(_, fn) waiter = fn end
+        function f:RegisterEvent(event) registered[event] = true end
+        function f:UnregisterAllEvents() registered = {} end
+        return f
+    end, UIParent = Frame(), AuctionHouseFrame = ah,
+    AuctionHouseFrameDisplayMode = MODES,
+    C_AuctionHouse = { SendBrowseQuery = function(query) sent[#sent + 1] = query end,
+        IsThrottledMessageSystemReady = function() return ready end },
+    Enum = { AuctionHouseFilter = { PoorQuality = 3, CommonQuality = 4, UncommonQuality = 5, RareQuality = 6,
+        EpicQuality = 7, LegendaryQuality = 8 } } },
     { __index = _G })
 env._G = env
 env.NaowhForever = ns
@@ -57,5 +74,66 @@ away:ClearAllPoints()
 away:SetPoint("CENTER", env.UIParent, "CENTER")
 check("the shown panels at the edge say how far right they reach, so a game window can open past them",
     ns.AuctionSideRight() == 1500)
+
+local mode, alpha, token = MODES.Buy, 1, false
+local function Refuse(name) return function() error("Search AH calls " .. name .. " on Blizzard's window") end end
+ah.SearchBar = { SetSearchText = Refuse("SetSearchText"), StartSearch = Refuse("StartSearch") }
+ah.SetDisplayMode, ah.SendBrowseQuery = Refuse("SetDisplayMode"), Refuse("SendBrowseQuery")
+function ah:GetDisplayMode() return mode end
+function ah:GetAlpha() return alpha end
+function ah:GetCategoriesList() return { IsWoWTokenCategorySelected = function() return token end } end
+function ah:GetBrowseSearchContext() return "browse" end
+function ah:GetSortsForContext(context) return { context } end
+ns.Market = { On = function() return marketOn end,
+    Searches = { Note = function(search) noted[#noted + 1] = search end } }
+
+AH.Search("Copper Bar")
+check("Search AH sends the search itself, of every quality and in the order of Blizzard's list", #sent == 1
+    and sent[1].searchString == "Copper Bar" and #sent[1].filters == 6 and sent[1].sorts[1] == "browse")
+check("The Market keeps it under Recent", #noted == 1 and noted[1].text == "Copper Bar")
+check("with Blizzard's Buy tab up, nothing is said", #printed == 0)
+mode = MODES.ItemSell
+AH.Search("Copper Bar")
+check("on another tab, chat says to click Buy", #printed == 1 and printed[1]:find("Buy tab", 1, true))
+mode = MODES.CommoditiesBuy
+AH.Search("Copper Bar")
+check("on an item's page, chat says to press Back", #printed == 2 and printed[2]:find("Press Back", 1, true))
+token = true
+AH.Search("Copper Bar")
+check("with the WoW Token category picked, chat says to pick another", #printed == 3
+    and printed[3]:find("another category", 1, true))
+token, alpha = false, 0
+AH.Search("Copper Bar")
+check("behind The Market's full window, nothing is said", #printed == 3 and #sent == 5)
+marketOn = false
+AH.Search("Copper Bar")
+ns.Market = nil
+AH.Search("Copper Bar")
+check("The Market off or not loaded: searched, not noted", #sent == 7 and #noted == 5)
+ahShown = false
+AH.Search("Copper Bar")
+AH.Search(nil)
+check("with the auction house closed, or no name, nothing is sent", #sent == 7)
+
+local READY, CLOSED = "AUCTION_HOUSE_THROTTLED_SYSTEM_READY", "AUCTION_HOUSE_CLOSED"
+ahShown, ready, alpha = true, false, 1
+AH.Search("Tin Bar")
+AH.Search("Iron Bar")
+check("while the auction house is busy a search waits, and says nothing yet", #sent == 7 and #printed == 3
+    and registered[READY])
+waiter(nil, READY)
+check("one that is busy again keeps it waiting", #sent == 7 and registered[READY])
+ready = true
+waiter(nil, READY)
+check("then the newest is sent, once", #sent == 8 and sent[8].searchString == "Iron Bar" and next(registered) == nil)
+ready = false
+AH.Search("Tin Bar")
+waiter(nil, CLOSED)
+check("closing the auction house drops a waiting one", #sent == 8 and next(registered) == nil)
+AH.Search("Tin Bar")
+ready = true
+AH.Search("Iron Bar")
+check("one sent at once replaces a waiting one", #sent == 9 and sent[9].searchString == "Iron Bar"
+    and next(registered) == nil)
 
 print(("test-professions-ah-panels: %d checks passed"):format(checks))

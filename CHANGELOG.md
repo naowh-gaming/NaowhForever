@@ -2,6 +2,207 @@
 
 ## Unreleased
 
+## 3.4.0
+
+### Added
+- Battleground History: each match shows the reputation you earned, and each battleground your
+  average a match (/nf > PvP > Battlegrounds).
+
+### Changed
+- The Market: clicking an item under Up Next picks it on the panel only, and no longer shows it in
+  Blizzard's Sell tab.
+- The Market: a search leaves Blizzard's window on the tab it is on, and a chat line says how to see
+  the results.
+- The Market: clicking a result under Advanced Filters searches for it by name.
+- The Market: after a post from the panel, Blizzard's sell form is covered until you right-click
+  another item.
+- Professions: Search AH looks in every category and quality and leaves Blizzard's window on the tab
+  it is on. A chat line says how to see the results.
+
+### Fixed
+- Professions: picking a SkillUp Forever, Commissions Forever or Tradewind Forever tab shows its
+  page again, instead of leaving it behind the profession window.
+- Professions: the Crafting Queue no longer blocks your keyboard on druids.
+- Dungeon Journal: Seeking the Kor Gem (Alliance paladins, Blackfathom Deeps) counts as done once
+  The Test of Righteousness is done, instead of staying on "To pick up".
+- Quest List: quests that are part of another quest, like Seeking the Kor Gem, say "Not offered any
+  more" and lose their ! on the map once that quest is done.
+- Separators between facts are a hyphen instead of a middle dot, which showed as an empty box in
+  Russian.
+- BiS List: in languages with longer text, the Waypoint link no longer covers the gain beside it,
+  and the hint under your character wraps instead of running over the gear slots.
+- Buff Reminders: Elixir of the Sages keeps reminding you under Arcane Intellect for its Spirit, and
+  under Divine Spirit for its Intellect. It stops only when both are covered.
+- Buff Reminders: Elixir of the Owl, Elixir of Sages and Elixir of the Whale keep reminding you for
+  their crit under Arcane Intellect or Divine Spirit, unless you carry a crit elixir that counts in
+  full.
+- Buff Reminders: a Scroll of Spirit no longer reminds you while Elixir of the Sages is up.
+- Quest List: quests that are part of another quest, like Guarded Thunderbrew Barrel, only show as
+  available, with a ! on the map, while that quest is in your log.
+- BiS List: the spec tabs and Generate BiS List work again when Naowh Forever: BiS Data was turned
+  off in the AddOns list. Professions, The Market and the Dungeon Journal turn their data back on
+  the same way, and a chat line says so if it can't load.
+- Quest List: Distracting Jarven in Dun Morogh shows as available, with a ! on the map, while Bitter
+  Rivals is in your log.
+- Quest List: Binding the Dreadnaught no longer says "Repeatable" and counts toward Eastern
+  Plaguelands.
+- Quest List: The Tome of Divinity, What Is Going On? and Aurius' Reckoning no longer stay on "Needs
+  an earlier quest" once you hand in the repeatable quest before them.
+- The Market: using an item from your bags no longer asks to disable The Market after a visit to the
+  auction house.
+- Professions: using an item from your bags is no longer blocked after searching the auction house
+  with Search AH, a Shift-click or Disenchant Deals.
+- Professions: a Search AH click while the auction house is busy is no longer lost.
+- Dungeon Journal: a boss's kill history shows the items handed out under Master Loot and who got
+  them.
+
+## 3.3.0
+
+### Added
+- Bags: Combine Stacks shows each item once with the count of all its stacks (/nf > Bags, Loot &
+  Mail > Bag Window, or the cog menu). Off by default.
+- Bags: the folded Ammo row totals each kind of ammo, and dropping ammo on its heading stows it.
+- Boss Reminders: new abilities to add reminders for on The Restoration of Ala'ro, Gharalis the
+  Abyssal, Council of Thorns and Del'lynar Songwood.
+- Buff Reminders: Other Buffs Reminder now tracks Warmed Rumsey Rum with Cream (Buffs & Consumables
+  > Buff Reminders).
+- Consumable Bar: Scan Bags and Ask to Add offer Warmed Rumsey Rum with Cream under Elixirs, beside
+  food and water.
+- Bags: New Section and Edit Section build a rule from conditions, with a live count of what fits
+  (right-click a section's title).
+- Bags: Alt-right-click an item to see why it is in its section and open that rule.
+- Bags: Group puts several By Type sections under one title, and Split Up shows a section by kind,
+  slot or quality (right-click a section's title).
+- Bags: Share Sections and Import Sections in the More menu pass the sections you made to others as
+  a code.
+- Bags: Keep New Items sets how long items stay in New, and Clear beside the title empties it (/nf >
+  Bags, Loot & Mail > Bag Window).
+- Bags: Looks to Collect marks gear whose look you don't have (/nf > Bags, Loot & Mail > Bag
+  Window). Off by default.
+- Bags: Trade Matches, and Deposit Matches and Take Matches for the guild bank, move what your
+  search finds.
+- Bags: right-click a section's title to sell, deposit, attach, trade or withdraw everything in it.
+- Tooltips: Alt Item Counts also counts worn gear, your auctions and your guild banks (/nf > Bags,
+  Loot & Mail > Bag Window). Off by default.
+- Bags: Top Up Bank in the bank window deposits more of what your bank already holds.
+- Bags: Track Beside Gold in an item's Alt-right-click menu shows how many you carry next to your
+  gold.
+- Keep Windows on Screen stops the addon's windows at the edge of your screen when you drag them
+  (/nf > Settings > Options Window, off by default).
+- Bags: Hold Places keeps By Type still while your bags are open, so your next click can't hit the
+  wrong item (/nf > Bags, Loot & Mail > Bag Window). Off by default.
+- Loot: Item Uses shows on an item's tooltip which quests, recipes and gear sets still need it, or
+  that none we know of do (/nf > Bags, Loot & Mail > Loot). Off by default.
+- Loot: Open Containers opens the clams, crates and coin purses in your bags for you, out of combat
+  and with bag space to spare (/nf > Bags, Loot & Mail > Loot). Off by default.
+
+### Changed
+- Rares: 20 new rares, mostly in Mount Hyjal, Riverglades and the Eastern Plaguelands, and
+  up-to-date drops for 350 rares.
+- Scout: 281 more creatures show their abilities, and 8 more beasts show as tameable.
+- BiS List and Dungeon Journal: 252 more items show where they come from, and Restoration Shaman has
+  more alternatives.
+- Bags: in By Bag a quiver or ammo pouch has its own area, and Show Ammo Bag hides or shows it.
+- Bags: in By Bag the reagent bag has its Reagent Bag heading again.
+- Bags: moving a section no longer changes which items it holds. Pick what goes first with Checked
+  in Edit Section.
+- Bags: pointing at a new item no longer moves it out of New; it stays until you close your bags.
+- Dungeon Journal: a dungeon's quest count and "to do" now follow the quests listed, with "+2
+  filtered" and the reason when your filters leave some off.
+- Roll Bars: on the Forever skin a roll wears the game's own frame, cast bar and item frame, and its
+  background, Border Color and Item Name Color can follow your theme. The Naowh skin is unchanged.
+
+### Fixed
+- Quest List: German clients no longer show some quests and names in English in brackets.
+- Boss Reminders: reminders for Inexorable Advance (Del'lynar Songwood), Mark of the Raven and
+  Avatar of Vengeance (Sonya Darkhallow) come up again after the latest boss mod update.
+- Dungeon Journal: a quest you handed in that still has a follow-up now names the follow-up, and its
+  waypoint and Pick Up All lead there instead of back to the first quest giver.
+- Dungeon Journal: Allegiance to the Old Gods (Horde, Blackfathom Deeps) leads to Je'neu Sancrea
+  once you have handed in the Damp Note, instead of back to where the note drops.
+- The Market: its tabs at the auction house no longer cover another addon's tab, such as
+  TransmogSweep's, the first time you open it after a login or `/reload`.
+- Glimmer's Hide Health Bar and Level now works with Platynator, including at maximum interaction
+  range, and reduces flashing when targeting a quest giver or turning the camera.
+- Professions: the list for choosing an item to enchant no longer opens behind the window when
+  another addon, such as WoW FM, moves Blizzard's profession window to a higher layer.
+
+## 3.2.0
+
+### Added
+- Chat Zones can show zones in chat only while you or your group are listed in LFG. Turn on Only
+  While Listed in LFG under Dungeons & Groups > Group Finder > Chat Zones.
+- Buffs & Consumables: a Summon Demon reminder for warlocks, under Personal Buffs to Remind. Click
+  it to summon your last demon, or hover it to pick another.
+- Buffs & Consumables: a Healthstone reminder for warlocks, under Personal Buffs to Remind. It shows
+  while you carry none, and a click creates one.
+
+### Changed
+- Dungeon Journal: boss loot updated from the latest Forever loot lists.
+- Buff Reminders: Windfury Totem now only reminds you when your own Windfury is missing, from a
+  shaman in any raid group. It no longer counts healers and players far from the totem.
+- Buff Reminders: as a shaman, Windfury Totem counts only melee classes within 30 yards, in every
+  raid group.
+- Buffs & Consumables: with no demon out, the Demonic Sacrifice reminder summons one for you to
+  sacrifice. Hover it to pick which.
+
+### Fixed
+- Buffs & Consumables: the Soulstone reminder stays hidden while your Soulstone is on cooldown, even
+  with no stone in your bags.
+
+## 3.1.0
+
+### Added
+- Loot Feed: the Show or Hide Gold per Hour key shows the box and starts gold per hour, and pauses
+  and hides it when pressed again. Set it under Bags, Loot & Mail > Loot > Loot Feed.
+- Loot Feed: Only in Farm Zones shows the Gold per Hour Box only while you're in one of your farm
+  zones.
+- Quest List: Breadcrumb Warnings asks to drop a quest you take that closes a breadcrumb you could
+  still do (/nf > Quests & Exploration > Quest List).
+- Bags: with The Market's Bag Worth on, the bag window shows what your bags would fetch, with the
+  five most valuable items on hover.
+- BiS List: Second List marks another list's items, such as your off spec's, beside your own on
+  tooltips, in bags and in Drop Alert. Pick it on the BiS List's settings page or in its list menu.
+- BiS List: Compare on Your List shows your list and your Second List side by side, such as your
+  main and off spec, and marks what is on both.
+- XP Bar: a Completed Quests switch, to take the XP of completed quests off the bar and see your
+  rested XP right after your own.
+
+### Changed
+- Quest List: 128 more quests, mostly level 60 Hyjal, epic riding and raid class pieces, with
+  corrected sides, quest givers, prerequisites and rewards.
+- BiS List: every ranking is up to date, and its Quests page lists 373 gear quests instead of 199.
+- Dungeon Journal: raid bosses list their abilities, and drops, item sets and quest chains are up to
+  date.
+- Bags: the More button is a cog that always shows, with New Section, the view's switches and Header
+  Buttons in its menu.
+- Bag Space, Destroy Cheapest, the Scrap Marker and Disenchant also keep items on your Second List.
+
+### Fixed
+- Consumable Bar and Smart Macros now choose the strongest bandage your First Aid skill and level
+  allow.
+- Consumable Bar can add Rumsey Rum and Gordok Green Grog alongside water. Use Scan Bags with
+  Elixirs enabled for items already in your bags.
+- XP Bar: rested experience now shows as stripes over your quest XP when quests fill the rest of the
+  bar, instead of disappearing.
+- Professions: 217 recipes show the materials the December hotfixes gave them, and 54 more say where
+  they come from.
+- The Market: Craftsman's Writs show the reputation they give since the 8 December hotfix.
+- Mana Efficiency: healing and damage match the December class changes.
+- The Market: the Writs page no longer says "today", as each Craftsman's Writ can now be done only
+  once.
+- Bags: searching dims an item's level, BoE and other marks along with the item.
+- The Market: Bag Worth counts bank items the game hasn't loaded yet once they load.
+- Waypoint Pin: with Follow RestedXP and Journeys on, clicking another quest on the world map routes
+  you to it again, and clearing or unselecting it goes back to your guide.
+- Journeys: unselecting a quest on the world map or in the quest tracker ends its route.
+- Waypoint Pin: with Follow RestedXP on, the guide's pin makes way for your corpse when you die and
+  comes back once you are alive.
+- Waypoint Pin: with Follow Polestar on, clicking another quest or placing a pin keeps you on it,
+  and clearing it goes back to your guide.
+- Waypoint Pin: with Follow Polestar on, the guide's pin makes way for your corpse when you die and
+  comes back once you are alive.
+
 ## 3.0.0
 
 **Merry Christmas and Happy Holidays, everyone!**

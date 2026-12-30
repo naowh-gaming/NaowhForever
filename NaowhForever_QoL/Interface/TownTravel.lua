@@ -50,7 +50,7 @@ ns.TownTravel = {
         { 21.8, 56.9, "A", "Boat to Auberdine", 1439 },
     },
     [2521] = {
-        { 57.7, 81, "H", "Zeppelin to Mulgore", 1412 },
+        { 57.8, 81, "H", "Zeppelin to Mulgore", 1412 },
         { 65.8, 83.8, "A", "Zeppelin to Dalaran", 1416 },
     },
     [2548] = {

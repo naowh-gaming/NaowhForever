@@ -5,7 +5,7 @@ local H = ns.HudEditor
 
 local placement = H.placement
 local IsLocked, Follows, Anchors, CopyAnchor = H.IsLocked, H.Follows, H.Anchors, H.CopyAnchor
-local Place, AtCenter = H.Place, H.AtCenter
+local Put, Save, AtSpot = H.Put, H.Save, H.AtSpot
 
 local UNDO_MAX = 50
 
@@ -24,7 +24,10 @@ local function Snapshot()
     local snap = { spots = {}, anchors = {} }
     for _, item in ipairs(placement.items) do
         local point, rel, relPoint, x, y = item.frame:GetPoint(1)
-        if point == "CENTER" and rel == UIParent and relPoint == "CENTER" then snap.spots[item.label] = { x, y } end
+        local following = item.follows and item.follows()
+        if point == "CENTER" and rel == UIParent and not following then
+            snap.spots[item.label] = { x, y, relPoint }
+        end
     end
     for label, info in pairs(Anchors()) do
         if type(info) == "table" then snap.anchors[label] = CopyAnchor(info) end
@@ -52,10 +55,13 @@ local function Restore(snap)
     wipe(anchors)
     for label, info in pairs(snap.anchors) do anchors[label] = CopyAnchor(info) end
     for _, item in ipairs(placement.items) do
-        local spot = snap.spots[item.label]
-        if spot and not AtCenter(item.frame, spot[1], spot[2]) then
-            Place(item, spot[1], spot[2])
-            item.save({ point = "CENTER", relPoint = "CENTER", x = spot[1], y = spot[2] })
+        local saved = snap.spots[item.label]
+        if saved then
+            local x, y, spot = saved[1], saved[2], saved[3] or "CENTER"
+            if not AtSpot(item.frame, x, y, spot) then
+                Put(item.frame, x, y, spot)
+                Save(item, x, y, spot)
+            end
         end
     end
     lastNudged = nil

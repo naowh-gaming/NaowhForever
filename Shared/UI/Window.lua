@@ -57,9 +57,11 @@ local pendingBack, pendingBackText
 local function OnShow(frame)
     if not (InCombatLockdown() and frame:IsProtected()) then frame:Raise() end
     if ns.Planning and frame.launchTitle then ns.Planning.WindowShown(frame.launchTitle) end
-    if not InCombatLockdown() then
+    if not (frame.keysLayer or InCombatLockdown()) then
         frame:EnableKeyboard(true)
         frame:SetPropagateKeyboardInput(true)
+    elseif not (frame.keysLayer or frame:GetPropagateKeyboardInput() or frame:IsProtected()) then
+        ns.KeysAfterCombat(frame)
     end
     if pendingBack then
         Parts.SetBack(frame, pendingBack, pendingBackText)
@@ -410,12 +412,43 @@ function Parts.Window(width, height, positionKey, spot, customSize)
         window.edge:Round(window.backdrop.band)
     end
     window:SetScript("OnKeyDown", ns.UI.CloseOnEscape)
+    if not InCombatLockdown() then window:SetPropagateKeyboardInput(true) end
     window:SetScript("OnShow", OnShow)
     window:SetScript("OnHide", OnHide)
     HeaderRule(window)
     ns.PadWindow(window, { header = HEADER })
     if not customSize then Parts.ZoomGrip(window, positionKey) end
     return window
+end
+
+local function OnLayerShow(keys)
+    if InCombatLockdown() then return end
+    keys:EnableKeyboard(true)
+    keys:SetPropagateKeyboardInput(true)
+end
+
+local function OnLayerKeyDown(keys, key)
+    if InCombatLockdown() then return end
+    local close = key == "ESCAPE" and not (keys.passEscape and keys.passEscape())
+    keys:SetPropagateKeyboardInput(not close)
+    if not close then return end
+    keys:GetParent():Hide()
+    C_Timer.After(0, function()
+        if not InCombatLockdown() then keys:SetPropagateKeyboardInput(true) end
+    end)
+end
+
+function Parts.KeysLayer(window, passEscape)
+    window:SetScript("OnKeyDown", nil)
+    window:EnableKeyboard(false)
+    local keys = CreateFrame("Frame", nil, window)
+    keys:SetAllPoints()
+    keys.passEscape = passEscape
+    keys:SetScript("OnKeyDown", OnLayerKeyDown)
+    keys:SetScript("OnShow", OnLayerShow)
+    keys:EnableKeyboard(false)
+    window.keysLayer = keys
+    return keys
 end
 
 function Parts.ClassicIcon(texture, name)
@@ -515,6 +548,7 @@ function Parts.TitleBar(window, title, subtitle, page, closeSize, closeText)
     window.backLink = Parts.Link(window, BackClicked, true)
     window.backLink:SetPoint("LEFT", window.title, "RIGHT", BACK_GAP, -BACK_DROP)
     window.backLink:Hide()
+    Parts.MouseBack(window.backLink)
     closeSize = closeSize or CLOSE_SIZE
     local close = ns.Button(window, closeText or TEXT_CLOSE, closeSize, closeSize, function() window:Hide() end)
     close:SetPoint("RIGHT", window, "TOPRIGHT", -CLOSE_IN, middle)

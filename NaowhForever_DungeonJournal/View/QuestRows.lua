@@ -409,6 +409,7 @@ local function RowLeave(row)
 end
 
 local function QuestMouseUp(row, button)
+    if button == Parts.BACK_BUTTON then return end
     if button ~= "RightButton" and IsModifiedClick("CHATLINK") then
         local link = View.QuestLink(row.entry)
         if link then ChatFrameUtil.InsertLink(link) end
@@ -589,9 +590,11 @@ local function SetTitle(row, entry, width, compact, tight)
     row.title:SetText(name)
     row.where:SetWidth(compact and row:GetWidth() - left or width)
     local where = Plain(entry.where)
-    if entry.inLog then where = tight and StatusText(entry) or StatusText(entry) .. TEXT_SPACER .. where end
+    local says = entry.inLog or entry.kind == "lost"
+    local gap = entry.inLog and TEXT_SPACER or St.PLACE_DOT
+    if says then where = tight and StatusText(entry) or StatusText(entry) .. gap .. where end
     row.where:SetText(where)
-    row.where:SetShown(not tight or entry.inLog)
+    row.where:SetShown(not tight or says)
     row.name:SetSize(math.max(1, math.min(math.ceil(row.title:GetStringWidth()), width)),
         math.ceil(row.title:GetStringHeight()) + NAME_PAD)
 end

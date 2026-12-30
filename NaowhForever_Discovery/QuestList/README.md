@@ -24,6 +24,8 @@ NaowhForever_Discovery/QuestList/
   Quests.lua                  the quest rules: yours, done, chains, givers, search (Completo.Quests)
   Givers.lua                  learns which quests a quest giver really offers you
   History.lua                 Quest History: the quests you take, hand in and drop, and your levels (Completo.History)
+  Breadcrumbs.lua             Breadcrumb Warnings: warns when a quest you take closes a breadcrumb you could still do,
+                              and offers to drop it (ns.DroppedForBreadcrumb)
   Objectives.lua              where the quests in your log send you: objectives and hand-ins (Completo.Objectives)
   Party.lua                   Share Quest Progress: your party's quest objectives, by addon message (Completo.Party)
   Rares.lua                   the rare rules: yours, zones, spots, drops, your kills (Completo.Rares)
@@ -60,8 +62,8 @@ NaowhForever_Discovery/QuestList/
 Each layer only uses the ones above it: `Data` fills the rules, `View` draws what they decide,
 and `UI` places it on screen. Everything the module shares hangs off `ns.Completo`; only what
 the rest of the addon calls is on `ns` (`CompletoSettings`, `OpenCompletoWindow`,
-`ToggleCompletoWindow`, `FindQuestsAndRares` for QoL's Find window, and the binding's
-`NaowhForever_ToggleCompleto`).
+`ToggleCompletoWindow`, `FindQuestsAndRares` for QoL's Find window, `DroppedForBreadcrumb` for QoL's
+Accept Quests, and the binding's `NaowhForever_ToggleCompleto`).
 
 ## The data
 
@@ -137,7 +139,8 @@ quest and creature pages. Do not edit them by hand: change the tool and run it a
   copper, then each reputation), and `D.Instances[questID]`: the area ID of the instance a dungeon, raid or
   battleground quest is for, named in the client with `C_Map.GetAreaInfo`. In `Gains.lua`, from
   `Tools/build/quest_gains.py`: Wowhead Forever's quest rows, cached in `Tools/data/quest_gains.json`.
-- `D.Repeatable[questID] = true`: quests you can do again and again (Wowhead's repeatable flag).
+- `D.Repeatable[questID] = true`: quests you can do again and again, by the catalog's
+  specialFlags, or Wowhead's repeatable list for a quest the catalog lacks.
 - `D.Dungeon[questID] = true`: dungeon, raid and battleground quests, listed in the zone their quest
   giver stands in. Wowhead files them under the instance, so no zone page has them: they come from
   `Tools/build/dungeon_quests.py` (the Dungeon Journal's list and spots, CMaNGOS's levels, races,
@@ -182,6 +185,9 @@ quest and creature pages. Do not edit them by hand: change the tool and run it a
   catalog's exclusiveTo, and for a breadcrumb each quest whose disabledByQuest names it (each names a
   breadcrumb to its own giver, as Report to Sen'jin Village leads to Master Gadrin's quests).
   `D.Until[questID]`: the quest it is given until that is done (the Saptas, until Call of Earth).
+- `D.PartOf[questID]`: the quest it is a part of, the catalog's parentQuest: it is given only while that
+  one is in your log (Seeking the Kor Gem, during The Test of Righteousness). Most are repeatable, which
+  the game never flags as done.
 - `D.Unavailable[questID] = true`: the quests Forever does not offer yet (Attunement to the Core,
   Blackhand's Command: their raids are not open), from `Tools/data/quest_info.json`'s hand-kept
   `unavailable`, the same list the Dungeon Journal greys its quests by.
@@ -236,10 +242,13 @@ quest and creature pages. Do not edit them by hand: change the tool and run it a
 - `MAX_UNDER` is 10: Wowhead's required level is wrong for some quests (Mending Old Wounds says
   level 15 for a level 60 quest, and the game does not offer it at 15), so no quest is taken as
   needing less than its own level less 10.
-- A repeatable quest is never done for good, so zone counts leave it out.
+- A repeatable quest is never done for good, so zone counts leave it out. One you hand in is kept per
+  character (`completoHandedIn`, from `QUEST_TURNED_IN`), and a quest that needs it then has it: The Tome
+  of Divinity that starts from the book waits for the one that gives you the book. One handed in before
+  this was kept is not known.
 - A quest you can no longer take is "Not offered any more": one of its exclusive group, its breadcrumb's
   target (or one of the target's group), a quest that needs it or one of its `D.ClosedBy` is done or in
-  your log, its `D.Until` is done, you know the camp recipe it teaches, or you are past its level or the
+  your log, its `D.Until` or `D.PartOf` is done, you know the camp recipe it teaches, or you are past its level or the
   standing it is given below. One needing a profession you lack, or more of it, is "Needs a profession";
   a quest that introduces a profession (My First Alchemy Set and My First Real Potion) needs none, as it
   is for players who lack it, while The Quarry's Smith and This Is Spinal Axe need Blacksmithing, as the
@@ -254,12 +263,13 @@ quest and creature pages. Do not edit them by hand: change the tool and run it a
 - Your professions and their ranks (`GetProfessions`), the camp recipes you know
   (`C_SpellBook.IsSpellKnown`), your standing with each faction a quest names
   (`C_Reputation.GetFactionDataByID`; one it gives nothing for holds nothing back), the quests in your
-  log, `completoOpened` and `completoReopened` are read on each refresh with what you have done, not on
-  each check: a zone count checks every quest of every zone. The window and the map's
+  log, `completoOpened`, `completoReopened` and `completoHandedIn` are read on each refresh with what you
+  have done, not on each check: a zone count checks every quest of every zone. The window and the map's
   quest pins also redraw on `SKILL_LINES_CHANGED` and `LEARNED_SPELL_IN_SKILL_LINE` while shown.
   Camping 101: Cooking teaches cooking, so it needs no profession and teaches no recipe.
 - A quest with an unmet requirement is "Needs an earlier quest", with no ! on the map, and its row
-  says "Requires: <quest>" (up to three, all of them in its tooltip). The data cannot know every
+  says "Requires: <quest>" (up to three, all of them in its tooltip). So is one whose `D.PartOf` is not
+  in your log. The data cannot know every
   prerequisite (a Forever-only quest's quests where the catalog names none). A quest it says you could
   take, but whose giver does not offer it, is held back ("Not offered yet", no !) until you level up or
   hand in a quest in its zone; one its giver has not offered at two levels (`MISSES_HELD`) stays held
@@ -345,6 +355,33 @@ quest and creature pages. Do not edit them by hand: change the tool and run it a
   `KEEP` (5000), about a character's whole levelling. A drop is the quest `C_QuestLog.SetAbandonQuest` was given
   when `C_QuestLog.AbandonQuest` runs (secure hooks on both): `QUEST_REMOVED` comes for a hand-in too, and
   which comes first is not documented. It keeps nothing from before it is turned on.
+- Breadcrumb Warnings asks `Q.LostTo` once a quest you took is in your log: the quests that taking it closes and
+  that you could have picked up until then, a breadcrumb by its target (or one of the target's group) and a quest by
+  its `D.ClosedBy`. Two quests that close each other or share an exclusive group are a choice, so neither warns. A
+  quest you are too low for, one that needs an earlier quest, one its giver was seen not to offer and one you hid from
+  the map do not warn either, so hiding a breadcrumb's ! also turns its warning off. Nor does one its giver offers all
+  the same (`completoReopened`): taking the quest does not close it.
+- Once you have done or taken one of them, the rest do not warn: they are the same lead-in from other cities (Speak with
+  Jennea and Speak with Bink both lead to Mirror Lake), not quests you missed.
+- A repeatable quest never warns: the ones a quest closes only help with its own line (Candles of Beckoning, The Symbol
+  of Life), and as they are never done for good they would warn everyone who does it.
+- A grey breadcrumb warns only while low level quests are tracked on the minimap: its giver does not offer it otherwise,
+  and a player who tracks them wants them.
+- What each quest would lose you is worked out on the first `Q.LostTo`, and again once a quest is made yours
+  (`Q.SetMine`), so the Quest List does not pay for it while the warnings are off.
+- It names the map the breadcrumb's giver stands on (`Q.Spot`), not the zone the quest is filed under: Journey to
+  Astranaar is Darkshore's, but Fiora Longears is in Theramore.
+- It looks `LOOK_DELAY` (half a second) after `QUEST_ACCEPTED`: an item the quest gives, and that item's name, can come
+  a moment after the quest, and the popup names them.
+- The popup comes only where the game lets you drop the quest (`C_QuestLog.CanAbandonQuest`); otherwise chat is all. It
+  names the items that would go with the quest (`C_QuestLog.GetAbandonQuestItems`), as the game's own popup does. If you
+  protected one of them in Bags (`ns.ItemLocked`), chat is all too: dropping the quest is then up to the quest log.
+- Drop Quest works the question out again and drops the quest only if it still reads the same. If it changed, as when
+  an item comes later still, it asks again, and with nothing left to ask the quest stays.
+- Reading those items and dropping a quest both point `C_QuestLog.SetAbandonQuest` at it. It is pointed back after:
+  the game's own Abandon popup drops whichever quest was set last, not the one it names.
+- Dropping the quest makes the breadcrumb open again, as long as the quest was not handed in. QoL's Accept Quests leaves
+  a quest you dropped there to you while it would still close the breadcrumb (`ns.DroppedForBreadcrumb`).
 - The History tab shows the latest `HISTORY_SHOWN` (300) lines, newest first, a section per day; a
   search reads every line's title.
 - Find's Creatures & Objects are every hand-in NPC and objective creature or object the data places, one per
@@ -462,9 +499,10 @@ quest and creature pages. Do not edit them by hand: change the tool and run it a
 - `lua Tools/regression/test-completo-quest-givers.lua`: a quest the data says is not yours becomes yours
   once a giver offers it, and a closed quest it offers opens, while one opened past a requirement still
   closes.
-- `lua Tools/regression/test-completo-quest-gating.lua`: exclusive groups, breadcrumbs, a quest that needs
-  it taken, professions and camp recipes close a quest, a quest Forever does not offer yet, a quest in your
-  log counts toward its zone, and every zone's count stays cheap.
+- `lua Tools/regression/test-completo-quest-gating.lua`: exclusive groups, breadcrumbs, what taking a quest
+  closes that you could still do, a quest that needs it taken, professions and camp recipes close a quest, a
+  quest Forever does not offer yet, a quest in your log counts toward its zone, and every zone's count stays
+  cheap.
 - `lua Tools/regression/test-completo-quest-pins.lua`: the quest pins are Pin Size and keep one
   size on screen as the map zooms.
 - `lua Tools/regression/test-completo-objective-pins.lua`: objective pins match the game's objectives by their
@@ -473,6 +511,8 @@ quest and creature pages. Do not edit them by hand: change the tool and run it a
   on and off, the Faire's givers following the Faire, and the shipped data's holidays.
 - `lua Tools/regression/test-completo-quest-history.lua`: what Quest History keeps, per character, and that it
   listens to nothing while off.
+- `lua Tools/regression/test-completo-breadcrumbs.lua`: Breadcrumb Warnings asks, names the items a drop takes, drops
+  only what you confirm while it still holds, and listens to nothing while off.
 - `lua Tools/regression/test-completo-unit-tips.lua`: what a creature's tooltip adds, and when it adds nothing.
 - `lua Tools/regression/test-completo-party-progress.lua`: what is said and when, what is taken, and each
   member's progress by an objective's place.

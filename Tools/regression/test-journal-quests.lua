@@ -49,6 +49,7 @@ local function Data()
         QuestTurnIns = {},
         QuestClosedBy = {}, QuestClosedByNames = {}, QuestUnavailable = {},
         QuestBreadcrumbs = {},
+        QuestPartOf = { [1442] = 1654 },
         QuestTips = {},
     }
 end
@@ -189,6 +190,63 @@ Case("handed in, part done, an alt handed in, and a lead-in not carried", functi
     assert(Q.Kind(alt) == "done")
     assert(Q.Kind(lead) == "pickup")
     assert(not Q.InLog("done") and not Q.InLog("next") and not Q.InLog("pickup"))
+end)
+
+-------------------------------------------------------------------------------
+--  A part done quest leads to its next step, not back to where it started
+-------------------------------------------------------------------------------
+local ENTRANCE = { map = 1411, x = 5, y = 6 }
+
+-- quest 970 handed in, plus `done`; starts: J.QuestChainStarts for its steps. Returns its list
+-- entry and the quests module.
+local function PartDone(quest, starts, done)
+    local Q, _, _, J = Fixture({ extra = { quest }, done = { 970, unpack(done or {}) } })
+    J.QuestChainNames[971], J.QuestChainNames[972] = "Second", "Third"
+    for id, start in pairs(starts or {}) do J.QuestChainStarts[id] = start end
+    J.Dungeons = function() return { { quests = J.QuestData[1], entrance = ENTRANCE } } end
+    for _, entry in ipairs(Q.List(J.QuestData[1], {}, {}, true, true)) do
+        if entry.quest == quest then return entry, Q end
+    end
+end
+
+local function Outside(extra)
+    local quest = { 970, "First", 20, "B", true, "First giver", 1411, 30, 30, steps = { 971, 972 } }
+    for key, value in pairs(extra or {}) do quest[key] = value end
+    return quest
+end
+
+local STARTS = { [971] = { 1436, 11, 12, "Ann" }, [972] = { 1436, 21, 22, "Bob" } }
+
+Case("part done: the row and waypoint name the open step and go to its giver", function()
+    local entry, Q = PartDone(Outside(), STARTS)
+    assert(entry.kind == "next" and entry.canWaypoint)
+    assert(entry.where == "Next: Second (Ann)", entry.where)
+    local name, map, x, y, note = Q.Spot(entry.quest)
+    assert(name == "Second" and map == 1436 and x == 11 and y == 12 and note == " (Ann)", name)
+    entry = PartDone(Outside(), STARTS, { 971 })
+    assert(entry.where == "Next: Third (Bob)", entry.where)
+end)
+
+Case("part done: a step whose start is not known is named and leads to the entrance", function()
+    local inside = { 970, "First", 20, "B", true, "A drop", steps = { 971 } }
+    for _, quest in ipairs({ Outside(), inside }) do
+        local entry, Q = PartDone(quest)
+        assert(entry.where == "Next: Second" and entry.canWaypoint, entry.where)
+        local name, map, x, y = Q.Spot(quest)
+        assert(name == "Second" and map == ENTRANCE.map and x == ENTRANCE.x and y == ENTRANCE.y, name)
+    end
+end)
+
+Case("part done: a spot written on the quest wins, and an open first quest keeps its own giver", function()
+    local entry, Q = PartDone(Outside({ next = { { 1437, 1, 2, "By hand" } } }), STARTS)
+    assert(entry.where == "By hand", entry.where)
+    local name, map = Q.Spot(entry.quest)
+    assert(name == "First" and map == 1437)
+    local quest = Outside()
+    local Q2 = Fixture({ extra = { quest }, done = { 971, 972 } })
+    assert(Q2.Kind(quest) == "next")
+    name, map = Q2.Spot(quest)
+    assert(name == "First" and map == 1411)
 end)
 
 Case("the quest itself in the log or done ignores its prerequisites", function()
@@ -496,6 +554,69 @@ Case("Hide Quest leaves a quest off until Show Hidden Quests lists it again", fu
     local chained = { 970, "Chained", 20, "B", true, "Plain place", 1411, 30, 30, steps = { 971 } }
     local Q4, _, _, J4 = Fixture({ extra = { chained }, hidden = { [970] = true }, on = { 971 } })
     assert(Has(Q4, J4, 970), "still listed while a later step is in the log")
+end)
+
+Case("a dungeon's numbers follow the list, and what the filters leave off is counted with why", function()
+    -- 214 is grey, 500 yours to pick up, 600 handed in, 965 not offered yet, 966 unconfirmed, 967 hidden.
+    local function Numbers(low, unavailable, more)
+        local opts = { level = 30, done = { 600 }, levels = { [214] = 21, [500] = 40, [965] = 40, [966] = 40, [967] = 40 },
+            hideUnavailable = unavailable, hidden = { [967] = true }, hideUnconfirmed = true, extra = {
+                { 965, "Attunement", 40, "B", false, "Plain place", 1411, 30, 30 },
+                { 966, "Rumor", 40, "B", false, "Plain place", 1411, 30, 30, unconfirmed = true },
+                { 967, "Skipped", 40, "B", false, "Plain place", 1411, 30, 30 },
+                { 968, "Horde's", 40, "H", false, "Plain place", 1411, 30, 30 } } }
+        for key, value in pairs(more or {}) do opts[key] = value end
+        local Q, _, _, J = Fixture(opts)
+        J.QuestUnavailable = { [965] = true }
+        J.Settings.Set("showLowQuests", low)
+        local data = J.QuestData[1]
+        local done, total, filtered, open = Q.Counts(data)
+        local toTake, lost = 0, 0
+        for _, entry in ipairs(Q.List(data, {}, {}, false, low)) do
+            if entry.kind == "lost" then lost = lost + 1 else toTake = toTake + 1 end
+        end
+        assert(lost == (unavailable and 0 or 1), "not offered yet: listed unless its filter is on")
+        assert(total - done == toTake, "to do is what is listed and can be taken")
+        assert(total + filtered + lost == 6, "listed and filtered are always all of yours")
+        assert(done == 1 and done + open == select(2, Q.Progress(data)), "what completes the dungeon is as before")
+        return total, filtered, Q.NotListed(data)
+    end
+    local total, filtered, why = Numbers(false, false)
+    assert(total == 2 and filtered == 3)
+    assert(why == "3 not listed by your filters: 1 low-level, 1 unconfirmed, 1 hidden by you.", why)
+    total, filtered, why = Numbers(false, true)
+    assert(total == 2 and filtered == 4)
+    assert(why == "4 not listed by your filters: 1 low-level, 1 not offered yet, 1 unconfirmed, 1 hidden by you.", why)
+    total, filtered = Numbers(true, false)
+    assert(total == 3 and filtered == 2)
+    total, filtered = Numbers(true, true, { hideUnconfirmed = false, showHidden = true })
+    assert(total == 5 and filtered == 1)
+    total, filtered, why = Numbers(true, false, { hideUnconfirmed = false, showHidden = true })
+    assert(total == 5 and filtered == 0 and why == nil, "nothing left off, nothing said")
+end)
+
+Case("a dungeon whose only quest left can't be taken is complete, but still lists it", function()
+    local function Left(id, opts, unavailable)
+        opts.done = {}
+        for _, other in ipairs({ 214, 500, 600, 910, 911, 920, 921 }) do
+            if other ~= id then table.insert(opts.done, other) end
+        end
+        local Q, _, _, J = LockFixture(opts)
+        J.QuestUnavailable = unavailable or {}
+        local data = J.QuestData[1]
+        local done, total, filtered, open = Q.Counts(data)
+        assert(done == 6 and total == 6 and open == 0, "nothing left to do")
+        assert(select(2, Q.Progress(data)) == total, "as the dungeon list says")
+        return Q.List(data, {}, {}), filtered, Q.NotListed(data)
+    end
+    local list, filtered = Left(911, {}, { [911] = true })
+    assert(#list == 1 and list[1].kind == "lost" and filtered == 0, "not offered yet")
+    list, filtered = Left(910, { help = true })
+    assert(#list == 1 and list[1].lostTo == 911 and filtered == 0, "closed for good")
+    local why
+    list, filtered, why = Left(911, { hideUnavailable = true }, { [911] = true })
+    assert(#list == 0 and filtered == 1, "a filter that leaves it off still counts it as filtered")
+    assert(why == "1 not listed by your filters: 1 not offered yet.", why)
 end)
 
 Case("a dungeon whose quests are all hidden says so in its none note", function()
@@ -956,6 +1077,22 @@ Case("the generated quest and chain data is well formed and free of loops", func
         assert(type(turnIn[1]) == "number" and turnIn[2] > 0 and turnIn[2] < 100 and turnIn[3] > 0
             and turnIn[3] < 100 and type(turnIn[4]) == "string", "bad turn-in for " .. id)
     end
+    -- `steps` is what comes after a quest: one it has to wait for would count as part done before it.
+    for id, quest in pairs(byID) do
+        local before = {}
+        for _, step in ipairs(J.QuestPrereqs[id] or {}) do
+            for _, prereq in ipairs(IDs(step)) do before[prereq] = true end
+        end
+        for _, step in ipairs(quest.steps or {}) do
+            for _, later in ipairs(IDs(step)) do
+                assert(not before[later], "quest " .. id .. " lists " .. later .. " as a later step, but needs it first")
+            end
+        end
+    end
+    for id, whole in pairs(J.QuestPartOf) do
+        assert(byID[id] and byID[whole], "quest " .. id .. " or the quest it is part of is not listed")
+        assert(J.QuestPartOf[whole] == nil, "quest " .. id .. " is part of a part")
+    end
     -- The example the feature started from.
     local bandanas = J.QuestPrereqs[214]
     assert(bandanas and bandanas[1] == 65 and #bandanas == 6, "Red Silk Bandanas starts with 65, 6 steps")
@@ -1156,6 +1293,25 @@ Case("a quest's objective is its shipped text, and a quest with none has none", 
     assert(Q.Text(byID[500]) == nil, "no objective shipped")
     J.QuestText[600] = "<Name>, brave <class>, you look like the <race> I slew. <o/a>"
     assert(Q.Text(byID[600]) == "Jaina, brave Mage, you look like the Human I slew. <o/a>", "the player's own name, class and race")
+end)
+
+Case("a repeatable quest that is part of another is done once that one is", function()
+    local extra = {
+        { 1442, "Seeking the Kor Gem", 20, "A", "pre", "Auberdine", 1439, 37.4, 40.1, class = "PALADIN" },
+        { 1654, "The Test of Righteousness", 20, "A", "pre", "Ironforge", 1426, 52.5, 36.9, class = "PALADIN" },
+    }
+    local function At(opts)
+        opts.extra, opts.class, opts.level = extra, "PALADIN", 22
+        return Fixture(opts)
+    end
+    local Q, q = At({ on = { 1654 } })
+    assert(Q.Kind(q[1442]) == "pickup", "still to pick up while the other is in the log")
+    Q, q = At({ on = { 1442, 1654 } })
+    assert(Q.Kind(q[1442]) == "active")
+    Q, q = At({ done = { 1654 } })
+    assert(Q.Kind(q[1442]) == "done" and Q.StepState(1442) == "done")
+    Q, q = At({ done = { 1442 } })
+    assert(Q.Kind(q[1654]) == "pickup", "the part does not finish the whole")
 end)
 
 Case("the shipped quest objectives cover every listed quest, each language replacing English only when picked", function()

@@ -419,8 +419,11 @@ in the pull request it opens.
   database (2026-09-26), for the dungeons up to level 20 so far: `alt` (the same quest's other
   versions, one per faction, either of which counts), `steps` (the rest of its chain, all of which
   must be done for Done), `lead` (a lead-in that only counts while you carry it) and `next`
-  (`next[i] = { uiMapID, x, y, where }`, where `steps[i]` is picked up). A step is a quest ID or a
-  table of IDs (one per faction), any of which counts. `sides = { A = { where, uiMapID, x, y },
+  (`next[i] = { uiMapID, x, y, where }`, where `steps[i]` is picked up). Without a `next` spot a part
+  done quest names its open step and leads to that step's quest giver from `QuestChainStarts`. A step
+  with no known start leads to the dungeon's entrance: spots inside an instance have no coordinates,
+  and every such step today is picked up inside (Somber News, Returning the Lost Satchel). A step is a
+  quest ID or a table of IDs (one per faction), any of which counts. `sides = { A = { where, uiMapID, x, y },
   H = { ... } }` is for a quest both factions take from different givers: once the player's
   faction is known (at load, or at PLAYER_LOGIN), its own giver replaces the text naming both
   and gets the waypoint. Only Tome of Twilight has one so far. `unconfirmed = true` is for a quest
@@ -527,6 +530,10 @@ in the pull request it opens.
   is not its quest giver; a quest in your log is tracked to it. From Wowhead Forever's NPC
   pages (2026-09-26), with Classic-era spots dropped on the redrawn maps; The Glowing Shard
   follows the in-game quest text, which Wowhead has wrong. Dungeons up to level 20 so far.
+- `J.QuestPartOf`: quest ID -> the quest it is part of, for a repeatable quest given only while that
+  one is in your log. The game never marks a repeatable quest completed, so it counts as done once the
+  other is. The Alliance's Seeking the Kor Gem gives the Purified Kor Gem that The Test of
+  Righteousness asks for; the Horde's (95042) is not repeatable.
 - `Data/QuestChains.lua`: `QuestChains` (questID -> every step of its chain in order),
   `QuestPrereqs` (the steps before it can be picked up), `QuestMinLevel`, `QuestMinRep`
   (`{ faction ID, reputation, faction name }`, the reputation as the game counts it: Neutral 0,
@@ -655,11 +662,12 @@ in the pull request it opens.
   classic pages, the Warcraft Tavern and Almar's classic guides, and Wowhead Forever for
   Forever's own dungeons. Bosses with no NPC ID yet have none.
 - Kept per character (`journalKills`, `journalLoot`, `journalRun`): a kill record is `{ n,
-  first, at, took, team, drops, best, bestAt }`, the lists running alongside `at` (false where
+  first, at, took, team, drops, given, best, bestAt }`, the lists running alongside `at` (false where
   not kept); a loot record `{ id, link, at, dungeon, boss, team, rolls }`. A team is one line,
   `"Emmy,PRIEST,H,;Die Man,ROGUE,D,m"` (name, class, role T/H/D/N, m on you); rolls are
   `"Ding,3,96,w,SHAMAN;Emmy,3,88,,DRUID"` (name, `Enum.EncounterLootDropRollState`, the roll, w
-  on the winner, class). A kill's drops are one line per item: its link, a tab, its rolls.
+  on the winner, class). A kill's drops are one line per item: its link, a tab, its rolls;
+  `given`, the items handed out under Master Loot, is kept the same way.
 - Kept per character too, `journalRuns`: up to `KEEP` (50) runs, oldest first, each `{ dungeon,
   start, last, ended, leftAt, waiting, pulled, done, wing, partial, kills, copper, xp, deaths, trash, out, needWon,
   needLost, rolled, loot, team, entered, copy }`. `start` is when you came in and `pulled` the first pull; `waiting`
@@ -860,7 +868,7 @@ in the pull request it opens.
   ("World drop", a quest, a crafting profession, a vendor, a container). That file is the BiS List's item
   sources, written by `Tools/build/bis_data.py` whenever it writes `NaowhForever_BiSData/BiS.lua`: the BiS data
   loads on demand and is too big to load for a tooltip. Its lines are English, with a middle dot between the
-  parts, as the BiS List shows them.
+  parts, shown as a hyphen (`Parts.Plain`).
 - `J.OPTION_GROUPS` is the one list the Filters menu and the settings page are built from, so
   both offer the same switches in the same words, and either changes the other.
 - Dungeons sharing one instance (Scarlet Monastery's wings, Lower and Upper Blackrock Spire, Dire
@@ -908,7 +916,10 @@ in the pull request it opens.
   account-wide and outside every profile, so a profile switch or an exported profile never
   carries it.
 - My Class Only goes by the classes an item is locked to (Shared's `ClassLocks`) as well as its armor or
-  weapon type: a Paladin can wear plate, yet not the Warrior's raid set, and a tier token has no type.
+  weapon type: a Paladin can wear plate, yet not the Warrior's raid set, and a tier token has no type. A pick
+  on your BiS list counts in any armor your class can wear (`ClassCanWear`), like a druid's cloth, but not
+  while the list is another class's (Plan for Other Characters). Its look is left out of the new looks count: the
+  game may not let your class learn it, and the dungeon would never be done.
 - A recipe's subclass maps to its profession's skill line as `GetProfessionInfo` names it
   (`RECIPE_SKILL`); a book (0) is no profession's and is listed whatever yours are. A cosmetic
   item is armor subclass 5.
@@ -984,6 +995,13 @@ in the pull request it opens.
   delays a redraw to the next event.
 - A grey quest is left off the list, but a faction's hand-in is not: its reputation is worth it
   at any level.
+- On a dungeon's page the numbers follow the list (`Q.Counts`): the title is the quests handed in of
+  those and the ones listed, "to do" is the ones listed, and what your filters leave off is counted
+  beside it, with why under the list (low-level, not offered yet, unconfirmed, hidden by you). A quest
+  that can't be taken, not offered yet or closed for good, is listed with why on its row but is in
+  neither number: nobody can do it, and the dungeon list shows the dungeon as complete without it. The
+  dungeon list, its check marks and Hide Completed Dungeons keep `Q.Progress`, every quest you can do:
+  telling which are grey asks the game to load each quest, too many for every dungeon at once.
 - Link in Chat never opens the chat box: `ChatFrameUtil.OpenChat` from addon code taints the
   edit box and the game then blocks the next message. It joins an open box, or goes to your
   group's chat, never to Say.
@@ -1104,8 +1122,11 @@ in the pull request it opens.
 - What dropped comes from the game's loot history, filed under the fight's encounter and kept
   by the game until you log out. Each drop goes with the kill nearest it within `DROP_WINDOW`
   (15 minutes; the Shredder's loot is rolled before Sneed's fight ends); the history's times are
-  `GetTime`'s, in milliseconds. Saved data is written at a reload, logout or quit: a kill since
+  `C_LootHistory.GetLootHistoryTime`'s, in milliseconds. Saved data is written at a reload, logout or quit: a kill since
   then is lost if the game crashes.
+- Under Master Loot the loot history names no winner unless the item is rolled for, so who got
+  it comes from the chat's loot line, filed under the newest kill within `DROP_WINDOW` of a boss
+  that drops it. An item with a finished roll is listed once, with its rolls.
 - A run is the kills since you came into the dungeon: back within `RUN_GRACE` (15 minutes) after
   leaving (a death, a reload) is the same run; it ends after `RUN_MAX` (4 hours), when the game
   says outside that an instance has been reset (`INSTANCE_RESET_SUCCESS`; a reset resets every

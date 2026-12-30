@@ -477,18 +477,20 @@ studio.paint(preview, "group")
 check("Black again: one black pixel and the tinted icon", first.border.pixels == 1 and first.border.color[1] == 0
     and first.icon.vertex[1] == B.Look.RED.r)
 
--- Where the bar is saved: the corner its first button sits in, from the screen centre. A spot saved by an
--- edge before rows, or by its centre in the HUD Editor, becomes that corner where the bar already is.
+-- Where the bar is saved: the corner its first button sits in, from the screen point the HUD Editor
+-- picked. A spot saved by an edge before rows, or by its centre in the HUD Editor, becomes that corner
+-- where the bar already is.
 local Look = B.Look
 Look.Read()
-local function Same(pos, point, x, y) return pos and pos.point == point and pos.relPoint == "CENTER"
-    and pos.x == x and pos.y == y end
+local function Same(pos, point, x, y, relPoint) return pos and pos.point == point
+    and pos.relPoint == (relPoint or "CENTER") and pos.x == x and pos.y == y end
 check("right: an old left edge becomes the bottom left corner",
     Same(Look.ToCorner({ point = "LEFT", relPoint = "CENTER", x = -15, y = -300 }, 300, 30), "BOTTOMLEFT", -15, -315))
 check("a HUD Editor centre becomes it too", Same(Look.ToCorner({ point = "CENTER", relPoint = "CENTER", x = 0, y = 0 },
     300, 30), "BOTTOMLEFT", -150, -15))
-check("a spot from the screen's bottom edge is moved to the centre",
-    Same(Look.ToCorner({ point = "LEFT", relPoint = "BOTTOM", x = -15, y = 245 }, 300, 30), "BOTTOMLEFT", -15, -310))
+check("a spot from the screen's bottom edge stays on it",
+    Same(Look.ToCorner({ point = "LEFT", relPoint = "BOTTOM", x = -15, y = 245 }, 300, 30), "BOTTOMLEFT", -15, 230,
+        "BOTTOM"))
 check("an unknown point is left alone", Look.ToCorner({ point = "NOWHERE", relPoint = "CENTER", x = 0, y = 0 }, 1, 1)
     == nil)
 check("the first button sits half a button in from the corner", select(1, Look.Shift()) == -15

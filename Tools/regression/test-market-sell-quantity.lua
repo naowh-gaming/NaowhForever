@@ -53,6 +53,8 @@ Check("three chips sit over the quantity box: 1, a number and All", t.Chip("1") 
     and t.Chip("All") ~= nil)
 Check("the one in use is lit", Lit("All") and not Lit("1") and not Lit("20"))
 
+Click("20", "Button4")
+Check("the mouse's Back button leaves a chip alone", Sell.Quantity(ore) == 200 and Lit("All"))
 Click("20")
 Check("the number chip sets the quantity now", Sell.Quantity(ore) == 20 and Lit("20") and not Lit("All"))
 Check("and is kept as the default for that type of item", S.Get("sellQuantityTrade") == 20

@@ -136,6 +136,16 @@ Check("a fresh read prices again, and a craft that loses is no reason to craft",
 info = Uses.Read(SILVERLEAF, info)
 Check("an alt's craft can be the best", info.best == mana and info.bestEach == 3)
 
+local n, best, rank, alt = Uses.Best(SILVERLEAF)
+Check("the best use of a reagent is a recipe you know", n == 2 and best == healing and rank == Uses.YOU and alt == nil)
+learned[2330] = nil
+n, best, rank, alt = Uses.Best(SILVERLEAF)
+Check("else one an alt knows, and which alt", n == 2 and best == mana and rank == Uses.ALT and alt == ALT)
+learned[2330] = true
+n, best, rank = Uses.Best(LINEN)
+Check("else any that takes it", n == 1 and best == arrows and rank == Uses.NEW)
+Check("and an item no recipe takes has none", Uses.Best(HEARTHSTONE) == nil)
+
 local carried = Uses.Carried({})
 Check("your bags list each reagent once, and nothing that is no reagent", #carried == 2
     and carried[1] == PEACEBLOOM and carried[2] == SILVERLEAF)

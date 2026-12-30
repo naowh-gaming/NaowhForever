@@ -370,6 +370,15 @@ do
     t.env.NaowhForever_ToggleRunPanel()
     check("which says so while the Dungeon Journal is not loaded", t.printed[#t.printed]:find("Dungeon Journal", 1, true))
 end
+check("a key binding for Gold per Hour",
+    bindings:find('<Binding name="NAOWHFOREVER_GOLDPERHOUR" category="BINDING_HEADER_NAOWHFOREVER">'
+        .. "NaowhForever_ToggleGoldPerHour()</Binding>", 1, true))
+do
+    local t = Fixture(0)
+    check("with its name", t.env.BINDING_NAME_NAOWHFOREVER_GOLDPERHOUR ~= nil)
+    t.env.NaowhForever_ToggleGoldPerHour()
+    check("which says so while Quality of Life is not loaded", t.printed[#t.printed]:find("Quality of Life", 1, true))
+end
 check("a key binding for the Training Planner",
     bindings:find('<Binding name="NAOWHFOREVER_TRAINING" category="BINDING_HEADER_NAOWHFOREVER">'
         .. "NaowhForever_ToggleTraining()</Binding>", 1, true))

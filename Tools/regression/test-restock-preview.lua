@@ -153,7 +153,7 @@ local function Fixture(class, saved)
         C_Container = setmetatable({}, { __index = Forbidden }),
         ItemLocation = { CreateEmpty = function() return {} end },
         GetInventoryItemID = Forbidden,
-        C_SpellBook = { IsSpellKnown = function() return false end },
+        C_SpellBook = { IsSpellKnown = function(id) return state.known ~= nil and state.known[id] == true end },
         Enum = { LuaCurveType = { Step = 1 } },
         Menu = { GetManager = function() return { IsAnyMenuOpen = function() return false end } end },
         GameTooltip = Frame(),
@@ -340,5 +340,11 @@ s.paint("stocked")
 s.S.Set("restockReagents", false)
 s.paint("low")
 check("a small list is drawn at full size", view.scale == 1)
+
+s.known = { [21169] = true, [20484] = true }
+check("a class reagent answers with the spell you know that takes it, for Item Uses",
+    s.ns.Restock.ReagentFor(17030) == 21169 and s.ns.Restock.ReagentFor(17034) == 20484)
+check("not one for a spell you lack, or an item no spell takes", s.ns.Restock.ReagentFor(17020) == nil
+    and s.ns.Restock.ReagentFor(2589) == nil)
 
 print(checks .. " restock preview checks passed")

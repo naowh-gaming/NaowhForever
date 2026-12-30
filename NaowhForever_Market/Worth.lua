@@ -16,11 +16,13 @@ local OUTLETS = { "vendor", "auction", "disenchant" }
 
 local items, byID, spare, ranks = {}, {}, {}, {}
 local offers, scores = {}, {}
+local unloaded = {}
 
-local Worth = { items = items, total = 0, auction = 0 }
+local Worth = { items = items, total = 0, auction = 0, unloaded = unloaded }
 Market.Worth = Worth
 
 local function Each(item, itemID, bound)
+    if not GetItemInfo(item) then unloaded[itemID] = true end
     local vendor = select(VENDOR_PRICE, GetItemInfo(item)) or 0
     local scan = not bound and ns.AuctionPrice and ns.AuctionPrice(itemID)
     local net = scan and Market.AfterCut(scan)
@@ -52,6 +54,7 @@ function Worth.Read()
         items[i] = nil
     end
     wipe(ranks)
+    wipe(unloaded)
     local total, auction = 0, 0
     for bag = FIRST_BAG, LAST_BAG do
         for slot = 1, GetContainerNumSlots(bag) do
@@ -81,6 +84,12 @@ function Worth.Each(itemID, bound)
     return (Each(itemID, itemID, bound))
 end
 
+function Worth.Loaded(itemID)
+    if not (unloaded[itemID] and GetItemInfo(itemID)) then return false end
+    unloaded[itemID] = nil
+    return true
+end
+
 function Worth.Rank(itemID)
     return itemID and ranks[itemID]
 end
@@ -88,6 +97,11 @@ end
 function Worth.First(itemID, bag, slot)
     local entry = byID[itemID]
     return entry ~= nil and entry.bag == bag and entry.slot == slot
+end
+
+function Worth.Slot(itemID)
+    local entry = byID[itemID]
+    if entry then return entry.bag, entry.slot end
 end
 
 function Worth.Best(vendor, auction, disenchant)

@@ -43,7 +43,7 @@ local function Fixture(opts)
     local J = {
         QuestData = { data }, QuestPrereqs = {}, QuestChains = {}, QuestMinLevel = {}, QuestWhere = {},
         QuestChainNames = {}, QuestChainStarts = {}, QuestTurnIns = {}, QuestClosedBy = {},
-        QuestClosedByNames = {}, QuestUnavailable = {}, QuestBreadcrumbs = {}, QuestTips = {},
+        QuestClosedByNames = {}, QuestUnavailable = {}, QuestBreadcrumbs = {}, QuestTips = {}, QuestPartOf = {},
         Get = function(key) return key == "Deadmines" and dungeon or nil end,
     }
     local stored = { enabled = true, partyQuests = true, hiddenQuests = {} }
@@ -251,6 +251,18 @@ Case("Pick Up All goes to each giver once, nearest first, and leaves out the res
     assert(#stops == 2, "two givers: " .. #stops)
     assert(stops[1][1] == "Far Giver", "the nearest first: " .. stops[1][1])
     assert(stops[2][1] == "Plain, Same Giver", stops[2][1])
+end)
+
+Case("Pick Up All goes to a part done quest's next step, and skips one whose start is not known", function()
+    local function PartDone(id) return { id, "First", 30, "B", true, "Westfall", 1411, 70, 70, steps = { id + 1 } } end
+    local J, dungeon, seen = Fixture({ on = { 600, 610, 620, 630 }, done = { 640, 700, 710 },
+        extra = { PartDone(700), PartDone(710) } })
+    J.QuestChainNames[701] = "Second"
+    J.QuestChainStarts[701] = { 1436, 11, 12, "Ann" }
+    assert(J.Quests.PickUpAll(dungeon.quests))
+    local stops = seen.routes[1].stops
+    assert(#stops == 1, "one giver: " .. #stops)
+    assert(stops[1][1] == "Second" and stops[1][2] == 1436 and stops[1][3] == 11, stops[1][1])
 end)
 
 Case("Pick Up All with no giver known says so and places nothing", function()

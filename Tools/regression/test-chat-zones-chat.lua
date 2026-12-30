@@ -50,20 +50,36 @@ local function Frame()
     return frame
 end
 
+local listed = false
+local timer
+local sent = {}
 local env = setmetatable({
     NaowhForever = ns,
     CreateFrame = Frame,
     hooksecurefunc = Hook,
     ChatFrameUtil = {
-        AddMessageEventFilter = function(event) filters[event] = true end,
+        AddMessageEventFilter = function(event, fn)
+            assert(not filters[event], "duplicate filter for " .. event)
+            filters[event] = fn
+        end,
         RemoveMessageEventFilter = function(event) filters[event] = nil end,
     },
     EventRegistry = {
         RegisterCallback = function(_, event) callbacks[event] = true end,
         UnregisterCallback = function(_, event) callbacks[event] = nil end,
     },
-    C_ChatInfo = { RegisterAddonMessagePrefix = function() end },
-    C_LFGList = { GetSearchResultPlayerInfo = function() end },
+    C_ChatInfo = {
+        RegisterAddonMessagePrefix = function() end,
+        SendAddonMessage = function(_, _, _, name) sent[#sent + 1] = name end,
+    },
+    C_Timer = { After = function(_, fn) timer = fn end },
+    GetTime = function() return 100 end,
+    Ambiguate = function(name) return name end,
+    UnitName = function() return "Player" end,
+    C_LFGList = {
+        GetSearchResultPlayerInfo = function() end,
+        HasActiveEntryInfo = function() return listed end,
+    },
     C_FriendList = { GetNumFriends = function() return 0 end },
     BNGetNumFriends = function() return 0 end,
     GetNumGroupMembers = function() return 0 end,
@@ -99,10 +115,52 @@ check("turning it off removes the filters and listeners", Untouched())
 check("and keeps the Group Finder going", events.LFG_LIST_SEARCH_RESULTS_RECEIVED)
 
 S.Set("chatZonesChat", true)
+local active = "LFG_LIST_ACTIVE_ENTRY_UPDATE"
+check("unrestricted chat ignores listing changes", not events[active])
+S.Set("chatZonesListedOnly", true)
+check("unlisted chat waits for a listing", events[active] and Untouched())
+listed = true
+frames[1].script(frames[1], active, true)
+check("listing enables chat tags and whisper links", Filtered() and callbacks.SetItemRef and events.CHAT_MSG_GUILD)
+frames[1].script(frames[1], active, false)
+check("editing the listing keeps chat tags", Filtered())
+
+local function Message(name, guid)
+    filters.CHAT_MSG_GUILD(nil, "CHAT_MSG_GUILD", "Hello", name, nil, nil, nil, nil, nil, nil, nil, nil, nil, guid)
+end
+S.Set("chatZonesAsk", true)
+Message("First", "Player-1-abc")
+Message("Second", "Player-1-def")
+timer()
+check("only the first zone request has gone out", #sent == 1 and sent[1] == "First")
+listed = false
+frames[1].script(frames[1], active)
+check("delisting removes all chat hooks", Untouched() and events[active])
+check("Group Finder stays on after delisting", events.LFG_LIST_SEARCH_RESULTS_RECEIVED)
+timer()
+check("delisting cancels the queued request", #sent == 1)
+listed = true
+frames[1].script(frames[1], active, true)
+Message("First", "Player-1-abc")
+Message("Second", "Player-1-def")
+timer()
+check("relisting retries only the unsent request", #sent == 2 and sent[2] == "Second")
+listed = false
+frames[1].script(frames[1], active)
+S.Set("chatZonesListedOnly", false)
+check("turning off the restriction restores chat immediately", Filtered() and not events[active])
+S.Set("chatZonesListedOnly", true)
+S.Set("chatZonesChat", false)
+check("disabled chat stops watching the listing", Untouched() and not events[active])
+listed = true
+S.Set("chatZonesChat", true)
+check("enabling chat while already listed starts tagging", Filtered() and events[active])
+ns.Apply()
+check("reapplying while listed keeps chat tags", Filtered() and events[active])
 S.Set("chatZones", false)
 check("the card off stops everything, Zones in Chat or not", Untouched() and next(events) == nil)
 
-local chatOnly = { chatZonesLevel = true, chatZonesClassColour = true, chatZonesWhere = true, chatZonesAsk = true }
+local chatOnly = { chatZonesListedOnly = true, chatZonesLevel = true, chatZonesClassColour = true, chatZonesWhere = true, chatZonesAsk = true }
 for _, row in ipairs(card.rows) do
     if chatOnly[row.key] then
         check(row.key .. " needs Zones in Chat", row.needs == "chatZonesChat")

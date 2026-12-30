@@ -10,6 +10,7 @@
     <Script file="Loot\DeleteConfirm.lua"/>
     <Script file="Loot\LockboxData.lua"/>
     <Script file="Loot\Lockboxes.lua"/>
+    <Script file="Loot\OpenContainers.lua"/>
     <Script file="Loot\QuestSellPrice.lua"/>
     <Script file="Loot\Durability.lua"/>
     <Script file="Questing\TalentPoints.lua"/>
@@ -72,6 +73,7 @@
     <Script file="Loot\LootRolls.lua"/>
     <Script file="Loot\RollBars.lua"/>
     <Script file="Loot\RollBarsSettings.lua"/>
+    <Script file="Loot\AlertPopups.lua"/>
     <Script file="Loot\WaylaidCratesData.lua"/>
     <Script file="Loot\WritRequestsData.lua"/>
     <Script file="Loot\VendorSoldData.lua"/>
@@ -101,6 +103,7 @@
     <Script file="Loot\DestroyCheapestDestroy.lua"/>
     <Script file="Loot\DestroyCheapestPopup.lua"/>
     <Script file="Loot\BagSpaceIgnore.lua"/>
+    <Script file="Loot\ItemUses.lua"/>
     <Script file="Loot\ScrapMarker.lua"/>
     <Script file="Loot\BankMove.lua"/>
     <Script file="Loot\BankMarker.lua"/>

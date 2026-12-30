@@ -237,6 +237,8 @@ M.Post.Start()
 M.Sell.Keep()
 local done = {}
 M.Post.onDone = function(key, quantity, each, ok) done[#done + 1] = { key = key, quantity = quantity, price = each, ok = ok } end
+local quiet
+M.Post.onQuiet = function(frame) quiet = frame end
 t.heldCommodity = t.env.ItemLocation:CreateFromBagAndSlot(0, 1)
 setfenv(assert(loadfile("Shared/Game/Bags.lua")), t.env)()
 t.account.bagsLocked = { [2770] = true }
@@ -245,7 +247,23 @@ t.account.bagsLocked = nil
 Check("a post goes up as a commodity with its price, count and duration",
     M.Post.Send(M.Sell.Focus(), 20, 59, 2) and t.posts[1].kind == "commodity" and t.posts[1].quantity == 20
     and t.posts[1].price == 59 and t.posts[1].duration == 2 and t.posts[1].loc.bag == 0)
-Check("posting the item Blizzard's Sell tab holds clears it there", t.heldCommodity == nil)
+local blizzard = t.env.AuctionHouseFrame.CommoditiesSellFrame
+Check("Blizzard's Sell tab keeps the item it holds, at a quantity never more than is left", t.heldCommodity ~= nil
+    and blizzard.quantity == 1)
+Check("and stops reading search results for it", not blizzard.events.COMMODITY_SEARCH_RESULTS_UPDATED)
+Check("and the form, which still points at the posted slot, is covered", quiet == blizzard)
+t.env.AuctionHouseFrame:SetPostItem()
+Check("still so when Blizzard's tab turns an item down", not blizzard.events.COMMODITY_SEARCH_RESULTS_UPDATED
+    and quiet == blizzard)
+blizzard.shown = false
+blizzard.OnHide()
+Check("on another tab nothing is covered", quiet == nil)
+blizzard.shown, blizzard.events.COMMODITY_SEARCH_RESULTS_UPDATED = true, true
+blizzard.OnShow()
+Check("and back on Sell it is covered and quiet again", quiet == blizzard
+    and not blizzard.events.COMMODITY_SEARCH_RESULTS_UPDATED)
+blizzard:SetItem(t.env.ItemLocation:CreateFromBagAndSlot(0, 1))
+Check("until it takes another", blizzard.events.COMMODITY_SEARCH_RESULTS_UPDATED and quiet == nil)
 Check("nothing else posts until the game answers", not M.Post.Ready() and not M.Post.Send(M.Sell.Focus(), 1, 59, 1))
 t.Fire("AUCTION_HOUSE_AUCTION_CREATED", 77)
 Check("the auction made is the answer", #done == 1 and done[1].ok and done[1].key == 2770 and M.Post.Ready())
@@ -257,9 +275,11 @@ Check("Next skips what a vendor should have", M.Sell.Focus().key == 5555)
 
 t.needsConfirm = true
 t.heldCommodity = t.env.ItemLocation:CreateFromBagAndSlot(0, 2)
+blizzard.quantity = 20
 Check("a post the game wants confirmed waits", M.Post.Send(M.Sell.Focus(), 2, 9, 1) and #done == 1
     and t.hooks[#t.hooks - 1] == "OnAccept")
-Check("a different item held in Blizzard's Sell tab stays", t.heldCommodity ~= nil)
+Check("a different item held in Blizzard's Sell tab is left alone", blizzard.quantity == 20
+    and blizzard.events.COMMODITY_SEARCH_RESULTS_UPDATED)
 t.Fire("AUCTION_HOUSE_AUCTION_CREATED", 78)
 Check("nothing counts before it is confirmed", #done == 1)
 t.dialog.OnAccept(t.dialog, nil)

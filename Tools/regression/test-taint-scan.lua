@@ -10,7 +10,8 @@ local LOOKBACK = 40
 
 local FRAME_METHODS = { "SetScript", "Hide", "SetParent", "ClearAllPoints", "SetPoint",
     "SetAllPoints", "SetSize", "SetWidth", "SetHeight", "SetScale", "UnregisterAllEvents",
-    "UnregisterEvent", "RegisterEvent", "EnableMouse", "SetAttribute", "SetFrameStrata" }
+    "UnregisterEvent", "RegisterEvent", "EnableMouse", "SetAttribute", "SetFrameStrata", "SetPostItem",
+    "ClearPostItem", "SetDisplayMode", "SelectBrowseResult", "SendBrowseQuery" }
 
 local FRAME_FREE = { ["GameTooltip:Hide"] = true }
 
@@ -44,8 +45,8 @@ local FRAME_ALLOWED = {
         why = "the roll container (not protected) stops taking clicks while our bars stand in for it; clicks back on when they go",
         calls = { ["GroupLootContainer:EnableMouse"] = 2 } },
     ["NaowhForever_Professions/UI/Takeover.lua"] = {
-        why = "pinned under ours and scaled with it, out of combat (its SetPoint and SetScale called from the metatable, past window movers' hooks)",
-        calls = { ["ProfessionsFrame:ClearAllPoints"] = 2 } },
+        why = "pinned under ours and scaled with it, and moved back on screen when widened for another addon's page, out of combat (its SetPoint and SetScale called from the metatable, past window movers' hooks)",
+        calls = { ["ProfessionsFrame:ClearAllPoints"] = 3 } },
     ["NaowhForever_BiS/InspectPanel/InspectPanel.lua"] = {
         why = "the inspect window (no secure frames) a pane wider, on Forever as tall as the character panel, its two slot columns hung lower, its model fitted to the box between them and its weapons centered under it, its tabs' frames and inset kept left; put back off",
         calls = { ["InspectFrame:SetWidth"] = 1, ["InspectFrame:SetHeight"] = 1, ["InspectFrame.Inset:SetPoint"] = 1,
@@ -118,6 +119,7 @@ local function ReadGlobals()
 end
 
 local BLIZZARD = ReadGlobals()
+BLIZZARD.AuctionHouseFrame = true -- only reached through _G, so .luacheckrc has no entry for it
 assert(BLIZZARD.UIParent and BLIZZARD.GameTooltip, "read_globals has no game frames")
 
 local function Lines(path)

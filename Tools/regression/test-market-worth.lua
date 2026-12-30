@@ -70,6 +70,8 @@ Check("worthless items are left out", #items == 3)
 Check("the bags' total", W.total == 25 * 95 + 2 * 50 + 10 * 3 and W.auction == 25 * 95)
 Check("the most valuable is first", W.Rank(2770) == 1 and W.Rank(2589) == 3 and W.Rank(6948) == nil)
 Check("the rank is drawn on its first slot only", W.First(2770, 0, 1) and not W.First(2770, 0, 3))
+local atBag, atSlot = W.Slot(2589)
+Check("and that slot can be asked for", atBag == 0 and atSlot == 2 and W.Slot(1) == nil)
 
 t.bags[0] = { World.Stack(2589, 4) }
 items = W.Read()

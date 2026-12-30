@@ -8,6 +8,7 @@ if not Settings then return end
 
 local OFF = ns.L("Turn on Bags")
 local NOT_GROUPED = ns.L("Turn on Group by Type")
+local NO_QOL = ns.L("Turn on Quality of Life")
 local TEXT_OPEN = "Open Bags"
 local TEXT_STEPPED = ns.L("Stepping aside for %s")
 local TEXT_STEPPED_DETAIL = ns.L("Turn it off to use the Bags window.")
@@ -19,10 +20,21 @@ local TEXT_COLUMNS = ns.L("%d columns")
 local GOLD_POSITION = { { bottom = "Bottom Right", header = "Header" }, { "bottom", "header" } }
 local BAR_MODES = { { always = "Always", hover = "Mouseover", hidden = "Collapsed" }, { "always", "hover", "hidden" } }
 local TEXT_RANGE = { 8, 18, 1 }
+local NEW_KEEPS = { { close = "Until You Close Your Bags", ten = "10 More Minutes", hour = "An Hour", clear = "Until You Clear Them" },
+    { "close", "ten", "hour", "clear" } }
 local LAYOUTS = { { flow = "Flow", columns = "Columns", rows = "Rows" }, { "flow", "columns", "rows" } }
 local SORTERS = { { nf = "NF", blizzard = "The Game's" }, { "nf", "blizzard" } }
 local ORDERS = { { type = "Type", quality = "Quality", ilvl = "Item Level", name = "Name", value = "Value" },
     { "type", "quality", "ilvl", "name", "value" } }
+
+local function Follows(key, themed)
+    return function()
+        local c = themed()
+        return c.r, c.g, c.b, 1
+    end, function(r, g, b) S.Set(key, { r = r, g = g, b = b }) end
+end
+local GetGold, SetGold = Follows("goldColor", B.Themes.Gold)
+local GetCategory, SetCategory = Follows("categoryColor", B.Themes.Header)
 
 local function Enabled()
     return B.On()
@@ -30,6 +42,10 @@ end
 
 local function Grouped()
     return B.On() and S.Get("categories")
+end
+
+local function CountsReady()
+    return ns.AltList ~= nil and ns.QoLSettings.Get("enabled") == true
 end
 
 local function WhyNotGrouped()
@@ -71,6 +87,10 @@ page:Card({
           help = "Drag section titles to reorder them or right-click one to add a section or edit its rule." },
         { key = "splitSets", label = "Separate Gear Sets", toggle = true, needs = Grouped, why = WhyNotGrouped,
           help = "Gives each of your equipment sets its own section." },
+        { key = "holdPlaces", label = "Hold Places", toggle = true, needs = Grouped, why = WhyNotGrouped,
+          help = "An item you sell or use leaves a gap until you close your bags, so your next click can't hit the wrong one." },
+        { key = "newKeep", label = "Keep New Items", choice = NEW_KEEPS, needs = Enabled, why = OFF,
+          help = "How long items stay new once you've seen them. Clear beside New ends it early." },
         { key = "columns", label = "Columns", slider = { B.C.MIN_COLUMNS, B.C.MAX_COLUMNS, 1 }, needs = Enabled, why = OFF,
           help = "Sets how many slots fit in a row." },
         { key = "barMode", label = "Bag Bar", choice = BAR_MODES, needs = Enabled, why = OFF,
@@ -78,8 +98,8 @@ page:Card({
         { key = "goldPosition", label = "Gold Position", choice = GOLD_POSITION, needs = Enabled, why = OFF },
         { key = "mainFree", label = "Main Bags Only", toggle = true, needs = Enabled, why = OFF,
           help = "Exclude the reagent bag from the folded Empty count and free space on the bag button." },
-        { key = "ammoSection", label = "Show Ammo Bag", toggle = true, needs = Enabled, why = OFF,
-          help = "Show quivers and ammo pouches in a collapsible By Bag row." },
+        { key = "ammoBag", label = "Show Ammo Bag", toggle = true, needs = Enabled, why = OFF,
+          help = "Shows your quiver or ammo pouch below your bags when they are in one grid." },
         { key = "reagentSection", label = "Show Reagent Bag", toggle = true, needs = Enabled, why = OFF,
           help = "Shows your reagent bag below your bags when they are in one grid." },
         { key = "keyringSection", label = "Show Keyring Button", toggle = true, needs = Enabled, why = OFF,
@@ -88,8 +108,12 @@ page:Card({
           help = "Shows your bank in the same style when you visit a banker." },
         { key = "guildBank", label = "Use for the Guild Bank", toggle = true, needs = Enabled, why = OFF,
           help = "Shows your guild bank in the same style, with search, the money log and a tab sort." },
+        { key = "altCounts", label = "Alt Item Counts", toggle = true, store = ns.QoLSettings, needs = CountsReady, why = NO_QOL,
+          help = "Item tooltips show which of your characters and guild banks hold the item, and how many." },
         { key = "quickActions", label = "Quick Actions", toggle = true, needs = Enabled, why = OFF,
           help = "Adds a button that disenchants, comprehends or picks the lock of the next item with each click." },
+        { key = "withCharacter", label = "Open With Character Window", toggle = true, needs = Enabled, why = OFF,
+          help = "Your bags open and close with your character window." },
         { key = "dock", label = "Dock Bag Space", toggle = true, needs = Enabled, why = OFF,
           help = "Bag Space sits against the bag window while it is open." },
     },
@@ -152,6 +176,12 @@ page:Card({
         { key = "markSize", label = "Item Level and BoE Size", slider = TEXT_RANGE, needs = Enabled, why = OFF },
         { key = "cooldownSize", label = "Cooldown Text Size", slider = TEXT_RANGE, needs = Enabled, why = OFF },
         { key = "goldSize", label = "Gold Size", slider = TEXT_RANGE, needs = Enabled, why = OFF },
+        { key = "goldColor", label = "Gold Color", colour = true, needs = Enabled, why = OFF,
+          get = GetGold, set = SetGold, help = "Colors your gold, tracked balances and Bag Worth; follows your bag theme until you pick one." },
+        { key = "categorySize", label = "Category Size", slider = TEXT_RANGE, needs = Enabled, why = OFF,
+          help = "Sizes the section titles in your bags and bank." },
+        { key = "categoryColor", label = "Category Color", colour = true, needs = Enabled, why = OFF,
+          get = GetCategory, set = SetCategory, help = "Follows your bag theme until you pick one." },
         { key = "freeSize", label = "Empty Count Size", slider = TEXT_RANGE, needs = Enabled, why = OFF },
         { key = "bagCountSize", label = "Bag Bar Count Size", slider = TEXT_RANGE, needs = Enabled, why = OFF },
         { key = "specialtyColors", label = "Color Special Bag Slots", toggle = true, needs = Enabled, why = OFF },
@@ -165,6 +195,8 @@ page:Card({
           help = "Sets the gap between slots." },
         { key = "foldEmpty", label = "Fold Empty Slots", toggle = true, needs = Enabled, why = OFF,
           help = "Shows your empty slots as one tile with a count instead of every slot." },
+        { key = "combineStacks", label = "Combine Stacks", toggle = true, needs = Enabled, why = OFF,
+          help = "The bag window shows each item once with the count of all its stacks, and soul shards as one." },
         { key = "fillTopDown", label = "Fill From the Top", toggle = true, needs = Enabled, why = OFF,
           help = "In one grid, your first slot is top left; off, it is bottom right." },
     },
@@ -199,5 +231,7 @@ page:Card({
           help = "A coin on junk, unless the Junk Marker already shows one." },
         { key = "markLock", label = "Padlock", toggle = true, needs = Enabled, why = OFF,
           help = "Mark protected items and use Alt-right-click to set Protect and Pin separately." },
+        { key = "markLook", label = "Looks to Collect", toggle = true, needs = Enabled, why = OFF,
+          help = "A transmog icon on gear whose look you don't have. Faded means only another character can learn it." },
     },
 })

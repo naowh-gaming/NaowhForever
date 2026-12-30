@@ -33,7 +33,7 @@ D.ELIXIRS = {
     { stat = "Nature Power", items = { 250343 }, auras = { 1250972 } },
     { stat = "Healing", items = { 250333, 250332, 250331, 250330 }, auras = { 1250926, 1250925, 1250924, 1250922 } },
     { stat = "Intellect", items = { 250354, 13447, 9179, 250353, 3383 },
-        auras = { 1250989, 17535, 11396, 1250988, 3166 }, amounts = { 10, 18, 25, 6, 3 } },
+        auras = { 1250989, 17535, 11396, 1250988, 3166 }, amounts = { 10, 18, 25, 6, 3 }, second = { [13447] = "Spirit" } },
     { stat = "Spirit", items = { 250347, 250346, 250345, 250344 },
         auras = { 1250979, 1250978, 1250976, 1250974 }, amounts = { 18, 10, 6, 3 } },
     { stat = "Armor", items = { 13445, 8951, 3389, 5997 }, auras = { 11348, 11349, 3220, 673 },
@@ -100,6 +100,7 @@ for _, elixir in ipairs(D.ELIXIRS) do
     for _, id in ipairs(elixir.auras) do table.insert(D.DEFAULT_GROUPS.battle.auras, id) end
 end
 
+D.TOTEM_RANGE_SPELL = 131
 D.RAID = {
     { key = "intellect", name = "Arcane Intellect", class = "MAGE", skip = { WARRIOR = true, ROGUE = true },
         camp = 1229513, spells = { 10157, 10156, 1461, 1460, 1459, 23028 }, amounts = { 31, 22, 15, 7, 2, 31 },
@@ -118,9 +119,9 @@ D.RAID = {
         spells = { 25291, 19838, 19837, 19836, 19835, 19834, 19740, 25916, 25782,
             25290, 19854, 19853, 19852, 19850, 19742, 25918, 25894,
             20217, 25898, 19979, 19978, 19977, 25890 } },
-    { key = "windfury", name = "Windfury Totem", class = "SHAMAN", party = true, off = true,
+    { key = "windfury", name = "Windfury Totem", class = "SHAMAN", totem = true, off = true,
         skip = { MAGE = true, PRIEST = true, WARLOCK = true, HUNTER = true },
-        help = "Melee in your own party, when a shaman in that party could give it.",
+        help = "Only checks you; as a shaman, counts the melee near you who are missing it.",
         spells = { 10614, 10613, 8512 }, auras = { 10612, 10609, 8515 } },
 }
 
@@ -140,7 +141,7 @@ for _, scroll in ipairs(D.SCROLLS) do
     end
 end
 
-D.OUTRANKED_BY = {}
+D.OUTRANKED_BY, D.SECOND_OUTRANKED_BY = {}, {}
 local function AddOutranked(into, items, amounts, others, otherAmounts)
     for i, id in ipairs(items) do
         local auras = into[id] or {}
@@ -154,13 +155,23 @@ end
 for _, elixir in ipairs(D.ELIXIRS) do
     for i, id in ipairs(elixir.amounts and elixir.items or {}) do
         local stat = elixir.stats and elixir.stats[i] or elixir.scroll or elixir.stat
+        local second = elixir.second and elixir.second[id]
         local item, amount = { id }, { elixir.amounts[i] }
+        if elixir.stats then D.SECOND_OUTRANKED_BY[id] = {} end
         for _, scroll in ipairs(D.SCROLLS) do
-            if scroll.amounts and scroll.stat == stat then
-                AddOutranked(D.OUTRANKED_BY, item, amount, scroll.auras, scroll.amounts)
+            local into = scroll.stat == stat and D.OUTRANKED_BY or scroll.stat == second and D.SECOND_OUTRANKED_BY
+            if into then
+                AddOutranked(into, item, amount, scroll.auras, scroll.amounts)
                 AddOutranked(D.OUTRANKED_BY, scroll.items, scroll.amounts, { elixir.auras[i] }, amount)
                 local raid = raidFamily[scroll.raid]
-                if raid then AddOutranked(D.OUTRANKED_BY, item, amount, raid.spells, raid.amounts) end
+                if raid then AddOutranked(into, item, amount, raid.spells, raid.amounts) end
+            end
+        end
+        for _, other in ipairs(second and D.ELIXIRS or {}) do
+            for j, aura in ipairs(other.amounts and other.auras or {}) do
+                if (other.stats and other.stats[j] or other.stat) == second and other.amounts[j] >= amount[1] then
+                    table.insert(D.SECOND_OUTRANKED_BY[id], aura)
+                end
             end
         end
     end
@@ -189,8 +200,8 @@ for _, id in ipairs(D.DEFAULT_GROUPS.battle.items) do
     if not D.JUJU[id] then table.insert(D.BATTLE_WITHOUT_CACHE.items, id) end
 end
 D.OTHER = {
-    { name = "Rum", items = { 21151, 18269, 21114, 287972, 17048, 20709 },
-        auras = { 25804, 22789, 25722, 20875, 25037 } },
+    { name = "Rum", items = ns.RUM_ITEMS,
+        auras = { 460332, 25804, 22789, 25722, 20875, 25037 } },
     { name = "Holiday Event", items = { 18284, D.MISTLETOE }, auras = { 22790, 26004 } },
     { name = "Juju Ember", items = { 12455 }, auras = { 16326 } },
     { name = "Juju Chill", items = { 12457 }, auras = { 16325 } },
@@ -241,6 +252,12 @@ end
 
 D.SOUL_LINK = 19028
 D.LINK_BUFF = 25228
+D.DEMONIC_SACRIFICE = 18788
+D.DEMONIC_PACT = 425464
+D.SUMMON_DEMON = { key = "summonDemon", name = "Summon Demon", class = "WARLOCK", off = true, demon = true,
+    help = "While no demon is out. A click summons the one you last had; hover to pick another.",
+    spells = { 688, 697, 712, 713, 691 }, kinds = { 23, 16, 17, 302, 15 },
+    auras = { 18789, 18792, 18791, 18791, 18790 } }
 
 D.PERSONAL = {
     { key = "soulLink", name = "Soul Link", class = "WARLOCK", off = true, toggle = true,
@@ -248,8 +265,9 @@ D.PERSONAL = {
     { key = "demonArmor", name = "Demon Armor", class = "WARLOCK",
         spells = { 11735, 11734, 11733, 1086, 706, 696, 687, 403619 } },
     { key = "demonicSacrifice", name = "Demonic Sacrifice", class = "WARLOCK", off = true, sacrifice = true,
-        help = "Your sacrificed demon's buff. A click sacrifices the demon you have out.",
-        spells = { 18788 }, auras = { 18789, 18790, 18791, 18792 } },
+        help = "Your sacrificed demon's buff. A click summons a demon, then sacrifices it; hover to pick one.",
+        spells = { D.DEMONIC_SACRIFICE }, auras = { 18789, 18790, 18791, 18792 } },
+    D.SUMMON_DEMON,
     { key = "firestone", name = "Firestone", class = "WARLOCK", weapons = { 16 }, off = true, conjure = true,
         help = "A Firestone on your main hand. A click with none in your bags creates one.",
         spells = { 17953, 17952, 17951, 6366 }, items = { 13701, 13700, 13699, 1254 } },
@@ -260,6 +278,9 @@ D.PERSONAL = {
         help = "Reminds you while nobody in your group has your Soulstone.",
         spells = { 20757, 20756, 20755, 20752, 693 }, items = { 16896, 16895, 16893, 16892, 5232 },
         auras = { 20765, 20764, 20763, 20762, 20707 } },
+    { key = "healthstone", name = "Healthstone", class = "WARLOCK", bags = true, any = true, off = true,
+        help = "While you carry no Healthstone. A click creates the best one you can.",
+        spells = { 11730, 11729, 5699, 6202, 6201 }, items = ns.HEALTHSTONES },
     { key = "mageArmor", name = "Mage Armor", class = "MAGE",
         help = "Any mage armor counts. A click casts the armor you last had up, until then the best one you know; hover it to pick another.",
         spells = { 22783, 22782, 6117, 10220, 10219, 7320, 7302, 7301, 7300, 168 },

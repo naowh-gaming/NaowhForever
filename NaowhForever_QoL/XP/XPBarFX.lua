@@ -8,7 +8,8 @@ local STRIPES = MEDIA .. "XP\\stripes.tga"
 local STAR = MEDIA .. "MouseRing\\nq_star.tga"
 
 local LOOK = { SHEEN = 0.16, SHADE = 0.22, SPARK_W = 8, SPARK = 0.6, TICKS = 10, TICK_ALPHA = 0.35,
-    TICK_SHARE = 0.2, TICK_MIN = 3, RESTED_ALPHA = 0.45, RESTED_EDGE = 0.95, LIFT = 1.6, STRIPE_ALPHA = 0.35 }
+    TICK_SHARE = 0.2, TICK_MIN = 3, RESTED_ALPHA = 0.45, RESTED_EDGE = 0.95, LIFT = 1.6, STRIPE_ALPHA = 0.35,
+    OVER_ALPHA = 0.7 }
 local PULSE = { FLASH = 0.9, FADE = 0.8, RISE = 18, HOLD = 0.35, TEXT_FADE = 0.9, SIZE = 13, GAP = 2, EDGE = 24,
     WAIT = 0.15 }
 local READY = { LOW = 0.1, HIGH = 0.5, BEAT = 0.9, STAR = 16 }
@@ -115,9 +116,9 @@ end
 
 function FX.New(b)
     local track = b.track
-    b.restedEdge = track:CreateTexture(nil, "ARTWORK", nil, 2)
+    b.restedEdge = track:CreateTexture(nil, "ARTWORK", nil, 3)
     b.restedEdge:SetWidth(1)
-    b.stripes = track:CreateTexture(nil, "ARTWORK", nil, 1)
+    b.stripes = track:CreateTexture(nil, "ARTWORK", nil, 2)
     b.stripes:SetTexture(STRIPES, "REPEAT", "REPEAT")
     b.stripes:SetHorizTile(true)
     b.stripes:SetVertTile(true)
@@ -172,10 +173,20 @@ function FX.New(b)
     b.gainRise = Rise(b.gainText)
 end
 
+local function PaintRested(b)
+    local c = b.restedColor
+    local red, green, blue, alpha = c.r, c.g, c.b, LOOK.OVER_ALPHA
+    if not b.restedOver then
+        red, green, blue, alpha = Lift(red), Lift(green), Lift(blue), LOOK.STRIPE_ALPHA
+    end
+    b.stripes:SetVertexColor(red, green, blue, alpha)
+    b.restedEdge:SetColorTexture(red, green, blue, LOOK.RESTED_EDGE)
+end
+
 function FX.Paint(b, quest, rested)
+    b.restedColor = rested
     b.rested:SetVertexColor(rested.r, rested.g, rested.b, LOOK.RESTED_ALPHA)
-    b.restedEdge:SetColorTexture(Lift(rested.r), Lift(rested.g), Lift(rested.b), LOOK.RESTED_EDGE)
-    b.stripes:SetVertexColor(Lift(rested.r), Lift(rested.g), Lift(rested.b), LOOK.STRIPE_ALPHA)
+    PaintRested(b)
     b.readyGlow:SetVertexColor(Lift(quest.r), Lift(quest.g), Lift(quest.b), 1)
     b.gainText:SetTextColor(Lift(quest.r), Lift(quest.g), Lift(quest.b), 1)
 end
@@ -211,23 +222,22 @@ local function Pulse(b, from, to, total, amount)
     b.gainRise:Play()
 end
 
-local function Ready(b, on)
+local function Throb(region, beat, on)
     if on then
-        b.readyGlow:Show()
-        b.star:Show()
-        if not b.readyBeat:IsPlaying() then
-            b.readyBeat:Play()
-            b.starBeat:Play()
-        end
-    elseif b.readyGlow:IsShown() then
-        b.readyBeat:Stop()
-        b.starBeat:Stop()
-        b.readyGlow:Hide()
-        b.star:Hide()
+        region:Show()
+        if not beat:IsPlaying() then beat:Play() end
+    elseif region:IsShown() then
+        beat:Stop()
+        region:Hide()
     end
 end
 
-function FX.Segments(b, total, x, restedEnd, ready, perXP)
+local function Ready(b, on)
+    Throb(b.star, b.starBeat, on)
+    Throb(b.readyGlow, b.readyBeat, on and S.Get("xpBarQuests"))
+end
+
+function FX.Segments(b, total, x, restedEnd, ready, perXP, over)
     local shine = S.Get("xpBarShine")
     b.sheen:SetShown(shine)
     b.shade:SetShown(shine)
@@ -243,7 +253,11 @@ function FX.Segments(b, total, x, restedEnd, ready, perXP)
     else
         b.restedEdge:Hide()
     end
-    b.stripes:SetShown(restedEnd ~= nil and S.Get("xpBarRestedStripes"))
+    if (over or false) ~= (b.restedOver or false) then
+        b.restedOver = over
+        PaintRested(b)
+    end
+    b.stripes:SetShown(restedEnd ~= nil and (over or S.Get("xpBarRestedStripes")))
     Ready(b, ready and S.Get("xpBarReadyGlow"))
     local gained = b.fxGain
     if gained and (x ~= b.fxFillX or GetTime() - b.fxGainAt >= PULSE.WAIT) then

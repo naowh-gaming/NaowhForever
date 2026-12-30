@@ -41,9 +41,9 @@ assert(collected[1].guard == "set" and not disenchant.Ready(collected[1]) and di
 local ready, kept = disenchant.Counts()
 assert(ready == 0 and kept == 1, "a gear set item was not counted as kept")
 gearSet[5] = nil
-_G.NaowhForever.IsBisItem = function(id) return id == 300 and 1 or nil end
+_G.NaowhForever.OnBisLists = function(id) return id == 300 end
 assert(disenchant.Collect()[1].guard == "bis", "an item on the BiS list was offered to disenchant")
-_G.NaowhForever.IsBisItem = nil
+_G.NaowhForever.OnBisLists = nil
 _G.NaowhForever.ItemLocked = function(id) return id == 300 end
 assert(disenchant.Collect()[1].guard == "locked", "an item locked in the bags was offered to disenchant")
 _G.NaowhForever.ItemLocked = nil
@@ -86,11 +86,10 @@ function methods.IsShown(self) return self.shown end
 function methods.SetAttribute(self, key, value) self.attributes[key] = value end
 function methods.GetAttribute(self, key) return self.attributes[key] end
 function methods.SetText(self, text) self.text = text end
-function methods.SetPropagateKeyboardInput(self, propagate) self.propagate = propagate end
 function methods.GetFrameLevel() return 1 end
 function methods.CreateTexture() return Widget() end
 
-local secureButton, eventFrame, keyFrame
+local secureButton, eventFrame, keyWindow, passEscape
 local timers, printed = {}, {}
 local targeting, refused = false, false
 local uiRecord = { bag = 1, slot = 2, itemID = 200, link = "[Test Item]", icon = 1,
@@ -120,6 +119,7 @@ local parts = {
         return icon
     end,
     MarkForever = Noop,
+    KeysLayer = function(window, pass) keyWindow, passEscape = window, pass end,
     TitleBar = Noop,
     FooterBrand = Noop,
 }
@@ -154,7 +154,6 @@ _G.CreateFrame = function()
     frame.SetScript = function(self, name, fn)
         setScript(self, name, fn)
         if name == "OnEvent" then eventFrame = self end
-        if name == "OnKeyDown" then keyFrame = self end
     end
     return frame
 end
@@ -236,8 +235,9 @@ assert(disenchant.Failed(uiRecord) and secureButton:GetAttribute("type") == nil,
     "a refused copy was not skipped without calling the protected API")
 assert(#printed > 0 and printed[#printed]:find("Right%-click") and printed[#printed]:find("Escape"),
     "a refused copy did not explain how to cancel the item cursor")
-assert(keyFrame, "the window keyboard frame was not built")
-keyFrame.scripts.OnKeyDown(keyFrame, "ESCAPE")
-assert(keyFrame.propagate == true, "Escape was not passed through to cancel the item cursor")
+assert(keyWindow, "the window keyboard frame was not built")
+assert(passEscape() == true, "Escape was not passed through to cancel the item cursor")
+targeting = false
+assert(not passEscape(), "Escape does not close the window with no item cursor")
 
 print("Profession disenchant regression test: PASS")

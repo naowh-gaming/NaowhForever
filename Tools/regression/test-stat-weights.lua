@@ -1008,7 +1008,7 @@ do
     check("percents and weapon dps apart; an enchant's weapon damage is worked out",
         Shown(2) == "Weapon DPS,Hit %,Crit %,Haste %,Expertise %")
     check("each list under its title", weights.groups[1].text == "PER POINT" and weights.groups[2].text == "PER 1% OR WEAPON DPS")
-    check("the footer says whose weights", window.note.text.text == "Default weights  \194\183  2 Dec 2026"
+    check("the footer says whose weights", window.note.text.text == "Default weights  -  2 Dec 2026"
         and window.reset.alpha == 0.35 and window.reset.mouse == false)
     check("what the tooltip line looks like", window.sample.text:find("Assassination", 1, true)
         and window.sample.text:find("+9% upgrade", 1, true))
