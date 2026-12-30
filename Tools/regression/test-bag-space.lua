@@ -333,6 +333,7 @@ local function Fixture(opts)
         b.OnClick(b, mouse or "LeftButton")
         ctrl = false
     end
+    function t.Tick(seconds) now = now + seconds end
     function t.Count(id)
         local n = 0
         for bag = 0, #bags do
@@ -462,6 +463,15 @@ do
     t.Click(1, "LeftButton", true)
     t.Fire("BAG_UPDATE_DELAYED")
     Check("and it stops at the number to keep", t.Count(6265) .. " " .. t.Row(), "2 Small Egg")
+    for _ = 1, 4 do
+        t.Tick(1.5)
+        t.Click(1, "LeftButton", true)
+    end
+    Check("clicking on does not delete the item that slid under the cursor", t.Count(1), 3)
+    Check("and says why", t.printed[#t.printed]:find("wait 2 seconds", 1, true) ~= nil, true)
+    t.Tick(2)
+    t.Click(1, "LeftButton", true)
+    Check("after a pause it can be deleted", t.Count(1), 0)
 
     t = Shards(ON, LOOSE)
     t.env.C_Item.GetItemCount = function() return 4 end

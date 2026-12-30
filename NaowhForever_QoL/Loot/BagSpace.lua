@@ -57,15 +57,15 @@ local COLOR_MAX = 255
 local FULL_SLACK = 0.1
 local DEFAULT_Y = 180
 local PLAIN_BAG = ns.QoLConstants.PLAIN_BAG
-local RANGE = { COUNT = { 1, 8, 1 }, FREE_BELOW = { 0, 30, 1 }, ICON = { 16, 56, 1 }, SHARDS = { 1, 60, 1 } }
-local TEXT_RANGE = St.HUD_TEXT_RANGE
+local RANGE = { COUNT = { 1, 8, 1 }, FREE_BELOW = { 0, 30, 1 }, ICON = { 16, 56, 1 }, SHARDS = { 1, 60, 1 },
+    TEXT = St.HUD_TEXT_RANGE }
 local MOVER_LABEL = "Bag Space"
 local SETTINGS_PAGE, SETTINGS_CARD = "QoL/Loot & Items", "QoL/Loot & Items:bagSpace"
 local ITEM_CLASS = { CONSUMABLE = 0, WEAPON = 2, REAGENT = 5, PROJECTILE = 6, TRADE_GOODS = 7, QUIVER = 11, QUEST = 12,
     KEY = 13 }
 local FISHING_POLE = 20
 local ENCHANTING = 12
-local SOUL_SHARD = 6265
+local SHARD = { ITEM = 6265, PAUSE = 2 }
 local NEED_PATTERNS = { "^(.-):%s*%d+%s*/%s*%d+", "^%d+%s*/%s*%d+%s+(.+)$" }
 local TEXT = {
     HOLDING = ns.L("put down what you are holding first."),
@@ -77,6 +77,7 @@ local TEXT = {
     QUEST_DELETE = ns.L("%s is needed for %s. Ctrl-click it again within %d seconds to delete it anyway."),
     DELETED = ns.L("deleted %s (%s)."),
     SHARDS = ns.L("You carry %d and keep %d."),
+    AFTER_SHARDS = ns.L("kept %s: wait %d seconds after your last Soul Shard before deleting anything else."),
     IGNORED = ns.L("%s is ignored and will not be offered again. Manage it under Bags, Loot & Mail > Bags & Junk > "
         .. "Bag Space > Ignore List."),
     COUNT = " x",
@@ -247,7 +248,7 @@ local function RebuildQuestNeeds()
 end
 
 local function Cheaper(a, b)
-    if (a.itemID == SOUL_SHARD) ~= (b.itemID == SOUL_SHARD) then return a.itemID == SOUL_SHARD end
+    if (a.itemID == SHARD.ITEM) ~= (b.itemID == SHARD.ITEM) then return a.itemID == SHARD.ITEM end
     if (a.quest ~= nil) ~= (b.quest ~= nil) then return b.quest ~= nil end
     if junkFirst and (a.quality == 0) ~= (b.quality == 0) then return a.quality == 0 end
     if oldFirst and a.old ~= b.old then return a.old end
@@ -313,7 +314,7 @@ local function ScanSlot(n, bag, slot)
     local info, here = slotInfo, slotInfo.location
     here:SetBagAndSlot(bag, slot)
     local count = C_Item.GetStackCount(here)
-    local extra = itemID == SOUL_SHARD and count <= extraShards
+    local extra = itemID == SHARD.ITEM and count <= extraShards
     if extra then extraShards = extraShards - count end
     if C_Item.IsLocked(here) then
         anyLocked = true
@@ -347,8 +348,8 @@ local function StartScan()
     scanIgnored, scanProtect = Ignored(), S.Get("bagSpaceProtect")
     scanAuction, scanMaxQuality = S.Get("bagSpaceAuction"), S.Get("bagSpaceMaxQuality")
     scanMaxValue = S.Get("bagCleanupMaxValue")
-    extraShards = S.Get("bagSpaceShards") and not Protected(SOUL_SHARD)
-        and C_Item.GetItemCount(SOUL_SHARD) - S.Get("bagSpaceShardsKeep") or 0
+    extraShards = S.Get("bagSpaceShards") and not Protected(SHARD.ITEM)
+        and C_Item.GetItemCount(SHARD.ITEM) - S.Get("bagSpaceShardsKeep") or 0
     local scrapper = ns.ScrapMarker
     scanScrap = scrapper and scrapper.On() and scrapper.IsScrap or nil
     scanLevel = UnitLevel("player")
@@ -418,15 +419,24 @@ local function GroundHint(p)
 end
 
 local armedItem, armedUntil = nil, 0
+local shardsUntil = 0
 
-local function ConfirmQuestDelete(p)
+local function ConfirmDelete(p)
+    local shard, now = p.itemID == SHARD.ITEM, GetTime()
+    if shard or now < shardsUntil then
+        shardsUntil = now + SHARD.PAUSE
+        if not shard then
+            ns.Print(TEXT.AFTER_SHARDS:format(p.link, SHARD.PAUSE))
+            return false
+        end
+    end
     if not p.quest or (armedItem and armedItem.itemID == p.itemID and armedItem.count == p.count
         and armedItem.bag == p.bag and armedItem.slot == p.slot and armedItem.guid == p.guid
-        and GetTime() < armedUntil) then
+        and now < armedUntil) then
         armedItem = nil
         return true
     end
-    armedItem, armedUntil = Snapshot(p), GetTime() + QUEST_CONFIRM
+    armedItem, armedUntil = Snapshot(p), now + QUEST_CONFIRM
     ns.Print(TEXT.QUEST_DELETE:format(p.link, QuestText(p.quest), QUEST_CONFIRM))
     return false
 end
@@ -442,7 +452,7 @@ local function Delete(p)
         GroundHint(p)
         return
     end
-    if p.itemID ~= SOUL_SHARD then ns.Print(TEXT.DELETED:format(Label(p), Coins(p.value))) end
+    if p.itemID ~= SHARD.ITEM then ns.Print(TEXT.DELETED:format(Label(p), Coins(p.value))) end
 end
 
 local function Sell(p)
@@ -530,7 +540,7 @@ local function OnClick(self, button)
     elseif button == "MiddleButton" then
         Ignore(p)
     elseif IsControlKeyDown() then
-        if ConfirmQuestDelete(p) then Delete(p) end
+        if ConfirmDelete(p) then Delete(p) end
     elseif atMerchant and e.vendor > 0 then
         Sell(p)
     end
@@ -573,8 +583,8 @@ local function AddTipLines(e, ah)
     if auction then
         GameTooltip:AddDoubleLine(TEXT.AUCTION, ah and Worth(ah, e.count) or ns.Color("muted", ns.L("unknown")), 1, 1, 1, 1, 1, 1)
     end
-    if e.itemID == SOUL_SHARD then
-        GameTooltip:AddLine(TEXT.SHARDS:format(C_Item.GetItemCount(SOUL_SHARD), S.Get("bagSpaceShardsKeep")), 1, 1, 1)
+    if e.itemID == SHARD.ITEM then
+        GameTooltip:AddLine(TEXT.SHARDS:format(C_Item.GetItemCount(SHARD.ITEM), S.Get("bagSpaceShardsKeep")), 1, 1, 1)
     end
     if e.old then GameTooltip:AddLine(oldLine, St.WARN_RGB.r, St.WARN_RGB.g, St.WARN_RGB.b) end
     if e.quest then
@@ -1175,7 +1185,7 @@ Settings.Page("QoL/Loot & Items", S):Card({
           help = "Puts the cheapest item at the far end of the row instead of next to its anchor." },
         { key = "bagSpaceBigCheapest", label = "Larger Cheapest Icon", toggle = true,
           help = "Draws the cheapest item's icon a size up, so it stands out from the rest." },
-        Settings.Look("bagSpace", { text = true, size = TEXT_RANGE, background = "card" }),
+        Settings.Look("bagSpace", { text = true, size = RANGE.TEXT, background = "card" }),
         Group("Visibility"),
         { key = "bagSpaceHideCombat", label = "Hide in Combat", toggle = true },
     },

@@ -1429,7 +1429,9 @@ NaowhForever_QoL/
   count is all you carry, a soul bag's too, but only plain bags are read, so a soul bag's shards stay.
   It is one Ctrl-click a shard, with no chat line each: `DeleteCursorItem` deletes one item per click,
   so no addon can clear them by itself. A shard still locked by the last delete uses up its place, so a
-  scan in between never offers one of the shards to keep.
+  scan in between never offers one of the shards to keep. Once the last extra shard is gone the cheapest
+  item slides under the cursor, so for 2 seconds after a Ctrl-click on a shard nothing else is deleted,
+  and each click in that time starts the wait again.
 - The ignore list keeps the time each item was ignored, so it shows the newest first (an entry
   without a time sorts last). An item dropped or clicked onto its drop zone is ignored and goes
   straight back to its bag; the zone lights up while an item is held over it. Its rows' X shows

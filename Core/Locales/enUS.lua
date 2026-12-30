@@ -11429,3 +11429,4 @@ L["Offers a warlock's Soul Shards over the number to keep, before anything else.
 L["Soul Shards to Keep"] = true
 L["Shards in a soul bag count too, but are never offered."] = true
 L["You carry %d and keep %d."] = true
+L["kept %s: wait %d seconds after your last Soul Shard before deleting anything else."] = true
