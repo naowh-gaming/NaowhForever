@@ -1422,6 +1422,14 @@ NaowhForever_QoL/
   Uncommon and better go on the cursor, where dropping them brings up the game's prompt (type
   DELETE for Rare and up). A quest item takes a second Ctrl-click within 5 seconds: a warning,
   not a popup, since the delete must come straight from the click.
+- Extra Soul Shards First (Ns asked for it: a Destruction warlock's bags fill up mid-dungeon, and the game
+  asks for a confirmation per shard). A shard sells for nothing, so the row never offered one. The ones
+  over the number to keep are offered whatever the quality limit and Protect Needed Items say, ahead of
+  everything, as the player asked for them; the Ignore List and an account lock still keep them. The
+  count is all you carry, a soul bag's too, but only plain bags are read, so a soul bag's shards stay.
+  It is one Ctrl-click a shard, with no chat line each: `DeleteCursorItem` deletes one item per click,
+  so no addon can clear them by itself. A shard still locked by the last delete uses up its place, so a
+  scan in between never offers one of the shards to keep.
 - The ignore list keeps the time each item was ignored, so it shows the newest first (an entry
   without a time sorts last). An item dropped or clicked onto its drop zone is ignored and goes
   straight back to its bag; the zone lights up while an item is held over it. Its rows' X shows

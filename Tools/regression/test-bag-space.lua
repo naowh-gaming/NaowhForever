@@ -25,6 +25,7 @@ local ITEMS = {
     [11] = { "Green Belt", 2, 0, 1, 50, 4 },
     [2901] = { "Mining Pick", 1, 0, 1, 2, 2, 14 },     -- profession tool: protected
     [6256] = { "Fishing Pole", 1, 0, 1, 5, 2, 20 },    -- fishing pole: protected
+    [6265] = { "Soul Shard", 1, 0, 1, 0, 15 },         -- no vendor price: offered only by its own option
     [10940] = { "Strange Dust", 1, 0, 20, 8, 7, 12 },  -- enchanting material: protected
 }
 
@@ -39,6 +40,7 @@ local function Fixture(opts)
         enabled = true, bagSpace = true, bagSpaceCount = 4, bagSpaceSize = 36,
         bagSpaceGrow = "RIGHT", bagSpaceReverse = false, bagSpaceMaxQuality = 2, bagSpaceJunkFirst = false,
         bagSpaceAuction = true, bagSpaceProtect = true, bagSpaceFreeBelow = 0,
+        bagSpaceShards = false, bagSpaceShardsKeep = 20,
         bagSpaceHideCombat = true, bagSpaceOnFull = true, bagSpaceShowFree = true,
         bagSpaceStack = true, bagSpaceOldFirst = false, bagSpacePrices = true,
         bagSpaceTipVendor = true, bagSpaceTipAuction = true, bagSpaceTipDelete = true, bagSpaceTipIgnore = true,
@@ -157,7 +159,7 @@ local function Fixture(opts)
         infoCache[key] = t
         local def = ITEMS[it.id]
         t.itemID, t.stackCount, t.quality, t.iconFileID = it.id, it.count, def[2], it.id
-        t.hyperlink, t.isLocked = "[" .. def[1] .. "]", false
+        t.hyperlink, t.isLocked = "[" .. def[1] .. "]", it.locked == true
         return t
     end
     local function Place(bag, slot)
@@ -196,7 +198,7 @@ local function Fixture(opts)
             GetContainerNumFreeSlots = function(bag)
                 local n = 0
                 for slot = 1, bags[bag].size do if not bags[bag][slot] then n = n + 1 end end
-                return n, 0
+                return n, bags[bag].family or 0
             end,
             GetContainerItemInfo = Info,
             GetContainerItemID = function(bag, slot) local it = Item(bag, slot); return it and it.id end,
@@ -218,6 +220,16 @@ local function Fixture(opts)
                 return d[1], nil, d[2], nil, d[3], nil, nil, d[4], nil, nil, d[5]
             end,
             GetItemInfoInstant = function(id) return id, nil, nil, nil, nil, ITEMS[id][6], ITEMS[id][7] end,
+            GetItemCount = function(id)
+                local n = 0
+                for bag = 0, #bags do
+                    for slot = 1, bags[bag].size do
+                        local it = bags[bag][slot]
+                        if it and it.id == id then n = n + it.count end
+                    end
+                end
+                return n
+            end,
             IsLocked = function(at) return Info(at.bag, at.slot).isLocked end,
             GetStackCount = function(at) return Info(at.bag, at.slot).stackCount end,
             GetItemQuality = function(at) return Info(at.bag, at.slot).quality end,
@@ -277,7 +289,7 @@ local function Fixture(opts)
     if opts.studio then cards = ns.Shared.Settings.pages["QoL/Loot & Items"].cards end
 
     local t = { ns = ns, printed = printed, env = env, buttons = buttons, Parts = Parts, tags = tags, tipLines = tipLines,
-        border = border,
+        border = border, bags = bags,
         Style = ns.Shared.Style, cards = cards, settings = settings }
     function t.Made() return made end
     function t.Fire(event, ...)
@@ -421,6 +433,67 @@ do
         bags = { [0] = Bag(16, { { 1, 3 }, { 2, 11 }, { 9, 20 } }) } })
     Check("BiS protected, old food first", t.Row(), "Tough Jerky, Small Egg")
     Check("old flag", t.Button(1).pick.old, true)
+end
+
+-- Extra Soul Shards First: a warlock's shards over the number to keep come first, each deleted with one
+-- Ctrl-click. Shards in a soul bag count but stay; so do shards on the Ignore List or locked in the bags.
+do
+    local function Shards(settings, items, soul)
+        local bags = { [0] = Bag(16, items) }
+        if soul then
+            bags[1] = Bag(4, soul)
+            bags[1].family = 4
+        end
+        settings.bagSpaceShardsKeep = settings.bagSpaceShardsKeep or 2
+        return Fixture({ settings = settings, bags = bags })
+    end
+    local SHARD = { 6265, 1 }
+    local LOOSE = { { 1, 3 }, SHARD, SHARD, SHARD, SHARD }
+    local ON = { bagSpaceShards = true }
+
+    Check("off: shards are never offered", Shards({}, LOOSE).Row(), "Small Egg")
+    local t = Shards(ON, LOOSE)
+    Check("only those over the number to keep, first", t.Row(), "Soul Shard, Soul Shard, Small Egg")
+    local printed = #t.printed
+    t.Click(1, "LeftButton", true)
+    t.Fire("BAG_UPDATE_DELAYED")
+    Check("one Ctrl-click deletes one", t.Count(6265) .. " " .. t.Row(), "3 Soul Shard, Small Egg")
+    Check("with no chat line each", #t.printed, printed)
+    t.Click(1, "LeftButton", true)
+    t.Fire("BAG_UPDATE_DELAYED")
+    Check("and it stops at the number to keep", t.Count(6265) .. " " .. t.Row(), "2 Small Egg")
+
+    t = Shards(ON, LOOSE)
+    t.env.C_Item.GetItemCount = function() return 4 end
+    t.bags[0][2].locked = true
+    t.Fire("BAG_UPDATE_DELAYED")
+    Check("one still being deleted is not replaced by one to keep", t.Row(), "Soul Shard, Small Egg")
+
+    Check("a soul bag counts, but its shards stay",
+        Shards(ON, { { 1, 3 }, SHARD }, { SHARD, SHARD, SHARD }).Row(), "Soul Shard, Small Egg")
+    Check("a stack that would go below the number to keep is not offered",
+        Shards(ON, { { 1, 3 }, { 6265, 5 } }).Row(), "Small Egg")
+    Check("kept with Highest Quality Offered at Poor",
+        Shards({ bagSpaceShards = true, bagSpaceMaxQuality = 0 }, LOOSE).Row(), "Soul Shard, Soul Shard")
+
+    t = Shards(ON, LOOSE)
+    t.Fire("MERCHANT_SHOW")
+    t.Click(1, "LeftButton")
+    Check("a click at a vendor does not try to sell one", t.Count(6265), 4)
+    local b, sell, carry = t.Button(1), false, false
+    b.OnEnter(b)
+    for _, line in ipairs(t.tipLines) do
+        if line.text:find("sell", 1, true) then sell = true end
+        if line.text == "You carry 4 and keep 2." then carry = true end
+    end
+    Check("its tooltip says how many you carry and keep, and nothing about selling", carry and not sell, true)
+    t.Click(1, "MiddleButton")
+    Check("middle-click ignores shards", t.Row(), "Small Egg")
+
+    t = Shards(ON, LOOSE)
+    t.ns.ItemLocked = function(id) return id == 6265 end
+    t.Fire("BAG_UPDATE_DELAYED")
+    Check("locked in the bags, they are kept", t.Row(), "Small Egg")
 end
 
 -- Profession tools and fishing poles are protected; with Protect Needed Items off they are offered.
