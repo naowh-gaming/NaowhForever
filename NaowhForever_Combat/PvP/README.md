@@ -225,10 +225,14 @@ Each crowd control ability and each debuff in the spell data has its own switch:
   scoreboard by whole name (`P.FullName`, first name and surname): the scoreboard's GUID is secret in a
   match, and `UnitGUID` limits the unit tokens addons may ask about in PvP, while the scoreboard's `name`
   is never secret and `UnitName` stays readable there for players (`SecretWhenUnitNameIdentityRestricted`).
+- Only a player's nameplate counts: a pet may share an enemy's name.
 - The bar is a texture on the row, so it follows nameplates in combat, when the row itself is locked. It
   goes by the name the row shows (`row.name`), not the last scoreboard read, which can be ahead of the
   rows until combat ends.
-- Nameplates are listened to in a battleground only.
+- Nameplates are listened to in a battleground only. Those already up are read once on entering, or on
+  turning Enemy Team on there, since the game sends nothing more for them.
+- A nameplate can come up before the client knows the name (`UNKNOWNOBJECT`), so `P.FullName` has none yet
+  and `UNIT_NAME_UPDATE` brings it, here and in Nearby Enemies.
 
 - PvP Flag is a secure button running `/pvp`: `C_PvP.TogglePVP` and `SetPVP` are restricted.
   The art is the game's War Mode ring and swords (their `-disabled` atlases while unflagged) over
@@ -268,10 +272,15 @@ Each crowd control ability and each debuff in the spell data has its own switch:
   hangs from UIParent, never from the row: a secure button inside the list, or anchored to it, would lock
   the list, which has to open, grow and reorder in combat.
 - The button cannot move or change its macro in combat, when the list may put someone else under it, so
-  it hides as combat starts (`PLAYER_REGEN_DISABLED` still comes before the lockdown). Until combat ends a
-  left click does nothing, and the tooltip says so; the right click's Kill on Sight menu always works.
-- When the list is drawn again under the mouse the button takes the row's new enemy, so a click always
-  targets the name shown.
+  the game's own state driver hides it there (`COVER_DRIVER`): that works whatever the addon missed, such
+  as combat starting with the UI hidden. Until combat ends a left click does nothing, and the tooltip says
+  so; the right click's Kill on Sight menu always works. A row still under the mouse as combat ends gets
+  its button then.
+- The button follows the row under the mouse (`hovered`). When the list is drawn again it takes the row's
+  new enemy, so a click always targets the name shown, or goes if the mouse is no longer there: a mouse
+  that crosses a row within a frame never reaches the button, so its own `OnLeave` is not enough.
+- The Kill on Sight menu belongs to UIParent, not the row: a menu ignores clicks on its owner, so a click
+  on the same row would have left it open.
 - Kill on Sight is saved account-wide (`pvpKillOnSight` in the account settings, GUID to name),
   outside every profile, so a profile switch or a shared profile never carries it. It is set from
   the list's own menu, not the game's unit menus.

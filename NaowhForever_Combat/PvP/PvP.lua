@@ -53,7 +53,7 @@ end
 
 function P.FullName(unit)
     local first, surname = UnitName(unit)
-    if not P.Readable(first) then return nil end
+    if not P.Readable(first) or first == UNKNOWNOBJECT then return nil end
     if P.Readable(surname) and surname ~= "" then return first .. " " .. surname end
     return first
 end

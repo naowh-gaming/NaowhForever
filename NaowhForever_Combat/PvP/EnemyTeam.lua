@@ -21,7 +21,9 @@ local READ_GAP = 2
 local PVP_INSTANCE = "pvp"
 local FACTIONS = { Horde = 0, Alliance = 1 }
 local KEYS = { enabled = true, bgEnemies = true, bgEnemiesPos = true }
-local PLATE_ADDED, PLATE_REMOVED = "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED"
+local PLATE_REMOVED = "NAME_PLATE_UNIT_REMOVED"
+local PLATE_EVENTS = { "NAME_PLATE_UNIT_ADDED", PLATE_REMOVED, "UNIT_NAME_UPDATE" }
+local NAMEPLATE = "^nameplate"
 local TEXT_WAITING = ns.L("Waiting for the scoreboard")
 local TEXT_HIDDEN = ns.L("Names hidden by the game until the match ends")
 
@@ -67,17 +69,29 @@ local function Signature()
 end
 
 local function PaintNear()
+    wipe(near)
+    for _, name in pairs(plates) do near[name] = true end
     for _, row in ipairs(rows) do row.near:SetShown(near[row.name] == true) end
 end
 
+local function PlayerName(unit)
+    local player = UnitIsPlayer(unit)
+    return Readable(player) and player and P.FullName(unit) or nil
+end
+
 local function OnPlate(event, unit)
-    if not Readable(unit) then return end
-    local old, new = plates[unit], event == PLATE_ADDED and P.FullName(unit) or nil
-    if not (old or new) then return end
-    if old then near[old] = nil end
-    if new then near[new] = true end
-    plates[unit] = new
+    if not (Readable(unit) and unit:find(NAMEPLATE)) then return end
+    local name = event ~= PLATE_REMOVED and PlayerName(unit) or nil
+    if name == plates[unit] then return end
+    plates[unit] = name
     PaintNear()
+end
+
+local function ReadPlates()
+    for _, plate in ipairs(C_NamePlate.GetNamePlates()) do
+        local unit = plate.unitToken
+        if Readable(unit) then plates[unit] = PlayerName(unit) end
+    end
 end
 
 local function Render()
@@ -168,13 +182,12 @@ local function OnZone()
     inBattleground = kind == PVP_INSTANCE
     wipe(found)
     wipe(plates)
-    wipe(near)
     hidden, lastRead = false, 0
     StopRequests()
     if inBattleground then
         events:RegisterEvent("UPDATE_BATTLEFIELD_SCORE")
-        events:RegisterEvent(PLATE_ADDED)
-        events:RegisterEvent(PLATE_REMOVED)
+        for _, event in ipairs(PLATE_EVENTS) do events:RegisterEvent(event) end
+        ReadPlates()
         if RequestBattlefieldScoreData then
             -- The client's C_Timer rejects a C function as the callback.
             ticker = C_Timer.NewTicker(SCORE_REQUEST, function() RequestBattlefieldScoreData() end)
@@ -182,24 +195,23 @@ local function OnZone()
         end
     else
         events:UnregisterEvent("UPDATE_BATTLEFIELD_SCORE")
-        events:UnregisterEvent(PLATE_ADDED)
-        events:UnregisterEvent(PLATE_REMOVED)
+        for _, event in ipairs(PLATE_EVENTS) do events:UnregisterEvent(event) end
     end
 end
 
 local Apply
 
 local function OnEvent(_, event, unit)
-    if event == PLATE_ADDED or event == PLATE_REMOVED then
-        OnPlate(event, unit)
-    elseif event == "UPDATE_BATTLEFIELD_SCORE" then
+    if event == "UPDATE_BATTLEFIELD_SCORE" then
         OnScores()
     elseif event == "PLAYER_ENTERING_WORLD" then
         OnZone()
         Apply()
-    else
+    elseif event == "PLAYER_REGEN_ENABLED" then
         events:UnregisterEvent("PLAYER_REGEN_ENABLED")
         Apply()
+    else
+        OnPlate(event, unit)
     end
 end
 

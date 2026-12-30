@@ -8,7 +8,8 @@ local Readable = P.Readable
 local FORGET_AFTER = 300
 local MAX_ENEMIES = 8
 local KEYS = { enabled = true, nearbyEnemies = true }
-local SEEN_EVENTS = { "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED", "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT" }
+local SEEN_EVENTS = { "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED", "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT",
+    "UNIT_NAME_UPDATE" }
 
 local list, byKey, plates, lastSeen = {}, {}, {}, {}
 local events, ours, listener
@@ -132,6 +133,8 @@ local function OnEvent(_, event, unit)
         if Readable(unit) then Note(unit, unit) end
     elseif event == "NAME_PLATE_UNIT_REMOVED" then
         if Readable(unit) then Gone(unit) end
+    elseif event == "UNIT_NAME_UPDATE" then
+        if Readable(unit) and plates[unit] then Note(unit, unit) end
     elseif event == "PLAYER_TARGET_CHANGED" then
         Note("target")
     elseif event == "UPDATE_MOUSEOVER_UNIT" then

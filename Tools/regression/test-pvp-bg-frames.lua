@@ -49,7 +49,7 @@ local function Load(opts)
     local settings = { enabled = false, bgFlags = false, bgFlagsPos = false, bgEnemies = false, bgEnemiesPos = false }
     local s = { built = {}, movers = {}, settings = settings, now = 100, combat = false, tickers = {}, timers = {},
         instance = opts.instance or "none", instanceID = opts.instanceID or 0, locale = opts.locale or "enUS",
-        faction = "Alliance", group = {}, scores = {}, requests = 0, units = {} }
+        faction = "Alliance", group = {}, scores = {}, requests = 0, units = {}, notPlayers = {}, plates = {} }
     local S = { Get = function(k) return settings[k] end }
     function S.Set(k, v) settings[k] = v end
     local P = { Settings = S, Style = { BORDER = 1, OUTLINE = "OUTLINE", HUD_CARD_ALPHA = 0.85,
@@ -84,6 +84,17 @@ local function Load(opts)
         GetInstanceInfo = function() return "", s.instance, 0, "", 0, 0, false, s.instanceID end,
         GetLocale = function() return s.locale end,
         UnitFactionGroup = function() return s.faction end,
+        UnitIsPlayer = function(unit)
+            assert(unit ~= SECRET, "a secret unit token was passed to the game")
+            local other = s.notPlayers[unit]
+            if other == SECRET then return SECRET end
+            return not other
+        end,
+        C_NamePlate = { GetNamePlates = function()
+            local list = {}
+            for i, unit in ipairs(s.plates) do list[i] = { unitToken = unit } end
+            return list
+        end },
         GetNumGroupMembers = function() return #s.group end,
         UnitName = function(unit) local m = s.group[tonumber(unit:match("%d+"))]; return m and m.name end,
         UnitClass = function(unit) local m = s.group[tonumber(unit:match("%d+"))]; return m.class, m.class end,
@@ -341,7 +352,7 @@ do -- Enemy Team marks who is in range: whose nameplate is up
         return table.concat(list, ",")
     end
     check("listens to nameplates in a battleground", s.teamEvents.events.NAME_PLATE_UNIT_ADDED
-        and s.teamEvents.events.NAME_PLATE_UNIT_REMOVED)
+        and s.teamEvents.events.NAME_PLATE_UNIT_REMOVED and s.teamEvents.events.UNIT_NAME_UPDATE)
     s.units = { nameplate1 = "Zed Ironfist", nameplate2 = "Glyadin Skywolf", nameplate3 = "Abe Stonehand" }
     s.Team("NAME_PLATE_UNIT_ADDED", "nameplate1")
     check("nobody marked before the scoreboard", InRange() == "")
@@ -374,10 +385,48 @@ do -- Enemy Team marks who is in range: whose nameplate is up
     s.Team("NAME_PLATE_UNIT_ADDED", "nameplate1")
     check("a nameplate handed to someone else moves the mark", rows[4].text.text == "Zed Ironfist" and InRange() == "3,4")
 
+    s.units.nameplate5, s.notPlayers.nameplate5 = "Aaron Grim", true
+    s.units.nameplate6, s.notPlayers.nameplate6 = "Aaron Grim", SECRET
+    s.Team("NAME_PLATE_UNIT_ADDED", "nameplate5")
+    s.Team("NAME_PLATE_UNIT_ADDED", "nameplate6")
+    check("a pet with an enemy's name, or a unit that may be one, marks nobody", InRange() == "3,4")
+    s.units.nameplate7 = "Zed Ironfist"
+    s.Team("NAME_PLATE_UNIT_ADDED", "nameplate7")
+    s.Team("NAME_PLATE_UNIT_REMOVED", "nameplate1")
+    check("two nameplates of one name: marked until both go", InRange() == "3,4")
+    s.Team("NAME_PLATE_UNIT_REMOVED", "nameplate7")
+    check("then unmarked", InRange() == "3")
+
+    s.units.nameplate8 = nil
+    s.Team("NAME_PLATE_UNIT_ADDED", "nameplate8")
+    s.units.nameplate8, s.units.target = "Aaron Grim", "Zed Ironfist"
+    s.Team("UNIT_NAME_UPDATE", "target")
+    s.Team("UNIT_NAME_UPDATE", SECRET)
+    check("a name for a unit that is no nameplate marks nobody", InRange() == "3")
+    s.Team("UNIT_NAME_UPDATE", "nameplate8")
+    check("a nameplate up before its name: marked once the name arrives", InRange() == "1,3")
+
     s.instance = "none"
     s.Team("PLAYER_ENTERING_WORLD")
     check("leaving: nameplates unheard, nobody marked", not s.teamEvents.events.NAME_PLATE_UNIT_ADDED
-        and not s.teamEvents.events.NAME_PLATE_UNIT_REMOVED and InRange() == "")
+        and not s.teamEvents.events.NAME_PLATE_UNIT_REMOVED and not s.teamEvents.events.UNIT_NAME_UPDATE
+        and InRange() == "")
+end
+
+do -- Enemy Team switched on in the middle of a battleground, enemies already near
+    local s = Load({ instance = "pvp", instanceID = 529 })
+    s.S.Set("enabled", true)
+    s.units = { nameplate1 = "Zed Ironfist", nameplate2 = "Abe Stonehand" }
+    s.notPlayers.nameplate2 = true
+    s.plates = { "nameplate1", "nameplate2", SECRET, "nameplate3" }
+    s.scores = { Score("Abe Stonehand", 0, "WARRIOR"), Score("Zed Ironfist", 0, "MAGE") }
+    s.S.Set("bgEnemies", true)
+    s.Team("UPDATE_BATTLEFIELD_SCORE")
+    local rows = s.Secure()
+    check("the nameplates already up count, players only", rows[2].text.text == "Zed Ironfist"
+        and rows[2].near.shown and not rows[1].near.shown)
+    s.Team("NAME_PLATE_UNIT_REMOVED", "nameplate1")
+    check("and go as they do", not rows[2].near.shown)
 end
 
 do -- Enemy Team on a client with no way to ask for the scoreboard

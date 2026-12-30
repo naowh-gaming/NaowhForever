@@ -77,12 +77,21 @@ local function Fixture()
     local env = setmetatable({}, { __index = _G })
     env._G = env
     env.InCombatLockdown = function() return s.combat == true end
+    env.UNKNOWNOBJECT = "Unknown"
+    env.RegisterStateDriver = function(frame, state, value)
+        assert(not s.combat, "RegisterStateDriver in combat")
+        s.driver = { frame = frame, state = state, value = value }
+    end
     env.UIParent = Placed(Frame("UIParent"))
     env.CreateFrame = function(kind, _, parent, template)
         local f = Frame(kind)
         if template == "SecureActionButtonTemplate" then
             Placed(f, env.InCombatLockdown)
             f.parent, s.cover = parent, f
+            function f:IsMouseOver()
+                local row, at = s.UnderMouse(), self.points[1]
+                return row ~= nil and at[4] == row.left * row.scale and at[5] == row.bottom * row.scale
+            end
         end
         s.frames[#s.frames + 1] = f
         return f
@@ -108,7 +117,7 @@ local function Fixture()
     env.PlaySound = function(kit, channel) s.sounds[#s.sounds + 1] = kit; s.channel = channel end
     env.FlashClientIcon = function() s.flashes = s.flashes + 1 end
     env.RAID_CLASS_COLORS = { WARRIOR = { r = 0.78, g = 0.61, b = 0.43 }, MAGE = { r = 0.25, g = 0.78, b = 0.92 } }
-    env.GameTooltip = { SetText = function(_, text, r) s.tip = { text = text, r = r } end,
+    env.GameTooltip = { SetText = function(_, text, r) s.tip.text, s.tip.r = text, r end,
         AddLine = function(_, text) s.tip[#s.tip + 1] = text end, Show = function() end, Hide = function() s.tip = {} end }
     env.IsInInstance = function() return s.inside end
 
@@ -164,6 +173,7 @@ local function Fixture()
                     local f = self.frames[i] or Placed(Frame("Button"))
                     f.entry, f.shown, f.scale, f.level = e, true, 0.5, 7
                     f.left, f.bottom, f.w, f.h = 40, 400 - 30 * i, 300, 30
+                    f.IsMouseOver = function(row) return s.UnderMouse() == row end
                     self.frames[i] = f
                 end
                 for i = #entries + 1, #self.frames do self.frames[i].shown = false end
@@ -218,10 +228,47 @@ local function Fixture()
         local p = s.Panel()
         return p and p.rows[i]
     end
-    function s.Hover(i)
-        local frame = s.Panel().frames[i]
-        frame.entry.tip(frame)
-        return frame
+    function s.UnderMouse()
+        return s.over and s.Panel().frames[s.over]
+    end
+    local function Focus()
+        local row = s.UnderMouse()
+        if not row then return nil end
+        if s.cover and s.cover.shown and s.cover:IsMouseOver() then return s.cover end
+        return s.Panel().shown and row.shown and row or nil
+    end
+    -- What the client and the tracker's rows do as the mouse goes from one frame to another.
+    local function Leave(f)
+        if f == s.cover then return f:OnLeave() end
+        env.GameTooltip:Hide()
+        if f.entry.leave then f.entry.leave(f) end
+    end
+    local function Enter(f)
+        if f == s.cover then return f:OnEnter() end
+        if f.entry.enter then f.entry.enter(f) end
+        if not (f.entry.tip and ns.Shared.Parts.Tip(f)) then return end
+        f.entry.tip(f)
+    end
+    function s.Settle(steps)
+        for _ = 1, steps or 5 do
+            local was, now = s.focus, Focus()
+            if was == now then return end
+            s.focus = now
+            if was then Leave(was) end
+            if now then Enter(now) end
+        end
+        assert(steps, "the mouse never settles on one frame")
+    end
+    function s.Hover(i, steps)
+        s.over = i
+        s.Settle(steps)
+        return s.UnderMouse()
+    end
+    function s.Combat(on)
+        s.combat = on
+        if on and s.driver and s.driver.value == "[combat] hide" then s.driver.frame.shown = false end
+        s.Fire(on and "PLAYER_REGEN_DISABLED" or "PLAYER_REGEN_ENABLED")
+        s.Settle()
     end
     function s.Click(i)
         local entry = s.Row(i)
@@ -262,7 +309,7 @@ do -- on: who is listed, and how
     local s = Fixture()
     On(s)
     for _, event in ipairs({ "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED", "PLAYER_TARGET_CHANGED",
-        "UPDATE_MOUSEOVER_UNIT", "PLAYER_ENTERING_WORLD" }) do
+        "UPDATE_MOUSEOVER_UNIT", "UNIT_NAME_UPDATE", "PLAYER_ENTERING_WORLD" }) do
         Check(s.Listening(event), "on: listens to " .. event)
     end
     Check(#s.panels == 0, "on with nobody seen: no list yet")
@@ -564,52 +611,120 @@ do -- a click targets: one secure button over the row under the mouse
     local at = cover.points[1]
     Check(at[2] == s.env.UIParent and at[4] == 20 and at[5] == 185 and cover.w == 150 and cover.h == 15
         and cover.level == row.level + 1 and cover.strata == "MEDIUM", "laid over the row at the screen's scale")
-    cover:OnEnter()
-    Check(s.tip.text == "Grimtusk" and s.tip[1] == "Click to target them.", "the tooltip stays up on it")
+    Check(s.focus == cover and s.tip.owner == row and s.tip.text == "Grimtusk" and s.tip[1] == "Click to target them.",
+        "the row's tooltip stays up while the mouse is on the button")
+    Check(s.driver.frame == cover and s.driver.state == "visibility" and s.driver.value == "[combat] hide",
+        "the game itself hides it in combat, whatever the addon hears")
 
     cover:PostClick("LeftButton", false)
     Check(#s.menus == 0, "a left click opens no menu")
     cover:PostClick("RightButton", true)
     cover:PostClick("RightButton", false)
-    Check(#s.menus == 1 and s.menus[1].title == "Grimtusk" and s.menus[1].owner == row, "a right click opens Kill on Sight, once")
+    Check(#s.menus == 1 and s.menus[1].title == "Grimtusk", "a right click opens Kill on Sight, once")
+    Check(s.menus[1].owner == s.env.UIParent, "owned by the screen: a click on the same row closes it")
 
     s.units.nameplate2 = Enemy("Player-1-002", "Vex", { realm = "" })
     s.account.pvpKillOnSight = { ["Player-1-002"] = "Vex" }
     s.Fire("NAME_PLATE_UNIT_ADDED", "nameplate2")
     Check(s.Row(1).enemy.name == "Vex" and cover.attrs.macrotext1 == "/targetexact Vex" and s.tip.text == "Vex",
         "the list reorders under the mouse: a click targets the name now shown, a name without a surname as it is")
-    cover:OnLeave()
-    Check(not cover.shown and not cover.events.PLAYER_REGEN_DISABLED and s.tip.text == nil,
-        "the mouse leaves: hidden, nothing heard, the tooltip gone")
-
     s.Hover(2)
-    Check(cover.shown and cover.events.PLAYER_REGEN_DISABLED, "hovered again: the same button")
-    s.Fire("PLAYER_REGEN_DISABLED")
-    s.combat = true
-    Check(not cover.shown, "combat starts: hidden before the lockdown")
-    cover:OnLeave()
+    Check(cover.shown and cover.attrs.macrotext1 == "/targetexact Grimtusk Ironhide" and s.tip.text == "Grimtusk",
+        "onto the next row: the same button moves there")
+    s.Hover(nil)
+    Check(not cover.shown and s.tip.text == nil, "the mouse leaves: hidden, the tooltip gone")
+
+    -- A quick mouse: over a row for one frame, gone before the button under it hears of it.
+    s.Hover(1, 1)
+    Check(cover.shown and s.focus ~= cover, "a row entered, the button not yet")
+    s.Hover(nil)
+    Check(not cover.shown, "a mouse that swept past leaves no button")
+    s.units.nameplate2.level = 59
+    s.Fire("NAME_PLATE_UNIT_ADDED", "nameplate2")
+    Check(not cover.shown and s.tip.text == nil, "and a redraw opens no tooltip")
     s.Hover(1)
-    Check(not cover.shown and s.tip[1] == "Leave combat to target them from here.", "in combat: no button, and the tooltip says why")
+    s.over = nil
+    s.Fire("NAME_PLATE_UNIT_ADDED", "nameplate2")
+    Check(not cover.shown, "a redraw with the mouse already off the row hides the button")
+    s.focus = nil
+
+    s.menuOpen = true
+    s.Hover(2)
+    Check(cover.shown and cover.attrs.macrotext1 == "/targetexact Grimtusk Ironhide" and s.tip.text == nil,
+        "a menu open: no tooltip, but a click still targets the row under the mouse")
+    s.menuOpen = nil
+    s.Hover(nil)
+    Check(not s.Listening("PLAYER_REGEN_ENABLED"), "out of combat: no combat events heard")
+end
+
+do -- a click targets, around combat
+    local s = Fixture()
+    On(s)
+    s.units.nameplate1 = Enemy("Player-1-001", "Grimtusk")
+    s.units.nameplate2 = Enemy("Player-1-002", "Vex")
+    s.account.pvpKillOnSight = { ["Player-1-002"] = "Vex" }
+    s.Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    s.Fire("NAME_PLATE_UNIT_ADDED", "nameplate2")
+    s.Hover(2)
+    local cover = s.cover
+    s.Combat(true)
+    Check(not cover.shown and s.tip.text == "Grimtusk" and s.tip[1] == "Leave combat to target them from here.",
+        "combat starts: no button, and the tooltip says why")
     s.Row(1).click(s.Panel().frames[1], "LeftButton")
-    Check(#s.menus == 1, "in combat a left click does nothing")
+    Check(#s.menus == 0, "in combat a left click does nothing")
     s.Click(1)
-    Check(#s.menus == 2, "Kill on Sight still opens in combat")
-    s.units.nameplate3 = Enemy("Player-1-003", "Mork")
+    Check(#s.menus == 1, "Kill on Sight still opens in combat")
+    s.units.nameplate3 = Enemy("Player-1-003", "Aggra")
+    s.account.pvpKillOnSight["Player-1-003"] = "Aggra"
+    s.now = s.now + 1
     s.Fire("NAME_PLATE_UNIT_ADDED", "nameplate3")
-    Check(#s.Enemies.list == 3 and s.Panel().shown, "the list still grows in combat")
+    Check(#s.Enemies.list == 3 and s.Row(2).enemy.name == "Vex" and s.tip.text == "Vex" and not cover.shown,
+        "the list still changes in combat, the tooltip with it")
+    s.Combat(false)
+    Check(cover.shown and cover.attrs.macrotext1 == "/targetexact Vex" and s.tip[1] == "Click to target them.",
+        "combat ends with the mouse still there: a click targets the name shown, without moving the mouse")
+    Check(not s.Listening("PLAYER_REGEN_ENABLED"), "and combat is no longer heard")
+
+    s.Combat(true)
+    s.Hover(nil)
+    Check(not s.Listening("PLAYER_REGEN_ENABLED"), "the mouse gone in combat: its end is not waited for")
+    s.Combat(false)
+    Check(not cover.shown, "so nothing shows after it")
+    s.Hover(1)
+    s.Combat(true)
     s.Panel().opts.onClose()
-    Check(not s.Panel().shown, "and closes in combat")
-    s.combat = false
+    Check(not s.Panel().shown and not s.Listening("PLAYER_REGEN_ENABLED"), "the list closes in combat, mouse on it")
+    s.Hover(nil)
+    s.Combat(false)
 
     s.units.nameplate4 = Enemy("Player-1-004", "Zug")
     s.Fire("NAME_PLATE_UNIT_ADDED", "nameplate4")
     s.Hover(4)
+    Check(cover.shown, "four listed, the mouse on the last")
     s.Fire("NAME_PLATE_UNIT_REMOVED", "nameplate4")
     s.Tick(300)
     Check(#s.Enemies.list == 3 and not cover.shown, "the row under the mouse goes: the button too")
+    s.Hover(nil)
     s.Hover(1)
     s.Panel().opts.onClose()
     Check(not cover.shown, "the list closes: the button too")
+end
+
+do -- a nameplate up before the client knows the name
+    local s = Fixture()
+    On(s)
+    s.units.nameplate1 = Enemy("Player-1-001", "Unknown")
+    s.Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    s.Hover(1)
+    Check(s.cover.shown and s.cover.attrs.macrotext1 == nil, "no name yet: a click targets nobody, not a player called Unknown")
+    s.units.nameplate1.name, s.units.nameplate1.realm = "Grimtusk", "Ironhide"
+    s.units.party1 = Enemy("Player-1-002", "Vex")
+    s.Fire("UNIT_NAME_UPDATE", "party1")
+    s.Fire("UNIT_NAME_UPDATE", SECRET)
+    Check(#s.Enemies.list == 1 and s.Row(1).text == "Unknown", "a name for someone without a listed nameplate changes nothing")
+    s.Fire("UNIT_NAME_UPDATE", "nameplate1")
+    Check(#s.Enemies.list == 1 and s.Row(1).text == "Grimtusk"
+        and s.cover.attrs.macrotext1 == "/targetexact Grimtusk Ironhide", "the name arrives: shown, and the click targets it")
 end
 
 do -- the HUD Editor
