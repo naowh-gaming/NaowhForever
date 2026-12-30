@@ -175,7 +175,8 @@ local function AddItem(id)
     end)
 end
 
-local function AddFromCursor()
+local function AddFromCursor(_, button)
+    if button == Parts.BACK_BUTTON then return end
     local kind, id = GetCursorInfo()
     if kind ~= "item" then return end
     ClearCursor()

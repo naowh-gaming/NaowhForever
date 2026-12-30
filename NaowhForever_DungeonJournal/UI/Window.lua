@@ -690,9 +690,11 @@ local function BuildTitleBar()
     window.back = Parts.Link(window, BackClicked, true)
     window.back:SetPoint("LEFT", window.title, "RIGHT", BACK_GAP, -BACK_DROP)
     window.back:Hide()
+    Parts.MouseBack(window.back)
     window.home = Parts.Link(window, HomeClicked, true)
     window.home:SetPoint("LEFT", window, "TOPLEFT", CARD_EDGE + CONTENT_INSET, -(HEADER + PAD + HOME_ROW / 2))
     window.home:Hide()
+    Parts.MouseBack(window.home)
 end
 
 local function BuildFooter()

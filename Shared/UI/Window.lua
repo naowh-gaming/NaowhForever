@@ -548,6 +548,7 @@ function Parts.TitleBar(window, title, subtitle, page, closeSize, closeText)
     window.backLink = Parts.Link(window, BackClicked, true)
     window.backLink:SetPoint("LEFT", window.title, "RIGHT", BACK_GAP, -BACK_DROP)
     window.backLink:Hide()
+    Parts.MouseBack(window.backLink)
     closeSize = closeSize or CLOSE_SIZE
     local close = ns.Button(window, closeText or TEXT_CLOSE, closeSize, closeSize, function() window:Hide() end)
     close:SetPoint("RIGHT", window, "TOPRIGHT", -CLOSE_IN, middle)

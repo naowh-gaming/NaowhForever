@@ -152,6 +152,7 @@ local function Setup(opts)
         return money
     end
     ns.Shared.Parts = {
+        BACK_BUTTON = "Button4",
         RowBands = function(row) row.stripe, row.hover = Frame("Texture", row), Frame("Texture", row) end,
         ItemIcon = function(parent)
             local icon = Frame("Frame", parent)
