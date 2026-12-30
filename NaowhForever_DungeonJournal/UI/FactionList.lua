@@ -254,9 +254,10 @@ local function Unlocked(faction, reaction)
     end
     local skills = SkillsKey()
     if c.total == nil or c.reaction ~= reaction or c.usable ~= filters.usableOnly or c.mine ~= filters.myRecipes
-        or c.skills ~= skills or c.minLevel ~= filters.minLevel or c.maxLevel ~= filters.maxLevel then
+        or c.skills ~= skills or c.minLevel ~= filters.minLevel or c.maxLevel ~= filters.maxLevel
+        or c.bisOn ~= filters.bisOn then
         c.reaction, c.usable, c.mine, c.skills = reaction, filters.usableOnly, filters.myRecipes, skills
-        c.minLevel, c.maxLevel = filters.minLevel, filters.maxLevel
+        c.minLevel, c.maxLevel, c.bisOn = filters.minLevel, filters.maxLevel, filters.bisOn
         c.unlocked, c.total = Rep.Unlocked(faction, reaction, filters)
     end
     return c.unlocked, c.total
@@ -372,3 +373,5 @@ function List.First(tab)
         end
     end
 end
+
+if ns.BiS then ns.BiS.OnListChange(function() wipe(counted) end) end

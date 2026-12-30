@@ -16,7 +16,7 @@ local Collection = C_TransmogCollection
 local J = ns.Journal
 local S = J.Settings
 local Refused = ns.Shared.Items.Refused
-local ClassCanUse = ns.Shared.Items.ClassCanUse
+local ClassCanUse, ClassCanWear = ns.Shared.Items.ClassCanUse, ns.Shared.Items.ClassCanWear
 local ClassLocks = ns.Shared.ClassLocks
 local BisSlotsFor = ns.Shared.Items.SlotsFor
 local IsBisItem = ns.IsBisItem
@@ -112,7 +112,8 @@ function Loot.Usable(itemID)
         if math.floor(classes / classBit) % 2 == 0 then return false end
     end
     local facts = J.Facts(itemID)
-    return facts == nil or ClassCanUse(playerClass, facts)
+    if facts == nil or ClassCanUse(playerClass, facts) then return true end
+    return Loot.Rank(itemID) ~= nil and ClassCanWear(playerClass, facts, UnitLevel("player"))
 end
 
 function Loot.Rank(itemID)

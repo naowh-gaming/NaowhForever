@@ -1,5 +1,5 @@
 -- Run with Lua 5.1 from the repository root: a BiS pick's rank mark and tooltip line (Shared/UI/Marks.lua).
--- Picks one to three get a star in their own color (orange, silver, copper) and the rest their number;
+-- Picks one to three get a star in their own color (orange, silver, blue) and the rest their number;
 -- the line under an item's tooltip says the rank once, never "#4 #4".
 local checks = 0
 local function check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -16,7 +16,7 @@ local Parts, St = ns.Shared.Parts, ns.Shared.Style
 
 local function Hex(c) return ("%02x%02x%02x"):format(c.r * 255 + 0.5, c.g * 255 + 0.5, c.b * 255 + 0.5) end
 
-check("the third pick has a copper star color", Hex(Parts.RankColor(3)) == "a0522d"
+check("the third pick has a blue star color", Hex(Parts.RankColor(3)) == "4d9dff"
     and Parts.RankColor(3) == St.THIRD_RGB)
 check("picks one to three are stars", Parts.RankMark(1):find("|T", 1, true) and Parts.RankMark(2):find("|T", 1, true)
     and Parts.RankMark(3):find("|T", 1, true))
