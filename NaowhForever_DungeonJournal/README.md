@@ -676,7 +676,8 @@ in the pull request it opens.
   outside, `rolled` the drops (`"encounterID:lootListKey"`) whose Need roll was counted, and `loot`
   the loot records above, `entered` when you last came in and `copy` the instance copy. Kept per
   character, `journalCleared`: dungeon key -> wing index -> `true` once a run of that wing is finished. Kept for the account, `journalTrash`: dungeon key -> the most trash a
-  finished run there killed; and `journalRunPanel`, the panel's position.
+  finished run there killed; and `journalRunPanel`, the panel's position and the screen's height in its
+  units when it was saved.
 - Delete All Runs on the Runs tab empties `journalRuns` for the character; `journalCleared`, `journalTrash` and the
   imported runs stay, as they are kept apart from the runs.
 - Kept per character, `journalSplitRun`: Speedrun Splits' run, `{ dungeon, start, kills, vs, ended, done }`.
@@ -1194,6 +1195,12 @@ in the pull request it opens.
 - The Run Panel keeps its top edge in place as its height changes (compact, full, summary), so it
   grows down. One dropped near the bottom of the screen hangs from its bottom edge and grows up,
   since growing down would push it off the screen.
+- A Run Panel hung from its top is no taller than the room under it, never under half `MIN_MAX_H`, and
+  its list scrolls: Keep Windows on Screen is off by default, so the game does not hold its bottom edge.
+  It is drawn again after it is placed or dragged, since the room has changed.
+- A frame's offsets are in its own scale and measured from the edge it hangs from, so the Run Panel's
+  position is kept with the screen's height and converted when Window Scale or the game's UI scale
+  changes: its held edge stays at the same place on screen.
 - The Run Panel's loot value is the gold looted plus every item you loot at the higher of its vendor
   and auction price (`Runs.Price`), times the stack. Each item in the summary's YOU GOT list shows
   that price for one, read when the list is drawn.

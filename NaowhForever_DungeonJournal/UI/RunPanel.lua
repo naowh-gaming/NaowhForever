@@ -116,17 +116,23 @@ local function Scale()
 end
 
 local function MaxH()
-    local screen = (UIParent:GetHeight() or 0) * SCREEN_SHARE / Scale()
-    return math.max(MIN_MAX_H, math.floor(screen))
+    local screen = (UIParent:GetHeight() or 0) / Scale()
+    local most = math.max(MIN_MAX_H, math.floor(screen * SCREEN_SHARE))
+    local point, _, _, _, y = panel:GetPoint(1)
+    if not (point and point:find("^TOP")) then return most end
+    return math.min(most, math.max(MIN_MAX_H / 2, math.floor(screen + y)))
 end
 
 local function SavePosition(point, relativePoint, x, y)
-    ns.AccountSettings().journalRunPanel = { point, relativePoint, x, y }
+    ns.AccountSettings().journalRunPanel = { point, relativePoint, x, y, UIParent:GetHeight() / Scale() }
 end
 
 local function LoadPosition()
     local saved = ns.AccountSettings().journalRunPanel
-    if type(saved) == "table" then return saved[1], saved[2], saved[3], saved[4] end
+    if type(saved) ~= "table" then return end
+    local screen = UIParent:GetHeight() / Scale()
+    local ratio = screen / (saved[5] or screen)
+    return saved[1], saved[2], saved[3] * ratio, saved[4] * ratio
 end
 
 local function Opacity()
@@ -949,7 +955,11 @@ local function Build()
         settings = { page = SETTINGS_PAGE, card = SETTINGS_CARD, tip = TEXT_SETTINGS_TIP, hint = TEXT_SETTINGS_HINT },
         opacity = Opacity, onClose = Closed, locked = Locked,
         grow = function() return not panel:GetPoint(1):find("^BOTTOM") and "DOWN" or nil end,
-        load = LoadPosition, save = SavePosition, place = PLACE,
+        load = LoadPosition, place = PLACE,
+        save = function(...)
+            SavePosition(...)
+            C_Timer.After(NEXT_FRAME, Redraw)
+        end,
     })
     panel.compact = Parts.IconButton(panel, ToggleCompact, ns.Shared.Style.ARROW, 0, TEXT_COMPACT)
     panel.compact:SetPoint("RIGHT", panel.close, "LEFT", -BUTTON_GAP, 0)
@@ -994,6 +1004,7 @@ local function OnSettingChanged(key)
         panel:Paint()
     elseif key == "runScale" then
         panel:SetScale(Scale())
+        panel:Place()
     elseif (key == "runCompact" or key == "undermineReals" or key == "favourites" or key == "runSharing")
         and shown and panel:IsShown() then
         Draw(shown)

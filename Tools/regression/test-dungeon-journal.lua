@@ -89,12 +89,12 @@ local METHODS = {
         local coords = frame.texCoord
         coords[1], coords[2], coords[3], coords[4] = left, right, top, bottom
     end,
-    SetPoint = function(frame, point, a, b, c)
-        frame.point = point
+    SetPoint = function(frame, point, a, b, c, d)
+        frame.point, frame.offsetY = point, d
         frame.pointX = type(a) == "number" and a or type(b) == "number" and b or c
         frame.pointY = type(a) == "number" and b or c
     end,
-    GetPoint = function(frame) return rawget(frame, "point") end,
+    GetPoint = function(frame) return rawget(frame, "point"), nil, nil, nil, rawget(frame, "offsetY") end,
     IsVisible = function(frame)
         repeat
             if rawget(frame, "shown") == false then return false end
@@ -6654,15 +6654,18 @@ do
     do
         local screenW, screenH = 2133, 1200
         state.env.UIParent:SetSize(screenW, screenH)
-        local anchor
+        local scale, anchor = 1, { "RIGHT", state.env.UIParent, "RIGHT", -60, 0 }
+        function panel:SetScale(to) scale = to end
+        function panel:GetEffectiveScale() return scale end
         function panel:SetPoint(...) anchor = { ... } end
         function panel:GetPoint() return unpack(anchor) end
         function panel:GetTop()
-            local y = anchor[5] + (anchor[3]:find("TOP") and screenH or anchor[3]:find("BOTTOM") and 0 or screenH / 2)
+            local tall = screenH / scale
+            local y = anchor[5] + (anchor[3]:find("TOP") and tall or anchor[3]:find("BOTTOM") and 0 or tall / 2)
             return y + (anchor[1]:find("TOP") and 0 or anchor[1]:find("BOTTOM") and self.h or self.h / 2)
         end
         function panel:GetBottom() return self:GetTop() - self.h end
-        function panel:GetRight() return screenW + anchor[4] end
+        function panel:GetRight() return screenW / scale + anchor[4] end
         function panel:GetLeft() return self:GetRight() - self.w end
         local function Reopen(place)
             state.env.NaowhForever_ToggleRunPanel()
@@ -6682,6 +6685,28 @@ do
         Reopen({ "BOTTOMRIGHT", "BOTTOMRIGHT", -60, 40 })
         S.Set("runCompact", false)
         check("one hung from the bottom of the screen still grows up", panel:GetBottom() == 40)
+
+        S.Set("runCompact", true)
+        Reopen(nil)
+        top, right = panel:GetTop(), panel:GetRight()
+        S.Set("runScale", 1.5)
+        check("a bigger Window Scale keeps its top edge and side", math.abs(panel:GetTop() * scale - top) < 0.01
+            and math.abs(panel:GetRight() * scale - right) < 0.01)
+        state.env.NaowhForever_ToggleRunPanel()
+        S.Set("runScale", 1)
+        state.env.NaowhForever_ToggleRunPanel()
+        check("also when changed while it is hidden", math.abs(panel:GetTop() - top) < 0.01)
+
+        local share = top / screenH
+        screenH = 768
+        state.env.UIParent:SetSize(screenW, screenH)
+        Reopen(state.account.journalRunPanel)
+        check("another UI scale keeps it at the same height on screen", math.abs(panel:GetTop() / screenH - share) < 0.001)
+        Reopen(nil)
+        top = panel:GetTop()
+        S.Set("runCompact", false)
+        check("a full panel with no room below stops at the bottom of the screen and scrolls",
+            math.abs(panel:GetTop() - top) < 0.01 and panel:GetBottom() >= 0 and panel.scrolling)
     end
 
     state.env.NaowhForever_ToggleRunPanel()
