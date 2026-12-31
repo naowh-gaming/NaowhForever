@@ -603,6 +603,7 @@ local function OnHide()
     events:UnregisterAllEvents()
     Grid.Each(ClearNew, MINE)
     Layout.EachBehind(view, ClearNew)
+    B.News.Remember(MINE)
     B.focus = nil
     B.QuickBar.Reset()
     if barMode == "hover" then expanded = false end

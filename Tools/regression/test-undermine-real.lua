@@ -54,10 +54,11 @@ for encounter, npc in pairs(UR.BOSSES) do
     check("no NPC is listed twice", not npcs[npc])
     npcs[npc] = true
 end
-check("56 bosses are listed", count == 56)
+check("79 bosses are listed", count == 79)
 
--- Every listed boss is the journal's boss for that encounter.
-local FILES = { "BlackrockDepths", "LowerBlackrockSpire", "UpperBlackrockSpire", "DireMaulEast", "DireMaulWest",
+-- Every listed boss is the journal's boss for that encounter, except where the corpse is another NPC's.
+local CORPSES = { [478] = 10812, [3499] = 261811 }
+local FILES = { "SunkenTemple", "BlackmawHold", "ShapersTerrace", "BlackrockDepths", "LowerBlackrockSpire", "UpperBlackrockSpire", "DireMaulEast", "DireMaulWest",
     "DireMaulNorth", "Scholomance", "Stratholme" }
 local journal = {}
 for _, file in ipairs(FILES) do
@@ -68,7 +69,12 @@ for _, file in ipairs(FILES) do
     end
 end
 for encounter, npc in pairs(UR.BOSSES) do
-    check("encounter " .. encounter .. " is NPC " .. npc .. " in the journal", journal[encounter] == npc)
+    if CORPSES[encounter] then
+        check("encounter " .. encounter .. " is in the journal", journal[encounter] ~= nil)
+        check("encounter " .. encounter .. " is matched by its corpse", npc == CORPSES[encounter])
+    else
+        check("encounter " .. encounter .. " is NPC " .. npc .. " in the journal", journal[encounter] == npc)
+    end
 end
 
 check("asking about a kill saves nothing for the character", UR.KilledToday(234) == false and stored == nil)
@@ -92,6 +98,14 @@ now = now - untilReset
 
 check("looting another boss leaves the reminder", UR.Looted(npcs[9017] and 9017 or 0) == false and UR.Name() ~= nil)
 check("looting the boss ends it", UR.Looted(UR.BOSSES[234]) == true and UR.Name() == nil)
+
+check("Malor the Zealous starts the reminder", UR.Killed(476, "Malor the Zealous") == true)
+check("and looting him ends it", UR.Looted(11032) == true and UR.Name() == nil)
+check("Balnazzar starts the reminder", UR.Killed(478, "Balnazzar") == true)
+check("and looting Dathrohan's corpse ends it", UR.Looted(10812) == true and UR.Name() == nil)
+check("the raptors start the reminder", UR.Killed(3499, "Ravasaur Hunters") == true)
+check("looting Izha'Rel leaves it", UR.Looted(253218) == false and UR.Name() ~= nil)
+check("and looting Tor'Rel ends it", UR.Looted(261811) == true and UR.Name() == nil)
 
 -- The text: "Loot Real", its font from the card, and the side of the icon it sits on.
 local function Frame()

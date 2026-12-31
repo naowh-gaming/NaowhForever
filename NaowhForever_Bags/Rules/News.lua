@@ -5,11 +5,14 @@ local GetContainerNumSlots = C_Container.GetContainerNumSlots
 local GetContainerItemID = C_Container.GetContainerItemID
 local IsNewItem, RemoveNewItem = C_NewItems.IsNewItem, C_NewItems.RemoveNewItem
 local GetItemGUID = C_Item.GetItemGUID
+local GetItemInfoInstant = C_Item.GetItemInfoInstant
 
 local B = ns.Bags
 local S = B.Settings
 
-local KEEP = "newKeep"
+local KEEP, KINDS = "newKeep", "newKinds"
+local CLASS_ID = 6
+local GEAR = { [Enum.ItemClass.Weapon] = true, [Enum.ItemClass.Armor] = true }
 local LASTS = { close = 0, ten = 600, hour = 3600, clear = math.huge }
 local UNSEEN = 0
 local BANK = {}
@@ -45,6 +48,16 @@ end
 local function Drop(bag, slot, guid)
     if IsNewItem(bag, slot) then RemoveNewItem(bag, slot) end
     Held()[guid] = nil
+    local mine = S.Get(KINDS) and ns.Shared.Inventory.Mine()
+    if mine and type(mine.carried) == "table" then mine.carried[GetContainerItemID(bag, slot)] = true end
+end
+
+local function Carried(bag, slot)
+    if not S.Get(KINDS) then return false end
+    local mine = ns.Shared.Inventory.Mine()
+    local carried = mine and mine.carried
+    local id = GetContainerItemID(bag, slot)
+    return id ~= nil and type(carried) == "table" and carried[id] == true and not GEAR[select(CLASS_ID, GetItemInfoInstant(id))]
 end
 
 function News.Is(bag, slot)
@@ -53,12 +66,16 @@ function News.Is(bag, slot)
     if not new and next(list) == nil then return false end
     local guid = Guid(bag, slot)
     if not guid then return new == true end
-    if new and not list[guid] then list[guid] = UNSEEN end
+    if new and not list[guid] and not Carried(bag, slot) then list[guid] = UNSEEN end
     return list[guid] ~= nil
 end
 
 function News.Closed(bag, slot)
-    if not (GetContainerItemID(bag, slot) and News.Is(bag, slot)) then return end
+    if not GetContainerItemID(bag, slot) then return end
+    if not News.Is(bag, slot) then
+        if not BANK[bag] and IsNewItem(bag, slot) then RemoveNewItem(bag, slot) end
+        return
+    end
     local guid = Guid(bag, slot)
     if Lasts() == LASTS.close then return Drop(bag, slot, guid) end
     local list = Held()
@@ -102,6 +119,18 @@ function News.Clear(bags, ids)
         end
     end
     for i = 1, #listeners do listeners[i]() end
+end
+
+function News.Remember(bags)
+    local mine = S.Get(KINDS) and ns.Shared.Inventory.Mine()
+    if not mine then return end
+    mine.carried = {}
+    for bag in pairs(bags) do
+        for slot = 1, GetContainerNumSlots(bag) do
+            local id = GetContainerItemID(bag, slot)
+            if id and not News.Is(bag, slot) then mine.carried[id] = true end
+        end
+    end
 end
 
 function News.OnChange(fn)

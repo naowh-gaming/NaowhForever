@@ -34,7 +34,7 @@ local S = ns.UI.ModuleSettings("bags", {
     sortOrder = "type",
     sortFromEnd = false,
     autoSort = false,
-    newKeep = "close",
+    newKeep = "close", newKinds = F.newKinds,
     markLevel = true,
     markBound = true,
     markJunk = true,
