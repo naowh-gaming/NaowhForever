@@ -11648,3 +11648,5 @@ L["Right-click outside trade to preview and choose Say, Raid or Copy."] = "거�
 L["Ready at Full Stacks"] = "준비 완료 기준 묶음 수"
 L["Show Stock ready and offer an announcement at this many stacks of one item."] = "한 아이템이 이 묶음 수에 이르면 준비 완료를 표시하고 알림을 제안합니다."
 L["Move the Conjured Items row in the HUD Editor."] = "HUD 편집기에서 창조한 아이템 줄을 옮기세요."
+L["Show New Section"] = "새 아이템 구역 표시"
+L["Turn it off to put what you pick up straight into its usual section."] = "끄면 획득한 아이템이 바로 원래 구역으로 들어갑니다."

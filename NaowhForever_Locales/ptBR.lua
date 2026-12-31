@@ -11648,3 +11648,5 @@ L["Right-click outside trade to preview and choose Say, Raid or Copy."] = "Cliqu
 L["Ready at Full Stacks"] = "Pronto com pilhas completas"
 L["Show Stock ready and offer an announcement at this many stacks of one item."] = "Mostra Estoque pronto e oferece um anúncio ao chegar a este número de pilhas de um item."
 L["Move the Conjured Items row in the HUD Editor."] = "Mova a linha Itens conjurados no Editor de HUD."
+L["Show New Section"] = "Mostrar a seção Novo"
+L["Turn it off to put what you pick up straight into its usual section."] = "Desligue para que o que você pegar vá direto para a seção de costume."

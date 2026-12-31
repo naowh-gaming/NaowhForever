@@ -11650,3 +11650,5 @@ L["Right-click outside trade to preview and choose Say, Raid or Copy."] = "未�
 L["Ready at Full Stacks"] = "就緒所需整組數"
 L["Show Stock ready and offer an announcement at this many stacks of one item."] = "同一物品達到此組數時顯示存貨就緒，並可進行通報。"
 L["Move the Conjured Items row in the HUD Editor."] = "在 HUD 編輯器中移動造出的物品列。"
+L["Show New Section"] = "顯示新物品區段"
+L["Turn it off to put what you pick up straight into its usual section."] = "關閉後，拾取的物品會直接放入其平常的區段。"

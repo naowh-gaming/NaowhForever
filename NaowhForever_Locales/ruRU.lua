@@ -11648,3 +11648,5 @@ L["Right-click outside trade to preview and choose Say, Raid or Copy."] = "Пр�
 L["Ready at Full Stacks"] = "Готово при полных стопках"
 L["Show Stock ready and offer an announcement at this many stacks of one item."] = "При таком числе стопок одного предмета показывает Запас готов и предлагает объявление."
 L["Move the Conjured Items row in the HUD Editor."] = "Переместите строку Сотворенные предметы в редакторе HUD."
+L["Show New Section"] = "Показывать раздел новых предметов"
+L["Turn it off to put what you pick up straight into its usual section."] = "Выключите, чтобы подобранное сразу попадало в свой обычный раздел."

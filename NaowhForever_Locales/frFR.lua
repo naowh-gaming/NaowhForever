@@ -11659,3 +11659,5 @@ L["Right-click outside trade to preview and choose Say, Raid or Copy."] = "Clic 
 L["Ready at Full Stacks"] = "Prêt à partir de piles complètes"
 L["Show Stock ready and offer an announcement at this many stacks of one item."] = "Affiche Réserve prête et propose une annonce à partir de ce nombre de piles d'un objet."
 L["Move the Conjured Items row in the HUD Editor."] = "Déplacez la ligne Objets invoqués dans l'éditeur d'ATH."
+L["Show New Section"] = "Afficher la section Nouveau"
+L["Turn it off to put what you pick up straight into its usual section."] = "Désactivez-le pour que ce que vous ramassez aille directement dans sa section habituelle."
