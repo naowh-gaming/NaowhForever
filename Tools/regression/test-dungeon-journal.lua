@@ -89,10 +89,12 @@ local METHODS = {
         local coords = frame.texCoord
         coords[1], coords[2], coords[3], coords[4] = left, right, top, bottom
     end,
-    SetPoint = function(frame, _, a, b, c)
+    SetPoint = function(frame, point, a, b, c)
+        frame.point = point
         frame.pointX = type(a) == "number" and a or type(b) == "number" and b or c
         frame.pointY = type(a) == "number" and b or c
     end,
+    GetPoint = function(frame) return rawget(frame, "point") end,
     IsVisible = function(frame)
         repeat
             if rawget(frame, "shown") == false then return false end
@@ -6646,6 +6648,40 @@ do
         S.Set("favourites", false)
         state.owned[wanted] = nil
         VP.SetBossFace, Runs.TrashTotal = setFace, trashTotal
+    end
+
+    -- Compact and full: the edge it hangs from stays put. Its anchor worked out as the game does.
+    do
+        local screenW, screenH = 2133, 1200
+        state.env.UIParent:SetSize(screenW, screenH)
+        local anchor
+        function panel:SetPoint(...) anchor = { ... } end
+        function panel:GetPoint() return unpack(anchor) end
+        function panel:GetTop()
+            local y = anchor[5] + (anchor[3]:find("TOP") and screenH or anchor[3]:find("BOTTOM") and 0 or screenH / 2)
+            return y + (anchor[1]:find("TOP") and 0 or anchor[1]:find("BOTTOM") and self.h or self.h / 2)
+        end
+        function panel:GetBottom() return self:GetTop() - self.h end
+        function panel:GetRight() return screenW + anchor[4] end
+        function panel:GetLeft() return self:GetRight() - self.w end
+        local function Reopen(place)
+            state.env.NaowhForever_ToggleRunPanel()
+            state.account.journalRunPanel = place
+            panel:SetHeight(0)
+            state.env.NaowhForever_ToggleRunPanel()
+        end
+        S.Set("runCompact", true)
+        Reopen(nil)
+        local top, right, compactH = panel:GetTop(), panel:GetRight(), panel.h
+        check("a panel never moved opens centred", math.abs(top - (screenH + compactH) / 2) < 0.01)
+        S.Set("runCompact", false)
+        check("the full panel grows down from the compact one's top", panel.h > compactH
+            and math.abs(panel:GetTop() - top) < 0.01 and panel:GetRight() == right)
+        check("and its place is kept by its top", state.account.journalRunPanel[1] == "TOPRIGHT")
+        S.Set("runCompact", true)
+        Reopen({ "BOTTOMRIGHT", "BOTTOMRIGHT", -60, 40 })
+        S.Set("runCompact", false)
+        check("one hung from the bottom of the screen still grows up", panel:GetBottom() == 40)
     end
 
     state.env.NaowhForever_ToggleRunPanel()

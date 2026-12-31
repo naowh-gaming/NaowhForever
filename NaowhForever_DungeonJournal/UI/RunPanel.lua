@@ -948,6 +948,7 @@ local function Build()
         newBody = NewBody,
         settings = { page = SETTINGS_PAGE, card = SETTINGS_CARD, tip = TEXT_SETTINGS_TIP, hint = TEXT_SETTINGS_HINT },
         opacity = Opacity, onClose = Closed, locked = Locked,
+        grow = function() return not panel:GetPoint(1):find("^BOTTOM") and "DOWN" or nil end,
         load = LoadPosition, save = SavePosition, place = PLACE,
     })
     panel.compact = Parts.IconButton(panel, ToggleCompact, ns.Shared.Style.ARROW, 0, TEXT_COMPACT)

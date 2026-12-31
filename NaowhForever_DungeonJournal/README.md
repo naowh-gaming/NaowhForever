@@ -1191,6 +1191,9 @@ in the pull request it opens.
   (`isSelf`) if it was a Need, won or lost. Greed, transmog and passes are not counted.
 - The lockout pips are the Instance Tracker's count (`ns.InstanceTracker.Hour`), shown only while
   that module is on: it is the one keeping the account's entries.
+- The Run Panel keeps its top edge in place as its height changes (compact, full, summary), so it
+  grows down. One dropped near the bottom of the screen hangs from its bottom edge and grows up,
+  since growing down would push it off the screen.
 - The Run Panel's loot value is the gold looted plus every item you loot at the higher of its vendor
   and auction price (`Runs.Price`), times the stack. Each item in the summary's YOU GOT list shows
   that price for one, read when the list is drawn.
