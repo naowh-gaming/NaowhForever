@@ -225,6 +225,7 @@ local function fixture(settings, noMacros, class)
         -- The Shared kit: a window's parts, and the settings pages a file declares.
         Shared = {
             Parts = {
+                BACK_BUTTON = 'Button4',
                 Press = function(button) button.pressed = true end,
                 -- The kit's panel: its title and its x, as Parts.Panel makes them.
                 Panel = function(title)
@@ -1182,6 +1183,8 @@ do
     local items = function() return table.concat(s.settings.consumableBarItems, ',') end
     check('the box takes a drop', box.mouse == true and box.scripts.OnReceiveDrag ~= nil)
     s.cursor = { 'item', 20007 }
+    box.scripts.OnMouseUp(box, 'Button4')
+    check("the mouse's Back button drops nothing", items() == '13446,5512' and s.cursor ~= nil)
     box.scripts.OnReceiveDrag(box)
     check('an item dropped on the box goes to the end', items() == '13446,5512,20007' and s.cursor == nil)
     s.cursor = { 'item', 8932 }

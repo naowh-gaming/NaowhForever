@@ -13,6 +13,8 @@ local TEXTURE_SHADE = 0.35
 local TEXT_LOCKED = ns.L("%s is a paid theme and isn't unlocked, so Bags uses the NF theme.")
 local TEXT_LOCKED_NAME = ns.L("%s (locked)")
 
+local COLOR_KEYS = { goldColor = true, categoryColor = true }
+
 local themes, order = {}, {}
 local painted = {}
 local footer = {}
@@ -86,7 +88,7 @@ function Themes.Slot()
 end
 
 function Themes.Header()
-    return Themes.Current().look.header or T.muted
+    return S.Get("categoryColor") or Themes.Current().look.header or T.muted
 end
 
 function Themes.FooterColors()
@@ -102,6 +104,10 @@ function Themes.FooterColors()
         footer.muted = Parts.Readable(T.muted, back, FOOTER_CONTRAST)
     end
     return footer
+end
+
+function Themes.Gold()
+    return S.Get("goldColor") or Themes.FooterColors().muted
 end
 
 function Themes.Dim()
@@ -136,6 +142,7 @@ Themes.Register({ id = "gilded", name = ns.L("Gilded"), paid = true, look = {
 } })
 
 S.OnChange(function(key)
+    if COLOR_KEYS[key] then return Themes.Repaint() end
     if key ~= "theme" then return end
     local id = S.Get("theme")
     if themes[id] and not Themes.Unlocked(id) then ns.Print(TEXT_LOCKED:format(themes[id].name)) end

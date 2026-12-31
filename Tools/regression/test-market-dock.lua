@@ -136,8 +136,8 @@ local Window = {
     end,
     HidePage = function(key) if ns.Market.Pages[key].built then ns.Market.Pages[key].Hide() end end,
     Covering = function() return covering ~= nil end,
-    Cover = function(to, onAside)
-        covering = { to = to, aside = onAside }
+    Cover = function(to, onAside, tabsDrop)
+        covering = { to = to, aside = onAside, drop = tabsDrop }
         window:Show()
     end,
     Uncover = function()
@@ -184,7 +184,8 @@ ns = {
                 end
                 return row
             end,
-            Style = function(_, after, tabs) row.after, row.copies = after, tabs; row.styled = (row.styled or 0) + 1 end,
+            Style = function(_, tabs) row.copies = tabs; row.styled = (row.styled or 0) + 1 end,
+            Place = function() row.last, row.first, row.placed = row.buttons[4], ah.BuyTab, row.styled end,
             Paint = function(_, key) row.picked = key end,
         },
         Move = {
@@ -355,14 +356,17 @@ check("with Post With Keys off, the panel takes no keys", panel.keys == false)
 check("Farm, Price Graph, Reagents, Ledger and Writs tabs go on Blizzard's window", row and row.shown
     and row.parent == ah and #row.pages == 5 and row.pages[1].key == "farm" and row.pages[2].key == "prices"
     and row.pages[3].key == "reagents" and row.pages[2].label == "Price Graph" and row.pages[5].key == "writs")
-check("after Blizzard's Auctions tab, drawn from Blizzard's own tabs", row.after == ah.AuctionsTab
-    and row.copies == ah.Tabs)
+check("drawn from Blizzard's own three tabs, then placed", #row.copies == 3 and row.copies[1] == ah.BuyTab
+    and row.copies[2] == ah.SellTab and row.copies[3] == ah.AuctionsTab and row.placed == row.styled)
 check("none picked while the panel shows", row.picked == nil)
 local styled = row.styled
 RunTimers()
 check("and drawn again a frame later, once a skin has had its turn", row.styled == styled + 1)
-check("QoL's Scan Prices follows the last one shown", ns.MarketAuctionTabs() == row.buttons[#row.buttons - 1]
-    and row.pages[#row.pages].key == "writs")
+local lastTab, rowStart = ns.MarketAuctionTabs()
+local scanTab
+ns.AuctionTabsPlaced = function() scanTab = ns.MarketAuctionTabs() end
+check("QoL's Scan Prices hears the last tab placed and the first of its row", lastTab == row.buttons[4]
+    and rowStart == ah.BuyTab)
 
 local watchLine = made[1] == clicks and made[2] or made[1]
 check("with nothing on your watch list under your price, no watch line", watchLine.text and not watchLine.shown)
@@ -475,20 +479,19 @@ function lib:CreateTab()
 end
 ah:Open()
 RunTimers()
-check("with no tab of another addon, they follow Blizzard's", row.after == ah.AuctionsTab)
+local placed = row.placed
 lib:CreateTab()
-check("one made once they are placed is followed at once, not covered until the next visit",
-    row.after == lib.internalState.Tabs[1])
-local placed = row.styled
+check("another addon's tab made once they are placed places them again at once, not on the next visit",
+    row.placed == placed + 1)
+placed = row.placed
 ah:Close()
 lib:CreateTab()
-check("with the auction house closed, a new one waits for the next visit", row.styled == placed)
+check("with the auction house closed, a new one waits for the next visit", row.placed == placed)
 ah:Open()
-check("another addon's tabs after Blizzard's are followed, not covered", row.after == lib.internalState.Tabs[2])
-placed = row.styled
+check("which places them", row.placed == placed + 1)
+placed = row.placed
 lib:CreateTab()
-check("and a later visit places them once for each new one", row.styled == placed + 1
-    and row.after == lib.internalState.Tabs[3])
+check("and a later visit places them once for each new one", row.placed == placed + 1)
 ah:Close()
 lib = nil
 
@@ -541,13 +544,16 @@ marketOn = true
 settings.postKeys = false
 ah:Close()
 settings.fullWindow = true
+row.drop = 36
 Window.Open = function(page) opened = page; window:Show() end
 ah:Open()
 check("with Full Window on, The Market's window covers Blizzard's", covering and covering.to == ah and window.shown)
+check("down to the tabs' last row", covering.drop == 36)
 check("Blizzard's window is faded out, not hidden", ah.alpha == 0 and ah.shown)
 check("and keeps its own strata, so the window covers it from one above", ah.strata == "MEDIUM")
-check("and the panel and the tabs under Blizzard's window stay away", not Dock.Shown() and not row.shown
-    and ns.MarketAuctionTabs() == nil)
+check("and the panel and the tabs under Blizzard's window stay away", not Dock.Shown() and not row.shown)
+check("Scan Prices goes back beside Blizzard's Auctions tab, under the window that covers it",
+    scanTab == ah.AuctionsTab)
 check("Professions' panels sit beside the window", ns.MarketAuctionWindow() == window)
 check("bag items and Farm's Sell count it as at the auction house", Dock.AtAuction())
 check("nothing sits above Blizzard's window", buttons == 0)
@@ -558,6 +564,7 @@ check("right-clicking a bag item opens the window's Sell with it", opened == "se
 
 covering.aside()
 check("its Blizzard button fades Blizzard's window back in and lets go of it", ah.alpha == 1 and not covering)
+check("and Scan Prices follows the last tab again", scanTab == row.buttons[4])
 check("with the panel and the tabs under it, as without Full Window", Dock.Shown() and row.shown
     and ah.strata == "HIGH")
 local back = lastButton

@@ -58,6 +58,7 @@
     <Script file="UI\Writs.lua"/>
     <Script file="UI\Handin.lua"/>
     <Script file="UI\Sell.lua"/>
+    <Script file="UI\SellCover.lua"/>
     <Script file="UI\Auctions.lua"/>
     <Script file="UI\Reagents.lua"/>
     <Script file="UI\Prices.lua"/>

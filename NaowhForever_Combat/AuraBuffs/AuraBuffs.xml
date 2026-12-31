@@ -5,6 +5,7 @@
     <Script file="Data\BuffReminders.lua"/>
     <Script file="Data\Campfire.lua"/>
     <Script file="BuffReminders.lua"/>
+    <Script file="Conjured.lua"/>
     <Script file="CampReader.lua"/>
     <Script file="LowHealth.lua"/>
     <Script file="View\Style.lua"/>
@@ -23,4 +24,6 @@
     <Script file="UI\BuffMenu.lua"/>
     <Script file="UI\BuffReminders.lua"/>
     <Script file="UI\BuffsCard.lua"/>
+    <Script file="UI\Conjured.lua"/>
+    <Script file="UI\ConjuredCard.lua"/>
 </Ui>

@@ -51,17 +51,20 @@ local account, printed, buttons = {}, {}, {}
 local menu, prompt, confirm, copied, tips
 local ready = true
 
-local ah = { sent = {} }
+local ah = {}
 local categories = {}
-function categories:SetSelectedCategory(a, b, c) self.picked = { a, b, c } end
+function categories:IsWoWTokenCategorySelected() return false end
 function categories:GetSelectedCategory() return unpack(self.picked or {}, 1, 3) end
 function ah:GetCategoriesList() return categories end
-function ah:SetDisplayMode() end
+function ah:GetDisplayMode() return "buy" end
+function ah:GetAlpha() return 1 end
+function ah:GetBrowseSearchContext() return 1 end
+function ah:GetSortsForContext() return {} end
 ah.SearchBar = { SearchBox = { GetSearchString = function() return ah.typed or "" end },
     FilterButton = { CalculateFiltersArray = function() return ALL end } }
-function ah.SearchBar:SetSearchText(text) ah.typed = text end
 function ah.SearchBar:GetLevelFilterRange() return ah.min or 0, 0 end
-function ah:SendBrowseQuery(text) self.sent[#self.sent + 1] = text end
+function ah:SendBrowseQuery() end
+function ah:HookScript(_, fn) self.close = fn end
 
 local function Menu(owner, generator)
     menu = { owner = owner, items = {} }
@@ -127,6 +130,7 @@ ns.Shared = {
     Items = { Name = function() return "" end, QualityColor = function() return nil end,
         QualityHex = function() return "" end, OnLoaded = function(ids) loadedAsked = #ids end },
     Parts = {
+        MouseBack = function(link, when) link.goesBack = when end,
         SearchBox = function(parent, _, onChange)
             local box = Frame("EditBox", parent)
             box.text = ""
@@ -277,7 +281,7 @@ check("a new search shows at the top at once", Names() == "Linen Cloth,Copper Or
 
 row = Rows()[2]
 row.scripts.OnClick(row, "LeftButton")
-check("clicking a search runs it in Blizzard's window", ah.sent[#ah.sent] == "Copper Ore" and ah.typed == "Copper Ore"
+check("clicking a search runs it and moves it to the top", browsed[#browsed] == "Copper Ore"
     and Names() == "Copper Ore,Linen Cloth")
 ah:SendBrowseQuery("Tin Ore")
 row = Rows()[2]
@@ -320,6 +324,10 @@ Click("Save Search")
 check("the same search again is not kept twice", Names() == "Copper Ore,Iron Ore"
     and printed[#printed] == "That search is already on the list.")
 ah.typed, ah.min, categories.picked = "", 0, nil
+Click("Save Search")
+check("with nothing typed the last search run is the one saved", Names() == "Copper Ore,Iron Ore"
+    and printed[#printed] == "That search is already on the list.")
+ah.close()
 Click("Save Search")
 check("an empty window saves nothing", printed[#printed] == "Type a search or pick a category in the auction house first.")
 
@@ -392,9 +400,9 @@ ready = false
 pick.click()
 menu.items[1].pick()
 row = Rows()[1]
-local sent = #ah.sent
+local sent = #browsed
 row.scripts.OnClick(row, "LeftButton")
-check("a search waits while the auction house is busy", #ah.sent == sent and next(readyFrames) ~= nil)
+check("a search waits while the auction house is busy", #browsed == sent and next(readyFrames) ~= nil)
 Buy.Hide()
 check("and leaving the page drops it", next(readyFrames) == nil)
 ready = true
@@ -429,27 +437,29 @@ check("Search All is not offered on Recent", not allButton.shown)
 pick.click()
 menu.items[2].pick()
 local terms = #Searches.Lists()[1].searches
-check("a list with searches offers Search All", allButton.shown and allButton.label == "Search All")
+check("a list with searches offers Search All", allButton.shown and allButton.label == "Search All"
+    and not allButton.goesBack())
 local note
 local function FindNote(f)
     if f.kind == "FontString" and f.text == "Click a search to run it. Right-click it for more." then note = f end
     for _, child in ipairs(f.children) do FindNote(child) end
 end
 FindNote(root)
+browsed = {}
 allButton.click()
-check("which sends its first search and offers Stop", #browsed == 1 and allButton.label == "Stop"
+check("which sends its first search and offers Stop", #browsed == 1 and allButton.label == "Stop" and not allButton.goesBack()
     and note.text == "Searching 1 of " .. terms)
 browseResults = { { itemKey = { itemID = 10, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 }, minPrice = 150,
     totalQuantity = 5 } }
 for _ = 1, terms do FireEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED") end
 local found = FoundRows()
 check("then lists what every search found, one row an item, with its price and how many", #browsed == terms
-    and allButton.label == "Back" and #found == 1 and found[1].line.text == "150c each, 5 listed"
+    and allButton.label == "Back" and allButton.goesBack() and #found == 1 and found[1].line.text == "150c each, 5 listed"
     and not found[1].act.shown and #Rows() == 0 and loadedAsked == 1)
 check("with how many it found", note.text == "1 items from " .. terms .. " searches. Click one to search for it.")
 env.C_Item.GetItemNameByID = function(id) return id == 10 and "Thorium Ore" or nil end
 found[1].scripts.OnClick(found[1], "LeftButton")
-check("a click searches for that item by its exact name", ah.sent[#ah.sent] == "Thorium Ore")
+check("a click searches for that item by its exact name", browsed[#browsed] == "Thorium Ore")
 allButton.click()
 check("Back shows the list's searches again", #FoundRows() == 0 and #Rows() == terms and allButton.label == "Search All")
 pick.click()

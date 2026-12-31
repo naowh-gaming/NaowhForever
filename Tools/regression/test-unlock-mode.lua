@@ -1,6 +1,7 @@
 -- Run with Lua 5.1 from the repository root: The HUD Editor's movers, run against frame stubs
 -- with real geometry. Drags, arrow keys, typed X and Y and Center save the element CENTER on
--- the screen centre; a drag lines up on guides and even gaps; Anchor ties an element to another
+-- the screen centre, or on the screen edge it is near, which it then keeps its distance from on a
+-- screen of another size; a drag lines up on guides and even gaps; Anchor ties an element to another
 -- so it follows from the side picked on the tag or the target's tabs, keeping a typed gap; the Elements panel finds, hides and locks
 -- them; every change can be undone; Shift-click selects several to move, align and space
 -- together; layouts keep every position under a name; and the anchors and snap switch from
@@ -1098,6 +1099,20 @@ Fire(keys, "OnKeyDown", "ESCAPE")
 tailFollows = nil
 DragBy(leadMover, lead, 0, 3)
 Check(Near(lead:GetBottom(), leadBottom + 3), "once it keeps its own spot, a drag snaps to it again")
+-- The Simple Campfire saves its left edge, which Undo does not keep: undoing its drag must not
+-- save the bag at the spot it followed to.
+tailFollows = "Lead"
+leadMover._placement.save = function()
+    local x, y = lead:GetLeft(), select(2, Center(lead))
+    lead:ClearAllPoints()
+    lead:SetPoint("LEFT", UIParent, "BOTTOMLEFT", x, y)
+end
+DragBy(leadMover, lead, 0, 5)
+DragBy(leadMover, lead, 0, 200)
+Check(ns.HudEditor.Snapshot().spots.Tail == nil, "while it follows, Undo and layouts leave it out")
+Fire(toolbar._undo, "OnClick")
+Check(#tailSaved == 0 and Near(tail:GetLeft(), lead:GetRight() + 15) and Near(select(2, Center(tail)), lead:GetBottom()),
+    "undoing a drag of the element it follows leaves it beside it")
 leadMover:Hide()
 tailMover:Hide()
 ns.HideUnlockMode()
@@ -1275,6 +1290,91 @@ UI.ClearMoverSelection()
 UI.PickAnchorFor(ownMover)
 Check(tag.item ~= ownMover._placement, "an element that keeps its own anchor is not picked for one")
 UI.DropAnchor(nil)
+ns.HideUnlockMode()
+
+-- Near a screen edge (a gap under a twelfth of the screen, 90 up and down and 160 across here) an
+-- element is saved from that edge, so on a shorter screen a bar along the top and the text below it
+-- both keep their place. Away from the edges it is saved from the centre, as before.
+local function SavedAt(saved, spot, x, y)
+    local pos = Last(saved)
+    return pos and pos.point == "CENTER" and pos.relPoint == spot and Near(pos.x, x) and Near(pos.y, y)
+end
+local function Replay(frame, saved)
+    local pos = Last(saved)
+    frame:ClearAllPoints()
+    frame:SetPoint(pos.point, UIParent, pos.relPoint, pos.x, pos.y)
+end
+settings.guides, settings.anchoredTo = false, nil
+ns.ShowUnlockMode()
+local topBar, topBarMover, topBarSaved = Display("Edge Bar", 1900, 26, 0, 524)
+local biome, biomeMover, biomeSaved = Display("Edge Text", 160, 20, 0, 490)
+local middle, middleMover, middleSaved = Display("Edge Middle", 60, 20, 200, -100)
+local corner, cornerMover, cornerSaved = Display("Edge Corner", 60, 20, 800, -500)
+Flush()
+DragBy(topBarMover, topBar, 0, -1)
+Check(SavedAt(topBarSaved, "TOP", 0, -17), "a bar along the top is saved from the top, a wide one still from the middle across")
+DragBy(biomeMover, biome, 5, -1)
+Check(SavedAt(biomeSaved, "TOP", 5, -51) and Near(select(2, Center(biome)), 1029), "so is a text under it, where it was dropped")
+DragBy(middleMover, middle, 5, 0)
+Check(SavedAt(middleSaved, "CENTER", 205, -100), "the middle of the screen is saved from the centre")
+UI.SelectMover(cornerMover)
+Fire(keys, "OnKeyDown", "LEFT")
+Check(SavedAt(cornerSaved, "BOTTOMRIGHT", -161, 40), "an arrow key saves a corner from that corner")
+
+local gap = topBar:GetBottom() - biome:GetTop()
+W, H = 1600, 900
+Replay(topBar, topBarSaved)
+Replay(biome, biomeSaved)
+Replay(middle, middleSaved)
+Replay(corner, cornerSaved)
+Check(Near(H - topBar:GetTop(), 4) and Near(topBar:GetBottom() - biome:GetTop(), gap),
+    "on a smaller screen the bar and the text keep their distance from the top and each other")
+Check(Near(select(1, Center(middle)) - W / 2, 205) and Near(W - corner:GetRight(), 131) and Near(corner:GetBottom(), 30),
+    "the middle keeps its distance from the centre, the corner from its corner")
+W, H = 1920, 1080
+Replay(topBar, topBarSaved)
+Replay(biome, biomeSaved)
+Replay(middle, middleSaved)
+Replay(corner, cornerSaved)
+
+local Spot = ns.HudEditor.Spot
+Check(select(3, Spot(biome, 0, 440)) == "CENTER" and select(3, Spot(biome, 0, 441)) == "TOP", "a gap of a twelfth is not near")
+Check(select(3, Spot(biome, -801, 0)) == "LEFT" and select(3, Spot(biome, 0, -441)) == "BOTTOM"
+    and select(3, Spot(biome, -801, 441)) == "TOPLEFT", "each side counts on its own")
+local half = NewFrame("Frame", UIParent)
+half:SetSize(160, 20)
+function half:GetEffectiveScale() return 0.5 end
+local _, halfY, halfSpot = Spot(half, 0, 1000)
+Check(halfSpot == "TOP" and Near(halfY, -80), "a scaled element is measured in its own units")
+
+DragBy(biomeMover, biome, 0, -400)
+Check(SavedAt(biomeSaved, "CENTER", 5, 89), "dragged to the middle it is saved from the centre")
+Fire(toolbar._undo, "OnClick")
+Check(SavedAt(biomeSaved, "TOP", 5, -51) and Near(select(2, Center(biome)), 1029), "Undo puts it back on the edge")
+Fire(toolbar._redo, "OnClick")
+Check(SavedAt(biomeSaved, "CENTER", 5, 89), "and Redo in the middle")
+Fire(toolbar._undo, "OnClick")
+
+settings.anchoredTo = { ["Edge Text"] = { target = "Edge Bar", side = "BOTTOM", x = 0, y = -8 } }
+DragBy(topBarMover, topBar, 0, -2)
+Check(SavedAt(topBarSaved, "TOP", 0, -19) and SavedAt(biomeSaved, "TOP", 0, -50),
+    "an element carried along by its anchor is saved from the edge too")
+settings.anchoredTo = nil
+
+Entry(Menu(), "Save as New Layout").fn()
+prompt.accept("Edges")
+Check(settings.layouts.Edges.spots["Edge Text"][3] == "TOP", "a layout keeps the edge")
+DragBy(biomeMover, biome, 0, -400)
+Entry(Menu(), "Edges").fn()
+Check(SavedAt(biomeSaved, "TOP", 0, -50), "and puts the element back on it")
+settings.layouts.Old = { spots = { ["Edge Text"] = { 12, 480 } }, anchors = {} }
+Entry(Menu(), "Old").fn()
+Check(SavedAt(biomeSaved, "CENTER", 12, 480), "a layout from before is still read from the centre")
+
+local pos = UI.CenterPosition(biome)
+Check(pos.point == "CENTER" and pos.relPoint == "TOP" and Near(pos.x, 12) and Near(pos.y, -60)
+    and Near(select(2, Center(biome)), 1020), "a popup dragged on its own is saved the same way")
+settings.guides, settings.layouts, settings.layout = nil, nil, nil
 ns.HideUnlockMode()
 
 print(("test-unlock-mode: %d checks passed"):format(checks))

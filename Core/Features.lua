@@ -24,6 +24,7 @@ ns.FEATURES = {
         deleteConfirm = false,
         lootConfirm = false,
         lootBindConfirm = false,
+        autoGreed = false,
         lockboxSkill = false,
         openContainers = false,
         questSellPrice = false,
@@ -161,6 +162,7 @@ ns.FEATURES = {
         hideScreenshot = false,
         skipCinematics = false,
         hideAlerts = false,
+        moveAlerts = false,
         hideEventToasts = false,
         hideZoneText = false,
         hideBagBar = false,
@@ -194,6 +196,7 @@ ns.FEATURES = {
         waypointZygor = false,
         waypointObjectives = false,
         waypointDownArrows = false,
+        waypointMetric = false,
     },
     topBar = {
         enabled = true,
@@ -364,6 +367,8 @@ ns.FEATURES = {
         barCheckNotice = false,
     },
     auraBuffs = {
+        conjured = false, conjuredSolo = false, conjuredAnnounce = false, conjuredManual = false,
+        conjuredAuto = false,
         hideSacrificeWithLink = false,
         enabled = true,
         raidBuffs = false,
@@ -412,7 +417,7 @@ ns.FEATURES = {
         enabled = false, squareIcons = false, specialtyColors = false, mainFree = true, quickActions = false,
         questLast = false, compactHeader = false, quickShortcut = false, showReals = false,
         splitSets = false, combineStacks = false, markLook = false, holdPlaces = false,
-        newKinds = false,
+        newKinds = false, withCharacter = false,
     },
     glimmer = {
         enabled = false,

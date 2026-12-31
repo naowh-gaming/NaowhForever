@@ -16,7 +16,7 @@ local Collection = C_TransmogCollection
 local J = ns.Journal
 local S = J.Settings
 local Refused = ns.Shared.Items.Refused
-local ClassCanUse = ns.Shared.Items.ClassCanUse
+local ClassCanUse, ClassCanWear = ns.Shared.Items.ClassCanUse, ns.Shared.Items.ClassCanWear
 local ClassLocks = ns.Shared.ClassLocks
 local BisSlotsFor = ns.Shared.Items.SlotsFor
 local IsBisItem = ns.IsBisItem
@@ -105,14 +105,18 @@ function Loot.LevelFits(level, filters)
 end
 local LevelFits = Loot.LevelFits
 
-function Loot.Usable(itemID)
+function Loot.Usable(itemID, ownArmor)
     local classes = ClassLocks[itemID]
     if classes then
         classBit = classBit or 2 ^ (select(3, UnitClass("player")) - 1)
         if math.floor(classes / classBit) % 2 == 0 then return false end
     end
     local facts = J.Facts(itemID)
-    return facts == nil or ClassCanUse(playerClass, facts)
+    if facts == nil or ClassCanUse(playerClass, facts) then return true end
+    if ownArmor or Loot.Rank(itemID) == nil then return false end
+    local SW = ns.StatWeights
+    if SW and SW.Class() ~= playerClass then return false end
+    return ClassCanWear(playerClass, facts, UnitLevel("player"))
 end
 
 function Loot.Rank(itemID)
@@ -295,7 +299,7 @@ end
 
 function Loot.ListNewLooks(items, filters, new, looks)
     for i = 1, #items do
-        if Shown(items[i], filters) then
+        if (not filters.usableOnly or Loot.Usable(items[i], true)) and Shown(items[i], filters) then
             local look = Appearance(items[i])
             if look ~= nil then looks = looks + 1 end
             if look == false then new = new + 1 end

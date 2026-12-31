@@ -68,12 +68,15 @@ GAME.ART = {
 }
 local SAMPLE = { name = ns.L("Mage Trainer"), yards = 312, seconds = 45 }
 local STATES = {
-    { key = "world", label = "On Screen", tip = "The spot ahead of you, 312 yards away." },
+    { key = "world", label = "On Screen", tip = "The spot ahead of you." },
     { key = "edge", label = "Off Screen", tip = "The spot off to your right." },
     { key = "arrived", label = "Arrived", tip = "You reached it." },
 }
 
-local TEXT_YARDS = ns.L(" yd")
+local DISTANCE = {
+    METERS_PER_YARD = 0.9144, METERS_PER_KM = ns.QoLConstants.THOUSAND,
+    YARDS = ns.L(" yd"), METERS = ns.L("%d m"), KM = ns.L("%.1f km"),
+}
 local TEXT_WALK = ns.L("about %d:%02d")
 local TEXT_ARRIVED = ns.L("Arrived")
 local TEXT_CLEAR = ns.L("Clear the waypoint")
@@ -95,8 +98,19 @@ local function On()
 end
 ns.WaypointPinOn = On
 
-local function Yards(yards)
-    return BreakUpLargeNumbers(math.floor(yards + ROUND)) .. TEXT_YARDS
+local function RoundedDistance(yards, metric)
+    return math.floor((metric and yards * DISTANCE.METERS_PER_YARD or yards) + ROUND)
+end
+
+function DISTANCE.Text(distance, metric)
+    if not metric then return BreakUpLargeNumbers(distance) .. DISTANCE.YARDS end
+    if distance < DISTANCE.METERS_PER_KM then return DISTANCE.METERS:format(distance) end
+    return DISTANCE.KM:format(distance / DISTANCE.METERS_PER_KM)
+end
+
+function DISTANCE.Sample(yards)
+    local metric = S.Get("waypointMetric")
+    return DISTANCE.Text(RoundedDistance(yards, metric), metric)
 end
 
 local function Walk(seconds)
@@ -348,7 +362,7 @@ function Look.PaintPin(pin, o)
     card.note:SetText(o.note or "")
     card:SetHeight(CARD_H + (o.note and NOTE_SIZE + LINE_GAP or 0))
     local walk = o.seconds and not arrived and Walk(o.seconds) or ""
-    card.dist:SetText(arrived and TEXT_ARRIVED or Yards(o.yards))
+    card.dist:SetText(arrived and TEXT_ARRIVED or o.distanceText)
     card.time:SetText(walk)
     local row = card.dist:GetStringWidth() + (walk ~= "" and TIME_GAP + card.time:GetStringWidth() or 0)
     local left = o.icon and CARD_PAD + CARD_ICON + ICON_GAP or CARD_PAD
@@ -427,7 +441,7 @@ function Look.PaintNav(nav, o)
         game.arrow:SetShown(turn and forever)
         game.arrow:SetRotation((o.angle or 0) - GAME.QUARTER)
     end
-    nav.dist:SetText(o.mode == "arrived" and TEXT_ARRIVED or Yards(o.yards))
+    nav.dist:SetText(o.mode == "arrived" and TEXT_ARRIVED or o.distanceText)
     local skip = o.canSkip == true
     if nav.skip:IsShown() ~= skip then
         nav.skip:SetShown(skip)
@@ -464,7 +478,7 @@ local lastX, lastY
 local outside = false
 local shown = {}
 local dirty = true
-local paintedMode, paintedSide, paintedYards, paintedSeconds
+local paintedMode, paintedSide, paintedDistance, paintedSeconds
 local knownSpeed = 0
 local sampleYards, sampleAt, closing
 local NavSample = { name = ns.L("Mage Trainer"), sub = "Thunder Bluff", yards = 312, mode = "world", angle = math.pi / 2 }
@@ -648,13 +662,14 @@ local function WalkSeconds(yards)
 end
 
 local function Changed(mode, side, yards, seconds)
-    local wholeYards, wholeSeconds = Whole(yards + ROUND), Whole((seconds or NO_TIME) + ROUND)
-    if not dirty and mode == paintedMode and side == paintedSide and wholeYards == paintedYards
+    local distance = RoundedDistance(yards, shown.metric)
+    local wholeSeconds = Whole((seconds or NO_TIME) + ROUND)
+    if not dirty and mode == paintedMode and side == paintedSide and distance == paintedDistance
         and wholeSeconds == paintedSeconds then
         return false
     end
     dirty = false
-    paintedMode, paintedSide, paintedYards, paintedSeconds = mode, side, wholeYards, wholeSeconds
+    paintedMode, paintedSide, paintedDistance, paintedSeconds = mode, side, distance, wholeSeconds
     return true
 end
 
@@ -662,8 +677,10 @@ local function Paint(mode, side, yards, seconds, angle)
     shown.angle = angle
     if Changed(mode, side or "", yards, seconds) then
         shown.yards, shown.seconds, shown.mode = yards, seconds, mode
+        local showNav = nav:IsShown()
+        if shown.card or showNav then shown.distanceText = DISTANCE.Text(paintedDistance, shown.metric) end
         Look.PaintPin(pin, shown)
-        if nav:IsShown() then Look.PaintNav(nav, shown) end
+        if showNav then Look.PaintNav(nav, shown) end
     else
         Look.Turn(pin, angle)
         Look.Turn(nav, angle)
@@ -766,6 +783,7 @@ local function Retitle()
     local quest = kind == types.Quest and C_SuperTrack.GetSuperTrackedQuestID() or details and details.quest
     shown.objectives = Objectives(quest, details)
     shown.down = S.Get("waypointDownArrows")
+    shown.metric = S.Get("waypointMetric")
     shown.sub = shown.note and where and (shown.note .. St.PLACE_DOT .. where) or shown.note or where
     local route, at, n = ns.WaypointRoute()
     shown.onRoute = placed and route ~= nil
@@ -795,6 +813,7 @@ local function Camp()
     if not info or not info.camp then return false end
     local o = { name = info.label or info.title, yards = 0, mode = "world",
         shape = S.Get("waypointShape"), style = S.Get("waypointStyle") }
+    o.distanceText = DISTANCE.Sample(o.yards)
     HUD.Context(o, true, info.quest)
     PlaceNav()
     nav:SetAlpha(S.Get("waypointNavAlpha") or 1)
@@ -819,6 +838,7 @@ local function Detach()
     if unlocked and On() then
         PlaceNav()
         NavSample.style = S.Get("waypointStyle")
+        NavSample.distanceText = DISTANCE.Sample(NavSample.yards)
         Look.PaintNav(nav, NavSample)
         nav:Show()
     elseif not Camp() then
@@ -977,6 +997,10 @@ end
 events:SetScript("OnEvent", OnEvent)
 
 hooksecurefunc(S, "Set", function(key)
+    if key == "waypointMetric" and navFrame then
+        shown.metric, dirty = S.Get(key), true
+        return
+    end
     if key == "enabled" or (type(key) == "string" and key:find("^waypoint") and key ~= "waypointNavPos") then
         Apply()
     end
@@ -1013,6 +1037,7 @@ local function PaintPreview(preview, state)
     local o = preview.o or {}
     preview.o = o
     o.name, o.yards = SAMPLE.name, SAMPLE.yards
+    o.distanceText = DISTANCE.Sample(o.yards)
     o.seconds = S.Get("waypointTime") and SAMPLE.seconds or nil
     o.shape, o.card, o.beam = S.Get("waypointShape"), S.Get("waypointCard"), S.Get("waypointBeam")
     o.style = S.Get("waypointStyle")
@@ -1098,6 +1123,27 @@ local function Summary(store)
     return SHAPE_CHOICES[1][store.Get("waypointShape")] .. TEXT_PIN
 end
 
+function DISTANCE.Slider(key, label, range, help)
+    local function Row(unit, limits, scale)
+        return { key = key, label = label, help = help, slider = limits, unit = unit, scale = scale }
+    end
+    local factor = DISTANCE.METERS_PER_YARD
+    local meters = Row("m", { math.floor(range[1] * factor + ROUND), math.floor(range[2] * factor + ROUND), 1 }, 1 / factor)
+    local yards = Row("yd", range)
+    local fine = Row("yd", { range[1], range[2], 1 }, 1)
+    return function(metric)
+        if metric then return meters end
+        if (S.Get(key) or 0) % range[3] ~= 0 then return fine end
+        return yards
+    end
+end
+
+DISTANCE.fade = DISTANCE.Slider("waypointFadeNear", "Fade Up Close", FADE_NEAR_RANGE,
+    "Fades the pin as you get this close, so it does not cover what you came for.")
+DISTANCE.arrive = DISTANCE.Slider("waypointArrive", "Arrival Distance", ARRIVE_RANGE,
+    "How close counts as there: a map waypoint clears.")
+DISTANCE.rows = {}
+
 local ROWS = {
     Settings.Group("Guide Addons"),
     FollowRow(GUIDES[1], "Follow Polestar", "Uses Polestar's guide target for the world pin."),
@@ -1132,14 +1178,13 @@ local ROWS = {
     { key = "waypointCardAlpha", label = "Background Opacity", slider = ALPHA_RANGE, unit = "%",
       scale = PERCENT_SCALE, needs = "waypointCard",
       help = "How solid the card behind the name and distance is; at 0% only the text shows." },
+    { key = "waypointMetric", label = "Use Metric Units", toggle = true,
+      help = "Show meters and kilometers on the pin and Navigator Bar, and meters for Fade Up Close and Arrival Distance." },
     { key = "waypointTime", label = "Walking Time", toggle = true, needs = "waypointCard",
       help = "How long it takes to get there at your speed." },
     { key = "waypointBeam", label = "Line to the Ground", toggle = true,
       help = "A line from the pin down to a map pin's or corpse's spot." },
-    { key = "waypointFadeNear", label = "Fade Up Close", slider = FADE_NEAR_RANGE, unit = "yd",
-      help = "Fades the pin as you get this close, so it does not cover what you came for." },
-    { key = "waypointArrive", label = "Arrival Distance", slider = ARRIVE_RANGE, unit = "yd",
-      help = "How close counts as there: a map waypoint clears." },
+    DISTANCE.rows,
     { key = "waypointEdge", label = "Edge Arrow Off Screen", toggle = true,
       help = "Keeps the pin near the middle of the screen, pointing the way, when the spot is off screen or far to one side." },
     { key = "waypointNav", label = "Navigator Bar", toggle = true,
@@ -1164,5 +1209,9 @@ Settings.Page("QoL/Interface", S):Card({
     help = "Marks the spot you are heading to in the world, with its distance. A waypoint you place on the map is tracked for you.",
     summary = Summary,
     studio = { height = STAGE_H, states = STATES, new = NewPreview, paint = PaintPreview },
-    rows = ROWS,
+    rows = function()
+        local metric = S.Get("waypointMetric")
+        DISTANCE.rows[1], DISTANCE.rows[2] = DISTANCE.fade(metric), DISTANCE.arrive(metric)
+        return ROWS
+    end,
 })

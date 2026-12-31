@@ -4,6 +4,7 @@ local ns = _G.NaowhForever
 local J = ns.Journal
 local S = J.Settings
 local Team = J.Team
+local Items = ns.Shared.Items
 
 local KEEP = 10
 local MINUTE, HOUR = J.C.SECONDS_PER_MINUTE, 3600
@@ -20,7 +21,8 @@ local EACH_LINE = "[^\n]+"
 local LINK_AND_ROLLS = "^(.-)\t(.*)$"
 local MAGIC = "([%(%)%.%%%+%-%*%?%[%]%^%$])"
 local NAME = "%%%%s"
-local EVENTS = { "ENCOUNTER_START", "ENCOUNTER_END", "PLAYER_ENTERING_WORLD", "CHAT_MSG_SYSTEM" }
+local MASTER_LOOT = Enum.LootMethod.Masterlooter
+local EVENTS = { "ENCOUNTER_START", "ENCOUNTER_END", "PLAYER_ENTERING_WORLD", "CHAT_MSG_SYSTEM", "CHAT_MSG_LOOT" }
 
 local TEXT_RECORD = ns.L("New record on %s: %s, was %s.")
 
@@ -126,7 +128,7 @@ local function Gather(encounterID)
     local boss = BossFor(encounterID)
     local record = boss and J.Kills.Record(boss)
     if not (record and C_LootHistory) or #record.at == 0 then return end
-    local offset = time() - GetTime()
+    local offset = time() - C_LootHistory.GetLootHistoryTime() / MILLISECONDS
     wipe(lines)
     for _, drop in ipairs(C_LootHistory.GetSortedDropsForEncounter(encounterID) or EMPTY) do
         GatherDrop(record, drop, offset)
@@ -137,6 +139,30 @@ local function Gather(encounterID)
         wipe(list)
         linePool[#linePool + 1] = list
     end
+end
+
+local function KillThatDropped(id)
+    local newest, record
+    local now = time()
+    for key, kept in pairs(Mine(false) or EMPTY) do
+        local boss = BossFor(key)
+        local at = boss and type(kept) == "table" and type(kept.at) == "table" and kept.at[#kept.at]
+        if type(at) == "number" and now - at <= DROP_WINDOW and (not newest or at > newest) then
+            for _, loot in ipairs(boss.loot or EMPTY) do
+                if loot == id then newest, record = at, kept end
+            end
+        end
+    end
+    return record
+end
+
+local function KeepGiven(text)
+    if C_PartyInfo.GetLootMethod() ~= MASTER_LOOT then return end
+    local link, id, name = Items.GroupLoot(text)
+    local record = name and KillThatDropped(id)
+    if not record then return end
+    local given, i = Alongside(record, "given"), #record.at
+    given[i] = (given[i] and given[i] .. DROP_LINE or "") .. link .. DROP_FIELD .. Team.KeepGiven(name)
 end
 
 local Kills = { KEEP = KEEP }
@@ -273,7 +299,7 @@ local function Add(boss, took, team)
     local now = time()
     local record = RecordFor(mine, boss.encounters[1], now)
     local at, lengths = record.at, record.took
-    local teams, drops = Alongside(record, "team"), Alongside(record, "drops")
+    local teams, drops, given = Alongside(record, "team"), Alongside(record, "drops"), Alongside(record, "given")
     local length = took and math.floor(took + ROUND)
     NewRecord(record, boss, length, now)
     if #at >= KEEP then
@@ -281,6 +307,7 @@ local function Add(boss, took, team)
         table.remove(lengths, 1)
         table.remove(teams, 1)
         table.remove(drops, 1)
+        table.remove(given, 1)
     end
     if Kills.ThisRun(boss) then
         local run = J.CharacterData(RUN_KEY)
@@ -291,6 +318,7 @@ local function Add(boss, took, team)
     lengths[#lengths + 1] = length or false
     teams[#teams + 1] = team or false
     drops[#drops + 1] = false
+    given[#given + 1] = false
     J.RedrawDungeonMaps()
     if not dungeonOf then IndexEncounters() end
     for i = 1, #killListeners do killListeners[i](boss, now, dungeonOf[boss]) end
@@ -326,6 +354,7 @@ end
 
 local function OnEvent(_, event, encounterID, _, _, _, success)
     if event == "CHAT_MSG_SYSTEM" then return OnReset(encounterID) end
+    if event == "CHAT_MSG_LOOT" then return KeepGiven(encounterID) end
     if event == "PLAYER_ENTERING_WORLD" then
         Kills.NoteRun(J.Current(), encounterID == true)
         return

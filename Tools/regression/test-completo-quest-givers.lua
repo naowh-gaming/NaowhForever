@@ -49,12 +49,13 @@ local function Load()
         Completo = { Holidays = { Read = function() end, On = function() return false end }, CharKey = function() return "Me-Realm" end, Settings = settings },
         Shared = { Places = dofile("Tools/regression/shared_places.lua") },
         CompletoQuestData = {
-            Zones = { { map = 1429, name = "Elwynn Forest", quests = { 1, 2, 3, 4, 5, 6, 7, 8, 9 } } },
+            Zones = { { map = 1429, name = "Elwynn Forest", quests = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 } } },
             Quests = { [1] = Quest("Delicate Instruments", 1, ALLIANCE_NO_HUMAN),
                 [2] = Quest("Call of Earth", 1, 0, SHAMAN), [3] = Quest("Kobold Camp Cleanup", 1),
                 [4] = Quest("Horde Only", 2), [5] = Quest("The Lost Ingots", 1), [6] = Quest("Held Back", 1),
-                [7] = Quest("Lead-in", 1), [8] = Quest("Another Way", 1), [9] = Quest("Not Offered", 1) },
-            Repeatable = {}, Dungeon = {}, Requires = { [6] = { 7 } }, Chains = {}, Events = {}, Holidays = {}, FaireSpots = {}, Exclusive = { { 3, 5 }, { 6, 8 } },
+                [7] = Quest("Lead-in", 1), [8] = Quest("Another Way", 1), [9] = Quest("Not Offered", 1),
+                [10] = Quest("The Book", 1), [11] = Quest("From the Book", 1) },
+            Repeatable = { [10] = true }, Dungeon = {}, Requires = { [6] = { 7 }, [11] = { 10 } }, Chains = {}, Events = {}, Holidays = {}, FaireSpots = {}, Exclusive = { { 3, 5 }, { 6, 8 } },
         },
     }
     function ns.OnApply(fn) local was = ns.Apply ns.Apply = function(...) was(...) fn(...) end end
@@ -174,6 +175,10 @@ Check(refreshes == before, "a map, minimap or giver asking again reads nothing w
 Fire("QUEST_TURNED_IN", 5)
 Q.Update()
 Check(refreshes == before + 1, "a quest turned in reads what you have done again")
+Check(Q.State(11) == "later", "a quest that needs a repeatable one waits for it")
+Fire("QUEST_TURNED_IN", 10)
+Q.Update()
+Check(Q.State(11) == "open", "until that one is turned in")
 before = refreshes
 clock = clock + 61
 Q.Update()

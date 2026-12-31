@@ -383,9 +383,19 @@ local function CarriedBuiltIn(category, builtIn)
     return { items = items, auras = builtIn.auras, wellFed = builtIn.wellFed }, items[1]
 end
 
-local function Outranked(item, buffs)
-    local auras = D.OUTRANKED_BY[item]
-    return auras and Find(buffs, auras)
+local function Useful(items, byItem, auras, buffs)
+    local whole, part = {}, {}
+    for _, id in ipairs(items) do
+        if byItem[id] == auras then
+            local first, second = D.OUTRANKED_BY[id], D.SECOND_OUTRANKED_BY[id]
+            if not (first and Find(buffs, first)) then
+                whole[#whole + 1] = id
+            elseif second and not Find(buffs, second) then
+                part[#part + 1] = id
+            end
+        end
+    end
+    return whole[1] and whole or part
 end
 
 local function FamilyGroup(items, byItem)
@@ -395,7 +405,9 @@ local function FamilyGroup(items, byItem)
         if need > bestNeed then best, bestNeed = i, need end
     end
     items[1], items[best] = items[best], items[1]
-    return { items = items, auras = byItem[items[1]], stronger = D.OUTRANKED_BY[items[1]] }, items[1]
+    local item = items[1]
+    local stronger = not D.SECOND_OUTRANKED_BY[item] and D.OUTRANKED_BY[item] or nil
+    return { items = items, auras = byItem[item], stronger = stronger }, item
 end
 
 local function Families(list, buffs, carriedItems, byItem, last)
@@ -404,10 +416,7 @@ local function Families(list, buffs, carriedItems, byItem, last)
         local auras = byItem[id]
         if not seen[auras] and GroupPicked(D.GROUP_KEY[id]) then
             seen[auras] = true
-            local same = {}
-            for _, other in ipairs(carriedItems) do
-                if byItem[other] == auras and not Outranked(other, buffs) then same[#same + 1] = other end
-            end
+            local same = Useful(carriedItems, byItem, auras, buffs)
             if same[1] then
                 local group, item = FamilyGroup(same, byItem)
                 local before = #list

@@ -17,6 +17,7 @@ local TEXT_EMPTY = ns.L("No battlegrounds recorded yet. Turn on Battleground His
 local TEXT_ALL = ns.L("All Battlegrounds")
 local TEXT_RECORD = ns.L("%d won of %d (%d%%)")
 local TEXT_HONOR_RATE = ns.L("%s honor an hour")
+local TEXT_REP_MATCH = ns.L("%s reputation a match")
 local TEXT_RECENT = ns.L("Recent Matches")
 local RESULTS = { won = ns.L("Won"), lost = ns.L("Lost"), draw = ns.L("Draw") }
 local SCORES = {
@@ -24,6 +25,7 @@ local SCORES = {
     { key = "hk", label = ns.L("Honorable Kills") },
     { key = "deaths", label = ns.L("Deaths") },
     { key = "honor", label = ns.L("Honor") },
+    { key = "rep", label = ns.L("Reputation") },
     { key = "damage", label = ns.L("Damage") },
     { key = "healing", label = ns.L("Healing") },
 }
@@ -58,13 +60,18 @@ local function Add(tally, match)
 end
 
 local function NewTally(name)
-    return { name = name, played = 0, won = 0, honor = 0, seconds = 0 }
+    return { name = name, played = 0, won = 0, honor = 0, seconds = 0, rep = 0, repMatches = 0 }
 end
 
 local function TallyLine(tally)
-    local rate = tally.seconds > 0 and TEXT_HONOR_RATE:format(BreakUpLargeNumbers(
-        math.floor(tally.honor * HOUR / tally.seconds))) or nil
-    return { title = tally.name, text = rate,
+    local rates = {}
+    if tally.seconds > 0 then
+        rates[1] = TEXT_HONOR_RATE:format(BreakUpLargeNumbers(math.floor(tally.honor * HOUR / tally.seconds)))
+    end
+    if tally.repMatches > 0 then
+        rates[#rates + 1] = TEXT_REP_MATCH:format(BreakUpLargeNumbers(math.floor(tally.rep / tally.repMatches)))
+    end
+    return { title = tally.name, text = rates[1] and table.concat(rates, JOIN),
         where = TEXT_RECORD:format(tally.won, tally.played, math.floor(tally.won * PERCENT / tally.played)) }
 end
 
@@ -75,7 +82,8 @@ local function MatchLine(match)
     end
     local parts = {}
     for _, score in ipairs(SCORES) do
-        parts[#parts + 1] = score.label .. " " .. BreakUpLargeNumbers(match[score.key])
+        local value = match[score.key]
+        if value then parts[#parts + 1] = score.label .. " " .. BreakUpLargeNumbers(value) end
     end
     for _, stat in ipairs(match.stats) do
         parts[#parts + 1] = stat.name .. " " .. BreakUpLargeNumbers(stat.value)
@@ -96,6 +104,9 @@ local function HistoryLines()
             maps[#maps + 1] = tally
         end
         Add(tally, match)
+        if match.rep then
+            tally.rep, tally.repMatches = tally.rep + match.rep, tally.repMatches + 1
+        end
         Add(all, match)
     end
     for _, tally in ipairs(maps) do lines[#lines + 1] = TallyLine(tally) end
@@ -167,7 +178,7 @@ Settings.Page("PvP/Battlegrounds", S):Card({
 
 Settings.Page("PvP/Battlegrounds", S):Card({
     id = "enemyTeam", name = "Enemy Team", order = 60, switch = "bgEnemies",
-    help = "The enemy team from the battleground scoreboard; click a name to target them.",
+    help = "The battleground's enemy team: click a name to target them; a bar marks those in range.",
     rows = {
         { key = "bgEnemiesPos", label = "Reset Position", buttonText = "Reset", button = ResetEnemies,
           help = "Puts the enemy team list back in its first spot." },

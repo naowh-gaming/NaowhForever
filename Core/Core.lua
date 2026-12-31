@@ -110,11 +110,16 @@ end
 
 do
     local waiting = {}
+    local TURNED_OFF = "DISABLED"
 
     local function LoadFirst(t, key)
         local entry = waiting[t] and waiting[t][key]
         if not entry then return nil end
-        local loaded = C_AddOns.LoadAddOn(entry.addon)
+        local loaded, reason = C_AddOns.LoadAddOn(entry.addon)
+        if reason == TURNED_OFF then
+            C_AddOns.EnableAddOn(entry.addon, UnitGUID("player"))
+            loaded, reason = C_AddOns.LoadAddOn(entry.addon)
+        end
         for owner, keys in pairs(waiting) do
             for k, e in pairs(keys) do
                 if e.addon == entry.addon then
@@ -127,6 +132,7 @@ do
                 setmetatable(owner, nil)
             end
         end
+        if not loaded then ns.Print(ADDON_LOAD_FAILED:format(entry.addon, _G["ADDON_" .. reason])) end
         return rawget(t, key)
     end
 
@@ -175,7 +181,7 @@ function ns.Lower(text)
     return (text:lower():gsub(LATIN_CAPITAL, LatinLower))
 end
 
-ns.CODE_BUILD = "3.3.0"
+ns.CODE_BUILD = "3.4.0"
 
 ns.THEME = {
     bg     = { r = 0x19 / 255, g = 0x1b / 255, b = 0x1d / 255 },
@@ -888,6 +894,25 @@ function ns.Tooltip(frame, title, body)
     frame:HookScript("OnLeave", OnTooltipLeave)
 end
 
+do
+local keylessFrames = {}
+local keyEvents = CreateFrame("Frame")
+keyEvents:SetScript("OnEvent", function(self, event)
+    self:UnregisterEvent(event)
+    for frame in pairs(keylessFrames) do
+        frame:EnableKeyboard(true)
+        frame:SetPropagateKeyboardInput(true)
+    end
+    wipe(keylessFrames)
+end)
+
+function ns.KeysAfterCombat(frame)
+    frame:EnableKeyboard(false)
+    keylessFrames[frame] = true
+    keyEvents:RegisterEvent("PLAYER_REGEN_ENABLED")
+end
+end
+
 local nextModalLevel = MODAL_LEVEL_BASE
 
 local shells = {}
@@ -994,6 +1019,8 @@ function ns.MakeModal(width, height, key)
         if not InCombatLockdown() then
             self:EnableKeyboard(true)
             self:SetPropagateKeyboardInput(true)
+        elseif not self:GetPropagateKeyboardInput() then
+            ns.KeysAfterCombat(self)
         end
         if nextModalLevel > MODAL_LEVEL_CAP then nextModalLevel = MODAL_LEVEL_BASE end
         nextModalLevel = nextModalLevel + MODAL_LEVEL_STEP

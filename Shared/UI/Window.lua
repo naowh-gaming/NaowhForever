@@ -60,6 +60,8 @@ local function OnShow(frame)
     if not (frame.keysLayer or InCombatLockdown()) then
         frame:EnableKeyboard(true)
         frame:SetPropagateKeyboardInput(true)
+    elseif not (frame.keysLayer or frame:GetPropagateKeyboardInput() or frame:IsProtected()) then
+        ns.KeysAfterCombat(frame)
     end
     if pendingBack then
         Parts.SetBack(frame, pendingBack, pendingBackText)
@@ -410,6 +412,7 @@ function Parts.Window(width, height, positionKey, spot, customSize)
         window.edge:Round(window.backdrop.band)
     end
     window:SetScript("OnKeyDown", ns.UI.CloseOnEscape)
+    if not InCombatLockdown() then window:SetPropagateKeyboardInput(true) end
     window:SetScript("OnShow", OnShow)
     window:SetScript("OnHide", OnHide)
     HeaderRule(window)
@@ -545,6 +548,7 @@ function Parts.TitleBar(window, title, subtitle, page, closeSize, closeText)
     window.backLink = Parts.Link(window, BackClicked, true)
     window.backLink:SetPoint("LEFT", window.title, "RIGHT", BACK_GAP, -BACK_DROP)
     window.backLink:Hide()
+    Parts.MouseBack(window.backLink)
     closeSize = closeSize or CLOSE_SIZE
     local close = ns.Button(window, closeText or TEXT_CLOSE, closeSize, closeSize, function() window:Hide() end)
     close:SetPoint("RIGHT", window, "TOPRIGHT", -CLOSE_IN, middle)

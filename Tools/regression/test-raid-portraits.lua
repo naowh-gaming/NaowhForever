@@ -36,7 +36,7 @@ for _, key in ipairs({ "SetWidth", "SetHeight", "SetAllPoints", "SetBlendMode", 
     methods[key] = None
 end
 local rt = { Alerts = { List = function() return {} end }, Editor = { Build = Frame, Flush = None } }
-local ns = { RaidTools = rt, THEME = { panel = {}, bg = {}, accent = { r = 0.1 } }, UI = {}, Solid = Frame }
+local ns = { RaidTools = rt, Shared = { Parts = { MouseBack = function() end } }, THEME = { panel = {}, bg = {}, accent = { r = 0.1 } }, UI = {}, Solid = Frame }
 local env = setmetatable({ NaowhForever = ns, CreateFrame = Frame, CreateColor = None }, { __index = _G })
 env._G = env
 local function Load(path)

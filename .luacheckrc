@@ -40,6 +40,7 @@ globals = {
 -- The game's API and constants the addon reads. A name missing here is flagged, which is
 -- how a misspelled global, or one Forever does not have, gets caught.
 read_globals = {
+    "ADDON_LOAD_FAILED",
     "ContainerFrame_AllowedToOpenBags", "C_NewItems", "SetItemButtonTexture", "SetItemButtonCount",
     "SetItemButtonDesaturated",
     "PickupBagFromSlot",
@@ -103,7 +104,7 @@ read_globals = {
     "GetActionTexture", "GetAddOnMemoryUsage", "GetBinding", "GetBindingAction", "GetBindingKey", "GetBindingName", "GetBuildInfo",
     "GetBindingText", "GetBindLocation", "GetChannelList", "hash_SlashCmdList", "GetClassInfo", "GetCurrentBindingSet",
     "GetCurrentArenaSeason", "GetCurrentKeyBoardFocus", "GetCurrentRegion", "GetText", "UnitSex",
-    "GetCursorInfo", "GetCursorPosition", "GetCVar",
+    "GetCursorInfo", "GetCursorMoney", "GetCursorPosition", "GetCVar",
     "GetChannelName", "GetEvictionTimeRemaining", "JoinTemporaryChannel", "LeaveChannelByName",
     "PVP_RANK_0_NAME", "PVP_RANK_REWARDS_VENDOR_ALLIANCE", "ITEM_SPELL_KNOWN", "ENCHANTED_TOOLTIP_LINE", "ITEM_SPELL_CHARGES", "ITEM_MIN_SKILL",
     "GetFileIDFromPath", "GetFonts", "GetFramerate", "GetGameMessageInfo", "GetGuildInfo", "GetGuildRosterInfo",
@@ -113,7 +114,7 @@ read_globals = {
     "C_UIWidgetManager", "C_AreaPoiInfo", "GetInventoryItemID",
     "GetNumBattlefieldScores", "RequestBattlefieldScoreData",
     "GetInventoryItemCooldown", "GetInventoryItemLink", "GetInventoryItemQuality", "GetInventoryItemTexture",
-    "GetLootRollItemInfo", "GetLootRollItemLink", "GetLootRollTimeLeft", "GroupLootContainer", "GroupLootFrameIconFrame_OnEnter", "ResetCursor", "ResetInstances",
+    "GetLootRollItemInfo", "GetLootRollItemLink", "GetLootRollTimeLeft", "GroupLootContainer", "GroupLootFrameIconFrame_OnEnter", "RollOnLoot", "ResetCursor", "ResetInstances",
     "CursorUpdate", "NEED", "GREED", "PASS", "LOOT_ITEM", "LOOT_ITEM_MULTIPLE",
     "TRANSMOGRIFICATION", "HIGHLIGHT_FONT_COLOR", "RED_FONT_COLOR", "NumberFontNormal",
     "GetLootSlotInfo", "GetLootSlotLink", "GetLootSlotType", "GetLootSourceInfo", "GetLootThreshold",
@@ -133,6 +134,8 @@ read_globals = {
     "GetQuestLogRewardXP", "GetQuestReward", "GetRaidRosterInfo", "GetRealmID", "GetRealmName", "GetRealZoneText", "GetServerTime", "IsFalling", "IsFishingLoot", "IsFlying", "IsSubmerged", "IsSwimming", "C_EncodingUtil", "C_Calendar", "C_DateAndTime", "debugprofilestop", "geterrorhandler", "WHO_LIST_FORMAT", "WHO_LIST_LEVEL_TOOLTIP", "LFGWhoListButtonMixin", "WHO_LIST_GUILD_FORMAT", "GetSavedInstanceInfo",
     "GetPetExperience", "GetRepairAllCost", "GetShapeshiftForm", "GetShapeshiftFormID", "GetShapeshiftFormInfo",
     "GetSpecializationInfoByID", "GetSpellBaseCooldown", "GetSubZoneText", "GetTaxiMapID",
+    "GetPlayerTradeMoney", "GetTargetTradeMoney", "GetTradePlayerItemLink",
+    "GetTradeTargetItemInfo", "InitiateTrade",
     "GetTime", "GetTitleText", "GetTotemDuration", "GetTradePlayerItemInfo", "GetTradeTargetItemLink", "GetTrainerServiceCost", "GetTrainerServiceIcon", "GetTrainerServiceInfo",
     "GetTrainerServiceSkillReq", "GetTrainerServiceTypeFilter", "GetUIPanel", "GetUnitName", "GetUnitPowerBarInfo", "GetUnitPowerBarStrings", "GetUnitSpeed", "GetWeaponEnchantInfo", "GetXPExhaustion", "GetZoneText", "GOLD_AMOUNT",
     "HandleModifiedItemClick", "HasPetUI", "HideUIPanel", "ShowUIPanel", "hooksecurefunc", "IconDataProviderExtraType",

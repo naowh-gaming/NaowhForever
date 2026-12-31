@@ -64,6 +64,7 @@ local CATEGORIES = {
       subtitle = "Reminders for what is missing, and bars for what you carry.",
       pages = {
           { name = "Buff Reminders", cards = { "@AuraBuffs", "AuraBuffs/Settings:buffs", "AuraBuffs/Settings:lowHealth",
+              "AuraBuffs/Settings:conjured",
               "QoL/Interface:buffThanks" } },
           { name = "Consumable Bars", cards = { "@Consumable Bar", "Consumable Bar/Settings", "QoL/Loot & Items:foodBar" } },
           { name = "Campfire", cards = { "AuraBuffs/Settings:campfire", "AuraBuffs/Settings:campNearby" } },

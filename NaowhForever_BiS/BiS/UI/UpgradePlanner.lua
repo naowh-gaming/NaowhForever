@@ -120,7 +120,7 @@ local function Draw(self)
         if mode == 2 and row.score > 0 then info[#info + 1] = ns.L("%.2f%% per hour"):format(row.score) end
         if mode == 3 and row.score > 0 then info[#info + 1] = ns.L("%.3f%% per gold"):format(row.score) end
         self:Note(table.concat(info, "    "))
-        self:Note(row.source)
+        self:Note(Parts.Plain(row.source))
     end
     self:Fit(EVENTS)
 end

@@ -1,4 +1,4 @@
--- Battlegrounds.lua: Forever's battleground maps and the map icons of an objective under attack or held, from build 1.60.1.71091's UiMap, AreaPOI, AreaPOIState and UiWidget tables.
+-- Battlegrounds.lua: Forever's battleground maps, each side's faction there and the map icons of an objective under attack or held, from build 1.60.1.71091's UiMap, AreaPOI, AreaPOIState and UiWidget tables.
 local ns = _G.NaowhForever
 
 ns.PvPBattlegrounds = {
@@ -6,6 +6,13 @@ ns.PvPBattlegrounds = {
         [30] = { uiMap = 1459 },
         [529] = { uiMap = 1461, resources = 7467 },
         [2997] = { uiMap = 2524 },
+    },
+    factions = {
+        [30] = { Alliance = 730, Horde = 729 },
+        [489] = { Alliance = 890, Horde = 889 },
+        [529] = { Alliance = 509, Horde = 510 },
+        [2996] = { Alliance = 890, Horde = 889 },
+        [2997] = { Alliance = 2799, Horde = 2798 },
     },
     contested = {
         [17] = "base", [19] = "base", [22] = "base", [24] = "base", [27] = "base",

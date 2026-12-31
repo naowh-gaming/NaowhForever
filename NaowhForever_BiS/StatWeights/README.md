@@ -63,9 +63,10 @@ percent (10 hit rating is 1%; `PER_PERCENT` in `StatWeights.lua`). Hit and crit 
 for weapons and spells alike, so a hit item counts for Hit % and Spell Hit %, and a crit item
 for Crit % and Spell Crit %: a spec weighs the one it uses.
 
-The defaults are simmed on MythicSim's Forever engine (dated in the window's footer), each spec with
-Wowhead's raid talents, best-in-slot gear, enchants and race. Healers are priced by what each stat
-adds to their healing and mana, fed with the sim's healing per spell; a healer can still import
+The defaults (dated in the window's footer) follow Wowhead's stat guide for the spec where it says
+more than the sims do: its numbers for Balance and Feral Tank, its order for the healers, its spell
+schools for the warlocks, and Spell Piercing. The rest are simmed on MythicSim's Forever engine, each
+spec with Wowhead's raid talents, best-in-slot gear, enchants and race. A healer can still import
 weights measured from their own fights, or turn on Healer Mana. Arms, Marksmanship and Survival
 keep MythicSim's published weights until they are simmed, and Fury keeps its previous hit so it
 stays above Arms'. Beast Mastery keeps its previous Attack Power: the sim counts it for melee only,
@@ -75,7 +76,8 @@ The percent is the item's weighted stats minus what you wear there, over what yo
 worth now (your five stats as the game sums them, the rest from your gear; a weapon's damage
 per second counts too, the off hand's at half, a hunter's ranged weapon's instead). Hit counts
 only up to the hit cap, your talents' and race's hit included: 8% for attacks (27% with a weapon
-in each hand), 17% for spells. The BiS List's Gear Score card shows only the hit that counts. An
+in each hand), 17% for spells. The BiS List's Gear Score card shows only the hit that counts, and
+Auto BiS stops adding hit there. An
 estimate: it orders upgrades, it does not promise a number on a meter.
 
 ## Layout
@@ -83,7 +85,7 @@ estimate: it orders upgrades, it does not promise a number on a meter.
 ```
 StatWeights/
   StatWeights.xml      what loads, in order (the addon's BiS.xml includes it)
-  Data/Defaults.lua    each spec's default weights, simmed (ns.StatWeightDefaults)
+  Data/Defaults.lua    each spec's default weights (ns.StatWeightDefaults)
   Data/IntPerCrit.lua  a healer class's Intellect per 1% spell crit, by level (ns.StatWeightIntPerCrit)
   StatWeights.lua      its settings, the stats and the game's keys for them, specs, your talents' spec,
                        your changes and weight profiles (ns.StatWeights)
@@ -222,8 +224,12 @@ StatWeights/
   the spec's previous Strength (Agility for the bear).
 - Where the simmed build was at the hit cap (hit, spell hit, Mana per 5 sec. or Spirit measured
   zero), the previous weight stays, since a player short of the cap or of mana still gains from
-  it. Spell penetration, Mana and Feral Attack Power have no stat here and are left out, and so is
-  a negative weight.
+  it. Mana and Feral Attack Power have no stat here and are left out, and so is a negative weight.
+- Weights are checked against the item tables of Wowhead's BiS guides: of two items a guide ranks apart
+  (BiS, Great, Good, Option), the weights should price the better one higher. Wowhead also gives numbers
+  for Retribution, Protection Paladin and Protection Warrior, and puts hit first for Arms, Combat,
+  Subtlety, Fury and Shadow. Those price its own items worse than the simmed weights or bring the Auto
+  list further from its raid set, so these specs keep the simmed ones.
 - MythicSim's Weapon damage is a point of damage a swing: a weapon's dps weight is it times
   `SPEED` (2.6), two thirds of it for a rogue's two weapons, since the off hand counts half.
 - Healer Mana's Spirit is 0.25 mana a second a point under 50 Spirit and 0.125 from 50, as

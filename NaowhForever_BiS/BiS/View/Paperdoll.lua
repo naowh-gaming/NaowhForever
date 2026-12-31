@@ -25,6 +25,7 @@ local LEFT_SLOTS = { 1, 2, 3, 15, 5, 4, 19, 9 }
 local RIGHT_SLOTS = { 10, 6, 7, 8, 11, 12, 13, 14 }
 local BOTTOM_SLOTS = { 16, 17, 18 }
 local COLUMN_H = #RIGHT_SLOTS * (SLOT + SLOT_GAP) - SLOT_GAP
+local MODEL_W = DOLL_W - 2 * (SLOT + MODEL_GAP)
 local DOLL_H = TOP_H + COLUMN_H + MODEL_GAP + SLOT + GAINS_H
 local COSMETIC = { [4] = ns.L("Shirt"), [19] = ns.L("Tabard") }
 local HAND = { [16] = "MAINHANDSLOT", [17] = "SECONDARYHANDSLOT" }
@@ -106,16 +107,25 @@ local function CosmeticEnter(button)
     GameTooltip:Show()
 end
 
-local function EmptyTip(label)
-    GameTooltip:SetText(label, TITLE_RGB.r, TITLE_RGB.g, TITLE_RGB.b)
+local function ShownTip(doll, slot, pick, label)
+    local worn = doll.look == "now" and Items.WornLink(slot)
+    GameTooltip_SuppressAutomaticCompareItem(GameTooltip)
+    if worn then
+        GameTooltip:SetHyperlink(worn)
+    elseif pick and doll.look == "bis" then
+        GameTooltip:SetItemByID(pick)
+    else
+        GameTooltip:SetText(label, TITLE_RGB.r, TITLE_RGB.g, TITLE_RGB.b)
+    end
+end
+
+local function EmptyTip()
     GameTooltip:AddLine(TEXT_PICK_BIS, T.accentSoft.r, T.accentSoft.g, T.accentSoft.b)
     GameTooltip:Show()
 end
 
 local function PicksTip(doll, slot, picks, label)
     local soft, muted = T.accentSoft, T.muted
-    GameTooltip_SuppressAutomaticCompareItem(GameTooltip)
-    GameTooltip:SetItemByID(picks[1])
     GameTooltip:AddLine(BLANK)
     GameTooltip:AddLine(TEXT_YOUR_PICKS:format(label), soft.r, soft.g, soft.b)
     for rank, id in ipairs(picks) do
@@ -139,7 +149,8 @@ local function SlotEnter(button)
     local picks = B.Picks(doll.list, slot, doll.picks)
     local label = Items.SlotName(slot)
     if not Tip(button, "ANCHOR_RIGHT") then return end
-    if not picks[1] then return EmptyTip(label) end
+    ShownTip(doll, slot, picks[1], label)
+    if not picks[1] then return EmptyTip() end
     if doll.look == "now" and slot ~= RANGED then TryOn(doll.model, slot, picks[1]) end
     PicksTip(doll, slot, picks, label)
 end
@@ -230,7 +241,7 @@ end
 local function Model(doll)
     local model = CreateFrame("DressUpModel", nil, doll)
     model:SetPoint("TOPLEFT", SLOT + MODEL_GAP, -TOP_H)
-    model:SetSize(DOLL_W - 2 * (SLOT + MODEL_GAP), COLUMN_H)
+    model:SetSize(MODEL_W, COLUMN_H)
     ns.Solid(doll, "BACKGROUND", T.panel, MODEL_ALPHA):SetAllPoints(model)
     model:EnableMouse(true)
     model:EnableMouseWheel(true)
@@ -300,6 +311,7 @@ function B.View.Paperdoll(parent, onHover, onClick)
     Parts.PaintTabs(doll.looks, doll.look)
     local hint = ns.Font(doll, St.TINY_SIZE, nil, T.muted)
     hint:SetPoint("BOTTOM", model, "BOTTOM", 0, HINT_Y)
+    hint:SetWidth(MODEL_W)
     hint:SetText(TEXT_HINT)
     Slots(doll)
     doll.gainsBlock = B.View.ScoreCard(doll, DOLL_W)

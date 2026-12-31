@@ -290,7 +290,7 @@ local function BagInfo(bag, slot)
 end
 
 local ah = Widget()
-ah.SearchBar = { SetSearchText = Noop, StartSearch = Noop }
+ah.SearchBar = {}
 local professionsFrame = Widget()
 professionsFrame.CraftingPage = { CreateButton = Widget(), CreateAllButton = Widget(), SchematicForm = {} }
 function professionsFrame.CraftingPage.SchematicForm.GetRecipeInfo() return professionsFrame.CraftingPage.picked end
@@ -441,7 +441,7 @@ env = {
     bit = { band = function() return 0 end },
     NUM_TOTAL_EQUIPPED_BAG_SLOTS = 4,
     SetItemRef = Noop,
-    Enum = { BagIndex = { ReagentBag = 5 }, ItemClass = { Container = 1, Tradegoods = 7, Quiver = 11, Miscellaneous = 15 },
+    Enum = { AuctionHouseFilter = {}, BagIndex = { ReagentBag = 5 }, ItemClass = { Container = 1, Tradegoods = 7, Quiver = 11, Miscellaneous = 15 },
         ItemMiscellaneousSubclass = { Reagent = 1 }, AuctionHouseSortOrder = { Price = 0 }, AuctionStatus = { Active = 0 } },
     C_AddOns = { IsAddOnLoaded = function() return true end },
     C_SpellBook = { IsSpellKnown = function() return false end },

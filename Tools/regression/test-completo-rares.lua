@@ -456,7 +456,7 @@ do
     env.Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
     Check(ns.alert and ns.alert:IsShown(), "a rare's nameplate brings the alert")
     Check(ns.alert.name.text:find("Mist Howler", 1, true), "the alert names it")
-    local DOT = "  \194\183  "
+    local DOT = "  -  "
     Check(ns.alert.detail.text == "Level 22" .. DOT .. "Rare" .. DOT .. "Not killed yet",
         "its level, kind, and that it is not killed yet")
     Check(ns.alert.model.unit == "nameplate1", "the portrait is its own model")
@@ -818,7 +818,7 @@ do
     for _, state in ipairs(studio.states) do labels[#labels + 1] = state.label end
     Check(table.concat(labels, ",") == "Not Killed,Killed Before,Tapped", "the preview's three moments")
     local preview = studio.new(env.UIParent)
-    local DOT = "  \194\183  "
+    local DOT = "  -  "
     studio.paint(preview, "new")
     Check(preview.card.name.text == "Mist Howler" and preview.card.detail.text == "Level 22" .. DOT .. "Rare" .. DOT
         .. "Not killed yet", "Not Killed: a rare you have not killed")

@@ -33,7 +33,6 @@ local FLIPPED_CORNER = { RIGHT = "TOPLEFT", LEFT = "TOPRIGHT", DOWN = "TOPRIGHT"
 local TOWARD = { RIGHT = 1, LEFT = -1, DOWN = -1, UP = 1 }
 local SPOT = { TOPLEFT = { -1, 1 }, TOP = { 0, 1 }, TOPRIGHT = { 1, 1 }, LEFT = { -1, 0 }, CENTER = { 0, 0 },
     RIGHT = { 1, 0 }, BOTTOMLEFT = { -1, -1 }, BOTTOM = { 0, -1 }, BOTTOMRIGHT = { 1, -1 } }
-local CENTER = "CENTER"
 
 local tints = { [RED] = RED, [YELLOW] = YELLOW, [BLUE] = BLUE }
 local deepAccent
@@ -272,11 +271,10 @@ end
 
 function Look.ToCorner(pos, w, h)
     local corner = Look.corner
-    local p, r, c = SPOT[pos.point], SPOT[pos.relPoint], SPOT[corner]
-    if not (p and r) then return end
-    return { point = corner, relPoint = CENTER,
-        x = r[1] * UIParent:GetWidth() / 2 + pos.x + (c[1] - p[1]) * w / 2,
-        y = r[2] * UIParent:GetHeight() / 2 + pos.y + (c[2] - p[2]) * h / 2 }
+    local p, c = SPOT[pos.point], SPOT[corner]
+    if not p then return end
+    return { point = corner, relPoint = pos.relPoint,
+        x = pos.x + (c[1] - p[1]) * w / 2, y = pos.y + (c[2] - p[2]) * h / 2 }
 end
 
 function Look.Gap(x)

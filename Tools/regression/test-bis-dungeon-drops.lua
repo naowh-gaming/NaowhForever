@@ -234,6 +234,13 @@ Case("gear with no required level waits for the level of the quest that rewards 
     assert(List(m.R.WorldDrops(1, {}, true)) == "20")
 end)
 
+Case("Mount Hyjal's quest rewards wait for level 54", function()
+    local m = Fixture("PRIEST", 33)
+    Load({ "NaowhForever_BiS/BiS/Data/QuestLevels.lua" }, { _G = { NaowhForever = m.ns } })
+    assert(m.R.ReqLevel(275738) == 54, "Return to Jereman")
+    assert(m.R.ReqLevel(275740) == 54, "Work Well Done")
+end)
+
 Case("an item's source is the Journal's boss and dungeon, a boss before trash", function()
     local m = Fixture("MAGE", 20)
     assert(m.ns.BiSSource(2) == "Boss 2" .. SEP .. "Place 2")

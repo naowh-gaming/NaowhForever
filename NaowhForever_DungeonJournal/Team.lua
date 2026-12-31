@@ -80,6 +80,10 @@ function Team.KeepRolls(drop)
     return Joined()
 end
 
+function Team.KeepGiven(name)
+    return ROLL:format((name:gsub(REALM, ""):gsub(SEPARATORS, "")), NO_ROLL, "", WINNER, "")
+end
+
 function Team.ReadRolls(text, out)
     local pool = Reset(out)
     if type(text) ~= "string" then return out end

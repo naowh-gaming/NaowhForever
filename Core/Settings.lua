@@ -27,6 +27,7 @@ local S = UI.ModuleSettings("qol", {
     coTankDebuffStacks = true, coTankDebuffStackSize = 10, coTankDebuffTooltips = false,
 
     deleteConfirm = F.deleteConfirm, lootConfirm = F.lootConfirm, lootBindConfirm = F.lootBindConfirm,
+    autoGreed = F.autoGreed,
     lockboxSkill = F.lockboxSkill, openContainers = F.openContainers, openContainersFree = 3, questSellPrice = F.questSellPrice,
     questAccept = F.questAccept, questTurnIn = F.questTurnIn, questGossip = F.questGossip, questRewardPicks = F.questRewardPicks,
     questSkipGrey = F.questSkipGrey, questSkipModifier = "ALT", questModifierMode = "SKIP",
@@ -206,7 +207,7 @@ local S = UI.ModuleSettings("qol", {
     destroyCheapestReagentBag = false,
     bagSpace = F.bagSpace, bagSpaceCount = 4, bagSpaceSize = 36, bagSpaceGrow = "RIGHT", bagSpaceReverse = false,
     bagSpaceMaxQuality = 2, bagSpaceJunkFirst = false, bagSpaceAuction = true,
-    bagSpaceProtect = true, bagSpaceFreeBelow = 0, bagSpaceHideCombat = true,
+    bagSpaceProtect = true, bagSpaceShards = false, bagSpaceShardsKeep = 20, bagSpaceFreeBelow = 0, bagSpaceHideCombat = true,
     bagSpaceOnFull = true, bagSpaceShowFree = true, bagSpaceStack = true, bagSpaceOldFirst = false,
     bagSpaceTipVendor = true, bagSpaceTipAuction = true, bagSpaceTipDelete = true, bagSpaceTipIgnore = true,
     bagSpacePrices = true, bagSpaceBackground = "card",
@@ -299,6 +300,7 @@ local S = UI.ModuleSettings("qol", {
     hideErrors = F.hideErrors, hideTutorials = F.hideTutorials, hideScreenshot = F.hideScreenshot,
     minimapButtons = F.minimapButtons, minimapButtonsClose = 5,
     skipCinematics = F.skipCinematics,
+    moveAlerts = F.moveAlerts, moveAlertsPos = { point = "BOTTOM", relPoint = "BOTTOM", x = 0, y = 148 },
     hideAlerts = F.hideAlerts, hideEventToasts = F.hideEventToasts, hideZoneText = F.hideZoneText,
     hideBagBar = F.hideBagBar, hideDrunk = F.hideDrunk,
     cursorClip = F.cursorClip,
@@ -405,6 +407,7 @@ local S = UI.ModuleSettings("qol", {
     waypointZygor = F.waypointZygor, waypointPolestarStops = true,
     waypointObjectives = F.waypointObjectives,
     waypointDownArrows = F.waypointDownArrows,
+    waypointMetric = F.waypointMetric,
 })
 ns.QoLSettings = S
 local OpenMap = ns.Shared and ns.Shared.OpenMap

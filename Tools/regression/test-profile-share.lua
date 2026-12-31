@@ -1067,6 +1067,20 @@ Case("Announce Quest Progress speaks in party chat for you, so it is named and l
     assert(w.db.profiles[w.switched].qol.questProgress == nil, "left out")
 end)
 
+Case("Fill Trades Automatically hands over items for you, so it is named and left off", function()
+    local old = DEFAULTS.auraBuffs
+    DEFAULTS.auraBuffs = { conjured = false, conjuredAuto = false }
+    local w = World()
+    w.db.profiles.Default.auraBuffs = { conjured = true, conjuredAuto = true }
+    local payload = assert(w.ns.DecodeProfile((w.ns.ExportProfile())))
+    local acting = w.ns.ProfileActing(payload)
+    assert(#acting == 1 and acting[1] == "Fill Trades Automatically", acting[1])
+    w.ns.ImportProfile(payload, ALL)
+    local landed = w.db.profiles[w.switched].auraBuffs
+    assert(landed.conjured == true and landed.conjuredAuto == nil, "only the automatic part is left out")
+    DEFAULTS.auraBuffs = old
+end)
+
 Case("automatic actions need opt-in, including marked bank moves", function()
     local old = DEFAULTS.qol
     DEFAULTS.qol = { enabled = true, acceptSummons = false, acceptResurrects = false,

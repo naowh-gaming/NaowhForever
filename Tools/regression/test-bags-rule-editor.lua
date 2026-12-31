@@ -150,6 +150,7 @@ end
 local CLASSES = { [0] = "Consumable", [2] = "Weapon", [7] = "Trade Goods", [12] = "Quest" }
 local KINDS = { ["0:1"] = "Potion", ["7:9"] = "Herb", ["7:7"] = "Metal & Stone" }
 local env = setmetatable({
+    UnitClass = function() return "Mage", "MAGE" end,
     _G = { NaowhForever = ns, ITEM_QUALITY2_DESC = "Uncommon", ITEM_QUALITY3_DESC = "Rare" },
     wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
     CreateFrame = function(_, _, parent) return New(parent) end,
@@ -176,7 +177,7 @@ Load("NaowhForever_Bags/Rules/Splits.lua")
 Load("NaowhForever_Bags/Rules/Categories.lua")
 Load("NaowhForever_Bags/Rules/Sections.lua")
 local B = ns.Bags
-B.C = { PAD = 12, MARK_IN = 2 }
+B.C = { PAD = 12, MARK_IN = 2, SOUL_SHARD = 6265 }
 B.Themes = { Paint = noop }
 B.Items = { SetNames = function() return {} end, Facts = function(bag, slot) return slots[bag][slot] end }
 B.Layout = { DimAll = function() dims = dims + 1 end }
