@@ -33,7 +33,7 @@ local function Fixture(char)
         .. Slice(coreSrc, "function ns.AutoSpecProfile(", "function ns.ApplySpecProfile(")
         .. Slice(coreSrc, "function ns.ApplySpecProfile(", "local function ValidName(")
         .. Slice(coreSrc, "function ns.SwitchProfile(", "local function ValidName(")
-        .. Slice(coreSrc, "function ns.SetAccountProfile(", "function ns.CreateProfile(")
+        .. Slice(coreSrc, "local function ValidName(", "local function DeepCopy(")
     local chunk = assert(loadstring(code)); setfenv(chunk, env); chunk()
     -- activeRoot is a file local in the real chunk; the slice reads it as a global here, so
     -- the cache it keeps behaves the same way without dragging the whole file in.
@@ -157,6 +157,32 @@ Case("a deliberate switch afterwards still moves that one character and its spec
     assert(sv.charActive["Main-Ravencrest"] == "Naowh")
     assert(sv.specProfile["250"] == "Naowh", "the map learns from a deliberate switch")
     assert(sv.defaultProfile == "Naowh New", "the account default is not dragged along")
+end)
+
+Case("New Profile moves only the character that made it", function()
+    local e = Fixture("Main-Ravencrest")
+    e.ns.SettingsRoot()
+    local sv = e.db()
+    sv.profiles.Default.qol = { fastLoot = true }
+    sv.profiles.Raid = {}
+    sv.charActive["Alt1-Ravencrest"], sv.charActive["Alt2-Draenor"] = "Default", "Raid"
+    assert(e.ns.CreateProfile("Fresh") == true)
+    assert(e.ns.SwitchProfile("Fresh") == true)
+    assert(sv.charActive["Main-Ravencrest"] == "Fresh" and next(e.ns.SettingsRoot()) == nil)
+    assert(sv.charActive["Alt1-Ravencrest"] == "Default" and sv.charActive["Alt2-Draenor"] == "Raid")
+    assert(sv.defaultProfile == nil, "the account default is not dragged along")
+    e.char = "Alt1-Ravencrest"
+    e.env.activeRoot = nil
+    assert(e.ns.SettingsRoot().qol.fastLoot == true)
+end)
+
+Case("New Profile over the name in use starts it empty at once", function()
+    local e = Fixture("Main-Ravencrest")
+    e.ns.SettingsRoot().qol = { fastLoot = true }
+    assert(e.ns.CreateProfile("Default") == false)
+    assert(e.ns.SettingsRoot().qol.fastLoot == true)
+    assert(e.ns.CreateProfile("Default", true) == true)
+    assert(next(e.ns.SettingsRoot()) == nil)
 end)
 
 Case("a profile switch checks the modules against this character's AddOn list", function()

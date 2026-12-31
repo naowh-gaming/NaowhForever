@@ -1778,8 +1778,6 @@ function ns.CreateProfile(name, overwrite)
     if not name then return false, err end
     local sv = DB()
     sv.profiles[name] = {}
-    sv.defaultProfile = name
-    for char in pairs(sv.charActive) do sv.charActive[char] = name end
     activeRoot = nil
     ns.QueueReapply()
     return true

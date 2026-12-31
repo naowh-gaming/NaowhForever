@@ -720,8 +720,11 @@ Onboarding
 - Same as switches only when the main's profile is not already this character's, and says so; either
   way the window closes. Set Up copies the character's current profile into one named after it
   (" 2", " 3" when taken), switches only this character to it and goes on to the profile step in
-  the same window, for this character alone; the profile picked there is applied to that new profile. `ns.CreateProfile` is not used: it switches every
-  character. A copy that fails changes nothing and the page stays.
+  the same window, for this character alone; the profile picked there is applied to that new profile.
+  `ns.CreateProfile` is not used: its profile starts empty. A copy that fails changes nothing and the
+  page stays.
+- New Profile on the Profiles page switches only this character to the new, empty profile. Other
+  characters and the account's default profile stay as they were.
 - The page is laid out as the welcome: its animated infinity sign near the top (spinning only while
   the page shows), then the head and muted body at the welcome's sizes and gaps, then the steps'
   own tiles (`Tile`, `LayoutTile`, `PaintTile`) with Core/Media's chain and wand as their icons.
