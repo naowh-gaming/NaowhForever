@@ -15,7 +15,7 @@ max_line_length = false
 globals = {
     "NaowhForever", "NaowhForever_API", "NaowhForeverDB", "NaowhForeverLocaleCode",
     "NaowhForeverTranslation",
-    "NaowhForever_OnCompartmentClick", "NaowhForever_BagSpacePickUp", "NaowhForever_BossLoot", "NaowhForever_ToggleRunPanel", "NaowhForever_ToggleJournal", "NaowhForever_ToggleBis", "NaowhForever_ToggleCompleto",
+    "NaowhForever_OnCompartmentClick", "NaowhForever_BagSpacePickUp", "NaowhForever_BagSearch", "NaowhForever_BossLoot", "NaowhForever_ToggleRunPanel", "NaowhForever_ToggleJournal", "NaowhForever_ToggleBis", "NaowhForever_ToggleCompleto",
     "NaowhForever_ToggleGroupInspect", "BINDING_NAME_NAOWHFOREVER_GROUPINSPECT",
     "NaowhForever_OnCompartmentEnter", "NaowhForever_OnCompartmentLeave", "NaowhForever_ToggleHudEditor",
     "NaowhForever_ToggleModule",
@@ -24,7 +24,7 @@ globals = {
     "SLASH_NAOWHFOREVERPRT1",
     "SLASH_NAOWHFOREVERQUESTLIST1", "SLASH_NAOWHFOREVERQUESTLIST2",
     "SLASH_NAOWHFOREVERCOPY1", "SLASH_NAOWHFOREVERCOPY2", "SLASH_NAOWHFOREVERAIM1",
-    "BINDING_HEADER_NAOWHFOREVER", "BINDING_HEADER_NAOWHFOREVER_TOTEMS", "BINDING_NAME_NAOWHFOREVER_BAGSPACE_PICKUP",
+    "BINDING_HEADER_NAOWHFOREVER", "BINDING_HEADER_NAOWHFOREVER_TOTEMS", "BINDING_NAME_NAOWHFOREVER_BAGSPACE_PICKUP", "BINDING_NAME_NAOWHFOREVER_BAGSEARCH",
     "NaowhForever_ToggleGoldPerHour", "BINDING_NAME_NAOWHFOREVER_GOLDPERHOUR",
     "NaowhForever_FishingGearOff", "BINDING_NAME_NAOWHFOREVER_FISHING_GEAR",
     "NaowhForever_MarketCancelNext", "BINDING_NAME_NAOWHFOREVER_MARKET_CANCEL",

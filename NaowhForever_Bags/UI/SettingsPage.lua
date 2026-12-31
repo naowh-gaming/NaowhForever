@@ -154,6 +154,8 @@ page:Card({
           help = "Adds a button that disenchants, comprehends or picks the lock of the next item with each click." },
         { key = "withCharacter", label = "Open With Character Window", toggle = true, needs = Enabled, why = OFF,
           help = "Your bags open and close with your character window." },
+        { label = "Search Your Bags", binding = "NAOWHFOREVER_BAGSEARCH", needs = Enabled, why = OFF,
+          help = "Opens your bags with the search box ready to type in." },
         { key = "dock", label = "Dock Bag Space", toggle = true, needs = Enabled, why = OFF,
           help = "Bag Space sits against the bag window while it is open." },
     },

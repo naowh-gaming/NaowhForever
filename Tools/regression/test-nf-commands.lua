@@ -379,6 +379,15 @@ do
     t.env.NaowhForever_ToggleGoldPerHour()
     check("which says so while Quality of Life is not loaded", t.printed[#t.printed]:find("Quality of Life", 1, true))
 end
+check("a key binding for the bag search",
+    bindings:find('<Binding name="NAOWHFOREVER_BAGSEARCH" category="BINDING_HEADER_NAOWHFOREVER">'
+        .. "NaowhForever_BagSearch()</Binding>", 1, true))
+do
+    local t = Fixture(0)
+    check("with its name", t.env.BINDING_NAME_NAOWHFOREVER_BAGSEARCH == "Search Your Bags")
+    t.env.NaowhForever_BagSearch()
+    check("which says so while Bags is not loaded", t.printed[#t.printed]:find("Bags", 1, true))
+end
 check("a key binding for the Training Planner",
     bindings:find('<Binding name="NAOWHFOREVER_TRAINING" category="BINDING_HEADER_NAOWHFOREVER">'
         .. "NaowhForever_ToggleTraining()</Binding>", 1, true))

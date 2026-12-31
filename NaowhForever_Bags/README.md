@@ -69,6 +69,8 @@ Section controls where the item appears in a grouped view. Existing locks start 
   can learn it; faded, only another one can, and it isn't bound to you yet. `newlook` finds the same items in a search or a rule.
 - **Items You Can't Use** (off by default) gives a red icon to recipes you can't learn or already know, and to items
   that need a higher level or skill. Gear you can't wear is always red.
+- **Search Your Bags** is a key you can set, on the settings page or in the game's Key Bindings: it opens your bags if they are
+  closed and puts the cursor in the search box, with the last search selected to type over.
 - **Bank View** (off by default) gives the bank its own grouping, columns and section layout, and a By Type button in its
   title. Each one follows the bags' until you change it for the bank. Sections and their rules are shared as before.
 - **Mark Corners** puts each mark in the corner or on the side you pick: item level, BoE, junk coin, padlock, looks, and the
@@ -222,6 +224,7 @@ NaowhForever_Bags/
   frame, and `Arrange` places everyone's together. It always goes through them in the same order: a mark is only ever
   anchored to one before it, as the game refuses two regions anchored to each other. With the level and star in their usual
   corners, Bag Marks' own placement stands, since it lifts one above the other on slots too narrow for both.
+- The search key moves to the box a frame later. A box focused while the key is still going down types that key's letter.
 - None of the window's frames are protected, so it opens, lays out and grows in combat.
 - Main Bags Only is on by default: the reagent bag takes only reagents, so counting its slots as free made a
   full backpack look like it had room.

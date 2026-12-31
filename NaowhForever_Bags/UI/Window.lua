@@ -58,6 +58,7 @@ local TEXT_TRADE = ns.L("Trade Matches")
 local TEXT_STOP, TEXT_STOP_TIP = ns.L("Stop"), ns.L("Stops moving items.")
 local TEXT_KEYRING = ns.L("Keyring")
 local TEXT_STEPPED = ns.L("Bags steps aside while %s is loaded.")
+local TEXT_OFF = ns.L("%s is switched off. Turn it on under Settings > Modules."):format(TEXT_TITLE)
 local EVENTS = { "BAG_UPDATE", "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "BAG_UPDATE_COOLDOWN", "PLAYER_MONEY",
     "MERCHANT_SHOW", "MERCHANT_CLOSED", "QUEST_ACCEPTED", "QUEST_REMOVED", "BAG_NEW_ITEMS_UPDATED",
     "PLAYER_REGEN_ENABLED", "EQUIPMENT_SETS_CHANGED", "MAIL_SHOW", "MAIL_CLOSED", "TRADE_SHOW", "TRADE_CLOSED",
@@ -940,6 +941,19 @@ function ns.ToggleBagsWindow()
     if other then return ns.Print(TEXT_STEPPED:format(other)) end
     if not B.On() then return end
     if Window.IsShown() then Window.Close() else Window.Open() end
+end
+
+local function FocusSearch()
+    search:SetFocus()
+    search:HighlightText()
+end
+
+function NaowhForever_BagSearch()
+    local other = B.Other()
+    if other then return ns.Print(TEXT_STEPPED:format(other)) end
+    if not B.On() then return ns.Print(TEXT_OFF) end
+    if not Window.IsShown() then Window.Open() end
+    C_Timer.After(0, FocusSearch)
 end
 
 Window.Refresh = Refresh
