@@ -11650,3 +11650,5 @@ L["Show Stock ready and offer an announcement at this many stacks of one item."]
 L["Move the Conjured Items row in the HUD Editor."] = "HUD 편집기에서 창조한 아이템 줄을 옮기세요."
 L["Show New Section"] = "새 아이템 구역 표시"
 L["Turn it off to put what you pick up straight into its usual section."] = "끄면 획득한 아이템이 바로 원래 구역으로 들어갑니다."
+L["Items You Can't Use"] = "사용할 수 없는 아이템"
+L["Red icon on recipes you can't learn or already know, and items you lack the level or skill for."] = "배울 수 없거나 이미 아는 제조법과 레벨이나 숙련도가 부족한 아이템의 아이콘을 빨간색으로 표시합니다."

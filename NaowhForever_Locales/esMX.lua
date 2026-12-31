@@ -11650,3 +11650,5 @@ L["Show Stock ready and offer an announcement at this many stacks of one item."]
 L["Move the Conjured Items row in the HUD Editor."] = "Mueve la fila Objetos conjurados en el Editor de HUD."
 L["Show New Section"] = "Mostrar la sección Nuevo"
 L["Turn it off to put what you pick up straight into its usual section."] = "Desactívalo para que lo que recojas vaya directo a su sección habitual."
+L["Items You Can't Use"] = "Objetos que no puedes usar"
+L["Red icon on recipes you can't learn or already know, and items you lack the level or skill for."] = "Ícono rojo en las recetas que no puedes aprender o ya conoces, y en los objetos para los que te falta nivel o habilidad."

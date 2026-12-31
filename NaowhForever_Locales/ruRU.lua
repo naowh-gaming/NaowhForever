@@ -11650,3 +11650,5 @@ L["Show Stock ready and offer an announcement at this many stacks of one item."]
 L["Move the Conjured Items row in the HUD Editor."] = "Переместите строку Сотворенные предметы в редакторе HUD."
 L["Show New Section"] = "Показывать раздел новых предметов"
 L["Turn it off to put what you pick up straight into its usual section."] = "Выключите, чтобы подобранное сразу попадало в свой обычный раздел."
+L["Items You Can't Use"] = "Предметы, которые нельзя использовать"
+L["Red icon on recipes you can't learn or already know, and items you lack the level or skill for."] = "Красный значок на рецептах, которые вы не можете изучить или уже знаете, и на предметах, для которых не хватает уровня или навыка."

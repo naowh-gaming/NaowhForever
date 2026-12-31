@@ -31,7 +31,8 @@ local class, classID, level = "PRIEST", 5, 39
 local bound, looks = false, { reads = 0 }
 local itemID, kind, sub, required, loc = 1, 7, 0, 0, ""
 local red = { r = 0.97, g = 0.44, b = 0.44 }
-local B = { C = { TOOLS = {}, FISHING_POLE = 20, SLOT = 37, MARK_IN = 2, ICON_ZOOM = 0.08, DIM_ALPHA = 0.25, REAGENT_BAG = 5 }, Themes = { Slot = function() return {} end, Dim = noop },
+local unusable = {}
+local B = { Unusable = unusable, C = { TOOLS = {}, FISHING_POLE = 20, SLOT = 37, MARK_IN = 2, ICON_ZOOM = 0.08, DIM_ALPHA = 0.25, REAGENT_BAG = 5 }, Themes = { Slot = function() return {} end, Dim = noop },
     Settings = { Get = function(key) return settings[key] end }, Lock = { Is = noop }, News = { Is = noop } }
 local env = setmetatable({
     NaowhForever = { Bags = B, THEME = {}, L = tostring, Font = Region,
@@ -236,6 +237,27 @@ empty = false
 Gear(7, 0, 60, "")
 B.Button.Draw(b)
 assert(b.icon.green == 1 and b.marks.level.text == "")
+
+-- Anything else that can't be used is red only with its setting on, and stops being red without a redraw.
+do
+    local blocked, visible = true, true
+    unusable.Is = function(f) assert(f.id == itemID) return blocked end
+    b.IsVisible = function() return visible end
+    B.Button.Draw(b)
+    assert(b.icon.green == 1)
+    settings.markUnusable = true
+    B.Button.Draw(b)
+    assert(b.icon.red == red.r)
+    B.Button.Cooldown(b)
+    assert(b.icon.red == red.r)
+    blocked, visible = false, false
+    B.Button.Remark(b)
+    assert(b.icon.red == red.r, "a closed window is left alone")
+    visible = true
+    B.Button.Remark(b)
+    assert(b.icon.green == 1)
+    settings.markUnusable = nil
+end
 
 -- A look you don't have: bright for this character, faded for another, gone once you have it from any item.
 local function Mark(state)

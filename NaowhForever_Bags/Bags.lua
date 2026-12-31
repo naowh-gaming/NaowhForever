@@ -41,6 +41,7 @@ local S = ns.UI.ModuleSettings("bags", {
     markJunk = true,
     markLock = true,
     markLook = F.markLook,
+    markUnusable = F.markUnusable,
     theme = "nf",
     dock = true,
     withCharacter = F.withCharacter,

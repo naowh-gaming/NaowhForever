@@ -67,6 +67,8 @@ Section controls where the item appears in a grouped view. Existing locks start 
   arrive in the reader's own language.
 - **Looks to Collect** (off by default) puts a transmog icon on gear whose look you don't have. Bright, this character
   can learn it; faded, only another one can, and it isn't bound to you yet. `newlook` finds the same items in a search or a rule.
+- **Items You Can't Use** (off by default) gives a red icon to recipes you can't learn or already know, and to items
+  that need a higher level or skill. Gear you can't wear is always red.
 - `upgrade` in a search or a rule finds gear that is an upgrade by your Stat Weights, as the arrow in Bag Marks does, and
   `!upgrade` leaves it out. The ready-made rule **Soulbound, Not an Upgrade** collects old gear to sell.
 - Items you pick up stay in **New** until you close your bags, or for as long as **Keep New Items** says. **Clear**
@@ -93,6 +95,7 @@ NaowhForever_Bags/
                           ns.LockedJunk for QoL)
     News.lua              which items count as new, for how long, and clearing them (Bags.News)
     Items.lua             one slot's item facts for search and categories, read once per item (Bags.Items)
+    Unusable.lua          recipes you can't learn and items you can't use, read from their tooltips (Bags.Unusable)
     Checks.lua            the order your sections' rules are checked in, kept apart from the order they show in
                           (Bags.Checks)
     Groups.lua            the groups By Type sections sit in, and which section is in which (Bags.Groups)
@@ -190,6 +193,18 @@ NaowhForever_Bags/
 - Gear above the player's level or outside their class restrictions has a red icon and item level. Compare
   the required level and keep the displayed item level unchanged. Use `ClassCanWear` so lighter armor works.
   The game resets the icon color on cooldown updates, so apply the warning after each update.
+- Items You Can't Use goes by the red lines of the item's tooltip, as `C_Item.IsUsableItem` calls recipes you can learn
+  unusable on Forever. A recipe's tooltip shows the item it makes first, whose own red lines don't count, then its
+  "Use:" line and what the recipe needs, so only red after the last "Use:" line counts. Already known always does.
+- A red line is found by its color. The game's red is 1, 0.13, 0.13, and `RED_FROM` and `OTHERS_TO` leave room for
+  rounding. Whether Forever gives these lines a type of their own hasn't been checked in the client.
+- Lockboxes are left alone: "Locked" is red for everyone, and the tooltip is read from the item's link, which can't
+  tell that yours is already picked.
+- An item's tooltip is read once, until your skills, recipes or level change. One still loading then has no requirement
+  lines yet, so for `LOADING_FOR` seconds after a read `TOOLTIP_DATA_UPDATE` has it read again; one without an ID can mean
+  any tooltip, as in the game's own, so it has them all read again. `REREAD_DELAY` groups a burst of them, and the marks
+  are drawn again only if an answer changed. The other events are dropped at the first one after the setting, the module
+  or the profile turns it off.
 - The BiS List's Bag Marks draw the item level when they are on. The window passes them the text size and
   the same warning color through `LevelFont` on the frame given to `Shared.Bags.AddOwn`.
 - None of the window's frames are protected, so it opens, lays out and grows in combat.

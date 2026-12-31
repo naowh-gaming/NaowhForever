@@ -11652,3 +11652,5 @@ L["Show Stock ready and offer an announcement at this many stacks of one item."]
 L["Move the Conjured Items row in the HUD Editor."] = "可在HUD编辑器中移动魔法制造物品栏。"
 L["Show New Section"] = "显示新物品分区"
 L["Turn it off to put what you pick up straight into its usual section."] = "关闭后，拾取的物品会直接放入其平常的分区。"
+L["Items You Can't Use"] = "无法使用的物品"
+L["Red icon on recipes you can't learn or already know, and items you lack the level or skill for."] = "无法学习或已学会的配方，以及等级或技能不足的物品，图标显示为红色。"

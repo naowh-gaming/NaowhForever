@@ -247,5 +247,7 @@ page:Card({
           help = "Mark protected items and use Alt-right-click to set Protect and Pin separately." },
         { key = "markLook", label = "Looks to Collect", toggle = true, needs = Enabled, why = OFF,
           help = "A transmog icon on gear whose look you don't have. Faded means only another character can learn it." },
+        { key = "markUnusable", label = "Items You Can't Use", toggle = true, needs = Enabled, why = OFF,
+          help = "Red icon on recipes you can't learn or already know, and items you lack the level or skill for." },
     },
 })

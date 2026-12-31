@@ -9,7 +9,7 @@ local S = B.Settings
 local C = B.C
 local T = ns.THEME
 local St = ns.Shared.Style
-local Items, Themes = B.Items, B.Themes
+local Items, Unusable, Themes = B.Items, B.Unusable, B.Themes
 
 local TEMPLATE = "ContainerFrameItemButtonTemplate"
 local NAME = "NaowhForeverBagsSlot%d_%d"
@@ -253,7 +253,7 @@ end
 function Button.Mark(button, f)
     local set = button.marks
     if not f and set.unwearable then button.icon:SetVertexColor(1, 1, 1) end
-    set.unwearable = f and Items.Unwearable(f)
+    set.unwearable = f and (Items.Unwearable(f) or S.Get("markUnusable") and Unusable.Is(f))
     if not f then return set:Hide() end
     set:Show()
     local level = S.Get("markLevel") and f.ilvl and f.ilvl > 1 and not TheyDrawLevel()
@@ -331,6 +331,12 @@ end
 
 function Button.Cooldown(button)
     Cooldown(button, button:HasItem())
+end
+
+function Button.Remark(button)
+    if not button:IsVisible() then return end
+    Button.Mark(button, button.facts)
+    Button.Cooldown(button)
 end
 
 function Button.Locked(button)
