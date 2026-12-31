@@ -73,7 +73,7 @@ local RELAYOUT_KEYS = { compactHeader = true, showCharacters = true, showView = 
     layout = true, foldEmpty = true, hideEmpty = true, combineStacks = true, fillTopDown = true, markLevel = true, markBound = true, markJunk = true,
     markLock = true, markLook = true, markUnusable = true, levelCorner = true, boundCorner = true, junkCorner = true,
     lockCorner = true, lookCorner = true, starCorner = true, upgradeCorner = true, quickActions = true, catOrder = true, catHidden = true, catFolded = true, catNames = true, catCustom = true,
-    catPins = true, catBreak = true, catSpots = true, sortOrder = true, questLast = true, bagSections = true, bagPins = true,
+    bankView = true, bankCategories = true, bankLayout = true, catPins = true, catBreak = true, catSpots = true, sortOrder = true, questLast = true, bagSections = true, bagPins = true,
     catChecks = true, bagChecks = true, catGroups = true, catGroup = true, catSplit = true }
 local RESIZE_KEYS = { squareIcons = true, font = true, stackSize = true, markSize = true, cooldownSize = true,
     slotSize = true, spacing = true }

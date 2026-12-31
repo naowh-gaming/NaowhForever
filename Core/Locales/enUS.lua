@@ -10129,6 +10129,11 @@ L["Where each mark sits on an item. Marks in the same corner stack instead of co
 L["BiS Star"] = true
 L["Upgrade Arrow"] = true
 L["Turn on the BiS List's Bag Marks"] = true
+L["Bank View"] = true
+L["Separate From Your Bags"] = true
+L["Turn on Separate From Your Bags"] = true
+L["Your bank gets its own view and By Type button, following your bags until you change it."] = true
+L["Switches your bank between one grid and category sections."] = true
 L["Only New Kinds"] = true
 L["More of an item you already carry, such as a soul shard, stays out of New; gear always counts."] = true
 L["Top Up Bank"] = true

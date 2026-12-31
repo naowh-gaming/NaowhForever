@@ -11657,3 +11657,8 @@ L["Where each mark sits on an item. Marks in the same corner stack instead of co
 L["BiS Star"] = "Звезда BiS"
 L["Upgrade Arrow"] = "Стрелка улучшения"
 L["Turn on the BiS List's Bag Marks"] = "Включить пометки в сумках списка BiS"
+L["Bank View"] = "Вид банка"
+L["Separate From Your Bags"] = "Отдельно от сумок"
+L["Turn on Separate From Your Bags"] = "Включить «Отдельно от сумок»"
+L["Your bank gets its own view and By Type button, following your bags until you change it."] = "У банка свой вид и своя кнопка «По типу»; пока вы их не измените, они повторяют сумки."
+L["Switches your bank between one grid and category sections."] = "Переключает банк между единой сеткой и разделами по категориям."

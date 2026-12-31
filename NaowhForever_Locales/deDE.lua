@@ -11657,3 +11657,8 @@ L["Where each mark sits on an item. Marks in the same corner stack instead of co
 L["BiS Star"] = "BiS-Stern"
 L["Upgrade Arrow"] = "Verbesserungspfeil"
 L["Turn on the BiS List's Bag Marks"] = "Taschenmarkierungen der BiS-Liste einschalten"
+L["Bank View"] = "Bankansicht"
+L["Separate From Your Bags"] = "Getrennt von deinen Taschen"
+L["Turn on Separate From Your Bags"] = "„Getrennt von deinen Taschen“ einschalten"
+L["Your bank gets its own view and By Type button, following your bags until you change it."] = "Deine Bank bekommt eine eigene Ansicht samt Knopf „Nach Typ“ und folgt deinen Taschen, bis du sie änderst."
+L["Switches your bank between one grid and category sections."] = "Wechselt deine Bank zwischen einem Raster und Abschnitten nach Kategorie."

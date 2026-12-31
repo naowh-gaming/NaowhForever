@@ -69,6 +69,8 @@ Section controls where the item appears in a grouped view. Existing locks start 
   can learn it; faded, only another one can, and it isn't bound to you yet. `newlook` finds the same items in a search or a rule.
 - **Items You Can't Use** (off by default) gives a red icon to recipes you can't learn or already know, and to items
   that need a higher level or skill. Gear you can't wear is always red.
+- **Bank View** (off by default) gives the bank its own grouping, columns and section layout, and a By Type button in its
+  title. Each one follows the bags' until you change it for the bank. Sections and their rules are shared as before.
 - **Mark Corners** puts each mark in the corner or on the side you pick: item level, BoE, junk coin, padlock, looks, and the
   BiS List's star and upgrade arrow. Marks in the same place stack.
 - `upgrade` in a search or a rule finds gear that is an upgrade by your Stat Weights, as the arrow in Bag Marks does, and

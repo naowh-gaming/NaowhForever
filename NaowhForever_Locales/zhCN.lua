@@ -11659,3 +11659,8 @@ L["Where each mark sits on an item. Marks in the same corner stack instead of co
 L["BiS Star"] = "BiS星标"
 L["Upgrade Arrow"] = "提升箭头"
 L["Turn on the BiS List's Bag Marks"] = "开启BiS列表的背包标记"
+L["Bank View"] = "银行视图"
+L["Separate From Your Bags"] = "与背包分开"
+L["Turn on Separate From Your Bags"] = "开启“与背包分开”"
+L["Your bank gets its own view and By Type button, following your bags until you change it."] = "银行拥有自己的视图和“按类型”按钮，在你更改之前与背包保持一致。"
+L["Switches your bank between one grid and category sections."] = "在单一网格和分类分区之间切换银行。"

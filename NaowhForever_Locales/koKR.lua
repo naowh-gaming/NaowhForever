@@ -11657,3 +11657,8 @@ L["Where each mark sits on an item. Marks in the same corner stack instead of co
 L["BiS Star"] = "BiS 별"
 L["Upgrade Arrow"] = "업그레이드 화살표"
 L["Turn on the BiS List's Bag Marks"] = "BiS 목록의 가방 표시 켜기"
+L["Bank View"] = "은행 보기"
+L["Separate From Your Bags"] = "가방과 따로 설정"
+L["Turn on Separate From Your Bags"] = "가방과 따로 설정 켜기"
+L["Your bank gets its own view and By Type button, following your bags until you change it."] = "은행이 자체 보기와 종류별 버튼을 가지며, 바꾸기 전까지는 가방 설정을 따릅니다."
+L["Switches your bank between one grid and category sections."] = "은행을 하나의 격자와 분류별 구역 사이에서 전환합니다."

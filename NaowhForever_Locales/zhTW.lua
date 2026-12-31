@@ -11659,3 +11659,8 @@ L["Where each mark sits on an item. Marks in the same corner stack instead of co
 L["BiS Star"] = "最佳裝備星號"
 L["Upgrade Arrow"] = "提升箭頭"
 L["Turn on the BiS List's Bag Marks"] = "開啟最佳裝備清單的背包標記"
+L["Bank View"] = "銀行檢視"
+L["Separate From Your Bags"] = "與背包分開"
+L["Turn on Separate From Your Bags"] = "開啟「與背包分開」"
+L["Your bank gets its own view and By Type button, following your bags until you change it."] = "銀行擁有自己的檢視和「依類型」按鈕，在你更改之前與背包保持一致。"
+L["Switches your bank between one grid and category sections."] = "在單一格狀與分類分區之間切換銀行。"

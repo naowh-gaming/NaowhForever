@@ -9,6 +9,7 @@ if not Settings then return end
 local OFF = ns.L("Turn on Bags")
 local NOT_GROUPED = ns.L("Turn on Group by Type")
 local NO_QOL = ns.L("Turn on Quality of Life")
+local NO_BANK_VIEW = ns.L("Turn on Separate From Your Bags")
 local NO_BAG_MARKS = ns.L("Turn on the BiS List's Bag Marks")
 local TEXT_OPEN = "Open Bags"
 local TEXT_STEPPED = ns.L("Stepping aside for %s")
@@ -40,12 +41,27 @@ end
 local GetGold, SetGold = Follows("goldColor", B.Themes.Gold)
 local GetCategory, SetCategory = Follows("categoryColor", B.Themes.Header)
 
+local function OfBank(key, own)
+    return function() return B.ViewSetting("bank", key) end, function(value) S.Set(own, value) end
+end
+local GetBankGroups, SetBankGroups = OfBank("categories", "bankCategories")
+local GetBankColumns, SetBankColumns = OfBank("columns", "bankColumns")
+local GetBankLayout, SetBankLayout = OfBank("layout", "bankLayout")
+
 local function Enabled()
     return B.On()
 end
 
 local function Grouped()
     return B.On() and S.Get("categories")
+end
+
+local function BankApart()
+    return B.On() and S.Get("bankView")
+end
+
+local function WhyNotApart()
+    return B.On() and NO_BANK_VIEW or OFF
 end
 
 local function CountsReady()
@@ -140,6 +156,20 @@ page:Card({
           help = "Your bags open and close with your character window." },
         { key = "dock", label = "Dock Bag Space", toggle = true, needs = Enabled, why = OFF,
           help = "Bag Space sits against the bag window while it is open." },
+    },
+})
+
+page:Card({
+    id = "bankView", name = "Bank View", order = 11,
+    rows = {
+        { key = "bankView", label = "Separate From Your Bags", toggle = true, needs = Enabled, why = OFF,
+          help = "Your bank gets its own view and By Type button, following your bags until you change it." },
+        { key = "bankCategories", label = "Group by Type", toggle = true, needs = BankApart, why = WhyNotApart,
+          get = GetBankGroups, set = SetBankGroups },
+        { key = "bankColumns", label = "Columns", slider = { B.C.MIN_COLUMNS, B.C.MAX_COLUMNS, 1 }, needs = BankApart,
+          why = WhyNotApart, get = GetBankColumns, set = SetBankColumns },
+        { key = "bankLayout", label = "Sections", choice = LAYOUTS, needs = BankApart, why = WhyNotApart,
+          get = GetBankLayout, set = SetBankLayout },
     },
 })
 

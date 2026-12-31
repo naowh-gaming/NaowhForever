@@ -21,7 +21,7 @@ local S = ns.UI.ModuleSettings("bags", {
     bagCorner = "auto", bagX = 90, bagY = 110,
     reagentSection = true,
     keyringSection = true,
-    bank = true,
+    bank = true, bankView = F.bankView,
     guildBank = true,
     scale = 1,
     slotSize = 37,
@@ -50,6 +50,8 @@ local S = ns.UI.ModuleSettings("bags", {
 })
 ns.BagsSettings = S
 
+local BANK_KEYS = { categories = "bankCategories", columns = "bankColumns", layout = "bankLayout" }
+
 local B = { Settings = S }
 ns.Bags = B
 
@@ -59,6 +61,14 @@ end
 
 function B.On()
     return S.Get("enabled") == true and B.Other() == nil
+end
+
+function B.ViewSetting(kind, key)
+    if kind == "bank" and S.Get("bankView") then
+        local value = S.Raw(BANK_KEYS[key])
+        if value ~= nil then return value end
+    end
+    return S.Get(key)
 end
 
 function B.Table(key)
