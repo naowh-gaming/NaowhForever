@@ -1825,7 +1825,8 @@ end
 local function FallbackProfile(sv)
     local fallback = sv.defaultProfile or DEFAULT_PROFILE
     if type(sv.profiles[fallback]) ~= "table" then
-        fallback = next(sv.profiles)
+        fallback = sv.charActive[CharKey()]
+        if type(sv.profiles[fallback]) ~= "table" then fallback = ns.ListProfiles()[1] end
         sv.defaultProfile = fallback
     end
     return fallback

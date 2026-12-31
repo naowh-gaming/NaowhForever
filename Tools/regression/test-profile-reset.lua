@@ -157,7 +157,7 @@ check("the Consumable Bar's own macros are still known", Keys(lists.macros) == "
 local ok, err = ns.ResetProfileNamed("Gone")
 check("a profile that is not there is refused", ok == false and err == "no such profile" and sv.profiles.Gone == nil)
 
-Run(Slice("Core/Core.lua", "function ns.SpecProfileMap()", "local reapplyPending"), "Core.lua")
+Run(Slice("Core/Core.lua", "local function ByName(", "local reapplyPending"), "Core.lua")
 sv.defaultProfile, sv.autoSpecProfile = "Other", true
 sv.specProfile = { ["250"] = "Mine", ["104"] = "Other" }
 ns.ReconcileModules = function() reconciled = reconciled + 1 end
@@ -167,5 +167,14 @@ check("deleting the active profile applies the fallback modules", sv.charActive[
 check("only the deleted profile's assignments go", not sv.specProfile["250"] and sv.specProfile["104"] == "Other")
 assert(ns.CopyProfile("Third", "Mine"))
 check("reusing a name does not revive its spec assignment", not ns.ApplySpecProfile(250))
+
+sv.profiles = { Default = {}, Alts = {}, Fresh = {}, Raid = {} }
+sv.charActive, sv.defaultProfile = { [ME] = "Raid", [ALT] = "Default" }, nil
+assert(ns.DeleteProfile("Default"))
+check("with the default deleted, its characters move to the profile in use here",
+    sv.charActive[ALT] == "Raid" and sv.charActive[ME] == "Raid" and sv.defaultProfile == "Raid")
+assert(ns.DeleteProfile("Raid"))
+check("with that one deleted too, to the first by name",
+    sv.charActive[ALT] == "Alts" and sv.charActive[ME] == "Alts" and sv.defaultProfile == "Alts")
 
 print(("test-profile-reset: %d checks passed"):format(checks))

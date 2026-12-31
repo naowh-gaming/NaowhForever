@@ -701,6 +701,8 @@ Onboarding
   A character without a surname gets a numbered key if another GUID owns the same name. While the
   game hides a required GUID, the profile stays provisional and the old assignment stays in place.
   A module that loads later can check ownership before `ns.CharKey(store)` moves its data.
+- Characters on a deleted profile move to the account's default. When that is the one deleted, the
+  default becomes the profile the deleting character uses, else the first by name.
 - Deleting an active profile applies the fallback module switches. Deletion clears all specialization
   assignments to that name so another profile can safely reuse it.
 - Also Import covers automatic summons, resurrections, battleground releases and marked bank moves.
