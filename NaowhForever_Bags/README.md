@@ -195,16 +195,23 @@ NaowhForever_Bags/
   The game resets the icon color on cooldown updates, so apply the warning after each update.
 - Items You Can't Use goes by the red lines of the item's tooltip, as `C_Item.IsUsableItem` calls recipes you can learn
   unusable on Forever. A recipe's tooltip shows the item it makes first, whose own red lines don't count, then its
-  "Use:" line and what the recipe needs, so only red after the last "Use:" line counts. Already known always does.
+  "Use:" line and what the recipe needs, so only red after the last "Use:" line counts. A book makes no item, so all of
+  its red lines count. An "Already known" inside the made item's nested block is about that item, like a pet you have; any
+  other is the recipe's own. That order comes from Retail's tooltips and hasn't been checked on Forever.
+- Gear's level, class and armor type are `Items.Unwearable`'s, setting or not. Its tooltip only adds the skill it needs
+  (`ITEM_MIN_SKILL`), as other red lines there, like a durability of 0, don't stop you from using it.
 - A red line is found by its color. The game's red is 1, 0.13, 0.13, and `RED_FROM` and `OTHERS_TO` leave room for
   rounding. Whether Forever gives these lines a type of their own hasn't been checked in the client.
 - Lockboxes are left alone: "Locked" is red for everyone, and the tooltip is read from the item's link, which can't
   tell that yours is already picked.
-- An item's tooltip is read once, until your skills, recipes or level change. One still loading then has no requirement
-  lines yet, so for `LOADING_FOR` seconds after a read `TOOLTIP_DATA_UPDATE` has it read again; one without an ID can mean
-  any tooltip, as in the game's own, so it has them all read again. `REREAD_DELAY` groups a burst of them, and the marks
-  are drawn again only if an answer changed. The other events are dropped at the first one after the setting, the module
-  or the profile turns it off.
+- An item's tooltip is read once, until your level or what you've learned changes. Reputation changes with every kill,
+  so that only has the red ones read again. A slot out of sight, in a folded section or behind a combined stack,
+  forgets it was drawn, so the next layout draws it.
+- A tooltip still loading may have no requirement lines yet, so for `LOADING_FOR` seconds after a read
+  `TOOLTIP_DATA_UPDATE` has it read again; one without an ID can mean any tooltip, as in the game's own, so it has
+  them all read again. One that says it's still loading, or isn't there, is never remembered, so the next draw reads
+  it. `REREAD_DELAY` groups a burst of them, and the marks are drawn again only if an answer changed.
+- The events are dropped at the first one after the setting, the module or the profile turns it off.
 - The BiS List's Bag Marks draw the item level when they are on. The window passes them the text size and
   the same warning color through `LevelFont` on the frame given to `Shared.Bags.AddOwn`.
 - None of the window's frames are protected, so it opens, lays out and grows in combat.

@@ -106,7 +106,7 @@ read_globals = {
     "GetCurrentArenaSeason", "GetCurrentKeyBoardFocus", "GetCurrentRegion", "GetText", "UnitSex",
     "GetCursorInfo", "GetCursorMoney", "GetCursorPosition", "GetCVar",
     "GetChannelName", "GetEvictionTimeRemaining", "JoinTemporaryChannel", "LeaveChannelByName",
-    "PVP_RANK_0_NAME", "PVP_RANK_REWARDS_VENDOR_ALLIANCE", "ITEM_SPELL_KNOWN", "ITEM_SPELL_TRIGGER_ONUSE", "ENCHANTED_TOOLTIP_LINE", "ITEM_SPELL_CHARGES", "ITEM_MIN_SKILL",
+    "PVP_RANK_0_NAME", "PVP_RANK_REWARDS_VENDOR_ALLIANCE", "ITEM_SPELL_KNOWN", "ITEM_SPELL_TRIGGER_ONUSE", "RETRIEVING_ITEM_INFO", "ENCHANTED_TOOLTIP_LINE", "ITEM_SPELL_CHARGES", "ITEM_MIN_SKILL",
     "GetFileIDFromPath", "GetFonts", "GetFramerate", "GetGameMessageInfo", "GetGuildInfo", "GetGuildRosterInfo",
     "GetFlyoutInfo", "GetFlyoutSlotInfo",
     "GetInstanceInfo", "GetInventoryItemDurability",

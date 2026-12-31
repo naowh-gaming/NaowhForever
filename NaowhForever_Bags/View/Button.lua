@@ -334,7 +334,10 @@ function Button.Cooldown(button)
 end
 
 function Button.Remark(button)
-    if not button:IsVisible() then return end
+    if not button:IsVisible() then
+        button.has = nil
+        return
+    end
     Button.Mark(button, button.facts)
     Button.Cooldown(button)
 end

@@ -250,12 +250,12 @@ do
     assert(b.icon.red == red.r)
     B.Button.Cooldown(b)
     assert(b.icon.red == red.r)
-    blocked, visible = false, false
+    blocked, visible, b.has = false, false, true
     B.Button.Remark(b)
-    assert(b.icon.red == red.r, "a closed window is left alone")
-    visible = true
+    assert(b.icon.red == red.r and b.has == nil, "a hidden one waits for the next layout to draw it")
+    visible, b.has = true, true
     B.Button.Remark(b)
-    assert(b.icon.green == 1)
+    assert(b.icon.green == 1 and b.has)
     settings.markUnusable = nil
 end
 

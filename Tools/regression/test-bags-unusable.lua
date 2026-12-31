@@ -1,28 +1,28 @@
--- Which items that aren't gear the bags mark as unusable, read from their tooltips, and when they are read again.
+-- Which items the bags mark as unusable by their tooltips, and when they are read again.
 -- Run from the repo root: lua5.1 Tools/regression/test-bags-unusable.lua
-local RECIPE, CONSUMABLE = 9, 0
+local RECIPE, CONSUMABLE, ARMOR, BOOK, TAILORING, MADE_ITEM = 9, 0, 4, 0, 2, 19
 local RED, WHITE, ORANGE, GREEN = { r = 1, g = 0.125, b = 0.125 }, { r = 1, g = 1, b = 1 },
     { r = 1, g = 0.5, b = 0.25 }, { r = 0, g = 1, b = 0 }
 local settings = { enabled = true, markUnusable = true }
-local tips, classes, reads, frames, timers, remarks, now = {}, {}, 0, {}, {}, 0, 100
+local tips, classes, kinds, reads, frames, timers, remarks, now = {}, {}, {}, 0, {}, {}, 0, 100
 
 local function Line(text, color) return { leftText = text, leftColor = color } end
 
 local B = { Settings = { Get = function(key) return settings[key] end },
-    Button = { Remark = "remark" },
-    Grid = { Each = function(fn, bags)
-        assert(fn == "remark" and bags == nil, "the marks of both windows are drawn again")
-        remarks = remarks + 1
-    end } }
+    Grid = { Remark = function() remarks = remarks + 1 end } }
 local env = setmetatable({
     NaowhForever = { Bags = B },
-    Enum = { ItemClass = { Recipe = RECIPE } },
+    Enum = { ItemClass = { Recipe = RECIPE, Weapon = 2, Armor = ARMOR }, ItemRecipeSubclass = { Book = BOOK },
+        TooltipDataLineType = { NestedBlock = MADE_ITEM } },
     ITEM_SPELL_KNOWN = "Already known", ITEM_SPELL_TRIGGER_ONUSE = "Use:", LOCKED = "Locked",
+    ITEM_MIN_SKILL = "Requires %s (%d)", RETRIEVING_ITEM_INFO = "Retrieving item information",
     C_TooltipInfo = { GetHyperlink = function(link)
         reads = reads + 1
         return tips[link] and { dataInstanceID = reads, lines = tips[link] }
     end },
-    C_Item = { GetItemInfoInstant = function(link) return 1, nil, nil, nil, nil, classes[link] end },
+    C_Item = { GetItemInfoInstant = function(link)
+        return 1, nil, nil, nil, nil, classes[link], kinds[link] or TAILORING
+    end },
     C_Timer = { After = function(delay, fn) timers[#timers + 1] = { at = now + delay, fn = fn } end },
     GetTime = function() return now end,
     CreateFrame = function()
@@ -58,8 +58,7 @@ local function Item(class, ...)
 end
 
 assert(#frames == 0, "nothing is made as it loads")
-assert(not Is({ link = "item:0", complete = true, gear = true }) and not Is({ link = "item:0" }))
-assert(reads == 0 and #frames == 0, "gear and an item still loading are never read")
+assert(not Is({ link = "item:0" }) and reads == 0 and #frames == 0, "an item still loading is never read")
 
 local bandage = Item(CONSUMABLE, Line("Heavy Bandage", WHITE), Line("Requires First Aid (150)", RED), Line("Use: Heals.", GREEN))
 assert(Is(bandage), "a skill too low")
@@ -83,13 +82,30 @@ local known = Item(RECIPE, Line("Already known", RED), Line("Use: Teaches you.",
 assert(Is(known), "one you know, wherever the line is")
 assert(Is(Item(RECIPE, Line("Requires Cooking (225)", RED))), "one with no Use line")
 
+-- A schematic for a pet you have: its own line comes after the one of the pet it makes.
+local function Schematic(...)
+    return Item(RECIPE, Line("Schematic: Squirrel", WHITE), { leftText = "", type = MADE_ITEM }, Line("Squirrel", WHITE),
+        Line("Already known", RED), Line("Use: Teaches you to summon it.", GREEN), Line("Use: Teaches you to make it.", GREEN), ...)
+end
+assert(not Is(Schematic(Line("Requires Engineering (75)", WHITE))), "the pet is known, the recipe isn't")
+assert(Is(Schematic(Line("Requires Engineering (75)", WHITE), Line("Already known", RED))), "both are known")
+
+local book = Item(RECIPE, Line("Classes: Druid", RED), Line("Requires Level 60", WHITE), Line("Use: Teaches Gift of the Wild.", GREEN))
+kinds[book.link] = BOOK
+assert(Is(book), "a book makes nothing, so what it needs is its own")
+
+assert(Is(Item(ARMOR, Line("Goggles", WHITE), Line("Durability 0 / 40", RED), Line("Requires Engineering (205)", RED))), "gear that needs a skill")
+assert(not Is(Item(ARMOR, Line("Helm", WHITE), Line("Durability 0 / 40", RED), { leftColor = RED })), "broken gear")
+assert(not Is(Item(ARMOR, Line("Goggles", WHITE), Line("Requires Engineering (205)", WHITE))), "a skill you have")
+
 -- Each item is read once, until something that could change the answer.
 local before, frame = reads, frames[1]
 assert(Is(bandage) and Is({ link = bandage.link, complete = true }) and reads == before, "stacks of one item share one read")
 assert(#frames == 1)
 Wait(2)
 assert(#timers == 0 and not frame.events.TOOLTIP_DATA_UPDATE, "loading tooltips are watched for a moment only")
-for _, name in ipairs({ "SKILL_LINES_CHANGED", "NEW_RECIPE_LEARNED", "PLAYER_LEVEL_CHANGED" }) do
+for _, name in ipairs({ "SKILL_LINES_CHANGED", "NEW_RECIPE_LEARNED", "PLAYER_LEVEL_CHANGED", "LEARNED_SPELL_IN_SKILL_LINE",
+    "NEW_MOUNT_ADDED", "NEW_PET_ADDED" }) do
     for _, color in ipairs({ WHITE, RED }) do
         tips[bandage.link][2].leftColor = color
         frame:Fire(name)
@@ -102,6 +118,27 @@ for _, name in ipairs({ "SKILL_LINES_CHANGED", "NEW_RECIPE_LEARNED", "PLAYER_LEV
         Wait(2)
     end
 end
+
+-- Reputation comes with every kill, so only the red ones are read again.
+frame:Fire("SKILL_LINES_CHANGED")
+Wait(0.2)
+frame:Fire("UPDATE_FACTION")
+assert(#timers == 0, "nothing is red")
+local crest = Item(CONSUMABLE, Line("Crest", WHITE), Line("Requires Argent Dawn - Honored", RED))
+local bread = Item(CONSUMABLE, Line("Bread", WHITE))
+assert(Is(crest) and not Is(bread))
+Wait(2)
+before, remarks = reads, 0
+frame:Fire("UPDATE_FACTION")
+frame:Fire("UPDATE_FACTION")
+Wait(0.2)
+assert(reads == before + 1 and remarks == 0 and Is(crest), "still too low")
+tips[crest.link][2].leftColor = WHITE
+frame:Fire("UPDATE_FACTION")
+Wait(0.2)
+assert(reads == before + 2 and remarks == 1 and not Is(crest) and not Is(bread) and reads == before + 2, "high enough")
+remarks = 0
+Wait(2)
 
 -- A tooltip still loading as it was read, by its own update and by one that names none.
 for _, named in ipairs({ true, false }) do
@@ -128,6 +165,12 @@ for _, named in ipairs({ true, false }) do
     assert(frame.events.TOOLTIP_DATA_UPDATE, "one read as the watch ends gets its own")
     Wait(1.9)
     assert(#timers == 0 and not frame.events.TOOLTIP_DATA_UPDATE)
+    before = reads
+    tips[later.link] = nil
+    assert(not Is(later) and reads == before + 1, "one that never loaded is read again as it is next drawn")
+    tips[later.link] = { Line("Requires Alchemy (250)", RED) }
+    assert(Is(later) and reads == before + 2 and Is(later) and reads == before + 2, "so is one with no tooltip at all")
+    Wait(2)
 end
 
 -- Off: the next event drops them all, and on again starts afresh.
