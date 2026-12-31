@@ -124,6 +124,7 @@ local function Fixture(opts)
         UnitXP = function() return seen.xp end,
         UnitXPMax = function() return seen.xpMax end,
         UnitName = function() return "Glyadin" end,
+        UnitIsDeadOrGhost = function() return false end,
         UnitGUID = function(unit)
             if unit == "player" then return seen.me end
             return seen.guids and seen.guids[unit]
@@ -291,6 +292,39 @@ Case("the leader's first pull starts a member's run that has not pulled", functi
     w.Kill(1, 10)
     w.Hear("T S " .. LEADER .. " Deadmines " .. (w.now - 500 + SERVER_AHEAD), "Lead")
     assert(run.pulled == 940, "a run with a kill keeps its pull")
+end)
+
+Case("after a finished run the leader's next pull starts the member's next run, and an old one does not move it", function()
+    local w = Fixture()
+    w.dungeon.wings[2] = { bosses = { { npc = 40, name = "Baron Rivendare", encounters = { 40 } } } }
+    w.grouped, w.leader, w.guids = true, "party1", { party1 = LEADER }
+    w.Fire("GROUP_ROSTER_UPDATE")
+    local first = Finished(w, 60, 60, 60)
+    local function Pull(key, at) w.Hear("T S " .. LEADER .. " " .. key .. " " .. (at + SERVER_AHEAD), "Lead") end
+    w.now = w.now + 100
+    Pull("Deadmines", 1000)
+    Pull("Library", w.now)
+    assert(w.Runs.Open() == first, "the finished run's own pull, or another dungeon's, starts nothing")
+    Pull("Deadmines", w.now)
+    local second = w.Runs.Open()
+    assert(second ~= first and second.pulled == w.now, "the leader's pull starts the other side")
+    w.now = w.now + 45
+    w.Fire("PLAYER_REGEN_DISABLED")
+    assert(w.Runs.Open() == second and second.pulled == w.now - 45, "your own pull after it changes nothing")
+    Pull("Deadmines", 1000)
+    assert(second.pulled == w.now - 45, "the first side's pull sent again is dropped")
+    w.Kill(40, 15)
+    assert(second.done == 60, "timed from the leader's pull")
+    w.Leave()
+    w.now = w.now + 60
+    Pull("Deadmines", w.now)
+    assert(w.Runs.Open() == second and not w.Runs.Inside(), "nothing starts while you are outside")
+    w.Enter()
+    w.now = w.now + 30
+    w.here = 2
+    Pull("Library", w.now)
+    local third = w.Runs.Open()
+    assert(third ~= second and third.dungeon == "Library" and third.pulled == w.now and not third.waiting, "the next wing")
 end)
 
 Case("a leader's pull a few seconds ahead of your clock is taken as now", function()

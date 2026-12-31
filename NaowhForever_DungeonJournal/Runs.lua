@@ -10,6 +10,7 @@ local Items = ns.Shared.Items
 
 local KEEP = 50
 local HOUR = 3600
+local LATE_LOOT = 300
 local GOLD, SILVER = 10000, 100
 local RUNS_KEY = "journalRuns"
 local CLEARED_KEY = "journalCleared"
@@ -99,6 +100,7 @@ end
 local function Close(run)
     run.ended = run.last
     run.leftAt = nil
+    if run.visit and not next(run.kills) then run.partial = true end
     if not Empty(run) then return end
     local mine = Mine(false)
     for i = mine and #mine or 0, 1, -1 do
@@ -152,16 +154,22 @@ local function BossesLeft(dungeon)
     return false
 end
 
-local function PullAfterDone(now)
+local function PullAfterDone(now, key)
     local dungeon = J.Get(open.dungeon)
-    if BossesLeft(dungeon) then
+    local left = BossesLeft(dungeon)
+    if not left then
+        if (open.entered or open.start) <= open.last then return false end
+        dungeon = J.Current()[1]
+    end
+    if key and key ~= dungeon.key then return false end
+    if left then
         BeginRest(dungeon, now)
-    elseif (open.entered or open.start) > open.last then
-        BeginFromDoor(J.Current()[1])
     else
-        return
+        pulled = now
+        BeginFromDoor(dungeon)
     end
     Changed("run")
+    return true
 end
 
 local function MarkCleared(dungeonKey, wing)
@@ -221,6 +229,10 @@ local function OnKill(boss, now, dungeon)
     if dungeon.raid then return MarkRaid(dungeon) end
     local start = Kills.RunStart()
     if not start then return end
+    if open and open.visit and start == now and open.entered == open.start and not (open.ended or next(open.kills)) then
+        start, open.visit = open.start, nil
+        Kills.NewRun(start)
+    end
     if not open or open.ended or (open.visit or open.start) ~= start then Begin(dungeon, start, start == now) end
     if not open then return end
     if next(open.kills) and dungeon.key ~= open.dungeon then BeginFromDoor(dungeon) end
@@ -244,9 +256,32 @@ local function OnKill(boss, now, dungeon)
     end
 end
 
+local function FinishedBefore()
+    if next(open.kills) then return end
+    local mine = Mine(false)
+    local before = mine[#mine - 1]
+    if before and before.done and time() - before.last <= LATE_LOOT then return before end
+end
+
+local function RunThatDropped(id)
+    local before = FinishedBefore()
+    if not before then return open end
+    for _, wing in ipairs(J.Get(before.dungeon).wings) do
+        for _, boss in ipairs(wing.bosses) do
+            local loot = boss.encounters and before.kills[boss.encounters[1]] and boss.loot
+            for i = 1, loot and #loot or 0 do
+                if loot[i] == id then return before end
+            end
+        end
+    end
+    return open
+end
+
 local function OnLoot(item)
-    if not (On() and open) or open.ended or item.at < open.start then return end
-    open.loot[#open.loot + 1] = item
+    if not (On() and open) or open.ended then return end
+    local run = RunThatDropped(item.id)
+    if item.at < run.start then return end
+    run.loot[#run.loot + 1] = item
     Changed("stats")
 end
 
@@ -259,7 +294,7 @@ end
 local function AddWorth(text)
     local link, id = Items.YourLoot(text)
     if not id then return end
-    local run, count = open, tonumber(text:match(STACK)) or 1
+    local run, count = RunThatDropped(id), tonumber(text:match(STACK)) or 1
     Item:CreateFromItemLink(link):ContinueOnItemLoad(function()
         local each = Price(link, id)
         if each == 0 then return end
@@ -272,14 +307,16 @@ local function OnRoll(encounterID, lootListKey)
     if issecretvalue(encounterID) or issecretvalue(lootListKey) then return end
     local drop = C_LootHistory.GetSortedInfoForDrop(encounterID, lootListKey)
     if not drop or not (drop.winner or drop.allPassed) then return end
+    local before = FinishedBefore()
+    local run = before and before.kills[encounterID] and before or open
     local key = ROLL_KEY:format(encounterID, lootListKey)
-    if open.rolled[key] then return end
+    if run.rolled[key] then return end
     local infos = drop.rollInfos
     for i = 1, type(infos) == "table" and #infos or 0 do
         local info = infos[i]
         if info.isSelf and info.state and info.state <= Enum.EncounterLootDropRollState.NeedOffSpec then
-            open.rolled[key] = true
-            if info.isWinner then open.needWon = open.needWon + 1 else open.needLost = open.needLost + 1 end
+            run.rolled[key] = true
+            if info.isWinner then run.needWon = run.needWon + 1 else run.needLost = run.needLost + 1 end
             Changed("stats")
             return
         end
@@ -369,7 +406,8 @@ local function OnRun(here, login)
             Close(open)
             open = nil
         elseif open and not open.leftAt then
-            open.leftAt = now
+            open.leftAt, open.ghost = now, UnitIsDeadOrGhost("player") or nil
+            if open.visit and not (open.ghost or next(open.kills)) then open.waiting, open.pulled = true, nil end
         end
         if frame then Listen(false) end
         Changed("run")
@@ -380,8 +418,8 @@ local function OnRun(here, login)
         if not next(open.kills) then open.dungeon = here[1].key end
         if open.leftAt then
             if not (open.waiting or open.done) then open.out = open.out + now - open.leftAt end
-            open.leftAt = nil
-            open.entered = now
+            if not open.ghost then open.entered = now end
+            open.leftAt, open.ghost = nil, nil
         end
         if not lastXP then BaseXP() end
     elseif start then
@@ -425,7 +463,7 @@ end
 function Runs.Elapsed(run, now)
     if run.done then return run.done end
     if run.waiting then return 0 end
-    return (run.ended or now or time()) - From(run)
+    return math.max(0, (run.ended or now or time()) - From(run))
 end
 
 function Runs.PerHour(amount, seconds)
@@ -559,15 +597,21 @@ end
 
 function Runs.End()
     if not Runs.Inside() then return end
-    local now = time()
+    local now, visit = time(), open.visit
     pulled = nil
-    Kills.NewRun(now)
+    if not visit then Kills.NewRun(now) end
     Begin(J.Get(open.dungeon), now, nil, true)
+    open.visit = visit
     Changed("run")
 end
 
 function Runs.FollowPull(dungeonKey, at)
-    if not open or open.ended or open.done or open.dungeon ~= dungeonKey or next(open.kills) then return false end
+    if not open or open.ended then return false end
+    if open.done then return not open.leftAt and at > open.last and PullAfterDone(at, dungeonKey) end
+    if open.dungeon ~= dungeonKey or next(open.kills) then return false end
+    local mine = Mine(false)
+    local before = mine[#mine - 1]
+    if before and at <= before.last then return false end
     if not open.waiting and at >= open.pulled then return false end
     Pull(at)
     return true
