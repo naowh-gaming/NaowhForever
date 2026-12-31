@@ -418,7 +418,7 @@ ns.FEATURES = {
         questLast = false, compactHeader = false, quickShortcut = false, showReals = false,
         splitSets = false, combineStacks = false, markLook = false, holdPlaces = false,
         newKinds = false, withCharacter = false, hideEmpty = false, markUnusable = false, bankView = false, masque = false,
-        ammoSign = false,
+        ammoSign = false, soulSign = false,
     },
     glimmer = {
         enabled = false,

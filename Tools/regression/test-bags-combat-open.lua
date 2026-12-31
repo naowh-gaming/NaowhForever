@@ -11,6 +11,7 @@ local settings = { categories = false, reagentSection = true, keyringSection = t
     barMode = "always", font = "", goldSize = 12, slotSize = 37, spacing = 4 }
 local fighting, sorting, holding, behind, quiver = false, false, nil, nil, nil
 local sorted, frozen
+local pouch = { key = "ammoBag" }
 local fresh, held = {}, {}
 local note, repaint, gold = nil, nil, { r = 1, g = 1, b = 1 }
 local box
@@ -91,8 +92,8 @@ B = { C = setmetatable({ BAGS = { BACKPACK, FIRST_BAG }, REAGENT_BAG = REAGENT, 
     end, Reset = noop, Dim = noop, Forget = noop, Rerank = noop, Settle = noop, Loaded = noop, Catch = noop,
         EachBehind = function(_, fn) if behind then fn(behind, behind.bag, behind.slot) end end,
         Done = noop, Placed = function() return {} end, Section = function() return 0 end,
-        AmmoJoined = function() return settings.ammoStacks == "joined" end,
-        IsAmmoBag = function(bag) return bag == quiver end, Stacks = function(f) return (f.stack or 1) > 1 end, Plain = DrawBags, ByBag = DrawByBag },
+        AnyJoined = function() return settings.ammoStacks == "joined" end,
+        PouchOf = function(bag) return bag == quiver and pouch or nil end, Stacks = function(f) return (f.stack or 1) > 1 end, Plain = DrawBags, ByBag = DrawByBag },
     BagBar = { New = Region, Arrow = Labelled, AlignTitle = noop, Set = noop, Paint = noop, Width = function() return 100 end },
     Mover = { Where = noop, Busy = noop }, QuickBar = { Update = function() return 0 end, Hold = function(height) return height end, Reset = noop }, Tray = { Avoid = function() avoided = avoided + 1 end }, WorthBar = { Update = function() return 0 end }, Takeover = {}, Sections = { Any = noop } }
 local rereads = 0
@@ -198,7 +199,14 @@ settings.ammoBag, settings.reagentSection = false, true
 B.Window.Relayout()
 Fire("BAG_UPDATE_DELAYED")
 check("and not Show Reagent Bag", not reagents:IsShown())
-quiver = nil
+pouch = { key = "soulBag" }
+Fire("BAG_UPDATE_DELAYED")
+check("a soul bag there follows Show Soul Bag", not reagents:IsShown())
+settings.soulBag = true
+changed("soulBag")
+Fire("BAG_UPDATE_DELAYED")
+check("and shows with it on", reagents:IsShown())
+settings.soulBag, pouch, quiver = nil, { key = "ammoBag" }, nil
 Fire("BAG_UPDATE_DELAYED")
 check("a reagent bag back in its place shows again", reagents:IsShown())
 
@@ -258,7 +266,7 @@ settings.ammoFolded, settings.ammoStacks = false, "joined"
 B.Window.Refresh()
 Fire("NONE")
 check("ammo combined on its own does, as each kind is one tile", Lays("ITEM_LOCK_CHANGED", BACKPACK, 1) == 1)
-for _, key in ipairs({ "ammoSign", "ammoStacks" }) do
+for _, key in ipairs({ "ammoSign", "ammoStacks", "soulFolded", "soulSign", "soulStacks" }) do
     laid = 0
     changed(key)
     Fire("NONE")

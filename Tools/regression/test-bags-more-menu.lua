@@ -60,7 +60,9 @@ function B.ViewSetting(kind, key)
     return values[key]
 end
 local ns = { Bags = B, L = function(text) return text end }
-setfenv(assert(loadfile("NaowhForever_Bags/UI/Menus.lua")), setmetatable({ _G = { NaowhForever = ns } }, { __index = _G }))()
+local class = "MAGE"
+setfenv(assert(loadfile("NaowhForever_Bags/UI/Menus.lua")), setmetatable({ _G = { NaowhForever = ns },
+    UnitClass = function() return class, class end }, { __index = _G }))()
 
 local function Open()
     root = {}
@@ -203,6 +205,11 @@ local typed = rows["Combine Stacks"] ~= nil
 values.categories = false
 rows = Open()
 check("By Bag has its own switches", rows["Show Reagent Bag"] and rows["Show Ammo Bag"] and not rows["Fold Empty Slots"])
+check("the soul bag's are for warlocks", not rows["Show Soul Bag"] and not rows["Combine Soul Shards Separately"])
+class = "WARLOCK"
+rows = Open()
+check("who have them", rows["Show Soul Bag"] and rows["Combine Soul Shards Separately"])
+class = "MAGE"
 check("Combine Stacks is offered in both", rows["Combine Stacks"] and typed)
 check("and so is Hide Empty Sections", rows["Hide Empty Sections"])
 rows["New Section..."].click()

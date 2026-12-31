@@ -29,13 +29,13 @@ end
 function Haul.Area(bag)
     if Has(C.BANK_BAGS, bag) then return C.BANK_BAGS end
     if Has(C.ACCOUNT_BAGS, bag) then return C.ACCOUNT_BAGS end
-    local ammo = B.Layout.IsAmmoBag(bag)
-    if not ammo and not Has(C.BAGS, bag) then return { bag } end
+    local pouch = B.Layout.PouchOf(bag)
+    if not pouch and not Has(C.BAGS, bag) then return { bag } end
     local list = {}
     for _, other in ipairs(C.BAGS) do
-        if B.Layout.IsAmmoBag(other) == ammo then list[#list + 1] = other end
+        if B.Layout.PouchOf(other) == pouch then list[#list + 1] = other end
     end
-    if ammo and B.Layout.IsAmmoBag(C.REAGENT_BAG) then list[#list + 1] = C.REAGENT_BAG end
+    if pouch and B.Layout.PouchOf(C.REAGENT_BAG) == pouch then list[#list + 1] = C.REAGENT_BAG end
     return list
 end
 

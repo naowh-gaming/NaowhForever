@@ -42,7 +42,7 @@ Load("Shared/Game/Bags.lua")
 Load("NaowhForever_Bags/Rules/Lock.lua")
 Load("NaowhForever_Bags/Rules/Checks.lua")
 Load("NaowhForever_Bags/Rules/Groups.lua")
-ns.Bags.C = { SLOTS = {} }
+ns.Bags.C = { SLOTS = {}, SOUL_SHARD = 6265 }
 Load("NaowhForever_Bags/Rules/Splits.lua")
 Load("NaowhForever_Bags/Rules/Categories.lua")
 local Cat = ns.Bags.Categories
@@ -55,6 +55,7 @@ end
 
 local potion = { id = 118, classID = 0, name = "minor healing potion", type = "consumable" }
 local herb = { id = 2447, classID = 7, name = "peacebloom", type = "trade goods", subtype = "herb" }
+local shard = { id = 6265, classID = 15, name = "soul shard" }
 local grey = { id = 4865, classID = 15, name = "ruined pelt", junk = true }
 local sword = { id = 2488, classID = 2, name = "gladius", gear = true }
 
@@ -62,6 +63,20 @@ Check("built-in sections in their first order", Ids():find("^new,quest,sets,gear
     and Ids():find("other,junk$") ~= nil)
 Check("items land by class, junk first", Cat.Of(potion) == "consumable" and Cat.Of(herb) == "trade"
     and Cat.Of(grey) == "junk" and Cat.Of(sword) == "gear")
+
+Check("soul shards have a section of their own, after Ammo", Cat.Of(shard) == "soul"
+    and Cat.Index("soul") == Cat.Index("ammo") + 1)
+Cat.SetHidden("soul", true)
+Check("and go where they went before with it hidden", Cat.Of(shard) == "other")
+Cat.SetHidden("soul", false)
+Cat.MoveTo("ammo", 1)
+for i, id in ipairs(values.catOrder) do
+    if id == "soul" then table.remove(values.catOrder, i) break end
+end
+listeners[1]("catOrder")
+Check("an order saved before there was one keeps it after Ammo", Cat.Index("ammo") == 1 and Cat.Index("soul") == 2)
+values.catOrder = nil
+listeners[1]("catOrder")
 
 Cat.MoveTo("other", 1)
 Check("Other moves to the top", Ids():find("^other,new,") ~= nil and Cat.Index("other") == 1)

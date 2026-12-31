@@ -835,6 +835,56 @@ do
     Check("and has nothing to combine, so no sign", not name.sign.shown)
     values.ammoSign = nil
     values.ammoBag, values.ammoFolded, bags[QUIVER].family, env.bit.band = nil, nil, nil, band
+
+    -- A soul bag has an area of its own under the ammo, with its own sign.
+    local SOUL, SHARD = 3, 6265
+    ITEMS[SHARD] = { name = "Soul Shard", stack = 1, class = 15, family = 4, quality = 1 }
+    bags[QUIVER].family, bags[SOUL].size, bags[SOUL].family = 1, 6, 4
+    env.bit.band = function(a, c)
+        if c == 3 then return a % 4 end
+        if c == 4 then return a % 8 - a % 4 end
+        return band(a, c)
+    end
+    Put(QUIVER, 1, ARROW, 200); Put(QUIVER, 2, ARROW, 200); Put(0, 2, SHARD)
+    for slot = 1, 4 do Put(SOUL, slot, SHARD) end
+    local whole = Draw()
+    local souls = view.headers.soulBag
+    local function Shards()
+        local n = 0
+        for slot = 1, 6 do if buttons[SOUL][slot].shown then n = n + 1 end end
+        return n
+    end
+    Check("a soul bag has its own area, under the ammo, with its slots used", Label(souls) == "Soul Shards (4/6)"
+        and Top(souls) > buttons[QUIVER][8].y and buttons[SOUL][1].y > Top(souls) and Shards() == 6)
+    Check("a shard in another bag stays there, uncounted", buttons[0][2].shown and buttons[0][2].y == buttons[0][1].y)
+    Check("and it has no sign until you ask for one", souls.sign == nil)
+    values.soulSign = true
+    Draw()
+    souls.sign.click(souls.sign)
+    Draw()
+    Check("its sign shows your shards as one, and leaves your ammo", Shards() == 3 and totals[buttons[SOUL][1]] == 4
+        and Shown() == 8 and souls.sign.sign == "+")
+    Check("and is what Layout.AnyJoined says", Layout.AnyJoined())
+    values.soulSign, values.soulStacks = nil, nil
+    Check("off, nothing is joined", not Layout.AnyJoined())
+    souls.scripts.OnClick(souls, "LeftButton")
+    Check("a click on its name folds it away, and not your ammo", values.soulFolded and Draw() < whole and Shards() == 0
+        and Shown() == 8)
+    souls.scripts.OnClick(souls, "LeftButton")
+    Draw()
+    Pickup(0, 1)
+    souls.scripts.OnReceiveDrag(souls)
+    Check("a sword stays on the cursor", cursor and cursor.id == 2488)
+    Pickup(0, 1)
+    Pickup(0, 2)
+    souls.scripts.OnReceiveDrag(souls)
+    Check("a shard dropped on its name goes in the soul bag, not the quiver", cursor == nil and At(SOUL, 5) == SHARD
+        and At(0, 2) == nil and At(QUIVER, 3) == nil)
+    values.soulBag = false
+    Check("turned off, the soul bag is hidden", Draw() < whole and Shards() == 0 and Shown() == 8)
+    values.soulBag, values.soulFolded, bags[QUIVER].family, env.bit.band = nil, nil, nil, band
+    for slot = 1, 6 do Put(SOUL, slot, nil) end
+    bags[SOUL].size, bags[SOUL].family = 0, nil
     B.Button.Free, B.Button.Total = ButtonFree, ButtonTotal
 end
 

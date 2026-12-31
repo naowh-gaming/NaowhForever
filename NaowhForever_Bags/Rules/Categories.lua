@@ -22,6 +22,7 @@ local BUILT_IN = {
     { id = "trade", name = ns.L("Trade Goods") },
     { id = "recipe", name = ns.L("Recipes") },
     { id = "ammo", name = ns.L("Ammo") },
+    { id = "soul", name = ns.L("Soul Shards"), after = "ammo" },
     { id = "container", name = ns.L("Bags") },
     { id = "key", name = ns.L("Keys") },
     { id = "other", name = ns.L("Other") },
@@ -88,7 +89,14 @@ local function Rebuild()
         end
     end
     for _, cat in ipairs(BUILT_IN) do
-        if not seen[cat.id] then ordered[#ordered + 1], seen[cat.id] = cat, true end
+        if not seen[cat.id] then
+            local at = #ordered
+            for i, other in ipairs(ordered) do
+                if other.id == cat.after then at = i end
+            end
+            table.insert(ordered, at + 1, cat)
+            seen[cat.id] = true
+        end
     end
     for _, cat in ipairs(Custom()) do
         if not seen[cat.id] then ordered[#ordered + 1], seen[cat.id] = cat, true end
@@ -430,6 +438,7 @@ local function BuiltIn(f)
     local set = f.set and SetSection(f)
     if set then return set end
     if f.tool and Open("tools") then return "tools" end
+    if f.id == B.C.SOUL_SHARD and Open("soul") then return "soul" end
     local id = BY_CLASS[f.classID]
     if Open(id) then return id end
     return "other"

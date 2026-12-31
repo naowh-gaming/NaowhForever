@@ -36,6 +36,9 @@ Section controls where the item appears in a grouped view. Existing locks start 
 - **Combine Ammo Separately** (off by default) puts a - beside Ammo, in By Bag and By Type, that shows each kind of ammo
   once, and a + that shows every stack again, whatever Combine Stacks is set to. Your ammo starts as Combine Stacks is, and stays as you
   last set it here in both views.
+- Soul shards work the same way. In By Bag a soul bag has its own area, such as Soul Shards (12/20), under any ammo, and **Show Soul Bag**
+  hides or shows it. In By Type soul shards have a section of their own, after Ammo. **Combine Soul Shards Separately** (off by
+  default) puts a - or + beside both. A warlock has these switches in the More menu; every character has them in the settings.
 - **Open With Character Window** (off by default) opens your bags with your character window and closes them with it. Bags
   you had open already stay open.
 - **Top Up Bank** in the bank window deposits every item your bank already has some of. Protected items, quest items
@@ -278,10 +281,11 @@ NaowhForever_Bags/
   the drop and puts it on a stack with room or in an empty slot. That button isn't there for the tile you picked up.
   It is only for the bag window: in the bank you pick stacks to withdraw. While it is on, the window lays out again on
   every bag change, as By Type always does, so the total is never stale.
-- `ammoStacks` is what the sign on Ammo last said: `joined`, `apart`, or empty to follow Combine Stacks. `Layout.AmmoJoined` reads
-  it, and ignores it while Combine Ammo Separately is off.
+- `ammoStacks` and `soulStacks` are what the sign on Ammo and on Soul Shards last said: `joined`, `apart`, or empty to follow Combine
+  Stacks. `Once` reads them, and ignores one while its switch is off. `POUCHES` in `Layout.lua` holds what differs between the two.
 - A folded By Type section counts kinds of item, a stackable one once however many stacks you carry, so the number is the
-  same with Combine Stacks on or off. By Bag's titles count slots.
+  same with Combine Stacks on or off. Soul shards count one each, as Soul Shards (1) would look like you had one left. By Bag's titles count slots.
+- A section order saved before there was a Soul Shards section gets it after Ammo (`after` in `BUILT_IN`), not under Junk.
 - Sort is NF's own (`Rules/Sorter.lua`): it merges part stacks (splitting off just enough when two won't fit in
   one, as the game swaps them otherwise), then fills each special bag with what
   its type takes (`C_Item.GetItemFamily` against the bag's family; the reagent bag takes crafting reagents) and the

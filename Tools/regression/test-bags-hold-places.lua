@@ -101,6 +101,7 @@ local ITEMS = {
     ale = { id = 11, classID = 0, stack = 20 }, bun = { id = 12, classID = 0, stack = 20 },
     ore = { id = 21, classID = 7, stack = 20 },
     arrow = { id = 31, classID = 6, stack = 200 }, shot = { id = 32, classID = 6, stack = 200 },
+    shard = { id = 6265, classID = 15 },
 }
 local function Put(slot, name)
     if not name then
@@ -459,6 +460,40 @@ for run = 1, 4 do
         Ammo("and turns it back", on)
         values.ammoSign, values.ammoStacks = nil, nil
         Draw()
+    end
+end
+
+-- By Type's Soul Shards: its own section and sign, and folded it says how many you carry.
+for run = 1, 4 do
+    values.holdPlaces, values.layout = run % 2 == 0, run > 2 and "columns" or "flow"
+    combine = false
+    Fill({ "shard", "shard", "shard", "arrow", "arrow", "ale" })
+    for _, on in ipairs({ false, true }) do
+        local how = (", Combine Stacks %s, run %d"):format(tostring(on), run)
+        combine, values.soulSign, values.soulStacks = on, true, ""
+        values.ammoSign, values.ammoStacks = true, ""
+        local function Shards(what, joined)
+            Draw()
+            local sign, ammo, n = view.headers.soul.sign, view.headers.ammo.sign, 0
+            for slot = 1, 3 do if bag[slot].shown and bag[slot].stamp == view.stamp then n = n + 1 end end
+            Check(what .. how, Title("soul") == "Soul Shards" and n == (joined and 1 or 3) and sign.shown
+                and sign.sign == (joined and "+" or "-"))
+            Check("and your ammo stays as it was" .. how, ammo.shown and ammo.sign == (on and "+" or "-"))
+        end
+        Shards("soul shards start as Combine Stacks is", on)
+        view.headers.soul.sign.click(view.headers.soul.sign)
+        Shards("their sign turns just them the other way", not on)
+        for _, joined in ipairs({ "joined", "apart" }) do
+            values.soulStacks = joined
+            Cat.SetFolded("soul", true)
+            Draw()
+            Check("folded, the title counts your shards, " .. joined .. how, Title("soul") == "Soul Shards (3)"
+                and not view.headers.soul.sign.shown)
+            Cat.SetFolded("soul", false)
+        end
+        values.soulSign, values.soulStacks, values.ammoSign, values.ammoStacks = nil, nil, nil, nil
+        Draw()
+        Check("turned off, there is no sign" .. how, not view.headers.soul.sign.shown)
     end
 end
 

@@ -82,8 +82,10 @@ local TEXT_HOLD = ns.L("Hold Places")
 local TEXT_HOLD_TIP = ns.L("An item you sell or use leaves a gap until you close your bags, so your next click can't hit the wrong one.")
 local TEXT_REAGENTS = ns.L("Show Reagent Bag")
 local TEXT_AMMO = ns.L("Show Ammo Bag")
+local TEXT_SOUL = ns.L("Show Soul Bag")
 local TEXT_COMBINE = ns.L("Combine Stacks")
 local TEXT_AMMO_SIGN = ns.L("Combine Ammo Separately")
+local TEXT_SOUL_SIGN = ns.L("Combine Soul Shards Separately")
 local TEXT_HIDE_EMPTY = ns.L("Hide Empty Sections")
 local TEXT_HIDE_EMPTY_TIP = ns.L("The sections you made stay out of sight until something goes in them.")
 local TEXT_EMPTY, TEXT_EMPTY_BANK = ns.L("Empty Sections"), ns.L("Empty Bank Sections")
@@ -324,6 +326,7 @@ end
 
 function B.ViewOptions(root, view)
     local grouped = S.Get("categories")
+    local warlock = select(2, UnitClass("player")) == "WARLOCK"
     root:CreateButton(TEXT_NEW_DOTS, function()
         if grouped then B.RuleEditor.Type() else B.RuleEditor.Bag("bags") end
     end)
@@ -344,10 +347,12 @@ function B.ViewOptions(root, view)
     if not grouped then
         Toggle(root, TEXT_REAGENTS, "reagentSection")
         Toggle(root, TEXT_AMMO, "ammoBag")
+        if warlock then Toggle(root, TEXT_SOUL, "soulBag") end
     end
     Toggle(root, TEXT_HIDE_EMPTY, "hideEmpty", TEXT_HIDE_EMPTY_TIP)
     Toggle(root, TEXT_COMBINE, "combineStacks")
     Toggle(root, TEXT_AMMO_SIGN, "ammoSign")
+    if warlock then Toggle(root, TEXT_SOUL_SIGN, "soulSign") end
     WorthToggles(root)
     root:CreateDivider()
 end
