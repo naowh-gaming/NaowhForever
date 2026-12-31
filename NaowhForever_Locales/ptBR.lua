@@ -11664,3 +11664,7 @@ L["Your bank gets its own view and By Type button, following your bags until you
 L["Switches your bank between one grid and category sections."] = "Alterna seu banco entre uma única grade e seções por categoria."
 L["Search Your Bags"] = "Buscar nas suas bolsas"
 L["Opens your bags with the search box ready to type in."] = "Abre suas bolsas com a caixa de busca pronta para digitar."
+L["Masque Skins"] = "Visuais do Masque"
+L["Masque skins the items in your bags and banks, in place of Square Icons."] = "O Masque muda o visual dos itens nas suas bolsas e bancos, no lugar dos ícones quadrados."
+L["Install Masque to use its skins"] = "Instale o Masque para usar os visuais dele"
+L["Reload to give your bags their own look back."] = "Recarregue para que suas bolsas voltem ao visual próprio."

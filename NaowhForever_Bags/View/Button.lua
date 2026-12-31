@@ -9,7 +9,7 @@ local S = B.Settings
 local C = B.C
 local T = ns.THEME
 local St = ns.Shared.Style
-local Items, Unusable, Themes = B.Items, B.Unusable, B.Themes
+local Items, Unusable, Themes, Skins = B.Items, B.Unusable, B.Themes, B.Skins
 
 local TEMPLATE = "ContainerFrameItemButtonTemplate"
 local NAME = "NaowhForeverBagsSlot%d_%d"
@@ -204,7 +204,7 @@ local function Specialty(bag)
 end
 
 function Button.Edge(button, quality, color)
-    if S.Get("squareIcons") then
+    if button.square then
         button.IconBorder:Hide()
         color = color or ITEM_QUALITY_COLORS[quality] or T.line
     end
@@ -222,7 +222,11 @@ end
 
 function Button.Texture(button, texture)
     SetItemButtonTexture(button, texture)
-    if button.square then Crop(button.icon, C.ICON_ZOOM) end
+    if button.square then
+        Crop(button.icon, C.ICON_ZOOM)
+    elseif texture and button.crop then
+        button.icon:SetTexCoord(unpack(button.crop))
+    end
 end
 
 function Button.LevelFont(text, button)
@@ -242,21 +246,29 @@ end
 function Button.Size(button)
     local size = S.Get("slotSize")
     button:SetSize(size, size)
-    local square = S.Get("squareIcons")
-    button.NormalTexture:SetSize(size * NORMAL_RATIO, size * NORMAL_RATIO)
-    if square ~= button.square then
-        local change = square and "RemoveMaskTexture" or "AddMaskTexture"
+    local skinned = Skins.On()
+    local square = not skinned and S.Get("squareIcons")
+    local masked = not skinned and not square
+    if masked ~= button.masked then
+        local change = masked and "AddMaskTexture" or "RemoveMaskTexture"
         button.icon[change](button.icon, button.Mask)
         button.NormalTexture[change](button.NormalTexture, button.Mask)
         button.PushedTexture[change](button.PushedTexture, button.Mask)
-        button.square = square
+        button.masked = masked
     end
-    button.NormalTexture:SetAlpha(square and 0 or 1)
+    button.square = square
+    button.bg:SetShown(not skinned)
+    if skinned then
+        Skins.Fit(button, size)
+    else
+        button.NormalTexture:SetSize(size * NORMAL_RATIO, size * NORMAL_RATIO)
+        button.NormalTexture:SetAlpha(square and 0 or 1)
+    end
     local font, stack = S.Get("font"), S.Get("stackSize")
     local path, height, flags = unpack(button.stackFont)
     button.Count:SetFont(font ~= "" and ns.UI.FontPath(font) or path, stack > 0 and stack or height, flags)
     if not button.marks then return end
-    Crop(button.IconQuestTexture, square and C.ICON_ZOOM or 0)
+    if not skinned then Crop(button.IconQuestTexture, square and C.ICON_ZOOM or 0) end
     Button.LevelFont(button.marks.level)
     Button.LevelFont(button.marks.bind)
     CooldownFont(button.Cooldown)
@@ -264,7 +276,7 @@ end
 
 function Button.Dress(button)
     button.stackFont = { button.Count:GetFont() }
-    button.square = false
+    button.masked = true
     button.Count:ClearAllPoints()
     button.Count:SetPoint("BOTTOMRIGHT", -C.MARK_IN, C.MARK_IN)
     for _, key in ipairs(OVERLAYS) do
@@ -344,7 +356,7 @@ function Button.Draw(button)
     button:SetItemButtonQuality(quality, info and info.hyperlink)
     local quest = info and GetContainerItemQuestInfo(bag, slot)
     local wanted = quest and (quest.isQuestItem or quest.questID)
-    Button.Edge(button, quality, wanted and S.Get("squareIcons") and St.FOREVER_GOLD_RGB or Specialty(bag))
+    Button.Edge(button, quality, wanted and button.square and St.FOREVER_GOLD_RGB or Specialty(bag))
     button.facts = info and Items.Facts(bag, slot) or nil
     Button.Mark(button, button.facts)
     Button.Guard(button)

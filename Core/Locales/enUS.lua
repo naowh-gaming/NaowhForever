@@ -10136,6 +10136,10 @@ L["Your bank gets its own view and By Type button, following your bags until you
 L["Switches your bank between one grid and category sections."] = true
 L["Search Your Bags"] = true
 L["Opens your bags with the search box ready to type in."] = true
+L["Masque Skins"] = true
+L["Masque skins the items in your bags and banks, in place of Square Icons."] = true
+L["Install Masque to use its skins"] = true
+L["Reload to give your bags their own look back."] = true
 L["Only New Kinds"] = true
 L["More of an item you already carry, such as a soul shard, stays out of New; gear always counts."] = true
 L["Top Up Bank"] = true

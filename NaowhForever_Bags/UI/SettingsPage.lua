@@ -9,6 +9,7 @@ if not Settings then return end
 local OFF = ns.L("Turn on Bags")
 local NOT_GROUPED = ns.L("Turn on Group by Type")
 local NO_QOL = ns.L("Turn on Quality of Life")
+local NO_MASQUE = ns.L("Install Masque to use its skins")
 local NO_BANK_VIEW = ns.L("Turn on Separate From Your Bags")
 local NO_BAG_MARKS = ns.L("Turn on the BiS List's Bag Marks")
 local TEXT_OPEN = "Open Bags"
@@ -54,6 +55,14 @@ end
 
 local function Grouped()
     return B.On() and (S.Get("categories") or B.ViewSetting("bank", "categories"))
+end
+
+local function HasMasque()
+    return B.On() and C_AddOns.IsAddOnLoaded("Masque")
+end
+
+local function WhyNoMasque()
+    return B.On() and NO_MASQUE or OFF
 end
 
 local function BankApart()
@@ -226,6 +235,8 @@ page:Card({
           help = "Sizes the bag windows apart from the rest of the UI." },
         { key = "squareIcons", label = "Square Icons", toggle = true, needs = Enabled, why = OFF,
           help = "Square, zoomed icons in your bags and on the bag bar." },
+        { key = "masque", label = "Masque Skins", toggle = true, needs = HasMasque, why = WhyNoMasque,
+          help = "Masque skins the items in your bags and banks, in place of Square Icons." },
         { key = "font", label = "Font", font = true, needs = Enabled, why = OFF },
         { key = "stackSize", label = "Stack Size", slider = { 0, 22, 1 }, needs = Enabled, why = OFF,
           help = "Set to zero for the default stack text size." },

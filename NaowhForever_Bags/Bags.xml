@@ -19,6 +19,7 @@
     <Script file="Rules\Quick.lua"/>
     <Script file="Rules\Saved.lua"/>
     <Script file="Rules\Themes.lua"/>
+    <Script file="View\Skins.lua"/>
     <Script file="View\Button.lua"/>
     <Script file="View\Grid.lua"/>
     <Script file="View\Layout.lua"/>

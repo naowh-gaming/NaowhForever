@@ -73,6 +73,8 @@ Section controls where the item appears in a grouped view. Existing locks start 
   closed and puts the cursor in the search box, with the last search selected to type over.
 - **Bank View** (off by default) gives the bank its own grouping, columns and section layout, and a By Type button in its
   title. Each one follows the bags' until you change it for the bank. Sections and their rules are shared as before.
+- **Masque Skins** (off by default) lets Masque skin the items in the bag, bank and guild bank windows, under Naowh Forever in
+  its own options. It takes the place of Square Icons. Turning it off asks for a reload.
 - **Mark Corners** puts each mark in the corner or on the side you pick: item level, BoE, junk coin, padlock, looks, and the
   BiS List's star and upgrade arrow. Marks in the same place stack.
 - `upgrade` in a search or a rule finds gear that is an upgrade by your Stat Weights, as the arrow in Bag Marks does, and
@@ -123,6 +125,7 @@ NaowhForever_Bags/
     Takeover.lua          the game's bag keys open the window; the game's bag and bank frames are faded and let
                           clicks through
   View/
+    Skins.lua             Masque's skins on the item buttons (Bags.Skins)
     Button.lua            one item button on the game's bag button template, drawing it, its free-slots count
     Grid.lua              every bag's buttons, made once per slot, placed by the layouts, and the free slots any
                           item fits in (Bags.Grid)
@@ -224,6 +227,10 @@ NaowhForever_Bags/
   frame, and `Arrange` places everyone's together. It always goes through them in the same order: a mark is only ever
   anchored to one before it, as the game refuses two regions anchored to each other. With the level and star in their usual
   corners, Bag Marks' own placement stands, since it lifts one above the other on slots too narrow for both.
+- Under a Masque skin (`View/Skins.lua`) a button drops the rounded mask the game puts on its art and NF's slot color, which
+  would show around a skin of another shape. The game resets an icon's crop with every new texture, so the skin's is
+  kept and set again. Masque sizes its art once, so a button is skinned again only when Slot Size changes. What a skin
+  moved isn't put back piece by piece: its own Disable and NF's switch both ask for a reload.
 - The search key moves to the box a frame later. A box focused while the key is still going down types that key's letter.
 - None of the window's frames are protected, so it opens, lays out and grows in combat.
 - Main Bags Only is on by default: the reagent bag takes only reagents, so counting its slots as free made a

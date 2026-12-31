@@ -11666,3 +11666,7 @@ L["Your bank gets its own view and By Type button, following your bags until you
 L["Switches your bank between one grid and category sections."] = "在单一网格和分类分区之间切换银行。"
 L["Search Your Bags"] = "搜索背包"
 L["Opens your bags with the search box ready to type in."] = "打开背包，并可直接在搜索框中输入。"
+L["Masque Skins"] = "Masque皮肤"
+L["Masque skins the items in your bags and banks, in place of Square Icons."] = "由Masque为背包和银行中的物品换肤，取代方形图标。"
+L["Install Masque to use its skins"] = "安装Masque以使用其皮肤"
+L["Reload to give your bags their own look back."] = "重新加载以恢复背包自身的外观。"

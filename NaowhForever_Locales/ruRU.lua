@@ -11664,3 +11664,7 @@ L["Your bank gets its own view and By Type button, following your bags until you
 L["Switches your bank between one grid and category sections."] = "Переключает банк между единой сеткой и разделами по категориям."
 L["Search Your Bags"] = "Поиск в сумках"
 L["Opens your bags with the search box ready to type in."] = "Открывает сумки, и можно сразу печатать в строке поиска."
+L["Masque Skins"] = "Скины Masque"
+L["Masque skins the items in your bags and banks, in place of Square Icons."] = "Masque оформляет предметы в сумках и банках вместо квадратных значков."
+L["Install Masque to use its skins"] = "Установите Masque, чтобы использовать его скины"
+L["Reload to give your bags their own look back."] = "Перезагрузите интерфейс, чтобы вернуть сумкам их собственный вид."

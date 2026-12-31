@@ -11664,3 +11664,7 @@ L["Your bank gets its own view and By Type button, following your bags until you
 L["Switches your bank between one grid and category sections."] = "은행을 하나의 격자와 분류별 구역 사이에서 전환합니다."
 L["Search Your Bags"] = "가방 검색"
 L["Opens your bags with the search box ready to type in."] = "가방을 열고 검색창에 바로 입력할 수 있게 합니다."
+L["Masque Skins"] = "Masque 스킨"
+L["Masque skins the items in your bags and banks, in place of Square Icons."] = "Masque가 사각 아이콘 대신 가방과 은행 아이템의 모양을 바꿉니다."
+L["Install Masque to use its skins"] = "Masque를 설치하면 스킨을 쓸 수 있습니다"
+L["Reload to give your bags their own look back."] = "다시 불러오면 가방이 원래 모양으로 돌아갑니다."
