@@ -657,8 +657,11 @@ NaowhForever_Combat/AuraBuffs/
   no-break space before the colon, which `%s` does not match (`LINE.NO_BREAK`).
 - Camp Tooltips go by the object's ID (`D.OBJECTS`) when its tooltip gives one: the world is full of plain Anvils.
   With none, its name decides, only at a campfire and out of combat, where auras can be read. The names are those of
-  the spells that place them (`D.PLACED_BY`), in the client's language. The Camp Chair's object is called Chair, so
-  other languages know it only by its ID, and a banner known by name does not say whose it is. The IDs are what each camp item's spell places (its summon effects, wago.tools
+  the spells that place them (`D.PLACED_BY`), in the client's language. A banner known by name does not say whose it is.
+- `D.OBJECT_NAMES` has the names that are not a spell's: the Camp Chair's object is called Chair, and the First Aid Kit
+  is worded differently in Camp Benefits in German and Traditional Chinese. Chair in other languages is the plain
+  word, not seen in those clients; a wrong one only leaves the tooltip as it was. They are in every client language at
+  once, as the language picked in Settings can differ from the client's. The IDs are what each camp item's spell places (its summon effects, wago.tools
   build 1.60.1.71619). A better object counts as the one it is placed over, as its spell text says. The Rock
   Garden, Greenhouse and Seed Hybridizer also place a creature (`D.CREATURES`).
 - The amounts by level (`steps`: from this level, these amounts) are the `$PL` brackets in those spells'

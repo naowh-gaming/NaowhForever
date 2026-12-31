@@ -211,6 +211,10 @@ local SAME = { ["Camp Tent"] = 528996, ["Tanning Rack"] = 612122, ["Sewing Machi
     ["Camp Chair"] = 612275, Chair = 612275, ["Trapper's Workbench"] = 612082, ["Field Guide"] = 612088,
     ["Mana Well"] = 651948, Fermenter = 612120, ["Alchemy Laboratory"] = 612139 }
 for name, id in pairs(SAME) do Check(Named(name) == Object(id) and shown == 1, name .. " by its name") end
+for _, name in ipairs({ "Stuhl", "Silla", "Chaise", "Cadeira", "\208\161\209\130\209\131\208\187", "\236\157\152\236\158\144", "\230\164\133\229\173\144" }) do
+    Check(Named(name) == Object(612275), name .. " is the Camp Chair")
+end
+for _, name in ipairs({ "Sanit\195\164tskasten", "\230\128\165\230\149\145\229\140\133" }) do Check(Named(name) == Object(651953), name .. " is the First Aid Kit") end
 Check(Named("Fish Bowl", { guid = SECRET, id = SECRET }) == Object(651954), "a secret ID leaves it to the name")
 Check(Named("Fish Bowl", { id = 0 }) == Object(651954), "so does an ID that is no camp object's")
 Check(Named("Anvil", { guid = "GameObject-0-1-0-12-147042-0000000001" }) == "", "a town's Anvil by a campfire, by its GUID")
@@ -228,5 +232,29 @@ named = true
 
 S.Set("campTips", false)
 Check(Object(651954) == "" and Creature(259224) == "" and shown == 0, "turned off again: nothing")
+
+-- Every language has each of the feature's strings, with the English one's placeholders in it.
+local source = Read("NaowhForever_Combat/AuraBuffs/UI/CampTips.lua")
+    .. Read("NaowhForever_Combat/AuraBuffs/Data/Campfire.lua"):match("D%.TIPS.*")
+local strings = { "Camp Tooltips",
+    "Hover an object at a campfire to see what it gives you and which class buff overrides it." }
+for text in source:gmatch('ns%.L%("(.-)"%)') do strings[#strings + 1] = text end
+Check(#strings == 19, "found the feature's strings: " .. #strings)
+local cards = Read("NaowhForever_Combat/AuraBuffs/UI/CampfireCards.lua")
+Check(cards:find(strings[1], 1, true) and cards:find(strings[2], 1, true), "the card's name and help are the ones checked")
+for _, code in ipairs({ "deDE", "esES", "esMX", "frFR", "itIT", "koKR", "ptBR", "ruRU", "zhCN", "zhTW" }) do
+    local language = setmetatable({ NaowhForever = { LOCALE = code } }, { __index = _G })
+    setfenv(assert(loadstring(Read("NaowhForever_Locales/" .. code .. ".lua"), code)), language)()
+    for _, text in ipairs(strings) do
+        local translated = language.NaowhForeverTranslation[text]
+        Check(translated and translated ~= "", code .. " has: " .. text)
+        if text:find("%s", 1, true) then
+            local _, want = text:gsub("%%s", "")
+            local _, got = translated:gsub("%%s", "")
+            Check(want == got and pcall(string.format, translated, "1", "2"), code .. " formats: " .. text)
+            Check(select(2, text:gsub("%%%%", "")) == select(2, translated:gsub("%%%%", "")), code .. " percent: " .. text)
+        end
+    end
+end
 
 print("camp tips: " .. checks .. " checks passed")

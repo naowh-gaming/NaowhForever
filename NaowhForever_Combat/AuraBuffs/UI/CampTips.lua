@@ -41,7 +41,8 @@ end
 
 local function Names()
     if objectByName then return objectByName end
-    local names, all = { [D.CHAIR_NAME] = D.CHAIR }, true
+    local names, all = {}, true
+    for name, object in pairs(D.OBJECT_NAMES) do names[name] = object end
     for spell, object in pairs(D.PLACED_BY) do
         local name = C_Spell.GetSpellName(spell)
         if name then names[name] = object else all = false end
