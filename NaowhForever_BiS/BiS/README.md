@@ -232,6 +232,8 @@ your Second List: what Bag Space, Destroy Cheapest, the Scrap Marker and Disench
   only when it beats the pair. Ring 2 and Trinket 2 skip what Ring 1 and Trinket 1 took.
 - When a two-hander is the main hand's top pick, the Auto list leaves the off hand empty. A spec whose
   ranking has no off hand (Arms, Retribution) never gets one: the weights alone would give Arms two one-handers.
+- An off-hand weapon you keep on the Auto list without Dual Wield stays on it, but counts for nothing: not beside a
+  one-hander, not toward the hit cap. On a spec that gets no off hand, no one-hander is weighed with yours either.
 - An item of a level's list that neither the Journal nor wowsrc and ForeverChanges place takes the
   leveling data's source, so its row still says where it comes from.
 - A list's name shows in chat and tooltips, so its escape codes are neutralised (`|` doubled) and it

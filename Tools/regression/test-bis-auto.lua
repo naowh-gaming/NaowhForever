@@ -61,7 +61,7 @@ local function Fixture(o)
         Candidates = function(slot, s) o.gathers = (o.gathers or 0) + 1 return s.slots[slot] or {} end,
         DungeonDrops = function(slot) return (o.drops or {})[slot] or {} end,
         LevelPicks = function() return o.levelPicks end,
-        Wieldable = function() return true end,
+        Wieldable = function(id, slot) return not (slot == 17 and EQUIP[id] == "one" and o.dualWield == false) end,
         ReqLevel = function(id) return (o.req or {})[id] or 1 end,
         OtherSide = function(id) return (o.otherSide or {})[id] == true end,
         OtherClass = function(id) return (o.otherClass or {})[id] == true end,
@@ -416,6 +416,39 @@ Case("a main hand is weighed with the off hand you keep, none included", functio
     end
     assert(Filled({}, { [20] = 5, [21] = 8, [22] = 5 })[16] == 21, "you emptied it, so the best off hand is no help")
     assert(Filled({ [17] = 24 }, { [20] = 5, [21] = 8, [22] = 1, [24] = 4 })[16] == 20, "yours counts, ranked or not")
+end)
+
+Case("an off-hand weapon you keep counts only where it can be used", function()
+    local function Filled(dualWield, offs)
+        local o = { dualWield = dualWield, ranked = { [16] = { 20, 21 }, [17] = offs },
+            worth = { [20] = 15, [21] = 30, [22] = 1, [24] = 20 } }
+        o.list = { auto = true, slots = { [17] = 24 }, extra = {}, kept = { [17] = true } }
+        Fixture(o).Auto.Fill(o.list)
+        assert(o.list.slots[17] == 24, "yours stays on the list")
+        return o.list.slots[16]
+    end
+    assert(Filled(true, { 22 }) == 20, "dual wielding: the pair beats the two-hander")
+    assert(Filled(false, { 22 }) == 21, "no Dual Wield: the two-hander")
+    assert(Filled(true, nil) == 21, "a spec with no off hand: the two-hander")
+    local o = { dualWield = false, ranked = { [16] = { 20, 24 } }, worth = { [20] = 5, [24] = 9 } }
+    o.list = { auto = true, slots = { [17] = 24 }, extra = {}, kept = { [17] = true } }
+    Fixture(o).Auto.Fill(o.list)
+    assert(o.list.slots[16] == 24, "no Dual Wield: the same weapon is free for the main hand")
+end)
+
+Case("an off-hand weapon you can't use neither fills nor raises the hit cap", function()
+    local function Head(dualWield, worth, hit)
+        local o = { dualWield = dualWield, room = 5, dualRoom = 20, weights = { str = 1, hit = 2 },
+            ranked = { [1] = { 1, 2 }, [16] = { 20 }, [17] = { 22 } }, worth = worth, hit = hit }
+        o.list = { auto = true, slots = { [17] = 24 }, extra = {}, kept = { [17] = true } }
+        Fixture(o).Auto.Fill(o.list)
+        return o.list.slots[1]
+    end
+    local worth, hit = { [1] = 20, [2] = 5, [20] = 5, [24] = 1 }, { [2] = 10 }
+    assert(Head(true, worth, hit) == 2, "dual wielding: room for all 10%")
+    assert(Head(false, worth, hit) == 1, "no Dual Wield: only 5% of it counts")
+    worth, hit = { [1] = 10, [2] = 5, [20] = 5, [24] = 1 }, { [2] = 5, [24] = 5 }
+    assert(Head(false, worth, hit) == 2, "its own 5% takes none of the room")
 end)
 
 Case("a two-hander you keep leaves the off hand empty", function()
