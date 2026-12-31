@@ -1147,6 +1147,16 @@ in the pull request it opens.
   Monastery's four wings share instance map 189, and Lower and Upper Blackrock Spire share 229, so
   hopping wings within `RUN_GRACE` keeps the same instance run. Without leaving the instance the new
   run's time from the door holds the other dungeon too, so it is marked `partial`.
+- A finished run's summary stays up until your next pull (`PullAfterDone`). With bosses of the dungeon still
+  alive (Stratholme's other side, the rest of Blackrock Depths) that pull starts a run for them, on its own
+  clock. The instance run in the kill log goes on (`visit` is its start), so the maps still show the first
+  side's bosses dead, and the panel leaves out a boss that died before the run began (`Runs.DeadBefore`).
+  A side finished with one of its bosses killed that way is `partial`.
+- With no boss left, a pull after coming back in through the door starts a new run from the door: another
+  Scarlet Monastery wing, or the same dungeon reset by someone else. It cannot wait for the wing to be known:
+  Forever has no dungeon maps, most rooms by a wing's door have no name, and creature GUIDs are obfuscated.
+  Leftover trash pulled without leaving keeps the summary up. Walking from one Dire Maul wing or Blackrock
+  Spire half into the next still waits for a boss there.
 - A run with no kill, trash, gold or loot is dropped when it closes, so a quick visit does not push
   a real run out of the `KEEP` (50) kept.
 - A run is finished once every numbered boss of one wing is dead; rares, optional bosses and a
@@ -1157,7 +1167,7 @@ in the pull request it opens.
   finishes: the Avatar of Hakkar, and Kirtonos the Herald (Blood of the Innocent at the Gallery).
   A run that ended before this, waiting on him, stays unfinished: saved runs are not looked at again.
 - A run's time is from the first pull to the kill that finished it, time outside after the pull
-  included (it is shown on its own). The pull is your first `PLAYER_REGEN_DISABLED` since you came
+  included (it is shown on its own); time outside once it is finished is not counted. The pull is your first `PLAYER_REGEN_DISABLED` since you came
   in; a new copy or another dungeon's run takes that same pull. A boss killed before you were in
   combat starts the clock at the kill, and the run is marked `partial`, since the trash before it
   is missing from its time. Each boss's split is compared with the best split for that boss over your other

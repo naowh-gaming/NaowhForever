@@ -180,11 +180,11 @@ local function SetRing(ring, color)
     ring:SetColorTexture(color.r, color.g, color.b, 1)
 end
 
-local function Bosses(dungeon)
+local function Bosses(run, dungeon)
     wipe(bosses)
     for _, wing in ipairs(dungeon.wings) do
         for _, boss in ipairs(wing.bosses) do
-            if Runs.Counts(boss) then bosses[#bosses + 1] = boss end
+            if Runs.Counts(boss) and not Runs.DeadBefore(run, boss) then bosses[#bosses + 1] = boss end
         end
     end
     return bosses
@@ -866,7 +866,7 @@ function Draw(run)
     shown = run
     local dungeon = J.Get(run.dungeon)
     if not dungeon then return end
-    Bosses(dungeon)
+    Bosses(run, dungeon)
     panel.title:SetText(dungeon.name)
     panel.compact.tip = S.Get("runCompact") and TEXT_FULL or TEXT_COMPACT
     mode = run.done and "done" or S.Get("runCompact") and "compact" or "full"

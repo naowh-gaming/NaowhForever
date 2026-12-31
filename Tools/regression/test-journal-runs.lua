@@ -3,7 +3,8 @@
 -- deaths, trash and Need rolls; it is finished once every numbered boss of a wing is dead; bests and
 -- averages leave out the run asked about and reset runs; leaving and coming back adds the time outside;
 -- a new copy of the instance starts a new run; a boss of another dungeon on the same instance map (a
--- Scarlet Monastery wing) starts that dungeon's run, and the wing told apart before any boss dies moves it; a run with nothing in it is not kept; and nothing is
+-- Scarlet Monastery wing) starts that dungeon's run, and the wing told apart before any boss dies moves it; the next pull after a
+-- finished run starts one for the bosses left, or for where you came back in; a run with nothing in it is not kept; and nothing is
 -- listened to while the Run Panel is off, nor in a raid.
 local count = 0
 local function Case(name, fn) fn(); count = count + 1; print("PASS " .. name) end
@@ -546,6 +547,100 @@ Case("the wing told apart later moves the run while no boss is dead, and not aft
     w.here = 1
     w.J.Kills.NoteRun(w.J.Current(), false)
     assert(run.dungeon == "Library", "a boss dead: the run keeps its wing")
+end)
+
+local function TwoSides()
+    local w = Fixture()
+    w.dungeon.wings[2] = { bosses = {
+        { npc = 40, name = "Magistrate Barthilas", encounters = { 40 } },
+        { npc = 41, name = "Baron Rivendare", encounters = { 41 } },
+    } }
+    w.side = w.dungeon.wings[2].bosses
+    w.Enter()
+    return w
+end
+
+Case("the pull after one side is finished starts a run for the other side", function()
+    local w = TwoSides()
+    w.Kill(1, 60)
+    w.Kill(2, 60)
+    w.Kill(3, 60)
+    local first, visit = w.Runs.Open(), w.account.journalRun.at
+    assert(first.done == 180 and first.wing == 1, "the first side is finished")
+    w.now = w.now + 300
+    assert(w.Runs.Open() == first, "its summary stays until the next pull")
+    local heard
+    w.Runs.OnChange(function(kind) heard = heard or kind end)
+    w.Fire("PLAYER_REGEN_DISABLED")
+    local second = w.Runs.Open()
+    assert(second ~= first and heard == "run" and not second.done and w.Runs.Elapsed(second) == 0, "a new run from the pull")
+    assert(first.ended == first.last and first.done == 180, "the first is kept, finished")
+    assert(w.account.journalRun.at == visit and w.J.Kills.ThisRun(w.boss(3)), "the instance's kills are still known")
+    assert(w.Runs.DeadBefore(second, w.boss(1)) and not w.Runs.DeadBefore(second, w.side[1]), "only the other side is left")
+    w.Kill(40, 100)
+    w.Leave()
+    w.now = w.now + 30
+    w.Enter()
+    assert(w.Runs.Open() == second and second.out == 30, "stepping out and back in keeps it")
+    w.Kill(41, 70)
+    assert(second.done == 200 and second.wing == 2 and not second.partial, "the other side finishes on its own clock")
+    assert(w.Runs.BestTime("Deadmines", 1) == 180 and w.Runs.BestTime("Deadmines", 2) == 200, "each side has its best")
+    assert(w.Runs.Cleared("Deadmines"), "both sides cleared")
+    w.Fire("PLAYER_REGEN_DISABLED")
+    assert(w.Runs.Open() == second and #w.Runs.List() == 2, "nothing left: its summary stays")
+end)
+
+Case("a side with a boss killed in the run before finishes without setting a best", function()
+    local w = TwoSides()
+    w.Kill(40, 60)
+    w.Kill(1, 60)
+    w.Kill(2, 60)
+    w.Kill(3, 60)
+    w.Kill(41, 60)
+    local second = w.Runs.Open()
+    assert(second.done == 60 and second.wing == 2 and second.partial, "finished, its time not whole")
+    assert(w.Runs.BestTime("Deadmines", 2) == nil, "no best")
+end)
+
+Case("a boss of the other side killed without leaving combat starts that run at the kill", function()
+    local w = TwoSides()
+    w.Kill(1, 60)
+    w.Kill(2, 60)
+    w.Kill(3, 60)
+    local first = w.Runs.Open()
+    w.now = w.now + 90
+    w.Fire("ENCOUNTER_START", 40)
+    w.Fire("ENCOUNTER_END", 40, "", 1, 5, 1)
+    local second = w.Runs.Open()
+    assert(second ~= first and first.kills[40] == nil, "not in the finished run")
+    assert(second.kills[40] == 0 and second.partial, "its clock starts at the kill, no bests")
+end)
+
+Case("coming back in after a finished run, the next pull starts a new one, moved to its wing once known", function()
+    local w = Fixture()
+    w.Enter()
+    w.Kill(1, 60)
+    w.Kill(2, 60)
+    w.Kill(3, 60)
+    local first = w.Runs.Open()
+    w.now = w.now + 30
+    w.Leave()
+    w.now = w.now + 20
+    w.Enter()
+    assert(w.Runs.Open() == first and first.out == 0, "the walk after the last boss is not time outside")
+    local entered = w.now
+    w.now = w.now + 40
+    w.Fire("PLAYER_REGEN_DISABLED")
+    local second = w.Runs.Open()
+    assert(second ~= first and first.ended and first.done == 180, "a new run, the first kept")
+    assert(second.start == entered and w.Runs.Elapsed(second) == 0 and not second.partial, "from the door, its clock at the pull")
+    assert(not w.Runs.DeadBefore(second, w.boss(1)), "its bosses are alive")
+    w.here = 2
+    w.J.Kills.NoteRun(w.J.Current(), false)
+    assert(w.Runs.Open() == second and second.dungeon == "Library", "the wing told apart moves it")
+    w.Kill(30, 100)
+    w.Kill(31, 50)
+    assert(w.Runs.Open() == second and second.done == 150 and w.Runs.BestTime("Library") == 150, "finished, with its own best")
 end)
 
 Case("a run with nothing in it is not kept", function()

@@ -46,6 +46,10 @@ local function Counts(boss)
     return J.Numbered(boss) and Kills.Counted(boss) and not boss.with
 end
 
+local function DeadBefore(run, boss)
+    return not run.kills[boss.encounters[1]] and Kills.ThisRun(boss)
+end
+
 local function CoinPattern(phrase)
     return (phrase:gsub(MAGIC, "%%%1"):gsub(NUMBER, "(%%d+)"))
 end
@@ -124,6 +128,42 @@ local function Begin(dungeon, start, partial, waiting)
     BaseXP()
 end
 
+local function BeginFromDoor(dungeon)
+    local entered = open.entered or open.start
+    local partial = entered == open.start
+    Kills.NewRun(entered)
+    Begin(dungeon, entered, partial, not pulled)
+    open.pulled = pulled
+end
+
+local function BeginRest(dungeon, now)
+    local visit = open.visit or open.start
+    Begin(dungeon, now)
+    pulled = now
+    open.visit, open.pulled = visit, now
+end
+
+local function BossesLeft(dungeon)
+    for _, wing in ipairs(dungeon.wings) do
+        for _, boss in ipairs(wing.bosses) do
+            if Counts(boss) and not (open.kills[boss.encounters[1]] or Kills.ThisRun(boss)) then return true end
+        end
+    end
+    return false
+end
+
+local function PullAfterDone(now)
+    local dungeon = J.Get(open.dungeon)
+    if BossesLeft(dungeon) then
+        BeginRest(dungeon, now)
+    elseif (open.entered or open.start) > open.last then
+        BeginFromDoor(J.Current()[1])
+    else
+        return
+    end
+    Changed("run")
+end
+
 local function MarkCleared(dungeonKey, wing)
     local cleared = J.CharacterData(CLEARED_KEY, true)
     if not cleared then return end
@@ -138,18 +178,22 @@ end
 
 local function Finish(dungeon, now)
     for i, wing in ipairs(dungeon.wings) do
-        local any = false
+        local any, before = false, false
         for _, boss in ipairs(wing.bosses) do
             if Counts(boss) then
-                if not open.kills[boss.encounters[1]] then
+                if DeadBefore(open, boss) then
+                    before = true
+                elseif open.kills[boss.encounters[1]] then
+                    any = true
+                else
                     any = false
                     break
                 end
-                any = true
             end
         end
         if any then
             open.done, open.wing = now - From(open), i
+            open.partial = open.partial or before or nil
             MarkCleared(open.dungeon, i)
             local totals = TrashTotals()
             if open.trash > (totals[open.dungeon] or 0) then totals[open.dungeon] = open.trash end
@@ -177,14 +221,12 @@ local function OnKill(boss, now, dungeon)
     if dungeon.raid then return MarkRaid(dungeon) end
     local start = Kills.RunStart()
     if not start then return end
-    if not open or open.ended or open.start ~= start then Begin(dungeon, start, start == now) end
+    if not open or open.ended or (open.visit or open.start) ~= start then Begin(dungeon, start, start == now) end
     if not open then return end
-    if next(open.kills) and dungeon.key ~= open.dungeon then
-        local entered = open.entered or start
-        local partial = entered == open.start
-        Kills.NewRun(entered)
-        Begin(dungeon, entered, partial, not pulled)
-        open.pulled = pulled
+    if next(open.kills) and dungeon.key ~= open.dungeon then BeginFromDoor(dungeon) end
+    if open.done and Counts(boss) then
+        BeginRest(dungeon, now)
+        open.partial = true
     end
     if not next(open.kills) then open.dungeon = dungeon.key end
     if open.waiting then
@@ -291,7 +333,11 @@ local function OnEvent(_, event, arg1, arg2)
         NoteCopy(UnitGUID(arg1))
     elseif event == "PLAYER_REGEN_DISABLED" then
         pulled = pulled or time()
-        if open.waiting then Pull(pulled) end
+        if open.waiting then
+            Pull(pulled)
+        elseif open.done then
+            PullAfterDone(time())
+        end
     else
         OnRoll(arg1, arg2)
     end
@@ -330,10 +376,10 @@ local function OnRun(here, login)
         return
     end
     local start = Kills.RunStart()
-    if open and open.start == start then
+    if open and (open.visit or open.start) == start then
         if not next(open.kills) then open.dungeon = here[1].key end
         if open.leftAt then
-            if not open.waiting then open.out = open.out + now - open.leftAt end
+            if not (open.waiting or open.done) then open.out = open.out + now - open.leftAt end
             open.leftAt = nil
             open.entered = now
         end
@@ -370,6 +416,10 @@ end
 
 function Runs.Counts(boss)
     return Counts(boss)
+end
+
+function Runs.DeadBefore(run, boss)
+    return DeadBefore(run, boss)
 end
 
 function Runs.Elapsed(run, now)
