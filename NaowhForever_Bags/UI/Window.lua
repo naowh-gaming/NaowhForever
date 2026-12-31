@@ -67,7 +67,7 @@ local LOOK_EVENT = "^TRANSMOG"
 local CURSOR = "CURSOR_CHANGED"
 local READY_EVENTS = { "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED" }
 local RELAYOUT_KEYS = { compactHeader = true, showCharacters = true, showView = true, showSort = true,
-    quickShortcut = true, ammoBag = true, ammoFolded = true, ammoSplit = true, ammoClosed = true, showReals = true, balanceIDs = true,
+    quickShortcut = true, ammoBag = true, ammoFolded = true, showReals = true, balanceIDs = true,
     bagCorner = true, bagX = true, bagY = true, barMode = true, goldPosition = true, mainFree = true, goldSize = true, categorySize = true, freeSize = true, bagCountSize = true,
     specialtyColors = true, reagentColor = true, ammoColor = true, soulColor = true, otherColor = true, columns = true, reagentSection = true, keyringSection = true, categories = true, splitSets = true, holdPlaces = true,
     layout = true, foldEmpty = true, hideEmpty = true, combineStacks = true, fillTopDown = true, markLevel = true, markBound = true, markJunk = true,
@@ -440,16 +440,12 @@ local function LeaveBar()
     C_Timer.After(0, CollapseAway)
 end
 
-local function Combines()
-    return S.Get("combineStacks") or (hasAmmo and not S.Get("categories") and S.Get("ammoBag") and S.Get("ammoFolded"))
-end
-
 local function Relayout()
     SizesChanged()
     Chrome()
     local mode = S.Get("barMode")
     if barMode ~= mode then barMode, expanded, only = mode, mode == "always", nil end
-    if Combines() or S.Get("hideEmpty") then events:RegisterEvent(CURSOR) else events:UnregisterEvent(CURSOR) end
+    if S.Get("combineStacks") or S.Get("hideEmpty") then events:RegisterEvent(CURSOR) else events:UnregisterEvent(CURSOR) end
     wipe(barBags)
     barBags[1] = C.BAG_TOGGLE
     if S.Get("keyringSection") and Grid.Size(C.KEYRING) > 0 then barBags[2] = C.KEYRING end
@@ -541,7 +537,7 @@ local function UpdateGold()
 end
 
 local function Restack()
-    if Combines() and not Sorter.Running() then RedrawSoon() end
+    if S.Get("combineStacks") and not Sorter.Running() then RedrawSoon() end
 end
 
 local function CursorChanged()

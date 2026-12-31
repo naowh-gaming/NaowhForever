@@ -88,12 +88,11 @@ function Frame:RegisterEvent(name) self.events[name] = true end
 function Frame:UnregisterAllEvents() self.events = {} end
 function Frame:GetUnboundedStringWidth() return 0 end
 
-local values = { ammoSection = true, ammoBag = true, ammoSplit = true, fillTopDown = true, categorySize = 11 }
+local values = { ammoSection = true, ammoBag = true, fillTopDown = true, categorySize = 11 }
 local ns = {
     L = function(s) return s end, Print = function() end, THEME = { accent = { r = 0, g = 0, b = 1 } },
     Font = function() return NewFrame() end, AccountSettings = function() return {} end,
-    Shared = { Bags = {}, Style = { SMALL_SIZE = 11, TEXT_SIZE = 12 }, CharacterData = function() return {} end,
-        Parts = { Link = function(parent) return NewFrame(parent) end, SetLink = function() end } },
+    Shared = { Bags = {}, Style = { SMALL_SIZE = 11, TEXT_SIZE = 12 }, CharacterData = function() return {} end },
     Bags = {},
 }
 local B = ns.Bags
@@ -277,22 +276,22 @@ end
 local function At(bag, slot) return B.Grid.At(bag, slot) end
 
 -- Dropped on a full stack of the same item: added, where the game would swap them.
-Reset(Items(SHOT, 0, 0, 200), Items(SHOT, 200, 200, 118))
+Reset(Items(SHOT, 0, 0, 200), Items(SHOT, 200))
 local tile = Tile(SHOT)
 local x, y = tile.x, tile.y
 Check("the tile takes the drop itself", Drag(At(POUCH, 1), tile))
 Settle()
 local now, n = Tile(SHOT)
-Check("a stack dropped on a full one is added to it", Count(SHOT) == 400 and Count(SHOT, true) == 318, Count(SHOT))
+Check("a stack dropped on a full one is added to it", Count(SHOT) == 400 and Count(SHOT, true) == 0, Count(SHOT))
 Check("shown as one tile, in the same place", n == 1 and totals[now] == 400 and now.x == x and now.y == y)
-Check("only the stack you dragged moves, as it had a tile of its own", not bags[POUCH][1] and bags[POUCH][2] and bags[POUCH][3])
-Drag(At(POUCH, 3), Tile(SHOT))
-Settle()
 bags[0][1].count = 50
+for slot, count in ipairs({ 200, 200, 118 }) do bags[POUCH][slot] = { id = SHOT, count = count } end
 Settle()
-Drag(At(POUCH, 2), Tile(SHOT))
+tile, n = Tile(SHOT, true)
+Check("the ammo bag's stacks are one tile too", n == 1 and totals[tile] == 518)
+Drag(tile, Tile(SHOT))
 Settle()
-Check("and again, with parts", Count(SHOT, true) == 0 and select(2, Tile(SHOT)) == 1)
+Check("and all of them come along, with parts", Count(SHOT, true) == 0 and Count(SHOT) == 768 and select(2, Tile(SHOT)) == 1)
 
 Reset(Items(SHOT, 200, 82), Items(SHOT, 118))
 Drag(At(POUCH, 1), Tile(SHOT))
@@ -342,7 +341,7 @@ Check("and it stops listening", not cursor and #pending == 0)
 Settle()
 Drag(At(POUCH, 4), At(0, 6))
 Settle()
-Check("dragged back out with its stacks apart, they go one at a time", Count(SHOT) == 200 and Count(SHOT, true) == 343)
+Check("dragged back out, they all come back", Count(SHOT) == 543 and Count(SHOT, true) == 0)
 
 Reset(Items(SHOT, 200, 200, 200, 143), Items(PELLET, 25, 25, 25, 25))
 tile = Tile(SHOT)
@@ -393,20 +392,18 @@ Drag(Tile(HERB, true), Tile(HERB))
 Settle()
 now, n = Tile(HERB)
 Check("a tile dropped on another bag's tile adds every stack", Count(HERB) == 67 and n == 1 and totals[now] == 67, Count(HERB))
--- The ammo row joins its stacks with Combine Stacks off too, and its heading takes every stack that fits.
-for _, combine in ipairs({ true, false }) do
-    local how = combine and "" or ", Combine Stacks off"
-    Reset(Items(SHOT, 200, 200), Items(SHOT, 200, 200))
-    values.ammoFolded, values.ammoSplit, separate = not combine, not combine, not combine
-    Settle()
-    Check("a stack dropped on a joined tile that is full is added to it" .. how, Drag(At(0, 1), Tile(SHOT, true)))
-    Settle()
-    Check("and stays in the ammo bag" .. how, Count(SHOT, true) >= 600 and totals[Tile(SHOT, true)] == Count(SHOT, true))
-    Drag(Tile(SHOT, true), At(0, 6))
-    Settle()
-    Check("dragged out, the joined tile takes every stack" .. how, Count(SHOT, true) == 0 and Count(SHOT) == 800)
-end
-separate = false
+-- The ammo row's tile takes a stack when it is full, and its heading every stack that fits, folded or not.
+Reset(Items(SHOT, 200, 200), Items(SHOT, 200, 200))
+Check("a stack dropped on the ammo tile when it is full is added to it", Drag(At(0, 1), Tile(SHOT, true)))
+Settle()
+Check("and stays in the ammo bag", Count(SHOT, true) >= 600 and totals[Tile(SHOT, true)] == Count(SHOT, true))
+Reset(Items(SHOT, 0, 0, 200), Items(SHOT, 200, 118))
+separate = true
+Settle()
+Drag(At(POUCH, 1), At(0, 1))
+Settle()
+Check("with Combine Stacks off, its stacks go one at a time", Count(SHOT, true) == 118 and Count(SHOT) == 400)
+separate, values.ammoFolded = false, true
 Reset(Items(SHOT, 200, 200, 143), Items(PELLET, 5))
 tile = Tile(SHOT)
 Pickup(tile.bag, tile.slot)
@@ -419,7 +416,7 @@ Pickup(0, 1)
 view.headers.ammoBag.scripts.OnReceiveDrag(view.headers.ammoBag)
 Settle()
 Check("and one stack picked up elsewhere goes on its own", Count(SHOT, true) == 200 and not cursor)
-values.ammoFolded, values.ammoSplit = nil, true
+values.ammoFolded = nil
 
 -- What is left stays put when the tile's stack is used up, too, and when a section holds it.
 Reset(Items(SHOT, 200, 0, 0, 200), {})
@@ -592,7 +589,7 @@ local IDS = { SHOT, PELLET, HERB, SWORD, SHARD }
 for seed = 1, SEEDS do
     math.randomseed(seed)
     sections = seed % 2 == 0 and { { id = "none" } } or {}
-    values.ammoFolded, values.ammoSplit = seed % 3 == 0, seed % 3 == 1
+    values.ammoFolded = seed % 3 == 0
     gap = seed % 5 < 2
     Reset({}, {})
     for _, bag in ipairs({ 0, 1, 2 }) do
@@ -658,7 +655,7 @@ for seed = 1, SEEDS do
                 used[place], count = true, count + 1
             end
         end
-        Check("every slot is shown or behind a tile, " .. where, count + #view.behind == SLOTS, count)
+        Check("every slot is shown or behind a tile, " .. where, values.ammoFolded or count + #view.behind == SLOTS, count)
         local steady = Places()
         if step % 5 == 0 then Layout.Rerank(view) end
         Draw()
