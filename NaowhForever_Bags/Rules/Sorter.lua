@@ -36,11 +36,11 @@ local TEXT_STOPPED = ns.L("Sort stopped: combat, a vendor, mailbox or trade wind
 local TEXT_NOTHING = ns.L("Nothing to undo.")
 local TEXT_STUCK = ns.L("Sort stopped: %s wouldn't move.")
 local TEXT_AN_ITEM = ns.L("an item")
-local SLOT_KEY = "%d:%d"
+local SLOT_KEY, LOCKED_KEY = "%d:%d", "%d:%d locked"
 
 local running, ticker, waitedFor, onDone, events
 local slots, targets, phase, passes = {}, {}, nil, 0
-local snapshot, moving, busy, later = {}, {}, {}, {}
+local snapshot, moving, busy, later, planned = {}, {}, {}, {}, {}
 local taken, families, reagents = {}, {}, {}
 local settled, sentAt, lastLink, lastLayout, tries
 
@@ -247,6 +247,32 @@ local function Plan()
     end
 end
 
+local function Restore()
+    wipe(targets)
+    for i, s in ipairs(slots) do
+        local link = snapshot.at[SLOT_KEY:format(s.bag, s.slot)]
+        targets[i] = link and { link = link } or nil
+    end
+end
+
+local function SlotsChanged()
+    local changed = #slots ~= #planned
+    for i, s in ipairs(slots) do
+        local key = (s.locked and LOCKED_KEY or SLOT_KEY):format(s.bag, s.slot)
+        if planned[i] ~= key then planned[i], changed = key, true end
+    end
+    for i = #planned, #slots + 1, -1 do planned[i] = nil end
+    return changed
+end
+
+local function Landing()
+    if passes > 0 or GetTime() - sentAt > SETTLE then return false end
+    for _, s in ipairs(slots) do
+        if s.locked then return true end
+    end
+    return false
+end
+
 local function Busy()
     if GetCursorInfo() or (not settled and GetTime() - sentAt < SETTLE) then return true end
     for _, s in pairs(moving) do
@@ -352,7 +378,7 @@ local function Trades(a, b)
 end
 
 local function Trade(a, b)
-    if not Trades(a, b) or (a.link == b.link and (snapshot.undoing or a.count == b.count)) then return end
+    if not Trades(a, b) or (a.link == b.link and (snapshot.at or a.count == b.count)) then return end
     if a.link then Move(a, b) else Move(b, a) end
 end
 
@@ -437,6 +463,7 @@ local function Step()
     end
     waitedFor = GetTime()
     Read(snapshot.bags, snapshot.kind)
+    if Landing() then return end
     local layout = Layout()
     if #moving > 0 then
         tries = layout == lastLayout and tries + 1 or 0
@@ -450,12 +477,15 @@ local function Step()
     lastLink = nil
     if phase == "merge" then
         MergeAll()
-        if #moving == 0 then
-            phase = "order"
-            Plan()
-        end
+        if #moving == 0 then phase = "order" end
     end
-    if phase == "order" then OrderAll() end
+    if phase == "order" then
+        if SlotsChanged() then
+            wipe(later)
+            if snapshot.at then Restore() else Plan() end
+        end
+        OrderAll()
+    end
     if #moving == 0 then return Stop() end
     settled, sentAt = false, GetTime()
 end
@@ -483,9 +513,9 @@ end
 
 local function Start(kind, bags, first, done, keep)
     running, passes, phase, onDone = kind, 0, first, done
-    settled, sentAt, lastLink, lastLayout, tries = true, 0, nil, nil, 0
+    settled, sentAt, lastLink, lastLayout, tries = true, GetTime(), nil, nil, 0
     wipe(moving)
-    wipe(later)
+    wipe(planned)
     wipe(families)
     wipe(reagents)
     snapshot.bags, snapshot.kind = bags, keep
@@ -512,7 +542,7 @@ function Sorter.Run(kind, bags, done)
     snapshot.fromEnd = S.Get("sortFromEnd")
     Read(bags, keep)
     Remember(kind, bags, keep)
-    snapshot.undoing = false
+    snapshot.at = nil
     if game then
         if kind == "bank" then C_Container.SortBank(Enum.BankType.Character) else C_Container.SortBags() end
         if done then Sorter.AfterGame(done) end
@@ -534,14 +564,7 @@ function Sorter.Undo(kind, done)
     if not record then return ns.Print(TEXT_NOTHING) end
     char.undo[kind] = nil
     local keep = record.keep and kind or nil
-    Read(record.bags, keep)
-    wipe(targets)
-    local at = record.at or {}
-    for i, s in ipairs(slots) do
-        local link = at[SLOT_KEY:format(s.bag, s.slot)]
-        targets[i] = link and { link = link } or nil
-    end
-    snapshot.undoing = true
+    snapshot.at = record.at or {}
     Start(kind, record.bags, "order", done, keep)
 end
 

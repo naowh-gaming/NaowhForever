@@ -295,7 +295,9 @@ NaowhForever_Bags/
   form loops, each belonging in the next one's slot (`Loops`), and moving a whole loop on by one is the same as
   flipping it twice, each flip trading pairs of slots that don't touch each other. So full stacks are in order in two
   passes however many there are (`Arrange`, then `Finish`). When a special bag refuses an item one of the flips would
-  put there, `Turn` tries the loop's other flips, and if none fits, each item that can goes straight to its place (`Straight`). A pass that changes nothing three times running stops it and names the item. It never moves an item into a bag that refuses it,
+  put there, `Turn` tries the loop's other flips, and if none fits, each item that can goes straight to its place (`Straight`).
+  The plan is by position in the list of slots, so it is made again whenever that list or its locks change, as when you loot
+  an item you pinned or a bank closes. An item still landing as the sort starts gets a moment to do so first (`Landing`), or its slot would be left empty. A pass that changes nothing three times running stops it and names the item. It never moves an item into a bag that refuses it,
   never moves an item you pinned in place (its slot is left out, like an ignored bag's), skips bags you set to Ignore in
   Sort, and stops on combat, a vendor, mailbox or trade window, or something on the cursor. Before each sort it
   keeps where every item was, per character and by bag and slot, and right-clicking Sort moves them back;
