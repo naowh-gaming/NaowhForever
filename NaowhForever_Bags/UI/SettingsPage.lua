@@ -53,7 +53,7 @@ local function Enabled()
 end
 
 local function Grouped()
-    return B.On() and S.Get("categories")
+    return B.On() and (S.Get("categories") or B.ViewSetting("bank", "categories"))
 end
 
 local function BankApart()

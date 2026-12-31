@@ -182,7 +182,7 @@ local function UnderTitle(id, key)
     end
 end
 
-local function TypeRows(root, owner, id)
+local function TypeRows(root, owner, id, view)
     root:CreateTitle(Categories.Name(id))
     MoveAll(root, owner, Categories.Name(id), UnderTitle(id, owner.part and owner.key), owner.part)
     if id == "new" then
@@ -192,7 +192,7 @@ local function TypeRows(root, owner, id)
     Moves(root, id)
     GroupPick(root, id)
     SplitPick(root, id)
-    if B.ViewSetting(owner.view and owner.view.kind, "layout") == "flow" then
+    if B.ViewSetting(view and view.kind, "layout") == "flow" then
         root:CreateCheckbox(TEXT_BREAK, function() return Categories.Breaks(id) end,
             function() Categories.SetBreak(id, not Categories.Breaks(id)) end)
     end
@@ -214,7 +214,7 @@ end
 
 function B.SectionMenu(owner, id)
     ns.ContextMenu(owner, function(_, root)
-        TypeRows(root, owner, id)
+        TypeRows(root, owner, id, owner.view)
         root:CreateDivider()
         root:CreateButton(TEXT_NEW_DOTS, function() B.RuleEditor.Type() end)
         root:CreateButton(TEXT_PASTE, function() Share.Paste() end)
@@ -316,7 +316,7 @@ local function EmptyOnes(root, text, v)
         if kind then
             BagRows(menu:CreateButton(Sections.Name(kind, id)), NO_TITLE, kind, id)
         else
-            TypeRows(menu:CreateButton(Categories.Name(id)), NO_TITLE, id)
+            TypeRows(menu:CreateButton(Categories.Name(id)), NO_TITLE, id, v)
         end
     end
 end
@@ -335,11 +335,12 @@ function B.ViewOptions(root, view)
         if bank then EmptyOnes(root, TEXT_EMPTY_BANK, bank) end
     end
     root:CreateDivider()
-    if grouped then
+    if grouped or B.ViewSetting("bank", "categories") then
         Toggle(root, TEXT_FOLD_EMPTY, "foldEmpty")
         Toggle(root, TEXT_SETS, "splitSets")
         Toggle(root, TEXT_HOLD, "holdPlaces", TEXT_HOLD_TIP)
-    else
+    end
+    if not grouped then
         Toggle(root, TEXT_REAGENTS, "reagentSection")
         Toggle(root, TEXT_AMMO, "ammoBag")
     end

@@ -158,6 +158,17 @@ B.ViewOptions(Root, { kind = "bags" })
 check("with a view of its own, the bank's are the kind it shows", bank["Name b9"]
     and List("Empty Bank Sections")["Name b9"].rows["Hide (items go to the next section)"]
     and not bank["Name b9"].rows["Hide (items go to the next section)"])
+local both = {}
+for _, row in ipairs(root) do both[row.text or ""] = true end
+check("and By Type's switches, which the bank follows, are beside By Bag's", both["Fold Empty Slots"]
+    and both["Separate Gear Sets"] and both["Hold Places"] and both["Show Reagent Bag"])
+for bankLayout, bagLayout in pairs({ flow = "rows", rows = "flow" }) do
+    values.layout, values.bank.layout, root = bagLayout, bankLayout, {}
+    B.ViewOptions(Root, { kind = "bags" })
+    local inside = List("Empty Bank Sections")["Name b9"].inside
+    check("starting a new row is offered by the bank's layout, not the bags'", (inside["Start a New Row"] ~= nil) == (bankLayout == "flow"))
+end
+values.layout = nil
 values.categories, values.bank = true, { categories = false }
 root = {}
 B.ViewOptions(Root, { kind = "bags" })
