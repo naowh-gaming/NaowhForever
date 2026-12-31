@@ -198,6 +198,13 @@ quiver = nil
 Fire("BAG_UPDATE_DELAYED")
 check("a reagent bag back in its place shows again", reagents:IsShown())
 
+local remarked = {}
+B.Button.Remark = function(button) remarked[button] = true end
+B.Grid.At(BACKPACK, 2):Hide()
+B.Grid.Remark()
+check("the marks of a slot out of sight are looked at too", remarked[B.Grid.At(BACKPACK, 1)] and remarked[B.Grid.At(BACKPACK, 2)])
+B.Grid.At(BACKPACK, 2):Show()
+
 -- Combine Stacks: an item locked or let go of can move its tile, so the window lays out again.
 local laid, placing = 0, B.Layout.ByBag
 B.Layout.ByBag = function(...)

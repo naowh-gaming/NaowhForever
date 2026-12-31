@@ -82,7 +82,9 @@ Check("which can be undone", Settings.UndoReset(card) and row.get() == false and
 
 values.categories = false
 Check("without Group by Type it says what it needs", select(2, Settings.Off(row)) == "Turn on Group by Type")
-values.categories = nil
+values.bankView, values.bankCategories = true, true
+Check("unless the bank has it", not Settings.Off(row))
+values.categories, values.bankView, values.bankCategories = nil, nil, nil
 Check("with it, it can be used", not Settings.Off(row))
 
 print(("PASS bags new section: %d checks"):format(checks))

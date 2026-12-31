@@ -5,6 +5,7 @@
     <Script file="Rules\Lock.lua"/>
     <Script file="Rules\News.lua"/>
     <Script file="Rules\Items.lua"/>
+    <Script file="Rules\Unusable.lua"/>
     <Script file="Rules\Checks.lua"/>
     <Script file="Rules\Groups.lua"/>
     <Script file="Rules\Splits.lua"/>

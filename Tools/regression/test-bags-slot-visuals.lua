@@ -31,7 +31,8 @@ local class, classID, level = "PRIEST", 5, 39
 local bound, looks = false, { reads = 0 }
 local itemID, kind, sub, required, loc = 1, 7, 0, 0, ""
 local red = { r = 0.97, g = 0.44, b = 0.44 }
-local B = { C = { TOOLS = {}, FISHING_POLE = 20, SLOT = 37, MARK_IN = 2, ICON_ZOOM = 0.08, DIM_ALPHA = 0.25, REAGENT_BAG = 5 }, Themes = { Slot = function() return {} end, Dim = noop },
+local unusable = {}
+local B = { Unusable = unusable, C = { TOOLS = {}, FISHING_POLE = 20, SLOT = 37, MARK_IN = 2, ICON_ZOOM = 0.08, DIM_ALPHA = 0.25, REAGENT_BAG = 5 }, Themes = { Slot = function() return {} end, Dim = noop },
     Settings = { Get = function(key) return settings[key] end }, Lock = { Is = noop }, News = { Is = noop } }
 local env = setmetatable({
     NaowhForever = { Bags = B, THEME = {}, L = tostring, Font = Region,
@@ -237,6 +238,27 @@ Gear(7, 0, 60, "")
 B.Button.Draw(b)
 assert(b.icon.green == 1 and b.marks.level.text == "")
 
+-- Anything else that can't be used is red only with its setting on, and stops being red without a redraw.
+do
+    local blocked, visible = true, true
+    unusable.Is = function(f) assert(f.id == itemID) return blocked end
+    b.IsVisible = function() return visible end
+    B.Button.Draw(b)
+    assert(b.icon.green == 1)
+    settings.markUnusable = true
+    B.Button.Draw(b)
+    assert(b.icon.red == red.r)
+    B.Button.Cooldown(b)
+    assert(b.icon.red == red.r)
+    blocked, visible, b.has = false, false, true
+    B.Button.Remark(b)
+    assert(b.icon.red == red.r and b.has == nil, "a hidden one waits for the next layout to draw it")
+    visible, b.has = true, true
+    B.Button.Remark(b)
+    assert(b.icon.green == 1 and b.has)
+    settings.markUnusable = nil
+end
+
 -- A look you don't have: bright for this character, faded for another, gone once you have it from any item.
 local function Mark(state)
     state.reads, looks = 0, state
@@ -281,4 +303,63 @@ B.Button.Size(guild)
 B.Button.Texture(guild, 10)
 B.Button.Edge(guild, 3)
 assert(guild.size == 56 and guild.icon.crop == 0.08 and guild.icon.masked == false and color == 5)
+
+-- Each mark goes where its setting says; marks in one corner stack in a fixed order, whoever drew them.
+do
+    local function Word(text)
+        local mark = Region()
+        mark.hidden, mark.text = false, text
+        function mark:IsShown() return not self.hidden end
+        function mark:GetText() return self.text end
+        function mark:ClearAllPoints() self.point = nil end
+        function mark:SetPoint(point, x, y) self.point, self.x, self.y = point, x, y end
+        return mark
+    end
+    local function Icon()
+        local mark = Word()
+        mark.GetText = false
+        return mark
+    end
+    local corners = { levelCorner = "BOTTOMRIGHT", boundCorner = "TOPLEFT", junkCorner = "TOPRIGHT", lockCorner = "BOTTOMLEFT",
+        lookCorner = "RIGHT", starCorner = "BOTTOMLEFT", upgradeCorner = "TOPRIGHT" }
+    for key, corner in pairs(corners) do settings[key] = corner end
+    local function At(mark, point, x, y) return mark.point == point and mark.x == x and mark.y == y end
+    local slot = { Count = Icon(), marks = { level = Word(40), bind = Word("BoE"), junk = Icon(), lock = Icon(), look = Icon() } }
+    slot.Count.hidden = true
+    local set, Place = slot.marks, B.Button.PlaceMarks
+    Place(slot, "junkMark", nil)
+    assert(At(set.level, "BOTTOMRIGHT", -2, 2) and At(set.bind, "TOPLEFT", 2, -2) and At(set.junk, "TOPRIGHT", -2, -2)
+        and At(set.lock, "BOTTOMLEFT", 2, 2) and At(set.look, "RIGHT", -2, 0), "each in its usual corner")
+    settings.lockCorner, settings.lookCorner = "BOTTOMRIGHT", "TOPLEFT"
+    Place(slot, "junkMark", nil)
+    assert(At(set.lock, "BOTTOMRIGHT", set.level, "TOPRIGHT") and At(set.look, "TOPLEFT", set.bind, "BOTTOMLEFT"),
+        "a second mark goes above one at the bottom and below one at the top")
+    set.level.text = ""
+    Place(slot, "junkMark", nil)
+    assert(At(set.lock, "BOTTOMRIGHT", -2, 2), "one with nothing to say takes no room")
+    slot.Count.hidden = false
+    Place(slot, "junkMark", nil)
+    assert(At(set.lock, "BOTTOMRIGHT", slot.Count, "TOPRIGHT"), "the stack count keeps its corner")
+    slot.Count.hidden, settings.lockCorner, settings.lookCorner = true, "BOTTOMLEFT", "RIGHT"
+
+    local theirs = Icon()
+    theirs.level, theirs.rank, theirs.up, theirs.forever, theirs.shade = Word(40), Word("star"), Icon(), Icon(), Icon()
+    Place(slot, "bisMarks", theirs)
+    assert(theirs.level.point == nil and theirs.rank.point == nil and not theirs.shade.hidden,
+        "the BiS List's own level and star stay as it placed them")
+    assert(At(set.lock, "BOTTOMLEFT", theirs.rank, "TOPLEFT") and At(set.bind, "TOPLEFT", theirs.forever, "BOTTOMLEFT")
+        and At(set.junk, "TOPRIGHT", theirs.up, "BOTTOMRIGHT"), "and ours make room for them")
+    settings.levelCorner, settings.starCorner = "TOPRIGHT", "LEFT"
+    settings.lockCorner = "LEFT"
+    Place(slot, "bisMarks", theirs)
+    assert(At(theirs.level, "TOPRIGHT", -2, -2) and At(theirs.up, "TOPRIGHT", theirs.level, "BOTTOMRIGHT")
+        and At(theirs.rank, "LEFT", 2, 0) and At(set.lock, "TOPLEFT", theirs.rank, "BOTTOMLEFT"), "moved, they follow the settings too")
+    assert(theirs.shade.hidden, "and the shade behind them goes")
+    theirs.hidden = true
+    local coin = Icon()
+    set.junk.hidden = true
+    Place(slot, "junkMark", coin)
+    assert(At(coin, "TOPRIGHT", -2, -2) and At(set.lock, "LEFT", 2, 0), "hidden ones take no room; the Junk Marker's coin moves as ours does")
+    for key in pairs(corners) do settings[key] = nil end
+end
 print("PASS bag slot visuals")

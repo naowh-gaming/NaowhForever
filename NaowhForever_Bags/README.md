@@ -67,6 +67,12 @@ Section controls where the item appears in a grouped view. Existing locks start 
   arrive in the reader's own language.
 - **Looks to Collect** (off by default) puts a transmog icon on gear whose look you don't have. Bright, this character
   can learn it; faded, only another one can, and it isn't bound to you yet. `newlook` finds the same items in a search or a rule.
+- **Items You Can't Use** (off by default) gives a red icon to recipes you can't learn or already know, and to items
+  that need a higher level or skill. Gear you can't wear is always red.
+- **Bank View** (off by default) gives the bank its own grouping, columns and section layout, and a By Type button in its
+  title. Each one follows the bags' until you change it for the bank. Sections and their rules are shared as before.
+- **Mark Corners** puts each mark in the corner or on the side you pick: item level, BoE, junk coin, padlock, looks, and the
+  BiS List's star and upgrade arrow. Marks in the same place stack.
 - `upgrade` in a search or a rule finds gear that is an upgrade by your Stat Weights, as the arrow in Bag Marks does, and
   `!upgrade` leaves it out. The ready-made rule **Soulbound, Not an Upgrade** collects old gear to sell.
 - Items you pick up stay in **New** until you close your bags, or for as long as **Keep New Items** says. **Clear**
@@ -93,6 +99,7 @@ NaowhForever_Bags/
                           ns.LockedJunk for QoL)
     News.lua              which items count as new, for how long, and clearing them (Bags.News)
     Items.lua             one slot's item facts for search and categories, read once per item (Bags.Items)
+    Unusable.lua          recipes you can't learn and items you can't use, read from their tooltips (Bags.Unusable)
     Checks.lua            the order your sections' rules are checked in, kept apart from the order they show in
                           (Bags.Checks)
     Groups.lua            the groups By Type sections sit in, and which section is in which (Bags.Groups)
@@ -190,8 +197,31 @@ NaowhForever_Bags/
 - Gear above the player's level or outside their class restrictions has a red icon and item level. Compare
   the required level and keep the displayed item level unchanged. Use `ClassCanWear` so lighter armor works.
   The game resets the icon color on cooldown updates, so apply the warning after each update.
+- Items You Can't Use goes by the red lines of the item's tooltip, as `C_Item.IsUsableItem` calls recipes you can learn
+  unusable on Forever. A recipe's tooltip shows the item it makes first, whose own red lines don't count, then its
+  "Use:" line and what the recipe needs, so only red after the last "Use:" line counts. A book makes no item, so all of
+  its red lines count. An "Already known" inside the made item's nested block is about that item, like a pet you have; any
+  other is the recipe's own. That order comes from Retail's tooltips and hasn't been checked on Forever.
+- Gear's level, class and armor type are `Items.Unwearable`'s, setting or not. Its tooltip only adds the skill it needs
+  (`ITEM_MIN_SKILL`), as other red lines there, like a durability of 0, don't stop you from using it.
+- A red line is found by its color. The game's red is 1, 0.13, 0.13, and `RED_FROM` and `OTHERS_TO` leave room for
+  rounding. Whether Forever gives these lines a type of their own hasn't been checked in the client.
+- Lockboxes are left alone: "Locked" is red for everyone, and the tooltip is read from the item's link, which can't
+  tell that yours is already picked.
+- An item's tooltip is read once, until your level or what you've learned changes. Reputation changes with every kill,
+  so that only has the red ones read again. A slot out of sight, in a folded section or behind a combined stack,
+  forgets it was drawn, so the next layout draws it.
+- A tooltip still loading may have no requirement lines yet, so for `LOADING_FOR` seconds after a read
+  `TOOLTIP_DATA_UPDATE` has it read again; one without an ID can mean any tooltip, as in the game's own, so it has
+  them all read again. One that says it's still loading, or isn't there, is never remembered, so the next draw reads
+  it. `REREAD_DELAY` groups a burst of them, and the marks are drawn again only if an answer changed.
+- The events are dropped at the first one after the setting, the module or the profile turns it off.
 - The BiS List's Bag Marks draw the item level when they are on. The window passes them the text size and
   the same warning color through `LevelFont` on the frame given to `Shared.Bags.AddOwn`.
+- Bag Marks and the Junk Marker paint a frame after the window draws, so they hand their marks to `PlaceMarks` on that same
+  frame, and `Arrange` places everyone's together. It always goes through them in the same order: a mark is only ever
+  anchored to one before it, as the game refuses two regions anchored to each other. With the level and star in their usual
+  corners, Bag Marks' own placement stands, since it lifts one above the other on slots too narrow for both.
 - None of the window's frames are protected, so it opens, lays out and grows in combat.
 - Main Bags Only is on by default: the reagent bag takes only reagents, so counting its slots as free made a
   full backpack look like it had room.
@@ -300,7 +330,7 @@ NaowhForever_Bags/
   which moves that part.
 - A look counts as yours when you have it from any item (`appearanceIsCollected`), not only from that one. An item is
   looked up once, as something asks (`Items.Look`, which the search reaches through `Search.Derive`), and again
-  after you learn or lose a look or open the window. The icon sits mid-edge, as the corners belong to the level, BoE, junk, lock and
+  after you learn or lose a look or open the window. The icon starts mid-edge, as the corners belong to the level, BoE, junk, lock and
   Bag Marks.
 - A shared code (`NFBAGS1:`) holds names, rules, check order, group names and splits, and is read as plain data with
   `Shared.Decode`. Types and slots travel as IDs (`#7:9`, `#invtype_chest`), looked up in the lists the rule editor

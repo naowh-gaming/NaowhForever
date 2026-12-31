@@ -3,7 +3,8 @@
 -- deaths, trash and Need rolls; it is finished once every numbered boss of a wing is dead; bests and
 -- averages leave out the run asked about and reset runs; leaving and coming back adds the time outside;
 -- a new copy of the instance starts a new run; a boss of another dungeon on the same instance map (a
--- Scarlet Monastery wing) starts that dungeon's run, and the wing told apart before any boss dies moves it; a run with nothing in it is not kept; and nothing is
+-- Scarlet Monastery wing) starts that dungeon's run, and the wing told apart before any boss dies moves it; the next pull after a
+-- finished run starts one for the bosses left, or for where you came back in; a run with nothing in it is not kept; and nothing is
 -- listened to while the Run Panel is off, nor in a raid.
 local count = 0
 local function Case(name, fn) fn(); count = count + 1; print("PASS " .. name) end
@@ -122,6 +123,7 @@ local function Fixture(opts)
         UnitXPMax = function() return seen.xpMax end,
         UnitName = function() return "Glyadin" end,
         UnitGUID = function(unit) return seen.guids and seen.guids[unit] end,
+        UnitIsDeadOrGhost = function() return seen.ghost == true end,
         UnitClass = function() return "Paladin", "PALADIN" end,
         UnitGroupRolesAssigned = function() return "NONE" end,
         IsInRaid = function() return false end,
@@ -136,7 +138,8 @@ local function Fixture(opts)
         Item = { CreateFromItemLink = function()
             return { ContinueOnItemLoad = function(_, fn) fn() end }
         end },
-        C_LootHistory = { GetSortedInfoForDrop = function(enc, key) return seen.drops[enc .. ":" .. key] end },
+        C_LootHistory = { GetSortedInfoForDrop = function(enc, key) return seen.drops[enc .. ":" .. key] end,
+            GetLootHistoryTime = function() return 0 end, GetSortedDropsForEncounter = function() end },
         C_PartyInfo = { GetLootMethod = function() return 3 end },
         strsplit = Split,
     }, { __index = _G })
@@ -546,6 +549,248 @@ Case("the wing told apart later moves the run while no boss is dead, and not aft
     w.here = 1
     w.J.Kills.NoteRun(w.J.Current(), false)
     assert(run.dungeon == "Library", "a boss dead: the run keeps its wing")
+end)
+
+local function TwoSides()
+    local w = Fixture()
+    w.dungeon.wings[2] = { bosses = {
+        { npc = 40, name = "Magistrate Barthilas", encounters = { 40 } },
+        { npc = 41, name = "Baron Rivendare", encounters = { 41 } },
+    } }
+    w.side = w.dungeon.wings[2].bosses
+    w.Enter()
+    return w
+end
+
+Case("the pull after one side is finished starts a run for the other side", function()
+    local w = TwoSides()
+    w.Kill(1, 60)
+    w.Kill(2, 60)
+    w.Kill(3, 60)
+    local first, visit = w.Runs.Open(), w.account.journalRun.at
+    assert(first.done == 180 and first.wing == 1, "the first side is finished")
+    w.now = w.now + 300
+    assert(w.Runs.Open() == first, "its summary stays until the next pull")
+    local heard
+    w.Runs.OnChange(function(kind) heard = heard or kind end)
+    w.Fire("PLAYER_REGEN_DISABLED")
+    local second = w.Runs.Open()
+    assert(second ~= first and heard == "run" and not second.done and w.Runs.Elapsed(second) == 0, "a new run from the pull")
+    assert(first.ended == first.last and first.done == 180, "the first is kept, finished")
+    assert(w.account.journalRun.at == visit and w.J.Kills.ThisRun(w.boss(3)), "the instance's kills are still known")
+    assert(w.Runs.DeadBefore(second, w.boss(1)) and not w.Runs.DeadBefore(second, w.side[1]), "only the other side is left")
+    w.Kill(40, 100)
+    w.Leave()
+    w.now = w.now + 30
+    w.Enter()
+    assert(w.Runs.Open() == second and second.out == 30, "stepping out and back in keeps it")
+    w.Kill(41, 70)
+    assert(second.done == 200 and second.wing == 2 and not second.partial, "the other side finishes on its own clock")
+    assert(w.Runs.BestTime("Deadmines", 1) == 180 and w.Runs.BestTime("Deadmines", 2) == 200, "each side has its best")
+    assert(w.Runs.Cleared("Deadmines"), "both sides cleared")
+    w.Fire("PLAYER_REGEN_DISABLED")
+    assert(w.Runs.Open() == second and #w.Runs.List() == 2, "nothing left: its summary stays")
+end)
+
+Case("leftover trash on the way out does not start the other side's clock, nor count in the averages", function()
+    local function Leftover()
+        local w = TwoSides()
+        w.Fire("CHAT_MSG_MONEY", "You loot 10 Gold")
+        w.Kill(1, 60)
+        w.Kill(2, 60)
+        w.Kill(3, 60)
+        w.now = w.now + 20
+        w.Fire("PLAYER_REGEN_DISABLED")
+        w.Fire("PARTY_KILL", "Player-1", "Creature-0-1-36-700-500-AA")
+        return w
+    end
+    local w = Leftover()
+    local second = w.Runs.Open()
+    w.now = w.now + 30
+    w.Leave()
+    w.now = w.now + 300
+    w.Enter()
+    w.now = w.now + 60
+    assert(w.Runs.Open() == second and second.waiting and w.Runs.Elapsed(second) == 0, "waiting again at the other door")
+    w.Kill(40, 100)
+    w.Kill(41, 100)
+    assert(second.done == 200 and second.out == 0 and not second.partial, "timed from its own first pull")
+
+    w = Leftover()
+    w.ghost = true
+    w.Leave()
+    w.now = w.now + 100
+    w.ghost = false
+    w.Enter()
+    assert(not w.Runs.Open().waiting and w.Runs.Elapsed(w.Runs.Open()) == 100, "running back after a death keeps the clock")
+
+    w = Leftover()
+    w.Leave()
+    w.now = w.now + 5000
+    w.Leave(true)
+    local all = w.Runs.Summary("Deadmines", {})
+    assert(#w.Runs.List() == 2 and all.runs == 1 and all.copper == 100000, "kept, but not in the averages")
+end)
+
+Case("the finished side killed again after someone else's reset is the new instance's run", function()
+    local w = TwoSides()
+    w.Kill(1, 60)
+    w.Kill(2, 60)
+    w.Kill(3, 60)
+    w.now = w.now + 30
+    w.Leave()
+    w.now = w.now + 60
+    w.Enter()
+    w.now = w.now + 20
+    w.Kill(1, 70)
+    local second = w.Runs.Open()
+    assert(#w.Runs.List() == 2 and second.kills[1] == 70 and not second.partial, "from its pull, not from the kill")
+    assert(not w.Runs.DeadBefore(second, w.boss(2)), "the other bosses are alive again")
+    w.Kill(2, 60)
+    w.Kill(3, 40)
+    assert(w.Runs.Open() == second and second.done == 170 and w.Runs.BestTime("Deadmines", 1) == 170, "finished, a new best")
+    w.Kill(40, 50)
+    assert(w.Runs.Open() ~= second and w.Runs.Open().kills[40] == 50, "then the other side")
+end)
+
+Case("a side with a boss killed in the run before finishes without setting a best", function()
+    local w = TwoSides()
+    w.Kill(40, 60)
+    w.Kill(1, 60)
+    w.Kill(2, 60)
+    w.Kill(3, 60)
+    w.Kill(41, 60)
+    local second = w.Runs.Open()
+    assert(second.done == 60 and second.wing == 2 and second.partial, "finished, its time not whole")
+    assert(w.Runs.BestTime("Deadmines", 2) == nil, "no best")
+end)
+
+Case("a boss of the other side killed without leaving combat starts that run at the kill", function()
+    local w = TwoSides()
+    w.Kill(1, 60)
+    w.Kill(2, 60)
+    w.Kill(3, 60)
+    local first = w.Runs.Open()
+    w.now = w.now + 90
+    w.Fire("ENCOUNTER_START", 40)
+    w.Fire("ENCOUNTER_END", 40, "", 1, 5, 1)
+    local second = w.Runs.Open()
+    assert(second ~= first and first.kills[40] == nil, "not in the finished run")
+    assert(second.kills[40] == 0 and second.partial, "its clock starts at the kill, no bests")
+end)
+
+Case("coming back in after a finished run, the next pull starts a new one, moved to its wing once known", function()
+    local w = Fixture()
+    w.Enter()
+    w.Kill(1, 60)
+    w.Kill(2, 60)
+    w.Kill(3, 60)
+    local first = w.Runs.Open()
+    w.now = w.now + 30
+    w.Leave()
+    w.now = w.now + 20
+    w.Enter()
+    assert(w.Runs.Open() == first and first.out == 0, "the walk after the last boss is not time outside")
+    local entered = w.now
+    w.now = w.now + 40
+    w.Fire("PLAYER_REGEN_DISABLED")
+    local second = w.Runs.Open()
+    assert(second ~= first and first.ended and first.done == 180, "a new run, the first kept")
+    assert(second.start == entered and w.Runs.Elapsed(second) == 0 and not second.partial, "from the door, its clock at the pull")
+    assert(not w.Runs.DeadBefore(second, w.boss(1)), "its bosses are alive")
+    w.here = 2
+    w.J.Kills.NoteRun(w.J.Current(), false)
+    assert(w.Runs.Open() == second and second.dungeon == "Library", "the wing told apart moves it")
+    w.Kill(30, 100)
+    w.Kill(31, 50)
+    assert(w.Runs.Open() == second and second.done == 150 and w.Runs.BestTime("Library") == 150, "finished, with its own best")
+end)
+
+Case("a corpse run back into a finished dungeon keeps its summary on the next pull", function()
+    local w = Fixture()
+    w.Enter()
+    w.Kill(1, 60)
+    w.Kill(2, 60)
+    w.Kill(3, 60)
+    local first = w.Runs.Open()
+    w.now = w.now + 30
+    w.ghost = true
+    w.Leave()
+    w.now = w.now + 60
+    w.ghost = false
+    w.Enter()
+    w.Fire("PLAYER_REGEN_DISABLED")
+    assert(w.Runs.Open() == first and w.J.Kills.ThisRun(w.boss(3)), "the same run, its bosses still dead")
+    w.Leave()
+    w.now = w.now + 60
+    w.Enter()
+    w.Fire("PLAYER_REGEN_DISABLED")
+    assert(w.Runs.Open() ~= first, "walking out and back in alive starts a new one")
+end)
+
+Case("the last boss's loot and rolls stay with the finished run when the next pull comes first", function()
+    local w = TwoSides()
+    local function Link(id) return "|cff1eff00|Hitem:" .. id .. "::::::::|h[Item]|h|r" end
+    w.boss(3).loot, w.side[1].loot = { 50 }, { 60 }
+    w.vendor[50], w.vendor[51], w.vendor[60] = 700, 30, 900
+    w.Kill(1, 60)
+    w.Kill(2, 60)
+    w.Kill(3, 60)
+    local first = w.Runs.Open()
+    w.now = w.now + 20
+    w.Fire("PLAYER_REGEN_DISABLED")
+    local second = w.Runs.Open()
+    w.now = w.now + 20
+    w.drops["3:1"] = { winner = {}, rollInfos = { { isSelf = true, state = NEED, isWinner = true } } }
+    w.Fire("LOOT_HISTORY_UPDATE_DROP", 3, 1)
+    w.Fire("CHAT_MSG_LOOT", "You receive loot: " .. Link(50) .. ".")
+    w.Loot({ id = 50, link = Link(50), boss = "Edwin VanCleef" })
+    w.Fire("CHAT_MSG_LOOT", "You receive loot: " .. Link(51) .. ".")
+    w.Loot({ id = 51, link = Link(51) })
+    assert(second ~= first and first.needWon == 1 and first.worth == 700 and #first.loot == 1, "VanCleef's drop")
+    assert(second.needWon == 0 and second.worth == 30 and #second.loot == 1, "trash loot is the new run's")
+    w.Kill(40, 60)
+    w.Fire("CHAT_MSG_LOOT", "You receive loot: " .. Link(60) .. ".")
+    w.Loot({ id = 60, link = Link(60), boss = "Magistrate Barthilas" })
+    assert(#second.loot == 2 and second.worth == 930 and #first.loot == 1, "its own boss's loot too")
+end)
+
+Case("End This Run on the other side keeps the dead bosses off its list", function()
+    local w = TwoSides()
+    w.Kill(1, 60)
+    w.Kill(2, 60)
+    w.Kill(3, 60)
+    w.Kill(40, 60)
+    local second = w.Runs.Open()
+    w.now = w.now + 30
+    w.Runs.End()
+    local third = w.Runs.Open()
+    assert(third ~= second and third.waiting and second.ended, "a new run, waiting for its pull")
+    assert(w.Runs.DeadBefore(third, w.boss(3)) and w.Runs.DeadBefore(third, w.side[1])
+        and not w.Runs.DeadBefore(third, w.side[2]), "only the last boss is left")
+    w.Kill(41, 50)
+    assert(w.Runs.Open() == third and third.done == 50 and third.partial, "finished, its time not whole")
+    w.Fire("PLAYER_REGEN_DISABLED")
+    assert(w.Runs.Open() == third, "nothing left to start")
+end)
+
+Case("a run with trash and no boss takes no time off the total", function()
+    local w = Fixture()
+    w.Enter()
+    w.Kill(1, 60)
+    w.Kill(2, 60)
+    w.Kill(3, 60)
+    w.now = w.now + 10
+    w.Leave()
+    w.Enter()
+    w.now = w.now + 200
+    w.Fire("PLAYER_REGEN_DISABLED")
+    w.Fire("PARTY_KILL", "Player-1", "Creature-0-1-36-700-500-AA")
+    w.Leave()
+    w.Leave(true)
+    local mine = w.Runs.List()
+    assert(#mine == 2 and w.Runs.Elapsed(mine[2]) == 0, "it ended at the door, before its pull")
+    assert(w.Runs.Totals({}).time == 180, "only the finished run's time")
 end)
 
 Case("a run with nothing in it is not kept", function()

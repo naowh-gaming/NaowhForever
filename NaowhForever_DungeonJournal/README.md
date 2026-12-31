@@ -1147,6 +1147,25 @@ in the pull request it opens.
   Monastery's four wings share instance map 189, and Lower and Upper Blackrock Spire share 229, so
   hopping wings within `RUN_GRACE` keeps the same instance run. Without leaving the instance the new
   run's time from the door holds the other dungeon too, so it is marked `partial`.
+- A finished run's summary stays up until your next pull (`PullAfterDone`). With bosses of the dungeon still
+  alive (Stratholme's other side, the rest of Blackrock Depths) that pull starts a run for them, on its own
+  clock. The instance run in the kill log goes on (`visit` is its start), so the maps still show the first
+  side's bosses dead, and the panel leaves out a boss that died before the run began (`Runs.DeadBefore`).
+  A side finished with one of its bosses killed that way is `partial`.
+  Leftover trash on the way out starts that run too: leaving it alive before its first boss puts its clock
+  back to waiting for a pull, and one closed with no boss dead is `partial`, so it is not in the averages.
+- That pull can come before the last boss's rolls end. Until the new run's first kill, and for `LATE_LOOT`
+  (5 minutes), an item or a roll from a boss of the finished run still counts for the finished run.
+- Running back in as a ghost is not coming in again (`entered` stays), so a pull after a corpse run in a
+  finished dungeon keeps the summary up. Coming back in alive looks the same as a reset someone else made.
+- Back in after someone else reset the instance, that pull still lists only the other side's bosses, as the
+  reset is not seen. The first boss of the finished side to die again shows it: the run then counts as the
+  new instance's, from its pull, with every boss back on the list.
+- With no boss left, a pull after coming back in through the door starts a new run from the door: another
+  Scarlet Monastery wing, or the same dungeon reset by someone else. It cannot wait for the wing to be known:
+  Forever has no dungeon maps, most rooms by a wing's door have no name, and creature GUIDs are obfuscated.
+  Leftover trash pulled without leaving keeps the summary up. Walking from one Dire Maul wing or Blackrock
+  Spire half into the next still waits for a boss there.
 - A run with no kill, trash, gold or loot is dropped when it closes, so a quick visit does not push
   a real run out of the `KEEP` (50) kept.
 - A run is finished once every numbered boss of one wing is dead; rares, optional bosses and a
@@ -1157,7 +1176,7 @@ in the pull request it opens.
   finishes: the Avatar of Hakkar, and Kirtonos the Herald (Blood of the Innocent at the Gallery).
   A run that ended before this, waiting on him, stays unfinished: saved runs are not looked at again.
 - A run's time is from the first pull to the kill that finished it, time outside after the pull
-  included (it is shown on its own). The pull is your first `PLAYER_REGEN_DISABLED` since you came
+  included (it is shown on its own); time outside once it is finished is not counted. The pull is your first `PLAYER_REGEN_DISABLED` since you came
   in; a new copy or another dungeon's run takes that same pull. A boss killed before you were in
   combat starts the clock at the kill, and the run is marked `partial`, since the trash before it
   is missing from its time. Each boss's split is compared with the best split for that boss over your other
@@ -1191,7 +1210,8 @@ in the pull request it opens.
 - Closing the panel keeps it closed for that run; the run's summary, `/nf run` or its key binding opens it again.
 - End This Run (the full panel only, after a confirm) closes the run as leaving it for good would: its time
   stops at its last kill, and one with nothing in it is dropped. A new run starts at once from that moment
-  (`Kills.NewRun`), waiting for its own first pull, so the bosses killed before it show alive again.
+  (`Kills.NewRun`), waiting for its own first pull, so the bosses killed before it show alive again. On a run
+  for a dungeon's other side the instance run goes on instead, so the bosses already dead stay off its list.
   A confirm accepted after you have left the dungeon does nothing: a new run outside would mark you as
   inside one.
 - Lock Window (`runLocked`) only stops the panel being dragged; it is not in Unlock Mode, so nothing else moves it.
@@ -1232,9 +1252,12 @@ in the pull request it opens.
 - Follow the Group Leader's Run (`runSync`, off by default) sends the leader's first pull with
   `GetServerTime`, and each member turns it into their own `time()`, as the two clocks differ. A member's
   run takes it only before its first kill, and only when it is earlier than its own pull (or it has none),
-  as a split is counted from the pull at the kill. The leader's instance reset line ends each member's run
-  outside as their own reset line would; the game says it only to the one who reset. Only the party
-  leader's messages are read, and it shares the `NaowhJournal` prefix with its own version letter, `T`.
+  as a split is counted from the pull at the kill. On a finished run the leader's next pull starts the
+  member's next run as their own would, and a pull from before the member's last run ended is dropped: a
+  leader still on a finished run sends its pull again when the group changes. The leader's instance reset
+  line ends each member's run outside as their own reset line would; the game says it only to the one who
+  reset. Only the party leader's messages are read, and it shares the `NaowhJournal` prefix with its own
+  version letter, `T`.
 - Loot is read from the game's own "You receive loot" line; its text can be secret in an
   encounter, and that item is not kept. The rolls may come just before the line or just after
   it (`LATE`, 120 seconds). Anything no boss there drops is kept only at Uncommon or better.

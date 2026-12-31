@@ -55,6 +55,10 @@ local B = {
         Bag = function(kind, id) opened[#opened + 1] = kind .. ":" .. tostring(id) end },
     Lock = {}, Button = { OnMenu = function(fn) itemMenu = fn end },
 }
+function B.ViewSetting(kind, key)
+    if kind == "bank" and values.bank then return values.bank[key] end
+    return values[key]
+end
 local ns = { Bags = B, L = function(text) return text end }
 setfenv(assert(loadfile("NaowhForever_Bags/UI/Menus.lua")), setmetatable({ _G = { NaowhForever = ns } }, { __index = _G }))()
 
@@ -148,6 +152,31 @@ values.categories, did = false, {}
 root = {}
 B.ViewOptions(Root, { kind = "bags" })
 local bank = List("Empty Bank Sections")
+values.bank = { categories = true }
+root = {}
+B.ViewOptions(Root, { kind = "bags" })
+check("with a view of its own, the bank's are the kind it shows", bank["Name b9"]
+    and List("Empty Bank Sections")["Name b9"].rows["Hide (items go to the next section)"]
+    and not bank["Name b9"].rows["Hide (items go to the next section)"])
+local both = {}
+for _, row in ipairs(root) do both[row.text or ""] = true end
+check("and By Type's switches, which the bank follows, are beside By Bag's", both["Fold Empty Slots"]
+    and both["Separate Gear Sets"] and both["Hold Places"] and both["Show Reagent Bag"])
+for bankLayout, bagLayout in pairs({ flow = "rows", rows = "flow" }) do
+    values.layout, values.bank.layout, root = bagLayout, bankLayout, {}
+    B.ViewOptions(Root, { kind = "bags" })
+    local inside = List("Empty Bank Sections")["Name b9"].inside
+    check("starting a new row is offered by the bank's layout, not the bags'", (inside["Start a New Row"] ~= nil) == (bankLayout == "flow"))
+end
+values.layout = nil
+values.categories, values.bank = true, { categories = false }
+root = {}
+B.ViewOptions(Root, { kind = "bags" })
+check("and are listed while your bags are By Type", List("Empty Bank Sections")["Name b9"]
+    and List("Empty Sections")["Name c1"].rows["Hide (items go to the next section)"])
+values.categories, values.bank = false, nil
+root = {}
+B.ViewOptions(Root, { kind = "bags" })
 check("By Bag lists its own, and the open bank's", List("Empty Sections")["Name c1"] and bank["Name b9"])
 one = bank["Name b9"].rows
 one["Edit Section..."].click()

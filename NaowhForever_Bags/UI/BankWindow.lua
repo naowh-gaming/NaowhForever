@@ -40,6 +40,8 @@ local TEXT_TOP_UP_TIP = ns.L("Deposits more of what your bank already holds. Pro
 local TEXT_GROUPS = ns.L("Bank by Group")
 local TEXT_ACCOUNT = ns.L("Account")
 local TEXT_CHARACTER = ns.L("Bank")
+local TEXT_BY_TYPE, TEXT_BY_BAG = ns.L("By Type"), ns.L("By Bag")
+local TEXT_VIEW_TIP = ns.L("Switches your bank between one grid and category sections.")
 local TEXT_ACCOUNT_TIP = ns.L("Switches between your bank and the account bank.")
 local SUMMARY = { C.BAG_TOGGLE }
 local PAD, ROW_H = C.BAG_PAD, C.BAG_PAD + C.BAR_SLOT
@@ -50,7 +52,7 @@ local EVENTS = { "BAG_UPDATE", "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "PLAYE
 local LOOK_EVENT = "^TRANSMOG"
 local CURSOR = "CURSOR_CHANGED"
 
-local window, content, events, bar, sortButton, typeButton, view, listener
+local window, content, events, bar, sortButton, viewButton, typeButton, view, listener
 local actions, withdraw, quests, trade, topUp, groups, search, buy
 local summary, arrow, expanded
 local own = {}
@@ -62,7 +64,11 @@ local Bank = {}
 B.BankWindow = Bank
 
 local function Columns()
-    return math.max(C.MIN_COLUMNS, math.min(C.MAX_COLUMNS, S.Get("columns")))
+    return math.max(C.MIN_COLUMNS, math.min(C.MAX_COLUMNS, B.ViewSetting(SORT_KIND, "columns")))
+end
+
+local function ByType()
+    return B.ViewSetting(SORT_KIND, "categories")
 end
 
 local function AccountOpen()
@@ -144,7 +150,7 @@ local function Draw(drawn)
     for _, bag in ipairs(C.ACCOUNT_BAGS) do
         if not mine[bag] then Grid.Hide(bag) end
     end
-    if S.Get("categories") then
+    if ByType() then
         top = top + Layout.Categories(view, list, columns, top, only, drawn)
     elseif only then
         top = top + Layout.Plain(view, list, columns, top, only, drawn)
@@ -195,13 +201,17 @@ local function Relayout()
     window.title:SetText(bankType == ACCOUNT and TEXT_ACCOUNT_TITLE or TEXT_TITLE)
     typeButton.label:SetText(bankType == ACCOUNT and TEXT_CHARACTER or TEXT_ACCOUNT)
     typeButton:SetShown(account)
+    viewButton:SetShown(S.Get("bankView"))
+    viewButton.label:SetText(ByType() and TEXT_BY_BAG or TEXT_BY_TYPE)
+    local beside = S.Get("bankView") and viewButton or sortButton
+    typeButton:SetPoint("RIGHT", beside, "LEFT", -C.BAR_GAP, 0)
     buy:ClearAllPoints()
-    buy:SetPoint("RIGHT", account and typeButton or sortButton, "LEFT", -C.BAR_GAP, 0)
+    buy:SetPoint("RIGHT", account and typeButton or beside, "LEFT", -C.BAR_GAP, 0)
     Draw()
 end
 
 local function Still()
-    return not S.Get("categories") and not only and B.Sections.Any(SORT_KIND)
+    return not ByType() and not only and B.Sections.Any(SORT_KIND)
 end
 
 local function RedrawInPlace()
@@ -363,6 +373,10 @@ local function FlipType()
     Relayout()
 end
 
+local function FlipView()
+    S.Set("bankCategories", not ByType())
+end
+
 local function TipEnter(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:SetText(self.tipTitle)
@@ -381,6 +395,10 @@ end
 
 local function AccountTip()
     return TEXT_ACCOUNT_TIP
+end
+
+local function ViewTip()
+    return TEXT_VIEW_TIP
 end
 
 local function ToggleBar()
@@ -477,8 +495,12 @@ local function Build()
     sortButton:SetScript("OnClick", SortClick)
     sortButton:SetScript("OnEnter", SortEnter)
     sortButton:SetScript("OnLeave", GameTooltip_Hide)
+    viewButton = ns.Button(window, TEXT_BY_TYPE, BUTTON_W, BUTTON_H, FlipView)
+    viewButton:SetPoint("RIGHT", sortButton, "LEFT", -C.BAR_GAP, 0)
+    viewButton.tipTitle, viewButton.tipText = TEXT_BY_TYPE, ViewTip
+    viewButton:SetScript("OnEnter", TipEnter)
+    viewButton:SetScript("OnLeave", GameTooltip_Hide)
     typeButton = ns.Button(window, TEXT_ACCOUNT, BUTTON_W, BUTTON_H, FlipType)
-    typeButton:SetPoint("RIGHT", sortButton, "LEFT", -C.BAR_GAP, 0)
     typeButton.tipTitle, typeButton.tipText = TEXT_ACCOUNT, AccountTip
     typeButton:SetScript("OnEnter", TipEnter)
     typeButton:SetScript("OnLeave", GameTooltip_Hide)
@@ -497,6 +519,7 @@ local function Build()
     function own.IsShown() return window:IsShown() end
     function own.EnumerateValidItems() return ipairs(Layout.Placed(view)) end
     own.LevelFont = Button.LevelFont
+    own.PlaceMarks = Button.PlaceMarks
     ns.Shared.Bags.AddOwn(own)
     events = CreateFrame("Frame")
     events:SetScript("OnEvent", OnEvent)

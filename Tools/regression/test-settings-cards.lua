@@ -36,7 +36,7 @@ local function Block(s, open)
 end
 
 local DEFAULT_TABLES = { "UI%.ModuleSettings%(%s*\"[^\"]+\"%s*,%s*{", "DEFAULTS%s*=%s*{", "SizeDefaults%s*=%s*{" }
-local AUTOMATIC = { bossSource = true }
+local AUTOMATIC = { bossSource = true, bankCategories = true, bankColumns = true, bankLayout = true }
 
 local sources, defaults = {}, {}
 for key in pairs(AUTOMATIC) do defaults[key] = true end

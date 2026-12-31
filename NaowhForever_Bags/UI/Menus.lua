@@ -182,7 +182,7 @@ local function UnderTitle(id, key)
     end
 end
 
-local function TypeRows(root, owner, id)
+local function TypeRows(root, owner, id, view)
     root:CreateTitle(Categories.Name(id))
     MoveAll(root, owner, Categories.Name(id), UnderTitle(id, owner.part and owner.key), owner.part)
     if id == "new" then
@@ -192,7 +192,7 @@ local function TypeRows(root, owner, id)
     Moves(root, id)
     GroupPick(root, id)
     SplitPick(root, id)
-    if S.Get("layout") == "flow" then
+    if B.ViewSetting(view and view.kind, "layout") == "flow" then
         root:CreateCheckbox(TEXT_BREAK, function() return Categories.Breaks(id) end,
             function() Categories.SetBreak(id, not Categories.Breaks(id)) end)
     end
@@ -214,7 +214,7 @@ end
 
 function B.SectionMenu(owner, id)
     ns.ContextMenu(owner, function(_, root)
-        TypeRows(root, owner, id)
+        TypeRows(root, owner, id, owner.view)
         root:CreateDivider()
         root:CreateButton(TEXT_NEW_DOTS, function() B.RuleEditor.Type() end)
         root:CreateButton(TEXT_PASTE, function() Share.Paste() end)
@@ -310,13 +310,13 @@ local function WorthToggles(root)
 end
 
 local function EmptyOnes(root, text, v)
-    local kind, menu = not S.Get("categories") and v.kind, nil
+    local kind, menu = not B.ViewSetting(v.kind, "categories") and v.kind, nil
     for _, id in ipairs(B.Layout.Out(v)) do
         menu = menu or root:CreateButton(text)
         if kind then
             BagRows(menu:CreateButton(Sections.Name(kind, id)), NO_TITLE, kind, id)
         else
-            TypeRows(menu:CreateButton(Categories.Name(id)), NO_TITLE, id)
+            TypeRows(menu:CreateButton(Categories.Name(id)), NO_TITLE, id, v)
         end
     end
 end
@@ -331,15 +331,16 @@ function B.ViewOptions(root, view)
     root:CreateButton(TEXT_PASTE, function() Share.Paste(kind) end)
     if S.Get("hideEmpty") then
         EmptyOnes(root, TEXT_EMPTY, view)
-        local bank = kind and B.BankWindow.View()
+        local bank = (kind or not B.ViewSetting("bank", "categories")) and B.BankWindow.View()
         if bank then EmptyOnes(root, TEXT_EMPTY_BANK, bank) end
     end
     root:CreateDivider()
-    if grouped then
+    if grouped or B.ViewSetting("bank", "categories") then
         Toggle(root, TEXT_FOLD_EMPTY, "foldEmpty")
         Toggle(root, TEXT_SETS, "splitSets")
         Toggle(root, TEXT_HOLD, "holdPlaces", TEXT_HOLD_TIP)
-    else
+    end
+    if not grouped then
         Toggle(root, TEXT_REAGENTS, "reagentSection")
         Toggle(root, TEXT_AMMO, "ammoBag")
     end
@@ -415,7 +416,9 @@ end
 local function ItemMenu(button)
     local f = button.facts
     local bag, slot = button:GetParent():GetID(), button:GetID()
-    local kind = not S.Get("categories") and button.view and button.view.kind
+    local shown = button.view and button.view.kind
+    local typed = B.ViewSetting(shown, "categories")
+    local kind = not typed and shown
     ns.ContextMenu(button, function(_, root)
         root:CreateTitle(f.link or "")
         Why(root, button, f, kind)
@@ -432,7 +435,7 @@ local function ItemMenu(button)
             end)
         if kind then
             SectionPick(root, f, kind)
-        elseif S.Get("categories") then
+        elseif typed then
             CategoryPick(root, f)
         end
         Junk(root, f, bag, slot)
