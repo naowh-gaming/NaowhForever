@@ -136,7 +136,7 @@ end
 
 local function KeptUsable(slot)
     local id = Kept(slot) and keeper.slots[slot]
-    return id and R.Wieldable(id, slot) and id or nil
+    return id and (slot ~= OFF_HAND or offHand and R.Wieldable(id, slot)) and id or nil
 end
 
 local function WeighKept(weights)
@@ -175,7 +175,7 @@ end
 local function PairWeapons()
     local main, off, offScores = ranked[MAIN_HAND], ranked[OFF_HAND], scores[OFF_HAND]
     local byID = scores[MAIN_HAND]
-    local kept, yours = Kept(OFF_HAND), offHand and KeptUsable(OFF_HAND)
+    local kept, yours = Kept(OFF_HAND), KeptUsable(OFF_HAND)
     for _, id in ipairs(main) do
         local other = off[1] == id and off[2] or off[1]
         if kept then other = yours end
@@ -211,8 +211,8 @@ local function Choose(weights)
             chosen[slot] = Take(ranked[slot], paired, chosen[slot] or {})
         end
     end
-    local main, off = chosen[MAIN_HAND][1], chosen[OFF_HAND][1]
-    if main and Items.IsTwoHand(main) or off and not R.Wieldable(off, OFF_HAND) then wipe(chosen[OFF_HAND]) end
+    local main = chosen[MAIN_HAND][1]
+    if main and Items.IsTwoHand(main) or Kept(OFF_HAND) and not KeptUsable(OFF_HAND) then wipe(chosen[OFF_HAND]) end
 end
 
 local function HitPastCap(kind)

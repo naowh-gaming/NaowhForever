@@ -430,7 +430,12 @@ Case("an off-hand weapon you keep counts only where it can be used", function()
     assert(Filled(true, { 22 }) == 20, "dual wielding: the pair beats the two-hander")
     assert(Filled(false, { 22 }) == 21, "no Dual Wield: the two-hander")
     assert(Filled(true, nil) == 21, "a spec with no off hand: the two-hander")
-    local o = { dualWield = false, ranked = { [16] = { 20, 24 } }, worth = { [20] = 5, [24] = 9 } }
+    local o = { dualWield = true, room = 5, dualRoom = 20, weights = { str = 1, hit = 1 },
+        ranked = { [16] = { 20, 21 } }, worth = { [20] = 15, [21] = 12, [24] = 20 }, hit = { [21] = 18 } }
+    o.list = { auto = true, slots = { [17] = 24 }, extra = {}, kept = { [17] = true } }
+    Fixture(o).Auto.Fill(o.list)
+    assert(o.list.slots[16] == 21, "a spec with no off hand, past the hit cap: still the two-hander")
+    o = { dualWield = false, ranked = { [16] = { 20, 24 } }, worth = { [20] = 5, [24] = 9 } }
     o.list = { auto = true, slots = { [17] = 24 }, extra = {}, kept = { [17] = true } }
     Fixture(o).Auto.Fill(o.list)
     assert(o.list.slots[16] == 24, "no Dual Wield: the same weapon is free for the main hand")
