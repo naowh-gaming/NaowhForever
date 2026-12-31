@@ -11,7 +11,10 @@ local TEXT_BLOCKED = ns.L("No effect while you have %s.")
 local TEXT_EITHER = ns.L("%s or %s")
 local TEXT_FACTION = { Alliance = ns.L("Only works for the Alliance."), Horde = ns.L("Only works for the Horde.") }
 
+local AT_CAMP = { D.CAMPFIRE_NEARBY, D.WELCOMING_CAMPFIRE, D.WELCOMING_CAMPFIRE_CRAFT }
+
 local hooked = false
+local objectByName
 
 local function On()
     return S.Get("enabled") and S.Get("campTips")
@@ -26,6 +29,40 @@ end
 local function PlainID(id)
     if issecretvalue(id) or type(id) ~= "number" then return nil end
     return id
+end
+
+local function AtCamp()
+    if InCombatLockdown() or C_Secrets.ShouldAurasBeSecret() then return false end
+    for _, id in ipairs(AT_CAMP) do
+        if C_UnitAuras.GetPlayerAuraBySpellID(id) then return true end
+    end
+    return false
+end
+
+local function Names()
+    if objectByName then return objectByName end
+    local names, all = { [D.CHAIR_NAME] = D.CHAIR }, true
+    for spell, object in pairs(D.PLACED_BY) do
+        local name = C_Spell.GetSpellName(spell)
+        if name then names[name] = object else all = false end
+    end
+    if all then objectByName = names end
+    return names
+end
+
+local function NamedObject(lines)
+    if issecretvalue(lines) or type(lines) ~= "table" or not lines[1] then return nil end
+    local name = lines[1].leftText
+    if issecretvalue(name) or type(name) ~= "string" or not AtCamp() then return nil end
+    return Names()[name]
+end
+
+local function ObjectID(data)
+    local object = EntryID(data.guid, OBJECT)
+    if object then return object end
+    object = PlainID(data.id)
+    if object and D.OBJECTS[object] then return object end
+    return NamedObject(data.lines)
 end
 
 local function Amounts(tip)
@@ -72,7 +109,7 @@ end
 
 local function OnObject(tooltip, data)
     if not Ready(tooltip, data) then return end
-    local object = EntryID(data.guid, OBJECT) or PlainID(data.id)
+    local object = ObjectID(data)
     local tip = object and D.TIPS[D.OBJECTS[object]]
     if tip then Add(tooltip, tip, object) end
 end

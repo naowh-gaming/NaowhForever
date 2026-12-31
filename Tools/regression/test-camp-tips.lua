@@ -1,7 +1,8 @@
 -- Run with Lua 5.1 from the repository root: Camp Tooltips. Off, they add no tooltip hook, and turned off again they
 -- add no line. On, every object a camp item places lists what it gives at your level and the class buff that
 -- overrides it. The amounts are checked at every level against the brackets in the spells' own descriptions.
--- An object that only shares a name, a secret GUID, a player and another tooltip get nothing.
+-- An object that only shares a name, a secret GUID, a player and another tooltip get nothing. The game can leave an
+-- object's ID out of its tooltip: then its name decides, only at a campfire and only while auras can be read.
 local checks = 0
 local function Check(ok, label) assert(ok, label); checks = checks + 1 end
 
@@ -17,7 +18,18 @@ local NAMES = { [8075] = "Strength of Earth Totem", [1243] = "Power Word: Fortit
     [14752] = "Divine Spirit", [20217] = "Blessing of Kings", [1126] = "Mark of the Wild", [19740] = "Blessing of Might",
     [24907] = "Moonkin Aura", [24932] = "Leader of the Pack", [19742] = "Blessing of Wisdom" }
 
+local PLACED = { [1307230] = "Camp Tent", [1307395] = "Tanning Rack", [1307391] = "Sewing Machine",
+    [1307392] = "Sharpening Wheel", [1307175] = "Anvil", [1307261] = "Master Forge", [1307244] = "First Aid Kit",
+    [1307396] = "Toxin Study", [1307265] = "Plague Doctor's Laboratory", [1307251] = "Incense Candle",
+    [1307248] = "Greenhouse", [1307239] = "Faction Banner", [1307393] = "Spinning Wheel", [1307255] = "Loom",
+    [1307245] = "Fish Bowl", [1307247] = "Fishing Rack", [1307246] = "Fishing Hut", [1307234] = "Enchanted Lute",
+    [1307223] = "Arcane Salvager", [1307176] = "Arcane Forge", [1307254] = "Lodestone", [1307386] = "Rock Garden",
+    [1307264] = "Molten Foundry", [1307229] = "Camp Chair", [1307397] = "Trapper's Workbench",
+    [1307243] = "Field Guide", [1307259] = "Mana Well", [1307242] = "Fermenter", [1307172] = "Alchemy Laboratory" }
+for id, name in pairs(PLACED) do NAMES[id] = name end
+
 local settings = { enabled = true }
+local camp, combat, secretAuras = nil, false, false
 local level, faction, named = MAX_LEVEL, "Alliance", true
 local lines, shown, posts, hooks = {}, 0, {}, 0
 local S = { Get = function(key) return settings[key] end, Set = function(key, v) settings[key] = v end }
@@ -43,6 +55,12 @@ local env = setmetatable({
         for part in (text .. sep):gmatch("(.-)" .. sep) do out[#out + 1] = part end
         return unpack(out)
     end,
+    InCombatLockdown = function() return combat end,
+    C_Secrets = { ShouldAurasBeSecret = function() return secretAuras end },
+    C_UnitAuras = { GetPlayerAuraBySpellID = function(id)
+        assert(not combat and not secretAuras, "auras are read only while they can be")
+        return id == camp and {} or nil
+    end },
     UnitLevel = function() return level end,
     UnitFactionGroup = function() return faction end,
     C_Spell = { GetSpellName = function(id) return named and assert(NAMES[id], id) or nil end },
@@ -168,6 +186,42 @@ Check(Show(OBJECT, { id = 651954 }, NewTip(false)) == "", "nor another tooltip")
 env.GameTooltip = NewTip(true)
 Check(Show(OBJECT, { id = 651954 }, env.GameTooltip) == "", "nor a forbidden one")
 env.GameTooltip = tooltip
+
+local NEARBY, SITTING, SITTING_CRAFT = 1283391, 1229739, 1289723
+local function Named(name, data)
+    data = data or {}
+    data.lines = { { leftText = name } }
+    return Show(OBJECT, data)
+end
+named = false
+camp = NEARBY
+Check(Named("First Aid Kit") == "", "no ID, and the client has no spell names yet: nothing")
+named, camp = true, nil
+Check(Named("First Aid Kit") == "" and Named("Anvil") == "", "no ID away from a campfire: nothing, so a town's Anvil is plain")
+for _, aura in ipairs({ NEARBY, SITTING, SITTING_CRAFT }) do
+    camp = aura
+    Check(Named("First Aid Kit") == Object(651953), "no ID at a campfire: its name decides")
+end
+local SAME = { ["Camp Tent"] = 528996, ["Tanning Rack"] = 612122, ["Sewing Machine"] = 612140,
+    ["Sharpening Wheel"] = 651950, Anvil = 612125, ["Master Forge"] = 612136, ["Toxin Study"] = 612091,
+    ["Plague Doctor's Laboratory"] = 612110, ["Incense Candle"] = 651955, Greenhouse = 612087,
+    ["Faction Banner"] = 612123, ["Spinning Wheel"] = 612123, Loom = 612142, ["Fish Bowl"] = 651954,
+    ["Fishing Rack"] = 612090, ["Fishing Hut"] = 612092, ["Enchanted Lute"] = 651952, ["Arcane Salvager"] = 612130,
+    ["Arcane Forge"] = 612143, Lodestone = 651956, ["Rock Garden"] = 654285, ["Molten Foundry"] = 612134,
+    ["Camp Chair"] = 612275, Chair = 612275, ["Trapper's Workbench"] = 612082, ["Field Guide"] = 612088,
+    ["Mana Well"] = 651948, Fermenter = 612120, ["Alchemy Laboratory"] = 612139 }
+for name, id in pairs(SAME) do Check(Named(name) == Object(id) and shown == 1, name .. " by its name") end
+Check(Named("Fish Bowl", { guid = SECRET, id = SECRET }) == Object(651954), "a secret ID leaves it to the name")
+Check(Named("Fish Bowl", { id = 0 }) == Object(651954), "so does an ID that is no camp object's")
+Check(Named("Anvil", { guid = "GameObject-0-1-0-12-147042-0000000001" }) == "", "a town's Anvil by a campfire, by its GUID")
+Check(Named("Mailbox") == "" and Named(SECRET) == "" and Named(nil) == "", "another object, a secret name or none: nothing")
+Check(Show(OBJECT, { lines = {} }) == "" and Show(OBJECT, { lines = SECRET }) == "", "nor with no lines to read")
+combat = true
+Check(Named("Fish Bowl") == "" and Object(651954) ~= "", "in combat only an ID will do")
+combat, secretAuras = false, true
+Check(Named("Fish Bowl") == "", "and while auras are secret")
+secretAuras, camp = false, nil
+
 named = false
 Check(Object(651954) == "+8% all stats", "a class buff the client has no name for yet is left out")
 named = true
