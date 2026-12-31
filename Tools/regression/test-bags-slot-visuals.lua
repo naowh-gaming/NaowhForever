@@ -368,33 +368,52 @@ do
 end
 
 -- Masque: asked for only while the setting is on; then it draws the art, and the look the module gives it stands down.
+-- The stand-in does as Masque does: ReSkin crops every icon and calls nobody, an empty slot's icon is hidden while a skin is
+-- on, and a switch of Masque's profile swaps the group's db without its callback.
 do
-    local asked, added, reskinned, laid, changed, reload = 0, 0, 0, 0, nil, nil
+    local asked, added, reskinned, laid, banks, called, reloads, skin = 0, 0, 0, 0, 0, nil, 0, 0.2
     local function Skin(button)
-        button.icon.crop = 0.2
-        button.icon.GetTexCoord = function() return 0.2, 0.2, 0.2, 0.8 end
+        button.icon.crop = skin
+        button.icon.GetTexCoord = function(icon) return icon.crop end
     end
-    local group = { db = { Disabled = false },
-        AddButton = function(_, button, regions, as)
-            assert(regions == nil and as == "Item")
-            added = added + 1
-            Skin(button)
-        end,
-        ReSkin = function(_, button) reskinned = reskinned + 1 Skin(button) end,
-        RegisterCallback = function(_, fn) changed = fn end }
+    local buttons = {}
+    local Group = {}
+    function Group:AddButton(button, regions, as)
+        assert(regions == nil and as == "Item" and not self.db.Disabled)
+        added, buttons[button] = added + 1, true
+        Skin(button)
+    end
+    function Group:ReSkin(button)
+        if self.db.Disabled then return end
+        reskinned = reskinned + 1
+        for each in pairs(button and { [button] = true } or buttons) do Skin(each) end
+    end
+    function Group:RegisterCallback(fn) called = fn end
+    local group = setmetatable({ db = { Disabled = false } }, { __index = Group })
+    env.hooksecurefunc = function(object, name, after)
+        local before = object[name]
+        object[name] = function(...) before(...) after(...) end
+    end
+    local texture = env.SetItemButtonTexture
+    env.SetItemButtonTexture = function(button, art)
+        texture(button, art)
+        if buttons[button] and not group.db.Disabled then button.icon:SetAlpha(art and 1 or 0) end
+    end
     env.LibStub = function(name, silent)
         assert(name == "Masque" and silent)
         asked = asked + 1
         return env.masque
     end
-    env.NaowhForever.ConfirmReload = function(text) reload = text end
-    local slot = B.Button.New({}, bag, 1)
-    B.Grid = { Resize = function() B.Button.Size(slot) end }
+    env.NaowhForever.ConfirmReload = function() reloads = reloads + 1 end
+    local slot, other = B.Button.New({}, bag, 1), B.Button.New({}, bag, 2)
+    B.Grid = { Resize = function() B.Button.Size(slot) B.Button.Size(other) end }
     B.Window.Relayout = function() laid = laid + 1 end
+    B.GuildBank = { Searched = function() banks = banks + 1 end }
     local function Set(on) settings.masque = on for _, fn in ipairs(listeners) do fn("masque") end end
+    local function Draw(isEmpty) empty = isEmpty B.Button.Draw(slot) empty = false end
 
     settings.squareIcons, settings.slotSize, settings.markLevel = true, 37, false
-    B.Button.Size(slot)
+    B.Grid.Resize()
     applied()
     assert(asked == 0 and slot.square, "off, Masque isn't looked for")
     Set(true)
@@ -404,33 +423,60 @@ do
         return group
     end }
     applied()
-    assert(added == 1 and laid == 1 and not slot.square and slot.bg.hidden and slot.icon.masked == false,
-        "with it, the skin takes the button over")
-    B.Button.Draw(slot)
+    assert(added == 2 and laid == 1 and banks == 1 and not slot.square and slot.bg.hidden and slot.icon.masked == false,
+        "with it, the skin takes the buttons over in every window")
+    Draw()
     assert(slot.icon.crop == 0.2 and not slot.IconBorder.hidden, "its crop outlives a new texture, and the quality border is its own")
-    empty = true
-    B.Button.Draw(slot)
+    Draw(true)
     assert(slot.icon.crop == 0, "an empty slot's art keeps its own crop")
-    empty = false
     applied()
+    B.Grid.Resize()
+    assert(added == 2 and reskinned == 0, "they are skinned once")
+
+    called(group, "Gloss", true)
+    Draw()
+    assert(slot.icon.crop == 0.2, "an option that skins nothing again leaves the crop, though the slot was empty")
+    other.icon.crop, settings.slotSize = 0, 44
     B.Button.Size(slot)
-    assert(added == 1 and reskinned == 0, "it is skinned once")
-    settings.slotSize = 44
-    B.Button.Size(slot)
-    assert(added == 1 and reskinned == 1, "and again for a new size")
-    slot.icon.GetTexCoord = function() return 0.3, 0.3, 0.3, 0.7 end
-    changed(group, "SkinID", "Other")
     B.Button.Draw(slot)
-    assert(slot.icon.crop == 0.3 and reload == nil, "another skin brings its own crop")
+    assert(added == 2 and reskinned == 1 and slot.icon.crop == 0.2, "a new size skins a button again, and its own crop is read")
+    skin = 0.3
+    Draw(true)
+    group:ReSkin()
+    Draw(true)
+    Draw()
+    assert(slot.icon.crop == 0.3 and reloads == 0, "another skin or profile brings its own crop, without a word from Masque")
+
+    Draw(true)
+    assert(slot.icon.alpha == 0)
     group.db.Disabled = true
-    changed(group, "Disabled", true)
-    assert(reload, "disabling the skin in Masque asks for a reload")
+    called(group, "Disabled", true)
+    Draw()
+    assert(reloads == 1 and slot.icon.alpha == 1 and slot.icon.crop == 0, "disabled in Masque it asks for a reload, and new items show")
     group.db.Disabled = false
-    changed(group, "Disabled", false)
-    assert(laid == 2 and not slot.square, "enabling it again doesn't")
-    reload = nil
+    group:ReSkin()
+    called(group, "Disabled", false)
+    assert(laid == 2 and banks == 2 and reloads == 1 and not slot.square, "enabled again, it goes back on")
+
+    Draw(true)
+    group.db = { Disabled = true }
+    B.Grid.Resize()
+    assert(slot.square)
+    Draw()
+    Draw()
+    assert(reloads == 2 and slot.icon.alpha == 1, "a Masque profile with it off is noticed at the next draw, once")
+    group.db = { Disabled = false }
+    group:ReSkin()
+    assert(laid == 3 and reloads == 2, "and one with it on puts it back")
+
+    settings.masque = false
+    applied()
+    applied()
+    assert(reloads == 3 and asked == 2, "a profile of ours with the setting off asks for a reload once")
+    Set(true)
+    assert(reloads == 3)
     Set(false)
-    assert(reload and asked == 2, "and so does turning the setting off")
-    settings.squareIcons, settings.markLevel = false, nil
+    assert(reloads == 4, "and so does turning it off")
+    settings.squareIcons, settings.markLevel, env.SetItemButtonTexture = false, nil, texture
 end
 print("PASS bag slot visuals")

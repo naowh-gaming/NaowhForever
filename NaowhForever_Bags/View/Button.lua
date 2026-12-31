@@ -222,11 +222,8 @@ end
 
 function Button.Texture(button, texture)
     SetItemButtonTexture(button, texture)
-    if button.square then
-        Crop(button.icon, C.ICON_ZOOM)
-    elseif texture and button.crop then
-        button.icon:SetTexCoord(unpack(button.crop))
-    end
+    Skins.Crop(button.icon, texture)
+    if button.square then Crop(button.icon, C.ICON_ZOOM) end
 end
 
 function Button.LevelFont(text, button)

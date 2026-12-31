@@ -231,6 +231,9 @@ NaowhForever_Bags/
   would show around a skin of another shape. The game resets an icon's crop with every new texture, so the skin's is
   kept and set again. Masque sizes its art once, so a button is skinned again only when Slot Size changes. What a skin
   moved isn't put back piece by piece: its own Disable and NF's switch both ask for a reload.
+- Masque only calls back for a change made in its options, not for a switch of its profile. So its `ReSkin` is hooked, which
+  runs for both: the crop is read there, when every icon has just been given it. A profile with the skin off skins nothing,
+  so the next draw notices. Masque hides an empty slot's icon and stops showing it again once off, so all are shown then.
 - The search key moves to the box a frame later. A box focused while the key is still going down types that key's letter.
 - None of the window's frames are protected, so it opens, lays out and grows in combat.
 - Main Bags Only is on by default: the reagent bag takes only reagents, so counting its slots as free made a
