@@ -224,6 +224,7 @@ end
 local function Redraw()
     queued = false
     if not (window and window:IsShown()) then return wipe(dirty) end
+    if Sorter.Running(SORT_KIND) then return end
     if SizesChanged() or relayout then
         relayout = false
         wipe(dirty)
@@ -243,12 +244,12 @@ local function OnEvent(_, event, bag, slot)
     if event == "BAG_UPDATE" then
         if mine[bag] then dirty[bag] = true end
     elseif event == "ITEM_LOCK_CHANGED" then
-        local button = bag and slot and Grid.At(bag, slot)
+        local button = bag and slot and not Sorter.Running(SORT_KIND) and Grid.At(bag, slot)
         if button then Button.Locked(button) end
     elseif event == CURSOR then
         B.Tray.Update(view)
     elseif event == "BAG_UPDATE_COOLDOWN" then
-        Grid.Each(Button.Cooldown, mine)
+        if not Sorter.Running(SORT_KIND) then Grid.Each(Button.Cooldown, mine) end
     elseif event == "BAG_UPDATE_DELAYED" then
         RedrawSoon()
     elseif event == "GET_ITEM_INFO_RECEIVED" or event == "PLAYER_LEVEL_CHANGED" then
@@ -278,6 +279,7 @@ local function Refresh()
 end
 
 local function Sorted()
+    Layout.Freeze(view, false)
     Layout.Forget(view)
     Refresh()
 end
@@ -290,6 +292,7 @@ local function Sort()
         return Sorter.AfterGame(Sorted)
     end
     Sorter.Run(SORT_KIND, bags, Sorted)
+    Layout.Freeze(view, Sorter.Running(SORT_KIND))
 end
 
 local function CanUndo()
@@ -301,6 +304,7 @@ local function SortClick(_, mouse)
     if not CanUndo() then return end
     Layout.Forget(view)
     Sorter.Undo(SORT_KIND, Sorted)
+    Layout.Freeze(view, Sorter.Running(SORT_KIND))
 end
 
 local function WithdrawTip()

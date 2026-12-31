@@ -283,21 +283,28 @@ NaowhForever_Bags/
 - A folded By Type section counts kinds of item, a stackable one once however many stacks you carry, so the number is the
   same with Combine Stacks on or off. By Bag's titles count slots.
 - Sort is NF's own (`Rules/Sorter.lua`): it merges part stacks (splitting off just enough when two won't fit in
-  one, as the game swaps them otherwise), packs the plain bags to the front (from the last slot
-  back with Start From the Last Bag on), then fills each special bag with what
+  one, as the game swaps them otherwise), then fills each special bag with what
   its type takes (`C_Item.GetItemFamily` against the bag's family; the reagent bag takes crafting reagents) and the
-  plain bags with the rest in order. What is in the reagent bag stays there, sorted among itself, even an item
+  plain bags with the rest in order (from the last slot back with Start From the Last Bag on). What is in the reagent bag stays there, sorted among itself, even an item
   the game doesn't flag as a crafting reagent (soul shards); from outside, only crafting reagents fill its free slots.
   Forever's reagent bag slot also holds profession, ammo and soul bags. Those report a family there and a reagent
   bag reports 0, so one with a family is filled by its type like any other special bag.
   `GetItemFamily` on a bag gives what it holds, so a spare one is kept out by its item class. Each pass sends every move whose slots no other move touches, then waits for
   `BAG_UPDATE_DELAYED` and the locks to clear before reading the bags again, as the bags still show the old
-  layout until then. A pass that changes nothing three times running stops it and names the item. It never moves an item into a bag that refuses it,
+  layout until then. Each wait is most of a sort's time, so it takes as few passes as it can: the items out of place
+  form loops, each belonging in the next one's slot (`Loops`), and moving a whole loop on by one is the same as
+  flipping it twice, each flip trading pairs of slots that don't touch each other. So full stacks are in order in two
+  passes however many there are (`Arrange`, then `Finish`). When a special bag refuses an item one of the flips would
+  put there, `Turn` tries the loop's other flips, and if none fits, each item that can goes straight to its place (`Straight`). A pass that changes nothing three times running stops it and names the item. It never moves an item into a bag that refuses it,
   never moves an item you pinned in place (its slot is left out, like an ignored bag's), skips bags you set to Ignore in
   Sort, and stops on combat, a vendor, mailbox or trade window, or something on the cursor. Before each sort it
   keeps where every item was, per character and by bag and slot, and right-clicking Sort moves them back;
   merged stacks stay merged. The setting "The Game's" uses `C_Container.SortBags` and `SortBank` instead, still
   with undo, and the game's sort can move pinned items. The account bank always uses the game's sort.
+- While NF's sort runs, the window it sorts is dimmed, takes no clicks and isn't drawn again until the end
+  (`Layout.Freeze`): each pass updates nearly every slot, and drawing them all each time was most of the sort's work.
+  A bag update in between only marks its bag, and the sort's end draws the lot. The game's sort doesn't say when it is
+  done, so it isn't held.
 - Sections: the order, names, folds, hidden ones, your own sections and pins are profile settings
   (`catOrder`, `catNames`, `catFolded`, `catHidden`, `catCustom`, `catPins`, `catBreak`). A pin beats your
   rules, your rules beat the built-ins, and a hidden section's items go to the next section that fits, so an

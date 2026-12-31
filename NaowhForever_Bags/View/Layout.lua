@@ -38,7 +38,8 @@ local KEY_REAGENT = "reagent"
 local KEY_SECTION = "bag:"
 local KEY_GROUP = "group:"
 local KEY_END = "end:"
-local CATCH_LEVEL = 10
+local CATCH_LEVEL, COVER_LEVEL = 10, 20
+local SORTING_ALPHA = 0.5
 local BY_TYPE, BY_BAG = "type", "bag"
 local LEAVE_WAIT = 1
 local UP, DOWN = 1, -1
@@ -459,6 +460,19 @@ function Layout.Catch(v)
             catch:Show()
         end
     end
+end
+
+function Layout.Freeze(v, on)
+    local content = v.content
+    if on and not v.cover then
+        v.cover = CreateFrame("Frame", nil, content)
+        v.cover:SetAllPoints()
+        v.cover:SetFrameLevel(content:GetFrameLevel() + COVER_LEVEL)
+        v.cover:EnableMouse(true)
+    end
+    if v.cover then v.cover:SetShown(on) end
+    content:SetAlpha(on and SORTING_ALPHA or 1)
+    content.padSkip = on or nil
 end
 
 function Layout.Reset(v)

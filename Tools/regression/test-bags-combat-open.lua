@@ -10,6 +10,7 @@ local sizes = { [BACKPACK] = 20, [FIRST_BAG] = 16, [REAGENT] = 14, [KEYRING] = 4
 local settings = { categories = false, reagentSection = true, keyringSection = true, columns = 10, scale = 1,
     barMode = "always", font = "", goldSize = 12, slotSize = 37, spacing = 4 }
 local fighting, sorting, holding, behind, quiver = false, false, nil, nil, nil
+local sorted, frozen
 local fresh, held = {}, {}
 local note, repaint, gold = nil, nil, { r = 1, g = 1, b = 1 }
 local box
@@ -80,9 +81,10 @@ B = { C = setmetatable({ BAGS = { BACKPACK, FIRST_BAG }, REAGENT_BAG = REAGENT, 
     ACCOUNT_BAGS = {} },
         { __index = function() return 1 end }),
     Settings = { Get = function(key) return settings[key] end, OnChange = function(fn) changed = fn end },
-    Button = { New = NewButton, Locked = function(button) button.locked = true end }, Items = { SetsChanged = noop, QuestsChanged = noop, LooksChanged = noop }, Sorter = { Blocked = noop, Running = function() return sorting end }, Lock = { OnChange = noop },
+    Button = { New = NewButton, Locked = function(button) button.locked = true end }, Items = { SetsChanged = noop, QuestsChanged = noop, LooksChanged = noop }, Sorter = { Blocked = noop, Running = function() return sorting end,
+        Run = function(_, _, done) sorting, sorted = true, done end }, Lock = { OnChange = noop },
     Themes = { Paint = noop, OnChange = function(fn) repaint = fn end, FooterColors = noop, Gold = function() return gold end },
-    Layout = { New = function(content, kind)
+    Layout = { Freeze = function(_, on) frozen = on end, New = function(content, kind)
         local v = { content = content }
         shown = kind and v or shown
         return v
@@ -321,6 +323,23 @@ behind:Hide()
 fresh["0:2"], fresh["0:3"] = true, true
 B.Window.Close()
 check("closing clears New on the stacks behind a tile too", next(fresh) == nil)
+
+-- Sort When You Close: a window opened again before the sort is done draws once, held, and again when it ends.
+settings.autoSort = true
+if not B.Window.IsShown() then B.Window.Open() end
+B.Window.Close()
+check("closing the bags sorts them", sorting and frozen)
+laid = 0
+B.Window.Open()
+check("opened again, they show as they are", laid == 1 and frozen)
+laid = 0
+for _ = 1, 3 do Fire("BAG_UPDATE", BACKPACK) Fire("BAG_UPDATE_DELAYED") end
+check("and hold still while the sort moves things", laid == 0)
+sorting = false
+sorted()
+Fire("NONE")
+check("then show the sorted bags once", laid == 1 and not frozen)
+settings.autoSort = nil
 
 B.Window.Apply(false)
 sizes[FIRST_BAG] = 24

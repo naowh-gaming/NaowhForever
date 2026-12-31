@@ -471,6 +471,7 @@ end
 local function Redraw()
     queued = false
     if not (window and window:IsShown()) then return wipe(dirty) end
+    if Sorter.Running(SORT_KIND) then return end
     if SizesChanged() or relayout then
         relayout = false
         wipe(dirty)
@@ -516,6 +517,7 @@ local function Refresh()
 end
 
 local function Sorted()
+    Layout.Freeze(view, false)
     Layout.Forget(view)
     Refresh()
 end
@@ -523,6 +525,7 @@ end
 local function Sort()
     Layout.Forget(view)
     Sorter.Run(SORT_KIND, ALL_BAGS, Sorted)
+    Layout.Freeze(view, Sorter.Running(SORT_KIND))
 end
 
 local function SortClick(_, mouse)
@@ -530,6 +533,7 @@ local function SortClick(_, mouse)
     if not Sorter.CanUndo(SORT_KIND) then return end
     Layout.Forget(view)
     Sorter.Undo(SORT_KIND, Sorted)
+    Layout.Freeze(view, Sorter.Running(SORT_KIND))
 end
 
 local function UpdateGold()
@@ -559,7 +563,7 @@ local function OnEvent(_, event, bag, slot)
     if event == "BAG_UPDATE" then
         if MINE[bag] then dirty[bag] = true end
     elseif event == "ITEM_LOCK_CHANGED" then
-        local button = bag and slot and Grid.At(bag, slot)
+        local button = bag and slot and not Sorter.Running(SORT_KIND) and Grid.At(bag, slot)
         if button then
             Button.Locked(button)
             if button.facts and Layout.Stacks(button.facts) then Restack() end
@@ -567,7 +571,7 @@ local function OnEvent(_, event, bag, slot)
     elseif event == CURSOR then
         CursorChanged()
     elseif event == "BAG_UPDATE_COOLDOWN" then
-        Grid.Each(Button.Cooldown, MINE)
+        if not Sorter.Running(SORT_KIND) then Grid.Each(Button.Cooldown, MINE) end
     elseif event == "PLAYER_MONEY" or event == "CURRENCY_DISPLAY_UPDATE" then
         UpdateGold()
     elseif event == "BAG_UPDATE_DELAYED" then
@@ -620,7 +624,7 @@ local function OnHide()
         relayout = true
     end
     if B.Dock then B.Dock.Detach() end
-    if S.Get("autoSort") and not Sorter.Blocked() then Sorter.Run(SORT_KIND, ALL_BAGS) end
+    if S.Get("autoSort") and not Sorter.Blocked() then Sort() end
 end
 
 local function OnKey(self, key)

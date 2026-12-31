@@ -63,6 +63,8 @@ function Frame:SetPoint(_, relative, _, x, y) self.relative, self.x, self.y = re
 function Frame:SetShown(v) self.shown = v end
 function Frame:SetText(text) self.text = text end
 function Frame:SetHeight(height) self.height = height end
+function Frame:SetAlpha(alpha) self.alpha = alpha end
+function Frame:GetFrameLevel() return 1 end
 function Frame:GetUnboundedStringWidth() return 0 end
 local function NewFrame() return setmetatable({}, Frame) end
 
@@ -1092,14 +1094,27 @@ do
 end
 values.fillTopDown = true
 local sort = buttonsBy["Sort"]
-sort.scripts.OnClick(sort, "LeftButton")
-for _ = 1, 200 do
-    if ticker.cancelled then break end
-    ticker.fn()
-    sortEvents.onEvent(sortEvents, "BAG_UPDATE_DELAYED")
-    Update(BANK_1)
+do
+    local bank, byBagWas, draws = B.BankWindow.View(), Layout.ByBag, 0
+    Layout.ByBag = function(...)
+        draws = draws + 1
+        return byBagWas(...)
+    end
+    sort.scripts.OnClick(sort, "LeftButton")
+    Check("a sort dims the bank and keeps the mouse off its items", bank.cover:IsShown() and bank.content.alpha < 1
+        and bank.content.padSkip)
+    for _ = 1, 200 do
+        if ticker.cancelled then break end
+        Check("nothing is drawn while it runs", draws == 0)
+        ticker.fn()
+        sortEvents.onEvent(sortEvents, "BAG_UPDATE_DELAYED")
+        Update(BANK_1)
+    end
+    Check("a sort ends with the main grid in bag order", ticker.cancelled and InBagOrder())
+    Check("drawn once", draws == 1)
+    Check("and lit again", not bank.cover:IsShown() and bank.content.alpha == 1 and not bank.content.padSkip)
+    Layout.ByBag = byBagWas
 end
-Check("a sort ends with the main grid in bag order", ticker.cancelled and InBagOrder())
 
 values.sorter = "blizzard"
 Reset({ [BANK_1] = 8, [BANK_2] = 0 })
