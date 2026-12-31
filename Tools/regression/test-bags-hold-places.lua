@@ -38,7 +38,8 @@ local ns = {
         return S
     end },
     Shared = { Bags = {}, Style = { SMALL_SIZE = 11, TEXT_SIZE = 12 },
-        Parts = { Link = function() return New() end, SetLink = noop } },
+        Parts = { Link = function(_, click) local link = New() link.click = click return link end,
+            SetLink = function(link, text) link.sign = text end } },
 }
 local env = setmetatable({
     _G = { NaowhForever = ns, INVTYPE_CHEST = "Chest", INVTYPE_HEAD = "Head" },
@@ -95,6 +96,7 @@ local ITEMS = {
     cap = { id = 3, classID = 4, equipLoc = "INVTYPE_HEAD" }, dirk = { id = 4, classID = 4, equipLoc = "INVTYPE_CHEST" },
     ale = { id = 11, classID = 0, stack = 20 }, bun = { id = 12, classID = 0, stack = 20 },
     ore = { id = 21, classID = 7, stack = 20 },
+    arrow = { id = 31, classID = 6, stack = 200 }, shot = { id = 32, classID = 6, stack = 200 },
 }
 local function Put(slot, name)
     if not name then
@@ -405,5 +407,66 @@ Draw()
 shownBag = 5
 Draw()
 Check("so does the window turned to another bank", Title("consumable") == nil and Title("gear") == "Equipment")
+
+-- By Type's Ammo: joined or apart beside Combine Stacks, and a folded title counts kinds either way.
+shownBag = 0
+for run = 1, 4 do
+    local holds = run % 2 == 0
+    values.layout = run > 2 and "columns" or "flow"
+    local how = (holds and ", holding places" or "") .. ", in " .. values.layout
+    values.holdPlaces, values.combineStacks, combine = holds, false, false
+    Fill({ "arrow", "arrow", "shot", "arrow", "ale", "ale", "axe", "axe" })
+    local function Tiles(first, last)
+        local n = 0
+        for slot = first, last do if bag[slot].shown and bag[slot].stamp == view.stamp then n = n + 1 end end
+        return n
+    end
+    local function Sign()
+        local flip = view.headers.ammo.flip
+        return flip and flip.shown and flip.sign or nil
+    end
+    local function Ammo(what, tiles, sign)
+        local other = view.headers.consumable.flip
+        Check("only Ammo has one" .. how, not (other and other.shown))
+        Check(what .. how, Tiles(1, 4) == tiles and Sign() == sign and Title("ammo") == "Ammo")
+    end
+    local function Combine(on)
+        values.combineStacks, combine = on, on
+        Layout.Rerank(view)
+        Draw()
+    end
+    local function Flip()
+        local flip = view.headers.ammo.flip
+        flip.click(flip)
+        Draw()
+    end
+    Ammo("with Combine Stacks off, every stack shows, with no sign", 4, nil)
+    values.ammoFolded = true
+    Draw()
+    Ammo("By Bag's joined ammo changes nothing here", 4, nil)
+    values.ammoFolded = nil
+    Combine(true)
+    Ammo("with it on, each kind shows once, with a +", 2, "+")
+    Flip()
+    Ammo("+ shows every stack of ammo", 4, "-")
+    Check("and nothing else" .. how, Tiles(5, 6) == 1)
+    Flip()
+    Ammo("- joins them", 2, "+")
+    Check("with no gaps left behind" .. how, math.abs(bag[3].x - bag[1].x) == STEP and bag[3].top == bag[1].top)
+    Flip()
+    for _, on in ipairs({ true, false }) do
+        Combine(on)
+        Cat.SetFolded("ammo", true)
+        Cat.SetFolded("consumable", true)
+        Cat.SetFolded("gear", true)
+        Draw()
+        Check("folded, a title counts kinds, Combine Stacks " .. tostring(on) .. how, Title("ammo") == "Ammo (2)"
+            and Title("consumable") == "Consumables (1)" and Title("gear") == "Equipment (2)" and Tiles(1, 8) == 0 and Sign() == nil)
+        Cat.SetFolded("ammo", false)
+        Cat.SetFolded("consumable", false)
+        Cat.SetFolded("gear", false)
+    end
+    values.ammoSplit = nil
+end
 
 print(("PASS bags hold places: %d checks"):format(checks))

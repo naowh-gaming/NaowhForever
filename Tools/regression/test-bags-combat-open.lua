@@ -242,7 +242,13 @@ check("ammo with a slot each doesn't need it", Lays("ITEM_LOCK_CHANGED", BACKPAC
 settings.ammoFolded = true
 B.Window.Refresh()
 Fire("NONE")
-check("folded ammo does, as each kind is one tile", Lays("ITEM_LOCK_CHANGED", BACKPACK, 1) == 1)
+check("joined ammo does, as each kind is one tile", Lays("ITEM_LOCK_CHANGED", BACKPACK, 1) == 1)
+for _, key in ipairs({ "ammoBag", "ammoFolded", "ammoSplit", "ammoClosed" }) do
+    laid = 0
+    changed(key)
+    Fire("NONE")
+    check(key .. " lays the window out", laid == 1)
+end
 quiver, settings.ammoBag, settings.ammoFolded = nil, false, false
 B.Window.Refresh()
 Fire("NONE")

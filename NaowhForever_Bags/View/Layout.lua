@@ -20,10 +20,13 @@ local LINE_GAP, LINE_ALPHA = 8, 0.35
 local GROUP_STEP = St.TEXT_SIZE - St.SMALL_SIZE
 local TEXT_FREE = ns.L("Empty")
 local TEXT_CLEAR = "Clear"
-local AMMO_KEY, AMMO_FAMILY = "ammoBag", 3
-local TEXT_AMMO = ns.L("%s Ammo (%d/%d)")
+local TEXT_SPLIT, TEXT_JOIN, FLIP_REACH = "+", "-", 5
+local AMMO_KEY, AMMO_TYPE, AMMO_FAMILY = "ammoBag", "ammo", 3
+local TEXT_AMMO = ns.L("Ammo (%d/%d)")
 local TEXT_AMMO_NAME = ns.L("Ammo")
-local TEXT_AMMO_TIP = ns.L("Click to show every slot or each kind of ammo once with its total. Drop ammo here to stow it.")
+local TEXT_AMMO_TIP = ns.L("Click to fold. Drop ammo here to stow it.")
+local TEXT_SPLIT_TIP = ns.L("Show every stack of ammo")
+local TEXT_JOIN_TIP = ns.L("Show each kind of ammo once")
 local TEXT_REAGENT = ns.L("Reagent Bag")
 local TEXT_SECTION_TIP = ns.L("Click to fold. Drag onto another section to move it there. Drop an item here to pin it. "
     .. "Right-click for more.")
@@ -148,7 +151,7 @@ local STORES = {
             PickupContainerItem(bag, slot)
             if from and not IsModifierKeyDown() then Layout.Rest(from, { bag = bag, slot = slot }, bags) end
         end,
-        Fold = function() S.Set("ammoFolded", not S.Get("ammoFolded")) end,
+        Fold = function() S.Set("ammoClosed", not S.Get("ammoClosed")) end,
         Menu = function() end,
         Tip = TEXT_AMMO_TIP,
         Note = function() return nil end,
@@ -981,36 +984,61 @@ local function Shelve(v, id, list, columns, top, combine)
     return top + Fill(v, list, columns, top, id)
 end
 
-local function Tuck(v, list)
-    Seat(v, list)
-    Combine(v, list)
-    local n, free, first = 0, 0, nil
-    for _, button in ipairs(list) do
-        if button.facts then
-            n = n + 1
-            list[n] = button
-        else
-            free = free + 1
-            if first then button:Hide() else first = button end
-        end
-    end
-    for i = #list, n + 1, -1 do list[i] = nil end
-    if first then
-        Button.Free(first, free)
-        list[n + 1] = first
-    end
+local function AmmoJoined(combine)
+    return combine and not S.Get("ammoSplit")
 end
 
-local function AmmoRow(v, list, columns, top)
-    local folded, count = S.Get("ammoFolded"), 0
+local function FlipAmmo(link)
+    local combine = S.Get("combineStacks")
+    for _, v in ipairs(views) do v.places[AMMO_TYPE] = nil end
+    GameTooltip:Hide()
+    S.Set("ammoSplit", link.once and combine)
+    S.Set("ammoFolded", not link.once and not combine)
+end
+
+local function FlipEnter(link)
+    GameTooltip:SetOwner(link, "ANCHOR_TOP")
+    GameTooltip:SetText(link.once and TEXT_SPLIT_TIP or TEXT_JOIN_TIP)
+    GameTooltip:Show()
+end
+
+local function FlipLeave()
+    GameTooltip:Hide()
+end
+
+local function FlipLink(header, shown, once)
+    if shown and not header.flip then
+        header.flip = ns.Shared.Parts.Link(header, FlipAmmo)
+        header.flip:SetHitRectInsets(-FLIP_REACH, -FLIP_REACH, 0, 0)
+        header.flip:HookScript("OnEnter", FlipEnter)
+        header.flip:HookScript("OnLeave", FlipLeave)
+    end
+    if not header.flip then return end
+    header.flip:SetShown(shown)
+    if not shown then return end
+    header.flip.once = once
+    ns.Shared.Parts.SetLink(header.flip, once and TEXT_SPLIT or TEXT_JOIN)
+    header.flip:SetPoint("LEFT", header.text:GetUnboundedStringWidth() + LINE_GAP, 0)
+end
+
+local function AmmoRow(v, list, columns, top, combine)
+    local closed, once, count = S.Get("ammoClosed"), S.Get("ammoFolded") or AmmoJoined(combine), 0
     for _, button in ipairs(list) do
         if button.facts then count = count + 1 end
         button.stamp, button.view, button.cat, button.spot = v.stamp, v, nil, nil
     end
-    local text = TEXT_AMMO:format(folded and "+" or "-", count, #list)
-    Header(v, AMMO_KEY, text, v.pad, top, Grid.Width(columns), AMMO_KEY, STORES.ammo)
-    if folded then Tuck(v, list) end
+    local text = TEXT_AMMO:format(count, #list)
+    FlipLink(Header(v, AMMO_KEY, text, v.pad, top, Grid.Width(columns), AMMO_KEY, STORES.ammo), not closed, once)
     top = top + LabelH()
+    if once then
+        Seat(v, list)
+        Still(v, list)
+        Combine(v, list)
+    end
+    if closed then
+        for _, button in ipairs(list) do button:Hide() end
+        return top
+    end
     return top + Fill(v, list, columns, top)
 end
 
@@ -1040,7 +1068,7 @@ function Layout.ByBag(v, bags, columns, top, drawn, tail, combine)
         Combine(v, main)
     end
     y = y + Fill(v, main, columns, y)
-    if ammo and #ammo > 0 then y = AmmoRow(v, ammo, columns, y + C.SECTION_GAP) end
+    if ammo and #ammo > 0 then y = AmmoRow(v, ammo, columns, y + C.SECTION_GAP, combine) end
     if tail and #rest > 0 then
         y = Layout.Section(v, KEY_REAGENT, TEXT_REAGENT, y + C.SECTION_GAP)
         if combine then Seat(v, rest) end
@@ -1306,9 +1334,19 @@ local function Box(key, list, max, wide)
     return w, Grid.Height(math.ceil(#list / w))
 end
 
+local function Kinds(list)
+    local seen, n = {}, 0
+    for _, button in ipairs(list) do
+        local f = button.facts
+        if f and not (Layout.Stacks(f) and seen[f.id]) then
+            seen[f.id], n = true, n + 1
+        end
+    end
+    return n
+end
+
 local function Title(key, text, list)
-    local count = Count(list)
-    if count == 0 or Categories.Folded(key) then return FOLDED:format(text, count) end
+    if Count(list) == 0 or Categories.Folded(key) then return FOLDED:format(text, Kinds(list)) end
     return text
 end
 
@@ -1328,7 +1366,9 @@ local function Flow(v, key, cat, text, list, columns, at, newRow, part)
         at.top, at.x, at.lineH = at.top + at.lineH + C.SECTION_GAP, 0, 0
     end
     local left = v.pad + at.x * Grid.Step()
-    ClearLink(Header(v, key, title, left, at.top, Grid.Width(w), cat, nil, part), fresh)
+    local header = Header(v, key, title, left, at.top, Grid.Width(w), cat, nil, part)
+    ClearLink(header, fresh)
+    FlipLink(header, v.flips and cat == AMMO_TYPE and h > 0, AmmoJoined(true))
     if h > 0 then PlaceAll(v, list, w, left, at.top + LabelH(), cat, key) end
     at.lineH = math.max(at.lineH, LabelH() + h)
     at.x = at.x + take + 1
@@ -1351,6 +1391,7 @@ local function Stack(v, key, cat, text, list, columns, cols, part)
         header:SetWidth(math.max(Grid.Width(bw), math.min(header.text:GetUnboundedStringWidth(), room)))
     end
     ClearLink(header, fresh)
+    FlipLink(header, v.flips and cat == AMMO_TYPE and h > 0, AmmoJoined(true))
     if h > 0 then PlaceAll(v, list, bw, left, top + LabelH(), cat, key) end
     cols.tops[pick] = top + LabelH() + h + C.SECTION_GAP
 end
@@ -1413,7 +1454,7 @@ end
 local function PutSection(pen, cat)
     local v, id, list = pen.v, cat.id, ListOf(pen.v, cat)
     if not list then return end
-    if pen.combine then Combine(v, list) end
+    if pen.combine and (id ~= AMMO_TYPE or AmmoJoined(true)) then Combine(v, list) end
     if v.holds then Reseat(v, id, list) end
     local newRow = Categories.Breaks(id)
     if #list == 0 or Categories.Folded(id) or not Splits.Of(id) then
@@ -1444,7 +1485,7 @@ local function PutGroup(pen, block)
     for _, cat in ipairs(block.sections) do
         local list = ListOf(v, cat)
         if list and folded and pen.combine then Combine(v, list) end
-        count, shown = count + (list and #list or 0), shown or list ~= nil
+        count, shown = count + (list and Kinds(list) or 0), shown or list ~= nil
     end
     if not shown then return end
     local name, y = Groups.Name(id), Below(pen)
@@ -1462,7 +1503,7 @@ function Layout.Categories(v, bags, columns, top, only, drawn, combine)
     Hold(v, bags, only)
     Watch(v, BY_TYPE, bags[1], only)
     v.settling = Gather(v, bags, only, drawn) and v.settling
-    questLast = S.Get("questLast")
+    questLast, v.flips = S.Get("questLast"), combine
     keys = SECTION_ORDERS[S.Get("sortOrder")] or SECTION_ORDERS.type
     local pen = { v = v, columns = columns, mode = S.Get("layout"), combine = combine, at = {}, cols = { tops = {} } }
     StartAt(pen, top)

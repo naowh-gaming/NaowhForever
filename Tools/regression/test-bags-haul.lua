@@ -88,11 +88,12 @@ function Frame:RegisterEvent(name) self.events[name] = true end
 function Frame:UnregisterAllEvents() self.events = {} end
 function Frame:GetUnboundedStringWidth() return 0 end
 
-local values = { ammoSection = true, ammoBag = true, fillTopDown = true, categorySize = 11 }
+local values = { ammoSection = true, ammoBag = true, ammoSplit = true, fillTopDown = true, categorySize = 11 }
 local ns = {
     L = function(s) return s end, Print = function() end, THEME = { accent = { r = 0, g = 0, b = 1 } },
     Font = function() return NewFrame() end, AccountSettings = function() return {} end,
-    Shared = { Bags = {}, Style = { SMALL_SIZE = 11, TEXT_SIZE = 12 }, CharacterData = function() return {} end },
+    Shared = { Bags = {}, Style = { SMALL_SIZE = 11, TEXT_SIZE = 12 }, CharacterData = function() return {} end,
+        Parts = { Link = function(parent) return NewFrame(parent) end, SetLink = function() end } },
     Bags = {},
 }
 local B = ns.Bags
@@ -341,7 +342,7 @@ Check("and it stops listening", not cursor and #pending == 0)
 Settle()
 Drag(At(POUCH, 4), At(0, 6))
 Settle()
-Check("dragged back out, an open ammo bag's stacks go one at a time", Count(SHOT) == 200 and Count(SHOT, true) == 343)
+Check("dragged back out with its stacks apart, they go one at a time", Count(SHOT) == 200 and Count(SHOT, true) == 343)
 
 Reset(Items(SHOT, 200, 200, 200, 143), Items(PELLET, 25, 25, 25, 25))
 tile = Tile(SHOT)
@@ -392,18 +393,18 @@ Drag(Tile(HERB, true), Tile(HERB))
 Settle()
 now, n = Tile(HERB)
 Check("a tile dropped on another bag's tile adds every stack", Count(HERB) == 67 and n == 1 and totals[now] == 67, Count(HERB))
--- The folded ammo row is combined too, with Combine Stacks or without, and its heading takes every stack that fits.
+-- The ammo row joins its stacks with Combine Stacks off too, and its heading takes every stack that fits.
 for _, combine in ipairs({ true, false }) do
     local how = combine and "" or ", Combine Stacks off"
     Reset(Items(SHOT, 200, 200), Items(SHOT, 200, 200))
-    values.ammoFolded, separate = true, not combine
+    values.ammoFolded, values.ammoSplit, separate = not combine, not combine, not combine
     Settle()
-    Check("a stack dropped on a folded tile that is full is added to it" .. how, Drag(At(0, 1), Tile(SHOT, true)))
+    Check("a stack dropped on a joined tile that is full is added to it" .. how, Drag(At(0, 1), Tile(SHOT, true)))
     Settle()
     Check("and stays in the ammo bag" .. how, Count(SHOT, true) >= 600 and totals[Tile(SHOT, true)] == Count(SHOT, true))
     Drag(Tile(SHOT, true), At(0, 6))
     Settle()
-    Check("dragged out, the folded tile takes every stack" .. how, Count(SHOT, true) == 0 and Count(SHOT) == 800)
+    Check("dragged out, the joined tile takes every stack" .. how, Count(SHOT, true) == 0 and Count(SHOT) == 800)
 end
 separate = false
 Reset(Items(SHOT, 200, 200, 143), Items(PELLET, 5))
@@ -418,7 +419,7 @@ Pickup(0, 1)
 view.headers.ammoBag.scripts.OnReceiveDrag(view.headers.ammoBag)
 Settle()
 Check("and one stack picked up elsewhere goes on its own", Count(SHOT, true) == 200 and not cursor)
-values.ammoFolded = nil
+values.ammoFolded, values.ammoSplit = nil, true
 
 -- What is left stays put when the tile's stack is used up, too, and when a section holds it.
 Reset(Items(SHOT, 200, 0, 0, 200), {})
@@ -591,7 +592,7 @@ local IDS = { SHOT, PELLET, HERB, SWORD, SHARD }
 for seed = 1, SEEDS do
     math.randomseed(seed)
     sections = seed % 2 == 0 and { { id = "none" } } or {}
-    values.ammoFolded = seed % 3 == 0
+    values.ammoFolded, values.ammoSplit = seed % 3 == 0, seed % 3 == 1
     gap = seed % 5 < 2
     Reset({}, {})
     for _, bag in ipairs({ 0, 1, 2 }) do
@@ -657,7 +658,7 @@ for seed = 1, SEEDS do
                 used[place], count = true, count + 1
             end
         end
-        Check("every slot is shown or behind a tile, " .. where, values.ammoFolded or count + #view.behind == SLOTS, count)
+        Check("every slot is shown or behind a tile, " .. where, count + #view.behind == SLOTS, count)
         local steady = Places()
         if step % 5 == 0 then Layout.Rerank(view) end
         Draw()

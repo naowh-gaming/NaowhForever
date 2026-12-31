@@ -84,7 +84,15 @@ local ns = {
         return S
     end },
     FEATURES = { bags = { enabled = true } },
-    Shared = { Bags = {}, Style = { SMALL_SIZE = 11, TEXT_SIZE = 12 }, CharacterData = function() return charData end },
+    Shared = { Bags = {}, Style = { SMALL_SIZE = 11, TEXT_SIZE = 12 }, CharacterData = function() return charData end,
+        Parts = { Link = function(_, click)
+            local f = NewFrame()
+            f.scripts, f.click = {}, click
+            function f.HookScript(self, name, fn) self.scripts[name] = fn end
+            function f.SetPoint(self, _, left) self.left = left end
+            return f
+        end,
+            SetLink = function(link, text) link.text = text end } },
 }
 local env = setmetatable({
     _G = { NaowhForever = ns },
@@ -432,16 +440,17 @@ local ammo = bagView.headers.ammoBag
 Check("ammo row uses real slots", ammo and #Layout.Placed(bagView) == 13)
 ammo.scripts.OnClick(ammo, "LeftButton")
 After(bagView, 4)
-Check("ammo folds to one tile for each kind and one for its empty slots, and keeps normal and reagent slots",
-    values.ammoFolded and #Layout.Placed(bagView) == 11)
+Check("ammo folds away, and keeps normal and reagent slots",
+    values.ammoClosed and #Layout.Placed(bagView) == 9)
 ammo.scripts.OnClick(ammo, "LeftButton")
 After(bagView, 4)
-Check("ammo expands", not values.ammoFolded and #Layout.Placed(bagView) == 13)
+Check("ammo expands", not values.ammoClosed and #Layout.Placed(bagView) == 13)
 bags[1].family, bags[REAGENT_BAG].family = 32, 2
-values.ammoFolded = true
+values.ammoClosed = true
 After(bagView, 4)
-Check("ammo in reagent slot folds, herb bag remains", #Layout.Placed(bagView) == 13
-    and Label(ammo) == "+ Ammo (2/3)")
+Check("ammo in reagent slot folds, herb bag remains", #Layout.Placed(bagView) == 10
+    and Label(ammo) == "Ammo (2/3)")
+values.ammoClosed = nil
 values.ammoBag, bags[1].family = false, 1
 After(bagView, 4)
 Check("a hidden ammo bag is left out of what a title moves, but still takes ammo you drop",
@@ -678,7 +687,7 @@ do
     B.Grid.Free, B.Button.Free = GridFree, ButtonFree
 end
 
--- An ammo bag shown apart: under the main grid, folded or open as one, with or without Combine Stacks.
+-- An ammo bag shown apart: under the main grid, joined or not, with or without Combine Stacks, and folded away.
 do
     local ARROW, BULLET, QUIVER = 2512, 2516, 2
     ITEMS[ARROW] = { name = "Rough Arrow", stack = 200, class = 6, family = 1, quality = 1 }
@@ -708,19 +717,74 @@ do
         for slot = 1, 8 do if buttons[QUIVER][slot].shown then n = n + 1 end end
         return n
     end
-    local folded = Draw()
+    Draw()
     local slots, name = buttons[QUIVER], view.headers.ammoBag
-    Check("a folded ammo bag has its slots used and + in its name", Label(name) == "+ Ammo (4/8)")
-    Check("folded, each kind of ammo shows once with its total", totals[slots[1]] == 350 and totals[slots[2]] == 150
+    Check("an ammo bag's name has its slots used, and no sign, like any other title", Label(name) == "Ammo (4/8)")
+    Check("joined, each kind of ammo shows once with its total", totals[slots[1]] == 350 and totals[slots[2]] == 150
         and not slots[3].shown and not slots[5].shown)
-    Check("and its empty slots are one tile with a count", Shown() == 3 and slots[4].shown and free[slots[4]] == 4)
+    Check("and every empty slot shows, as in the bags above", Shown() == 6 and slots[4].shown and free[slots[4]] == nil)
     Check("it sits under the main grid", Top(name) > buttons[0][4].y and slots[1].y > Top(name))
     Check("ammo in another bag stays there, uncounted", buttons[0][2].shown and buttons[0][2].y == buttons[0][1].y)
-    name.scripts.OnClick(name, "LeftButton")
-    Check("a click on its name opens it", values.ammoFolded == false)
-    local open = Draw(true)
-    Check("open, every slot shows, even with Combine Stacks on", Shown() == 8 and Label(name) == "- Ammo (4/8)"
-        and open > folded and free[slots[4]] == nil)
+    env.GameTooltip = NewFrame()
+    local function Flip(combine)
+        values.combineStacks = combine
+        name.flip.click(name.flip)
+        Draw(combine)
+    end
+    local function Is(how, together, sign)
+        Check(how, Shown() == (together and 6 or 8) and name.flip.shown and name.flip.text == sign and Label(name) == "Ammo (4/8)")
+    end
+    Is("joined, its sign is a +", true, "+")
+    local tip
+    env.GameTooltip.SetText = function(_, text) tip = text end
+    env.GameTooltip.Hide = function() tip = nil end
+    local function Tip(text)
+        name.flip.scripts.OnEnter(name.flip)
+        local shown = tip
+        name.flip.scripts.OnLeave(name.flip)
+        Check("pointing at the sign says what it does: " .. text, shown == text and tip == nil)
+    end
+    Tip("Show every stack of ammo")
+    Check("the sign stands after the name", name.flip.x == nil and name.flip.left == 8)
+    Flip(false)
+    Is("with Combine Stacks off, + shows every stack", false, "-")
+    Tip("Show each kind of ammo once")
+    tip = "left open"
+    Flip(false)
+    Is("and - joins them again", true, "+")
+    Check("a click closes what the sign said, as it does the opposite now", tip == nil)
+    Draw(true)
+    Is("turning Combine Stacks on leaves them joined", true, "+")
+    Put(QUIVER, 1, nil)
+    Draw(true)
+    Check("when the tile's stack is used up, the next one stands in its place, and nothing moves", slots[3].shown
+        and totals[slots[3]] == 150 and slots[3].x < slots[2].x and slots[3].y == slots[2].y)
+    Put(QUIVER, 1, ARROW, 200)
+    Layout.Forget(view)
+    Draw(true)
+    Flip(true)
+    Is("with it on, + shows every stack", false, "-")
+    Check("and the bags above stay combined", totals[buttons[0][2]] == 50)
+    values.combineStacks = false
+    Draw()
+    Is("turning it off leaves them apart", false, "-")
+    Draw(true)
+    Is("and so does turning it back on", false, "-")
+    Flip(true)
+    Is("- joins them", true, "+")
+    values.combineStacks = false
+    Draw()
+    Is("and they follow Combine Stacks off again", false, "-")
+    local open = Draw()
+    for _, combine in ipairs({ false, true }) do
+        name.scripts.OnClick(name, "LeftButton")
+        local shut = Draw(combine)
+        Check("a click on its name folds it away", values.ammoClosed == true and Shown() == 0 and shut < open
+            and Label(name) == "Ammo (4/8)" and not name.flip.shown)
+        name.scripts.OnClick(name, "LeftButton")
+        Draw(combine)
+        Is("and another brings it back as it was", combine, combine and "+" or "-")
+    end
     values.ammoBag = false
     local without = Draw()
     Check("turned off, the ammo bag is hidden and leaves no gap", Shown() == 0 and without < open
@@ -728,8 +792,7 @@ do
     values.ammoBag = true
     Draw()
     Check("turned on, it is back", Shown() == 8)
-    name.scripts.OnClick(name, "LeftButton")
-    Check("and another folds it", values.ammoFolded == true)
+    values.ammoFolded = true
     Draw()
     Pickup(0, 1)
     name.scripts.OnReceiveDrag(name)
@@ -760,8 +823,9 @@ do
 
     for slot = 1, 8 do Put(QUIVER, slot, nil) end
     Draw()
-    Check("an empty ammo bag still shows its free slots", Label(name) == "+ Ammo (0/8)" and Shown() == 1)
-    values.ammoBag, values.ammoFolded, bags[QUIVER].family, env.bit.band = nil, nil, nil, band
+    Check("an empty ammo bag still shows its free slots", Label(name) == "Ammo (0/8)" and Shown() == 8)
+    values.ammoBag, values.ammoFolded, values.ammoSplit, values.ammoClosed, values.combineStacks = nil, nil, nil, nil, nil
+    bags[QUIVER].family, env.bit.band = nil, band
     B.Button.Free, B.Button.Total = ButtonFree, ButtonTotal
 end
 
