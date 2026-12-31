@@ -497,6 +497,7 @@ local function Build()
     function own.IsShown() return window:IsShown() end
     function own.EnumerateValidItems() return ipairs(Layout.Placed(view)) end
     own.LevelFont = Button.LevelFont
+    own.PlaceMarks = Button.PlaceMarks
     ns.Shared.Bags.AddOwn(own)
     events = CreateFrame("Frame")
     events:SetScript("OnEvent", OnEvent)

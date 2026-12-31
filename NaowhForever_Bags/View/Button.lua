@@ -23,6 +23,14 @@ local MARK_LEVEL = 6
 local ALT_LOOK_ALPHA = 0.6
 local TEXT_BOE = ns.L("BoE")
 local CLICKS = { free = { "LeftButtonUp", "RightButtonUp" }, use = { "LeftButtonUp" }, all = {} }
+local MARK_SPOTS = {
+    TOPLEFT = { C.MARK_IN, -C.MARK_IN, "TOPLEFT", "BOTTOMLEFT" },
+    LEFT = { C.MARK_IN, 0, "TOPLEFT", "BOTTOMLEFT" },
+    BOTTOMLEFT = { C.MARK_IN, C.MARK_IN, "BOTTOMLEFT", "TOPLEFT" },
+    TOPRIGHT = { -C.MARK_IN, -C.MARK_IN, "TOPRIGHT", "BOTTOMRIGHT" },
+    RIGHT = { -C.MARK_IN, 0, "TOPRIGHT", "BOTTOMRIGHT" },
+    BOTTOMRIGHT = { -C.MARK_IN, C.MARK_IN, "BOTTOMRIGHT", "TOPRIGHT" },
+}
 local PAD_KEYS = { PAD1 = "LeftButton", PAD3 = "RightButton" }
 local PAD_HINTS = {
     { keys = { "DIRPAD" }, text = ns.L("Move") },
@@ -34,6 +42,7 @@ local PAD_HINTS = {
 }
 
 local onMenu, onDrop, onHover, held, cooldownFont
+local taken = {}
 
 local Button = {}
 B.Button = Button
@@ -117,23 +126,67 @@ local function Marks(button)
     set:SetAllPoints()
     set:SetFrameLevel(button:GetFrameLevel() + MARK_LEVEL)
     set.level = ns.Font(set, C.MARK_SIZE, "OUTLINE", T.fg)
-    set.level:SetPoint("BOTTOMRIGHT", -C.MARK_IN, C.MARK_IN)
     set.bind = ns.Font(set, C.MARK_SIZE, "OUTLINE", T.accent)
-    set.bind:SetPoint("TOPLEFT", C.MARK_IN, -C.MARK_IN)
     set.bind:SetText(TEXT_BOE)
     set.junk = set:CreateTexture(nil, "OVERLAY")
     set.junk:SetAtlas(St.SCRAP_ATLAS)
     set.junk:SetSize(C.MARK_ICON, C.MARK_ICON)
-    set.junk:SetPoint("TOPRIGHT", -C.MARK_IN, -C.MARK_IN)
     set.lock = set:CreateTexture(nil, "OVERLAY")
     set.lock:SetTexture(St.LOCK)
     set.lock:SetSize(C.MARK_ICON, C.MARK_ICON)
-    set.lock:SetPoint("BOTTOMLEFT", C.MARK_IN, C.MARK_IN)
     set.look = set:CreateTexture(nil, "OVERLAY")
     set.look:SetAtlas(St.LOOK_ATLAS)
     set.look:SetSize(C.LOOK_ICON, C.LOOK_ICON)
-    set.look:SetPoint("RIGHT", -C.MARK_IN, 0)
     return set
+end
+
+local function Showing(mark)
+    return mark:IsShown() and (not mark.GetText or (mark:GetText() or "") ~= "")
+end
+
+local function Put(mark, key)
+    if not Showing(mark) then return end
+    local corner = S.Get(key)
+    local spot, other = MARK_SPOTS[corner], taken[corner]
+    mark:ClearAllPoints()
+    if other then
+        mark:SetPoint(spot[3], other, spot[4])
+    else
+        mark:SetPoint(corner, spot[1], spot[2])
+    end
+    taken[corner] = mark
+end
+
+local function PutBis(bis)
+    local top = bis.gearMark and bis.gearMark:IsShown() and bis.gearMark or bis.forever
+    if top:IsShown() then taken.TOPLEFT = top end
+    if S.Get("levelCorner") == "BOTTOMRIGHT" and S.Get("starCorner") == "BOTTOMLEFT" then
+        if Showing(bis.level) then taken.BOTTOMRIGHT = bis.level end
+        if Showing(bis.rank) then taken.BOTTOMLEFT = bis.rank end
+    else
+        Put(bis.level, "levelCorner")
+        Put(bis.rank, "starCorner")
+    end
+    Put(bis.up, "upgradeCorner")
+    if not taken.BOTTOMLEFT and not taken.BOTTOMRIGHT then bis.shade:Hide() end
+end
+
+local function Arrange(button)
+    local set, bis, junk = button.marks, button.bisMarks, button.junkMark
+    wipe(taken)
+    if button.Count:IsShown() then taken.BOTTOMRIGHT = button.Count end
+    if bis and bis:IsShown() then PutBis(bis) end
+    Put(set.level, "levelCorner")
+    Put(set.bind, "boundCorner")
+    Put(set.junk, "junkCorner")
+    if junk then Put(junk, "junkCorner") end
+    Put(set.lock, "lockCorner")
+    Put(set.look, "lookCorner")
+end
+
+function Button.PlaceMarks(button, key, marks)
+    button[key] = marks
+    Arrange(button)
 end
 
 function Button.Theme(button)
@@ -269,6 +322,7 @@ function Button.Mark(button, f)
     set.look:SetShown(look ~= nil)
     set.look:SetDesaturated(look == Items.LOOK_ALT)
     set.look:SetAlpha(look == Items.LOOK_ALT and ALT_LOOK_ALPHA or 1)
+    Arrange(button)
 end
 
 local function Cooldown(button, hasItem)
@@ -319,6 +373,7 @@ end
 
 function Button.Total(button, n)
     SetItemButtonCount(button, n)
+    Arrange(button)
 end
 
 function Button.Fade(button, alpha)

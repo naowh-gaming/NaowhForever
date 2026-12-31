@@ -71,7 +71,8 @@ local RELAYOUT_KEYS = { compactHeader = true, showCharacters = true, showView = 
     bagCorner = true, bagX = true, bagY = true, barMode = true, goldPosition = true, mainFree = true, goldSize = true, categorySize = true, freeSize = true, bagCountSize = true,
     specialtyColors = true, reagentColor = true, ammoColor = true, soulColor = true, otherColor = true, columns = true, reagentSection = true, keyringSection = true, categories = true, splitSets = true, holdPlaces = true,
     layout = true, foldEmpty = true, hideEmpty = true, combineStacks = true, fillTopDown = true, markLevel = true, markBound = true, markJunk = true,
-    markLock = true, markLook = true, markUnusable = true, quickActions = true, catOrder = true, catHidden = true, catFolded = true, catNames = true, catCustom = true,
+    markLock = true, markLook = true, markUnusable = true, levelCorner = true, boundCorner = true, junkCorner = true,
+    lockCorner = true, lookCorner = true, starCorner = true, upgradeCorner = true, quickActions = true, catOrder = true, catHidden = true, catFolded = true, catNames = true, catCustom = true,
     catPins = true, catBreak = true, catSpots = true, sortOrder = true, questLast = true, bagSections = true, bagPins = true,
     catChecks = true, bagChecks = true, catGroups = true, catGroup = true, catSplit = true }
 local RESIZE_KEYS = { squareIcons = true, font = true, stackSize = true, markSize = true, cooldownSize = true,
@@ -880,6 +881,7 @@ local function Build()
     function own.IsShown() return window:IsShown() end
     own.EnumerateValidItems = EnumerateOwn
     own.LevelFont = Button.LevelFont
+    own.PlaceMarks = Button.PlaceMarks
     own.Fronts = Layout.Fronts
     Shared.Bags.AddOwn(own)
     PaintViewButton()

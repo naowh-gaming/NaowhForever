@@ -69,6 +69,8 @@ Section controls where the item appears in a grouped view. Existing locks start 
   can learn it; faded, only another one can, and it isn't bound to you yet. `newlook` finds the same items in a search or a rule.
 - **Items You Can't Use** (off by default) gives a red icon to recipes you can't learn or already know, and to items
   that need a higher level or skill. Gear you can't wear is always red.
+- **Mark Corners** puts each mark in the corner or on the side you pick: item level, BoE, junk coin, padlock, looks, and the
+  BiS List's star and upgrade arrow. Marks in the same place stack.
 - `upgrade` in a search or a rule finds gear that is an upgrade by your Stat Weights, as the arrow in Bag Marks does, and
   `!upgrade` leaves it out. The ready-made rule **Soulbound, Not an Upgrade** collects old gear to sell.
 - Items you pick up stay in **New** until you close your bags, or for as long as **Keep New Items** says. **Clear**
@@ -214,6 +216,10 @@ NaowhForever_Bags/
 - The events are dropped at the first one after the setting, the module or the profile turns it off.
 - The BiS List's Bag Marks draw the item level when they are on. The window passes them the text size and
   the same warning color through `LevelFont` on the frame given to `Shared.Bags.AddOwn`.
+- Bag Marks and the Junk Marker paint a frame after the window draws, so they hand their marks to `PlaceMarks` on that same
+  frame, and `Arrange` places everyone's together. It always goes through them in the same order: a mark is only ever
+  anchored to one before it, as the game refuses two regions anchored to each other. With the level and star in their usual
+  corners, Bag Marks' own placement stands, since it lifts one above the other on slots too narrow for both.
 - None of the window's frames are protected, so it opens, lays out and grows in combat.
 - Main Bags Only is on by default: the reagent bag takes only reagents, so counting its slots as free made a
   full backpack look like it had room.
@@ -322,7 +328,7 @@ NaowhForever_Bags/
   which moves that part.
 - A look counts as yours when you have it from any item (`appearanceIsCollected`), not only from that one. An item is
   looked up once, as something asks (`Items.Look`, which the search reaches through `Search.Derive`), and again
-  after you learn or lose a look or open the window. The icon sits mid-edge, as the corners belong to the level, BoE, junk, lock and
+  after you learn or lose a look or open the window. The icon starts mid-edge, as the corners belong to the level, BoE, junk, lock and
   Bag Marks.
 - A shared code (`NFBAGS1:`) holds names, rules, check order, group names and splits, and is read as plain data with
   `Shared.Decode`. Types and slots travel as IDs (`#7:9`, `#invtype_chest`), looked up in the lists the rule editor

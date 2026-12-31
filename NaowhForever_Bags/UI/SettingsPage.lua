@@ -9,6 +9,7 @@ if not Settings then return end
 local OFF = ns.L("Turn on Bags")
 local NOT_GROUPED = ns.L("Turn on Group by Type")
 local NO_QOL = ns.L("Turn on Quality of Life")
+local NO_BAG_MARKS = ns.L("Turn on the BiS List's Bag Marks")
 local TEXT_OPEN = "Open Bags"
 local TEXT_STEPPED = ns.L("Stepping aside for %s")
 local TEXT_STEPPED_DETAIL = ns.L("Turn it off to use the Bags window.")
@@ -24,6 +25,9 @@ local NEW_KEEPS = { { close = "Until You Close Your Bags", ten = "10 More Minute
     { "close", "ten", "hour", "clear" } }
 local LAYOUTS = { { flow = "Flow", columns = "Columns", rows = "Rows" }, { "flow", "columns", "rows" } }
 local SORTERS = { { nf = "NF", blizzard = "The Game's" }, { "nf", "blizzard" } }
+local MARK_CORNERS = { { TOPLEFT = "Top Left", LEFT = "Left", BOTTOMLEFT = "Bottom Left", TOPRIGHT = "Top Right",
+    RIGHT = "Right", BOTTOMRIGHT = "Bottom Right" },
+    { "TOPLEFT", "LEFT", "BOTTOMLEFT", "TOPRIGHT", "RIGHT", "BOTTOMRIGHT" } }
 local ORDERS = { { type = "Type", quality = "Quality", ilvl = "Item Level", name = "Name", value = "Value" },
     { "type", "quality", "ilvl", "name", "value" } }
 
@@ -46,6 +50,14 @@ end
 
 local function CountsReady()
     return ns.AltList ~= nil and ns.QoLSettings.Get("enabled") == true
+end
+
+local function BagMarks()
+    return B.On() and ns.BiS ~= nil and ns.BiS.On() and ns.QoLSettings.Get("bisBagMarks") == true
+end
+
+local function WhyNoBagMarks()
+    return B.On() and NO_BAG_MARKS or OFF
 end
 
 local function WhyNotGrouped()
@@ -249,5 +261,19 @@ page:Card({
           help = "A transmog icon on gear whose look you don't have. Faded means only another character can learn it." },
         { key = "markUnusable", label = "Items You Can't Use", toggle = true, needs = Enabled, why = OFF,
           help = "Red icon on recipes you can't learn or already know, and items you lack the level or skill for." },
+    },
+})
+
+page:Card({
+    id = "markCorners", name = "Mark Corners", order = 45,
+    help = "Where each mark sits on an item. Marks in the same corner stack instead of covering each other.",
+    rows = {
+        { key = "levelCorner", label = "Item Level", choice = MARK_CORNERS, needs = Enabled, why = OFF },
+        { key = "boundCorner", label = "Bind on Equip", choice = MARK_CORNERS, needs = Enabled, why = OFF },
+        { key = "junkCorner", label = "Junk Coin", choice = MARK_CORNERS, needs = Enabled, why = OFF },
+        { key = "lockCorner", label = "Padlock", choice = MARK_CORNERS, needs = Enabled, why = OFF },
+        { key = "lookCorner", label = "Looks to Collect", choice = MARK_CORNERS, needs = Enabled, why = OFF },
+        { key = "starCorner", label = "BiS Star", choice = MARK_CORNERS, needs = BagMarks, why = WhyNoBagMarks },
+        { key = "upgradeCorner", label = "Upgrade Arrow", choice = MARK_CORNERS, needs = BagMarks, why = WhyNoBagMarks },
     },
 })
