@@ -181,7 +181,7 @@ function ns.Lower(text)
     return (text:lower():gsub(LATIN_CAPITAL, LatinLower))
 end
 
-ns.CODE_BUILD = "3.4.0"
+ns.CODE_BUILD = "3.5.0"
 
 ns.THEME = {
     bg     = { r = 0x19 / 255, g = 0x1b / 255, b = 0x1d / 255 },
@@ -1778,8 +1778,6 @@ function ns.CreateProfile(name, overwrite)
     if not name then return false, err end
     local sv = DB()
     sv.profiles[name] = {}
-    sv.defaultProfile = name
-    for char in pairs(sv.charActive) do sv.charActive[char] = name end
     activeRoot = nil
     ns.QueueReapply()
     return true
@@ -1827,7 +1825,8 @@ end
 local function FallbackProfile(sv)
     local fallback = sv.defaultProfile or DEFAULT_PROFILE
     if type(sv.profiles[fallback]) ~= "table" then
-        fallback = next(sv.profiles)
+        fallback = sv.charActive[CharKey()]
+        if type(sv.profiles[fallback]) ~= "table" then fallback = ns.ListProfiles()[1] end
         sv.defaultProfile = fallback
     end
     return fallback

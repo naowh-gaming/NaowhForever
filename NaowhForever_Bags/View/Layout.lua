@@ -1518,7 +1518,7 @@ function Layout.Categories(v, bags, columns, top, only, drawn, combine)
     v.settling = Gather(v, bags, only, drawn) and v.settling
     questLast, v.combines = S.Get("questLast"), combine
     keys = SECTION_ORDERS[S.Get("sortOrder")] or SECTION_ORDERS.type
-    local pen = { v = v, columns = columns, mode = S.Get("layout"), combine = combine, at = {}, cols = { tops = {} } }
+    local pen = { v = v, columns = columns, mode = B.ViewSetting(v.kind, "layout"), combine = combine, at = {}, cols = { tops = {} } }
     StartAt(pen, top)
     for _, block in ipairs(Categories.Blocks()) do
         if block.group then

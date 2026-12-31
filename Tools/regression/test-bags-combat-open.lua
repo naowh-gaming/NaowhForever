@@ -12,6 +12,7 @@ local settings = { categories = false, reagentSection = true, keyringSection = t
 local fighting, sorting, holding, behind, quiver = false, false, nil, nil, nil
 local fresh, held = {}, {}
 local note, repaint, gold = nil, nil, { r = 1, g = 1, b = 1 }
+local box
 local frames, timers, made = {}, {}, {}
 local B, changed, shown
 local avoided = 0
@@ -98,7 +99,7 @@ local ns = { Bags = B, UI = {}, L = function(text) return text end, Button = Lab
     Shared = { Inventory = { Mine = function() return held end },
         Style = setmetatable({}, { __index = function() return 1 end }), Bags = { AddOwn = noop, OwnUpdated = noop },
         Search = { TipsChanged = function() rereads = rereads + 1 end },
-        Parts = setmetatable({ BarButton = Region, Window = Window, TitleBar = Region, FooterBrand = Region, FooterNote = Note, SearchBox = Region,
+        Parts = setmetatable({ BarButton = Region, Window = Window, TitleBar = Region, FooterBrand = Region, FooterNote = Note, SearchBox = function() box = Region() return box end,
             Backdrop = Region, Coins = tostring }, { __index = function() return noop end }) } }
 local env = setmetatable({
     Enum = { ItemClass = { Weapon = 2, Armor = 4 } },
@@ -198,6 +199,13 @@ check("and not Show Reagent Bag", not reagents:IsShown())
 quiver = nil
 Fire("BAG_UPDATE_DELAYED")
 check("a reagent bag back in its place shows again", reagents:IsShown())
+
+local remarked = {}
+B.Button.Remark = function(button) remarked[button] = true end
+B.Grid.At(BACKPACK, 2):Hide()
+B.Grid.Remark()
+check("the marks of a slot out of sight are looked at too", remarked[B.Grid.At(BACKPACK, 1)] and remarked[B.Grid.At(BACKPACK, 2)])
+B.Grid.At(BACKPACK, 2):Show()
 
 -- Combine Stacks: an item locked or let go of can move its tile, so the window lays out again.
 local laid, placing = 0, B.Layout.ByBag
@@ -333,5 +341,31 @@ check("the gold has its color", note.text.color == "1,1,1")
 gold = { r = 1, g = 0, b = 0.5 }
 repaint()
 check("a new Gold Color shows at once, without a new layout", note.text.color == "1,0,0.5" and draws == drawn)
+
+-- The search key: opens the bags, or finds them open, and moves to the box once the key has gone down.
+do
+    local typing, on, other, said = false, true, nil, nil
+    box.SetFocus = function() typing = true end
+    box.HighlightText = function() typing = typing and "over" end
+    B.On, B.Other = function() return on end, function() return other end
+    ns.Print = function(text) said = text end
+    B.Window.Close()
+    env.NaowhForever_BagSearch()
+    check("the search key opens your bags", B.Window.IsShown() and not typing)
+    Fire("NONE")
+    check("and types over the last search from the next frame on", typing == "over")
+    typing = false
+    env.NaowhForever_BagSearch()
+    Fire("NONE")
+    check("open already, they stay open", B.Window.IsShown() and typing == "over")
+    B.Window.Close()
+    typing, on = false, false
+    env.NaowhForever_BagSearch()
+    Fire("NONE")
+    check("off, it says so", not B.Window.IsShown() and not typing and said:find("Bags is switched off", 1, true))
+    other = "Bagnon"
+    env.NaowhForever_BagSearch()
+    check("and stepping aside, for whom", not B.Window.IsShown() and said:find("Bagnon", 1, true))
+end
 
 print(("test-bags-combat-open: %d checks passed"):format(checks))

@@ -39,7 +39,7 @@ local B = {
     Settings = { Get = function(key) return key == "markSize" and 12 or key == "slotSize" and 37 or key == "stackSize" and 0
         or key == "font" and "" or false end },
     Themes = { Slot = function() return {} end, Dim = noop },
-    Items = { Unwearable = noop },
+    Items = { Unwearable = noop }, Skins = { On = noop, Crop = noop },
     Mover = { Cancel = noop, Run = function(where, bags, test)
         for _, item in ipairs(slots) do
             if bags[1] == 0 and test(item) and not account.bagsLocked[item.id] then sold[#sold + 1] = item.id end

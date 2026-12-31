@@ -124,6 +124,7 @@ local function GameBag(frame)
             Paint(set, id, id and GetContainerItemLink(bag, slot))
             if frame.LevelFont then frame.LevelFont(set.level, button) end
             Place(set, button:GetWidth())
+            if frame.PlaceMarks then frame.PlaceMarks(button, "bisMarks", set) end
         end
     end
 end

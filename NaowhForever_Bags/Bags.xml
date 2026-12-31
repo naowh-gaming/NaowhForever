@@ -5,6 +5,7 @@
     <Script file="Rules\Lock.lua"/>
     <Script file="Rules\News.lua"/>
     <Script file="Rules\Items.lua"/>
+    <Script file="Rules\Unusable.lua"/>
     <Script file="Rules\Checks.lua"/>
     <Script file="Rules\Groups.lua"/>
     <Script file="Rules\Splits.lua"/>
@@ -18,6 +19,7 @@
     <Script file="Rules\Quick.lua"/>
     <Script file="Rules\Saved.lua"/>
     <Script file="Rules\Themes.lua"/>
+    <Script file="View\Skins.lua"/>
     <Script file="View\Button.lua"/>
     <Script file="View\Grid.lua"/>
     <Script file="View\Layout.lua"/>

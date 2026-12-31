@@ -58,6 +58,7 @@ local TEXT_TRADE = ns.L("Trade Matches")
 local TEXT_STOP, TEXT_STOP_TIP = ns.L("Stop"), ns.L("Stops moving items.")
 local TEXT_KEYRING = ns.L("Keyring")
 local TEXT_STEPPED = ns.L("Bags steps aside while %s is loaded.")
+local TEXT_OFF = ns.L("%s is switched off. Turn it on under Settings > Modules."):format(TEXT_TITLE)
 local EVENTS = { "BAG_UPDATE", "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "BAG_UPDATE_COOLDOWN", "PLAYER_MONEY",
     "MERCHANT_SHOW", "MERCHANT_CLOSED", "QUEST_ACCEPTED", "QUEST_REMOVED", "BAG_NEW_ITEMS_UPDATED",
     "PLAYER_REGEN_ENABLED", "EQUIPMENT_SETS_CHANGED", "MAIL_SHOW", "MAIL_CLOSED", "TRADE_SHOW", "TRADE_CLOSED",
@@ -71,8 +72,9 @@ local RELAYOUT_KEYS = { compactHeader = true, showCharacters = true, showView = 
     bagCorner = true, bagX = true, bagY = true, barMode = true, goldPosition = true, mainFree = true, goldSize = true, categorySize = true, freeSize = true, bagCountSize = true,
     specialtyColors = true, reagentColor = true, ammoColor = true, soulColor = true, otherColor = true, columns = true, reagentSection = true, keyringSection = true, categories = true, splitSets = true, holdPlaces = true,
     layout = true, foldEmpty = true, hideEmpty = true, combineStacks = true, fillTopDown = true, markLevel = true, markBound = true, markJunk = true,
-    markLock = true, markLook = true, quickActions = true, catOrder = true, catHidden = true, catFolded = true, catNames = true, catCustom = true,
-    catPins = true, catBreak = true, catSpots = true, sortOrder = true, questLast = true, bagSections = true, bagPins = true,
+    markLock = true, markLook = true, markUnusable = true, levelCorner = true, boundCorner = true, junkCorner = true,
+    lockCorner = true, lookCorner = true, starCorner = true, upgradeCorner = true, quickActions = true, catOrder = true, catHidden = true, catFolded = true, catNames = true, catCustom = true,
+    bankView = true, bankCategories = true, bankLayout = true, catPins = true, catBreak = true, catSpots = true, sortOrder = true, questLast = true, bagSections = true, bagPins = true,
     catChecks = true, bagChecks = true, catGroups = true, catGroup = true, catSplit = true }
 local RESIZE_KEYS = { squareIcons = true, font = true, stackSize = true, markSize = true, cooldownSize = true,
     slotSize = true, spacing = true }
@@ -880,6 +882,7 @@ local function Build()
     function own.IsShown() return window:IsShown() end
     own.EnumerateValidItems = EnumerateOwn
     own.LevelFont = Button.LevelFont
+    own.PlaceMarks = Button.PlaceMarks
     own.Fronts = Layout.Fronts
     Shared.Bags.AddOwn(own)
     PaintViewButton()
@@ -938,6 +941,19 @@ function ns.ToggleBagsWindow()
     if other then return ns.Print(TEXT_STEPPED:format(other)) end
     if not B.On() then return end
     if Window.IsShown() then Window.Close() else Window.Open() end
+end
+
+local function FocusSearch()
+    search:SetFocus()
+    search:HighlightText()
+end
+
+function NaowhForever_BagSearch()
+    local other = B.Other()
+    if other then return ns.Print(TEXT_STEPPED:format(other)) end
+    if not B.On() then return ns.Print(TEXT_OFF) end
+    if not Window.IsShown() then Window.Open() end
+    C_Timer.After(0, FocusSearch)
 end
 
 Window.Refresh = Refresh

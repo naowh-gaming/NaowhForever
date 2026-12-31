@@ -701,6 +701,8 @@ Onboarding
   A character without a surname gets a numbered key if another GUID owns the same name. While the
   game hides a required GUID, the profile stays provisional and the old assignment stays in place.
   A module that loads later can check ownership before `ns.CharKey(store)` moves its data.
+- Characters on a deleted profile move to the account's default. When that is the one deleted, the
+  default becomes the profile the deleting character uses, else the first by name.
 - Deleting an active profile applies the fallback module switches. Deletion clears all specialization
   assignments to that name so another profile can safely reuse it.
 - Also Import covers automatic summons, resurrections, battleground releases and marked bank moves.
@@ -720,8 +722,11 @@ Onboarding
 - Same as switches only when the main's profile is not already this character's, and says so; either
   way the window closes. Set Up copies the character's current profile into one named after it
   (" 2", " 3" when taken), switches only this character to it and goes on to the profile step in
-  the same window, for this character alone; the profile picked there is applied to that new profile. `ns.CreateProfile` is not used: it switches every
-  character. A copy that fails changes nothing and the page stays.
+  the same window, for this character alone; the profile picked there is applied to that new profile.
+  `ns.CreateProfile` is not used: its profile starts empty. A copy that fails changes nothing and the
+  page stays.
+- New Profile on the Profiles page switches only this character to the new, empty profile. Other
+  characters and the account's default profile stay as they were.
 - The page is laid out as the welcome: its animated infinity sign near the top (spinning only while
   the page shows), then the head and muted body at the welcome's sizes and gaps, then the steps'
   own tiles (`Tile`, `LayoutTile`, `PaintTile`) with Core/Media's chain and wand as their icons.

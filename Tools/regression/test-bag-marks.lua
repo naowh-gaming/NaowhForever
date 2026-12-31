@@ -258,6 +258,11 @@ bagFrame.LevelFont = function(text, button) if text == helm.level then levelOwne
 bagFrame:UpdateItems()
 check("NF Bags can color the BiS level for its own slot", levelOwner == bagFrame.items[1])
 bagFrame.LevelFont = nil
+local handed = {}
+bagFrame.PlaceMarks = function(button, key, set) handed[button] = key == "bisMarks" and set end
+bagFrame:UpdateItems()
+check("and place its marks", handed[bagFrame.items[1]] == helm and handed[bagFrame.items[2]] == chest)
+bagFrame.PlaceMarks = nil
 state.now = 1
 state.bags[1] = nil
 bagFrame:UpdateItems()

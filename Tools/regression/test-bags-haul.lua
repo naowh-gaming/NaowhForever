@@ -98,6 +98,7 @@ local ns = {
 }
 local B = ns.Bags
 B.Settings = { Get = function(k) return values[k] end, Set = function(k, v) values[k] = v end }
+B.ViewSetting = function(_, key) return values[key] end
 B.On = function() return true end
 B.Lock = { Pinned = function() return false end }
 B.Themes = { OnChange = function() end, Header = function() return { r = 1, g = 1, b = 1 } end }

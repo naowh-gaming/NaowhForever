@@ -1061,6 +1061,35 @@ do
     Sec.Remove("bank", spare)
     B.BankWindow.Relayout()
 end
+-- Bank View: off, one button and one set of choices for both windows; on, the bank's follow the bags' until changed.
+do
+    local flip, sortTitle, columns, mode = buttonsBy["By Type"], buttonsBy["Sort"], nil, nil
+    local byBagWas, byTypeWas = Layout.ByBag, Layout.Categories
+    Layout.ByBag = function(_, _, wide) columns, mode = wide, "bag" return 0 end
+    Layout.Categories = function(_, _, wide) columns, mode = wide, "type" return 0 end
+    values.columns, values.bankColumns, values.bankCategories = 12, 8, true
+    B.BankWindow.Relayout()
+    Check("off, the bank shows what your bags do", mode == "bag" and columns == 12 and not flip.shown)
+    values.bankView, values.bankColumns, values.bankCategories = true, nil, nil
+    B.BankWindow.Relayout()
+    Check("on, it still does until you change it, and has its own button", mode == "bag" and columns == 12 and flip.shown
+        and flip.label.text == "By Type" and buttonsBy["Account"].relative == flip)
+    flip.click()
+    Check("the button is the bank's alone", mode == "type" and values.categories == false and values.bankCategories == true
+        and flip.label.text == "By Bag")
+    values.categories = true
+    flip.click()
+    Check("and works the other way round", mode == "bag" and values.categories == true and values.bankCategories == false)
+    values.bankColumns, values.layout, values.bankLayout = 8, "flow", "rows"
+    B.BankWindow.Relayout()
+    Check("its columns and sections are its own too", columns == 8 and B.ViewSetting("bank", "layout") == "rows"
+        and B.ViewSetting("bags", "layout") == "flow" and B.ViewSetting("bags", "columns") == 12)
+    Layout.ByBag, Layout.Categories = byBagWas, byTypeWas
+    for _, key in ipairs({ "columns", "bankColumns", "bankCategories", "bankView", "layout", "bankLayout" }) do values[key] = nil end
+    values.categories = false
+    B.BankWindow.Relayout()
+    Check("off again, Account sits by Sort", not flip.shown and buttonsBy["Account"].relative == sortTitle)
+end
 values.fillTopDown = true
 local sort = buttonsBy["Sort"]
 sort.scripts.OnClick(sort, "LeftButton")

@@ -120,6 +120,12 @@ end
 
 B.Themes.OnChange(Grid.Theme)
 
+function Grid.Remark()
+    for _, list in pairs(buttons) do
+        for slot = 1, #list do Button.Remark(list[slot]) end
+    end
+end
+
 function Grid.Guard()
     for _, list in pairs(buttons) do
         for slot = 1, #list do Button.Guard(list[slot]) end

@@ -342,6 +342,7 @@ local function GameBag(frame)
     for _, button in frame:EnumerateValidItems() do
         local bag, slot = button:GetBagID(), button:GetID()
         Slot(button, button, bag, slot, GetContainerItemID(bag, slot))
+        if frame.PlaceMarks and marks[button] then frame.PlaceMarks(button, "junkMark", marks[button]) end
     end
 end
 

@@ -2,6 +2,82 @@
 
 ## Unreleased
 
+## 3.5.0
+
+### Added
+- Bag Space: Extra Soul Shards First offers a warlock's Soul Shards over the number you choose to
+  keep, one Ctrl-click each. Off by default, under Bags, Loot & Mail > Bags & Junk > Bag Space.
+- Turn on Use Metric Units in Map & Travel → Routes & Waypoints to show distances in meters and
+  kilometers on the Waypoint Pin and Navigator Bar and adjust fade and arrival distances in meters.
+- Bags: warlocks have a ready-made Soul Shards rule for a section (Start From in the section's
+  rule).
+- Bags: Open With Character Window opens and closes your bags with your character window (/nf >
+  Bags).
+- Bags: Category Size and Category Color set the size and color of the section titles (/nf > Bags).
+- Bags: Gold Color sets the color of your gold, tracked balances and Bag Worth (/nf > Bags).
+- Windows: the mouse's Back button (side button 4) goes back a page, like in a web browser, in the
+  Dungeon Journal, Quest List, Training Planner, The Market, Action Bars, Raid Tools and any window
+  opened from /nf.
+- Move Alert Pop-ups (Bags, Loot & Mail > Loot > Looting, Vendors & Mail): place the game's loot,
+  achievement and other pop-ups with a box in the HUD Editor. Off by default.
+- Auto Greed Green Items (Bags, Loot & Mail > Loot > Looting, Vendors & Mail): rolls Greed for you
+  on green items in dungeons, except those on your BiS lists. Bind on Pickup items need Skip Bind on
+  Pickup Confirmation on too. Off by default.
+- Nearby Enemies: click a name to target that player while out of combat.
+- Enemy Team: a bar marks the enemies in range, those whose nameplate is up.
+- Buff Reminders: Conjured Items, a row for Mages and Warlocks that conjures food, water and
+  Healthstones and adds them to trades with group members.
+- Conjured Items: Fill Trades Automatically adds your supplies when a trade with a group member
+  opens; you still accept it yourself.
+- Stat Weights: Spell Piercing, weighed for the specs that use it and read from Pawn and simulator
+  weights.
+- Bags: Only New Kinds keeps more of an item you already carry out of New (/nf > Bags).
+- Bags: find gear that is or isn't an upgrade with upgrade or !upgrade in a search, or An Upgrade in
+  a section's rule.
+- Bags: a ready-made Soulbound, Not an Upgrade rule gathers old gear to sell (Start From in the
+  section's rule).
+- Bags: Hide Empty Sections keeps the sections you made out of sight until something goes in them
+  (/nf > Bags).
+- Bags: Show New Section (/nf > Bags, Loot & Mail > Bag Window): turn it off to put new items
+  straight into their usual section.
+
+### Changed
+- Bags: Combine Stacks shows your soul shards as one tile with their count.
+- BiS List: your third pick has a blue star, so it no longer looks like your BiS's orange one.
+- The Market: when you have more auction house tabs than fit under the window, they wrap into rows
+  instead of running off its side, other addons' tabs included.
+- Nearby Enemies: the Kill on Sight menu now opens with a right-click on a name.
+- BiS List: every slot follows the order of Wowhead's Forever guide for your spec, not only its
+  first pick, and Pre-raid BiS and Raid BiS take their backups from it.
+- BiS List: Auto BiS ranks trinkets in the order of Wowhead's guide, for healers too.
+- Stat Weights: new defaults for Balance, Feral Tank, the healers and the warlocks, closer to
+  Wowhead's stat guides.
+- BiS List: Auto BiS stops adding hit once your set reaches the hit cap, your talents' and race's
+  hit included.
+- BiS List: Auto BiS fills your list again when you change talents.
+
+### Fixed
+- Bags and other Naowh windows: opening one for the first time in combat no longer blocks movement
+  and keybinds.
+- BiS List: Auto lists no longer pick rewards from Mount Hyjal and other new quests before you can
+  take the quest.
+- BiS List: hovering a slot in Now shows the item you wear, with your picks under it.
+- Dungeon Journal: picks on your BiS list in lighter armor, like a druid's cloth, are no longer
+  faded, or hidden by My Class Only.
+- HUD Editor: elements you place near a screen edge keep their distance from it when the UI scale
+  changes or your profile is imported on another screen, so the Biome Text no longer ends up on the
+  Top Bar. Move an element once to save it the new way.
+- Battlegrounds: clicking a name in Enemy Team now targets players who have a last name.
+- BiS List: a slot's ranking no longer puts leveling gear above level 60 picks, such as Hydrocane
+  over Scepter of the Unholy for Shadow Priests.
+- BiS List: Balance and Holy Paladin start from Wowhead's pre-raid picks like every other spec.
+- BiS List: Auto BiS no longer gives Arms or Retribution an off hand.
+- BiS List: Auto BiS no longer picks the ring, trinket or weapon you keep in one slot for the other
+  slot too.
+- Undermine Real Reminder and the Dungeon Journal's Undermine Reals: 23 bosses that drop a Real were
+  missing, among them all of Sunken Temple, Blackmaw Hold and The Shaper's Terrace, and Malor the
+  Zealous, Ezra Grimm and Balnazzar in Stratholme.
+
 ## 3.4.0
 
 ### Added
