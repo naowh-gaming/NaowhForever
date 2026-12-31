@@ -417,7 +417,7 @@ ns.FEATURES = {
         enabled = false, squareIcons = false, specialtyColors = false, mainFree = true, quickActions = false,
         questLast = false, compactHeader = false, quickShortcut = false, showReals = false,
         splitSets = false, combineStacks = false, markLook = false, holdPlaces = false,
-        withCharacter = false, hideEmpty = false,
+        newKinds = false, withCharacter = false, hideEmpty = false,
     },
     glimmer = {
         enabled = false,

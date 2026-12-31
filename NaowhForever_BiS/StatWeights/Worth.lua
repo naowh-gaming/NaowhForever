@@ -24,6 +24,7 @@ local BAG_EVENTS = { "BAG_UPDATE", "BAG_UPDATE_DELAYED" }
 local PARTNERS_ONLY = { BAG_UPDATE = true, BAG_UPDATE_DELAYED = true, GET_ITEM_INFO_RECEIVED = true }
 local DPS = "dps"
 local FIRST_TALENT_LEVEL, EARLY_DPS = 10, 1
+local MAX_LEVEL = 60
 local FACT_CLASS, FACT_SUBCLASS, FACT_REQUIRED = 1, 2, 4
 local DPS_SHARE = { [16] = 1, [17] = 0.5 }
 local OTHER_HAND = { [16] = 17, [17] = 16 }
@@ -47,6 +48,7 @@ local partners = setmetatable({}, { __mode = "k" })
 local forgetter, bagsWatched
 local early = setmetatable({}, { __mode = "k" })
 local facts = {}
+local judgeWeights, judgePower, judgedAt
 local noPartners = { [MAIN_HAND] = {}, [OFF_HAND] = {} }
 
 local function Forget(self, event)
@@ -108,7 +110,7 @@ local function WornWorth(slot, weights)
     return worn and Worth(worn, weights, DpsShare(slot))
 end
 
-local function Usable(id, link)
+local function Usable(id, link, level)
     local canUse = ns.ClassCanWear
     if not canUse then return true end
     local _, _, _, equipLoc, _, itemClass, subclass = GetItemInfoInstant(id)
@@ -116,7 +118,7 @@ local function Usable(id, link)
     if not (itemClass and required) then return nil end
     if equipLoc == CLOAK then subclass = ANY_SUBCLASS end
     facts[FACT_CLASS], facts[FACT_SUBCLASS], facts[FACT_REQUIRED] = itemClass, subclass, required
-    return canUse(SW.Class(), facts, SW.Level())
+    return canUse(SW.Class(), facts, level or SW.Level())
 end
 
 local function Wearing(id, slots)
@@ -442,6 +444,31 @@ function SW.FillsEmpty(id, link)
         if free then return true end
     end
     return false
+end
+
+local function Known(id, link, slots)
+    local stats = Stats(link or id)
+    if not stats or next(stats) == nil then return false end
+    local usable = Usable(id, link)
+    if usable == nil or not usable and Usable(id, link, MAX_LEVEL) then return false end
+    for i = 1, #slots do
+        local worn = Items.WornLink(slots[i])
+        if worn and not Stats(worn) then return false end
+    end
+    return true
+end
+
+function SW.IsUpgrade(id, link)
+    local slots = Items.SlotsFor(id)
+    if not slots then return nil end
+    local now = GetTime()
+    if now ~= judgedAt then
+        judgedAt = now
+        judgeWeights = SW.For(SW.ActiveSpec())
+        judgePower = judgeWeights and SW.Power(judgeWeights)
+    end
+    if SW.Planned() or not (judgePower and judgePower > 0) or not Known(id, link, slots) then return nil end
+    return SW.BestGain(id, link, judgeWeights, judgePower) ~= nil or SW.FillsEmpty(id, link)
 end
 
 local function OnSetting(key)

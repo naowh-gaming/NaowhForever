@@ -100,6 +100,7 @@ local ns = { Bags = B, UI = {}, L = function(text) return text end, Button = Lab
         Parts = setmetatable({ BarButton = Region, Window = Window, TitleBar = Region, FooterBrand = Region, FooterNote = Note, SearchBox = Region,
             Backdrop = Region, Coins = tostring }, { __index = function() return noop end }) } }
 local env = setmetatable({
+    Enum = { ItemClass = { Weapon = 2, Armor = 4 } },
     NaowhForever = ns, wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
     CreateFrame = function()
         local f = Region()
@@ -306,6 +307,13 @@ sizes[FIRST_BAG] = 24
 B.Window.Close()
 Fire("BAG_UPDATE_DELAYED")
 check("turned off, it stops listening", #made == Slots() - 4)
+
+local remembered
+B.News.Remember = function(bags) remembered = bags end
+if not B.Window.IsShown() then B.Window.Open() end
+check("open, what you carry isn't noted yet", remembered == nil)
+B.Window.Close()
+check("closing the bags notes what you carry, in every bag", remembered[BACKPACK] and remembered[FIRST_BAG] and remembered[REAGENT])
 
 if not B.Window.IsShown() then B.Window.Open() end
 local drawn = draws

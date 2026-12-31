@@ -118,6 +118,8 @@ for text, written in pairs({
     for _, item in ipairs(all) do Check("and finds the same items: " .. text, M(text, item) == M(out, item)) end
 end
 Search.Derive("look", function(item) return item.look end)
+Check("upgrade is a word of its own", Search.Write((Search.Parse("gear !upgrade"))) == "gear & !upgrade"
+    and M("upgrade", { upgrade = true }) and not M("upgrade", sword) and M("!upgrade", sword))
 Check("a word worked out as it is asked", M("newlook", { look = "alt" }) and not M("newlook", sword) and M("!newlook", sword)
     and Search.Write((Search.Parse("newlook boe"))) == "newlook & boe")
 Check("nothing is written as nothing", Search.Write(nil) == "")

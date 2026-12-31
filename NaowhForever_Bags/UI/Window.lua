@@ -609,6 +609,7 @@ local function OnHide()
     if S.Get("hideEmpty") then Layout.Closed(view) end
     Grid.Each(ClearNew, MINE)
     Layout.EachBehind(view, ClearNew)
+    B.News.Remember(MINE)
     B.focus = nil
     B.QuickBar.Reset()
     if barMode == "hover" then expanded = false end

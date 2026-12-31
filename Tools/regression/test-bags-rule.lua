@@ -108,6 +108,24 @@ end
 Check("the ready-made rules start with the game's own names", Rule.Examples()[1].name == "Potion"
     and Rule.Examples()[1].text == 'type="consumable > potion"')
 
+local upgrade = Rule.Read("!upgrade")
+Check("not an upgrade is picked from the list", #upgrade == 1 and upgrade[1].field == "flag" and upgrade[1].how == "isnt"
+    and upgrade[1].value == "upgrade" and Rule.Choices("flag").upgrade == "An Upgrade")
+local sell
+for _, example in ipairs(Rule.Examples()) do if example.name == "Soulbound, Not an Upgrade" then sell = example.text end end
+local old = { gear = true, bound = true }
+local function Takes(with)
+    local f = {}
+    for k, v in pairs(old) do f[k] = v end
+    for k, v in pairs(with) do f[k] = v end
+    return ns.Shared.Search.Matcher(sell)(f)
+end
+Check("the ready-made rule takes old soulbound gear", Takes({}))
+for _, key in ipairs({ "upgrade", "set", "bis", "tool" }) do
+    Check("but nothing you'd want to keep: " .. key, not Takes({ [key] = key == "set" and "tank" or true }))
+end
+Check("nor what isn't bound, or isn't gear", not Takes({ bound = false }) and not Takes({ gear = false }))
+
 local function Shards()
     setfenv(assert(loadfile("NaowhForever_Bags/Rules/Rule.lua")), env)()
     for _, example in ipairs(ns.Bags.Rule.Examples()) do if example.name == "Soul Shards" then return example.text end end
