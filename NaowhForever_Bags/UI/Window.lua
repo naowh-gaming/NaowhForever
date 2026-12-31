@@ -68,7 +68,7 @@ local CURSOR = "CURSOR_CHANGED"
 local READY_EVENTS = { "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED" }
 local RELAYOUT_KEYS = { compactHeader = true, showCharacters = true, showView = true, showSort = true,
     quickShortcut = true, ammoBag = true, ammoFolded = true, showReals = true, balanceIDs = true,
-    bagCorner = true, bagX = true, bagY = true, barMode = true, goldPosition = true, mainFree = true, goldSize = true, freeSize = true, bagCountSize = true,
+    bagCorner = true, bagX = true, bagY = true, barMode = true, goldPosition = true, mainFree = true, goldSize = true, categorySize = true, freeSize = true, bagCountSize = true,
     specialtyColors = true, reagentColor = true, ammoColor = true, soulColor = true, otherColor = true, columns = true, reagentSection = true, keyringSection = true, categories = true, splitSets = true, holdPlaces = true,
     layout = true, foldEmpty = true, hideEmpty = true, combineStacks = true, fillTopDown = true, markLevel = true, markBound = true, markJunk = true,
     markLock = true, markLook = true, quickActions = true, catOrder = true, catHidden = true, catFolded = true, catNames = true, catCustom = true,
@@ -163,6 +163,8 @@ end
 local function Gold()
     local note = window.note
     Parts.FooterText(brand, note, S.Get("font"), S.Get("goldSize"), B.Themes.FooterColors())
+    local color = B.Themes.Gold()
+    note.text:SetTextColor(color.r, color.g, color.b)
     local coins = Parts.Coins(GetMoney())
     wipe(balances)
     for _, entry in ipairs(tracked) do
@@ -558,7 +560,7 @@ local function OnEvent(_, event, bag, slot)
         local button = bag and slot and Grid.At(bag, slot)
         if button then
             Button.Locked(button)
-            if button.facts and (button.facts.stack or 1) > 1 then Restack() end
+            if button.facts and Layout.Stacks(button.facts) then Restack() end
         end
     elseif event == CURSOR then
         CursorChanged()

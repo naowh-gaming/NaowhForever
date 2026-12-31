@@ -5,7 +5,14 @@ local P = ns.Professions
 local S = P.Settings
 local ItemName = P.Recipes.ItemName
 
-local edge
+local TEXT_BUY_TAB = ns.L("Click Blizzard's Buy tab to see what the search found.")
+local TEXT_BACK = ns.L("Press Back in Blizzard's window to see what the search found.")
+local TEXT_CATEGORY = ns.L("Pick another category in Blizzard's window to see what the search found.")
+local FILTER = Enum.AuctionHouseFilter
+local ALL_QUALITIES = { FILTER.PoorQuality, FILTER.CommonQuality, FILTER.UncommonQuality, FILTER.RareQuality,
+    FILTER.EpicQuality, FILTER.LegendaryQuality }
+
+local edge, pending, events
 local sides = {}
 
 local function PointEdge()
@@ -44,14 +51,36 @@ local function AuctionHouseOpen()
     return ns.AuctionHouseShown() and _G.AuctionHouseFrame.SearchBar ~= nil
 end
 
+local function Send(name)
+    local ah = _G.AuctionHouseFrame
+    C_AuctionHouse.SendBrowseQuery({ searchString = name, filters = ALL_QUALITIES,
+        sorts = ah:GetSortsForContext(ah:GetBrowseSearchContext()) })
+    local market = ns.Market
+    if market and market.On() then market.Searches.Note({ text = name }) end
+    local mode, modes = ah:GetDisplayMode(), AuctionHouseFrameDisplayMode
+    if mode == modes.Buy or ah:GetAlpha() == 0 then return end
+    if ah:GetCategoriesList():IsWoWTokenCategorySelected() then return ns.Print(TEXT_CATEGORY) end
+    ns.Print((mode == modes.ItemBuy or mode == modes.CommoditiesBuy) and TEXT_BACK or TEXT_BUY_TAB)
+end
+
+local function OnEvent(_, event)
+    local ready = event == "AUCTION_HOUSE_THROTTLED_SYSTEM_READY"
+    if ready and not C_AuctionHouse.IsThrottledMessageSystemReady() then return end
+    events:UnregisterAllEvents()
+    if ready and AuctionHouseOpen() then Send(pending) end
+end
+
 local function SearchAuctionHouse(name)
     if not (name and AuctionHouseOpen()) then return end
-    local ah = _G.AuctionHouseFrame
-    if ah.SetDisplayMode and _G.AuctionHouseFrameDisplayMode then
-        pcall(ah.SetDisplayMode, ah, _G.AuctionHouseFrameDisplayMode.Buy)
+    if events then events:UnregisterAllEvents() end
+    if C_AuctionHouse.IsThrottledMessageSystemReady() then return Send(name) end
+    pending = name
+    if not events then
+        events = CreateFrame("Frame")
+        events:SetScript("OnEvent", OnEvent)
     end
-    ah.SearchBar:SetSearchText(name)
-    ah.SearchBar:StartSearch()
+    events:RegisterEvent("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
+    events:RegisterEvent("AUCTION_HOUSE_CLOSED")
 end
 
 local function TypingInChat()

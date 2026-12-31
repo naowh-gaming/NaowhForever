@@ -351,6 +351,8 @@ local function OnShow(self)
     if not InCombatLockdown() then
         self:EnableKeyboard(true)
         self:SetPropagateKeyboardInput(true)
+    elseif not self:GetPropagateKeyboardInput() then
+        ns.KeysAfterCombat(self)
     end
 end
 

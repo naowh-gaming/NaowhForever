@@ -128,7 +128,7 @@ local function Fixture(opts)
         GetNumSubgroupMembers = function() return 0 end,
         GOLD_AMOUNT = "%d Gold", SILVER_AMOUNT = "%d Silver", COPPER_AMOUNT = "%d Copper",
         INSTANCE_RESET_SUCCESS = "%s has been reset.",
-        Enum = { EncounterLootDropRollState = { NeedMainSpec = 0, NeedOffSpec = 1 } },
+        Enum = { EncounterLootDropRollState = { NeedMainSpec = 0, NeedOffSpec = 1 }, LootMethod = { Masterlooter = 2 } },
         C_Item = { GetItemInfo = function(link)
             local id = tonumber(link:match("item:(%d+)"))
             return nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, seen.vendor[id]
@@ -137,6 +137,7 @@ local function Fixture(opts)
             return { ContinueOnItemLoad = function(_, fn) fn() end }
         end },
         C_LootHistory = { GetSortedInfoForDrop = function(enc, key) return seen.drops[enc .. ":" .. key] end },
+        C_PartyInfo = { GetLootMethod = function() return 3 end },
         strsplit = Split,
     }, { __index = _G })
     function ns.OnApply(fn) applied[#applied + 1] = fn end

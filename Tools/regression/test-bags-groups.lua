@@ -8,7 +8,8 @@
 -- takes a new place only in its own part; and Reset undoes both. And New's title has a Clear link while something
 -- under it is new, which clears what that title shows. And a title's menu moves everything under it, with the real
 -- mover: only that section, part or group, to whatever is open, asking before it sells and never selling a gear set's
--- items.
+-- items. And Category Size sizes the titles: no title covers another or an item at any size, in any layout, and at
+-- the default nothing moves.
 -- Run from the repo root: lua Tools/regression/test-bags-groups.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -20,7 +21,12 @@ Widget.__index = function(_, key)
 end
 local function New(parent) return setmetatable({ parent = parent, shown = true, scripts = {}, text = "" }, Widget) end
 function Widget:SetText(text) self.text = text end
-function Widget:GetUnboundedStringWidth() return #self.text * 6 end
+function Widget:GetUnboundedStringWidth() return #self.text * 6 * (self.points or 11) / 11 end
+function Widget:SetFont(_, points) self.points = points end
+function Widget:SetTextColor(r, g, b) self.color = r .. "," .. g .. "," .. b end
+function Widget:SetColorTexture(r, g, b, a) self.color = r .. "," .. g .. "," .. b .. "," .. a end
+function Widget:SetWidth(width) self.width = width end
+function Widget:SetHeight(height) self.height = height end
 function Widget:SetScript(name, fn) self.scripts[name] = fn end
 function Widget:Show() self.shown = true end
 function Widget:Hide() self.shown = false end
@@ -61,7 +67,12 @@ local ns = {
     AccountSettings = function() return account end,
     THEME = { accent = color, muted = color, fg = color },
     FEATURES = { bags = {} },
-    Font = New,
+    Font = function(parent, points)
+        local text = New(parent)
+        text.points = points
+        return text
+    end,
+    UIFontPath = function() return "font" end,
     Hairline = function(line) return line end,
     PromptText = function(_, _, _, fn) prompts[#prompts + 1] = fn end,
     ContextMenu = function(owner, fill)
@@ -142,7 +153,8 @@ Load("NaowhForever_Bags/Rules/Mover.lua")
 local Mover = B.Mover
 local cleared
 B.News = { Clear = function(bags, ids) cleared = { bags = bags, ids = ids } end }
-B.Themes = { Header = function() return color end }
+local retint
+B.Themes = { Header = function() return values.categoryColor or color end, OnChange = function(fn) retint = fn end }
 B.Haul, B.Sorter = {}, { Running = noop }
 B.Grid = {
     Step = function() return STEP end, Holder = noop, Hide = noop, HideFrom = noop,
@@ -469,5 +481,181 @@ Check("a By Bag section moves the same way", Click(menus[#menus].rows["Deposit A
 view.unseen[0] = true
 B.BagSectionMenu({ view = view, kind = "bags" }, "bags", mine)
 Check("but nothing from a bag the window hides", menus[#menus].rows["Deposit All"].enabled == false)
+
+values.categories, view.unseen[0], place = nil, nil, nil
+local BIG, COLUMNS = 18, 10
+local EDGE = view.pad + COLUMNS * STEP
+local TITLES = { "Ore", "Consumables and Food", "Reagents", "Things to Sell Later On" }
+local function Shot()
+    local out = {}
+    for key, header in pairs(view.headers) do
+        if header.shown then
+            out[#out + 1] = ("%s %s %s %s %s %s"):format(key, header.x, header.y, header.width, header.height, header.text.points)
+        end
+    end
+    for i, button in ipairs(bag) do
+        if button.shown then out[#out + 1] = ("%d %s %s"):format(i, button.x, button.top) end
+    end
+    table.sort(out)
+    return table.concat(out, ";")
+end
+local function Rects()
+    local out = {}
+    for key, header in pairs(view.headers) do
+        if header.shown then
+            out[#out + 1] = { key = key, l = header.x, r = header.x + header.width, t = -header.y, b = -header.y + header.height,
+                title = true, line = key:find("^end:") }
+        end
+    end
+    for i, button in ipairs(bag) do
+        if button.shown then
+            out[#out + 1] = { key = i, l = button.x, r = button.x + STEP - GAP, t = button.top, b = button.top + STEP - GAP }
+        end
+    end
+    return out
+end
+local function Clash()
+    local rects = Rects()
+    for i, a in ipairs(rects) do
+        for j = i + 1, #rects do
+            local b = rects[j]
+            if (a.title or b.title) and not (a.line and b.title or b.line and a.title) and a.l < b.r and b.l < a.r and a.t < b.b and b.t < a.b then
+                return a.key .. " over " .. b.key
+            end
+        end
+    end
+end
+
+for _, name in ipairs(TITLES) do Cat.Add(name, "id:" .. #name) end
+local ids = Cat.Ordered()
+math.randomseed(11)
+for run = 1, 60 do
+    for i, button in ipairs(bag) do button.facts.id = 5000 + run * 100 + i end
+    for _, button in ipairs(bag) do Cat.Pin(button.facts.id, ids[math.random(#ids)].id) end
+    for _, cat in ipairs(ids) do Cat.SetFolded(cat.id, math.random(4) == 1) end
+    values.foldEmpty = math.random(2) == 1
+    for _, layout in ipairs({ "flow", "columns", "rows" }) do
+        values.categorySize = nil
+        local usual = Draw(layout)
+        local before = Shot()
+        for _, points in ipairs({ 12, 15, BIG }) do
+            values.categorySize = points
+            local tall = Draw(layout)
+            local clash = Clash()
+            Check(("run %d, %s at %d: %s"):format(run, layout, points, clash or ""), not clash)
+            Check("bigger titles take more room", layout ~= "rows" or tall > usual)
+            for key, header in pairs(view.headers) do
+                if header.shown and key:find("^end:") then
+                    Check("a group's closing line stays off the title below", header.height == C.LABEL_H)
+                elseif header.shown then
+                    local step = key:find("^group:") and 1 or 0
+                    Check("every title has the size", header.text.points == points + step and header.height == C.LABEL_H + points - 11)
+                    Check("whole in Flow and Rows", layout == "columns"
+                        or header.width >= header.text:GetUnboundedStringWidth())
+                    Check("and inside the window", header.x + header.width <= EDGE)
+                end
+            end
+        end
+        values.categorySize = 8
+        Check("smaller titles move nothing", Draw(layout) == usual)
+        for _, header in pairs(view.headers) do
+            Check("and keep their row", not header.shown or header.height == C.LABEL_H)
+        end
+        values.categorySize = nil
+        Check("and back at the default it is as it was", Draw(layout) == usual and Shot() == before)
+    end
+end
+values.categorySize = BIG
+Check("a title outside the sections grows too", Layout.Section(view, "keyring", "Keyring", 0) == C.LABEL_H + BIG - 11)
+values.categorySize = nil
+Check("and is the usual height again", Layout.Section(view, "keyring", "Keyring", 0) == C.LABEL_H
+    and view.headers.keyring.text.points == 11)
+
+for _, cat in ipairs(ids) do Cat.SetFolded(cat.id, false) end
+local left, right = Cat.Add("Leftovers From Fishing", "id:1"), Cat.Add("Right", "id:2")
+for i, button in ipairs(bag) do
+    button.facts.id = 9000 + i
+    Cat.Pin(button.facts.id, i == 1 and right or left)
+end
+Cat.MoveTo(right, 1)
+Cat.MoveTo(left, 1)
+values.categorySize = BIG
+local function Pair(name, items)
+    Cat.Rename(left, name)
+    for i, button in ipairs(bag) do Cat.Pin(button.facts.id, i <= items and left or right) end
+    Draw("flow")
+    return Head(right).x - Head(left).x, Head(left).text:GetUnboundedStringWidth() + 8
+end
+for letters = 1, 24 do
+    local apart, need = Pair(("x"):rep(letters), 1)
+    local steps = math.max(2, math.ceil(need / STEP))
+    local fits = steps + #bag - 1 <= COLUMNS
+    Check("a title of " .. letters .. " letters keeps the next just clear of it",
+        apart == (fits and steps * STEP or 0) and (not fits or apart >= need))
+end
+values.categorySize = nil
+Check("at the default the next section starts where it always did", Pair(("x"):rep(24), 1) == 2 * STEP)
+
+for _, points in ipairs({ 11, BIG }) do
+    values.categorySize = points
+    for _, letters in ipairs({ 10, 20, 40 }) do
+        Pair(("x"):rep(letters), 1)
+        Draw("columns")
+        local text = Head(left).text:GetUnboundedStringWidth()
+        local room = (math.floor((COLUMNS + 1) / 2)) * STEP - 8
+        local want = points == 11 and text or math.min(text, room)
+        Check(("Columns, %d letters at %d: cut only at its column"):format(letters, points),
+            Head(left).width == math.max(STEP - GAP, want))
+    end
+end
+values.categorySize = nil
+
+local group = Cat.NewGroup("Folded", left) or Groups.Of(left)
+Cat.SetGroup(right, nil)
+Cat.SetFolded(group, true)
+for _, points in ipairs({ 11, BIG }) do
+    values.categorySize = points
+    Draw("rows")
+    Check("a folded group leaves a gap under its title at " .. points,
+        Y("end:" .. group) - Y("group:" .. group) >= C.LABEL_H + points - 11)
+end
+Cat.SetFolded(group, false)
+values.categorySize = nil
+for _, layout in ipairs({ "flow", "columns", "rows" }) do
+    for _, button in ipairs(bag) do button.facts.new = true Cat.Pin(button.facts.id, nil) end
+    Draw(layout)
+    Check("New has its Clear link in " .. layout, Head("new") and Head("new").clear and Head("new").clear.shown)
+    view.headers.new.clear:Hide()
+end
+for _, button in ipairs(bag) do button.facts.new = nil end
+
+values.categoryColor = nil
+Draw("rows")
+local placed = Shot()
+values.categoryColor = { r = 1, g = 0, b = 0.5 }
+retint()
+local tinted, lines = 0, 0
+for _, header in pairs(view.headers) do
+    Check("a new Category Color shows at once on every title", header.text.color == "1,0,0.5")
+    tinted = tinted + 1
+    if header.line then
+        lines = lines + 1
+        Check("and on a group's lines", header.line.color == "1,0,0.5,0.35")
+    end
+end
+Check("without a new layout", tinted > 0 and lines > 0 and Shot() == placed)
+Draw("rows")
+Check("and stays when drawn again", Head("group:" .. group).text.color == "1,0,0.5")
+for _, header in pairs(view.headers) do if header.line then header.line.color = nil end end
+Draw("rows")
+Check("a line is drawn in it too", Head("group:" .. group).line.color == "1,0,0.5,0.35")
+Head("group:" .. group).scripts.OnDragStart(Head("group:" .. group))
+color = { r = 0, g = 1, b = 0 }
+ns.THEME.accent = color
+retint()
+Check("the title being dragged stays lit", Head("group:" .. group).text.color == "0,1,0")
+Head("group:" .. group).scripts.OnDragStop(Head("group:" .. group))
+Check("until it is let go", Head("group:" .. group).text.color == "1,0,0.5")
+values.categoryColor = nil
 
 print(("PASS bags groups: %d checks"):format(checks))

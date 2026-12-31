@@ -80,6 +80,8 @@ local METHODS = {
     SetText = function(frame, text) frame.text = text end,
     GetText = function(frame) return rawget(frame, "text") or "" end,
     IsShown = function(frame) return rawget(frame, "shown") ~= false end,
+    IsForbidden = function() return false end,
+    Click = function(frame) frame.scripts.OnClick(frame, "LeftButton") end,
     SetDesaturated = function(frame, value) frame.desaturated = value end,
     SetTexture = function(frame, texture) frame.texture = texture end,
     SetTexCoord = function(frame, left, right, top, bottom)
@@ -337,6 +339,8 @@ local function fixture(settings, noBis, language)
         UnitRace = function() return "Human", "Human", 1 end,
         IsInInstance = function() return state.instance ~= nil, state.instance and (state.instance.kind or "party") end,
         LOOT_ITEM_SELF = "You receive loot: %s.",
+        LOOT_ITEM = "%s receives loot: %s.",
+        C_PartyInfo = { GetLootMethod = function() return state.lootMethod or 3 end },
         GetInstanceInfo = function()
             local i = state.instance or {}
             return i.name, nil, nil, nil, nil, nil, nil, i.id
@@ -415,7 +419,7 @@ local function fixture(settings, noBis, language)
             return member and member.name
         end,
         QuestLogPushQuest = function(index) state.pushed[#state.pushed + 1] = index end,
-        Enum = { SendAddonMessageResult = { Success = 0 }, PvPRanks = { Rank_1 = 5 }, UIMapType = { Zone = 3 },
+        Enum = { SendAddonMessageResult = { Success = 0 }, LootMethod = { Masterlooter = 2 }, PvPRanks = { Rank_1 = 5 }, UIMapType = { Zone = 3 },
             TooltipDataType = { Item = 0 }, UITextureSliceMode = { Stretched = 1 },
             InventoryType = { IndexHeadType = 1, IndexNeckType = 2, IndexShoulderType = 3, IndexChestType = 5,
                 IndexWaistType = 6, IndexLegsType = 7, IndexFeetType = 8, IndexWristType = 9, IndexHandType = 10,
@@ -2919,6 +2923,8 @@ do
         local open = ns.Journal.View.OpenBossLoot
         local plunderRow = Card("Plunder")
         plunderRow:GetParent().openBoss = function(boss, dungeon) opened = { boss = boss, dungeon = dungeon } end
+        plunderRow.scripts.OnMouseUp(plunderRow, "Button4")
+        check("the mouse's Back button leaves a boss alone", opened == nil)
         plunderRow.scripts.OnMouseUp(plunderRow, "LeftButton")
         check("clicking a boss opens its page", opened ~= nil and opened.boss.name == "Plunder" and opened.dungeon == hall)
         plunderRow.canPin = true
@@ -4356,6 +4362,14 @@ do
     local unlocked, total = Rep.Unlocked(druids, 6, Loot.ReadFilters(filters))
     check("Honored unlocks the Friendly and Honored rewards for you", unlocked > 0 and unlocked < total)
     check("the row says how many", Said(unlocked .. "/" .. total) ~= nil)
+    local CountUnlocked, counts = Rep.Unlocked, 0
+    Rep.Unlocked = function(...) counts = counts + 1 return CountUnlocked(...) end
+    J.FactionList.Paint(druids)
+    check("a repaint keeps the counts", counts == 0)
+    state.level = state.level + 1
+    J.FactionList.Paint(druids)
+    check("a new level counts them again: at 40 a class wears heavier armor", counts > 0)
+    state.level, Rep.Unlocked = state.level - 1, CountUnlocked
 
     -- Reputation's factions are no side's: the switch has nothing to do there.
     local switch
@@ -4449,6 +4463,8 @@ do
     check("into the chat box, nothing sent", #state.said == sayCount)
     -- Shift-click links it into the open chat box, and opens nothing else.
     state.inserted, state.shift = nil, true
+    logged.scripts.OnMouseUp(logged, "Button4")
+    check("the mouse's Back button leaves a quest alone", state.inserted == nil)
     logged.scripts.OnMouseUp(logged, "LeftButton")
     check("Shift-click links the quest into the chat box", state.inserted == "|Hquest:70001|h[Quest 70001]|h")
     state.shift = nil
@@ -4870,6 +4886,8 @@ do
         GetAllEncounterInfos = function() return { { encounterID = 2747 } } end,
         GetSortedDropsForEncounter = function() return drops end,
         GetSortedInfoForDrop = function() return history end,
+        -- Its own clock, an hour ahead of GetTime.
+        GetLootHistoryTime = function() return state.clock * 1000 + 3600000 end,
     }
     ns.Apply()
     state.instance = { id = 36, name = "The Deadmines" }
@@ -4906,13 +4924,13 @@ do
     local record = J.Kills.Record(vanCleef)
     check("a kill keeps no drops before the rolls end", record.drops[#record.at] == false)
     local saw = "|cnIQ2:|Hitem:5191::::::::20:::::|h[Cruel Barb]|h|r"
-    drops[1] = { itemHyperlink = saw, startTime = state.clock * 1000 + 2000, rollInfos = {
+    drops[1] = { itemHyperlink = saw, startTime = state.clock * 1000 + 3602000, rollInfos = {
             { playerName = "Ding", state = 3, roll = 96, isWinner = true, playerClass = "SHAMAN" },
             { playerName = "Die Man", state = 3, roll = 74, isSelf = true, playerClass = "MAGE" } },
         winner = { playerName = "Ding" } }
-    drops[2] = { itemHyperlink = link, startTime = state.clock * 1000 - 3600000, winner = {},
+    drops[2] = { itemHyperlink = link, startTime = state.clock * 1000, winner = {},
         rollInfos = {} }   -- an hour before: another run's
-    drops[3] = { itemHyperlink = link, startTime = state.clock * 1000 + 3000, rollInfos = {} }   -- still rolling
+    drops[3] = { itemHyperlink = link, startTime = state.clock * 1000 + 3603000, rollInfos = {} }   -- still rolling
     kills.scripts.OnEvent(kills, "LOOT_HISTORY_UPDATE_DROP", 2747, 1)
     check("each drop with a winner is kept with the kill nearest it: only this run's, only ended rolls",
         record.drops[#record.at] == saw .. "\tDing,3,96,w,SHAMAN;Die Man,3,74,,MAGE")
@@ -4960,6 +4978,32 @@ do
     check("and everything that dropped, with who won it", Says("Ding"))
     check("the fastest kill says it is the record", Says("Record|r  took 1:00"))
     Panel.Show(vanCleef, from)
+
+    -- Master Loot: the history names no winner, the chat line does.
+    local function Chat(text) kills.scripts.OnEvent(kills, "CHAT_MSG_LOOT", text) end
+    Chat("Trudy receives loot: " .. link .. ".")
+    check("group loot leaves who won to the rolls", record.given[#record.at] == false)
+    state.lootMethod = 2
+    Chat("Trudy receives loot: |cnIQ1:|Hitem:2589::::::::20:::::|h[Linen Cloth]|h|r.")
+    check("an item the boss does not drop is not its loot", record.given[#record.at] == false)
+    Chat("Trudy Vale receives loot: " .. link .. ".")
+    check("an item the master looter hands out is kept with the kill, and who got it",
+        record.given[#record.at] == link .. "\tTrudy Vale,4,,w,")
+    Chat("You receive loot: " .. link .. ".")
+    check("so is one handed to you", record.given[#record.at]
+        == link .. "\tTrudy Vale,4,,w,\n" .. link .. "\tDie Man,4,,w,")
+    Panel.Show(vanCleef, from)
+    check("the panel shows who it went to", Says("Trudy Vale"))
+    Panel.Show(vanCleef, from)
+    record.drops[#record.at] = link .. "\tEmmy,0,87,w,DRUID"
+    Panel.Show(vanCleef, from)
+    check("an item with a finished roll shows the roll alone", Says("Emmy") and not Says("Trudy Vale"))
+    Panel.Show(vanCleef, from)
+    state.now = state.now + 16 * 60
+    local before = record.given[#record.at]
+    Chat("Trudy receives loot: " .. link .. ".")
+    check("long after the kill it is no longer its loot", record.given[#record.at] == before)
+    state.lootMethod = nil
     local unnamed
     for _, w in ipairs(J.Get("BlackfathomDeeps").wings) do
         for _, b in ipairs(w.bosses) do
@@ -6375,6 +6419,21 @@ do
     local row = infoView:Find("item", function(r, id) return r.itemID == id end, item)
     check("an item jump shows its boss's page, scrolled to the item", infoScroll:IsShown() and infoView.boss == last
         and row and (infoScroll.scrolled or 0) > 0)
+
+    -- The mouse's Back button goes up one page at a time: the boss, then its dungeon.
+    local function MouseBack()
+        for _, event in ipairs({ "GLOBAL_MOUSE_DOWN", "GLOBAL_MOUSE_UP" }) do
+            for _, frame in ipairs(state.made) do
+                if frame.events[event] then frame.scripts.OnEvent(frame, event, "Button4") break end
+            end
+        end
+    end
+    _G.GetMouseFoci = function() return { infoView } end
+    MouseBack()
+    check("on a boss's page the mouse's Back button shows all bosses", not infoScroll:IsShown() and J.DungeonPane.shown)
+    MouseBack()
+    check("and on the dungeon's, all dungeons", not J.DungeonPane.shown)
+    _G.GetMouseFoci = nil
 
     local noMap, alcazMap = J.Get("AlcazPrison"), J.Maps.AlcazPrison
     J.Maps.AlcazPrison = nil

@@ -332,8 +332,8 @@ local function Drop()
     PriceMenu(window, itemID)
 end
 
-local function DropClick()
-    if GetCursorInfo() then Drop() end
+local function DropClick(_, button)
+    if button ~= Parts.BACK_BUTTON and GetCursorInfo() then Drop() end
 end
 
 local function NewPricedItem(parent)

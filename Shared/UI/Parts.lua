@@ -1,4 +1,4 @@
--- Parts.lua: the small parts a page is made of (ns.Shared.Parts): icons in text, smooth textures, hover cards, the chevron, links and back links, icon buttons, the logo button, the flat hover and pressed look for a bar button, pills, the worn bar and the Wowhead copy card.
+-- Parts.lua: the small parts a page is made of (ns.Shared.Parts): icons in text, smooth textures, hover cards, the chevron, links and back links, the mouse's Back button, icon buttons, the logo button, the flat hover and pressed look for a bar button, pills, the worn bar and the Wowhead copy card.
 local ns = _G.NaowhForever
 local T = ns.THEME
 local Shared = ns.Shared
@@ -21,6 +21,12 @@ local HOVER_ALPHA, PUSHED_ALPHA = 0.15, 0.35
 local FLAT_BLEND = "BLEND"
 local PUSHED_LAYER, PUSHED_SUBLEVEL = "ARTWORK", 1
 local LOGO_FILL, LOGO_INSET = 0.9, 4
+local BACK_DOWN, BACK_UP = "GLOBAL_MOUSE_DOWN", "GLOBAL_MOUSE_UP"
+
+local backLinks, backWhen = {}, {}
+local backEvents, pressedOn
+
+Parts.BACK_BUTTON = "Button4"
 
 local GOLD = { r = 0.96, g = 0.78, b = 0.51 }
 local MINT = { r = 0.4, g = 0.89, b = 0.78 }
@@ -234,6 +240,61 @@ function Parts.FlipLink(link)
     link.arrow:SetRotation(math.pi)
     link.text:ClearAllPoints()
     link.text:SetPoint("LEFT", link.arrow, "RIGHT", 0, 0)
+end
+
+local function TopFrame(frame)
+    local parent = frame:GetParent()
+    while parent and parent ~= UIParent do
+        frame, parent = parent, parent:GetParent()
+    end
+    return frame
+end
+
+local function WindowUnderMouse()
+    local focus = GetMouseFoci()[1]
+    if focus and not focus:IsForbidden() then return TopFrame(focus) end
+end
+
+local function GoesBack(link)
+    local when = backWhen[link]
+    return link:IsVisible() and (not when or when(link))
+end
+
+local function OnBackEvent(_, event, button)
+    if button ~= Parts.BACK_BUTTON then return end
+    local top, from = WindowUnderMouse(), pressedOn
+    pressedOn = event == BACK_DOWN and top or nil
+    if event == BACK_DOWN or not top or top ~= from then return end
+    for i = #backLinks, 1, -1 do
+        local link = backLinks[i]
+        if GoesBack(link) and TopFrame(link) == top then return link:Click() end
+    end
+end
+
+local function WatchBack()
+    for _, link in ipairs(backLinks) do
+        if link:IsVisible() then
+            backEvents:RegisterEvent(BACK_DOWN)
+            backEvents:RegisterEvent(BACK_UP)
+            return
+        end
+    end
+    backEvents:UnregisterEvent(BACK_DOWN)
+    backEvents:UnregisterEvent(BACK_UP)
+    pressedOn = nil
+end
+
+function Parts.MouseBack(link, when)
+    if backWhen[link] ~= nil then return end
+    if not backEvents then
+        backEvents = CreateFrame("Frame")
+        backEvents:SetScript("OnEvent", OnBackEvent)
+    end
+    backWhen[link] = when or false
+    backLinks[#backLinks + 1] = link
+    link:HookScript("OnShow", WatchBack)
+    link:HookScript("OnHide", WatchBack)
+    WatchBack()
 end
 
 function Parts.IconButton(parent, onClick, texture, margin, tip)

@@ -307,10 +307,10 @@ NaowhForever_Combat/Blessings/
   (`STATUS_PIXELS`), so the blessing stays readable and the red count stands out against it. Only the class
   buttons get it: the aura, Righteous Fury and player list buttons stay red under Blizzard's aura display
   on purpose (see above), so an edge there would read missing while the buff is up.
-- The bar holds its first button, so a class joining or leaving never shifts the buttons already
-  there. Its place is saved by the corner its first button sits in (`blessPos`, from the screen centre:
-  BOTTOMLEFT growing right, BOTTOMRIGHT left, TOPLEFT down and BOTTOMLEFT up, each mirrored across by New
-  Rows Below), so new rows never move it; a spot the HUD Editor saves by its centre, or one saved
+- The bar holds its first button, so a class joining or leaving never shifts the buttons already there. Its
+  place is saved by the corner its first button sits in (`blessPos`, from the screen point the HUD Editor
+  picked: BOTTOMLEFT growing right, BOTTOMRIGHT left, TOPLEFT down and BOTTOMLEFT up, each mirrored across
+  by New Rows Below), so new rows never move it; a spot the HUD Editor saves by its centre, or one saved
   before by its edge, is turned into that corner once the bar has its size. That rewrite of `blessPos` is
   one way: the old point is not kept, and the bar sits where it did. Changing Growth Direction or New Rows
   Below keeps the bar where it is.

@@ -8,7 +8,7 @@ local settings = { enabled = true, waypoints = true, waypointZygor = false }
 local S = { Get = function(key) return settings[key] end, Set = function(key, on) settings[key] = on end }
 local frames, timers = {}, {}
 local current, writes, clears, refreshes = nil, 0, 0, 0
-local apply, rows
+local apply
 local hiddenValue = {}
 local ns = {
     QoLSettings = S, L = Identity, PlainText = Identity, Print = Noop,
@@ -147,15 +147,16 @@ RunTimers()
 Check(clears == 3 and current.title == "Manual pin", "losing the target preserves a manual pin")
 S.Set("waypointZygor", false)
 
-ns.MEDIA, ns.QoLConstants, ns.ShowUnlockMode, ns.HideUnlockMode = "", {}, Noop, Noop
+ns.MEDIA, ns.ShowUnlockMode, ns.HideUnlockMode = "", Noop, Noop
 ns.PolestarFollowable = function() return true end
-ns.Shared = { Style = {}, Places = {}, Settings = {
-    Group = Identity,
-    Page = function() return { Card = function(_, card) rows = card.rows end } end,
-} }
+ns.Shared = { Places = {} }
+Load("Shared/Style.lua")
+Load("NaowhForever_QoL/Constants.lua")
+Load("Shared/Settings/Settings.lua")
 local guideRows = {}
 Load("NaowhForever_QoL/Interface/Waypoints.lua")
-for _, row in ipairs(rows) do
+local card = ns.Shared.Settings.Page("QoL/Interface").cards.waypoints
+for _, row in ipairs(ns.Shared.Settings.Rows(card)) do
     if type(row) == "table" and row.key then guideRows[row.key] = row end
 end
 local zygor, polestar, rested = guideRows.waypointZygor, guideRows.waypointPolestar, guideRows.waypointRestedXP

@@ -10,7 +10,8 @@ local LOOKBACK = 40
 
 local FRAME_METHODS = { "SetScript", "Hide", "SetParent", "ClearAllPoints", "SetPoint",
     "SetAllPoints", "SetSize", "SetWidth", "SetHeight", "SetScale", "UnregisterAllEvents",
-    "UnregisterEvent", "RegisterEvent", "EnableMouse", "SetAttribute", "SetFrameStrata" }
+    "UnregisterEvent", "RegisterEvent", "EnableMouse", "SetAttribute", "SetFrameStrata", "SetPostItem",
+    "ClearPostItem", "SetDisplayMode", "SelectBrowseResult", "SendBrowseQuery" }
 
 local FRAME_FREE = { ["GameTooltip:Hide"] = true }
 
@@ -118,6 +119,7 @@ local function ReadGlobals()
 end
 
 local BLIZZARD = ReadGlobals()
+BLIZZARD.AuctionHouseFrame = true -- only reached through _G, so .luacheckrc has no entry for it
 assert(BLIZZARD.UIParent and BLIZZARD.GameTooltip, "read_globals has no game frames")
 
 local function Lines(path)

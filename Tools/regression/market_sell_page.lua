@@ -152,6 +152,7 @@ local function Setup(opts)
         return money
     end
     ns.Shared.Parts = {
+        BACK_BUTTON = "Button4",
         RowBands = function(row) row.stripe, row.hover = Frame("Texture", row), Frame("Texture", row) end,
         ItemIcon = function(parent)
             local icon = Frame("Frame", parent)
@@ -198,7 +199,8 @@ local function Setup(opts)
         return chart
     end }
     Load({ "NaowhForever_Market/View/Style.lua", "NaowhForever_Market/View/Listed.lua",
-        "NaowhForever_Market/View/Quantity.lua", "NaowhForever_Market/UI/Sell.lua" }, env)
+        "NaowhForever_Market/View/Quantity.lua", "NaowhForever_Market/UI/Sell.lua",
+        "NaowhForever_Market/UI/SellCover.lua" }, env)
     t.page = t.M.Pages.sell
     local holder = Frame("Frame")
     t.page.Build(holder)

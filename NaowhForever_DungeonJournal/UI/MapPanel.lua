@@ -144,6 +144,7 @@ local function BuildButtons()
     panel.classOnly = ns.Button(panel, "", BUTTON_W, BUTTON_H, ToggleClass)
     panel.back = ns.Button(panel, TEXT_BACK, BACK_W, BUTTON_H, Back)
     panel.back:SetPoint("RIGHT", panel.classOnly, "LEFT", -BUTTON_GAP, 0)
+    J.View.Parts.MouseBack(panel.back)
 end
 
 local function Build()

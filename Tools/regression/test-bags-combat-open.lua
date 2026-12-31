@@ -11,6 +11,7 @@ local settings = { categories = false, reagentSection = true, keyringSection = t
     barMode = "always", font = "", goldSize = 12, slotSize = 37, spacing = 4 }
 local fighting, sorting, holding, behind, quiver = false, false, nil, nil, nil
 local fresh, held = {}, {}
+local note, repaint, gold = nil, nil, { r = 1, g = 1, b = 1 }
 local frames, timers, made = {}, {}, {}
 local B, changed, shown
 local avoided = 0
@@ -47,7 +48,11 @@ local function Window()
     return w
 end
 local function Labelled() return With("label") end
-local function Note() return With("text") end
+local function Note()
+    note = With("text")
+    note.text.SetTextColor = function(self, r, g, b) self.color = r .. "," .. g .. "," .. b end
+    return note
+end
 local function NewButton(_, bag, slot)
     local button = Region()
     button.bag, button.slot, button.blocked = bag, slot, fighting
@@ -75,7 +80,7 @@ B = { C = setmetatable({ BAGS = { BACKPACK, FIRST_BAG }, REAGENT_BAG = REAGENT, 
         { __index = function() return 1 end }),
     Settings = { Get = function(key) return settings[key] end, OnChange = function(fn) changed = fn end },
     Button = { New = NewButton, Locked = function(button) button.locked = true end }, Items = { SetsChanged = noop, QuestsChanged = noop, LooksChanged = noop }, Sorter = { Blocked = noop, Running = function() return sorting end }, Lock = { OnChange = noop },
-    Themes = { Paint = noop, OnChange = noop, FooterColors = noop },
+    Themes = { Paint = noop, OnChange = function(fn) repaint = fn end, FooterColors = noop, Gold = function() return gold end },
     Layout = { New = function(content, kind)
         local v = { content = content }
         shown = kind and v or shown
@@ -83,7 +88,7 @@ B = { C = setmetatable({ BAGS = { BACKPACK, FIRST_BAG }, REAGENT_BAG = REAGENT, 
     end, Reset = noop, Dim = noop, Forget = noop, Rerank = noop, Settle = noop, Loaded = noop, Catch = noop,
         EachBehind = function(_, fn) if behind then fn(behind, behind.bag, behind.slot) end end,
         Done = noop, Placed = function() return {} end, Section = function() return 0 end,
-        IsAmmoBag = function(bag) return bag == quiver end, Plain = DrawBags, ByBag = DrawByBag },
+        IsAmmoBag = function(bag) return bag == quiver end, Stacks = function(f) return (f.stack or 1) > 1 end, Plain = DrawBags, ByBag = DrawByBag },
     BagBar = { New = Region, Arrow = Labelled, AlignTitle = noop, Set = noop, Paint = noop, Width = function() return 100 end },
     Mover = { Where = noop, Busy = noop }, QuickBar = { Update = function() return 0 end, Hold = function(height) return height end, Reset = noop }, Tray = { Avoid = function() avoided = avoided + 1 end }, WorthBar = { Update = function() return 0 end }, Takeover = {}, Sections = { Any = noop } }
 local rereads = 0
@@ -301,5 +306,12 @@ sizes[FIRST_BAG] = 24
 B.Window.Close()
 Fire("BAG_UPDATE_DELAYED")
 check("turned off, it stops listening", #made == Slots() - 4)
+
+if not B.Window.IsShown() then B.Window.Open() end
+local drawn = draws
+check("the gold has its color", note.text.color == "1,1,1")
+gold = { r = 1, g = 0, b = 0.5 }
+repaint()
+check("a new Gold Color shows at once, without a new layout", note.text.color == "1,0,0.5" and draws == drawn)
 
 print(("test-bags-combat-open: %d checks passed"):format(checks))

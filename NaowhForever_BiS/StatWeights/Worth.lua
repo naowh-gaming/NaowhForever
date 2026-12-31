@@ -294,6 +294,13 @@ function SW.OwnHit()
     return hit, GetCombatRatingBonus(CR_HIT_SPELL) + GetSpellHitModifier()
 end
 
+function SW.HitRoom(kind, off)
+    ReadHit()
+    return math.max(HitCap(kind, off) - (hitNow[kind] - hitGear[kind]), 0)
+end
+
+SW.HIT_KINDS = HIT_KINDS
+SW.HitOf = HitOf
 SW.MIN_GAIN = MIN_GAIN
 SW.Stats = Stats
 SW.Worth = Worth

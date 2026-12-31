@@ -27,6 +27,15 @@ local SORTERS = { { nf = "NF", blizzard = "The Game's" }, { "nf", "blizzard" } }
 local ORDERS = { { type = "Type", quality = "Quality", ilvl = "Item Level", name = "Name", value = "Value" },
     { "type", "quality", "ilvl", "name", "value" } }
 
+local function Follows(key, themed)
+    return function()
+        local c = themed()
+        return c.r, c.g, c.b, 1
+    end, function(r, g, b) S.Set(key, { r = r, g = g, b = b }) end
+end
+local GetGold, SetGold = Follows("goldColor", B.Themes.Gold)
+local GetCategory, SetCategory = Follows("categoryColor", B.Themes.Header)
+
 local function Enabled()
     return B.On()
 end
@@ -103,6 +112,8 @@ page:Card({
           help = "Item tooltips show which of your characters and guild banks hold the item, and how many." },
         { key = "quickActions", label = "Quick Actions", toggle = true, needs = Enabled, why = OFF,
           help = "Adds a button that disenchants, comprehends or picks the lock of the next item with each click." },
+        { key = "withCharacter", label = "Open With Character Window", toggle = true, needs = Enabled, why = OFF,
+          help = "Your bags open and close with your character window." },
         { key = "dock", label = "Dock Bag Space", toggle = true, needs = Enabled, why = OFF,
           help = "Bag Space sits against the bag window while it is open." },
     },
@@ -165,6 +176,12 @@ page:Card({
         { key = "markSize", label = "Item Level and BoE Size", slider = TEXT_RANGE, needs = Enabled, why = OFF },
         { key = "cooldownSize", label = "Cooldown Text Size", slider = TEXT_RANGE, needs = Enabled, why = OFF },
         { key = "goldSize", label = "Gold Size", slider = TEXT_RANGE, needs = Enabled, why = OFF },
+        { key = "goldColor", label = "Gold Color", colour = true, needs = Enabled, why = OFF,
+          get = GetGold, set = SetGold, help = "Colors your gold, tracked balances and Bag Worth; follows your bag theme until you pick one." },
+        { key = "categorySize", label = "Category Size", slider = TEXT_RANGE, needs = Enabled, why = OFF,
+          help = "Sizes the section titles in your bags and bank." },
+        { key = "categoryColor", label = "Category Color", colour = true, needs = Enabled, why = OFF,
+          get = GetCategory, set = SetCategory, help = "Follows your bag theme until you pick one." },
         { key = "freeSize", label = "Empty Count Size", slider = TEXT_RANGE, needs = Enabled, why = OFF },
         { key = "bagCountSize", label = "Bag Bar Count Size", slider = TEXT_RANGE, needs = Enabled, why = OFF },
         { key = "specialtyColors", label = "Color Special Bag Slots", toggle = true, needs = Enabled, why = OFF },
@@ -181,7 +198,7 @@ page:Card({
         { key = "hideEmpty", label = "Hide Empty Sections", toggle = true, needs = Enabled, why = OFF,
           help = "The sections you made stay out of sight until something goes in them." },
         { key = "combineStacks", label = "Combine Stacks", toggle = true, needs = Enabled, why = OFF,
-          help = "The bag window shows each item once with the count of all its stacks." },
+          help = "The bag window shows each item once with the count of all its stacks, and soul shards as one." },
         { key = "fillTopDown", label = "Fill From the Top", toggle = true, needs = Enabled, why = OFF,
           help = "In one grid, your first slot is top left; off, it is bottom right." },
     },

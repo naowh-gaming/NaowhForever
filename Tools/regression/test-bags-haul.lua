@@ -11,9 +11,10 @@ local function Check(label, ok, detail)
 end
 
 local POUCH, REAGENTS, BANK, ACCOUNT = 1, 5, 6, 20
-local SHOT, PELLET, SWORD, HERB = 2512, 2519, 2488, 2447
+local SHOT, PELLET, SWORD, HERB, SHARD = 2512, 2519, 2488, 2447, 6265
 local ITEMS = { [SHOT] = { stack = 200, class = 6, ammo = true }, [PELLET] = { stack = 200, class = 6, ammo = true },
-    [SWORD] = { stack = 1, class = 2 }, [HERB] = { stack = 20, class = 7, reagent = true } }
+    [SWORD] = { stack = 1, class = 2 }, [HERB] = { stack = 20, class = 7, reagent = true },
+    [SHARD] = { stack = 1, class = 15 } }
 local STEP = 41
 
 local bags, pending, timers, frames = {}, {}, {}, {}
@@ -87,18 +88,18 @@ function Frame:RegisterEvent(name) self.events[name] = true end
 function Frame:UnregisterAllEvents() self.events = {} end
 function Frame:GetUnboundedStringWidth() return 0 end
 
-local values = { ammoSection = true, ammoBag = true, fillTopDown = true }
+local values = { ammoSection = true, ammoBag = true, fillTopDown = true, categorySize = 11 }
 local ns = {
     L = function(s) return s end, Print = function() end, THEME = { accent = { r = 0, g = 0, b = 1 } },
     Font = function() return NewFrame() end, AccountSettings = function() return {} end,
-    Shared = { Bags = {}, Style = { SMALL_SIZE = 11 }, CharacterData = function() return {} end },
+    Shared = { Bags = {}, Style = { SMALL_SIZE = 11, TEXT_SIZE = 12 }, CharacterData = function() return {} end },
     Bags = {},
 }
 local B = ns.Bags
 B.Settings = { Get = function(k) return values[k] end, Set = function(k, v) values[k] = v end }
 B.On = function() return true end
 B.Lock = { Pinned = function() return false end }
-B.Themes = { Header = function() return { r = 1, g = 1, b = 1 } end }
+B.Themes = { OnChange = function() end, Header = function() return { r = 1, g = 1, b = 1 } end }
 B.Items = { Fresh = function(f) return f end }
 local sections, pins = {}, {}
 B.Sections = {
@@ -513,6 +514,42 @@ Settle()
 Check("nor with a stack there already", not clash and Count(SHOT, true) == 380, Count(SHOT, true))
 gap = nil
 
+-- Soul shards never stack, but show as one tile with how many you have, and go as one.
+Reset(Items(SHARD, 1, 1, 0, 1, 1), {}, Items(HERB, 0))
+now, n = Tile(SHARD)
+Check("soul shards show as one tile with their count", n == 1 and totals[now] == 4)
+x, y = now.x, now.y
+bags[0][3] = { id = SHARD, count = 1 }
+Settle()
+now, n = Tile(SHARD)
+Check("one more only raises it", n == 1 and totals[now] == 5 and now.x == x and now.y == y)
+bags[now.bag][now.slot] = nil
+Settle()
+now, n = Tile(SHARD)
+Check("one used only lowers it", n == 1 and totals[now] == 4 and now.x == x and now.y == y)
+bags[BANK] = { size = 6 }
+B.Grid.Slot(BANK, 2)
+Drag(now, At(BANK, 2))
+Settle()
+local banked = 0
+for slot = 1, 6 do if bags[BANK][slot] then banked = banked + 1 end end
+Check("dragged to the bank, all of them go, each to a slot of its own", banked == 4 and Count(SHARD) == 4 and not Tile(SHARD), banked)
+Reset(Items(SHARD, 1, 1), {}, Items(SWORD, 1))
+Check("two swords are still two tiles", select(2, Tile(SHARD)) == 1)
+bags[2][1], bags[2][2] = { id = SWORD, count = 1 }, { id = SWORD, count = 1 }
+Settle()
+Check("as nothing else that doesn't stack is combined", select(2, Tile(SWORD)) == 2)
+Reset(Items(SHARD, 1, 1), {}, Items(SHARD, 1))
+Drag(Tile(SHARD, true), Tile(SHARD))
+Settle()
+Check("one dropped on the tile joins it instead of swapping", Count(SHARD) == 3 and totals[Tile(SHARD)] == 3 and not cursor)
+for _, bag in ipairs({ 0, 2 }) do for slot = 1, bags[bag].size do bags[bag][slot] = { id = SHARD, count = 1 } end end
+bags[REAGENTS][1] = { id = SHARD, count = 1 }
+Settle()
+Drag(Tile(SHARD, true), Tile(SHARD))
+Settle()
+Check("with no slot free, none is lost", Count(SHARD) == 12 and Count(SHARD, true) == 1 and not cursor)
+
 -- What ends it.
 Reset(Items(SHOT, 200, 200, 200), {})
 Drag(Tile(SHOT), At(POUCH, 1))
@@ -550,7 +587,7 @@ Check("a bag that refuses leaves nothing on the cursor", Count(SHOT, true) == 20
 -- behind one than there are empty slots after your last item: the grid is then shorter. Every other run has a section of
 -- yours, as the grid then keeps an order of its own while it is open.
 local SLOTS, SEEDS, STEPS = 18, 60, 25
-local IDS = { SHOT, PELLET, HERB, SWORD }
+local IDS = { SHOT, PELLET, HERB, SWORD, SHARD }
 for seed = 1, SEEDS do
     math.randomseed(seed)
     sections = seed % 2 == 0 and { { id = "none" } } or {}
@@ -560,7 +597,7 @@ for seed = 1, SEEDS do
     for _, bag in ipairs({ 0, 1, 2 }) do
         for slot = 1, bags[bag].size do
             if math.random() < 0.55 then
-                local id = IDS[math.random(bag == POUCH and 2 or 4)]
+                local id = IDS[math.random(bag == POUCH and 2 or 5)]
                 local most = ITEMS[id].stack
                 bags[bag][slot] = { id = id, count = math.random() < 0.4 and most or math.random(most) }
             end

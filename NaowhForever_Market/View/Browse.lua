@@ -109,6 +109,8 @@ function Browse.AddSelected()
     Browse.AddToCart(id and id > 0 and C_AuctionHouse.MakeItemKey(id) or nil)
 end
 
+local PickCategory
+
 local function RowClicked(row, button)
     if IsModifiedClick() then
         local key = row.itemKey
@@ -118,8 +120,10 @@ local function RowClicked(row, button)
     end
     if button == "RightButton" then return Browse.AddToCart(row.itemKey) end
     if compact then
-        if not C_AuctionHouse.GetItemKeyInfo(row.itemKey) then return ns.Print("Item details are loading. Try again shortly.") end
-        return _G.AuctionHouseFrame:SelectBrowseResult(row.result)
+        local info = C_AuctionHouse.GetItemKeyInfo(row.itemKey)
+        if not info then return ns.Print("Item details are loading. Try again shortly.") end
+        search:SetText(info.itemName)
+        return PickCategory(ALL)
     end
     Browse.Pick(row.itemKey)
 end
@@ -156,7 +160,7 @@ local function PaintRow(row, i)
     local result = results[i]
     local name, color, icon = KeyLook(result.itemKey)
     local moved = row.itemKey ~= result.itemKey
-    row.itemKey, row.result = result.itemKey, result
+    row.itemKey = result.itemKey
     row.stripe:SetShown(i % 2 == 0)
     row.picked:SetShown(not compact and SameKey(picked.itemKey, result.itemKey))
     row.icon.texture:SetTexture(icon or C_Item.GetItemIconByID(result.itemKey.itemID))
@@ -267,7 +271,7 @@ local function IsCategory(key)
     return category == key
 end
 
-local function PickCategory(key)
+function PickCategory(key)
     category = key
     picker._refreshLabel()
     Run()
@@ -523,12 +527,12 @@ function Browse.Attach(page, column, bought, deal)
         active = true
         Results.Start()
         if compact then
+            Results.Sync()
             local current = Searches.Current()
             search:SetText(current and current.text or "")
             category = current and current.cat and table.concat(current.cat, PATH_JOIN) or ALL
             if category ~= ALL then labels[category] = Searches.CategoryName(current) or TEXT_ALL_CATEGORIES end
             picker._refreshLabel()
-            Results.Sync()
         end
         if not compact then Listings.Start() end
         events:RegisterEvent("ITEM_KEY_ITEM_INFO_RECEIVED")

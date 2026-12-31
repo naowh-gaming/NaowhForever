@@ -4,6 +4,29 @@ Buff and consumable reminders, the Campfire and Low Health. Its settings page is
 AuraBuffs/Settings (`/nfbuffs`, its minimap and Top Bar button). Its on/off switches and their
 defaults come from `ns.FEATURES.auraBuffs`.
 
+- **Conjured Items** (suggested by Ns, idea by Everrey) is off by default. Enable it on the
+  Buff Reminders page as a Mage or Warlock. Join a party or raid, or turn on Show While Solo
+  to prepare. Move the row in the HUD Editor. Combat hides it.
+  - Left-click an empty icon to create one Healthstone or cast your highest known food or
+    water spell. Shift-left-click stocked food or water outside trade to make more. The icon
+    number counts items. The label counts available full stacks or remaining Soul Shards.
+    Below the shard threshold (default 5), making stones pauses. An existing stone still trades.
+  - Target a group member in range and left-click a stocked icon to open the trade.
+  - Turn on Fill Trades Automatically to add your stone, or water and food up to their limits,
+    whenever a trade with a group member opens, whoever opened it. Each trade is filled once, so
+    a stack you take back out stays out. Warriors and Rogues get no water. An imported profile
+    leaves it off unless you tick it under Also Import.
+  - Otherwise, left-click Add in the open trade for one full stack or one stone at a time.
+    Set separate water and food limits. There are six exchange slots in total. Hover for the bag
+    location or use Manual Placement Only and drag the stack. Right-click to review. Always
+    inspect the partner and both offers and confirm through Blizzard's Trade button.
+  - The helper stops for money, incoming items, enchants, unrelated items and unreadable offers.
+    Protect and Display Only exclude items. A rejected placement switches to manual placement for
+    that trade. No trade action casts an item-use spell or accepts the offer.
+  - Enable Announcement Menu and right-click outside trade to preview an available message.
+    Select Say, Raid or Copy. The Mage threshold counts full stacks per item. Warlocks can
+    report a low shard count or offer an available stone. Sending needs a group and has a
+    30-second pause between messages. No chat is sent automatically.
 - **Buffs & Consumables:** a row of icons for missing food, flask, elixir and scroll buffs, the Dire Maul
   drinks, Jujus, Zanza, Blasted Lands items, hit foods, Bogling Root and Dragonbreath Chili you carry (Other Buffs Reminder, off by default),
   class buffs missing in your group, and your own class buff (armor, Inner
@@ -51,6 +74,7 @@ NaowhForever_Combat/AuraBuffs/
     BuffReminders.lua          the spells and items behind the buff reminders (ns.BuffReminderData)
     Campfire.lua               the camp auras and each camp feature's bonus, by spell ID (A.CampData)
   BuffReminders.lua            which consumables and class buffs are missing (A.Buffs)
+  Conjured.lua                 inventory, creation checks and single-stack placement (A.Conjured)
   CampReader.lua               which camp bonuses you have, from their auras and Camp Benefits'
                                tooltip, and their labels (A.Camp)
   LowHealth.lua                the item to offer and the curve that shows it (A.LowHealth)
@@ -72,6 +96,8 @@ NaowhForever_Combat/AuraBuffs/
     BuffMenu.lua               the carried items a buff reminder offers, as secure buttons
     BuffReminders.lua          the buff reminder row on screen
     BuffsCard.lua              the Buffs & Consumables card
+    Conjured.lua               conjure buttons, trade progress and announcements
+    ConjuredCard.lua           the Conjured Items card
   Media/CampfireHD.tga         the campfire icon's art (View/CampIcon.lua)
   README.md                    this file
 ```
@@ -666,8 +692,8 @@ NaowhForever_Combat/AuraBuffs/
   and Discovery's tracker is already the Sleeping Bag. The HUD Editor shows it whenever it is
   carried, with or without a campfire in range; leaving it hides the bag's plate at once, even in
   combat, as the plate is not a protected frame.
-- Undo, Revert and layouts never put the bag back beside the fire: they keep only elements placed
-  on the screen centre, and a following bag is placed from the fire. Sleeping Bag Position does.
+- Undo, Revert and layouts never put the bag back beside the fire: they leave a following bag out,
+  since putting back a spot saves it as the bag's own. Sleeping Bag Position does.
 - `CAMP_BAG_SCALE` makes the bag about half the fire, as in Jason's mockup; `CAMP_BAG_FALLBACK_ICON`
   is the question mark, shown until the client has the bag's icon.
 - Well-Rested (429959, read in game 2026-10-20) is the bag's stacking buff: three stacks, two

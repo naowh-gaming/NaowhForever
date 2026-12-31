@@ -107,16 +107,25 @@ local function CosmeticEnter(button)
     GameTooltip:Show()
 end
 
-local function EmptyTip(label)
-    GameTooltip:SetText(label, TITLE_RGB.r, TITLE_RGB.g, TITLE_RGB.b)
+local function ShownTip(doll, slot, pick, label)
+    local worn = doll.look == "now" and Items.WornLink(slot)
+    GameTooltip_SuppressAutomaticCompareItem(GameTooltip)
+    if worn then
+        GameTooltip:SetHyperlink(worn)
+    elseif pick and doll.look == "bis" then
+        GameTooltip:SetItemByID(pick)
+    else
+        GameTooltip:SetText(label, TITLE_RGB.r, TITLE_RGB.g, TITLE_RGB.b)
+    end
+end
+
+local function EmptyTip()
     GameTooltip:AddLine(TEXT_PICK_BIS, T.accentSoft.r, T.accentSoft.g, T.accentSoft.b)
     GameTooltip:Show()
 end
 
 local function PicksTip(doll, slot, picks, label)
     local soft, muted = T.accentSoft, T.muted
-    GameTooltip_SuppressAutomaticCompareItem(GameTooltip)
-    GameTooltip:SetItemByID(picks[1])
     GameTooltip:AddLine(BLANK)
     GameTooltip:AddLine(TEXT_YOUR_PICKS:format(label), soft.r, soft.g, soft.b)
     for rank, id in ipairs(picks) do
@@ -140,7 +149,8 @@ local function SlotEnter(button)
     local picks = B.Picks(doll.list, slot, doll.picks)
     local label = Items.SlotName(slot)
     if not Tip(button, "ANCHOR_RIGHT") then return end
-    if not picks[1] then return EmptyTip(label) end
+    ShownTip(doll, slot, picks[1], label)
+    if not picks[1] then return EmptyTip() end
     if doll.look == "now" and slot ~= RANGED then TryOn(doll.model, slot, picks[1]) end
     PicksTip(doll, slot, picks, label)
 end

@@ -437,8 +437,8 @@ local function OnReceiveDrag()
     AddItem(id)
 end
 
-local function DropClick()
-    if GetCursorInfo() then OnReceiveDrag() end
+local function DropClick(_, button)
+    if button ~= Parts.BACK_BUTTON and GetCursorInfo() then OnReceiveDrag() end
 end
 
 local function FitPicker()

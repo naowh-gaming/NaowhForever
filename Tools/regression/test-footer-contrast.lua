@@ -1,12 +1,13 @@
 -- Loads the shared text parts (Shared/UI/Text.lua) and the Bags module's themes (NaowhForever_Bags/Rules/Themes.lua)
 -- and checks the bag window's footer colors: the brand, its accent word, and the gold and free text all reach 7:1
--- against each bag theme's background, a color that already does is left alone, and the colors follow a theme change.
+-- against each bag theme's background, a color that already does is left alone, and the colors follow a theme change. A Gold
+-- Color or Category Color you pick replaces the theme's for the gold or the section titles alone.
 -- Run from the repo root: lua Tools/regression/test-footer-contrast.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
 
 local MIN = 7
-local values = {}
+local values, changed = {}, nil
 local T = {
     bg = { r = 0x19 / 255, g = 0x1b / 255, b = 0x1d / 255 },
     fg = { r = 0xf0 / 255, g = 0xf1 / 255, b = 0xf3 / 255 },
@@ -21,7 +22,7 @@ local ns = {
 }
 ns.Bags = { Settings = {
     Get = function(k) return values[k] end,
-    OnChange = function() end,
+    OnChange = function(fn) changed = fn end,
 } }
 local env = setmetatable({ _G = { NaowhForever = ns }, NaowhForever = ns }, { __index = _G })
 local function Load(path)
@@ -57,5 +58,26 @@ values.theme = "nf"
 Themes.Repaint()
 local fg = Themes.FooterColors().fg
 Check("a color that already passes is kept", fg.r == T.fg.r and fg.g == T.fg.g and fg.b == T.fg.b)
+
+local repaints = 0
+Themes.OnChange(function() repaints = repaints + 1 end)
+for _, id in ipairs({ "nf", "blizzard", "flat" }) do
+    values.theme, values.goldColor, values.categoryColor = id, false, false
+    changed("theme")
+    local gold, titles = Themes.Gold(), Themes.Header()
+    Check("until you pick them, the gold and the titles have the theme's colors", gold == Themes.FooterColors().muted
+        and titles == (Themes.Current().look.header or T.muted))
+    local before = repaints
+    values.goldColor = { r = 1, g = 0, b = 0 }
+    changed("goldColor")
+    Check("a Gold Color is used as picked, for the gold alone", Themes.Gold() == values.goldColor
+        and Themes.Header() == titles and Themes.FooterColors().muted ~= values.goldColor and repaints == before + 1)
+    values.categoryColor = { r = 0, g = 0, b = 1 }
+    changed("categoryColor")
+    Check("and a Category Color for the titles alone", Themes.Header() == values.categoryColor
+        and Themes.Gold() == values.goldColor and repaints == before + 2)
+    changed("goldSize")
+    Check("other settings repaint nothing", repaints == before + 2)
+end
 
 print(("PASS footer contrast: %d checks"):format(checks))

@@ -62,6 +62,7 @@ function Frame:IsShown() return self.shown == true end
 function Frame:SetPoint(_, relative, _, x, y) self.relative, self.x, self.y = relative, x, y end
 function Frame:SetShown(v) self.shown = v end
 function Frame:SetText(text) self.text = text end
+function Frame:SetHeight(height) self.height = height end
 function Frame:GetUnboundedStringWidth() return 0 end
 local function NewFrame() return setmetatable({}, Frame) end
 
@@ -72,7 +73,7 @@ local ns = {
     AccountSettings = function() return account end,
     Print = function() end,
     THEME = { accent = { r = 0, g = 0, b = 1 } },
-    Font = function() return NewFrame() end,
+    Font = function() return NewFrame() end, UIFontPath = function() return "font" end,
     UI = { ModuleSettings = function(_, defaults)
         local S = {}
         function S.Get(k) if values[k] == nil then return defaults[k] end return values[k] end
@@ -83,7 +84,7 @@ local ns = {
         return S
     end },
     FEATURES = { bags = { enabled = true } },
-    Shared = { Bags = {}, Style = { SMALL_SIZE = 11 }, CharacterData = function() return charData end },
+    Shared = { Bags = {}, Style = { SMALL_SIZE = 11, TEXT_SIZE = 12 }, CharacterData = function() return charData end },
 }
 local env = setmetatable({
     _G = { NaowhForever = ns },
@@ -308,7 +309,7 @@ Sec.SetNoSort("bags", healing, false)
 -- Layout: stub buttons in place of the game's.
 local buttons = {}
 local STEP, GAP = 41, 4
-B.Themes = { Header = function() return { r = 1, g = 1, b = 1 } end }
+B.Themes = { OnChange = function() end, Header = function() return { r = 1, g = 1, b = 1 } end }
 local Dropped, taking
 B.Button = { Free = function() end, Held = function() return taking end, OnDrop = function(fn) Dropped = fn end }
 function B.Button.Total() end
@@ -388,6 +389,26 @@ local function After(v, columns)
     return Snapshot(v, h)
 end
 
+-- With Category Size up, every By Bag title takes that much more room, and nothing is left behind at the default.
+local function Taller(label, v, draw)
+    local function Shown()
+        Layout.Reset(v)
+        local h, titles = draw(), 0
+        Layout.Done(v)
+        for key in pairs(v.used) do
+            titles = titles + 1
+            Check(label .. ": its row fits it", v.headers[key].height == C.LABEL_H + math.max(0, (values.categorySize or 11) - 11))
+        end
+        return Snapshot(v, h), h, titles
+    end
+    local usual, h, titles = Shown()
+    values.categorySize = 18
+    local _, tall = Shown()
+    Check(label .. ": bigger titles move what is under them down", titles > 0 and tall == h + 7 * titles)
+    values.categorySize = nil
+    Check(label .. ": and back at the default it is as it was", Shown() == usual)
+end
+
 -- With no sections: By Bag as it was, in both windows.
 values.bagSections, values.bagPins = nil, nil
 Reset({ [0] = 6, [1] = 4, [2] = 0, [3] = 0, [4] = 0, [REAGENT_BAG] = 3 })
@@ -432,6 +453,12 @@ values.ammoBag = true
 After(bagView, 4)
 Check("and so does By Bag once it is shown", #Layout.Bags(bagView, true) == 6)
 bags[1].family = 32
+for _, folded in ipairs({ true, false }) do
+    values.ammoFolded = folded
+    Taller("ammo" .. (folded and ", folded" or ""), bagView, function()
+        return Layout.ByBag(bagView, C.BAGS, 4, C.PAD, nil, REAGENT_TAIL)
+    end)
+end
 values.ammoBag, values.ammoFolded, env.bit.band = nil, nil, oldBand
 
 Reset({ [BANK_1] = 5, [BANK_2] = 5 })
@@ -449,6 +476,8 @@ Reset({ [0] = 4, [1] = 0, [2] = 0, [3] = 0, [4] = 0, [REAGENT_BAG] = 3 })
 Put(0, 1, 2488); Put(0, 2, 118, 1); Put(0, 3, 858, 1); Put(REAGENT_BAG, 1, 4865, 3); Put(REAGENT_BAG, 2, 2447, 5)
 local heals = Sec.Add("bags", "Heals", "healing")
 local mats = Sec.Add("bags", "Mats", "peacebloom")
+Layout.Reset(bagView)
+Taller("your sections", bagView, function() return Layout.ByBag(bagView, C.BAGS, 4, C.PAD, nil, REAGENT_TAIL) end)
 Layout.Reset(bagView)
 local h = Layout.ByBag(bagView, C.BAGS, 4, C.PAD, nil, REAGENT_TAIL)
 Layout.Done(bagView)

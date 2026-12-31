@@ -38,8 +38,8 @@ local function Label(title, count)
     return label
 end
 
-local function SectionClicked(row)
-    if row.onToggle then row.onToggle() end
+local function SectionClicked(row, button)
+    if row.onToggle and button ~= Parts.BACK_BUTTON then row.onToggle() end
 end
 
 local function SectionLinkClicked(link)
