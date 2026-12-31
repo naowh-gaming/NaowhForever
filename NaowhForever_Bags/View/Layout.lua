@@ -999,6 +999,7 @@ local function FlipAmmo(sign)
 end
 
 local function SignEnter(sign)
+    sign.underline:Hide()
     GameTooltip:SetOwner(sign, "ANCHOR_TOP")
     GameTooltip:SetText(sign.once and TEXT_SPLIT_TIP or TEXT_JOIN_TIP)
     GameTooltip:Show()

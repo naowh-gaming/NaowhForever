@@ -87,7 +87,7 @@ local ns = {
     Shared = { Bags = {}, Style = { SMALL_SIZE = 11, TEXT_SIZE = 12 }, CharacterData = function() return charData end,
         Parts = { Link = function(parent, click)
             local f = NewFrame()
-            f.scripts, f.click = {}, click
+            f.scripts, f.click, f.underline = {}, click, NewFrame()
             function f.GetParent() return parent end
             function f.SetPoint(self, _, left) self.left = left end
             function f.SetHitRectInsets(self, left) self.reach = left end
@@ -763,7 +763,9 @@ do
         Ammo("the sign turns just your ammo the other way", not combine)
         local tip = env.GameTooltip
         Check("the sign's tip goes when you click it" .. how, not tip.shown)
+        name.sign.underline.shown = true
         name.sign.scripts.OnEnter(name.sign)
+        Check("pointed at, it has no line under it" .. how, not name.sign.underline.shown)
         Check("pointed at, it says what it does" .. how, tip.shown and tip.owner == name.sign
             and tip.text == (combine and "Show each kind of ammo once" or "Show every stack of ammo"))
         name.sign.scripts.OnLeave(name.sign)
