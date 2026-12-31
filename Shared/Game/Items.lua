@@ -44,6 +44,8 @@ local function LineStart(format)
 end
 
 local LOOTED, HANDED = LineStart(LOOT_ITEM_SELF), LineStart(LOOT_ITEM_PUSHED_SELF)
+local THEIRS = type(LOOT_ITEM) == "string"
+    and "^" .. LOOT_ITEM:gsub("%%%d%$", "%%"):gsub("[%(%)%.%+%-%*%?%[%]%^%$]", "%%%0"):gsub("%%s", "(.+)") .. "$"
 
 local function Starts(text, start)
     return start ~= nil and text:find(start, 1, true) == 1
@@ -127,6 +129,16 @@ function Items.YourLoot(text, handed)
     if not (Starts(text, LOOTED) or (handed and Starts(text, HANDED))) then return end
     local link, id = text:match(LOOT_LINK)
     return link, tonumber(id)
+end
+
+function Items.GroupLoot(text)
+    local link, id = Items.YourLoot(text)
+    if link then return link, id, UnitName("player") end
+    if not THEIRS or issecretvalue(text) or type(text) ~= "string" then return end
+    local first, second = text:match(THEIRS)
+    link, id = text:match(LOOT_LINK)
+    if not (first and link) then return end
+    return link, tonumber(id), first:find("|H", 1, true) and second or first
 end
 
 local libraryBooks = {}

@@ -2,6 +2,60 @@
 
 ## Unreleased
 
+## 3.4.0
+
+### Added
+- Battleground History: each match shows the reputation you earned, and each battleground your
+  average a match (/nf > PvP > Battlegrounds).
+
+### Changed
+- The Market: clicking an item under Up Next picks it on the panel only, and no longer shows it in
+  Blizzard's Sell tab.
+- The Market: a search leaves Blizzard's window on the tab it is on, and a chat line says how to see
+  the results.
+- The Market: clicking a result under Advanced Filters searches for it by name.
+- The Market: after a post from the panel, Blizzard's sell form is covered until you right-click
+  another item.
+- Professions: Search AH looks in every category and quality and leaves Blizzard's window on the tab
+  it is on. A chat line says how to see the results.
+
+### Fixed
+- Professions: picking a SkillUp Forever, Commissions Forever or Tradewind Forever tab shows its
+  page again, instead of leaving it behind the profession window.
+- Professions: the Crafting Queue no longer blocks your keyboard on druids.
+- Dungeon Journal: Seeking the Kor Gem (Alliance paladins, Blackfathom Deeps) counts as done once
+  The Test of Righteousness is done, instead of staying on "To pick up".
+- Quest List: quests that are part of another quest, like Seeking the Kor Gem, say "Not offered any
+  more" and lose their ! on the map once that quest is done.
+- Separators between facts are a hyphen instead of a middle dot, which showed as an empty box in
+  Russian.
+- BiS List: in languages with longer text, the Waypoint link no longer covers the gain beside it,
+  and the hint under your character wraps instead of running over the gear slots.
+- Buff Reminders: Elixir of the Sages keeps reminding you under Arcane Intellect for its Spirit, and
+  under Divine Spirit for its Intellect. It stops only when both are covered.
+- Buff Reminders: Elixir of the Owl, Elixir of Sages and Elixir of the Whale keep reminding you for
+  their crit under Arcane Intellect or Divine Spirit, unless you carry a crit elixir that counts in
+  full.
+- Buff Reminders: a Scroll of Spirit no longer reminds you while Elixir of the Sages is up.
+- Quest List: quests that are part of another quest, like Guarded Thunderbrew Barrel, only show as
+  available, with a ! on the map, while that quest is in your log.
+- BiS List: the spec tabs and Generate BiS List work again when Naowh Forever: BiS Data was turned
+  off in the AddOns list. Professions, The Market and the Dungeon Journal turn their data back on
+  the same way, and a chat line says so if it can't load.
+- Quest List: Distracting Jarven in Dun Morogh shows as available, with a ! on the map, while Bitter
+  Rivals is in your log.
+- Quest List: Binding the Dreadnaught no longer says "Repeatable" and counts toward Eastern
+  Plaguelands.
+- Quest List: The Tome of Divinity, What Is Going On? and Aurius' Reckoning no longer stay on "Needs
+  an earlier quest" once you hand in the repeatable quest before them.
+- The Market: using an item from your bags no longer asks to disable The Market after a visit to the
+  auction house.
+- Professions: using an item from your bags is no longer blocked after searching the auction house
+  with Search AH, a Shift-click or Disenchant Deals.
+- Professions: a Search AH click while the auction house is busy is no longer lost.
+- Dungeon Journal: a boss's kill history shows the items handed out under Master Loot and who got
+  them.
+
 ## 3.3.0
 
 ### Added

@@ -315,8 +315,8 @@ local function OnSearch(text)
     if view then view:Redraw() end
 end
 
-local function DropClick()
-    if GetCursorInfo() then Drop() end
+local function DropClick(_, button)
+    if button ~= Parts.BACK_BUTTON and GetCursorInfo() then Drop() end
 end
 
 local function OnScrapChange()

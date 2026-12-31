@@ -230,6 +230,13 @@ view:Redraw()
 check("and still closes its own row's tooltip", tooltip.shown == false)
 ---@diagnostic disable-next-line: duplicate-set-field
 tooltip.GetOwner = function() return nil end
+local toggles = 0
+local folding = view:SectionToggle("Loot", 1, true, function() toggles = toggles + 1 end)
+folding.scripts.OnMouseUp(folding, "Button4")
+check("the mouse's Back button leaves a section alone", toggles == 0)
+folding.scripts.OnMouseUp(folding, "LeftButton")
+check("and a click folds it", toggles == 1)
+view:Redraw()
 view.waitOn = 3
 view:Redraw()
 check("a row waiting on an item's name: listened for", view.events.GET_ITEM_INFO_RECEIVED)

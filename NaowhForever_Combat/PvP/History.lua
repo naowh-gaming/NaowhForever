@@ -1,20 +1,22 @@
--- History.lua: Battleground History, a record of each battleground this character finishes: where, when, how long, the result and their final scores (P.History).
+-- History.lua: Battleground History, a record of each battleground this character finishes: where, when, how long, the result, their final scores and the reputation earned (P.History).
 local ns = _G.NaowhForever
 
 local P = ns.PvP
 local S = P.Settings
+local FACTIONS = ns.PvPBattlegrounds.factions
 
 local KEEP = 200
 local HORDE, ALLIANCE = 0, 1
 local KEYS = { enabled = true, bgHistory = true }
 local SCORES = { kb = "killingBlows", hk = "honorableKills", deaths = "deaths", honor = "honorGained",
     damage = "damageDone", healing = "healingDone" }
-local AFTER_EVENTS = { "UPDATE_BATTLEFIELD_SCORE", "ADDON_RESTRICTION_STATE_CHANGED" }
+local AFTER_EVENTS = { "UPDATE_BATTLEFIELD_SCORE", "UPDATE_FACTION", "ADDON_RESTRICTION_STATE_CHANGED" }
 
 local Readable = P.Readable
 
 local EMPTY = {}
 local current, winner, saved
+local repFaction, startStanding
 local events = CreateFrame("Frame")
 
 local function Store(create)
@@ -57,7 +59,18 @@ local function ReadStats(stats)
     return list
 end
 
+local function Standing()
+    local data = repFaction and C_Reputation.GetFactionDataByID(repFaction)
+    return data and data.currentStanding
+end
+
+local function ReadRep()
+    local standing = startStanding and Standing()
+    if standing then current.rep = standing - startStanding end
+end
+
 local function Fill()
+    ReadRep()
     local score = C_PvP.GetScoreInfoByPlayerGuid(UnitGUID("player"))
     if not Readable(score) then return end
     local read = {}
@@ -82,7 +95,18 @@ end
 
 local function Finish()
     current, winner, saved = nil, nil, false
+    repFaction, startStanding = nil, nil
     for _, event in ipairs(AFTER_EVENTS) do events:UnregisterEvent(event) end
+end
+
+local function OnEnteringWorld(isLogin, isReload)
+    if current then ReadRep() end
+    Finish()
+    if isLogin or isReload then return end
+    local _, _, _, _, _, _, _, map = GetInstanceInfo()
+    local sides = FACTIONS[map]
+    repFaction = sides and sides[UnitFactionGroup("player")]
+    startStanding = Standing()
 end
 
 local function OnMatchComplete(side, duration)
@@ -101,7 +125,7 @@ local function OnEvent(_, event, ...)
     if event == "PVP_MATCH_COMPLETE" then
         OnMatchComplete(...)
     elseif event == "PLAYER_ENTERING_WORLD" then
-        Finish()
+        OnEnteringWorld(...)
     elseif event == "ADDON_RESTRICTION_STATE_CHANGED" then
         local kind, state = ...
         if kind == Enum.AddOnRestrictionType.PvPMatch and state == Enum.AddOnRestrictionState.Inactive then Fill() end

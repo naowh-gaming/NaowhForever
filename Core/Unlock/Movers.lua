@@ -299,11 +299,10 @@ end
 function UI.CenterPosition(frame)
     local l, r, t, b, ratio = Bounds(frame)
     if not l then return end
-    local x = ((l + r) / 2 - UIParent:GetWidth() / 2) / ratio
-    local y = ((t + b) / 2 - UIParent:GetHeight() / 2) / ratio
-    frame:ClearAllPoints()
-    frame:SetPoint("CENTER", UIParent, "CENTER", x, y)
-    return { point = "CENTER", relPoint = "CENTER", x = x, y = y }
+    local x, y, spot = H.Spot(frame, ((l + r) / 2 - UIParent:GetWidth() / 2) / ratio,
+        ((t + b) / 2 - UIParent:GetHeight() / 2) / ratio)
+    H.Put(frame, x, y, spot)
+    return { point = "CENTER", relPoint = spot, x = x, y = y }
 end
 
 local function OnApplied()

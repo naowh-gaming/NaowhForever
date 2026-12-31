@@ -363,6 +363,11 @@ local function AllClicked()
     Searches.ClearAll()
 end
 
+local function ShowsFound()
+    local found = Searches.All()
+    return found and found.list == shown and not found.running
+end
+
 local function DrawFound(found)
     ns.SetButtonText(all, found.running and TEXT_STOP or TEXT_BACK)
     if found.running then
@@ -416,6 +421,7 @@ function View.Build(parent, width)
     ns.Tooltip(save, TEXT_SAVE_TIP)
     all = ns.Button(view, TEXT_SEARCH_ALL, ALL_W, St.SEARCH_H, AllClicked)
     all:SetPoint("TOPRIGHT", save, "BOTTOMRIGHT", 0, -NOTE_GAP)
+    Parts.MouseBack(all, ShowsFound)
     ns.Tooltip(all, TEXT_SEARCH_ALL_TIP)
     note = ns.Font(view, St.SMALL_SIZE, nil, T.muted)
     note:SetPoint("TOPLEFT", pick, "BOTTOMLEFT", 0, -NOTE_GAP)

@@ -139,7 +139,8 @@ quest and creature pages. Do not edit them by hand: change the tool and run it a
   copper, then each reputation), and `D.Instances[questID]`: the area ID of the instance a dungeon, raid or
   battleground quest is for, named in the client with `C_Map.GetAreaInfo`. In `Gains.lua`, from
   `Tools/build/quest_gains.py`: Wowhead Forever's quest rows, cached in `Tools/data/quest_gains.json`.
-- `D.Repeatable[questID] = true`: quests you can do again and again (Wowhead's repeatable flag).
+- `D.Repeatable[questID] = true`: quests you can do again and again, by the catalog's
+  specialFlags, or Wowhead's repeatable list for a quest the catalog lacks.
 - `D.Dungeon[questID] = true`: dungeon, raid and battleground quests, listed in the zone their quest
   giver stands in. Wowhead files them under the instance, so no zone page has them: they come from
   `Tools/build/dungeon_quests.py` (the Dungeon Journal's list and spots, CMaNGOS's levels, races,
@@ -184,6 +185,9 @@ quest and creature pages. Do not edit them by hand: change the tool and run it a
   catalog's exclusiveTo, and for a breadcrumb each quest whose disabledByQuest names it (each names a
   breadcrumb to its own giver, as Report to Sen'jin Village leads to Master Gadrin's quests).
   `D.Until[questID]`: the quest it is given until that is done (the Saptas, until Call of Earth).
+- `D.PartOf[questID]`: the quest it is a part of, the catalog's parentQuest: it is given only while that
+  one is in your log (Seeking the Kor Gem, during The Test of Righteousness). Most are repeatable, which
+  the game never flags as done.
 - `D.Unavailable[questID] = true`: the quests Forever does not offer yet (Attunement to the Core,
   Blackhand's Command: their raids are not open), from `Tools/data/quest_info.json`'s hand-kept
   `unavailable`, the same list the Dungeon Journal greys its quests by.
@@ -238,10 +242,13 @@ quest and creature pages. Do not edit them by hand: change the tool and run it a
 - `MAX_UNDER` is 10: Wowhead's required level is wrong for some quests (Mending Old Wounds says
   level 15 for a level 60 quest, and the game does not offer it at 15), so no quest is taken as
   needing less than its own level less 10.
-- A repeatable quest is never done for good, so zone counts leave it out.
+- A repeatable quest is never done for good, so zone counts leave it out. One you hand in is kept per
+  character (`completoHandedIn`, from `QUEST_TURNED_IN`), and a quest that needs it then has it: The Tome
+  of Divinity that starts from the book waits for the one that gives you the book. One handed in before
+  this was kept is not known.
 - A quest you can no longer take is "Not offered any more": one of its exclusive group, its breadcrumb's
   target (or one of the target's group), a quest that needs it or one of its `D.ClosedBy` is done or in
-  your log, its `D.Until` is done, you know the camp recipe it teaches, or you are past its level or the
+  your log, its `D.Until` or `D.PartOf` is done, you know the camp recipe it teaches, or you are past its level or the
   standing it is given below. One needing a profession you lack, or more of it, is "Needs a profession";
   a quest that introduces a profession (My First Alchemy Set and My First Real Potion) needs none, as it
   is for players who lack it, while The Quarry's Smith and This Is Spinal Axe need Blacksmithing, as the
@@ -256,12 +263,13 @@ quest and creature pages. Do not edit them by hand: change the tool and run it a
 - Your professions and their ranks (`GetProfessions`), the camp recipes you know
   (`C_SpellBook.IsSpellKnown`), your standing with each faction a quest names
   (`C_Reputation.GetFactionDataByID`; one it gives nothing for holds nothing back), the quests in your
-  log, `completoOpened` and `completoReopened` are read on each refresh with what you have done, not on
-  each check: a zone count checks every quest of every zone. The window and the map's
+  log, `completoOpened`, `completoReopened` and `completoHandedIn` are read on each refresh with what you
+  have done, not on each check: a zone count checks every quest of every zone. The window and the map's
   quest pins also redraw on `SKILL_LINES_CHANGED` and `LEARNED_SPELL_IN_SKILL_LINE` while shown.
   Camping 101: Cooking teaches cooking, so it needs no profession and teaches no recipe.
 - A quest with an unmet requirement is "Needs an earlier quest", with no ! on the map, and its row
-  says "Requires: <quest>" (up to three, all of them in its tooltip). The data cannot know every
+  says "Requires: <quest>" (up to three, all of them in its tooltip). So is one whose `D.PartOf` is not
+  in your log. The data cannot know every
   prerequisite (a Forever-only quest's quests where the catalog names none). A quest it says you could
   take, but whose giver does not offer it, is held back ("Not offered yet", no !) until you level up or
   hand in a quest in its zone; one its giver has not offered at two levels (`MISSES_HELD`) stays held

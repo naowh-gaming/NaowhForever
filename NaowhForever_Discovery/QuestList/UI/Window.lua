@@ -142,8 +142,13 @@ local function DrawAllZones(self)
     end
 end
 
+local function LeadsToAllZones(link)
+    return link:GetParent().onLink == AllZones
+end
+
 local function ZoneHead(self, shown, progress)
-    self:SectionLink(shown.name, ALL_ZONES, AllZones)
+    local head = self:SectionLink(shown.name, ALL_ZONES, AllZones)
+    Parts.MouseBack(head.link, LeadsToAllZones)
     self:Space(Style.SECTION_GAP)
     local n, total, low, high = progress(shown)
     self:Add("hero", shown.name, n, total, V.Levels(low, high))

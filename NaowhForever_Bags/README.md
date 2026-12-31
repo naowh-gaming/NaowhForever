@@ -33,6 +33,8 @@ Section controls where the item appears in a grouped view. Existing locks start 
   Click the count to fold or expand. Folded, each kind of ammo shows once with its total and the empty slots as
   one tile, whether Combine Stacks is on or not; expanded, every slot shows. Drop ammo on the count to stow it in
   an ammo bag, on a stack with room or in the first free slot, with every stack that fits when it was a combined tile. The count covers only the slots left after custom sections.
+- **Open With Character Window** (off by default) opens your bags with your character window and closes them with it. Bags
+  you had open already stay open.
 - **Top Up Bank** in the bank window deposits every item your bank already has some of. Protected items, quest items
   and gear sets stay, and so does what is in a quiver, ammo pouch or soul bag, as those are what you carry to use.
   The account bank has no such button: a bulk deposit goes to your own bank.
@@ -187,13 +189,19 @@ NaowhForever_Bags/
   and colored by `Themes.FooterColors`: the theme's text, accent and muted colors, moved toward
   white (or black) just enough to reach 7:1 against the bag theme's background, so every letter is readable on every
   theme. A textured theme is measured against its tint darkened by the texture (`TEXTURE_SHADE`), an estimate of
-  what shows.
+  what shows. A Gold Color you pick is used as it is, for the gold, tracked balances and Bag Worth but not the brand.
+- Gold Color and Category Color are `false` until you pick one, so they follow the theme (`Themes.Gold`,
+  `Themes.Header`). Picking one repaints the open windows without laying them out again.
+- Category Size sizes the section titles. Above its default a title's row grows with it, Flow leaves room for the
+  whole title before the next section, and Columns cuts it at its column. At the default nothing is measured, so the
+  layout is the one it always was. The line that closes a group keeps its height, as a taller one would
+  catch clicks on the title below it.
 - The free count on the bag bar button, in the bank and on the folded Empty slot counts only bags any item fits
   in, and the reagent bag unless Main Bags Only is on. A profession, ammo or soul bag's empty slots don't count, as
   in the Top Bar's Bag Slots, since a looted or mailed item can't go in them, and that holds for one in the reagent
   bag's slot too. With one bag picked on the bar, the
   folded Empty slot counts that bag's own, whatever it is.
-- Combine Stacks (off by default) shows a stackable item once in every bag window layout, with the count of all its
+- Combine Stacks (off by default) shows a stackable item, or soul shards, which the game never stacks, once in every bag window layout, with the count of all its
   stacks, on one of its stacks in that section: the first to begin with, and then the same one until it is used up
   or you sort (`leads`), so a split dropped in another slot doesn't move the tile. Dragging the tile moves it to the
   slot it was dropped on, once the bags show the move (`Land`). The other stacks' buttons are hidden, not merged, and

@@ -10,13 +10,15 @@ local CLASSES = { [0] = "Consumable", [2] = "Weapon", [4] = "Armor", [7] = "Trad
 local KINDS = { ["0:1"] = "Potion", ["0:5"] = "Food & Drink", ["7:9"] = "Herb", ["7:7"] = "Metal & Stone", ["7:5"] = "Cloth",
     ["2:0"] = "One-Handed Axes" }
 local slots = {}
+local class = "MAGE"
 local ns = { Shared = {}, L = function(s) return s end,
-    Bags = { Items = { SetNames = function() return { "Tank", "Heal" } end,
+    Bags = { C = { SOUL_SHARD = 6265 }, Items = { SetNames = function() return { "Tank", "Heal" } end,
         Facts = function(bag, slot) return slots[bag][slot] end } } }
 local env = setmetatable({
     _G = { NaowhForever = ns, ITEM_QUALITY3_DESC = "Rare", ITEM_QUALITY0_DESC = "Poor", ITEM_QUALITY1_DESC = "Common",
         ITEM_QUALITY2_DESC = "Uncommon", ITEM_QUALITY4_DESC = "Epic", ITEM_QUALITY5_DESC = "Legendary",
         INVTYPE_TRINKET = "Trinket", INVTYPE_HEAD = "Head" },
+    UnitClass = function() return class, class end,
     C_Item = { GetItemClassInfo = function(id) return CLASSES[id] end,
         GetItemSubClassInfo = function(id, sub) return KINDS[id .. ":" .. sub] end },
     C_Container = { GetContainerNumSlots = function(bag) return #slots[bag] end },
@@ -123,6 +125,16 @@ for _, key in ipairs({ "upgrade", "set", "bis", "tool" }) do
     Check("but nothing you'd want to keep: " .. key, not Takes({ [key] = key == "set" and "tank" or true }))
 end
 Check("nor what isn't bound, or isn't gear", not Takes({ bound = false }) and not Takes({ gear = false }))
+
+local function Shards()
+    setfenv(assert(loadfile("NaowhForever_Bags/Rules/Rule.lua")), env)()
+    for _, example in ipairs(ns.Bags.Rule.Examples()) do if example.name == "Soul Shards" then return example.text end end
+end
+Check("a mage isn't offered a rule for soul shards", Shards() == nil)
+class = "WARLOCK"
+local shards = Shards()
+Check("a warlock is, and it takes them in any language", shards == "id=6265" and Rule.Write(Rule.Read(shards)) == shards
+    and ns.Shared.Search.Matcher(shards)({ id = 6265, name = "seelensplitter" }) and not ns.Shared.Search.Matcher(shards)({ id = 2447 }))
 
 local herb = { id = 2447, link = "h", name = "peacebloom", type = "trade goods", subtype = "herb", count = 5, category = "bits" }
 local rose = { id = 2447, link = "h", name = "peacebloom", type = "trade goods", subtype = "herb", count = 3 }

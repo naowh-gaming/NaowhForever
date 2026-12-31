@@ -6,7 +6,7 @@ local H = ns.HudEditor
 
 local placement = H.placement
 local Grouped, Pixel, Bounds, Box = H.Grouped, H.Pixel, H.Bounds, H.Box
-local Place, MoveTo, Propagate, Moved = H.Place, H.MoveTo, H.Propagate, H.Moved
+local Spot, Put, Save, MoveTo, Propagate, Moved = H.Spot, H.Put, H.Save, H.MoveTo, H.Propagate, H.Moved
 local IsLocked = H.IsLocked
 local Clear, SnapBy, GuidesOn, DrawGuides, DrawOutline = H.Clear, H.SnapBy, H.GuidesOn, H.DrawGuides, H.DrawOutline
 local Moves, Snapshot, Checkpoint, Change = H.Moves, H.Snapshot, H.Checkpoint, H.Change
@@ -57,7 +57,7 @@ local function DragUpdate()
         local dx, dy = SnapBy(item, cx - hw, cx + hw, cy + hh, cy - hh)
         cx, cy = cx + (dx or 0), cy + (dy or 0)
     end
-    Place(item, (cx - item.boxX - w / 2) / ratio, (cy - item.boxY - h / 2) / ratio)
+    Put(item.frame, Spot(item.frame, (cx - item.boxX - w / 2) / ratio, (cy - item.boxY - h / 2) / ratio))
     Propagate(item.label)
     if Grouped() then DragGroup(item) end
     DrawOutline(item)
@@ -69,14 +69,16 @@ local function SaveDrop(item)
     local l, r, t, b, ratio = Bounds(item.frame)
     if not (l and (math.abs(l - item.startL) > DRAG_MOVED or math.abs(t - item.startT) > DRAG_MOVED)) then return end
     Checkpoint(item.before)
-    local x, y = Place(item, ((l + r) / 2 - UIParent:GetWidth() / 2) / ratio, ((t + b) / 2 - UIParent:GetHeight() / 2) / ratio)
-    item.save({ point = "CENTER", relPoint = "CENTER", x = x, y = y })
+    local x, y, spot = Spot(item.frame, ((l + r) / 2 - UIParent:GetWidth() / 2) / ratio,
+        ((t + b) / 2 - UIParent:GetHeight() / 2) / ratio)
+    Put(item.frame, x, y, spot)
+    Save(item, x, y, spot)
 end
 
 local function SaveCarried()
     for other in pairs(placement.unsaved) do
-        local _, _, _, x, y = other.frame:GetPoint(1)
-        other.save({ point = "CENTER", relPoint = "CENTER", x = x, y = y })
+        local _, _, spot, x, y = other.frame:GetPoint(1)
+        Save(other, x, y, spot)
     end
     wipe(placement.unsaved)
 end

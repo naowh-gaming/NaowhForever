@@ -61,7 +61,7 @@ local ns = {
         Collect = function() return {} end, Find = function() return { { label = "Test settings", page = "Settings" } } end,
     } },
     Shared = { Items = { Name = tostring, SlotsFor = yes }, View = { Report = report, NewKinds = function() return {} end },
-        Parts = { Coins = tostring, Toast = frame, FillToast = noop,
+        Parts = { Coins = tostring, Plain = identity, Toast = frame, FillToast = noop,
             ShowToast = function(f) shown = shown + 1; f.visible = true end } },
 }
 local env = setmetatable({

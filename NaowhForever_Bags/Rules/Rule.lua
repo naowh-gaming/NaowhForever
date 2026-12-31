@@ -88,6 +88,7 @@ local EXAMPLES = {
     { name = ns.L("Worth Over 1 Gold"), text = "price>1g" },
     { name = ns.L("Looks to Collect"), text = "newlook" },
 }
+local SHARDS = { name = ns.L("Soul Shards"), text = "id=" .. B.C.SOUL_SHARD }
 
 local byID = {}
 for _, field in ipairs(FIELDS) do byID[field.id] = field end
@@ -298,6 +299,7 @@ function Rule.Examples()
         end
     end
     for _, example in ipairs(EXAMPLES) do examples[#examples + 1] = example end
+    if select(2, UnitClass("player")) == "WARLOCK" then examples[#examples + 1] = SHARDS end
     return examples
 end
 

@@ -320,17 +320,19 @@ check("clearing removes server and local filters", #Rows() == 2 and not ran[#ran
 
 Browse.Detach()
 M.Searches.Current = function() return { text = "cloth" } end
-local selected, mode
+local mode
 env.AuctionHouseFrameDisplayMode = { CommoditiesBuy = 4 }
 env.AuctionHouseFrame.CommoditiesBuyFrame = { GetItemID = function() return SILK end }
 env.AuctionHouseFrame.GetDisplayMode = function() return mode end
-env.AuctionHouseFrame.SelectBrowseResult = function(_, result) selected = result end
 Browse.Attach(page)
-check("compact search mirrors the open query without starting listing searches", search.text == "cloth"
+check("compact search shows the last search run without starting listing searches", search.text == "cloth"
     and not t.Listening("COMMODITY_SEARCH_RESULTS_UPDATED") and #Rows() == 2)
 local result = Rows()[1]
 result.scripts.OnClick(result, "LeftButton")
-check("compact result opens Blizzard's exact listing", selected == t.browse[2])
+check("a compact result is searched for by name, to open in Blizzard's list", ran[#ran].text == result.name.text
+    and result.itemKey == t.browse[2].itemKey)
+check("with its name in the box and the old results gone", search.text == result.name.text and #Rows() == 0)
+t.Fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
 ns.Print = function() end
 mode = 1
 Browse.AddSelected()

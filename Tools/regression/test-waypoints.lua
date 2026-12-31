@@ -245,6 +245,10 @@ now = now + 1
 nav.distance = 298
 driver.scripts.OnUpdate(driver, 0)
 Check(pin.card.time.text == "about 0:21", "closing 14 yards a second: the time at that pace")
+S.Set("waypointMetric", true)
+driver.scripts.OnUpdate(driver, 0)
+Check(pin.card.dist.text == "272 m" and pin.card.time.text == "about 0:21", "switching units keeps the sampled pace")
+S.Set("waypointMetric", false)
 now = now + 0.5
 nav.distance = 291
 driver.scripts.OnUpdate(driver, 0)
@@ -299,6 +303,47 @@ Check(pin.alpha < 1 and pin.alpha >= 0.25, "it fades up close")
 nav.distance = 1240
 driver.scripts.OnUpdate(driver, 0)
 Check(pin.card.dist.text == "1,240 yd", "long distances read with a comma")
+do
+    local walk, scale = pin.card.time.text, pin.scale
+    S.Set("waypointMetric", true)
+    driver.scripts.OnUpdate(driver, 0)
+    Check(pin.card.dist.text == "1.1 km" and navBar.dist.text == "1.1 km", "metric distances on both displays")
+    Check(pin.card.time.text == walk and pin.scale == scale, "changing units keeps the walking time and scale")
+    local function Distance(yards, expected)
+        nav.distance = yards
+        driver.scripts.OnUpdate(driver, 0)
+        Check(pin.card.dist.text == expected and navBar.dist.text == expected, "metric distance: " .. expected)
+    end
+    Distance(814, "744 m")
+    Distance(814.4, "745 m")
+    Distance(1093, "999 m")
+    Distance(1093.62, "1.0 km")
+    Distance(2600, "2.4 km")
+    S.Set("waypointCard", false)
+    Check(navBar.dist.text == "2.4 km", "the navigator keeps metric units with the card off")
+    S.Set("waypointCard", true)
+    nav.distance = 1240
+    S.Set("waypointMetric", false)
+    driver.scripts.OnUpdate(driver, 0)
+    Check(pin.card.dist.text == "1,240 yd" and navBar.dist.text == "1,240 yd", "yards return on both displays")
+    local format, calls = env.BreakUpLargeNumbers, 0
+    env.BreakUpLargeNumbers = function(n) calls = calls + 1 return format(n) end
+    S.Set("waypointCard", false)
+    S.Set("waypointNav", false)
+    calls = 0
+    nav.distance = 1300
+    driver.scripts.OnUpdate(driver, 0)
+    Check(calls == 0, "no distance formatting when both displays are off")
+    S.Set("waypointCard", true)
+    Check(pin.card.dist.text == "1,300 yd", "the card shows the latest distance when enabled alone")
+    S.Set("waypointNav", true)
+    calls = 0
+    nav.distance = 1240
+    driver.scripts.OnUpdate(driver, 0)
+    Check(calls == 1 and pin.card.dist.text == "1,240 yd" and navBar.dist.text == pin.card.dist.text,
+        "both displays share a single formatted distance")
+    env.BreakUpLargeNumbers = format
+end
 
 -- Off screen to the right: at the edge, the arrow pointing right, the card toward the middle.
 nav.clamped, nav.x, nav.y = true, 2400, 540
@@ -847,10 +892,7 @@ local function LoadPin(skin, atlases)
         return defaults[k]
     end
     function S2.Set(k, v) values[k] = v end
-    local spec
-    local shared = setmetatable({ Settings = { Page = function()
-        return { Card = function(_, card) spec = card end }
-    end, Group = function(title) return { group = title } end } }, { __index = ns.Shared })
+    local shared = setmetatable({}, { __index = ns.Shared })
     local ns2 = setmetatable({ foreverSkin = skin, QoLSettings = S2, Shared = shared }, { __index = ns })
     local env2 = setmetatable({ NaowhForever = ns2,
         C_Texture = { GetAtlasInfo = function(name) return atlases[name] and {} or nil end } }, { __index = env })
@@ -861,8 +903,11 @@ local function LoadPin(skin, atlases)
     local from = #made + 1
     local chunk2 = assert(loadstring(source, "NaowhForever_QoL/Interface/Waypoints.lua"))
     setfenv(chunk2, env2)
+    setfenv(assert(loadfile("Shared/Settings/Settings.lua")), env2)()
     chunk2()
-    return { S = S2, values = values, spec = spec, from = from, hud = ns2.WaypointHUD }
+    local spec = shared.Settings.Page("QoL/Interface").cards.waypoints
+    shared.Settings.Rows(spec)
+    return { rows = shared.Settings.Rows, S = S2, values = values, spec = spec, from = from, hud = ns2.WaypointHUD }
 end
 local function RowAfter(spec, key)
     for i, row in ipairs(spec.rows) do
@@ -873,6 +918,34 @@ local function Near(a, b) return math.abs(a - b) < 1e-6 end
 
 local naowh = LoadPin(nil, GAME_ATLASES)
 Check(RowAfter(naowh.spec, "waypointShape").key == "waypointScale", "Naowh skin: no Pin Style row")
+local metric = RowAfter(naowh.spec, "waypointCardAlpha")
+Check(metric.key == "waypointMetric" and metric.toggle and not metric.needs, "metric toggle works independently of the card")
+do
+    local function Sliders(on)
+        metric.set(on)
+        naowh.rows(naowh.spec)
+        return RowAfter(naowh.spec, "waypointBeam"), RowAfter(naowh.spec, "waypointFadeNear")
+    end
+    local fade, arrive = Sliders(true)
+    Check(fade.unit == "m" and fade.get() == 37 and arrive.unit == "m" and arrive.get() == 5, "metric slider defaults")
+    Check(fade.slider[1] == 0 and arrive.slider[1] == 5 and fade.slider[2] == 91 and arrive.slider[2] == 91,
+        "metric slider bounds")
+    fade, arrive = Sliders(false)
+    Check(fade.unit == "yd" and fade.get() == 40 and arrive.unit == "yd" and arrive.get() == 5
+        and fade.slider[3] == 5 and arrive.slider[3] == 5, "original yard sliders after switching back")
+    fade, arrive = Sliders(true)
+    fade.set(30)
+    arrive.set(10)
+    Check(Near(naowh.S.Get("waypointFadeNear") * 0.9144, 30) and Near(naowh.S.Get("waypointArrive") * 0.9144, 10),
+        "metric edits store the corresponding yard thresholds")
+    fade, arrive = Sliders(false)
+    Check(fade.get() == 33 and arrive.get() == 11 and fade.slider[3] == 1 and arrive.slider[3] == 1,
+        "yard sliders can show values between five-yard ticks")
+    fade, arrive = Sliders(true)
+    Check(fade.get() == 30 and arrive.get() == 10, "switching units preserves both thresholds")
+    naowh.values.waypointFadeNear, naowh.values.waypointArrive = nil, nil
+    Sliders(false)
+end
 local naowhPreview = naowh.spec.studio.new(NewFrame("Frame", UIParent))
 naowh.values.waypointStyle, naowh.values.waypointShape, naowh.values.waypointDownArrows = "forever", "diamond", true
 naowh.spec.studio.paint(naowhPreview, "world")
@@ -891,6 +964,12 @@ local stage = NewFrame("Frame", UIParent)
 local preview = fv.spec.studio.new(stage)
 local sample = preview.pin
 local function Paint(state) fv.spec.studio.paint(preview, state) end
+fv.values.waypointMetric = true
+Paint("edge")
+Check(sample.card.dist.text == "285 m" and preview.nav.dist.text == "285 m", "metric off-screen preview")
+Paint("arrived")
+Check(sample.card.dist.text == "Arrived" and preview.nav.dist.text == "Arrived", "arrival has no distance unit")
+fv.values.waypointMetric = nil
 Paint("world")
 Check(sample.fill.shown and sample.ring.shown and sample.game == nil and fv.S.Get("waypointStyle") == "classic",
     "Classic by default, today's drawn pin, and none of the game's art made")

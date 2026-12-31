@@ -1,7 +1,7 @@
 -- Run with Lua 5.1 from the repository root: The Market's saved searches. Lists are the account's and bounded; a
--- search keeps its text, exact name, category, level range, qualities and a max price; running one drives Blizzard's
--- own Buy tab (display mode, category, search text, then the browse query) and waits for the throttle; every browse
--- from Blizzard's window is kept in Recent, the last 30, newest first, each once; a list goes out as a string and
+-- search keeps its text, exact name, category, level range, qualities and a max price; running one sends the browse
+-- query itself, never through Blizzard's window, and waits for the throttle; every browse from Blizzard's window or
+-- The Market is kept in Recent, the last 30, newest first, each once; a list goes out as a string and
 -- comes back only when every part of it is valid. Search All sends
 -- each term of a list itself, one at a time through the throttle, and merges what they find, an item once at its
 -- cheapest, under each term's max price. On stubs with the real Shared files and libraries.
@@ -20,7 +20,8 @@ local function Check(label, value) assert(value, label); checks = checks + 1 end
 local FILTER = { UncollectedOnly = 1, UsableOnly = 2, ExactMatch = 5, PoorQuality = 6, CommonQuality = 7,
     UncommonQuality = 8, RareQuality = 9, EpicQuality = 10, LegendaryQuality = 11 }
 local ALL = { 6, 7, 8, 9, 10, 11 }
-local BUY, SELL = "buy", "sell"
+local BUY, ITEM_BUY, SELL = "buy", "itemBuy", "sell"
+local SORTS = { { sortOrder = 1, reverseSort = true } }
 local CATEGORIES = {
     { name = "Weapons", subCategories = { { name = "One-Handed Axes" }, { name = "Swords",
         subCategories = { { name = "One-Hand" } } } } },
@@ -31,34 +32,26 @@ local function Setup()
     local t = World.Setup({ categories = CATEGORIES })
     local env = t.env
     env.Enum.AuctionHouseFilter = FILTER
-    env.AuctionHouseFrameDisplayMode = { Buy = BUY }
+    env.AuctionHouseFrameDisplayMode = { Buy = BUY, ItemBuy = ITEM_BUY, CommoditiesBuy = "commoditiesBuy" }
+    t.printed = {}
+    t.ns.Print = function(text) t.printed[#t.printed + 1] = text end
     t.ns.Shared.Decode = nil
     t.ns.Lower = string.lower
     Load({ "Shared/Decode.lua", "Shared/Encode.lua" }, env)
-    local ah = { mode = SELL, sent = {}, order = {} }
+    local ah = { mode = BUY, alpha = 1 }
     local list = {}
-    function list:SetSelectedCategory(a, b, c)
-        self.picked = { a, b, c }
-        ah.order[#ah.order + 1] = "category"
-    end
     function list:GetSelectedCategory() return unpack(self.picked or {}, 1, 3) end
+    function list:IsWoWTokenCategorySelected() return self.token end
+    function ah:HookScript(name, fn) self[name] = fn end
     function ah:GetCategoriesList() return list end
-    function ah:SetDisplayMode(mode)
-        self.mode = mode
-        self.order[#self.order + 1] = "mode"
-    end
+    function ah:GetDisplayMode() return self.mode end
+    function ah:GetAlpha() return self.alpha end
+    function ah:GetBrowseSearchContext() return "armor" end
+    function ah:GetSortsForContext(context) return context == "armor" and SORTS end
     ah.SearchBar = { SearchBox = { GetSearchString = function() return ah.typed or "" end },
         FilterButton = { CalculateFiltersArray = function() return ah.filters or ALL end } }
-    function ah.SearchBar:SetSearchText(text)
-        ah.typed = text
-        ah.order[#ah.order + 1] = "text"
-    end
     function ah.SearchBar:GetLevelFilterRange() return ah.min or 0, ah.max or 0 end
-    function ah:SendBrowseQuery(text, min, max, filters)
-        self.sent[#self.sent + 1] = { text = text, min = min, max = max, filters = filters, mode = self.mode,
-            category = list.picked }
-        self.order[#self.order + 1] = "query"
-    end
+    function ah:SendBrowseQuery() end
     env.AuctionHouseFrame = ah
     Load({ "NaowhForever_Market/Searches.lua" }, env)
     t.M.Settings.Set("enabled", true)
@@ -142,47 +135,60 @@ for i = 3, S.MAX_LISTS do S.NewList("List " .. i) end
 Check("and there is a bounded number of lists", #S.Lists() == S.MAX_LISTS and S.NewList("Too many") == nil)
 
 S.Run({ text = "sword", exact = true, cat = { 1, 2, 1 }, min = 30, max = 40, quality = { 2, 3 }, price = 50000 })
-local sent = ah.sent[1]
-Check("running a search goes to Blizzard's Buy tab first, then its category, its search box, then the query",
-    table.concat(ah.order, ",") == "mode,category,text,query" and sent.mode == BUY and ah.typed == "sword")
-Check("with its category picked in Blizzard's list", Same(list.picked, { 1, 2, 1 }))
-Check("its level range", sent.text == "sword" and sent.min == 30 and sent.max == 40)
-Check("and its qualities and exact match as Blizzard's filters", Same(sent.filters,
+local sent = t.lastBrowse
+Check("running a search sends the browse itself", #t.browses == 1 and sent.searchString == "sword")
+Check("with its category's own filters", sent.itemClassFilters == CATEGORIES[1].subCategories[2].subCategories[1].filters)
+Check("its level range", sent.minLevel == 30 and sent.maxLevel == 40)
+Check("its qualities and exact match as Blizzard's filters", Same(sent.filters,
     { FILTER.UncommonQuality, FILTER.RareQuality, FILTER.ExactMatch }))
-Check("The Market never sends the browse itself", #t.browses == 0)
+Check("and the order Blizzard's list is sorted in", sent.sorts == SORTS)
+Check("Blizzard's window is left as it was", ah.typed == nil and list.picked == nil)
+Check("and is in Recent, without its max price", #S.Recent() == 1 and S.Recent()[1].text == "sword"
+    and Same(S.Recent()[1].cat, { 1, 2, 1 }) and S.Recent()[1].exact and S.Recent()[1].price == nil)
+Check("with Blizzard's results list showing nothing is said", #t.printed == 0)
 
+ah.mode = SELL
 S.Run({ text = "Linen Cloth" })
-sent = ah.sent[2]
-Check("a plain search clears the category and the levels and takes every quality", #list.picked == 0
-    and sent.min == 0 and sent.max == 0 and Same(sent.filters, ALL))
-Check("each run hands Blizzard a filter list of its own", ah.sent[1].filters ~= sent.filters)
+sent = t.lastBrowse
+Check("a plain search has no category or levels and takes every quality", sent.itemClassFilters == nil
+    and sent.minLevel == 0 and sent.maxLevel == 0 and Same(sent.filters, ALL))
+Check("from Blizzard's other tabs you are sent to its Buy tab", #t.printed == 1
+    and t.printed[1] == "Click Blizzard's Buy tab to see what the search found.")
+ah.mode = ITEM_BUY
 S.Run({ text = "gone", cat = { 1, 9 } })
-Check("a category that is no longer there is left out", #list.picked == 0 and ah.sent[3].text == "gone")
+Check("a category that is no longer there is left out", t.lastBrowse.itemClassFilters == nil
+    and t.lastBrowse.searchString == "gone" and S.Recent()[1].cat == nil)
+Check("and from an item's page to its Back button", #t.printed == 2
+    and t.printed[2] == "Press Back in Blizzard's window to see what the search found.")
+ah.alpha = 0
+S.Run({ text = "covered" })
+Check("with Full Window over Blizzard's nothing is said", #t.printed == 2)
+ah.mode, ah.alpha = BUY, 1
 
 t.ready = false
 S.Run({ text = "wait" })
-Check("while the auction house is busy nothing is sent", #ah.sent == 3)
+Check("while the auction house is busy nothing is sent", #t.browses == 4)
 S.Run({ text = "newer" })
 t.ready = true
 t.Fire("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
-Check("when it is ready the last search asked for goes, once", #ah.sent == 4 and ah.sent[4].text == "newer")
+Check("when it is ready the last search asked for goes, once", #t.browses == 5 and t.browses[5] == "newer")
 t.Fire("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
-Check("and it stops listening", #ah.sent == 4)
+Check("and it stops listening", #t.browses == 5)
 t.ready = false
 S.Run({ text = "dropped" })
 S.Stop()
 t.ready = true
 t.Fire("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
-Check("leaving the page drops a search still waiting", #ah.sent == 4)
+Check("leaving the page drops a search still waiting", #t.browses == 5)
 
-Check("searches run before the hook is on are not in Recent", #S.Recent() == 0)
+S.ClearRecent()
 S.Watch()
 S.Watch()
 local hooked = 0
 for _, name in ipairs(t.hooks) do
     if name == "SendBrowseQuery" then hooked = hooked + 1 end
 end
-Check("Blizzard's browse is hooked once, after it, never replaced", hooked == 1)
+Check("Blizzard's browse and the query under it are each hooked once, never replaced", hooked == 2)
 list.picked = { 1, 2 }
 ah:SendBrowseQuery("Blade", 20, 0, { 9, 10, FILTER.UsableOnly })
 local recent = S.Recent()
@@ -223,8 +229,24 @@ local current = S.Current()
 Check("the search in Blizzard's window is read from its box, level range, filters and category",
     current.text == "Wand" and current.min == 10 and current.max == 20 and Same(current.cat, { 1 })
     and Same(current.quality, { 2, 3, 4, 5 }))
+S.Run({ text = "from the panel" })
+Check("a search run from the panel is the one to save, though Blizzard's box has another",
+    S.Current().text == "from the panel")
+ah.typed = "Staff"
+Check("until something else is typed there", S.Current().text == "Staff")
+ah.typed = "  Wand "
+t.env.C_AuctionHouse.SearchForFavorites()
+Check("or another browse takes its results away", S.Current().text == "Wand")
+S.Run({ text = "from the panel" })
+ah.OnHide()
+Check("or the auction house closes", S.Current().text == "Wand")
 ah.typed, ah.min, ah.max, ah.filters, list.picked = "", 0, 0, nil, nil
 Check("an empty window is no search", S.Current() == nil)
+ah.mode, list.token, t.printed = SELL, true, {}
+S.Run({ text = "ore" })
+Check("with the WoW Token category picked, chat says to pick another", #t.printed == 1
+    and t.printed[1]:find("another category", 1, true))
+ah.mode, list.token = BUY, nil
 
 S = select(2, Setup())
 local gear = S.NewList("Gear")
@@ -290,7 +312,7 @@ Check("with every list taken an import says so and adds nothing", result == nil 
 
 local sword = CATEGORIES[1].subCategories[2].subCategories[1]
 sword.filters, sword.implicitFilter = { { classID = 2, subClassID = 7 } }, 99
-t, S, ah = Setup()
+t, S = Setup()
 t.env.C_AuctionHouse.SearchForFavorites = function() end
 t.env.C_AuctionHouse.SearchForItemKeys = function() end
 local function Found(id, price, quantity)
@@ -314,7 +336,7 @@ Check("then sends the first term itself, with its levels, filters and category",
     and query.searchString == "Ore" and query.minLevel == 5 and query.maxLevel == 0
     and Same(query.filters, { FILTER.UncommonQuality, 99 }) and query.itemClassFilters == sword.filters
     and query.sorts[1].sortOrder == t.env.Enum.AuctionHouseSortOrder.Price)
-Check("and never through Blizzard's window, nor into Recent", #ah.sent == 0 and #S.Recent() == 0)
+Check("and never into Recent", #S.Recent() == 0)
 t.Fire("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
 Check("one search at a time", #t.browses == 1)
 t.browse = { Found(10, 500, 3), Found(11, 200, 5) }

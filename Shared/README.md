@@ -82,7 +82,8 @@ Shared/
                    Treasure alongside (Shared.Tracking.On): Class Tracking and the Professions Tracking Reminder
   UI/Parts.lua     the small parts: icons in text (Parts.Inline), smooth textures, hover cards (Parts.Tip,
                    Parts.TipLines), the chevron, links (Parts.FlipLink puts the chevron first, pointing
-                   back: the Action Bars window's back link), icon buttons, the logo button (Parts.LogoButton:
+                   back: the Action Bars window's back link), the mouse's Back button on a return link
+                   (Parts.MouseBack), icon buttons, the logo button (Parts.LogoButton:
                    the Town Pins button on the world map, the Talent Overlay's on the talent window), the flat hover
                    and pressed look on a bar button (Parts.Press: the item bars, Blessings, Gear Set and
                    Trinket bars, Group Buttons), a short label in a pill of its color
@@ -260,11 +261,12 @@ Each file uses only the ones above it in `Shared.xml`. Every part sits on `ns.Sh
   The panel has `panel:Paint()`, `panel:Place()`, `panel:SetTrackerWidth(w)`,
   `panel:Fit(bodyHeight)` (true when it starts or stops scrolling: set its width again and
   redraw), `panel:ScrollGap()`, `panel:Top()` and `panel:SetRows(entries)`: pooled rows of
-  `{ text, sub, color, done, waypoint(entry), tip(row), click(row, button), bar, barColor }`, a pin
-  column (a tick once done), the text in `color` (`T.fg` when nil), a thin bar under the lines
-  filled to `bar` (0 to 1) in `barColor` (`T.accent` when nil) when `bar` is set, returning their
-  height. Keep the entries and refill them, with shared functions that read the entry, and a
-  redraw makes no garbage. See `NaowhForever_DungeonJournal/UI/QuestTracker.lua`, and the Discovery trackers for `bar`,
+  `{ text, sub, color, done, waypoint(entry), tip(row), click(row, button), enter(row), leave(row), bar,
+  barColor }`, a pin column (a tick once done), the text in `color` (`T.fg` when nil), a thin bar under
+  the lines filled to `bar` (0 to 1) in `barColor` (`T.accent` when nil) when `bar` is set, returning
+  their height. `tip` is skipped while a menu is open; `enter` and `leave` always run. Keep the
+  entries and refill them, with shared functions that read the entry, and a redraw makes no garbage.
+  See `NaowhForever_DungeonJournal/UI/QuestTracker.lua`, and the Discovery trackers for `bar`,
   `SetRows` and `mover`.
 - **A HUD panel:** an on-screen bar or pill uses the windows' own backdrop, `Parts.Backdrop(frame)`
   painted at `Style.BACKDROP_ALPHA` (near opaque, so the world does not tint it), with the 1px black
@@ -397,6 +399,8 @@ Colors and sizes come from `ns.THEME` and `Style.lua`, never written as numbers 
 
 ## Why
 
+- `PLACE_DOT`, the separator between short facts, is a hyphen: the Russian client's `FRIZQT___CYR.TTF` has no
+  middle dot and draws a box, in the addon's Classic font and in every game tooltip.
 - A Naowh-skin window's edge (`Parts.WindowEdge`) matches EllesmereUI's window skins: a #333333 line, a dark
   line outside it, and EllesmereUI's `blizzWinCornerRadius` while EllesmereUIBlizzardSkin is loaded (it keeps
   the setting saved while disabled, and its windows are square then). The corners are nine-sliced masks,
@@ -467,8 +471,8 @@ What a comment in the code used to say, in short. The house rules behind it are 
 - Naowh's house style is a 1px black edge round cards, badges, chips, icons, buttons and
   panels; the accent (Naowh blue) marks what is picked.
 - Your BiS is legendary orange so it stands apart from blue item names, your second pick
-  silver and your third copper (`THIRD_RGB`, a0522d): the usual bronze, cd7f32, is too close to the BiS
-  orange on a tooltip-sized star. Picks past the third show their number. New looks are cyan, clear
+  silver and your third blue (`THIRD_RGB`, 4d9dff): bronze and copper read as the BiS orange on a small
+  star, most of all in a faded row. Picks past the third show their number. New looks are cyan, clear
   of the BiS orange for color-blind eyes too.
 - `PICKED_RGB` (a boss picked on a dungeon map) is the game's quest gold until the player picks
   an Accent of their own. `GUIDE_RGB` (the HUD Editor's guides) is amber so it never reads as
@@ -771,7 +775,19 @@ What a comment in the code used to say, in short. The house rules behind it are 
 - A window is made hidden: a frame is made shown, and `Show()` on a shown frame runs no OnShow;
   hidden, the first open runs it too, and takes the link back to the window it was opened from.
 - A window takes the keyboard only out of combat, where that is allowed, and passes on every key
-  but Esc.
+  but Esc. Setting `OnKeyDown` already turns a frame's keyboard on, and a frame keeps every key until
+  `SetPropagateKeyboardInput`, which the game refuses in combat: bags first opened in a fight took all
+  movement and keybinds through 3.4.0. So a window passes its keys on from the moment it is made, and a
+  window, menu, dialog or options window shown in combat before it could do that gives the keyboard up
+  until the fight ends.
+- `Parts.MouseBack(link)` makes the mouse's Back button (side button 4) press a return link, as in a
+  web browser. It presses the newest made link showing in the window under the mouse, so a page's own
+  link goes before the window's: All Bosses, then All Raids, then Back to Settings. A button that is a
+  way back only at times, or a pooled row's link, passes `when(link)`. It hears `GLOBAL_MOUSE_DOWN` and
+  `GLOBAL_MOUSE_UP`, since a row under the mouse keeps the click from the window, and only while such a
+  link is on screen. Both have to land on the same window: a key on that button opens a window on the
+  press, and the release would send it straight back. An `OnMouseUp` that takes any button leaves
+  `Parts.BACK_BUTTON` alone, or one press would open a row, or drop the item on the cursor, and go back.
 - A window that holds a secure button is protected, and the game refuses `EnableKeyboard` from addon
   code on a protected frame, so the window keeps every key: no keybind, chat or movement while it is
   open. `Parts.KeysLayer` moves the keyboard onto a plain child, which stays unprotected, and turns the

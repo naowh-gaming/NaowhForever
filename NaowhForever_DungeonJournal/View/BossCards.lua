@@ -128,6 +128,7 @@ end
 local function BossClicked(row, button)
     local boss = row.boss
     if button == "RightButton" then return OpenBossMenu(row, boss) end
+    if button == Parts.BACK_BUTTON then return end
     local view = row:GetParent()
     if Opens(view, boss) then
         GameTooltip:Hide()

@@ -22,7 +22,7 @@ local function Shown()
 end
 
 local function Paint()
-    local c = B.Themes.FooterColors().muted
+    local c = B.Themes.Gold()
     Parts.HudFont(bar.text, S.Get("font"), S.Get("goldSize"), "")
     bar.text:SetTextColor(c.r, c.g, c.b)
     bar.text:SetText(Worth().Text())

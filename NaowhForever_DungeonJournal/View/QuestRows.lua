@@ -409,6 +409,7 @@ local function RowLeave(row)
 end
 
 local function QuestMouseUp(row, button)
+    if button == Parts.BACK_BUTTON then return end
     if button ~= "RightButton" and IsModifiedClick("CHATLINK") then
         local link = View.QuestLink(row.entry)
         if link then ChatFrameUtil.InsertLink(link) end

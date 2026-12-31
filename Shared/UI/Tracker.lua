@@ -26,7 +26,9 @@ local Tracker = {}
 
 local function RowEnter(row)
     row.hover:Show()
-    local tip = row.entry and row.entry.tip
+    local entry = row.entry
+    if entry and entry.enter then entry.enter(row) end
+    local tip = entry and entry.tip
     if not (tip and Parts.Tip(row, "ANCHOR_LEFT")) then return end
     tip(row)
     GameTooltip:Show()
@@ -35,6 +37,8 @@ end
 local function RowLeave(row)
     row.hover:Hide()
     GameTooltip:Hide()
+    local leave = row.entry and row.entry.leave
+    if leave then leave(row) end
 end
 
 local function RowClick(row, button)

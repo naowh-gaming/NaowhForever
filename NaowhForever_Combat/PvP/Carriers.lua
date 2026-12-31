@@ -16,6 +16,7 @@ local ENGLISH = { enUS = true, enGB = true }
 local PICKED_UP = "^The (%a+) [Ff]lag was picked up by (.+)!$"
 local FLAG_NAMED = "(%a+) [Ff]lag"
 local FLAGS_RESET = "[Ff]lags are now placed"
+local FIRST_NAME = "^[^%s%-]+"
 local SIDES = { "Alliance", "Horde" }
 local FLAG_ICONS = { Alliance = 132486, Horde = 132485 }
 local KEYS = { enabled = true, bgFlags = true, bgFlagsPos = true }
@@ -33,7 +34,7 @@ local function On()
 end
 
 local function GroupClass(name)
-    local first = name:match(TargetRow.FIRST_NAME)
+    local first = name:match(FIRST_NAME)
     for i = 1, GetNumGroupMembers() do
         local unit = "raid" .. i
         local unitName = UnitName(unit)

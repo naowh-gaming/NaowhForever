@@ -1,5 +1,5 @@
 -- PvP Battleground History: each finished battleground and your final scores, and its card's win rates.
--- Loads NaowhForever_Combat/PvP/History.lua and its settings page on stub frames; does not emulate taint,
+-- Loads NaowhForever_Combat/PvP/History.lua, its battleground data and its settings page on stub frames; does not emulate taint,
 -- secret values (a stub marks one) or rendering.
 -- From the repo root: lua5.1 Tools/regression/test-pvp-history.lua
 local checks = 0
@@ -33,7 +33,7 @@ local function Load(opts)
     local settings = { enabled = false, bgHistory = false, bgTimers = false }
     local s = { built = {}, now = 1000, settings = settings, account = opts.account or {},
         char = opts.char or "Me-Realm", score = nil, map = 489, mapName = "Warsong Gulch",
-        refreshed = 0, cards = {}, infos = {} }
+        refreshed = 0, cards = {}, infos = {}, side = opts.side or "Alliance", standing = {} }
     local S = { Get = function(k) return settings[k] end }
     function S.Set(k, v) settings[k] = v end
     local P = { Settings = S }
@@ -64,6 +64,10 @@ local function Load(opts)
             s.askedGuid = guid
             return s.score
         end },
+        UnitFactionGroup = function() return s.side end,
+        C_Reputation = { GetFactionDataByID = function(id)
+            return s.standing[id] and { factionID = id, currentStanding = s.standing[id] } or nil
+        end },
         Enum = { AddOnRestrictionType = { PvPMatch = PVP_MATCH },
             AddOnRestrictionState = { Inactive = INACTIVE, Active = ACTIVE } },
         CreateFrame = function()
@@ -75,14 +79,15 @@ local function Load(opts)
             local old = t[k]
             t[k] = function(...) local r = old(...); fn(...); return r end
         end }, { __index = _G })
-    for _, path in ipairs({ "NaowhForever_Combat/PvP/History.lua", "NaowhForever_Combat/PvP/UI/BattlegroundsPage.lua" }) do
+    for _, path in ipairs({ "NaowhForever_Combat/PvP/Data/Battlegrounds.lua", "NaowhForever_Combat/PvP/History.lua",
+        "NaowhForever_Combat/PvP/UI/BattlegroundsPage.lua" }) do
         local chunk = assert(loadfile(path))
         setfenv(chunk, env)
         chunk()
     end
     s.events, s.boot = s.built[1], s.built[2]
     s.boot.OnEvent(s.boot, "PLAYER_LOGIN")
-    s.S, s.P = S, P
+    s.S, s.P, s.data = S, P, ns.PvPBattlegrounds
     function s.Fire(event, ...)
         if s.events.events[event] then s.events.OnEvent(s.events, event, ...) end
     end
@@ -200,6 +205,103 @@ do -- the cap, other characters and switching off mid-match
     s.score = Score()
     s.Fire("UPDATE_BATTLEFIELD_SCORE")
     check("and the half-read match is forgotten", s.List()[1].at == 1000 and #s.List() == 200)
+end
+
+do -- reputation: your standing after the match less your standing on entering
+    local SILVERWING, WARSONG, ARATHOR = 890, 889, 509
+    local s = Load()
+    s.On()
+    check("not listening for reputation before a match ends", not s.events.events.UPDATE_FACTION)
+    s.score = Score()
+    s.standing = { [SILVERWING] = 2900, [WARSONG] = 50 }
+    s.Fire("PLAYER_ENTERING_WORLD", false, false)
+    s.standing[SILVERWING] = 2970
+    s.Fire("PVP_MATCH_COMPLETE", ALLIANCE, 600)
+    check("earned during the match", s.List()[1].rep == 70)
+    check("listening for more once it ends", s.events.events.UPDATE_FACTION)
+    s.standing[SILVERWING] = 3005
+    s.Fire("UPDATE_FACTION")
+    check("the win's reputation arriving late counts, across a standing", s.List()[1].rep == 105 and #s.List() == 1)
+
+    s.standing[SILVERWING], s.standing[ARATHOR] = 3040, 0
+    s.map, s.mapName = 529, "Arathi Basin"
+    s.Fire("PLAYER_ENTERING_WORLD", false, false)
+    check("and up to the loading screen out", s.List()[1].rep == 140 and not s.events.events.UPDATE_FACTION)
+    s.standing[SILVERWING], s.standing[ARATHOR] = 9000, 10
+    s.Fire("PVP_MATCH_COMPLETE", HORDE, 600)
+    check("straight into another battleground: its own faction, from its own start", s.List()[1].rep == 10
+        and s.List()[2].rep == 140)
+
+    s.map, s.mapName = 489, "Warsong Gulch"
+    s.Fire("PLAYER_ENTERING_WORLD", false, false)
+    s.Fire("PVP_MATCH_COMPLETE", HORDE, 600)
+    check("none earned: 0, not unknown", s.List()[1].rep == 0)
+
+    s.Fire("PLAYER_ENTERING_WORLD", false, true)
+    s.standing[SILVERWING] = 9100
+    s.Fire("PVP_MATCH_COMPLETE", ALLIANCE, 600)
+    check("a reload inside the match: saved with no reputation", #s.List() == 4 and s.List()[1].rep == nil)
+    s.Fire("PLAYER_ENTERING_WORLD", true, false)
+    s.Fire("PVP_MATCH_COMPLETE", ALLIANCE, 600)
+    check("a login inside the match: the same", #s.List() == 5 and s.List()[1].rep == nil)
+
+    s.Fire("PLAYER_ENTERING_WORLD", false, false)
+    s.S.Set("bgHistory", false)
+    check("off: no reputation event either", next(s.events.events) == nil)
+    s.S.Set("bgHistory", true)
+    s.standing[SILVERWING] = 9200
+    s.Fire("PVP_MATCH_COMPLETE", ALLIANCE, 600)
+    check("turned on mid-match: no reputation", #s.List() == 6 and s.List()[1].rep == nil)
+
+    local lines = s.Lines()
+    check("the average is over the matches it is known for", lines[1].title == "Warsong Gulch"
+        and lines[1].text:find("70 reputation a match", 1, true))
+    check("each battleground has its own", lines[2].title == "Arathi Basin"
+        and lines[2].text:find("10 reputation a match", 1, true))
+    check("the line for all of them has none", lines[3].title == "All Battlegrounds"
+        and not lines[3].text:find("reputation", 1, true))
+    check("a match shows it", lines[8].text:find("Honor 210, Reputation 0, Damage", 1, true))
+    check("one without it says nothing", not lines[5].text:find("Reputation", 1, true))
+end
+
+do -- a faction not met yet, the other side and somewhere with no faction
+    local s = Load({ side = "Horde" })
+    s.On()
+    s.score = Score({ faction = HORDE })
+    s.Fire("PLAYER_ENTERING_WORLD", false, false)
+    s.standing[889] = 35
+    s.Fire("PVP_MATCH_COMPLETE", HORDE, 0)
+    check("first met during the match: no start to count from", #s.List() == 1 and s.List()[1].rep == nil)
+    check("and no text for a line with neither rate", s.Lines()[1].text == nil)
+    s.Fire("PLAYER_ENTERING_WORLD", false, false)
+    s.standing[889] = 70
+    s.Fire("PVP_MATCH_COMPLETE", HORDE, 0)
+    check("the next match counts, with the Horde's faction", s.List()[1].rep == 35)
+    check("reputation alone, without a length", s.Lines()[1].text == "35 reputation a match")
+    s.map = 1
+    s.Fire("PLAYER_ENTERING_WORLD", false, false)
+    s.Fire("PVP_MATCH_COMPLETE", HORDE, 600)
+    check("no faction there: saved without it", #s.List() == 3 and s.List()[1].rep == nil)
+end
+
+do -- the faction IDs are the Dungeon Journal's
+    local factions = Load().data.factions
+    local seen = 0
+    local J = { AddFaction = function(_, faction)
+        local sides = factions[faction.instance]
+        check(faction.name .. " is the " .. faction.side .. "'s in " .. faction.battleground,
+            sides and sides[faction.side] == faction.id)
+        seen = seen + 1
+    end }
+    for _, name in ipairs({ "DarkspearRaiders", "Defilers", "FrostwolfClan", "LeagueOfArathor", "SilverwingSentinels",
+        "StormpikeGuard", "TheramoreExpeditionaryForce", "WarsongOutriders" }) do
+        local chunk = assert(loadfile("NaowhForever_DungeonJournal/Data/Factions/" .. name .. ".lua"))
+        setfenv(chunk, { _G = { NaowhForever = { Journal = J } } })
+        chunk()
+    end
+    check("all eight", seen == 8)
+    check("the winter Warsong Gulch has Warsong Gulch's", factions[2996].Alliance == factions[489].Alliance
+        and factions[2996].Horde == factions[489].Horde)
 end
 
 do -- the settings cards and the list

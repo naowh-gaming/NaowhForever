@@ -400,7 +400,7 @@ do
         and lines[3] == "40  Step 40 line one" and lines[4] == "41  Step 41 line one"
         and lines[5] == "42  Step 42 line one" and lines[6] == "43  Step 43 line one",
         "six steps after it, one line each, without the one RestedXP hides")
-    Check(progress.text:find(string.char(194, 183), 1, true), "the step and the percent are joined by a dot")
+    Check(progress.text:find(" - ", 1, true), "the step and the percent are joined by a hyphen")
     Check(f.menu == nil, "there is no menu button: the right click is the menu")
     local panel
     for _, o in ipairs(w.solids) do

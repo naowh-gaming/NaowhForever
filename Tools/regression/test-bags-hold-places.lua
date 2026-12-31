@@ -77,7 +77,7 @@ end
 B.Button = { Free = noop, Total = noop, OnDrop = noop, Held = noop,
     Draw = function(button) return button.facts ~= nil end }
 B.News, B.Haul, B.Sorter = {}, {}, { Running = noop }
-B.Themes = { Header = function() return color end }
+B.Themes = { OnChange = function() end, Header = function() return color end }
 B.Grid = {
     Step = function() return STEP end, Holder = noop, Hide = noop, HideFrom = noop,
     Size = function() return SLOTS end, Free = function() return room end,

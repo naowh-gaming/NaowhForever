@@ -33,7 +33,7 @@ local FILTER = "TRILINEAR"
 local BOX_FONT = "GameFontHighlightSmall"
 
 local PAGE = "BiS List/Settings"
-local DOT = "  \194\183  "
+local DOT = "  -  "
 local WEIGHT = "%g"
 local SPEC_SHORT = "^(.-)%s+%S+$"
 local TEXT_WORTH = ns.L("1 %s is worth %g to %s.")

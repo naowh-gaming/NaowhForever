@@ -110,6 +110,7 @@ local function Build(parent)
     window.back:SetPoint("TOPRIGHT")
     Parts.FlipLink(window.back)
     Parts.SetLink(window.back, TEXT_BACK)
+    Parts.MouseBack(window.back)
     if not Builder.HasDraft() then Builder.NewDraft() end
     window:SetScript("OnEvent", RedrawSoon)
     window:SetScript("OnShow", OnShow)

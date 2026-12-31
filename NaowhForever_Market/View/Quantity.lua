@@ -31,7 +31,7 @@ end
 
 local function ChipClicked(chip, button)
     local entry = Sell.Focus()
-    if not entry then return end
+    if not entry or button == Parts.BACK_BUTTON then return end
     if chip == number and button == "RightButton" then
         local key = entry.key
         return ns.PromptText(TEXT_PROMPT, tostring(Sell.QuantityNumber(entry)), NUMBER_LETTERS,
