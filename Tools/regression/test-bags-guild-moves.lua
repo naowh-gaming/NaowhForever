@@ -43,14 +43,14 @@ local function Labelled(_, text, _, _, click)
     return b
 end
 
-local STACK = 20
+local STACK, avoided = 20, 0
 local bank, current, left, canPut, clock, moving, refreshed, cancelled = { {}, {} }, 1, 5, true, 0, nil, 0, nil
 local function Id(link) return tonumber(link:match("%d+")) end
 local B = {
     C = setmetatable({ PAD = 12, BAR_GAP = 4, TOOL_H = 30, DIM_ALPHA = 0.25 }, { __index = function() return 1 end }),
     Settings = { Get = function() return 1 end },
     Items = { FromLink = function(link, count) return { id = Id(link), link = link, count = count } end },
-    Saved = { GuildKey = noop }, Themes = { Paint = noop }, Takeover = { Fade = noop },
+    Saved = { GuildKey = noop }, Tray = { Avoid = function() avoided = avoided + 1 end }, Themes = { Paint = noop }, Takeover = { Fade = noop },
     Button = setmetatable({}, { __index = function() return noop end }),
     Grid = { Step = function() return 41 end, Width = function() return 100 end, Height = function() return 100 end },
     Mover = { Busy = function() return moving end, Cancel = function(where) cancelled = where end },
@@ -126,6 +126,7 @@ Check("closed, it isn't a place to put items", not Guild.IsOpen())
 Fire("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", GUILD_BANKER)
 take, sort = buttons["Take Matches"], buttons.Sort
 Check("open, the bag window lays out for it", Guild.IsOpen() and refreshed == 1)
+Check("and the strip of empty sections keeps clear of it", avoided == 1)
 Check("a tab's items have to come first", not Guild.CanPut())
 Fire("GUILDBANKBAGSLOTS_CHANGED")
 Tick()

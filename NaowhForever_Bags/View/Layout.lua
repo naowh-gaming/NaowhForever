@@ -35,6 +35,8 @@ local KEY_SECTION = "bag:"
 local KEY_GROUP = "group:"
 local KEY_END = "end:"
 local CATCH_LEVEL = 10
+local BY_TYPE, BY_BAG = "type", "bag"
+local LEAVE_WAIT = 1
 local UP, DOWN = 1, -1
 local SECTION_ORDERS = {
     type = { { "classID", UP }, { "subclassID", UP }, { "quality", DOWN }, { "ilvl", DOWN }, { "name", UP } },
@@ -47,7 +49,7 @@ local SECTION_ORDERS = {
 local views = {}
 local kept, joined, spill, loose = {}, {}, {}, {}
 local fixed = {}
-local homes, stood, unlocked, tiles, lost = {}, {}, {}, {}, {}
+local homes, stood, unlocked, tiles, lost, bare = {}, {}, {}, {}, {}, {}
 local dragging, stale, keys, questLast
 
 local Layout = {}
@@ -87,7 +89,7 @@ end
 
 local STORES = {
     categories = {
-        moves = "type",
+        moves = BY_TYPE,
         Name = function(header)
             local name = Categories.Name(header.cat)
             return header.part and PART:format(name, header.part) or name
@@ -101,7 +103,7 @@ local STORES = {
         Rule = function(header) return Categories.Rule(header.cat) end,
     },
     groups = {
-        moves = "type",
+        moves = BY_TYPE,
         Name = function(header) return Groups.Name(header.cat) end,
         Drop = function() end,
         Fold = function(header) Categories.SetFolded(header.cat, not Categories.Folded(header.cat)) end,
@@ -112,7 +114,7 @@ local STORES = {
         Rule = function() return nil end,
     },
     sections = {
-        moves = "bag",
+        moves = BY_BAG,
         Name = function(header) return Sections.Name(header.kind, header.cat) end,
         Pin = function(header, itemID) Sections.Pin(header.kind, itemID, header.cat) end,
         Fold = function(header)
@@ -229,7 +231,7 @@ local function OnEnter(header)
     Paint(header, true)
     GameTooltip:SetOwner(header, "ANCHOR_TOP")
     GameTooltip:SetText(header.store.Name(header))
-    GameTooltip:AddLine(header.store.Tip, 1, 1, 1, true)
+    GameTooltip:AddLine(header.tip or header.store.Tip, 1, 1, 1, true)
     RuleLines(header)
     local note = header.store.Note(header)
     if note then GameTooltip:AddLine(note, 1, 1, 1, true) end
@@ -272,8 +274,8 @@ local function LabelH()
     return C.LABEL_H + Grown()
 end
 
-local function NewHeader(v, size)
-    local header = CreateFrame("Button", nil, v.content)
+local function NewHeader(v, size, parent)
+    local header = CreateFrame("Button", nil, parent or v.content)
     header.view, header.size = v, size
     header.text = ns.Font(header, size, nil, B.Themes.Header())
     header.text:SetPoint("LEFT")
@@ -291,10 +293,23 @@ local function NewHeader(v, size)
     return header
 end
 
+function Layout.NewTarget(v, parent, tip)
+    local header = NewHeader(v, St.SMALL_SIZE, parent)
+    header.tip = tip
+    return header
+end
+
+function Layout.Aim(header, id)
+    header.key, header.cat, header.kind = id, id, header.view.kind
+    header.store = header.view.mode == BY_BAG and STORES.sections or STORES.categories
+    Paint(header, false)
+    header.text:SetText(header.store.Name(header))
+end
+
 function Layout.New(content, kind, pad)
     local v = { content = content, kind = kind, pad = pad or C.PAD, headers = {}, used = {}, groups = {}, claims = {}, bags = {}, unseen = {},
         placed = {}, ranks = {}, leads = {}, stands = {}, behind = {}, places = {}, fresh = {}, settling = true,
-        tops = {}, seats = {}, catches = {} }
+        tops = {}, seats = {}, catches = {}, known = {}, made = {}, had = {}, waits = {}, out = {} }
     views[#views + 1] = v
     return v
 end
@@ -448,6 +463,7 @@ function Layout.Reset(v)
     wipe(v.bags)
     wipe(v.unseen)
     wipe(v.used)
+    wipe(v.out)
     wipe(v.placed)
     for _, button in ipairs(v.behind) do button.tile = nil end
     wipe(v.behind)
@@ -563,6 +579,96 @@ function Layout.Forget(v)
     wipe(v.leads)
     wipe(v.stands)
     wipe(v.seats)
+end
+
+local function Unwatch(v)
+    v.mode, v.knownAt = nil, nil
+    wipe(v.made)
+    wipe(v.had)
+    wipe(v.waits)
+end
+
+local function Known(v, id)
+    if v.knownAt and v.known[id] ~= v.knownAt then v.made[id] = true end
+    v.known[id] = v.stamp
+end
+
+local function Watch(v, mode, bag, only)
+    if not S.Get("hideEmpty") then return Unwatch(v) end
+    if v.mode ~= mode then Unwatch(v) end
+    if v.watched ~= bag or v.watchedOnly ~= only then
+        wipe(v.had)
+        wipe(v.waits)
+    end
+    v.mode, v.watched, v.watchedOnly = mode, bag, only
+    if mode == BY_BAG then
+        for _, section in ipairs(Sections.Ordered(v.kind)) do Known(v, section.id) end
+    else
+        for _, cat in ipairs(Categories.Ordered()) do
+            if Categories.IsCustom(cat.id) and not Categories.Hidden(cat.id) then Known(v, cat.id) end
+        end
+    end
+    v.knownAt = v.stamp
+end
+
+local function Shows(v, id, count)
+    if not v.mode then return true end
+    if count > 0 then
+        v.had[id], v.waits[id] = true, nil
+        return true
+    end
+    if v.had[id] then v.had[id], v.waits[id] = nil, true end
+    if v.waits[id] or v.made[id] then return true end
+    v.out[id] = true
+    return false
+end
+
+local function Bare(v)
+    wipe(bare)
+    for _, button in ipairs(v.placed) do
+        local id = button.cat
+        if id and v.had[id] then
+            if button.facts then bare[id] = false elseif bare[id] == nil then bare[id] = true end
+        end
+    end
+    local any = false
+    for _, empty in pairs(bare) do any = any or empty end
+    return any
+end
+
+local function InUse(v)
+    return v.content:GetParent():IsMouseOver() or Holding() ~= nil or Sorter.Running()
+end
+
+local function Leave(v)
+    local now = Bare(v)
+    if not (now or next(v.waits)) or not v.content:IsVisible() then return end
+    if InUse(v) then return Layout.Leave(v) end
+    for id, empty in pairs(bare) do
+        if empty then v.had[id] = nil end
+    end
+    wipe(v.waits)
+    v.emptied = true
+    v.Redraw()
+end
+
+function Layout.Leave(v)
+    if v.leaving or not (Bare(v) or next(v.waits)) then return end
+    v.leaving = true
+    C_Timer.After(LEAVE_WAIT, function()
+        v.leaving = nil
+        Leave(v)
+    end)
+end
+
+Layout.Closed = Unwatch
+
+function Layout.Out(v)
+    local list = {}
+    for _, section in ipairs(v.mode == BY_BAG and Sections.Ordered(v.kind) or Categories.Ordered()) do
+        if v.out[section.id] then list[#list + 1] = section.id end
+    end
+    return list
 end
 
 local function Fill(v, list, columns, top, cat)
@@ -911,6 +1017,7 @@ end
 function Layout.ByBag(v, bags, columns, top, drawn, tail, combine)
     Track(v, bags)
     if tail then Track(v, tail) end
+    Watch(v, BY_BAG, bags[1])
     local ordered = Sections.Ordered(v.kind)
     for _, list in pairs(v.claims) do wipe(list) end
     for _, section in ipairs(ordered) do
@@ -923,7 +1030,8 @@ function Layout.ByBag(v, bags, columns, top, drawn, tail, combine)
     if tail then Claim(v, tail, drawn, rest, ammo) end
     local y = top
     for _, section in ipairs(ordered) do
-        y = Shelve(v, section.id, v.claims[section.id], columns, y, combine) + C.SECTION_GAP
+        local list = v.claims[section.id]
+        if Shows(v, section.id, #list) then y = Shelve(v, section.id, list, columns, y, combine) + C.SECTION_GAP end
     end
     if combine then Seat(v, main) end
     main = Steady(v, "main", main)
@@ -1294,10 +1402,12 @@ local function Put(pen, key, cat, text, list, newRow, part)
 end
 
 local function ListOf(v, cat)
-    local list = v.groups[cat.id]
-    if list and #list > 0 then return list end
-    if v.places[cat.id] then return Group(v, cat.id) end
-    return Categories.IsCustom(cat.id) and not Categories.Hidden(cat.id) and Group(v, cat.id) or nil
+    local id = cat.id
+    local list = Group(v, id)
+    if #list == 0 and v.places[id] then return list end
+    local own = Categories.IsCustom(id) and not Categories.Hidden(id)
+    if own then return Shows(v, id, #list) and list or nil end
+    return #list > 0 and list or nil
 end
 
 local function PutSection(pen, cat)
@@ -1350,6 +1460,7 @@ end
 function Layout.Categories(v, bags, columns, top, only, drawn, combine)
     Track(v, bags, only)
     Hold(v, bags, only)
+    Watch(v, BY_TYPE, bags[1], only)
     v.settling = Gather(v, bags, only, drawn) and v.settling
     questLast = S.Get("questLast")
     keys = SECTION_ORDERS[S.Get("sortOrder")] or SECTION_ORDERS.type

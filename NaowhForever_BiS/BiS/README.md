@@ -1,9 +1,10 @@
 # BiS List
 
 Your best-in-slot picks for every gear slot, ranked: your BiS (an orange star), your second
-pick (a silver one), then the rest. Picks come from what Wowhead's Forever BiS guide for your spec
-ranks BiS, then what most level-60 pre-raid lists agree on for it, then MythicSim's simmed level-60 gear for it (its pre-raid BiS, and its best trinkets in
-sim order), then every other item those guides and lists name, then the leveling picks: wowsrc.com's
+pick (a silver one), then the rest. Picks follow Wowhead's Forever BiS guide for your spec: its
+pre-raid set's item, then every item its tables rank, in their order. Then what most level-60
+pre-raid lists agree on for it, MythicSim's simmed level-60 gear (its pre-raid BiS, and its best
+trinkets in sim order), every other item those lists name, and the leveling picks: wowsrc.com's
 ranking for it, then ForeverChanges' picks for it that wowsrc does not rank; from every dungeon drop, every piece of
 crafted gear, every class quest reward and every rare or epic world drop your class can use, or from Alt+Shift-clicking any item. The list has its
 own window (`/nfbis`, a key binding, or the BiS stat in the Dungeon Journal): your paperdoll
@@ -99,7 +100,7 @@ your Second List: what Bag Space, Destroy Cheapest, the Scrap Marker and Disench
 | --- | --- |
 | A colour, a size, a font size, an icon | `View/Style.lua`, or `Shared/Style.lua` for the house look (the stars) |
 | What a class can wear or wield | `Rankings.lua`; items locked to some classes, `python Tools/build/class_locks.py` with each new build |
-| A spec's ranking | `python Tools/build/bis_data.py` (daily in CI); MythicSim's picks before it and its trinket order, `python Tools/build/mythicsim_bis.py`, ForeverChanges' after it, `python Tools/build/foreverchanges_bis.py`, the pre-raid lists' votes, `python Tools/build/site_bis.py`, then `bis_data.py` |
+| A spec's ranking | `python Tools/build/bis_data.py` (daily in CI); Wowhead's guides, `python Tools/build/wowhead_bis.py`; MythicSim's picks after them and its trinket order, `python Tools/build/mythicsim_bis.py`, ForeverChanges' after it, `python Tools/build/foreverchanges_bis.py`, the pre-raid lists' votes, `python Tools/build/site_bis.py`, then `bis_data.py` |
 | A spec's gear at levels 30 to 60 (the Auto list's pool) | `python Tools/build/leveling_bis.py` |
 | The crafted gear the picker offers | `python Tools/build/bis_crafts.py`, after the Professions' recipe data changes |
 | The class quest rewards the picker offers | `python Tools/build/bis_class_quests.py`, after ForeverChanges' quest list or the Quest List's data changes |
@@ -167,20 +168,31 @@ your Second List: what Bag Space, Destroy Cheapest, the Scrap Marker and Disench
 - Generate BiS List offers the same Pre-raid and Raid picks as Use This List on those tabs.
   If the spec has no published list, its tab opens so you can review any fallback first.
 - Auto BiS makes a spec-only list marked `auto` ("Auto <Spec>"),
-  uses it and shows Your List. While it is the list you use, it is refilled when you level or change gear: each slot
+  uses it and shows Your List. While it is the list you use, it is refilled when you level or change gear or
+  talents: each slot
   gets the items worth most to your spec's weights, best first (`PICKS`, 3), from what you wear, the
   spec's ranking, its leveling lists and the Journal's drops near your level, that your class can
   use and that need no more than Levels Ahead (`bisAutoAhead`, default 5) levels over yours. What
-  you wear competes, so the list never asks you to wear worse. Trinkets go by MythicSim's sim order where it ranks them
-  (the spec's `trinkets`), and those it does not after them by weights: weights give an on-use or
-  proc trinket next to nothing. MythicSim sims no healer, so a healer's trinkets go by weights.
+  you wear competes, so the list never asks you to wear worse. Trinkets go in the order of Wowhead's guide (its raid set's first),
+  then MythicSim's sim order (the spec's `trinkets`), and those neither ranks after them by weights:
+  weights give an on-use or proc trinket next to nothing.
+- Hit past the cap counts for nothing over the Auto list's whole set, by the same caps as the upgrade
+  percent (`SW.HitRoom`: what your talents, race, set bonuses and enchants leave). When the picks go past
+  it, hit's weight is halved toward the price where they just fit (`FitHit`, `HIT_STEPS`), and the set
+  worth the most with only the hit that counts is kept: within half a percent of the best set found for
+  every spec at 60. The backups are ranked at that price too. Hit and spell hit are fitted apart. A slot you
+  changed yourself counts with your item's hit. Filled while your stats are secret, the list goes by the hit
+  last read and is filled again when that lifts (`ADDON_RESTRICTION_STATE_CHANGED`).
 - An item's level (`R.ReqLevel`) is the level you can first take a quest that rewards it when that is
   higher than its own: many classic quest rewards need no level (Thrash Blade, from a level 45
   Maraudon quest), so the Auto list picked them for low-level characters.
 - A slot's picker shows the ranking in two parts: what needs no more than Levels Ahead
   (`bisAutoAhead`, the Auto list's setting) levels over yours, then For later levels, each item
   keeping its rank. At the top level the second part is empty and the ranking reads as one list.
-- MythicSim's picks lead each slot's ranking because wowsrc's rankings stop below level 40. Its
+- Each slot's ranking opens with Wowhead's guide, raid gear included (`Tools/build/wowhead_bis.py`). `preRaid`
+  leaves out what needs a raid and `raid` starts from the guide's raid set, three picks a slot each; an
+  Alliance item and its Horde twin share a row there and count as one.
+- MythicSim's picks come before wowsrc's because wowsrc's rankings stop below level 40. Its
   raid trinkets stay out until the raids open (`RAIDS_OPEN` in `Tools/build/mythicsim_bis.py`).
 - Ahead of MythicSim's pick goes one that at least `VOTES` (2) of it and five level-60 pre-raid
   lists pick first for the slot (`Tools/build/bis_data.py`), most votes first; a ring or trinket is
@@ -218,7 +230,8 @@ your Second List: what Bag Space, Destroy Cheapest, the Scrap Marker and Disench
   Bear") is only known once you have the item, and what you wear is read by its link.
 - A one-hander's worth in the main hand counts the best off hand beside it, so a two-hander wins
   only when it beats the pair. Ring 2 and Trinket 2 skip what Ring 1 and Trinket 1 took.
-- When a two-hander is the main hand's top pick, the Auto list leaves the off hand empty.
+- When a two-hander is the main hand's top pick, the Auto list leaves the off hand empty. A spec whose
+  ranking has no off hand (Arms, Retribution) never gets one: the weights alone would give Arms two one-handers.
 - An item of a level's list that neither the Journal nor wowsrc and ForeverChanges place takes the
   leveling data's source, so its row still says where it comes from.
 - A list's name shows in chat and tooltips, so its escape codes are neutralised (`|` doubled) and it

@@ -2,7 +2,8 @@
 -- an item stays new when you point at it, though the game then forgets it, and when it moves to another slot; closing
 -- the bags ends it for what you saw, at once or after the time you picked, counted from when they closed; Until You Clear
 -- Them lasts through a reload; Clear takes every new item or only the ones it is given; what left your bags is
--- forgotten; nothing is new in the bank; and with nothing new no item is looked up.
+-- forgotten; nothing is new in the bank; and with nothing new no item is looked up. With Only New Kinds, more of what
+-- you carried when the bags last closed isn't new, on its own stack or another, but gear is.
 -- Run from the repo root: lua Tools/regression/test-bags-news.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -31,7 +32,8 @@ local function Reload()
         C_NewItems = {
             IsNewItem = function(bag, slot) return At(bag, slot) ~= nil and flagged[At(bag, slot).guid] == true end,
             RemoveNewItem = function(bag, slot) flagged[At(bag, slot).guid] = nil end },
-        C_Item = { GetItemGUID = function(spot)
+        Enum = { ItemClass = { Weapon = 2, Armor = 4 } },
+        C_Item = { GetItemInfoInstant = function(id) return id, "", "", "", 1, id >= 200 and 2 or id >= 100 and 4 or 7 end, GetItemGUID = function(spot)
             lookups = lookups + 1
             return assert(At(spot.bag, spot.slot), "looked up an empty slot").guid
         end },
@@ -117,6 +119,76 @@ settings.newKeep = "close"
 now = now + 1
 News.Age(BAGS)
 Check("going back to until the bags close ends what you'd seen", not News.Is(0, 2) and not flagged.cloth)
+
+local ARMOR, WEAPON, SHARD = 100, 200, 5
+local function Shut()
+    for _, slot in ipairs({ 1, 2, 3, 4 }) do News.Closed(0, slot) News.Closed(1, slot) end
+    News.Remember(BAGS)
+end
+local function Restart(only)
+    slots, flagged, mine, settings.newKeep, settings.newKinds = {}, {}, {}, "close", only
+    slots["0:1"], slots["0:2"] = { id = 2, guid = "cloth" }, { id = ARMOR, guid = "helm" }
+    slots["0:3"] = { id = SHARD, guid = "shard1" }
+    Reload()
+    Shut()
+end
+Restart(false)
+flagged.cloth = true
+Check("off, a stack that grew is new, as before, and nothing is noted", News.Is(0, 1) and mine.carried == nil)
+Restart(true)
+flagged.cloth = true
+Loot(1, 1, 2, "cloth2")
+Loot(1, 2, SHARD, "shard2")
+Check("on, a stack that grew isn't new", not News.Is(0, 1))
+Check("nor is a second stack, or another soul shard", not News.Is(1, 1) and not News.Is(1, 2) and not News.Any(BAGS))
+Loot(1, 3, 3, "herb")
+Loot(1, 4, ARMOR, "helm2")
+slots["0:4"], mine.carried[WEAPON] = nil, true
+Loot(0, 4, WEAPON, "sword2")
+Check("a weapon you have the same of is new too", News.Is(0, 4))
+slots["0:4"] = nil
+Check("something you had none of is", News.Is(1, 3))
+Check("and so is gear, though you have the same", News.Is(1, 4) and not News.Is(0, 2))
+flagged = {}
+Check("both stay new when pointed at", News.Is(1, 3) and News.Is(1, 4))
+flagged.herb = true
+Check("and when more of it comes before you closed the bags", News.Is(1, 3))
+flagged.cloth = true
+Shut()
+Check("closing the bags ends the game's mark on the ones that weren't", not flagged.cloth and not flagged.herb)
+flagged.herb = true
+Check("and from then on you carry it", not News.Is(1, 3))
+slots["1:3"], flagged = nil, {}
+Shut()
+Loot(1, 3, 3, "herb2")
+Check("used up and gone when the bags closed, it is new again", News.Is(1, 3))
+News.Clear(BAGS)
+flagged.herb2 = true
+Check("cleared by hand, more of it isn't new, even before the bags close", not News.Is(1, 3))
+
+Restart(true)
+settings.newKeep = "clear"
+Loot(1, 3, 3, "herb")
+News.Is(1, 3)
+Shut()
+Loot(1, 4, 3, "herb2")
+Check("while the first is kept as new, more of it is new beside it", News.Is(1, 3) and News.Is(1, 4))
+Reload()
+flagged.cloth = true
+settings.newKinds = false
+Check("turned off, what was noted counts for nothing", News.Is(0, 1))
+settings.newKinds, mine.newItems.cloth = true, nil
+Check("what you carry is remembered through a reload", not News.Is(0, 1) and News.Is(1, 3))
+mine.carried = "broken"
+Check("a damaged record doesn't break it", News.Is(0, 1))
+mine.carried, settings.newKinds = nil, true
+Reload()
+Loot(0, 4, 2, "cloth3")
+Check("just turned on, nothing is known yet and all is new as before", News.Is(0, 4))
+slots["6:1"], flagged.vault = { id = 9, guid = "vault" }, true
+News.Closed(6, 1)
+Check("the bank's items are left alone", flagged.vault)
+slots, flagged, mine, settings.newKeep, settings.newKinds = {}, {}, nil, "close", nil
 
 mine = nil
 Reload()

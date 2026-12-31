@@ -19,9 +19,20 @@ local function Row(kind, text, isOn, click)
     function row:SetNested() self.nested = true end
     function row:SetEnabled(on) self.enabled = on end
     function row:SetFlyout() self.flyout = true end
+    for _, name in ipairs({ "CreateTitle", "CreateDivider", "CreateButton", "CreateRadio" }) do
+        row[name] = function(self, sub, a, b)
+            local child = Row("sub", sub, a, b)
+            table.remove(root)
+            child.click = name == "CreateButton" and a or b
+            self.rows = self.rows or {}
+            self.rows[sub or "-"] = child
+            return child
+        end
+    end
     function row:CreateCheckbox(name, get, set)
         self.inside = self.inside or {}
-        self.inside[name] = { isOn = get, click = set }
+        self.inside[name] = { isOn = get, click = set, SetEnabled = noop, SetTooltip = noop }
+        return self.inside[name]
     end
     root[#root + 1] = row
     return row
@@ -35,7 +46,8 @@ local Root = {
 }
 local B = {
     Settings = { Get = function(key) return values[key] end, Set = function(key, value) values[key] = value end },
-    Categories = {}, Sections = {},
+    Categories = {}, Sections = {}, Groups = { List = function() return {} end, Of = noop },
+    Splits = { ORDER = {}, Of = noop },
     Share = { Sections = function(kind) return own[kind or "type"] end,
         Copy = function(kind, ids) shared[#shared + 1] = (kind or "type") .. #ids end,
         Paste = function(kind) shared[#shared + 1] = "paste " .. (kind or "type") end },
@@ -96,11 +108,74 @@ rows["Include Bank"].tooltip(tip)
 check("or that Bag Worth is", said == "Needs Bag Worth on.")
 ns.Market = nil
 
+-- Hide Empty Sections: what is out of sight can be reached from here, with the whole menu its title has.
+check("Hide Empty Sections is offered, and off nothing is listed", not rows["Hide Empty Sections"].isOn()
+    and rows["Empty Sections"] == nil)
+rows["Hide Empty Sections"].click()
+check("and it writes the setting", values.hideEmpty == true)
+local did = {}
+local function Note(name) return function(...) did[#did + 1] = table.concat({ name, ... }, " ") end end
+local function Named(_, id) return "Name " .. (id or _) end
+local out = { ["bags"] = { "c1", "c2" }, ["bank"] = { "b9" } }
+B.Layout = { Out = function(v) return out[v.kind] end }
+B.BankWindow = { View = function() return { kind = "bank" } end, Account = noop }
+for _, store in ipairs({ B.Categories, B.Sections }) do
+    store.Name, store.Pins = Named, function() return 0 end
+    store.MoveTo, store.MoveBy, store.Rename, store.Remove = Note("to"), Note("by"), Note("rename"), Note("remove")
+    store.Folded, store.IsCustom, store.Ordered = noop, function() return true end, function() return {} end
+    store.Breaks, store.NoSort = noop, noop
+end
+ns.PromptText = function(_, _, _, fn) fn("Better") end
+ns.Confirm = function(_, fn) fn() end
+root = {}
+B.ViewOptions(Root, { kind = "bags" })
+local function List(name)
+    for _, row in ipairs(root) do if row.text == name then return row.rows end end
+end
+local listed = List("Empty Sections")
+check("each hidden section is in the menu", listed["Name c1"] and listed["Name c2"] and not List("Empty Bank Sections"))
+local one = listed["Name c2"].rows
+one["Edit Section..."].click()
+one["Rename"].click()
+one["Move Up"].click()
+one["Delete Section"].click()
+check("under its name, with nothing to unpin", one["Name c2"] and one["Unpin 0 Items"] == nil and one["Group"]
+    and one["Clear New Items"] == nil)
+check("and can be edited, renamed, moved and deleted there", opened[#opened] == "type:c2"
+    and table.concat(did, ", ") == "rename c2 Better, by c2 -1, remove c2")
+check("with nothing in it there is nothing to move", one["Move All"] == nil and one["Hide (items go to the next section)"])
+values.categories, did = false, {}
+root = {}
+B.ViewOptions(Root, { kind = "bags" })
+local bank = List("Empty Bank Sections")
+check("By Bag lists its own, and the open bank's", List("Empty Sections")["Name c1"] and bank["Name b9"])
+one = bank["Name b9"].rows
+one["Edit Section..."].click()
+one["Rename"].click()
+one["Move Down"].click()
+one["Delete Section"].click()
+check("each with its own menu", opened[#opened] == "bank:b9"
+    and table.concat(did, ", ") == "rename bank b9 Better, by bank b9 1, remove bank b9")
+did = {}
+one["Move to Top"].click()
+one["Move Up"].click()
+one["Move to Bottom"].click()
+one["Share..."].click()
+check("and the rest of it", table.concat(did, ", ") == "to bank b9 1, by bank b9 -1, to bank b9 0"
+    and shared[#shared] == "bank1" and one["Name b9"].kind == "sub" and one["Unpin 0 Items"] == nil)
+shared[#shared] = nil
+B.BankWindow.View = noop
+root = {}
+B.ViewOptions(Root, { kind = "bags" })
+check("a closed bank lists none", List("Empty Sections") and not List("Empty Bank Sections"))
+values.hideEmpty, values.categories, opened = false, true, { "type:nil" }
+
 local typed = rows["Combine Stacks"] ~= nil
 values.categories = false
 rows = Open()
 check("By Bag has its own switches", rows["Show Reagent Bag"] and rows["Show Ammo Bag"] and not rows["Fold Empty Slots"])
 check("Combine Stacks is offered in both", rows["Combine Stacks"] and typed)
+check("and so is Hide Empty Sections", rows["Hide Empty Sections"])
 rows["New Section..."].click()
 check("New Section opens a new By Bag section there", #opened == 2 and opened[2] == "bags:nil")
 rows["Share Sections..."].click()

@@ -18,8 +18,9 @@ NaowhForever_Utilities/UndermineReal/
 
 ## Why
 
-- The boss list is fixed: 56 bosses in Blackrock Depths, Lower and Upper Blackrock Spire, Dire Maul, Scholomance and Stratholme, each an encounter ID from the Dungeon Journal's data with its NPC ID. Nothing is matched by name, so it works in every language.
-- Not listed, because the Dungeon Journal has no encounter for them: Bael'gar, Ezra Grimm, Malor the Zealous and Grand Crusader Dathrohan. Demon Fall Canyon is not in the journal either.
+- The boss list is fixed: 79 bosses in Sunken Temple, Blackrock Depths, Lower and Upper Blackrock Spire, Dire Maul, Blackmaw Hold, the Shaper's Terrace, Scholomance and Stratholme, each an encounter ID from the Dungeon Journal's data with its NPC ID. Nothing is matched by name, so it works in every language.
+- Two bosses are listed under another NPC than the journal's, because the NPC is matched with the corpse. Balnazzar's corpse is still Grand Crusader Dathrohan's (10812), and the raptors' Real is on Tor'Rel (261811), while the journal's entry for the pair is Izha'Rel.
+- Summoned and rare bosses drop no Real, so they are not listed. Demon Fall Canyon is not in the journal.
 - `ENCOUNTER_END` with `success` starts it, and only a boss's first kill since the daily reset does: a boss's kill is stored on the character until `C_DateAndTime.GetSecondsUntilDailyReset()` passes, so killing it again the same day does not blink.
 - It ends when the boss's corpse is opened: `LOOT_OPENED` is read for `GetLootSourceInfo` GUIDs, and the NPC ID in the GUID is compared with the boss's. A click on the icon, or leaving the instance, also ends it.
 - Events are registered only while the module is on.

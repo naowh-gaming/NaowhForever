@@ -22,10 +22,11 @@ local QUALITY_WORDS = { [0] = "poor", "common", "uncommon", "rare", "epic", "leg
 local FLAGS = {
     boe = "boe", soulbound = "bound", bound = "bound", quest = "quest", junk = "junk", new = "new",
     gear = "gear", equipment = "gear", locked = "locked", bis = "bis", tool = "tool", tools = "tool",
-    set = "set", sets = "set", newlook = "look",
+    set = "set", sets = "set", newlook = "look", upgrade = "upgrade",
 }
 local FLAG_WORDS = { boe = "boe", bound = "soulbound", quest = "quest", junk = "junk", new = "new", gear = "gear",
-    locked = "locked", bis = "bis", tool = "tool", set = "set", look = "newlook" }
+    locked = "locked", bis = "bis", tool = "tool", set = "set", look = "newlook",
+    upgrade = "upgrade" }
 local NUMBERS = { ilvl = "ilvl", level = "level", lvl = "level", count = "count", id = "id" }
 local MONEY = { price = "price", value = "price" }
 local TEXTS = { name = "name", type = "type", slot = "slot", set = "set", tip = "tip", tooltip = "tip" }

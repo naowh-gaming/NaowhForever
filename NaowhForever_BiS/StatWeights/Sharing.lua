@@ -27,7 +27,7 @@ local PAWN_STATS = {
     frost = "FrostSpellDamage",
     shadow = "ShadowSpellDamage", nature = "NatureSpellDamage", arcane = "ArcaneSpellDamage",
     holy = "HolySpellDamage", def = "DefenseRating", dodge = "DodgeRating", block = "BlockRating",
-    bv = "BlockValue", armor = "Armor",
+    bv = "BlockValue", armor = "Armor", pierce = "SpellPenetration",
 }
 local TEXT_PICK_SPEC = ns.L("Pick your spec first.")
 local TEXT_OTHER_CLASS = ns.L("Those weights are for a %s.")
@@ -47,7 +47,7 @@ local SIM_KEYS = {
     dodgerating = "dodge", blockrating = "block", firespelldamage = "fire", frostspelldamage = "frost",
     shadowspelldamage = "shadow", naturespelldamage = "nature", arcanespelldamage = "arcane",
     holyspelldamage = "holy", spellhaste = "haste", expertiserating = "exp", armorpenetrationrating = "arp",
-    armorpenetration = "arp", blockvalue = "bv",
+    armorpenetration = "arp", blockvalue = "bv", spellpen = "pierce", spellpenetration = "pierce",
 }
 local PER_POINT_MARK = "spellhaste"
 local PER_POINT_RATINGS = {

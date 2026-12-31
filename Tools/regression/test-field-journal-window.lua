@@ -1,7 +1,8 @@
 -- Run with Lua 5.1 from the repository root: the Field Journal tab of Discovery's window, built on the
 -- Shared kit, opened and drawn against stubs. Each page is drawn with its card, its rank sections and
 -- a row for every entry, the page switch shows only on its tab, and a row's tooltip, pin and Shift-click
--- are tried once, so a missing field or a bad call fails here instead of in game.
+-- are tried once, so a missing field or a bad call fails here instead of in game. A tracker panel's row
+-- (Shared/UI/Tracker.lua) is tried last.
 local Load = dofile("Tools/regression/load_files.lua")
 
 local checks = 0
@@ -394,5 +395,21 @@ Click(window.attunePages.buttons[2])
 Click(window.attunePages.buttons[3])
 check("a finished class chain moves to Finished, folded", Same(Sections(view), { "TIER 0.5", OTHER, ns.Upper("Finished") }))
 ns.Completo.Quests.ChainAt = chainAt
+
+-- A tracker panel's row tells its entry when the mouse comes and goes, with a menu open too.
+local panel = ns.Shared.Parts.TrackerPanel("Tracker", { mover = function() return Frame() end })
+local heard = {}
+local function Hear(what) return function(row) heard[#heard + 1] = what .. " " .. row.entry.text end end
+panel:SetRows({ { text = "A", enter = Hear("enter"), leave = Hear("leave"), tip = Hear("tip") }, { text = "B", tip = Hear("tip") } })
+local first, second = panel.rows[1], panel.rows[2]
+first.scripts.OnEnter(first)
+first.scripts.OnLeave(first)
+second.scripts.OnEnter(second)
+second.scripts.OnLeave(second)
+ns.MenuOpen = function() return true end
+first.scripts.OnEnter(first)
+first.scripts.OnLeave(first)
+check("a tracker row's enter, tip and leave; a menu open skips the tip only",
+    table.concat(heard, ", ") == "enter A, tip A, leave A, tip B, enter A, leave A")
 
 print("test-field-journal-window: " .. checks .. " checks passed")

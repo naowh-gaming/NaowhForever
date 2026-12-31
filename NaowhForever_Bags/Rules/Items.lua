@@ -22,8 +22,9 @@ local gearFacts = {}
 
 local facts, questVersion, lookVersion = {}, 0, 0
 local sets, onlySet, setNames, setsDirty = {}, {}, {}, true
+local upgradeWatch
 
-local Items = { LOOK_MINE = "mine", LOOK_ALT = "alt" }
+local Items = { LOOK_MINE = "mine", LOOK_ALT = "alt", UNKNOWN = "unknown" }
 B.Items = Items
 
 local function Lower(text)
@@ -130,6 +131,29 @@ function Items.Look(f)
     return f.look
 end
 ns.Shared.Search.Derive("look", Items.Look)
+
+local function UpgradesChanged()
+    B.Window.Refresh()
+    B.BankWindow.Relayout()
+end
+
+local function WatchUpgrades(weights)
+    upgradeWatch = CreateFrame("Frame")
+    upgradeWatch:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
+    upgradeWatch:SetScript("OnEvent", UpgradesChanged)
+    weights.OnChange(UpgradesChanged)
+end
+
+function Items.Upgrade(f)
+    if not f.gear then return nil end
+    local weights = ns.StatWeights
+    if not weights then return Items.UNKNOWN end
+    if not upgradeWatch then WatchUpgrades(weights) end
+    local better = weights.IsUpgrade(f.id, f.link)
+    if better == nil then return Items.UNKNOWN end
+    return better or nil
+end
+ns.Shared.Search.Derive("upgrade", Items.Upgrade)
 
 local function Junk(f)
     if f.locked then return false end

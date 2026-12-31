@@ -53,6 +53,10 @@ Section controls where the item appears in a grouped view. Existing locks start 
   away leaves a gap, so a quick second click can't land on the item that slid into its place. A new item takes a gap in
   its own section, or goes at its end, not under New. The gaps close when you close the window, sort, change a setting or
   finish a bulk move.
+- **Hide Empty Sections** (off by default, also in the More menu) keeps the sections you made out of sight while nothing
+  is in them, in either view and in the bank. One comes back when an item its rule or a pin gives it arrives. While you
+  hold an item, the hidden ones are on a strip outside the window, to drop it on. **Empty Sections** in the More menu
+  has each one's whole menu: edit, rename, move, delete.
 - In By Type, right-click a section's title for **Group** and **Split Up**. A group is one title over the sections
   in it, folded and moved as one: drag a section onto the group's title or onto a section in it to add it, and
   onto one outside to take it out. Split Up shows a section as a part for each kind of item, gear slot or quality.
@@ -63,10 +67,14 @@ Section controls where the item appears in a grouped view. Existing locks start 
   arrive in the reader's own language.
 - **Looks to Collect** (off by default) puts a transmog icon on gear whose look you don't have. Bright, this character
   can learn it; faded, only another one can, and it isn't bound to you yet. `newlook` finds the same items in a search or a rule.
+- `upgrade` in a search or a rule finds gear that is an upgrade by your Stat Weights, as the arrow in Bag Marks does, and
+  `!upgrade` leaves it out. The ready-made rule **Soulbound, Not an Upgrade** collects old gear to sell.
 - Items you pick up stay in **New** until you close your bags, or for as long as **Keep New Items** says. **Clear**
   beside the New title empties it now, Clear New Items in the More menu does it in any view, and Not New in an item's
   Alt-right-click menu takes out one. **Show New Section** off, or Hide in the title's right-click menu, does without
   the section: new items go straight to their usual one.
+- **Only New Kinds** (off by default) keeps more of an item you already carry out of New, whether it joins a stack or, as a
+  soul shard does, takes a slot of its own. Gear always counts as new.
 - Hover a section's title to read its rule in words. Alt-right-click an item to see why it is in its section;
   click that line to open the rule that put it there.
 
@@ -111,6 +119,7 @@ NaowhForever_Bags/
                           item fits in (Bags.Grid)
     Layout.lua            a set of bags drawn as one grid under your By Bag sections or as category sections, and
                           dimmed by search
+    Tray.lua              the titles of your hidden empty sections, on a strip outside the window while you hold an item
     BuySlots.lua          Buy Slots passed to the game's own purchase button, and its question in the NF look
     BagBar.lua            the bag row: how full each bag is, hover lights it, click shows only it, drag to swap
     WorthBar.lua          The Market's Bag Worth as a line along the bottom, details on hover (Bags.WorthBar)
@@ -138,6 +147,10 @@ NaowhForever_Bags/
   closing the bags doesn't end it. A time you pick counts from when the bags close on the item, and is checked only as
   they open, so nothing moves while you look. The Clear link clears what its title shows, not a new item pinned elsewhere.
   Nothing is new in the bank, so what you deposit goes straight to its section there.
+- Gear that can't be judged counts as an upgrade: with the BiS module off, while planning for another character, or before
+  an item's stats are loaded. A section of what isn't one has Sell All, so a wrong guess must keep the item.
+- Only New Kinds goes by the item IDs that weren't new when the bags last closed (`carried`, beside the list of new
+  items), as the game marks a stack new again each time it grows and doesn't say what you had before.
 - It steps aside for another bag addon (`Shared.Bags.OtherAddon`): with one loaded the window never builds and the
   bag keys are left alone, and NF's marks keep drawing on that addon as before.
 - The bag keys are followed, not replaced: `ToggleAllBags`, `OpenAllBags`, `CloseAllBags`, `ToggleBackpack`,
@@ -244,7 +257,19 @@ NaowhForever_Bags/
   ties fall back to type, then name, so stacks of one item sit together. Value is the price of one item, not the
   stack, for the same reason.
   Built-in sections show only with items in them; your own show even when empty, as "Name (0)", so you can
-  still edit or delete them.
+  still edit or delete them; Hide Empty Sections changes that.
+- Hide Empty Sections (`hideEmpty`) only ever hides your own sections, never a built-in one, and nothing about it is
+  saved per section. The strip of titles (`View/Tray.lua`) is outside the window, above it, or below or beside it
+  when there is no room, because putting the titles back among the items would move every tile as you pick one up. It is
+  laid out once per hold and pinned to the screen, so what you aim at stays put while loot arrives, and moves only when
+  something grows over it. It keeps clear of what is drawn past a window's own edges (the Forever skin's title bar and
+  logo, which the window's size leaves out), the keyring, Bag Space and the other windows given to `Tray.Avoid`. Its lines
+  are as wide as the room beside the logo, so with no room anywhere it lies over the header with the logo still in sight,
+  and its `DIALOG` strata draws it above the windows, which a frame level can't once one is raised.
+  A section that empties while the window is open keeps its title until the mouse is off the window and nothing is held
+  or being sorted (`Layout.Leave`, one timer, only while such a section waits): a moved item can be in no slot for a
+  second, and a title that went at once would shift the tiles under your next click. A section you make, import or unhide
+  while the window is open shows until it closes (`v.made`), or New Section would seem to do nothing.
 - Your sections' rules are checked in their own order (`catChecks`, and `bagChecks` per window), so moving a section
   never changes what it holds. Until that order is saved it is the order the sections show in, which is what
   decided before the two were split; the first move, or the first pick in Checked, saves it. A new section is
