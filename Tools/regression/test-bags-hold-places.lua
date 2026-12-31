@@ -38,7 +38,12 @@ local ns = {
         return S
     end },
     Shared = { Bags = {}, Style = { SMALL_SIZE = 11, TEXT_SIZE = 12 },
-        Parts = { Link = function() return New() end, SetLink = noop } },
+        Parts = { Link = function(parent, click)
+            local link = New()
+            link.click = click
+            function link.GetParent() return parent end
+            return link
+        end, SetLink = function(link, text) link.sign = text end } },
 }
 local env = setmetatable({
     _G = { NaowhForever = ns, INVTYPE_CHEST = "Chest", INVTYPE_HEAD = "Head" },
@@ -429,6 +434,31 @@ for run = 1, 4 do
         Check("folded, a title counts kinds" .. how, Title("ammo") == "Ammo (2)" and Title("consumable") == "Consumables (1)"
             and Title("gear") == "Equipment (2)" and Tiles(1, 8) == 0)
         for _, id in ipairs({ "ammo", "consumable", "gear" }) do Cat.SetFolded(id, false) end
+        Draw()
+        Check("there is no sign until you ask for one" .. how, view.headers.ammo.sign == nil or not view.headers.ammo.sign.shown)
+        values.ammoSign, values.ammoStacks = true, ""
+        local function Ammo(what, joined)
+            Draw()
+            local sign, other = view.headers.ammo.sign, view.headers.consumable.sign
+            Check(what .. how, Tiles(1, 4) == (joined and 2 or 4) and sign.shown and sign.sign == (joined and "+" or "-")
+                and Title("ammo") == "Ammo")
+            Check("and nothing else changes, or has a sign" .. how, Tiles(5, 6) == (on and 1 or 2) and not (other and other.shown))
+        end
+        local function Flip() view.headers.ammo.sign.click(view.headers.ammo.sign) end
+        Ammo("By Type's Ammo starts as Combine Stacks is", on)
+        Flip()
+        Ammo("the sign turns just your ammo the other way", not on)
+        if not on then
+            Check("with no gaps left behind" .. how, math.abs(bag[3].x - bag[1].x) == STEP and bag[3].top == bag[1].top)
+        end
+        Cat.SetFolded("ammo", true)
+        Draw()
+        Check("folded, it counts kinds with no sign" .. how, Title("ammo") == "Ammo (2)" and not view.headers.ammo.sign.shown)
+        Cat.SetFolded("ammo", false)
+        Flip()
+        Ammo("and turns it back", on)
+        values.ammoSign, values.ammoStacks = nil, nil
+        Draw()
     end
 end
 

@@ -42,7 +42,7 @@ end
 local frames, timers, draws, money, settles, loads = {}, {}, 0, 0, 0, 0
 local newsChanged
 local B
-local Layout = { New = Region, Reset = noop, Dim = noop, Forget = noop, Rerank = noop, Catch = noop, DimAll = noop, IsAmmoBag = noop, Placed = function() return {} end,
+local Layout = { New = Region, Reset = noop, Dim = noop, Forget = noop, Rerank = noop, Catch = noop, DimAll = noop, IsAmmoBag = noop, AmmoJoined = noop, Placed = function() return {} end,
     Categories = function() for slot = 1, #SLOTS do B.Items.Facts(BAG, slot) end return 100 end,
     Done = function() draws = draws + 1 end,
     Settle = function() settles = settles + 1 end, Loaded = function() loads = loads + 1 end }

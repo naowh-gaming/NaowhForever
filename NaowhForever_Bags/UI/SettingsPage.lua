@@ -211,6 +211,8 @@ page:Card({
           help = "The sections you made stay out of sight until something goes in them." },
         { key = "combineStacks", label = "Combine Stacks", toggle = true, needs = Enabled, why = OFF,
           help = "The bag window shows each item once with the count of all its stacks, and soul shards as one." },
+        { key = "ammoSign", label = "Combine Ammo Separately", toggle = true, needs = Enabled, why = OFF,
+          help = "Adds a + or - beside Ammo that splits or combines just your ammo, whatever Combine Stacks is set to." },
         { key = "fillTopDown", label = "Fill From the Top", toggle = true, needs = Enabled, why = OFF,
           help = "In one grid, your first slot is top left; off, it is bottom right." },
     },

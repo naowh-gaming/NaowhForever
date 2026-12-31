@@ -33,6 +33,9 @@ Section controls where the item appears in a grouped view. Existing locks start 
   Its title, such as Ammo (6/8), counts the slots in use. Click it to fold the area away, like any other section. Open,
   it shows every slot, or each kind of ammo once with its total with Combine Stacks on. Drop ammo on the title to stow it in
   an ammo bag, on a stack with room or in the first free slot, with every stack that fits when it was a combined tile. The count covers only the slots left after custom sections.
+- **Combine Ammo Separately** (off by default) puts a - beside Ammo, in By Bag and By Type, that shows each kind of ammo
+  once, and a + that shows every stack again, whatever Combine Stacks is set to. Your ammo starts as Combine Stacks is, and stays as you
+  last set it here in both views.
 - **Open With Character Window** (off by default) opens your bags with your character window and closes them with it. Bags
   you had open already stay open.
 - **Top Up Bank** in the bank window deposits every item your bank already has some of. Protected items, quest items
@@ -220,7 +223,7 @@ NaowhForever_Bags/
   up for it (`seats`, which slot's place each button stands in, until you sort). When the tile's stack is locked, as one put in a mail or a trade is, the tile stands on the next
   unlocked one (`stands`) in the same place, so another click uses that, and goes back if the first is taken out. It
   stays put while its stack is on the cursor or on its way to another slot, and during a sort. A stack dragged into a
-  mail was locked all along, so CURSOR_CHANGED, registered only with this on, lays
+  mail was locked all along, so CURSOR_CHANGED, registered only with this on or your ammo combined, lays
   the window out when you let go.
   Closing the bags clears New on the stacks behind a tile too (`Layout.EachBehind`), and Bag Worth's number shows on
   the tile when the stack it belongs to is behind it (`Layout.Fronts`). Every tile is still a real slot,
@@ -232,6 +235,8 @@ NaowhForever_Bags/
   the drop and puts it on a stack with room or in an empty slot. That button isn't there for the tile you picked up.
   It is only for the bag window: in the bank you pick stacks to withdraw. While it is on, the window lays out again on
   every bag change, as By Type always does, so the total is never stale.
+- `ammoStacks` is what the sign on Ammo last said: `joined`, `apart`, or empty to follow Combine Stacks. `Layout.AmmoJoined` reads
+  it, and ignores it while Combine Ammo Separately is off.
 - A folded By Type section counts kinds of item, a stackable one once however many stacks you carry, so the number is the
   same with Combine Stacks on or off. By Bag's titles count slots.
 - Sort is NF's own (`Rules/Sorter.lua`): it merges part stacks (splitting off just enough when two won't fit in

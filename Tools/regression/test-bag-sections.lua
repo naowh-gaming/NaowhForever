@@ -84,10 +84,22 @@ local ns = {
         return S
     end },
     FEATURES = { bags = { enabled = true } },
-    Shared = { Bags = {}, Style = { SMALL_SIZE = 11, TEXT_SIZE = 12 }, CharacterData = function() return charData end },
+    Shared = { Bags = {}, Style = { SMALL_SIZE = 11, TEXT_SIZE = 12 }, CharacterData = function() return charData end,
+        Parts = { Link = function(parent, click)
+            local f = NewFrame()
+            f.scripts, f.click = {}, click
+            function f.GetParent() return parent end
+            function f.SetPoint(self, _, left) self.left = left end
+            function f.SetHitRectInsets(self, left) self.reach = left end
+            function f.HookScript(self, name, fn) self.scripts[name] = fn end
+            return f
+        end, SetLink = function(link, text) link.sign = text end } },
 }
 local env = setmetatable({
     _G = { NaowhForever = ns },
+    GameTooltip = { SetOwner = function(self, owner) self.owner, self.shown = owner, false end,
+        SetText = function(self, text) self.text = text end, AddLine = function() end,
+        Show = function(self) self.shown = self.owner ~= nil end, Hide = function(self) self.owner, self.shown = nil, false end },
     wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
     bit = { band = function(a, b) return (a % (2 * b) >= b) and b or 0 end },
     C_Container = {
@@ -735,6 +747,47 @@ do
         Draw(combine)
         Check("another brings it back" .. how, values.ammoFolded == false and Shown() == (combine and 6 or 8))
     end
+    Check("there is no sign until you ask for one", name.sign == nil)
+    values.ammoSign = true
+    for _, combine in ipairs({ false, true }) do
+        local how = combine and ", Combine Stacks on" or ", Combine Stacks off"
+        local function Ammo(what, joined)
+            Draw(combine)
+            Check(what .. how, Shown() == (joined and 6 or 8) and Tiles() == joined and name.sign.shown
+                and name.sign.sign == (joined and "+" or "-") and Label(name) == "Ammo (4/8)")
+        end
+        values.ammoStacks = ""
+        Ammo("your ammo starts as Combine Stacks is", combine)
+        name.sign.scripts.OnEnter(name.sign)
+        name.sign.click(name.sign)
+        Ammo("the sign turns just your ammo the other way", not combine)
+        local tip = env.GameTooltip
+        Check("the sign's tip goes when you click it" .. how, not tip.shown)
+        name.sign.scripts.OnEnter(name.sign)
+        Check("pointed at, it says what it does" .. how, tip.shown and tip.owner == name.sign
+            and tip.text == (combine and "Show each kind of ammo once" or "Show every stack of ammo"))
+        name.sign.scripts.OnLeave(name.sign)
+        Check("until you leave it" .. how, not tip.shown)
+        Check("it stands after the name, and is easy to hit" .. how, name.sign.left == 8 and name.sign.reach < 0)
+        name.scripts.OnClick(name, "LeftButton")
+        Draw(combine)
+        Check("folded, it has no sign" .. how, Shown() == 0 and not name.sign.shown)
+        name.scripts.OnClick(name, "LeftButton")
+        Ammo("unfolded, it is as you left it", not combine)
+        name.sign.click(name.sign)
+        Ammo("and the sign turns it back", combine)
+        Pickup(0, 1)
+        name.sign.click(name.sign)
+        Check("a click with an item in hand drops it, and turns nothing" .. how, values.ammoStacks == (combine and "joined" or "apart"))
+        Pickup(0, 1)
+        values.ammoSign = false
+        name.sign.click(name.sign)
+        Draw(combine)
+        Check("turned off, your ammo is as Combine Stacks is, with no sign" .. how, Shown() == (combine and 6 or 8)
+            and not name.sign.shown)
+        values.ammoSign = true
+    end
+    values.ammoSign, values.ammoStacks = nil, nil
     values.ammoBag = false
     local without = Draw()
     Check("turned off, the ammo bag is hidden and leaves no gap", Shown() == 0 and without < open
@@ -773,6 +826,10 @@ do
     for slot = 1, 8 do Put(QUIVER, slot, nil) end
     Draw()
     Check("an empty ammo bag still shows its free slots", Label(name) == "Ammo (0/8)" and Shown() == 8)
+    values.ammoSign = true
+    Draw()
+    Check("and has nothing to combine, so no sign", not name.sign.shown)
+    values.ammoSign = nil
     values.ammoBag, values.ammoFolded, bags[QUIVER].family, env.bit.band = nil, nil, nil, band
     B.Button.Free, B.Button.Total = ButtonFree, ButtonTotal
 end

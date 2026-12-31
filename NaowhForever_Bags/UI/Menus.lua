@@ -83,6 +83,7 @@ local TEXT_HOLD_TIP = ns.L("An item you sell or use leaves a gap until you close
 local TEXT_REAGENTS = ns.L("Show Reagent Bag")
 local TEXT_AMMO = ns.L("Show Ammo Bag")
 local TEXT_COMBINE = ns.L("Combine Stacks")
+local TEXT_AMMO_SIGN = ns.L("Combine Ammo Separately")
 local TEXT_HIDE_EMPTY = ns.L("Hide Empty Sections")
 local TEXT_HIDE_EMPTY_TIP = ns.L("The sections you made stay out of sight until something goes in them.")
 local TEXT_EMPTY, TEXT_EMPTY_BANK = ns.L("Empty Sections"), ns.L("Empty Bank Sections")
@@ -345,6 +346,7 @@ function B.ViewOptions(root, view)
     end
     Toggle(root, TEXT_HIDE_EMPTY, "hideEmpty", TEXT_HIDE_EMPTY_TIP)
     Toggle(root, TEXT_COMBINE, "combineStacks")
+    Toggle(root, TEXT_AMMO_SIGN, "ammoSign")
     WorthToggles(root)
     root:CreateDivider()
 end

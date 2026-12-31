@@ -88,11 +88,12 @@ function Frame:RegisterEvent(name) self.events[name] = true end
 function Frame:UnregisterAllEvents() self.events = {} end
 function Frame:GetUnboundedStringWidth() return 0 end
 
-local values = { ammoSection = true, ammoBag = true, fillTopDown = true, categorySize = 11 }
+local values = { ammoSection = true, ammoBag = true, ammoStacks = "", fillTopDown = true, categorySize = 11 }
 local ns = {
     L = function(s) return s end, Print = function() end, THEME = { accent = { r = 0, g = 0, b = 1 } },
     Font = function() return NewFrame() end, AccountSettings = function() return {} end,
-    Shared = { Bags = {}, Style = { SMALL_SIZE = 11, TEXT_SIZE = 12 }, CharacterData = function() return {} end },
+    Shared = { Bags = {}, Style = { SMALL_SIZE = 11, TEXT_SIZE = 12 }, CharacterData = function() return {} end,
+        Parts = { Link = function(parent) return NewFrame(parent) end, SetLink = function() end } },
     Bags = {},
 }
 local B = ns.Bags
@@ -403,6 +404,17 @@ Settle()
 Drag(At(POUCH, 1), At(0, 1))
 Settle()
 Check("with Combine Stacks off, its stacks go one at a time", Count(SHOT, true) == 118 and Count(SHOT) == 400)
+values.ammoSign, values.ammoStacks = true, "joined"
+Reset(Items(SHOT, 0, 0, 200), Items(SHOT, 200, 118))
+Drag(Tile(SHOT, true), At(0, 1))
+Settle()
+Check("with only your ammo combined, its tile takes every stack along", Count(SHOT, true) == 0 and Count(SHOT) == 518)
+separate, values.ammoStacks = false, "apart"
+Reset(Items(SHOT, 0, 0, 200), Items(SHOT, 200, 118))
+Drag(At(POUCH, 1), At(0, 1))
+Settle()
+Check("with only your ammo apart, its stacks go one at a time", Count(SHOT, true) == 118 and Count(SHOT) == 400)
+values.ammoSign, values.ammoStacks = nil, ""
 separate, values.ammoFolded = false, true
 Reset(Items(SHOT, 200, 200, 143), Items(PELLET, 5))
 tile = Tile(SHOT)
@@ -590,6 +602,7 @@ for seed = 1, SEEDS do
     math.randomseed(seed)
     sections = seed % 2 == 0 and { { id = "none" } } or {}
     values.ammoFolded = seed % 3 == 0
+    values.ammoSign, values.ammoStacks = seed % 4 > 0, ({ "joined", "apart", "" })[seed % 4] or ""
     gap = seed % 5 < 2
     Reset({}, {})
     for _, bag in ipairs({ 0, 1, 2 }) do

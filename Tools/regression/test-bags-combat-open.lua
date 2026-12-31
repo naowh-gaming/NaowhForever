@@ -88,6 +88,7 @@ B = { C = setmetatable({ BAGS = { BACKPACK, FIRST_BAG }, REAGENT_BAG = REAGENT, 
     end, Reset = noop, Dim = noop, Forget = noop, Rerank = noop, Settle = noop, Loaded = noop, Catch = noop,
         EachBehind = function(_, fn) if behind then fn(behind, behind.bag, behind.slot) end end,
         Done = noop, Placed = function() return {} end, Section = function() return 0 end,
+        AmmoJoined = function() return settings.ammoStacks == "joined" end,
         IsAmmoBag = function(bag) return bag == quiver end, Stacks = function(f) return (f.stack or 1) > 1 end, Plain = DrawBags, ByBag = DrawByBag },
     BagBar = { New = Region, Arrow = Labelled, AlignTitle = noop, Set = noop, Paint = noop, Width = function() return 100 end },
     Mover = { Where = noop, Busy = noop }, QuickBar = { Update = function() return 0 end, Hold = function(height) return height end, Reset = noop }, Tray = { Avoid = function() avoided = avoided + 1 end }, WorthBar = { Update = function() return 0 end }, Takeover = {}, Sections = { Any = noop } }
@@ -243,6 +244,17 @@ settings.ammoFolded = true
 B.Window.Refresh()
 Fire("NONE")
 check("nor does folded ammo", Lays("ITEM_LOCK_CHANGED", BACKPACK, 1) == 0)
+settings.ammoFolded, settings.ammoStacks = false, "joined"
+B.Window.Refresh()
+Fire("NONE")
+check("ammo combined on its own does, as each kind is one tile", Lays("ITEM_LOCK_CHANGED", BACKPACK, 1) == 1)
+for _, key in ipairs({ "ammoSign", "ammoStacks" }) do
+    laid = 0
+    changed(key)
+    Fire("NONE")
+    check(key .. " lays the window out", laid == 1)
+end
+settings.ammoStacks = nil
 quiver, settings.ammoBag, settings.ammoFolded = nil, false, false
 B.Window.Refresh()
 Fire("NONE")
