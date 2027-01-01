@@ -545,4 +545,35 @@ Case("a click on a source: the dungeon in the Journal, on the item; a faction; a
     assert(Sources.Of(16) == "quest" and select(2, Sources.Of(16)) == 500)
 end)
 
+Case("a reward of a quest on each side opens your side's", function()
+    for faction, own in pairs({ Alliance = 501, Horde = 502 }) do
+        local ns = Fixture("MAGE", 30).ns
+        ns.StatWeights.Faction = function() return faction end
+        ns.Journal.BiSQuestData = { quests = { { 501, "Ours", 60, "A" }, { 502, "Theirs", 60, "H" } } }
+        ns.Journal.BiSQuestRewards = { [501] = { 41 }, [502] = { 41 } }
+        assert(select(2, ns.BiS.Sources.Of(41)) == own, faction)
+    end
+end)
+
+Case("the shipped lists hide no reward that each side has its own quest for", function()
+    local ns = { Journal = {} }
+    Load({ "NaowhForever_BiSData/BiS.lua", "NaowhForever_DungeonJournal/Data/BiSQuests.lua" },
+        setmetatable({ _G = { NaowhForever = ns } }, { __index = _G }))
+    local sides = {}
+    for _, quest in ipairs(ns.Journal.BiSQuestData.quests) do
+        for _, id in ipairs(ns.Journal.BiSQuestRewards[quest[1]]) do
+            sides[id] = sides[id] or {}
+            sides[id][quest[4]] = true
+        end
+    end
+    local hidden = {}
+    for id, side in pairs(sides) do
+        local source = ns.BiSData.sources[id]
+        if side.A and side.H and source and source:find("Quest %(%a+%)$") then hidden[#hidden + 1] = id end
+    end
+    table.sort(hidden)
+    assert(#hidden == 0, "one side's only: " .. table.concat(hidden, ", "))
+    assert(ns.BiSData.sources[13965] == "General Drakkisath's Demise / For The Horde!" .. SEP .. "Quest")
+end)
+
 print(("%d cases passed"):format(count))

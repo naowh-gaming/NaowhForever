@@ -7,6 +7,8 @@ local Shared = ns.Shared
 local Parts, Places = Shared.Parts, Shared.Places
 
 local FACTION_TABS = { "reputation", "pvp" }
+local QUEST_ID, QUEST_SIDE = 1, 4
+local OWN_SIDE = { Alliance = "A", Horde = "H" }
 local TEXT_BACK = ns.L("Back to BiS List")
 local HINTS = {
     dungeon = ns.L("Click: open it in the Dungeon Journal"),
@@ -33,11 +35,21 @@ local function IndexFactions(J)
     end
 end
 
+local function IndexOwnQuests(J)
+    local side = OWN_SIDE[ns.StatWeights.Faction()]
+    for _, quest in ipairs(J.BiSQuestData.quests) do
+        if quest[QUEST_SIDE] == side then
+            for _, id in ipairs(J.BiSQuestRewards[quest[QUEST_ID]]) do questOf[id] = questOf[id] or quest[QUEST_ID] end
+        end
+    end
+end
+
 local function Index()
     if factionOf then return end
     factionOf, questOf, recipeOf = {}, {}, {}
     local J = ns.Journal
     if J and J.Factions then IndexFactions(J) end
+    if J and J.BiSQuestData then IndexOwnQuests(J) end
     for questID, items in pairs(J and J.BiSQuestRewards or EMPTY) do
         for _, id in ipairs(items) do questOf[id] = questOf[id] or questID end
     end
