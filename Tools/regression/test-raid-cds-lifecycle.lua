@@ -125,9 +125,9 @@ do
     assert(not next(registered) and not env.sync.askTimer and not env.sync.timer)
 end
 do
-    local cfg = { enabled = true, note = "intstart\nBoss1: Anna\nintend", watch = "note" }
+    local cfg = { enabled = true, note = "intstart\nBoss1: Anna Anna\nintend", watch = "note" }
     local handlers, watch, handler, enabled, painted = {}, {}, nil, true, 0
-    local bosses, exists, plates, later = {}, {}, {}, nil
+    local bosses, exists, plates, held, friendly, barHidden, later = {}, {}, {}, {}, {}, 0, nil
     local CD = {
         Ask = function(fn) return fn() end,
         Settings = function() return { interrupt = cfg } end,
@@ -139,7 +139,7 @@ do
     }
     local env = {
         NaowhForever = { RaidTools = { Cooldowns = CD, On = function() return enabled end,
-            Engine = { IsBoss = function(unit) return bosses[unit] == true end } } },
+            Engine = { BossRank = function(unit) return bosses[unit] or 0 end } } },
         CreateFrame = function()
             return {
                 RegisterEvent = function(_, e) watch[e] = true end,
@@ -149,11 +149,12 @@ do
             }
         end,
         C_InstanceEncounter = { IsEncounterInProgress = no },
-        C_NamePlate = { GetNamePlates = function() return plates end },
+        C_NamePlate = { GetNamePlates = function() return plates end,
+            GetNamePlateForUnit = function(unit) return held[unit] end },
         C_Timer = { After = function(_, fn) later = fn end },
         GetInstanceInfo = function() return "Place", "raid" end,
         UnitExists = function(unit) return exists[unit] == true end,
-        UnitCanAttack = yes,
+        UnitCanAttack = function(_, unit) return not friendly[unit] end,
         UnitCastingDuration = yes,
         strtrim = function(s) return s:match("^%s*(.-)%s*$") end,
         UnitName = function() return "Anna" end,
@@ -164,8 +165,9 @@ do
     env._G = env
     local s = read("NaowhForever_RaidTools/Cooldowns/Interrupts.lua")
     -- Replace only presentation functions so the test needs no native widgets.
-    run(s .. "\nShow=function() countPaint() end\nbar={Hide=function() end}", setmetatable(env, { __index = _G }))
+    run(s .. "\nShow=function() countPaint() end\nbar={Hide=function() hideBar() end}\nfunction Kick() return count end", setmetatable(env, { __index = _G }))
     env.countPaint = function() painted = painted + 1 end
+    env.hideBar = function() barHidden = barHidden + 1 end
     CD.Media.PlaySound = noop
     handler(nil, "ENCOUNTER_START")
     assert(watch.UNIT_SPELLCAST_START)
@@ -190,26 +192,51 @@ do
     exists = { nameplate1 = true, nameplate2 = true, target = true, focus = true }
     handler(nil, "ENCOUNTER_START")
     assert(watch.UNIT_SPELLCAST_START == "boss1", "no boss known at the pull")
-    bosses.nameplate2 = true
+    bosses.nameplate2 = 1
     painted = 0
     later()
     assert(watch.UNIT_SPELLCAST_START == "nameplate2" and painted == 1, "the boss's nameplate is followed once known")
     handler(nil, "UNIT_SPELLCAST_INTERRUPTED")
-    bosses.target = true
+    bosses.target = 1
     handler(nil, "NAME_PLATE_UNIT_ADDED", "nameplate3")
     handler(nil, "PLAYER_TARGET_CHANGED")
     assert(watch.UNIT_SPELLCAST_START == "nameplate2", "a second unit showing the boss changes nothing")
     handler(nil, "NAME_PLATE_UNIT_REMOVED", "nameplate2")
     assert(watch.UNIT_SPELLCAST_START == "target" and watch.UNIT_SPELLCAST_INTERRUPTED == "target",
         "its nameplate gone, the target is used")
+    assert(env.Kick() == 2, "the same boss on another unit keeps the count")
+
+    bosses, held = { nameplate1 = 1, nameplate2 = 2, target = 1 }, {}
+    handler(nil, "ENCOUNTER_START")
+    assert(watch.UNIT_SPELLCAST_START == "nameplate2", "the fight's own NPC goes before another skull")
+    bosses.nameplate3 = 3
+    plates[3] = { unitToken = "nameplate3" }
+    handler(nil, "NAME_PLATE_UNIT_ADDED", "nameplate3")
+    assert(watch.UNIT_SPELLCAST_START == "nameplate3", "the main boss goes before the fight's others")
+    friendly.nameplate3 = true
+    handler(nil, "PLAYER_TARGET_CHANGED")
+    assert(watch.UNIT_SPELLCAST_START == "nameplate2", "a boss that can be attacked goes before one that cannot")
+    bosses, friendly, held = { nameplate1 = 1, nameplate2 = 1, target = 1 }, {}, { target = plates[2] }
+    handler(nil, "ENCOUNTER_START")
+    assert(watch.UNIT_SPELLCAST_START == "nameplate2", "with the IDs hidden, the targeted boss's nameplate is used")
+    held = { target = plates[1] }
+    handler(nil, "PLAYER_TARGET_CHANGED")
+    assert(watch.UNIT_SPELLCAST_START == "nameplate2", "a new target does not move it to another boss")
     exists.boss1 = true
     handler(nil, "INSTANCE_ENCOUNTER_ENGAGE_UNIT")
     assert(watch.UNIT_SPELLCAST_START == "boss1", "a real boss unit wins")
     handler(nil, "ENCOUNTER_END")
     assert(not watch.PLAYER_TARGET_CHANGED and not watch.NAME_PLATE_UNIT_ADDED)
-    cfg.note = "intstart\nAnna\nintend"
+    cfg.note = "intstart\nAnna Anna\nintend"
     handler(nil, "ENCOUNTER_START")
     assert(watch.UNIT_SPELLCAST_START == "focus", "a line without a boss counts the focus's casts")
+    handler(nil, "UNIT_SPELLCAST_INTERRUPTED")
+    handler(nil, "PLAYER_TARGET_CHANGED")
+    assert(env.Kick() == 2)
+    barHidden = 0
+    handler(nil, "PLAYER_FOCUS_CHANGED")
+    assert(env.Kick() == 1 and barHidden == 1 and watch.UNIT_SPELLCAST_START == "focus",
+        "a new focus starts the rotation again without the last mob's cast bar")
     exists.boss2 = true
     handler(nil, "INSTANCE_ENCOUNTER_ENGAGE_UNIT")
     assert(watch.UNIT_SPELLCAST_START == "boss2")

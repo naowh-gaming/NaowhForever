@@ -254,6 +254,9 @@ NaowhForever_RaidTools/
   contain one. Lines without one go in order from boss2. A name typed with a realm matches on the name.
   Forever has no `boss1` to `boss5`, so Boss1 is the fight's boss by the reminders' own boss check, on a
   nameplate, the target or the focus, and every other line counts casts on the player's focus. A boss unit is
-  still used where the game has one.
+  still used where the game has one. With several in sight, `RT.Engine.BossRank` picks: one the player can attack,
+  then the fight's main boss, its other bosses, and a world boss skull alone last, so every raider's Boss1 is the
+  same mob. Where the game hides the NPC IDs that is the boss the player has on focus or target.
+  A new focus starts the count at 1, as the next add's first cast is for the first name.
   The box times a cast from `UnitCastingDuration`, a duration object, since `UnitCastingInfo`'s times can
   be secret. Packed for sending, lines are joined by `/`, which no name can contain.

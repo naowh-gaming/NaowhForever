@@ -58,7 +58,7 @@ local TEXT_SHARED = "Buffs like Blessing of Protection or Innervate can't be tie
 local TEXT_REQUESTS_WARNING = "In restricted areas any whisper brings up the popup, since the addon can't read the message."
 local TEXT_NOTE_TITLE = "Kick Block"
 local TEXT_NOTE_HELP = "Paste it from intstart to intend. Start a line with Boss1: to kick the boss. Any other line counts "
-    .. "casts on your focus, so focus the add you kick. List a name twice for two kicks."
+    .. "casts on your focus: use one for adds, and for a fight with several bosses. List a name twice for two kicks."
 local TEXT_SAVE, TEXT_CANCEL = "Save", "Cancel"
 local TEXT_YOURS = "Line %s, counting casts on %s: %s"
 local TEXT_NOT_IN = "Your name is not in the kick block."

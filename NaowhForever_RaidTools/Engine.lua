@@ -14,6 +14,7 @@ local EMOTE_EVENTS = { "CHAT_MSG_RAID_BOSS_EMOTE", "CHAT_MSG_MONSTER_YELL", "CHA
 local CAST_START = { UNIT_SPELLCAST_START = true, UNIT_SPELLCAST_CHANNEL_START = true }
 local NPC_KINDS = { Creature = true, Vehicle = true }
 local WORLD_BOSS = "worldboss"
+local SKULL_ONLY, FIGHT_BOSS, MAIN_BOSS = 1, 2, 3
 local LOOK_AT = { "target", "focus", "mouseover" }
 local TIMELINE_EVENTS = { "ENCOUNTER_TIMELINE_EVENT_ADDED", "ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED" }
 local ENCOUNTER_SOURCE = Enum.EncounterTimelineEventSource.Encounter
@@ -66,21 +67,27 @@ local function BossesOf(encounterID)
     for _, raid in ipairs(RT.Raids) do
         for _, boss in ipairs(raid.bosses) do
             if boss.encounter == encounterID then
-                if boss.npc then bossNpcs[boss.npc] = true end
-                for _, npc in ipairs(boss.npcs or {}) do bossNpcs[npc] = true end
+                for _, npc in ipairs(boss.npcs or {}) do bossNpcs[npc] = FIGHT_BOSS end
+                if boss.npc then bossNpcs[boss.npc] = MAIN_BOSS end
             end
         end
     end
 end
 
-function Engine.IsBoss(unit)
+-- How surely the unit is this fight's boss, 0 when it is none.
+function Engine.BossRank(unit)
     local guid = UnitGUID(unit)
     if Readable(guid) then
         local kind, _, _, _, _, entry = strsplit("-", guid)
-        if NPC_KINDS[kind] and bossNpcs[tonumber(entry)] then return true end
+        local rank = NPC_KINDS[kind] and bossNpcs[tonumber(entry)]
+        if rank then return rank end
     end
     local class = UnitClassification(unit)
-    return Readable(class) and class == WORLD_BOSS
+    return Readable(class) and class == WORLD_BOSS and SKULL_ONLY or 0
+end
+
+function Engine.IsBoss(unit)
+    return Engine.BossRank(unit) > 0
 end
 
 -- nil: no boss of the fight here, or who it's on can't be told; otherwise whether the player holds it.

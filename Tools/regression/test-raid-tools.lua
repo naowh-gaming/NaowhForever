@@ -828,6 +828,15 @@ do
     Check(Emote() == "New reminder", "and not while it targets someone else")
     units.raid2target = { guid = KING, class = "elite", onMe = true }
     Check(Emote() == "New reminder", "off its threat table, the boss turning to you does not count")
+
+    Fire("ENCOUNTER_START", 3347, "Council of Thorns")
+    units.main = { guid = "Creature-0-1-2-3-250082-0000", class = "worldboss" }
+    units.other = { guid = "Creature-0-1-2-3-250084-0000", class = "worldboss" }
+    units.hidden = { guid = "secret", class = "worldboss" }
+    units.add = { guid = "Creature-0-1-2-3-12345-0000", class = "elite" }
+    local Rank = RT.Engine.BossRank
+    Check(Rank("main") > Rank("other") and Rank("other") > Rank("hidden") and Rank("hidden") > 0 and Rank("add") == 0,
+        "the fight's main boss ranks over its others, those over a skull alone, and an add is no boss")
 end
 
 -- Only While Off-Tanking the Boss: a tank whose boss is in sight and on someone else, the one to taunt on a swap.

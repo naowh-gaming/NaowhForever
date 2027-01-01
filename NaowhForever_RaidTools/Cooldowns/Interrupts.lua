@@ -15,6 +15,8 @@ local CAST_EVENTS = { "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_INTERRUPTED", "UNI
 local SEEN_EVENTS = { "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED", "PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED",
     "INSTANCE_ENCOUNTER_ENGAGE_UNIT" }
 local THE_BOSS = "boss1"
+local HELD_UNITS = { "focus", "target" }
+local CAN_ATTACK = 10
 local OPPOSITE = { TOP = "BOTTOM", BOTTOM = "TOP", LEFT = "RIGHT", RIGHT = "LEFT" }
 
 local TEXT_KICK = "Kick"
@@ -221,23 +223,32 @@ local function Unwatch()
 end
 
 -- Forever has no boss1 to boss5, so Boss1 is the fight's boss wherever it is in sight, and any other line is the
--- player's focus.
+-- player's focus. Nameplates go first: their unit stays on one mob when the player changes target.
 local function Find(gone)
     if wanted == "focus" or UnitExists(wanted) then return wanted end
     if wanted ~= THE_BOSS then return "focus" end
-    local IsBoss = ns.RaidTools.Engine.IsBoss
-    if unit and unit ~= gone and IsBoss(unit) then return unit end
-    for _, plate in ipairs(C_NamePlate.GetNamePlates()) do
-        local token = plate.unitToken
-        if token and token ~= gone and IsBoss(token) then return token end
+    local best, bestRank = wanted, 0
+    local function Look(token)
+        if not token or token == gone then return end
+        local rank = ns.RaidTools.Engine.BossRank(token)
+        if rank > 0 and UnitCanAttack("player", token) then rank = rank + CAN_ATTACK end
+        if rank > bestRank then best, bestRank = token, rank end
     end
-    return IsBoss("target") and "target" or IsBoss("focus") and "focus" or wanted
+    Look(unit)
+    for _, held in ipairs(HELD_UNITS) do
+        local plate = C_NamePlate.GetNamePlateForUnit(held)
+        Look(plate and plate.unitToken)
+    end
+    for _, plate in ipairs(C_NamePlate.GetNamePlates()) do Look(plate.unitToken) end
+    for _, held in ipairs(HELD_UNITS) do Look(held) end
+    return best
 end
 
 local function Follow(gone)
     local found = Find(gone)
     if found == unit then return false end
     unit = found
+    if bar then bar:Hide() end
     for _, event in ipairs(CAST_EVENTS) do
         events:UnregisterEvent(event)
         events:RegisterUnitEvent(event, unit)
@@ -310,7 +321,11 @@ events:SetScript("OnEvent", function(_, event, token)
     elseif event == "PLAYER_TARGET_CHANGED" then
         if Follow() then ShowSeen() end
     elseif event == "PLAYER_FOCUS_CHANGED" then
-        if Follow() or unit == "focus" then ShowSeen() end
+        if unit == "focus" then unit = nil end
+        if Follow() then
+            if wanted ~= THE_BOSS then count = 1 end
+            ShowSeen()
+        end
     elseif event == "INSTANCE_ENCOUNTER_ENGAGE_UNIT" then
         if unit == wanted and not UnitExists(unit) then Reset() end
         Follow()
