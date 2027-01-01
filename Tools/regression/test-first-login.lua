@@ -299,7 +299,7 @@ do
     local source = Read("Core/Commands.lua")
     local body = assert(source:match('SlashCmdList%["NAOWHFOREVER"%] = function%(msg%)\n(.-)\nend\n'),
         "the /nf handler")
-    local env = setmetatable({ ns = s.ns, strtrim = function(t) return (t:gsub("^%s+", ""):gsub("%s+$", "")) end },
+    local env = setmetatable({ ns = s.ns, SETTINGS_WORDS = {}, strtrim = function(t) return (t:gsub("^%s+", ""):gsub("%s+$", "")) end },
         { __index = _G })
     local handler = assert(loadstring("return function(msg)\n" .. body .. "\nend"))
     setfenv(handler, env)
