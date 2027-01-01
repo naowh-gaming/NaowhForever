@@ -413,7 +413,7 @@ function Searches.Preview(text, favorites)
         end
     end
     if favorites then
-        Parse("Imported favorites", text)
+        Parse(ns.L("Imported favorites"), text)
     else
         for line in text:gmatch("[^\r\n]+") do
             local name, terms = line:match("^([^^]+)%^(.+)$")

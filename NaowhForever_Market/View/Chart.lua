@@ -26,6 +26,8 @@ local TEXT_CHANGE = "%s  %+.0f%%"
 local TEXT_LISTED = ns.L("%s listed")
 local TEXT_COST = ns.L("Craft cost: %s")
 local TEXT_MARGIN = ns.L("Profit after the cut: %s")
+local TEXT_RANGE = ns.L("Scan range  %s - %s")
+local TEXT_TRADES = ns.L("Ledger   Bought %d   Sold %d")
 
 local Chart = {}
 Market.Chart = Chart
@@ -244,12 +246,12 @@ local function PlotUpdate(plot)
     if chart.series[i] then GameTooltip:AddLine(Parts.Coins(chart.series[i]), 1, 1, 1) end
     if chart.item and chart.today and History.Range then
         local span = History.Range(chart.item, chart.today - chart.count + i)
-        if span then GameTooltip:AddLine("Scan range  " .. Parts.Coins(span[1]) .. " - " .. Parts.Coins(span[2])) end
+        if span then GameTooltip:AddLine(TEXT_RANGE:format(Parts.Coins(span[1]), Parts.Coins(span[2]))) end
     end
     local listed = chart.listed[i]
     if listed then GameTooltip:AddLine(TEXT_LISTED:format(BreakUpLargeNumbers(listed)), T.muted.r, T.muted.g, T.muted.b) end
     local trade = chart.trades[i]
-    if trade then GameTooltip:AddLine(("Ledger   Bought %d   Sold %d"):format(trade.bought, trade.sold)) end
+    if trade then GameTooltip:AddLine(TEXT_TRADES:format(trade.bought, trade.sold)) end
     AddCost(chart, i)
     GameTooltip:Show()
 end

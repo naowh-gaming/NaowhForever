@@ -10,6 +10,7 @@ local WARN = { r = 1, g = 0.5, b = 0 }
 local HAVE = { r = 0, g = 1, b = 0 }
 local ns = {
     THEME = { muted = { r = 1, g = 1, b = 1 } },
+    L = function(text) return text end,
     Shared = { Parts = {
         Tabs = function(_, width, items)
             local bar = { buttons = {}, width = width }

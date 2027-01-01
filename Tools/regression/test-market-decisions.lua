@@ -19,6 +19,7 @@ local ns = {
         Decode = { Text = function(s) return s end },
         Inventory = { Mine = Idle, Count = function() return 0 end },
     },
+    L = function(text) return text end,
     PromptText = function(_, _, _, callback) callback(prompt) end,
     Confirm = function(_, callback) callback() end,
 }

@@ -27,6 +27,16 @@ local TEXT_ALL = ns.L("All")
 local TEXT_PATH = ns.L("%s / %s")
 local TEXT_ITEM, TEXT_LOWEST, TEXT_LISTED = ns.L("Item"), ns.L("Lowest"), ns.L("Listed")
 local TEXT_PICK = ns.L("Pick an item to see its listings.")
+local TEXT_CART_TIP = ns.L("Right-click a commodity to add it to Shopping List.")
+local TEXT_NO_SHOPPING = ns.L("Enable Professions for Shopping List.")
+local TEXT_SELECT = ns.L("Select a commodity in Blizzard's Buy tab first.")
+local TEXT_ADD, TEXT_WHOLE = ns.L("Add to cart - %s"), ns.L("Enter a positive whole quantity.")
+local TEXT_LOADING = ns.L("Item details are loading. Try again shortly.")
+local TEXT_WAITING, TEXT_MEDIAN = ns.L("Waiting for live prices"), ns.L("Median %s")
+local TEXT_NEEDS_SCAN = ns.L("Upgrade filter needs a price scan and active stat weights.")
+local TEXT_CLEARS, TEXT_MIN_MAX = ns.L("%s (0 clears)"), ns.L("Minimum exceeds maximum.")
+local TEXT_QUALITY, TEXT_SLOT = ns.L("Quality"), ns.L("Equipment slot")
+local TEXT_MORE, TEXT_CLEAR = ns.L("Load more results"), ns.L("Clear filters")
 
 local pane, search, picker, sorter, scroll, list, note, detail, nameText, pickNote, listPane, chart, events
 local rows, results = {}, {}
@@ -78,7 +88,7 @@ local function RowEnter(row)
         GameTooltip:SetItemKey(key.itemID, key.itemLevel, key.itemSuffix, C_AuctionHouse.GetItemKeyRequiredLevel(key))
     end
     if filterButton and ns.Professions and ns.Professions.Shopping then
-        GameTooltip:AddLine("Right-click a commodity to add it to Shopping List.")
+        GameTooltip:AddLine(TEXT_CART_TIP)
     end
     GameTooltip:Show()
 end
@@ -90,14 +100,14 @@ end
 
 function Browse.AddToCart(key)
     local shop = ns.Professions and ns.Professions.Shopping
-    if not shop then return ns.Print("Enable Professions for Shopping List.") end
+    if not shop then return ns.Print(TEXT_NO_SHOPPING) end
     local info = key and C_AuctionHouse.GetItemKeyInfo(key)
-    if not (info and info.isCommodity) then return ns.Print("Select a commodity in Blizzard's Buy tab first.") end
+    if not (info and info.isCommodity) then return ns.Print(TEXT_SELECT) end
     local id = key.itemID
     local name = info.itemName or Items.Name(id) or tostring(id)
-    ns.PromptText("Add to cart - " .. name, "1", 5, function(text)
+    ns.PromptText(TEXT_ADD:format(name), "1", 5, function(text)
         local count = tonumber(text)
-        if not count or count < 1 or count ~= math.floor(count) then return ns.Print("Enter a positive whole quantity.") end
+        if not count or count < 1 or count ~= math.floor(count) then return ns.Print(TEXT_WHOLE) end
         shop.AddItem(id, count)
     end)
 end
@@ -121,7 +131,7 @@ local function RowClicked(row, button)
     if button == "RightButton" then return Browse.AddToCart(row.itemKey) end
     if compact then
         local info = C_AuctionHouse.GetItemKeyInfo(row.itemKey)
-        if not info then return ns.Print("Item details are loading. Try again shortly.") end
+        if not info then return ns.Print(TEXT_LOADING) end
         search:SetText(info.itemName)
         return PickCategory(ALL)
     end
@@ -234,8 +244,8 @@ local function DrawPicked()
         detail:SetHeight(DETAIL_H + (show and COMPARE_H + SUB_GAP or 0))
         listPane:SetPoint("TOPLEFT", 0, -(NAME_H + SUB_GAP + (show and COMPARE_H + SUB_GAP or 0)))
         if show then
-            local label = price and verdict or "Waiting for live prices"
-            ns.SetButtonText(compare, label .. (base and "   Median " .. Parts.Coins(base) or "") .. "   >")
+            local label = price and verdict or TEXT_WAITING
+            ns.SetButtonText(compare, label .. (base and "   " .. TEXT_MEDIAN:format(Parts.Coins(base)) or "") .. "   >")
         end
     end
     if not on then return end
@@ -333,13 +343,13 @@ end
 local function RefreshUpgrades()
     if not filter.upgrade or not active then return end
     local why = Market.Upgrades.Find(RefreshUpgrades)
-    if why then ns.Print("Upgrade filter needs a price scan and active stat weights.") end
+    if why then ns.Print(TEXT_NEEDS_SCAN) end
     Browse.Draw()
 end
 
 local function FilterMenu(_, root)
     local function Toggle(key, label)
-        root:CreateCheckbox(label, function() return filter[key] end, function()
+        root:CreateCheckbox(ns.L(label), function() return filter[key] end, function()
             filter[key] = not filter[key] or nil
             if key == "average" then averages = filter.average and Market.History.Averages(Market.C.HISTORY_DAYS) or nil end
             if key == "upgrade" then RefreshUpgrades() end
@@ -347,16 +357,17 @@ local function FilterMenu(_, root)
         end)
     end
     local function Number(key, label, multiplier, maximum)
+        label = ns.L(label)
         local old = (filter[key] or 0) / multiplier
         root:CreateButton(label .. (old > 0 and "   " .. old or ""), function()
-            ns.PromptText(label .. " (0 clears)", tostring(old), 12, function(text)
+            ns.PromptText(TEXT_CLEARS:format(label), tostring(old), 12, function(text)
                 local n = tonumber(text)
                 if not n or n < 0 or n > maximum then return end
                 n = math.floor(n * multiplier + 0.5)
                 if n == 0 then n = nil end
                 local other = ({ low = "high", high = "low", min = "max", max = "min" })[key]
                 if n and filter[other] and ((key == "low" or key == "min") and n > filter[other]
-                    or (key == "high" or key == "max") and n < filter[other]) then return ns.Print("Minimum exceeds maximum.") end
+                    or (key == "high" or key == "max") and n < filter[other]) then return ns.Print(TEXT_MIN_MAX) end
                 filter[key] = n
                 Refilter()
             end)
@@ -368,12 +379,12 @@ local function FilterMenu(_, root)
     Number("high", "Max gold", GOLD, 999999)
     Number("min", "Min level", 1, 999)
     Number("max", "Max level", 1, 999)
-    local quality = root:CreateButton("Quality")
+    local quality = root:CreateButton(TEXT_QUALITY)
     for q = 0, 5 do
         quality:CreateRadio(_G["ITEM_QUALITY" .. q .. "_DESC"] or tostring(q),
             function() return filter.quality and filter.quality[1] == q end, function() filter.quality = { q } Refilter() end)
     end
-    local slot = root:CreateButton("Equipment slot")
+    local slot = root:CreateButton(TEXT_SLOT)
     for _, key in ipairs({ "HEAD", "NECK", "SHOULDER", "CLOAK", "CHEST", "ROBE", "WRIST", "HAND", "WAIST", "LEGS",
         "FEET", "FINGER", "TRINKET", "WEAPON", "2HWEAPON", "WEAPONMAINHAND", "WEAPONOFFHAND", "SHIELD", "HOLDABLE", "RANGED" }) do
         local equip = "INVTYPE_" .. key
@@ -383,8 +394,8 @@ local function FilterMenu(_, root)
     Toggle("upgrade", "Potential upgrades from scan")
     Toggle("average", "Below 14 day average")
     Toggle("vendor", "Below vendor value")
-    root:CreateButton("Load more results", Results.More)
-    root:CreateButton("Clear filters", function() wipe(filter) averages = nil Refilter() end)
+    root:CreateButton(TEXT_MORE, Results.More)
+    root:CreateButton(TEXT_CLEAR, function() wipe(filter) averages = nil Refilter() end)
 end
 
 function Browse.OpenFilters()

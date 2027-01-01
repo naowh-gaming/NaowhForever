@@ -34,6 +34,9 @@ local TEXT_NEXT = ns.L("Cancel Undercut (%d)")
 local TEXT_CANCEL = ns.L("Cancel")
 local TEXT_CANCEL_ASK = ns.L("Cancel %s? It costs %s, and the items come back by mail.")
 local TEXT_CANCEL_FREE = ns.L("Cancel %s? The items come back by mail.")
+local TEXT_NO_FEE = ns.L("Cancel fee unavailable. Refresh My Auctions.")
+local TEXT_CHANGED = ns.L("Auction or fee changed. Review My Auctions.")
+local TEXT_REPOST = ns.L("Collect returns from mail, then review the new price in Sell.")
 local TEXT_ITEM, TEXT_STATUS = ns.L("Item"), ns.L("Status")
 local TEXT_LINE = ns.L("Yours %s, lowest %s")
 local TEXT_LINE_ONLY = ns.L("Yours %s")
@@ -107,7 +110,7 @@ local function AskCancel(auction, name, quick)
     local id, cost = auction.auctionID, Auctions.CancelCost(auction)
     if quick and cost == 0 then return Auctions.Cancel(id) end
     local text = cost and cost > 0 and TEXT_CANCEL_ASK:format(name, Coins(cost)) or TEXT_CANCEL_FREE:format(name)
-    if cost == nil then return ns.Print("Cancel fee unavailable. Refresh My Auctions.") end
+    if cost == nil then return ns.Print(TEXT_NO_FEE) end
     ns.Confirm(text, function()
         for _, current in ipairs(Auctions.list) do
             if current.auctionID == id and Auctions.CanCancel(current) and Auctions.CancelCost(current) == cost
@@ -116,7 +119,7 @@ local function AskCancel(auction, name, quick)
                 return
             end
         end
-        ns.Print("Auction or fee changed. Review My Auctions.")
+        ns.Print(TEXT_CHANGED)
     end, nil, nil, nil, true)
 end
 
@@ -153,7 +156,7 @@ local function RowEnter(row)
     GameTooltip_SuppressAutomaticCompareItem(GameTooltip)
     GameTooltip:SetHyperlink(row.auction.link)
     if Market.Tools and Market.Tools() and Auctions.ToCancel(row.auction) then
-        GameTooltip:AddLine("Collect returns from mail, then review the new price in Sell.", 1, 1, 1, true)
+        GameTooltip:AddLine(TEXT_REPOST, 1, 1, 1, true)
     end
     GameTooltip:Show()
 end

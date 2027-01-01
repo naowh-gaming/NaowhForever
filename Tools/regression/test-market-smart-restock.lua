@@ -61,7 +61,7 @@ local m = {
     Crafts = { Made = function(id) if id == 1 then return { made = 3, cost = 200, who = "Alt" } end end },
 }
 local ns = {
-    Market = m, Lower = string.lower, Print = Idle, OnApply = function(fn) apply = fn end,
+    Market = m, L = Identity, Lower = string.lower, Print = Idle, OnApply = function(fn) apply = fn end,
     AuctionPrice = function(id) return prices[id] end,
     SetButtonText = function(b, text) b.text = text end, ContextMenu = function(_, fill) fill(nil, root) end,
     Confirm = function(text, callback) confirm = callback; window.prompt = text end,

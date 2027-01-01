@@ -97,7 +97,7 @@ local function OpenMenu()
     ns.ContextMenu(button, function(_, root)
         root:CreateTitle(TEXT_TIP)
         if Market.Tools and Market.Tools() then
-            root:CreateButton(TEXT_ROW:format("Cancelled only", Count("cancelled")), function() Start("cancelled") end)
+            root:CreateButton(TEXT_ROW:format(ns.L("Cancelled only"), Count("cancelled")), function() Start("cancelled") end)
         end
         for _, kind in ipairs(KINDS) do
             root:CreateButton(TEXT_ROW:format(LABELS[kind], Count(kind)), function() Start(kind) end)

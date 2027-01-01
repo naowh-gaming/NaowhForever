@@ -6,6 +6,14 @@ Market.Repost = Repost
 
 local STORE, KEEP, LIMIT = "marketReposts", 7, 100
 local waiting, events, selected = {}, nil, nil
+local TEXT_ACTIVE = ns.L("Repost list active. Collect cancelled auctions, then open Sell > Repost at the auctioneer.")
+local TEXT_CONFIRMED = ns.L("Cancellation confirmed. Collect the return from mail, then choose Repost in Sell.")
+local TEXT_COLLECT = ns.L("Collect this exact item from mail and check selling rules first.")
+local TEXT_PREVIOUS = ns.L("Previously %s each. Review the new suggestion and quantity before posting.")
+local TEXT_TITLE = ns.L("Collect cancelled mail, then review in Sell")
+local TEXT_REVIEW, TEXT_CHECK = ns.L("Review current price"), ns.L("Check mail or selling rules")
+local TEXT_REMOVE = ns.L("Remove reminder")
+local TEXT_NONE = ns.L("No confirmed cancellations in the last week.")
 
 local function List(create)
     local rows = ns.Shared.CharacterData(STORE, create)
@@ -20,7 +28,7 @@ end
 local function Received(_, event, id)
     if event == "MAIL_SHOW" then
         if Market.Tools() and #List() > 0 then
-            ns.Print("Repost list active. Collect cancelled auctions, then open Sell > Repost at the auctioneer.")
+            ns.Print(TEXT_ACTIVE)
         end
         return
     end
@@ -31,7 +39,7 @@ local function Received(_, event, id)
     local rows = List(true)
     if #rows >= LIMIT then table.remove(rows, 1) end
     rows[#rows + 1] = row
-    if #rows == 1 then ns.Print("Cancellation confirmed. Collect the return from mail, then choose Repost in Sell.") end
+    if #rows == 1 then ns.Print(TEXT_CONFIRMED) end
 end
 
 function Repost.Track(auction)
@@ -79,7 +87,7 @@ end
 local function Prepare(row, redraw)
     local entry = Market.Bags.Get(row.key)
     if not entry or entry.itemID ~= row.id or entry.hidden or entry.held or entry.count < 1 then
-        return ns.Print("Collect this exact item from mail and check selling rules first.")
+        return ns.Print(TEXT_COLLECT)
     end
     local sell = Market.Sell
     selected = row
@@ -87,24 +95,24 @@ local function Prepare(row, redraw)
     sell.SetQuantity(entry.key, math.min(row.quantity, entry.count))
     sell.Pick(entry.key)
     redraw()
-    ns.Print("Previously " .. ns.Shared.Parts.Coins(row.price) .. " each. Review the new suggestion and quantity before posting.")
+    ns.Print(TEXT_PREVIOUS:format(ns.Shared.Parts.Coins(row.price)))
 end
 
 function Repost.Menu(button, redraw)
     ns.ContextMenu(button, function(_, root)
-        root:CreateTitle("Collect cancelled mail, then review in Sell")
+        root:CreateTitle(TEXT_TITLE)
         for _, row in ipairs(List()) do
             local label = ns.Shared.Items.Name(row.id) or tostring(row.id)
             local sub = root:CreateButton(row.quantity .. " x " .. label .. "   " .. ns.Shared.Parts.Coins(row.price))
             if redraw then
                 local entry = Market.Bags.Get(row.key)
                 local ready = entry and entry.itemID == row.id and not entry.held and not entry.hidden
-                sub:CreateButton(ready and "Review current price" or "Check mail or selling rules",
+                sub:CreateButton(ready and TEXT_REVIEW or TEXT_CHECK,
                     function() Prepare(row, redraw) end):SetEnabled(ready and true or false)
             end
-            sub:CreateButton("Remove reminder", function() Forget(row) if redraw then redraw() end end)
+            sub:CreateButton(TEXT_REMOVE, function() Forget(row) if redraw then redraw() end end)
         end
-        if #List() == 0 then root:CreateTitle("No confirmed cancellations in the last week.") end
+        if #List() == 0 then root:CreateTitle(TEXT_NONE) end
     end, true)
 end
 

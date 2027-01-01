@@ -39,16 +39,16 @@ function Tabs.Grouped(bar, pages)
             menus[group] = menus[group] or {}
             table.insert(menus[group], page)
         elseif page.key == "reagents" then
-            table.insert(grouped, { key = page.key, label = "Crafting", tip = page.tip })
+            table.insert(grouped, { key = page.key, label = ns.L("Crafting"), tip = page.tip })
         else
             table.insert(grouped, page)
         end
     end
     for _, name in ipairs({ "Analytics", "More" }) do
         if menus[name] then
-            local label = name .. " +"
+            local label = ns.L(name) .. " +"
             for _, page in ipairs(menus[name]) do
-                if page.key == bar.shown then label = ns.Color(T.accent, page.label .. " +") end
+                if page.key == bar.shown then label = ns.Color(T.accent, ns.L(page.label) .. " +") end
             end
             table.insert(grouped, { key = name, label = label, tip = name, children = menus[name] })
         end
@@ -61,7 +61,7 @@ function Tabs.Menu(owner, pages, onPick)
     ns.ContextMenu(owner, function(_, root)
         for _, page in ipairs(pages) do
             if Market.Window.Listed(page) then
-                root:CreateButton(page.label, function() onPick(page.key) end)
+                root:CreateButton(ns.L(page.label), function() onPick(page.key) end)
             end
         end
     end, true)

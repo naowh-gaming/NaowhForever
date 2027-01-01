@@ -9,6 +9,22 @@ local PERCENT, VALUE_W = 100, 174
 local PLACES = { "bags", "bank", "mail" }
 local held = {}
 local TRACK = { bags = true, bank = true }
+local TEXT_ALT, TEXT_YOU = ns.L("Alt"), ns.L("You")
+local TEXT_STOCK = ns.L("Target %d   Bags %d   Bank %d   Mail %d   Alts %d")
+local TEXT_INCOMING = ns.L("Incoming %d")
+local TEXT_REVIEW, TEXT_PACKED, TEXT_COLLECT = ns.L("Review"), ns.L("Packed"), ns.L("Collect %d")
+local TEXT_NEEDED, TEXT_UNPRICED = ns.L("%d needed"), ns.L("Unpriced")
+local TEXT_ASIDE, TEXT_BUY, TEXT_CRAFT = ns.L("Set aside x%d"), ns.L("Buy instead"), ns.L("I'll craft")
+local TEXT_TOGGLE_TIP = ns.L("Toggle this item in the purchase list. Crafting is manual.")
+local TEXT_FROM_ALTS = ns.L("Collect %d from alts. Last seen on %s")
+local TEXT_WARNING = ns.L("Price warning - %s against recent scans.")
+local TEXT_CRAFT_WITH = ns.L("Craft with %s, %d batches for %s")
+local TEXT_CRAFT_SAVES, TEXT_BUY_SAVES, TEXT_SAME = ns.L("Craft to save %s"), ns.L("Buy to save %s"), ns.L("Same cost")
+local TEXT_TITLE = ns.L("Smart Restock - %s")
+local TEXT_COUNTING, TEXT_IGNORING = ns.L("Counting alts"), ns.L("Ignoring alts")
+local TEXT_TOTALS = ns.L("%d/%d in bags. %d to collect or in transit. %d missing. %d set aside for crafting.")
+local TEXT_EXCLUDED = ns.L("%d unpriced and %d flagged rows excluded from estimates. Flagged items stay out of the cart.")
+local JOIN = "   "
 
 local function Track()
     Inventory.Want("marketRestock", Market.PanelsOn() and Market.Tools() and TRACK or nil)
@@ -39,7 +55,7 @@ local function AltStock(id)
             end
             if count > 0 then
                 total = total + count
-                names[#names + 1] = (rec.name or "Alt") .. " x" .. count
+                names[#names + 1] = (rec.name or TEXT_ALT) .. " x" .. count
             end
         end
     end
@@ -93,7 +109,7 @@ function Smart.Estimate(plan)
             local recipe = Market.Crafts.Made(id)
             if recipe and recipe.cost and recipe.made > 0 then
                 row.batches = math.ceil(need / recipe.made)
-                row.craft, row.maker = math.ceil(recipe.cost * row.batches), recipe.who or "You"
+                row.craft, row.maker = math.ceil(recipe.cost * row.batches), recipe.who or TEXT_YOU
             end
             if held[id] then
                 plan.deferred = plan.deferred + need
@@ -114,32 +130,33 @@ end
 
 local function Line(view, row)
     if not row.item then return view:Note("Check the item selection in Raid Ready.") end
-    local meta = ("Target %d   Bags %d   Bank %d   Mail %d   Alts %d"):format(row.need, row.bags, row.bank, row.mail, row.alts)
-    if row.transit > 0 then meta = meta .. "   Incoming " .. row.transit end
+    local meta = TEXT_STOCK:format(row.need, row.bags, row.bank, row.mail, row.alts)
+    if row.transit > 0 then meta = meta .. JOIN .. TEXT_INCOMING:format(row.transit) end
     local value, tag
     if row.warning then
-        value = "Review"
+        value = TEXT_REVIEW
     elseif row.missing == 0 then
-        value = row.bags >= row.need and "Packed" or "Collect " .. (row.need - row.bags)
+        value = row.bags >= row.need and TEXT_PACKED or TEXT_COLLECT:format(row.need - row.bags)
     else
-        value = row.missing .. " needed   " .. (row.cost and Coins(row.cost) or "Unpriced")
+        value = TEXT_NEEDED:format(row.missing) .. JOIN .. (row.cost and Coins(row.cost) or TEXT_UNPRICED)
         if held[row.item] then
-            value, tag = "Set aside x" .. row.missing, "Buy instead"
+            value, tag = TEXT_ASIDE:format(row.missing), TEXT_BUY
         elseif row.craft then
-            tag = "I'll craft"
+            tag = TEXT_CRAFT
         end
     end
-    local item = view:Add("item", row.item, meta, value, nil, nil, tag, Toggle, "Toggle this item in the purchase list. Crafting is manual.")
+    local item = view:Add("item", row.item, meta, value, nil, nil, tag, Toggle, TEXT_TOGGLE_TIP)
     item.value:SetWidth(VALUE_W)
     if row.warning then view:Note(row.warning) end
-    if row.from then view:Note("Collect " .. row.alts .. " from alts. Last seen on " .. row.from) end
-    if row.alert then view:Note("Price warning - " .. row.alert .. " against recent scans.") end
+    if row.from then view:Note(TEXT_FROM_ALTS:format(row.alts, row.from)) end
+    if row.alert then view:Note(TEXT_WARNING:format(row.alert)) end
     if row.craft and not row.warning then
         local gain = row.cost and row.cost - row.craft
         if Smart.compare or held[row.item] or gain and gain > 0 then
-            local note = ("Craft with %s, %d batches for %s"):format(row.maker, row.batches, Coins(row.craft))
+            local note = TEXT_CRAFT_WITH:format(row.maker, row.batches, Coins(row.craft))
             if gain then
-                note = note .. (gain > 0 and "   Craft to save " .. Coins(gain) or gain < 0 and "   Buy to save " .. Coins(-gain) or "   Same cost")
+                note = note .. JOIN .. (gain > 0 and TEXT_CRAFT_SAVES:format(Coins(gain))
+                    or gain < 0 and TEXT_BUY_SAVES:format(Coins(-gain)) or TEXT_SAME)
             end
             view:Note(note)
         end
@@ -159,13 +176,13 @@ function Smart.Draw(view, plan)
         view:Fit({})
         return
     end
-    view:SectionLink("Smart Restock - " .. Market.Restock.Source(), Smart.alts and "Counting alts" or "Ignoring alts", ToggleAlts)
+    view:SectionLink(TEXT_TITLE:format(Market.Restock.Source()), Smart.alts and TEXT_COUNTING or TEXT_IGNORING, ToggleAlts)
     local ready = math.floor(plan.packed * PERCENT / plan.total)
     view:Add("metrics", "Packed", ready .. "%", "Estimated purchases", Coins(plan.cost), "Potential crafting savings", Coins(plan.savings))
-    view:Note(("%d/%d in bags. %d to collect or in transit. %d missing. %d set aside for crafting."):format(
+    view:Note(TEXT_TOTALS:format(
         plan.packed, plan.total, plan.collect, plan.total - plan.covered, plan.deferred))
     if plan.unknown > 0 or plan.review > 0 then
-        view:Note(("%d unpriced and %d flagged rows excluded from estimates. Flagged items stay out of the cart."):format(plan.unknown, plan.review))
+        view:Note(TEXT_EXCLUDED:format(plan.unknown, plan.review))
     end
     view:Note("Estimates use scan prices. Verify saved bank, mail and alt counts. Restock Missing checks live prices before you buy.")
     if Smart.compare then view:Note("Crafting estimates use known recipes and whole batches. I'll craft leaves that supply out of the cart.") end

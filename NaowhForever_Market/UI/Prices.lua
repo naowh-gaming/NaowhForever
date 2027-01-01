@@ -232,7 +232,7 @@ local function BuildHead()
         range = ns.Button(head, "14 days", BUTTON_W, BUTTON_H, function()
             at = at % #ranges + 1
             chart.days = ranges[at]
-            ns.SetButtonText(range, chart.days .. " days")
+            ns.SetButtonText(range, ns.L("%d days"):format(chart.days))
             Page.Draw()
         end)
         range:SetPoint("TOPRIGHT")

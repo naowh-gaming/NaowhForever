@@ -498,7 +498,7 @@ local function DrawQueue()
 end
 
 local function DrawBar()
-    if bar.repost then ns.SetButtonText(bar.repost, "Repost (" .. Market.Repost.Count() .. ")") end
+    if bar.repost then ns.SetButtonText(bar.repost, ns.L("Repost (%d)"):format(Market.Repost.Count())) end
     local postedTotal, total = Sell.Totals()
     if bar.repost then
         bar.total:SetWidth(0)
@@ -584,15 +584,15 @@ local function DoPost()
         local base = Market.Decisions.Baseline(entry.itemID)
         local _, _, danger = Market.Decisions.Book(entry.itemID, Listings.rows, Listings.count)
         if base and price < base / 2 then
-            warning = "Below half the 14-day median of " .. Coins(base) .. "."
-        elseif danger and danger:find("Possible bait", 1, true) then
-            warning = danger .. "."
+            warning = ns.L("Below half the 14-day median of %s"):format(Coins(base))
+        elseif danger and danger:find(Market.Decisions.BAIT, 1, true) then
+            warning = danger
         end
     end
     if not risk and not warning then return Send(entry, count, price, startBid) end
     ask.duration = Sell.Duration()
     ask.key, ask.count, ask.price, ask.bid = entry.key, count, price, startBid
-    local question = warning and (warning .. " Post " .. ItemName(entry) .. " at " .. Coins(price) .. " each?")
+    local question = warning and ns.L("%s. Post %s at %s each?"):format(warning, ItemName(entry), Coins(price))
         or ASKS[risk]:format(ItemName(entry), Coins(price), Coins(ref))
     local _, dimmer = ns.Confirm(question, PostAsked, AskClosed,
         TEXT_POST_ANYWAY, TEXT_CANCEL, true)

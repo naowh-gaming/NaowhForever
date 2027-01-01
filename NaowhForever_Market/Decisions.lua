@@ -10,8 +10,24 @@ local DAYS, CACHE_SIZE = 14, 512
 local SPIKE, BAIT, THIN = 1.5, 1.5, 5
 local GREAT, GOOD, HIGH, OVER = -20, -10, 10, 25
 local GOLD, MINUTES, PERCENT = 10000, 60, 100
+local TEXT_JUMP = ns.L("%s - steep jump after %d")
+local TEXT_SPIKE, TEXT_THIN = ns.L("Price spike"), ns.L("Thin market")
+local TEXT_LIMITED, TEXT_NO_PRICE = ns.L("Limited history"), ns.L("No current price")
+local TEXT_GREAT, TEXT_GOOD, TEXT_TYPICAL = ns.L("Great Deal"), ns.L("Good Price"), ns.L("Typical Price")
+local TEXT_OVER, TEXT_HIGH = ns.L("Overpriced"), ns.L("Expensive")
+local TEXT_BUY, TEXT_CRAFT, TEXT_FARM = ns.L("Buy"), ns.L("Craft"), ns.L("Farm")
+local TEXT_YOU = ns.L("You")
+local TEXT_FARM_TIME = ns.L("~%d min in %s")
+local TEXT_TIME_WORTH = ns.L("Time worth %s")
+local TEXT_WAIT_LIVE, TEXT_WAIT_LISTINGS = ns.L("Waiting for live prices"), ns.L("Waiting for listings")
+local TEXT_MEDIAN = ns.L("Median %s")
+local TEXT_MEDIAN_UNIT = ns.L("Median per unit (%d/%d days)   %s")
+local TEXT_LOWEST = ns.L("Lowest estimated cost")
+local TEXT_SET_RATE = ns.L("Value my time in gold per hour")
+local TEXT_ROW = "%s   %s"
 local samples, cache, cached = {}, {}, 0
 Decisions.revision = 0
+Decisions.BAIT = ns.L("Possible bait")
 
 function Decisions.Reset()
     Decisions.revision = Decisions.revision + 1
@@ -43,22 +59,22 @@ function Decisions.Assess(id, price, units, nextPrice, listed)
     local base, days = Decisions.Baseline(id)
     local danger
     if units and units > 0 and units < THIN and nextPrice and price and nextPrice >= price * BAIT then
-        danger = "Possible bait - steep jump after " .. units
+        danger = TEXT_JUMP:format(Decisions.BAIT, units)
     elseif base and price and price >= base * SPIKE then
-        danger = "Price spike"
+        danger = TEXT_SPIKE
     elseif listed and listed > 0 and listed < THIN then
-        danger = "Thin market"
+        danger = TEXT_THIN
     end
-    local verdict, tone = "Limited history", nil
+    local verdict, tone = TEXT_LIMITED, nil
     if not price or price <= 0 then
-        verdict = "No current price"
+        verdict = TEXT_NO_PRICE
     elseif base and base > 0 then
         local delta = math.floor((price - base) * PERCENT / base + 0.5)
-        if delta <= GREAT then verdict, tone = "Great Deal", "good"
-        elseif delta <= GOOD then verdict, tone = "Good Price", "good"
-        elseif delta >= OVER then verdict, tone = "Overpriced", "high"
-        elseif delta >= HIGH then verdict, tone = "Expensive", "high"
-        else verdict = "Typical Price" end
+        if delta <= GREAT then verdict, tone = TEXT_GREAT, "good"
+        elseif delta <= GOOD then verdict, tone = TEXT_GOOD, "good"
+        elseif delta >= OVER then verdict, tone = TEXT_OVER, "high"
+        elseif delta >= HIGH then verdict, tone = TEXT_HIGH, "high"
+        else verdict = TEXT_TYPICAL end
         verdict = ("%s  %+d%%"):format(verdict, delta)
     end
     return danger or verdict, base, danger, days, tone
@@ -141,14 +157,14 @@ local function Rate(id)
 end
 
 function Decisions.Compare(id, qty, cost)
-    local best, value = cost and "Buy" or nil, cost
+    local best, value = cost and TEXT_BUY or nil, cost
     local recipe = Market.Crafts.Made(id)
     local craft, farm
     if recipe and recipe.cost then
         local batches = math.ceil(qty / recipe.made)
         local amount = recipe.cost * batches
-        craft = ("%s x%d   %s"):format(recipe.who or "You", batches, Coins(amount))
-        if not value or amount < value then best, value = "Craft", amount end
+        craft = ("%s x%d   %s"):format(recipe.who or TEXT_YOU, batches, Coins(amount))
+        if not value or amount < value then best, value = TEXT_CRAFT, amount end
     end
     local rate, map = Rate(id)
     local settings = Market.HouseData("marketTimeValue")
@@ -156,11 +172,11 @@ function Decisions.Compare(id, qty, cost)
     if map then
         local info = C_Map.GetMapInfo(map)
         local hours = qty / rate
-        farm = ("~%d min in %s"):format(math.ceil(hours * MINUTES), info and info.name or tostring(map))
+        farm = TEXT_FARM_TIME:format(math.ceil(hours * MINUTES), info and info.name or tostring(map))
         if hourly then
             local amount = math.ceil(hours * hourly * GOLD)
-            farm = farm .. "   Time worth " .. Coins(amount)
-            if not value or amount < value then best = "Farm" end
+            farm = TEXT_ROW:format(farm, TEXT_TIME_WORTH:format(Coins(amount)))
+            if not value or amount < value then best = TEXT_FARM end
         end
     end
     return best, craft, farm, hourly
@@ -168,8 +184,8 @@ end
 
 function Decisions.Label(id, price, units, second, total)
     local verdict, base = Decisions.Assess(id, price, units, second, total)
-    if not price then return "Waiting for live prices" end
-    local suffix = base and "   Median " .. Coins(base) or ""
+    if not price then return TEXT_WAIT_LIVE end
+    local suffix = base and "   " .. TEXT_MEDIAN:format(Coins(base)) or ""
     return verdict .. suffix .. "   >"
 end
 
@@ -190,11 +206,11 @@ function Decisions.Menu(owner, id, qty, cost, warning, toggle)
     ns.ContextMenu(owner, function(_, root)
         root:CreateTitle((ns.Shared.Items.Name(id) or tostring(id)) .. " x" .. qty)
         root:CreateTitle(warning or verdict)
-        if base then root:CreateTitle(("Median per unit (%d/%d days)   %s"):format(days, DAYS, Coins(base))) end
-        root:CreateTitle("Buy   " .. (cost and Coins(cost) or "Waiting for listings"))
-        if craft then root:CreateTitle("Craft   " .. craft) end
-        if farm then root:CreateTitle("Farm   " .. farm) end
-        if best and (craft or (farm and hourly)) then root:CreateTitle("Lowest estimated cost   " .. best) end
-        if farm then root:CreateButton("Value my time in gold per hour", function() Decisions.SetRate() end) end
+        if base then root:CreateTitle(TEXT_MEDIAN_UNIT:format(days, DAYS, Coins(base))) end
+        root:CreateTitle(TEXT_ROW:format(TEXT_BUY, cost and Coins(cost) or TEXT_WAIT_LISTINGS))
+        if craft then root:CreateTitle(TEXT_ROW:format(TEXT_CRAFT, craft)) end
+        if farm then root:CreateTitle(TEXT_ROW:format(TEXT_FARM, farm)) end
+        if best and (craft or (farm and hourly)) then root:CreateTitle(TEXT_ROW:format(TEXT_LOWEST, best)) end
+        if farm then root:CreateButton(TEXT_SET_RATE, function() Decisions.SetRate() end) end
     end, toggle)
 end

@@ -8,6 +8,30 @@ local Insights = {}
 Market.Insights = Insights
 local report, margin, proven
 local page, rows, visible = 1, {}, {}
+local TEXT_ADVICE, TEXT_HOLD, TEXT_REVIEW, TEXT_SELL = ns.L("Advice"), ns.L("Hold"), ns.L("Review"), ns.L("Sell now")
+local TEXT_VENDOR_NET = ns.L("Vendor pays as much as the suggested net price.")
+local TEXT_SKIPS = ns.L("The suggestion skips unusually low listings.")
+local TEXT_AGAINST = ns.L("Suggested price %+.1f%% vs 14-day median %s")
+local TEXT_WAIT = ns.L("Wait for a price before reviewing advice.")
+local TEXT_NET = ns.L("After cut   %s    Deposit   %s")
+local TEXT_SUGGESTED = ns.L("Suggested each   %s    14 day average   %s")
+local TEXT_SKIPPED = ns.L("Skipped unusually low stock   %d")
+local TEXT_VENDOR = ns.L("Vendor pays at least as much.")
+local TEXT_CRAFT_COST = ns.L("Craft cost each   %s    Profit   %s")
+local TEXT_PAID = ns.L("Paid each   %s    Resale gain   %s")
+local TEXT_SOLD = ns.L("Sold   %d    Average received   %s")
+local TEXT_EXPIRED = ns.L("Expired   %d    Cancelled   %d")
+local TEXT_RATE = ns.L("Your sell-through   %.0f%%")
+local TEXT_NO_RATE = ns.L("Need 5 resolved units in Ledger for quantity advice.")
+local TEXT_TRY, TEXT_REMEMBER = ns.L("Slow sales - try %d"), ns.L("Remember quantity %d")
+local TEXT_DEFAULT = ns.L("Use category default")
+local TEXT_NO_LIST = ns.L("Enable the Professions Shopping List.")
+local TEXT_MARGIN, TEXT_PROFIT = ns.L("Return on cost"), ns.L("Net profit")
+local TEXT_PROVEN, TEXT_ANY = ns.L("50% or more"), ns.L("Any")
+local TEXT_YOU = ns.L("You")
+local TEXT_RECIPE = ns.L("%s   Bags %d   Cost %s   Raw %s")
+local TEXT_SOLD_RATE = ns.L("Sold %.0f%%")
+local TEXT_QUEUE, TEXT_LIST, TEXT_ADD_TIP = ns.L("Queue"), ns.L("List"), ns.L("Add one craft and its missing materials")
 
 local function Money(value)
     if not value then return "?" end
@@ -29,19 +53,19 @@ function Insights.Quantity(count, record)
 end
 
 function Insights.Timing(entry)
-    if not entry.commodity or Market.Listings.state ~= "listed" then return "Advice" end
+    if not entry.commodity or Market.Listings.state ~= "listed" then return TEXT_ADVICE end
     local price, why, _, skipped = Sell.Suggest(entry)
-    if not price or price <= 0 or why == "held" or why == "unpriced" or why == "stale" then return "Advice" end
+    if not price or price <= 0 or why == "held" or why == "unpriced" or why == "stale" then return TEXT_ADVICE end
     local base = Market.Decisions.Baseline(entry.itemID)
     local other = Market.Listings.Cheapest()
-    if not base or not other then return "Advice" end
-    if entry.vendor >= Market.AfterCut(price) then return "Hold", "Vendor pays as much as the suggested net price." end
-    if skipped and skipped > 0 then return "Review", "The suggestion skips unusually low listings." end
+    if not base or not other then return TEXT_ADVICE end
+    if entry.vendor >= Market.AfterCut(price) then return TEXT_HOLD, TEXT_VENDOR_NET end
+    if skipped and skipped > 0 then return TEXT_REVIEW, TEXT_SKIPS end
     local delta = (price / base - 1) * PERCENT
-    local detail = ("Suggested price %+.1f%% vs 14-day median %s"):format(delta, Coins(base))
-    if price <= Market.Decisions.Target(base, 10) then return "Hold", detail end
-    if price >= base then return "Sell now", detail end
-    return "Review", detail
+    local detail = TEXT_AGAINST:format(delta, Coins(base))
+    if price <= Market.Decisions.Target(base, 10) then return TEXT_HOLD, detail end
+    if price >= base then return TEXT_SELL, detail end
+    return TEXT_REVIEW, detail
 end
 
 function Insights.Advice(button, redraw)
@@ -54,7 +78,7 @@ function Insights.Advice(button, redraw)
     local recipe = Crafts.Cost(id)
     local cost = recipe and recipe.cost and math.ceil(recipe.cost / recipe.made)
     local count, price = Sell.Quantity(entry), Sell.Price(entry)
-    if not price or price <= 0 then return ns.Print("Wait for a price before reviewing advice.") end
+    if not price or price <= 0 then return ns.Print(TEXT_WAIT) end
     local net = Market.AfterCut(price * count)
     local amount = Insights.Quantity(count, record)
     local average = Market.History.Average(id, Market.C.HISTORY_DAYS)
@@ -67,30 +91,30 @@ function Insights.Advice(button, redraw)
     local timing, reason = Insights.Timing(entry)
     ns.ContextMenu(button, function(_, root)
         if reason then root:CreateTitle(timing .. " - " .. reason) end
-        root:CreateTitle("After cut   " .. Money(net) .. "    Deposit   " .. Money(deposit))
-        root:CreateTitle("Suggested each   " .. Money(suggested) .. "    14 day average   " .. Money(average))
-        if ignored and ignored > 0 then root:CreateTitle("Skipped unusually low stock   " .. ignored) end
-        if entry.vendor * count >= net then root:CreateTitle("Vendor pays at least as much.") end
-        if cost then root:CreateTitle("Craft cost each   " .. Money(cost) .. "    Profit   " .. Money(net - cost * count)) end
-        if paid then root:CreateTitle("Paid each   " .. Money(paid) .. "    Resale gain   " .. Money(net - paid * count)) end
+        root:CreateTitle(TEXT_NET:format(Money(net), Money(deposit)))
+        root:CreateTitle(TEXT_SUGGESTED:format(Money(suggested), Money(average)))
+        if ignored and ignored > 0 then root:CreateTitle(TEXT_SKIPPED:format(ignored)) end
+        if entry.vendor * count >= net then root:CreateTitle(TEXT_VENDOR) end
+        if cost then root:CreateTitle(TEXT_CRAFT_COST:format(Money(cost), Money(net - cost * count))) end
+        if paid then root:CreateTitle(TEXT_PAID:format(Money(paid), Money(net - paid * count))) end
         if record then
-            root:CreateTitle("Sold   " .. record.sold .. "    Average received   " .. Money(Resale.SellPrice(record)))
-            root:CreateTitle("Expired   " .. record.expired .. "    Cancelled   " .. record.cancelled)
+            root:CreateTitle(TEXT_SOLD:format(record.sold, Money(Resale.SellPrice(record))))
+            root:CreateTitle(TEXT_EXPIRED:format(record.expired, record.cancelled))
         end
         if rate then
-            root:CreateTitle(("Your sell-through   %.0f%%"):format(rate * PERCENT))
+            root:CreateTitle(TEXT_RATE:format(rate * PERCENT))
         else
-            root:CreateTitle("Need 5 resolved units in Ledger for quantity advice.")
+            root:CreateTitle(TEXT_NO_RATE)
         end
         if amount < count then
-            root:CreateButton("Slow sales - try " .. amount, function()
+            root:CreateButton(TEXT_TRY:format(amount), function()
                 if Same() then Sell.SetQuantity(key, amount) redraw() end
             end)
         end
-        root:CreateButton("Remember quantity " .. count, function()
+        root:CreateButton(TEXT_REMEMBER:format(count), function()
             Market.HouseData("marketQuantities", true)[id] = count
         end)
-        root:CreateButton("Use category default", function()
+        root:CreateButton(TEXT_DEFAULT, function()
             Market.HouseData("marketQuantities", true)[id] = nil
             if Same() then Sell.SetQuantity(key, nil) redraw() end
         end)
@@ -112,7 +136,7 @@ local function Add(id)
     if not row then return end
     if Crafts.CanQueue(row) then return Crafts.Queue(row, 1) end
     local p = ns.Professions
-    if not (p and p.On() and p.Settings.Get("shoppingList")) then return ns.Print("Enable the Professions Shopping List.") end
+    if not (p and p.On() and p.Settings.Get("shoppingList")) then return ns.Print(TEXT_NO_LIST) end
     p.Shopping.Add({ recipeID = row.recipe, need = row.need, name = ns.Shared.Items.Name(id) or tostring(id),
         icon = C_Item.GetItemIconByID(id) }, 1)
 end
@@ -128,18 +152,18 @@ local function Draw(view)
     if margin then table.sort(visible, ByMargin) end
     local pages = math.max(1, math.ceil(#visible / PAGE_SIZE))
     page = math.min(page, pages)
-    view:Add("metrics", "Sort", margin and "Return on cost" or "Net profit", "Personal sell-through",
-        proven and "50% or more" or "Any", "Page", page .. " / " .. pages)
+    view:Add("metrics", "Sort", margin and TEXT_MARGIN or TEXT_PROFIT, "Personal sell-through",
+        proven and TEXT_PROVEN or TEXT_ANY, "Page", page .. " / " .. pages)
     view:Note("Per craft after the auction cut. Raw compares crafting with selling the materials. Bag counts exclude vendor parts.")
     if #visible == 0 then view:Note("No matching recipes. Check Professions, scan prices or clear the sales filter.") end
     for i = (page - 1) * PAGE_SIZE + 1, math.min(#visible, page * PAGE_SIZE) do
         local row = visible[i]
         local rate = Rate(Record(row.output))
-        local meta = (row.who or "You") .. "   Bags " .. row.can .. "   Cost " .. Money(row.cost) .. "   Raw " .. Money(row.gain)
-        if rate then meta = meta .. ("   Sold %.0f%%"):format(rate * PERCENT) end
+        local meta = TEXT_RECIPE:format(row.who or TEXT_YOU, row.can, Money(row.cost), Money(row.gain))
+        if rate then meta = meta .. "   " .. TEXT_SOLD_RATE:format(rate * PERCENT) end
         local result = Money(row.profit) .. (row.cost > 0 and ("   %.0f%%"):format(Margin(row)) or "")
-        local line = view:Add("item", row.output, meta, result, nil, nil, Crafts.CanQueue(row) and "Queue" or "List",
-            Add, "Add one craft and its missing materials")
+        local line = view:Add("item", row.output, meta, result, nil, nil, Crafts.CanQueue(row) and TEXT_QUEUE or TEXT_LIST,
+            Add, TEXT_ADD_TIP)
         line.value:SetWidth(180)
     end
     view:Fit({})

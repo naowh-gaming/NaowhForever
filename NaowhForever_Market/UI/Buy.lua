@@ -126,7 +126,7 @@ local function FromList(found)
     wipe(found)
     for _, id in ipairs(Watch.Items(watched)) do found[#found + 1] = id end
     if #found == 0 then
-        if Market.Tools and Market.Tools() then return "Search for an item to watch its price." end
+        if Market.Tools and Market.Tools() then return ns.L("Search for an item to watch its price.") end
         return TEXT_EMPTY
     end
     return TEXT_LIST:format(#found, Watch.UnderCount())
@@ -368,9 +368,9 @@ end
 
 local function Opportunities(_, root)
     local rows, at = Market.History.Opportunities()
-    root:CreateTitle("Opportunities - verify live prices")
-    if at then root:CreateTitle("Scan " .. date("%b %d %H:%M", at) .. " vs 14-day median") end
-    if #rows == 0 then root:CreateTitle("No discounts of 10%+ with enough history.") end
+    root:CreateTitle(ns.L("Opportunities - verify live prices"))
+    if at then root:CreateTitle(ns.L("Scan %s vs 14-day median"):format(date("%b %d %H:%M", at))) end
+    if #rows == 0 then root:CreateTitle(ns.L("No discounts of 10%+ with enough history.")) end
     for _, row in ipairs(rows) do
         local name = Items.Name(row.id)
         root:CreateButton(("%s   %s   -%.0f%%"):format(name, Parts.Coins(row.price), (1 - row.ratio) * 100),
@@ -403,7 +403,7 @@ local function Suggest(index, prefix, name, search, id)
     price = price or (match and Finder.Scan(match))
     row.icon.texture:SetTexture(match and C_Item.GetItemIconByID(match) or "Interface\\Icons\\INV_Misc_Spyglass_03")
     row.price:SetText(price and Parts.Coins(price) or "")
-    ns.SetButtonText(row, prefix .. "   " .. name)
+    ns.SetButtonText(row, ns.L(prefix) .. "   " .. name)
     row:Show()
 end
 
@@ -435,7 +435,7 @@ local function Suggestions()
             end
         end
         if n > 0 then
-            finder.note:SetText("Select a suggestion to search the auction house.")
+            finder.note:SetText(ns.L("Select a suggestion to search the auction house."))
             finder.list:SetHeight(n * SUGGEST_H)
         end
     end

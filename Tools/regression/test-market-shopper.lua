@@ -336,6 +336,7 @@ function window:Update() end
 function window:IsShown() return self.visible end
 function window:Hide() self.visible = false self.onHide() end
 local entered
+ns.L = function(text) return text end
 ns.PromptText = function(_, _, _, callback) callback(entered) end
 ns.Shared = { Parts = { Coins = tostring }, Items = { Name = tostring }, View = {
     Report = function(_, _, _, _, render, a) actions, draw = a, render return window end,

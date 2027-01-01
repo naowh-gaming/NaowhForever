@@ -9,6 +9,22 @@ local HEIGHT, EDGE, GAP, ICON = 152, 10, 6, 26
 local BUTTON_H, PLOT_W, PLOT_H = 24, 144, 44
 local PRICE_Y, MEDIAN_Y, STOCK_Y = 43, 66, 96
 local VALUE_X, NAME_W = 76, 164
+local TEXT_LOADING, TEXT_WAITING = ns.L("Loading item..."), ns.L("Waiting...")
+local TEXT_NO_SCAN, TEXT_SCANNED = ns.L("No scan"), ns.L("%d/14 days scanned")
+local TEXT_MEDIAN_AT = ns.L("Median   %s")
+local TEXT_TOO_LOW, TEXT_FULL = ns.L("Target is below one copper."), ns.L("Watch list is full.")
+local TEXT_WATCHING = ns.L("Watching %s at or below %s")
+local TEXT_DISCOUNT = ns.L("%d%% below median   %s")
+local TEXT_CUSTOM = ns.L("Custom price / manage watch")
+local TEXT_CRAFT, TEXT_FARM = ns.L("Craft   %s"), ns.L("Farm   %s")
+local TEXT_LOWEST = ns.L("Lowest estimated cost   %s")
+local TEXT_BELOW, TEXT_ABOVE = ns.L("Below median by %s per item"), ns.L("Above median by %s per item")
+local TEXT_RANGE = ns.L("14-day range   %s - %s")
+local TEXT_NO_COSTS = ns.L("No other costs recorded for this item.")
+local TEXT_TOTAL = ns.L("Total %s    Save %s vs median")
+local TEXT_ADD = ns.L("Add %d to Cart   (%d available at this price)")
+local TEXT_CURRENT, TEXT_MEDIAN = ns.L("Current"), ns.L("Median")
+local TEXT_BUILDING = ns.L("Building history")
 
 local known, knownCount = {}, 0
 local MAX_NAMES = 64
@@ -38,7 +54,7 @@ local function Identify(f)
         end)
     end
     f.namedID = name and id
-    f.itemName = name or "Loading item..."
+    f.itemName = name or TEXT_LOADING
     f.name:SetText(f.itemName)
 end
 
@@ -73,9 +89,9 @@ local function Hover(plot)
     GameTooltip:SetOwner(plot, "ANCHOR_CURSOR")
     GameTooltip:SetText(date("!%b %d, %Y", (plot.today - count + index) * Market.C.SECONDS_PER_DAY))
     local price = plot.series[index]
-    GameTooltip:AddLine(price and Parts.Coins(price) or "No scan", 1, 1, 1)
-    GameTooltip:AddLine(("%d/14 days scanned"):format(plot.days))
-    if plot.median then GameTooltip:AddLine("Median   " .. Parts.Coins(plot.median)) end
+    GameTooltip:AddLine(price and Parts.Coins(price) or TEXT_NO_SCAN, 1, 1, 1)
+    GameTooltip:AddLine(TEXT_SCANNED:format(plot.days))
+    if plot.median then GameTooltip:AddLine(TEXT_MEDIAN_AT:format(Parts.Coins(plot.median))) end
     GameTooltip:Show()
 end
 
@@ -94,10 +110,10 @@ local function Alert(f, discount)
     local base = Market.Decisions.Baseline(f.id)
     if not base then return end
     local target = Market.Decisions.Target(base, discount)
-    if target < 1 then return ns.Print("Target is below one copper.") end
-    if not Market.Watch.Set(f.id, target) then return ns.Print("Watch list is full.") end
+    if target < 1 then return ns.Print(TEXT_TOO_LOW) end
+    if not Market.Watch.Set(f.id, target) then return ns.Print(TEXT_FULL) end
     f.editing = false
-    ns.Print("Watching " .. f.itemName .. " at or below " .. Parts.Coins(target))
+    ns.Print(TEXT_WATCHING:format(f.itemName, Parts.Coins(target)))
     Market.Dock.Refresh()
 end
 
@@ -121,13 +137,13 @@ local function BuildActions(f, width, redraw)
                 for _, discount in ipairs(DISCOUNTS) do
                     local amount = Market.Decisions.Target(base, discount)
                     if amount > 0 then
-                        root:CreateButton(discount .. "% below median   " .. Parts.Coins(amount), function()
+                        root:CreateButton(TEXT_DISCOUNT:format(discount, Parts.Coins(amount)), function()
                             if id == f.id then Alert(f, discount) end
                         end)
                     end
                 end
             end
-            root:CreateButton("Custom price / manage watch", function()
+            root:CreateButton(TEXT_CUSTOM, function()
                 if id == f.id then f.editing, f.expanded = true, false; redraw() end
             end)
         end, true)
@@ -160,22 +176,22 @@ local function Compare(f, base)
         n = n + 1
         f.lines[n]:SetText(text)
     end
-    if craft then Line("Craft   " .. craft) end
-    if farm then Line("Farm   " .. farm) end
-    if best and (craft or (farm and hourly)) then Line("Lowest estimated cost   " .. best) end
+    if craft then Line(TEXT_CRAFT:format(craft)) end
+    if farm then Line(TEXT_FARM:format(farm)) end
+    if best and (craft or (farm and hourly)) then Line(TEXT_LOWEST:format(best)) end
     if not craft and not farm then
         if f.price and base then
             local diff = base - f.price
-            Line((diff >= 0 and "Below median by " or "Above median by ") .. Parts.Coins(math.abs(diff)) .. " per item")
+            Line((diff >= 0 and TEXT_BELOW or TEXT_ABOVE):format(Parts.Coins(math.abs(diff))))
         end
         if f.spark.today and f.daysFound > 1 then
             local low, high
             for _, p in ipairs(f.spark.series) do
                 if p then low, high = math.min(low or p, p), math.max(high or p, p) end
             end
-            if low then Line("14-day range   " .. Parts.Coins(low) .. " - " .. Parts.Coins(high)) end
+            if low then Line(TEXT_RANGE:format(Parts.Coins(low), Parts.Coins(high))) end
         end
-        if n == 0 then Line("No other costs recorded for this item.") end
+        if n == 0 then Line(TEXT_NO_COSTS) end
     end
     for i = n + 1, #f.lines do f.lines[i]:SetText("") end
     f.rate:SetShown(farm ~= nil)
@@ -195,8 +211,8 @@ local function Actions(f, base)
     if bulk then
         height = height + BULK_H
         f.quantity = quantity
-        f.summary:SetText("Total " .. Parts.Coins(cost) .. "    Save " .. Parts.Coins(savings) .. " vs median")
-        ns.SetButtonText(f.add, "Add " .. quantity .. " to Cart   (" .. f.units .. " available at this price)")
+        f.summary:SetText(TEXT_TOTAL:format(Parts.Coins(cost), Parts.Coins(savings)))
+        ns.SetButtonText(f.add, TEXT_ADD:format(quantity, f.units))
     end
     f.options:SetShown(f.expanded == true)
     if f.expanded then height = height + Compare(f, base) end
@@ -217,8 +233,8 @@ function Card.New(parent, width, redraw)
     f.verdict = Label(f, x + NAME_W, EDGE + GAP, width - x - NAME_W - EDGE, T.fg)
     f.verdict:SetJustifyH("RIGHT")
     local plot = width - EDGE - PLOT_W
-    Label(f, EDGE, PRICE_Y, VALUE_X - EDGE, T.muted):SetText("Current")
-    Label(f, EDGE, MEDIAN_Y, VALUE_X - EDGE, T.muted):SetText("Median")
+    Label(f, EDGE, PRICE_Y, VALUE_X - EDGE, T.muted):SetText(TEXT_CURRENT)
+    Label(f, EDGE, MEDIAN_Y, VALUE_X - EDGE, T.muted):SetText(TEXT_MEDIAN)
     f.current = Label(f, VALUE_X, PRICE_Y, plot - VALUE_X - GAP, T.fg, St.TEXT_SIZE)
     f.median = Label(f, VALUE_X, MEDIAN_Y, plot - VALUE_X - GAP, T.fg)
     f.stock = Label(f, EDGE, STOCK_Y, width - EDGE * 2, T.muted)
@@ -241,9 +257,10 @@ function Card.Paint(f)
     f.icon.texture:SetTexture(C_Item.GetItemIconByID(id))
     Identify(f)
     f.verdict:SetTextColor(color.r, color.g, color.b)
-    f.verdict:SetText(warning and warning:find("bait") and "Possible bait" or verdict)
-    f.current:SetText(f.price and Parts.Coins(f.price) or "Waiting...")
-    f.median:SetText(base and Parts.Coins(base) or "Building history")
+    local bait = Market.Decisions.BAIT
+    f.verdict:SetText(warning and warning:find(bait, 1, true) and bait or verdict)
+    f.current:SetText(f.price and Parts.Coins(f.price) or TEXT_WAITING)
+    f.median:SetText(base and Parts.Coins(base) or TEXT_BUILDING)
     f.stock:SetText(Market.Cart.StockText(id))
     f.spark:SetShown(days > 1)
     if days > 1 and (f.plotted ~= id or f.revision ~= Market.Decisions.revision) then

@@ -20,6 +20,10 @@ local TEXT_MORE = ns.L("%d more")
 local TEXT_MORE_FOR = ns.L("%d more for %s")
 local TEXT_SCAN_SUB = ns.L("Your last scan: %s each")
 local TEXT_NO_SCAN_SUB = ns.L("Not in your scans yet")
+local TEXT_CART_EMPTY, TEXT_NO_PRICES = ns.L("Cart empty"), ns.L("No prices")
+local TEXT_CART = ns.L("Cart   %d   %s")
+local TEXT_CART_NEEDED = ns.L("Cart   %d needed   %s")
+local TEXT_UNPRICED = ns.L("%s + %d unpriced")
 
 local page, column, head, watch, finder, events, roster, listPane, itemEvents, cartButton
 local entries, pool, alts = {}, {}, {}
@@ -84,14 +88,14 @@ function Page.Summary(current, compact)
         quantity = quantity + entry.qty
         if price and price > 0 then total = total + price * entry.qty else unknown = unknown + entry.qty end
     end
-    if quantity == 0 then return "Cart empty", true end
-    local estimate = unknown == quantity and "No prices" or "~" .. Parts.Coins(total, true)
+    if quantity == 0 then return TEXT_CART_EMPTY, true end
+    local estimate = unknown == quantity and TEXT_NO_PRICES or "~" .. Parts.Coins(total, true)
     if compact then
         local partial = unknown > 0 and unknown < quantity
-        return "Cart   " .. quantity .. "   " .. estimate .. (partial and " + ?" or "")
+        return TEXT_CART:format(quantity, estimate .. (partial and " + ?" or ""))
     end
-    if unknown > 0 and unknown < quantity then estimate = estimate .. " + " .. unknown .. " unpriced" end
-    return "Cart   " .. quantity .. " needed   " .. estimate
+    if unknown > 0 and unknown < quantity then estimate = TEXT_UNPRICED:format(estimate, unknown) end
+    return TEXT_CART_NEEDED:format(quantity, estimate)
 end
 
 local function FromList(found)

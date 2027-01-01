@@ -67,6 +67,10 @@ local TEXT_SEARCHING = ns.L("Searching %d of %d")
 local TEXT_FOUND = ns.L("%d items from %d searches. Click one to search for it.")
 local TEXT_FOUND_NONE = ns.L("None of the searches found anything.")
 local TEXT_FOUND_LINE = ns.L("%s each, %d listed")
+local TEXT_NO_IMPORT = ns.L("Nothing to import. Check names, list limits and unsupported filters.")
+local TEXT_IMPORT_ASK = ns.L("Add %d searches to %d new lists? %d skipped.")
+local TEXT_IMPORT_CHANGED = ns.L("Lists changed. Preview again.")
+local TEXT_IMPORT_LISTS, TEXT_IMPORT_FAVORITES = ns.L("Import shopping lists"), ns.L("Import favorites as searches")
 
 local view, pick, save, all, note, scroll, list
 local rows, parts, qualities, ids = {}, {}, {}, {}
@@ -163,13 +167,13 @@ local function Paste(favorites)
     local title = favorites and "Paste favorite names, one per line" or "Paste exported lists (name^item^item)"
     ns.PromptText(title, "", ANY_LENGTH, function(text)
         local lists, count, skipped = Searches.Preview(text, favorites)
-        if count == 0 then return ns.Print("Nothing to import. Check names, list limits and unsupported filters.") end
+        if count == 0 then return ns.Print(TEXT_NO_IMPORT) end
         local names = {}
         for _, added in ipairs(lists) do names[#names + 1] = added.name end
-        local preview = ("Add %d searches to %d new lists? %d skipped.\n%s"):format(count, #lists, skipped, table.concat(names, ", "))
+        local preview = TEXT_IMPORT_ASK:format(count, #lists, skipped) .. "\n" .. table.concat(names, ", ")
         ns.Confirm(preview, function()
             local index = Searches.ApplyPreview(lists)
-            if index then Show(index) else ns.Print("Lists changed. Preview again.") end
+            if index then Show(index) else ns.Print(TEXT_IMPORT_CHANGED) end
         end)
     end)
 end
@@ -196,8 +200,8 @@ local function ListMenu(_, root)
     root:CreateDivider()
     root:CreateButton(TEXT_IMPORT, Import)
     if Market.Tools and Market.Tools() then
-        root:CreateButton("Import shopping lists", function() Paste(false) end)
-        root:CreateButton("Import favorites as searches", function() Paste(true) end)
+        root:CreateButton(TEXT_IMPORT_LISTS, function() Paste(false) end)
+        root:CreateButton(TEXT_IMPORT_FAVORITES, function() Paste(true) end)
     end
     root:CreateButton(TEXT_EXPORT, Export):SetEnabled(onList)
 end

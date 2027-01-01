@@ -4,6 +4,38 @@ local Market = ns.Market
 local Shopper, Purchase = Market.Shopper, Market.Purchase
 local Coins = ns.Shared.Parts.Coins
 local GOLD, QUOTE_TIME = 10000, 10
+local TEXT_WARNED = ns.L("%s. %s")
+local TEXT_ASK, TEXT_USUAL = ns.L("Buy %d x %s for %s?"), ns.L("Above the usual price")
+local TEXT_UNCONFIRMED = ns.L("Purchase unconfirmed. Check mail and your balance before retrying.")
+local TEXT_COMPLETE = ns.L("Purchase complete. Check your Shopping List.")
+local TEXT_NO_QUOTE = ns.L("No eligible commodity quote. Check available stock and your cap.")
+local TEXT_QUOTE, TEXT_EDIT, TEXT_CAP = ns.L("Quote this item"), ns.L("Edit quantity"), ns.L("Set unit cap")
+local TEXT_COMPARE, TEXT_REMOVE = ns.L("Buy, craft or farm"), ns.L("Remove from cart")
+local TEXT_UP_TO, TEXT_TOO_MANY = ns.L("Buy up to %d (0 removes)"), ns.L("Choose up to the listed need.")
+local TEXT_RETURN = ns.L("Return to the Shopping List cart first.")
+local TEXT_LOW_CAP = ns.L("Your cart unit cap is below this price.")
+local TEXT_NO_SHOPPING = ns.L("Enable Professions for Shopping List.")
+local TEXT_NOTHING = ns.L("Nothing added. Check existing needs, vendor sources and quantity limits.")
+local TEXT_ADDED = ns.L("Added %d x %s. Cart unit cap: %s.")
+local TEXT_TARGET, TEXT_WHOLE = ns.L("Target quantity for %s (1-%d)"), ns.L("Enter a whole quantity up to %d")
+local TEXT_NO_LISTING = ns.L("No available quote. Refresh the listings.")
+local TEXT_TIERS = ns.L("%s: %d/%d across %d price tiers for %s (max %s each).")
+local TEXT_SET_TARGET = ns.L("Set cart target?")
+local TEXT_REPLAN = ns.L("Listings changed. Plan the quantity again.")
+local TEXT_BUSY, TEXT_STALE = ns.L("Finish the current quote first."), ns.L("Listings changed. Refresh prices before adding.")
+local TEXT_STOCK = ns.L("Bags %d   Bank %d   Mail %d   Alts %d   Total %d")
+local TEXT_REVIEW, TEXT_LIMIT = ns.L("Review individually"), ns.L("Cap or stack limit")
+local STATES = { unknown = ns.L("unknown"), checking = ns.L("checking"), unsure = ns.L("unsure"), none = ns.L("none") }
+local TEXT_STATUS = ns.L("%d/%d for %s")
+local TEXT_OPEN = ns.L("Open")
+local TEXT_BELOW, TEXT_ABOVE = ns.L("%s below median"), ns.L("%s above median")
+local TEXT_BELOW_ON, TEXT_ABOVE_ON = ns.L("%s below median on %d items"), ns.L("%s above median on %d items")
+local TEXT_COMPARED = ns.L("Comparable quantities   %s vs %s median. Quote next prioritizes affordable savings.")
+local TEXT_PARTIAL = ns.L("Partial quotes: %d   Unpriced: %d   No median: %d. Savings cover comparable quantities only.")
+local TEXT_VISIT = ns.L("Bought this visit   %s")
+local TEXT_NEEDED, TEXT_MAX, TEXT_NO_CAP = ns.L("%d needed"), ns.L("%s max each"), ns.L("No unit cap")
+local TEXT_NOT_READY = ns.L("No affordable commodity ready.")
+local TEXT_PICK = ns.L("Choose a profile or set up raid supplies first.")
 local Cart = {}
 Market.Cart = Cart
 
@@ -56,10 +88,10 @@ end
 
 local function Limit(id)
     if pending then return end
-    local title = id and "Unit cap in gold" or "Cart budget in gold"
+    local title = id and "Unit cap in gold (0 clears)" or "Cart budget in gold (0 clears)"
     local old = budget
     if id then old = caps[id] end
-    ns.PromptText(title .. " (0 clears)", tostring((old or 0) / GOLD), 12, function(text)
+    ns.PromptText(title, tostring((old or 0) / GOLD), 12, function(text)
         local amount = tonumber(text)
         if pending or not amount or amount < 0 or amount > 999999 then return end
         amount = math.floor(amount * GOLD + 0.5)
@@ -98,9 +130,10 @@ function Cart.onQuote(id, count, total)
     end
     order.quoted, order.cost = true, total
     local name = ns.Shared.Items.Name(id) or tostring(id)
-    local danger = order.warning
-    local warning = danger and danger .. ". " or Shopper.Risk(id, count) and "Above the usual price. " or ""
-    local _, dialog = ns.Confirm(warning .. "Buy " .. count .. " x " .. name .. " for " .. Coins(total) .. "?", function()
+    local question = TEXT_ASK:format(count, name, Coins(total))
+    local warning = order.warning or Shopper.Risk(id, count) and TEXT_USUAL
+    if warning then question = TEXT_WARNED:format(warning, question) end
+    local _, dialog = ns.Confirm(question, function()
         if order ~= pending or order.sent then return end
         if not Valid(order) then return Release(order, "Review the changed list or budget.", true) end
         order.sent = true
@@ -129,7 +162,7 @@ function Cart.onDone(ok, count, uncertain)
         local shop = ns.Professions and ns.Professions.Shopping
         if not shop then
             pending = nil
-            return ns.Print("Purchase complete. Check your Shopping List.")
+            return ns.Print(TEXT_COMPLETE)
         end
         for _, part in ipairs(order.row) do
             local n = math.min(count, part.qty)
@@ -141,7 +174,7 @@ function Cart.onDone(ok, count, uncertain)
         message = "Purchase complete. Review the remaining items."
     elseif uncertain then
         pending = nil
-        message = "Purchase unconfirmed. Check mail and your balance before retrying."
+        message = TEXT_UNCONFIRMED
         ns.Print(message)
         window:Hide()
         return
@@ -157,7 +190,7 @@ local function Quote(id)
     local row = snapshot and snapshot[id]
     if not row then return Refresh() end
     local state, count, cost, _, _, _, lot = Shopper.State(id, row.need, caps[id])
-    if state ~= "ready" or lot then return ns.Print("No eligible commodity quote. Check available stock and your cap.") end
+    if state ~= "ready" or lot then return ns.Print(TEXT_NO_QUOTE) end
     local order = { id = id, row = row, count = count, cost = cost, warning = Shopper.Warning(id) }
     if Restock.smart and not order.warning then
         local verdict, _, danger, _, tone = Decisions.Assess(id, cost / count)
@@ -203,25 +236,25 @@ local function Options(id)
     local menu
     menu = ns.ContextMenu(row.optionsButton, function(_, root)
         root:CreateTitle(ns.Shared.Items.Name(id) or tostring(id))
-        root:CreateButton("Quote this item", function() Quote(id) end)
-        root:CreateButton("Edit quantity", function()
-            ns.PromptText("Buy up to " .. row.original .. " (0 removes)", tostring(row.need), 5, function(text)
+        root:CreateButton(TEXT_QUOTE, function() Quote(id) end)
+        root:CreateButton(TEXT_EDIT, function()
+            ns.PromptText(TEXT_UP_TO:format(row.original), tostring(row.need), 5, function(text)
                 if Locked() or snapshot[id] ~= row then return end
                 local qty = tonumber(text)
-                if not qty or qty < 0 or qty ~= math.floor(qty) or qty > row.original then return ns.Print("Choose up to the listed need.") end
+                if not qty or qty < 0 or qty ~= math.floor(qty) or qty > row.original then return ns.Print(TEXT_TOO_MANY) end
                 if qty == 0 then return Remove(id) end
                 limits[id] = qty
                 Refresh()
             end)
         end)
-        root:CreateButton("Set unit cap", function() Limit(id) end)
-        root:CreateButton("Buy, craft or farm", function()
+        root:CreateButton(TEXT_CAP, function() Limit(id) end)
+        root:CreateButton(TEXT_COMPARE, function()
             local state, count, cost, _, _, _, lot = Shopper.State(id, row.need, caps[id])
             local priced = state == "ready" and not lot
             menu:Close()
             Decisions.Menu(row.optionsButton, id, priced and count or row.need, priced and cost or nil, Shopper.Warning(id), true)
         end)
-        root:CreateButton("Remove from cart", function() Remove(id) end)
+        root:CreateButton(TEXT_REMOVE, function() Remove(id) end)
     end, true)
 end
 
@@ -239,47 +272,48 @@ local function Profiles(button)
 end
 
 local function AddTarget(id, price, quantity)
-    if pending or (window and window:IsShown() and Restock.Separate()) then return ns.Print("Return to the Shopping List cart first.") end
-    if caps[id] and not automatic[id] and caps[id] < price then return ns.Print("Your cart unit cap is below this price.") end
+    if pending or (window and window:IsShown() and Restock.Separate()) then return ns.Print(TEXT_RETURN) end
+    if caps[id] and not automatic[id] and caps[id] < price then return ns.Print(TEXT_LOW_CAP) end
     local shop = ns.Professions and ns.Professions.Shopping
-    if not (shop and shop.AddToQuantity) then return ns.Print("Enable Professions for Shopping List.") end
+    if not (shop and shop.AddToQuantity) then return ns.Print(TEXT_NO_SHOPPING) end
     local count = shop.AddToQuantity(id, quantity)
-    if count == 0 then return ns.Print("Nothing added. Check existing needs, vendor sources and quantity limits.") end
+    if count == 0 then return ns.Print(TEXT_NOTHING) end
     if not caps[id] or automatic[id] then caps[id], automatic[id] = price, true end
     removed[id], limits[id] = nil, nil
     Cart.Changed()
-    ns.Print(("Added %d x %s. Cart unit cap: %s."):format(count, ns.Shared.Items.Name(id), Coins(caps[id])))
+    ns.Print(TEXT_ADDED:format(count, ns.Shared.Items.Name(id), Coins(caps[id])))
 end
 
 function Cart.Plan(id)
     local prof = ns.Professions
-    if not (prof and prof.Shopping and prof.Shopping.AddToQuantity) then return ns.Print("Enable Professions for Shopping List.") end
+    if not (prof and prof.Shopping and prof.Shopping.AddToQuantity) then return ns.Print(TEXT_NO_SHOPPING) end
     local max = prof.C.MAX_ITEMS
     local name = ns.Shared.Items.Name(id)
-    ns.PromptText("Target quantity for " .. name .. " (1-" .. max .. ")", "1", 5, function(text)
+    ns.PromptText(TEXT_TARGET:format(name, max), "1", 5, function(text)
         local need = tonumber(text)
-        if not need or need < 1 or need > max or need ~= math.floor(need) then return ns.Print("Enter a whole quantity up to " .. max) end
+        if not need or need < 1 or need > max or need ~= math.floor(need) then return ns.Print(TEXT_WHOLE:format(max)) end
         local cost, count, ceiling, tiers = Decisions.Plan(id, need)
-        if not cost then return ns.Print("No available quote. Refresh the listings.") end
+        if not cost then return ns.Print(TEXT_NO_LISTING) end
         local _, base, warning = Decisions.Assess(id, Decisions.Live(id))
         local diff = base and base * count - cost
-        local note = diff and ("   " .. Coins(math.abs(diff)) .. (diff >= 0 and " below median" or " above median")) or ""
-        local prompt = ("%s: %d/%d across %d price tiers for %s (max %s each).%s"):format(name, count, need, tiers, Coins(cost), Coins(ceiling), note)
-        ns.Confirm((warning and warning .. ". " or "") .. prompt .. " Set cart target?", function()
+        local prompt = TEXT_TIERS:format(name, count, need, tiers, Coins(cost), Coins(ceiling))
+        if diff then prompt = prompt .. "   " .. (diff >= 0 and TEXT_BELOW or TEXT_ABOVE):format(Coins(math.abs(diff))) end
+        prompt = prompt .. " " .. TEXT_SET_TARGET
+        ns.Confirm(warning and TEXT_WARNED:format(warning, prompt) or prompt, function()
             local now, available, top = Decisions.Plan(id, count)
-            if available ~= count or now > cost or top > ceiling then return ns.Print("Listings changed. Plan the quantity again.") end
+            if available ~= count or now > cost or top > ceiling then return ns.Print(TEXT_REPLAN) end
             AddTarget(id, top, count)
         end)
     end)
 end
 
 function Cart.AddDeal(id, price, quantity)
-    if pending then return ns.Print("Finish the current quote first.") end
-    if window and window:IsShown() and Restock.Separate() then return ns.Print("Return to the Shopping List cart first.") end
+    if pending then return ns.Print(TEXT_BUSY) end
+    if window and window:IsShown() and Restock.Separate() then return ns.Print(TEXT_RETURN) end
     local current, units, nextPrice, listed = Decisions.Live(id)
     local _, base, warning = Decisions.Assess(id, current, units, nextPrice, listed)
     if current ~= price or not units or units < quantity or warning or not Decisions.Bulk(base, current, units) then
-        return ns.Print("Listings changed. Refresh prices before adding.")
+        return ns.Print(TEXT_STALE)
     end
     AddTarget(id, price, quantity)
 end
@@ -295,7 +329,7 @@ function Cart.StockText(id)
             alts = alts + inventory.Count(other, "bags", id) + inventory.Count(other, "bank", id) + inventory.Count(other, "mail", id)
         end
     end
-    return ("Bags %d   Bank %d   Mail %d   Alts %d   Total %d"):format(bags, bank, mail, alts, bags + bank + mail + alts)
+    return TEXT_STOCK:format(bags, bank, mail, alts, bags + bank + mail + alts)
 
 end
 
@@ -309,7 +343,7 @@ local function Draw(view)
         local row = rows[id]
         local state, count, cost, _, _, _, lot = Shopper.State(id, row.need, caps[id])
         row.deal = nil
-        row.status = lot and "Review individually" or state == "stacks" and "Cap or stack limit" or state
+        row.status = lot and TEXT_REVIEW or state == "stacks" and TEXT_LIMIT or STATES[state]
         if state == "ready" and not lot then
             total, ready = total + cost, ready + 1
             local verdict, base = Decisions.Assess(id, cost / count)
@@ -320,32 +354,32 @@ local function Draw(view)
                 savings, compared = savings + gain, compared + 1
                 reference, priced = reference + base * count, priced + cost
             end
-            row.status = count .. "/" .. row.need .. " for " .. Coins(cost)
+            row.status = TEXT_STATUS:format(count, row.need, Coins(cost))
             if cost <= GetMoney() and (not budget or spent + cost <= budget) and (not best or gain > best) then
                 first, best = id, gain
             end
         end
     end
     view:Add("metrics", "Priced commodities", ready .. "/" .. #ids, "Available total", Coins(total),
-        "Spent / budget", Coins(spent) .. " / " .. (budget and Coins(budget) or "Open"))
+        "Spent / budget", Coins(spent) .. " / " .. (budget and Coins(budget) or TEXT_OPEN))
     local source = Restock.Source()
-    local comparison = compared > 0 and ("   " .. Coins(math.abs(savings)) .. (savings >= 0 and " below" or " above")
-        .. " median on " .. compared .. " items") or ""
-    view:Note(source .. comparison)
     if compared > 0 then
-        view:Note("Comparable quantities   " .. Coins(priced) .. " vs " .. Coins(reference) .. " median. Quote next prioritizes affordable savings.")
+        source = source .. "   " .. (savings >= 0 and TEXT_BELOW_ON or TEXT_ABOVE_ON):format(Coins(math.abs(savings)), compared)
+    end
+    view:Note(source)
+    if compared > 0 then
+        view:Note(TEXT_COMPARED:format(Coins(priced), Coins(reference)))
     end
     if partial > 0 or ready ~= #ids or compared < ready then
-        view:Note(("Partial quotes: %d   Unpriced: %d   No median: %d. Savings cover comparable quantities only."):format(
-            partial, #ids - ready, ready - compared))
+        view:Note(TEXT_PARTIAL:format(partial, #ids - ready, ready - compared))
     end
     local note = Restock.Note()
     if note then view:Note(note) end
-    if saved ~= 0 then view:Note("Bought this visit   " .. Coins(math.abs(saved)) .. (saved > 0 and " below median" or " above median")) end
+    if saved ~= 0 then view:Note(TEXT_VISIT:format((saved > 0 and TEXT_BELOW or TEXT_ABOVE):format(Coins(math.abs(saved))))) end
     view:Note(pending and "Waiting for purchase or confirmation." or message or "Each quote needs your approval. Gear stays in Shopping List.")
     for _, id in ipairs(ids) do
         local row = rows[id]
-        local meta = (row.deal or row.need .. " needed") .. "   " .. (caps[id] and Coins(caps[id]) .. " max each" or "No unit cap")
+        local meta = (row.deal or TEXT_NEEDED:format(row.need)) .. "   " .. (caps[id] and TEXT_MAX:format(Coins(caps[id])) or TEXT_NO_CAP)
         row.stock = row.stock or Cart.StockText(id)
         meta = meta .. "   " .. row.stock
         local line = view:Add("item", id, meta, row.status, Remove, "Remove from this cart", "Options", Options, "Quote, edit or compare")
@@ -390,10 +424,10 @@ end
 local function Prepare()
     if Locked() then return end
     if not preview then
-        if window.nextItem then Quote(window.nextItem) else ns.Print("No affordable commodity ready.") end
+        if window.nextItem then Quote(window.nextItem) else ns.Print(TEXT_NOT_READY) end
         return
     end
-    if not Restock.Separate() then return ns.Print("Choose a profile or set up raid supplies first.") end
+    if not Restock.Separate() then return ns.Print(TEXT_PICK) end
     Mode(false)
     Restore()
 end
