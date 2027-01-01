@@ -92,9 +92,13 @@ local function Ago(seconds)
     return TEXT_AGO:format(math.floor(seconds / SECONDS_PER_MINUTE))
 end
 
-local function Left(record)
+local function Clock(record)
     local seconds = math.max(0, math.floor(record.deadline - GetTime()))
-    return TEXT_LEFT:format(("%d:%02d"):format(math.floor(seconds / SECONDS_PER_MINUTE), seconds % SECONDS_PER_MINUTE))
+    return ("%d:%02d"):format(math.floor(seconds / SECONDS_PER_MINUTE), seconds % SECONDS_PER_MINUTE)
+end
+
+local function Left(record)
+    return TEXT_LEFT:format(Clock(record))
 end
 
 local function ApplyRoles()
@@ -494,7 +498,7 @@ end
 local function ShortState(record)
     if record.declined then return TEXT_SHORT_DECLINED, Style.RED_RGB end
     if record.invitedAs then return TEXT_SHORT_INVITED, Style.HAVE_RGB end
-    if record.acked then return TEXT_SHORT_RECEIVED:format(Left(record):match("^(%S+)")), Style.HAVE_RGB end
+    if record.acked then return TEXT_SHORT_RECEIVED:format(Clock(record)), Style.HAVE_RGB end
     return TEXT_SHORT_SENDING, T.muted
 end
 
