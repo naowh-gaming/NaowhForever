@@ -618,9 +618,12 @@ function J.NoteDoor()
     cameFrom = x and not issecretvalue(x) and { c = c, x = x, y = y } or nil
 end
 
-function J.ForgetWing()
-    local seen = J.CharacterData(WING_KEY)
-    if seen then wipe(seen) end
+function J.ForgetWing(except)
+    for _, wings in ipairs({ lastWing, J.CharacterData(WING_KEY) }) do
+        for id in pairs(wings) do
+            if id ~= except then wings[id] = nil end
+        end
+    end
 end
 
 function J.SawNpc(npc)

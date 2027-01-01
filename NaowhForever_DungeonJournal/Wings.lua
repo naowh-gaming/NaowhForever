@@ -25,7 +25,7 @@ local function Check(event)
     local here = J.Current()
     if event == "PLAYER_ENTERING_WORLD" then
         sure = false
-        if not here then J.ForgetWing() end
+        J.ForgetWing(here and select(INSTANCE_ID, GetInstanceInfo()))
     end
     Listen(here ~= nil and here[2] ~= nil and not sure)
     local key = here and here[1].key
@@ -69,6 +69,7 @@ end
 
 local function Sync()
     local on = S.Get("enabled")
+    if not on then J.ForgetWing() end
     if not (on or frame) then return end
     if not frame then
         frame = CreateFrame("Frame")

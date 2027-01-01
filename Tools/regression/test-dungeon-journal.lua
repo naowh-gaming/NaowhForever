@@ -1338,7 +1338,7 @@ do
     local YARDS = 5000
     local DIRE_MAUL, SCARLET = { id = 429, name = "Dire Maul" }, { id = 189, name = "Scarlet Monastery" }
     local function Journey(account)
-        local ns, state = fixture({ enabled = true, runPanel = true })
+        local ns, state, S = fixture({ enabled = true, runPanel = true })
         state.yards, state.subzone = YARDS, ""
         if account then state.account = account end
         state.env.UnitIsDeadOrGhost = function() return false end
@@ -1363,7 +1363,7 @@ do
         end
         local function Wing() return ns.Journal.Current()[1].key end
         local function Run() return ns.Journal.Runs.Open().dungeon end
-        return { ns = ns, state = state, Fire = Fire, Enter = Enter, Leave = Leave, Wing = Wing, Run = Run }
+        return { ns = ns, state = state, S = S, Fire = Fire, Enter = Enter, Leave = Leave, Wing = Wing, Run = Run }
     end
 
     local j = Journey()
@@ -1416,6 +1416,19 @@ do
     back.Leave()
     back.Enter(DIRE_MAUL)
     check("leaving forgets it", back.Wing() == "DireMaulEast")
+    back.Leave()
+
+    back.Enter(DIRE_MAUL, 60.3, 30.7)
+    back.Enter({ id = 36, name = "The Deadmines" })
+    back.Enter(DIRE_MAUL)
+    check("so does going straight into another dungeon and back", back.Wing() == "DireMaulEast")
+    back.Leave()
+    back.Enter(DIRE_MAUL, 60.3, 30.7)
+    back.S.Set("enabled", false)
+    back.Leave()
+    back.Enter(DIRE_MAUL)
+    back.S.Set("enabled", true)
+    check("and turning the Journal off, which misses you leaving", back.Wing() == "DireMaulEast")
 end
 
 -------------------------------------------------------------------------------

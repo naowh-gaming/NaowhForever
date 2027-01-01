@@ -907,8 +907,9 @@ in the pull request it opens.
   and a tie names none. Being summoned in names none either, so the first boss pulled does, by its encounter
   ID, which stays readable in there.
 - The wing is kept per character (`journalWing`: instance ID -> dungeon key), as a reload inside would otherwise
-  move a run with no boss dead back to East. It is forgotten when a loading screen ends outside, and not whenever
-  `J.Current()` finds you outside, as that is also asked while the addon loads.
+  move a run with no boss dead back to East. It is forgotten when a loading screen ends anywhere but in that
+  instance, and when the Journal is turned off, as it then misses you leaving; not whenever `J.Current()` finds you
+  outside, as that is also asked while the addon loads.
 - Dire Maul's three wings are three dungeons (`DireMaulEast`, `DireMaulWest`, `DireMaulNorth`), as
   the game's Group Finder and players treat them: each has its own entrance in Feralas, bosses
   and quests, and they share one lockout. They share one instance and one map picture, so `Data/Maps.lua` builds
