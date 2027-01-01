@@ -21,14 +21,17 @@ local WINDOW_KEYS = { scrap = { "ToggleScrapList", "Junk List", "Quality of Life
 local COMMAND_OWNERS = {
     ab = "Action Bars", trainer = "Training Planner", upgrades = "BiS List",
     dungeon = "Dungeon Journal", run = "Dungeon Journal", sets = "Dungeon Journal",
-    disenchant = "Professions", profrank = "Professions", shopping = "Professions", skillup = "Professions",
+    itemprobe = "Dungeon Journal", mapcheck = "Dungeon Journal", mappins = "Dungeon Journal",
+    groupfinder = "Group Finder", lifts = "Route Planner (Journeys)", plan = "Route Planner (Journeys)",
+    disenchant = "Professions", profrank = "Professions", recipes = "Professions", shopping = "Professions",
+    skillup = "Professions",
     prep = "Raid Tools", raidlist = "Raid Tools", raidshop = "Raid Tools", ready = "Raid Tools",
     alts = "Quality of Life", blocks = "Quality of Life", characters = "Quality of Life",
     efficiency = "Quality of Life", find = "Quality of Life", junk = "Quality of Life", lockouts = "Quality of Life",
-    quiz = "Quality of Life", ranks = "Quality of Life", scrap = "Quality of Life", windows = "Quality of Life",
-    word = "Quality of Life", xp = "Quality of Life",
+    quiz = "Quality of Life", ranks = "Quality of Life", scrap = "Quality of Life",
+    townaudit = "Quality of Life", windows = "Quality of Life", word = "Quality of Life", xp = "Quality of Life",
 }
-local CORE_COMMANDS = { "help", "hud", "move", "perf", "settings", "setup", "way" }
+local CORE_COMMANDS = { "help", "hud", "move", "palette", "perf", "settings", "setup", "way" }
 local SETTINGS_WORDS = { [""] = true, settings = true, options = true, config = true }
 local SHORT_WORD, SHORT_TYPOS, TYPOS = 3, 1, 2
 local TOTEM_PAGES, TOTEMS_PER_PAGE = 3, 4

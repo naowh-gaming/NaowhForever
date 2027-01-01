@@ -152,6 +152,19 @@ do
     check("a short word must be closer", Said("abc") == "There is no command /nf abc. Did you mean /nf ab?"
         and Said("zzz") == "There is no command /nf zzz. Type /nf help for the list.")
     check("none of them opens the window", s.toggled == 3 and #s.opened == 0)
+    check("a switched-off module goes by the name its switch has",
+        Said("plan") == "Route Planner (Journeys) is switched off. Turn it on under Settings > Modules.")
+    local off, unowned = Fixture(0), {}
+    for word, owner in Read("Core/Commands.lua"):gmatch('cmd == "(%l+)"%)? and ns%.(%a+)') do
+        off.env.SlashCmdList.NAOWHFOREVER(word)
+        local said = off.printed[#off.printed]
+        if #off.opened == 0 and owner ~= "EUI" and owner ~= "BadgesCommand" and owner ~= "ShowSetup"
+            and not (said and said:find("is switched off", 1, true)) then
+            unowned[#unowned + 1] = word
+        end
+        off.opened = {}
+    end
+    check("every command of a switched-off module names it: " .. table.concat(unowned, ", "), #unowned == 0)
     nf("journal")
     nf("dj")
     nf("gear")
