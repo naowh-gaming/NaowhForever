@@ -165,7 +165,7 @@ local function KeepGiven(text)
     given[i] = (given[i] and given[i] .. DROP_LINE or "") .. link .. DROP_FIELD .. Team.KeepGiven(name)
 end
 
-local Kills = { KEEP = KEEP }
+local Kills = { KEEP = KEEP, BossFor = BossFor }
 J.Kills = Kills
 
 function Kills.Counted(boss)

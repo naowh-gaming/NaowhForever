@@ -464,6 +464,9 @@ local function fixture(settings, noBis, language)
             return member and member.name
         end,
         GetNormalizedRealmName = function() return "Realm" end,
+        UnitPosition = function()
+            if state.at then return state.at.x, state.at.y, 0, state.at.c or 0 end
+        end,
         UnitGUID = function(unit)
             if unit == "player" then return state.guid end
             local member = state.party and state.party[tonumber(unit:match("^party(%d)$") or 0)]
@@ -495,7 +498,10 @@ local function fixture(settings, noBis, language)
         C_Map = { OpenWorldMap = function(map) state.mapOpened = map end,
             -- A spot on a zone's map, and where it falls on another map: state.onMap scales
             -- the zone's spot onto the map shown (none for a map it is not on).
-            GetWorldPosFromMapPos = function(map, pos) return 0, { x = pos.x, y = pos.y, map = map } end,
+            GetWorldPosFromMapPos = function(map, pos)
+                local yards = state.yards or 1
+                return 0, { x = pos.x * yards, y = pos.y * yards, map = map }
+            end,
             GetMapPosFromWorldPos = function(_, world, map)
                 local scale = state.onMap and state.onMap[map]
                 if not scale then return nil end
@@ -854,6 +860,7 @@ do
     check("so does a boss", J.SawNpc(3976) and J.Current()[1].key == "ScarletMonasteryCathedral")
     state.instance = nil
     J.Current()
+    J.ForgetWing()
     state.instance = { id = 189, name = "Scarlet Monastery" }
     check("and after leaving it is forgotten", J.Current()[1].key == "ScarletMonasteryGraveyard")
     -- Dire Maul - West showing North (#401): no room inside has a subzone on Forever, and the map
@@ -881,6 +888,7 @@ do
     check("Dire Maul's wing mobs are the Journal's bosses, each in its wing", matched and listed == 0)
     state.instance = nil
     J.Current()
+    J.ForgetWing()
     state.subzone, state.standingOn = nil, nil
     check("each wing's quests: the Library's books", #J.Get("ScarletMonasteryLibrary").quests.quests == 5
         and #J.Get("ScarletMonasteryArmory").quests.quests == 0)
@@ -1324,6 +1332,93 @@ do
 end
 
 -------------------------------------------------------------------------------
+--  Dire Maul's wing, from the door you came in by and the boss you pull
+-------------------------------------------------------------------------------
+do
+    local YARDS = 5000
+    local DIRE_MAUL, SCARLET = { id = 429, name = "Dire Maul" }, { id = 189, name = "Scarlet Monastery" }
+    local function Journey(account)
+        local ns, state = fixture({ enabled = true, runPanel = true })
+        state.yards, state.subzone = YARDS, ""
+        if account then state.account = account end
+        state.env.UnitIsDeadOrGhost = function() return false end
+        -- Only the run is asked about, so the Run Panel stays undrawn.
+        ns.Journal.Runs.Inside = function() return false end
+        ns.Apply()
+        local function Fire(event, ...)
+            for _, frame in ipairs(state.made) do
+                if frame.events[event] then frame.scripts.OnEvent(frame, event, ...) end
+            end
+        end
+        local function Enter(instance, x, y, c)
+            state.at = x and { x = x / 100 * YARDS, y = y / 100 * YARDS, c = c }
+            Fire("LOADING_SCREEN_ENABLED")
+            state.at, state.instance = nil, instance
+            Fire("PLAYER_ENTERING_WORLD", false, false)
+        end
+        local function Leave()
+            Fire("LOADING_SCREEN_ENABLED")
+            state.instance = nil
+            Fire("PLAYER_ENTERING_WORLD", false, false)
+        end
+        local function Wing() return ns.Journal.Current()[1].key end
+        local function Run() return ns.Journal.Runs.Open().dungeon end
+        return { ns = ns, state = state, Fire = Fire, Enter = Enter, Leave = Leave, Wing = Wing, Run = Run }
+    end
+
+    local j = Journey()
+    for _, door in ipairs({ { "DireMaulWest", 60.3, 30.7 }, { "DireMaulNorth", 62.9, 24.9 }, { "DireMaulEast", 64.9, 29.4 },
+        { "DireMaulEast", 76.5, 35.9 }, { "DireMaulEast", 67.2, 34.8 }, { "DireMaulWest", 60.4, 31.7 } }) do
+        j.Enter(DIRE_MAUL, door[2], door[3])
+        check("in by the door at " .. door[2] .. ", " .. door[3] .. ": " .. door[1], j.Wing() == door[1])
+        check("and the run is that wing's", j.Run() == door[1])
+        j.Leave()
+    end
+    j.state.standingOn = 235
+    j.Enter(DIRE_MAUL, 60.3, 30.7)
+    check("the door wins over the map read inside", j.Wing() == "DireMaulWest")
+    j.Leave()
+    j.state.standingOn = nil
+    j.Enter(DIRE_MAUL, 40, 60)
+    check("summoned in from far away, no door: the first wing", j.Wing() == "DireMaulEast")
+    j.Leave()
+    j.Enter(DIRE_MAUL, 60.3, 30.7, 1)
+    check("nor from another continent", j.Wing() == "DireMaulEast")
+    j.Leave()
+    j.Enter(DIRE_MAUL)
+    check("nor with no position to read", j.Wing() == "DireMaulEast")
+    j.Leave()
+    j.Enter(SCARLET, 83.9, 31.6)
+    check("Scarlet Monastery's wings share one door spot, so it names none", j.Wing() == "ScarletMonasteryGraveyard")
+    j.state.subzone = "Crusader's Chapel"
+    check("and its rooms still do", j.Wing() == "ScarletMonasteryCathedral")
+    j.state.subzone = ""
+    j.Fire("ENCOUNTER_START", 99999, "Nobody", 1, 5)
+    check("a fight the Journal has no boss for changes nothing", j.Wing() == "ScarletMonasteryCathedral")
+    j.Leave()
+
+    j.Enter(DIRE_MAUL)
+    check("with no door known the run starts as the first wing's", j.Run() == "DireMaulEast")
+    j.Fire("ENCOUNTER_START", 350, "Tendris Warpwood", 1, 5)
+    check("pulling a West boss names West", j.Wing() == "DireMaulWest")
+    check("and moves a run with no boss dead", j.Run() == "DireMaulWest")
+    j.Fire("ENCOUNTER_END", 350, "Tendris Warpwood", 1, 5, 1)
+    j.Fire("ENCOUNTER_START", 362, "Guard Mol'dar", 1, 5)
+    check("walking on into North, its first pull names North", j.Wing() == "DireMaulNorth")
+    check("and the West run with a boss dead stays West's", j.Run() == "DireMaulWest")
+    j.Leave()
+
+    j.Enter(DIRE_MAUL, 60.3, 30.7)
+    local back = Journey(j.state.account)
+    back.state.instance = DIRE_MAUL
+    back.Fire("PLAYER_ENTERING_WORLD", false, true)
+    check("a reload inside keeps the wing", back.Wing() == "DireMaulWest" and back.Run() == "DireMaulWest")
+    back.Leave()
+    back.Enter(DIRE_MAUL)
+    check("leaving forgets it", back.Wing() == "DireMaulEast")
+end
+
+-------------------------------------------------------------------------------
 --  Off means off
 -------------------------------------------------------------------------------
 do
@@ -1353,7 +1448,7 @@ do
     check("and for loading screens, not loot, outside a dungeon", looted.events.PLAYER_ENTERING_WORLD
         and not looted.events.CHAT_MSG_LOOT)
     check("and for rooms, not mobs, outside a shared instance", wings.events.ZONE_CHANGED
-        and not wings.events.NAME_PLATE_UNIT_ADDED)
+        and not wings.events.NAME_PLATE_UNIT_ADDED and not wings.events.ENCOUNTER_START)
     local function Killed(npc)
         wings.scripts.OnEvent(wings, "PARTY_KILL", "Player-1-0001", "Creature-0-1-429-1-" .. npc .. "-0000000001")
     end

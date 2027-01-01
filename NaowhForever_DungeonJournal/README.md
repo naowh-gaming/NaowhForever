@@ -51,7 +51,7 @@ NaowhForever_DungeonJournal/
   PartyQuests.lua      Party Quest Grid's rules: where each group member stands on a dungeon's quests, from the game and from members with Naowh Forever (J.PartyQuests)
   Quartermasters.lua   where each faction's quartermaster and your rank vendor stand, and what the rank vendors sell at each rank, learned at the vendor
   ItemProbe.lua        /nf itemprobe: asks the server for every item listed, for Tools/sources/items_in_game.py
-  Wings.lua            which wing of a shared instance you are in, from the mobs you meet and the rooms you walk into
+  Wings.lua            which wing of a shared instance you are in, from the door you came in by, the mobs and bosses you meet and the rooms you walk into
   Data/                data, no logic
     Build.lua          the game build the data is read from and its date, generated
     Names/<code>.lua   one per language but English: its bosses, chests, factions, places and Scarlet Monastery's subzones, generated
@@ -877,9 +877,9 @@ in the pull request it opens.
 - `J.OPTION_GROUPS` is the one list the Filters menu and the settings page are built from, so
   both offer the same switches in the same words, and either changes the other.
 - Dungeons sharing one instance (Scarlet Monastery's wings, Lower and Upper Blackrock Spire, Dire
-  Maul's East, West and North) are told apart first by a mob you have met there (`Wings.lua`: a
-  Scarlet Monastery boss or trash, or a Dire Maul boss, in `Data/WingNpcs.lua`, seen on a
-  nameplate, targeted or killed), then by the map you stand on (`WING_MAPS`, Scarlet Monastery's 302 to 305,
+  Maul's East, West and North) are told apart first by the door you came in by, a boss you pull or a mob
+  you have met there, the latest of them (`Wings.lua`: a Scarlet Monastery boss or trash, or a Dire Maul
+  boss, in `Data/WingNpcs.lua`, pulled, seen on a nameplate, targeted or killed), then by the map you stand on (`WING_MAPS`, Scarlet Monastery's 302 to 305,
   Dire Maul's floors 235 to 240 by UiMapGroupMember), else by the subzone (`SUBZONES`), else by
   the one last told apart in that instance, forgotten when you leave; before any, the data's
   order, the first first. Many rooms have no subzone in WMOAreaTable, so the subzone alone put the
@@ -892,13 +892,23 @@ in the pull request it opens.
   North: Forever's WMOAreaTable names no room inside it (only Dire Maul, The Maul, Broken Commons
   and Eldreth Row, none in `SUBZONES`), and the floor map read there named North, so its bosses
   come first there too: only bosses, each under the wing the Journal's own boss list puts it in
-  (rares and optional bosses too), and a test keeps the two the same. Before your first boss, the
-  map and room order still applies. Scarlet Monastery's first mob settles the wing until the next
+  (rares and optional bosses too), and a test keeps the two the same. Scarlet Monastery's first mob settles the wing until the next
   loading screen; in Dire Maul a later boss from another wing changes it, as you can walk from one
   wing into the next. Blackrock
   Spire's halves still keep to rooms. When the wing changes, `Wings.lua` calls `Kills.NoteRun`, so
   the map panel and the quest tracker redraw and an open run with no boss dead yet moves to that
   wing.
+- The door came in because every Dire Maul run started as East, whichever wing it was: creature GUIDs are
+  secret in there, so no mob names a wing, and no room has a name. Your position is read as the loading
+  screen starts (`J.NoteDoor` on `LOADING_SCREEN_ENABLED`), as inside there is none to read, and the first
+  `J.Current()` inside takes the wing whose `entrance` or `doors` spot is nearest. `DOOR_RANGE` (350 yards) is
+  that wide because East has a third portal, 300 yards from the nearest door listed; each of Classic Era's six Dire Maul
+  portals is nearest to its own wing. Wings that share one spot (Scarlet Monastery's, Blackrock Spire's halves) tie,
+  and a tie names none. Being summoned in names none either, so the first boss pulled does, by its encounter
+  ID, which stays readable in there.
+- The wing is kept per character (`journalWing`: instance ID -> dungeon key), as a reload inside would otherwise
+  move a run with no boss dead back to East. It is forgotten when a loading screen ends outside, and not whenever
+  `J.Current()` finds you outside, as that is also asked while the addon loads.
 - Dire Maul's three wings are three dungeons (`DireMaulEast`, `DireMaulWest`, `DireMaulNorth`), as
   the game's Group Finder and players treat them: each has its own entrance in Feralas, bosses
   and quests, and they share one lockout. They share one instance and one map picture, so `Data/Maps.lua` builds
