@@ -68,6 +68,15 @@ function Frame(parent)
     return setmetatable({ scripts = {}, hooks = {}, events = {}, parent = parent }, META)
 end
 
+local function DressingRoom()
+    local room = Frame()
+    room.shown, room.strata = false, "MEDIUM"
+    room.GetFrameStrata = function(f) return f.strata end
+    room.SetFrameStrata = function(f, strata) f.strata = strata end
+    room.ModelScene = { SetAllowOverlappedModels = function(f, allow) f.overlaps = allow end }
+    return room
+end
+
 -- Every ranked item goes in the slot it is ranked for.
 -- What the game says of an item: a weapon is a one-handed sword, armor leather, a held item misc.
 local WEAPON, ARMOR = { 2, 7 }, { 4, 2 }
@@ -81,7 +90,7 @@ local INVTYPE = { [1] = "INVTYPE_HEAD", [2] = "INVTYPE_NECK", [3] = "INVTYPE_SHO
     [18] = "INVTYPE_RANGEDRIGHT" }
 
 local function Fixture()
-    local state = { account = {}, printed = {}, worn = {}, frames = {}, timers = {} }
+    local state = { account = {}, printed = {}, worn = {}, frames = {}, timers = {}, dressingRoom = DressingRoom() }
     local values = { bis = true, bisTooltip = true, bisLootAlert = false, bisWindowAlpha = 1,
         bisAlertFor = "all", bisAlertChat = true, bisAlertBadge = true, bisToast = true,
         bisDropSound = "game:raidwarning", bisYoursSound = "game:epicloot", bisToastScale = 1, bisToastTime = 6, bisAutoAhead = 5,
@@ -296,6 +305,7 @@ local function Fixture()
         Enum = { TooltipDataType = { Item = 0 }, TooltipDataLineType = { ItemEnchantmentPermanent = 15 }, UIMapType = { Zone = 3 }, UITextureSliceMode = { Stretched = 1 } },
         GameTooltip = Frame(),
         WorldMapFrame = Frame(),
+        DressUpFrame = state.dressingRoom,
         GameTooltip_Hide = NOTHING,
         GameTooltip_SuppressAutomaticCompareItem = function(tip) tip.suppressAutomaticCompareItem = true end,
         UIParent = Frame(),
@@ -442,6 +452,26 @@ view.rowTops[18] = 4000
 view:ScrollTo(18)
 check("a row out of sight is scrolled to", (view:GetParent().scrolled or 0) > 0)
 local doll = head:GetParent()
+
+-- The Dressing Room, which a Ctrl-click opens: over the window while both are open.
+local room = state.dressingRoom
+local function RoomIs(strata, overlaps)
+    return room.strata == strata and (room.ModelScene.overlaps or false) == overlaps
+end
+check("the Dressing Room keeps its layer while closed", RoomIs("MEDIUM", false))
+room:Show()
+room.hooks.OnShow(room)
+check("opened with the window up, it is lifted over it and its model drawn whole", RoomIs("DIALOG", true))
+doll:Hide()
+doll.scripts.OnHide(doll)
+check("closing the window puts it back", RoomIs("MEDIUM", false))
+doll:Show()
+doll.scripts.OnShow(doll)
+check("opening the window with it up lifts it too", RoomIs("DIALOG", true))
+doll.scripts.OnShow(doll)
+room:Hide()
+room.hooks.OnHide(room)
+check("closing it puts it back on the layer it came from", RoomIs("MEDIUM", false))
 check("the spec and look tabs measure their names again once the font answers",
     doll:GetParent().specs.buttons[1].text.w > 1 and doll.looks.buttons[2].text.w > 1)
 -- One item worn, at 20; every BiS at 25: the Gear Score of each (its own test has the formula).

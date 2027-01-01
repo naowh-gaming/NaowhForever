@@ -58,6 +58,9 @@ local FRAME_ALLOWED = {
         calls = { ["CharacterStatsPaneScrollBox:ClearAllPoints"] = 1, ["CharacterStatsPaneScrollBox:SetPoint"] = 2 } },
     ["Core/Integrations/RestedXP/Themes.lua"] = { why = "the guide arrow (not protected) drawn one layer below windows so they cover it",
         calls = { ["RXPG_ARROW:SetFrameStrata"] = 1 } },
+    ["NaowhForever_BiS/BiS/View/Paperdoll.lua"] = {
+        why = "the Dressing Room (no secure frames) lifted over the BiS List while both are open, put back when either closes",
+        calls = { ["DressUpFrame:SetFrameStrata"] = 2 } },
     ["Shared/Game/Played.lua"] = { why = "the chat frames' /played line muted while ours asks, registered again after",
         calls = { ["_G[...]:UnregisterEvent"] = 1 } },
 }

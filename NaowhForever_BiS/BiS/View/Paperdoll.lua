@@ -21,6 +21,7 @@ local HINT_Y = 6
 local COSMETIC_ALPHA = 0.5
 local MODEL_ALPHA = 0.35
 local WORN_KEY = 20
+local DRESSING_ROOM_STRATA = "DIALOG"
 local LEFT_SLOTS = { 1, 2, 3, 15, 5, 4, 19, 9 }
 local RIGHT_SLOTS = { 10, 6, 7, 8, 11, 12, 13, 14 }
 local BOTTOM_SLOTS = { 16, 17, 18 }
@@ -41,6 +42,8 @@ local TEXT_NOT_YOURS = ns.L("Not yours yet.")
 local TEXT_CHANGE = ns.L("Click to change them.")
 local TEXT_HINT = ns.L("Drag to turn") .. PLACE_DOT .. ns.L("Scroll to zoom") .. PLACE_DOT .. ns.L("Right-click to reset")
 local BLANK = " "
+
+local dressingRoomWas
 
 local function TryOn(model, slot, id)
     model:TryOn(select(2, C_Item.GetItemInfo(id)) or ("item:" .. id), HAND[slot])
@@ -98,6 +101,20 @@ end
 local function ModelHidden(model)
     model:UnregisterAllEvents()
     model:SetScript("OnUpdate", nil)
+end
+
+local function LiftDressingRoom(doll)
+    local room = DressUpFrame
+    local lift = doll:IsVisible() and room:IsShown()
+    if lift == (dressingRoomWas ~= nil) then return end
+    if lift then
+        dressingRoomWas = room:GetFrameStrata()
+        room:SetFrameStrata(DRESSING_ROOM_STRATA)
+    else
+        room:SetFrameStrata(dressingRoomWas)
+        dressingRoomWas = nil
+    end
+    room.ModelScene:SetAllowOverlappedModels(lift)
 end
 
 local function CosmeticEnter(button)
@@ -317,5 +334,10 @@ function B.View.Paperdoll(parent, onHover, onClick)
     doll.gainsBlock = B.View.ScoreCard(doll, DOLL_W)
     doll.gainsBlock:SetPoint("TOPLEFT", 0, -(TOP_H + COLUMN_H + MODEL_GAP + SLOT + MODEL_GAP))
     ModelShown(model)
+    local function lift() LiftDressingRoom(doll) end
+    doll:SetScript("OnShow", lift)
+    doll:SetScript("OnHide", lift)
+    DressUpFrame:HookScript("OnShow", lift)
+    DressUpFrame:HookScript("OnHide", lift)
     return doll
 end

@@ -367,6 +367,11 @@ your Second List: what Bag Space, Destroy Cheapest, the Scrap Marker and Disench
   the list scrolls.
 - The paperdoll leaves the ranged slot off the model, as trying it on takes a hand. A new model frame
   starts shown, so its OnShow covers only later shows and the first dress is made at once.
+- While the window and the game's Dressing Room are both open, the Dressing Room is lifted to
+  `DRESSING_ROOM_STRATA`, and goes back to its own layer when either closes. Under the window, a
+  Ctrl-click opened it out of sight, and its model cut holes in the paperdoll's: the game draws
+  models by depth, whatever their frames' layers. `SetAllowOverlappedModels` is what the game's own
+  shop scenes set to draw over other models.
 - In Now, hovering a slot tries your BiS on the model, while its tooltip shows what you wear, as the
   icon does, with your picks under it.
 - Handing the screen to the Dungeon Journal or the world map (Run Next, a source) puts the window
@@ -396,8 +401,8 @@ your Second List: what Bag Space, Destroy Cheapest, the Scrap Marker and Disench
 
 - `lua Tools/regression/test-bis-slots.lua`: lists, picks, old formats, sharing, Run Next, the Route.
 - `lua Tools/regression/test-bis-dungeon-drops.lua`: class rules, dungeon drops, sources.
-- `lua Tools/regression/test-bis-window.lua`: the window, paperdoll and picker, a click
-  changing the list, Generate BiS List, the redraw's cost (no garbage), Drop Alert only listening while on and as
+- `lua Tools/regression/test-bis-window.lua`: the window, paperdoll and picker, the Dressing Room
+  lifted over them, a click changing the list, Generate BiS List, the redraw's cost (no garbage), Drop Alert only listening while on and as
   you set it (which picks, alert, chat, sounds, its look, and the settings page's studio and
   rows), Run Next's waypoints, and enchants by spec and item level.
 - `lua Tools/regression/test-bis-mythicsim.lua`: the MythicSim export: its JSON, gear, bags, talents
