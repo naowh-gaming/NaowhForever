@@ -11136,6 +11136,7 @@ L["Forest and Grassland"] = true
 L["Haunted"] = true
 L["Mountainous"] = true
 L["Snowy"] = true
+L["Strongholds and Cities"] = true
 L["Swamp"] = true
 L["Wasteland"] = true
 L["%d min travel"] = true

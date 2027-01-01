@@ -19,12 +19,15 @@ local function Paint()
     frame:SetShown(text ~= "")
 end
 
+local function ZoneName()
+    if IsInInstance() then return GetRealZoneText() end
+    local mapID = Z.ZoneMap(C_Map.GetBestMapForUnit("player"))
+    local info = mapID and Z.MapInfo(mapID)
+    return info and info.name
+end
+
 local function Refresh()
-    if not InCombatLockdown() then
-        local mapID = Z.ZoneMap(C_Map.GetBestMapForUnit("player"))
-        local info = mapID and Z.MapInfo(mapID)
-        current = info and Z.BiomeText(info.name, GetSubZoneText()) or ""
-    end
+    if not InCombatLockdown() then current = Z.BiomeText(ZoneName(), GetSubZoneText()) end
     Paint()
 end
 

@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "build"))
 import biomes  # noqa: E402
@@ -41,6 +42,13 @@ class Build(unittest.TestCase):
         order, _, unnamed = biomes.Build(self.folder)
         self.assertEqual(order, ["Haunted", "Swamp"])
         self.assertEqual(list(unnamed), [30])
+
+    def test_a_group_no_spell_describes_takes_its_name_from_names(self):
+        with mock.patch.dict(biomes.NAMES, {30: "Strongholds"}):
+            order, entries, unnamed = biomes.Build(self.folder)
+        self.assertEqual(order, ["Haunted", "Strongholds", "Swamp"])
+        self.assertEqual(entries[200], (0, [2]))
+        self.assertEqual(unnamed, {})
 
     def test_a_subzone_inside_a_subzone_keeps_the_biome_above_it(self):
         _, entries, _ = biomes.Build(self.folder)

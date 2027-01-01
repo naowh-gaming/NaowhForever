@@ -48,11 +48,13 @@ local function Fixture(runtime)
     end
     -- Westfall (40) is Forest and Wasteland; its Sentinel Hill (41) adds Haunted. A second Sentinel Hill (51)
     -- lies in Arathi (50), so a name alone would add Snowy. The Dead Acre (61) has no biome of its own.
+    -- The Barrow Deeps (70) is a raid with no map, and a room in it (71) has the raid's own name.
     local biomeNames = { "Forest and Grassland", "Haunted", "Snowy", "Wasteland" }
     local biomeAreas = { [40] = { 0, 1, 4 }, [41] = { 40, 2 }, [50] = { 0 }, [51] = { 50, 3 },
-        [60] = { 0, 3 }, [61] = { 40 } }
+        [60] = { 0, 3 }, [61] = { 40 }, [70] = { 0, 4 }, [71] = { 70, 2 }, [72] = { 70, 3 } }
     local areaNames = { [40] = "Westfall", [41] = "Sentinel Hill", [50] = "Arathi Highlands", [51] = "Sentinel Hill",
-        [60] = "Alterac Mountains", [61] = "The Dead Acre" }
+        [60] = "Alterac Mountains", [61] = "The Dead Acre", [70] = "The Barrow Deeps", [71] = "The Barrow Deeps",
+        [72] = "Shimmering Cavern" }
     local canvas = {}
     local map = { shown = false }
     function map:IsShown() return self.shown end
@@ -115,6 +117,7 @@ local function Fixture(runtime)
         UnitFactionGroup = function() return "Alliance" end,
         GetSubZoneText = function() return state.subzone or "Sentinel Hill" end,
         GetRealZoneText = function() return state.zone or "Westfall" end,
+        IsInInstance = function() return state.instance == true end,
         C_PvP = { GetZonePVPInfo = function() return "friendly" end },
         GetProfessions = function() return state.secretSkill and secret or 1, nil, nil, state.secretFish and secret or 2 end,
         GetProfessionInfo = function(index)
@@ -214,6 +217,9 @@ do
     Check(Names(Z.Biomes("Arathi Highlands", "Sentinel Hill")) == "Snowy", "a subzone name shared by another zone counts only there")
     Check(Names(Z.Biomes("Westfall", "The Dead Acre")) == "Forest and Grassland,Wasteland", "a subzone with none keeps the zone's")
     Check(Names(Z.Biomes("Westfall", "Westfall")) == "Forest and Grassland,Wasteland", "no subzone is read as the zone")
+    Check(Names(Z.Biomes("The Barrow Deeps")) == "Wasteland"
+        and Names(Z.Biomes("The Barrow Deeps", "The Barrow Deeps")) == "Haunted,Wasteland",
+        "a room named as its raid adds its own biome")
     Check(#Z.Biomes("Stormwind City") == 0 and #Z.Biomes(nil) == 0 and #Z.Biomes("") == 0, "an unknown or empty zone has none")
     Check(Names(Z.Biomes("Sentinel Hill")) == "", "a subzone is never taken for a zone")
     local reads = f.areaReads
@@ -305,6 +311,15 @@ do
     S.Set("zoneInfo", true)
     S.Set("zoneInfo", false)
     Check(label.shown and label.text.value == "Snowy", "independent of Zone Info toggles")
+    f.instance, f.zone, f.currentMap, f.subzone = true, "The Barrow Deeps", 999, "Shimmering Cavern"
+    f.Event("PLAYER_ENTERING_WORLD")
+    Check(label.shown and label.text.value == "Snowy, Wasteland", "a raid has no map, so its name is read with the room's")
+    f.subzone = ""
+    f.Event("ZONE_CHANGED_INDOORS")
+    Check(label.text.value == "Wasteland", "between rooms only the raid's own biome counts")
+    f.instance, f.zone, f.currentMap, f.subzone = nil, nil, 2, "Sentinel Hill"
+    f.Event("PLAYER_ENTERING_WORLD")
+    Check(label.text.value == "Snowy", "outside again the zone's map is read")
     f.secretMap = true
     f.Event("PLAYER_ENTERING_WORLD")
     Check(not label.shown, "restricted map data clears stale text")
