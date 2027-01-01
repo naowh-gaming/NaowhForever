@@ -31,7 +31,7 @@ local LIST_TOP = 4
 local SCROLL_TOP, SCROLL_RIGHT, VIEW_ROOM = 4, 4, 8
 local FILTERS_GAP, BAR_GAP = 18, 12
 local BACK_GAP, BACK_DROP = 16, 1
-local BAR_TABS_W, BAR_TAB_GAP, BAR_SEARCH_GAP = 430, 18, 12
+local BAR_TABS_W, BAR_TAB_GAP, BAR_SEARCH_GAP, BAR_SEARCH_MIN = 430, 18, 12, 90
 local HOME_ROW = 20
 local FINDER = "finder"
 local FINDER_TAB = { key = FINDER, label = "Loot Finder" }
@@ -530,12 +530,15 @@ local function PlaceSearch()
     local new = S.Get("newLayout")
     search.hint:SetText(new and TEXT_SEARCH_SHORT or TEXT_SEARCH)
     search:SetHeight(new and TAB_H or SEARCH_H)
+    local on, favourites = J.Favourites.On(), window.favourites
+    local last = on and favourites or window.recent
+    local fits = not new or (last:GetLeft() or 0) - (window.tabBar:GetRight() or 0) >= BAR_SEARCH_MIN + BAR_SEARCH_GAP * 2
+    window.recent:SetShown(fits)
+    if favourites then favourites:SetShown(on and fits) end
     if not new then return end
     search:ClearAllPoints()
-    local favourites = window.favourites
     search:SetPoint("LEFT", window.tabBar, "RIGHT", BAR_SEARCH_GAP, 0)
-    search:SetPoint("RIGHT", favourites and favourites:IsShown() and favourites or window.recent, "LEFT",
-        -BAR_SEARCH_GAP, 0)
+    search:SetPoint("RIGHT", fits and last or window.filters, "LEFT", -BAR_SEARCH_GAP, 0)
 end
 
 local function PlaceBar(new)
@@ -671,7 +674,6 @@ local function PlaceFavourites()
         window.favourites = J.FavouritesPanel.Button(window, ShowFavourite)
         window.favourites:SetPoint("RIGHT", window.recent, "LEFT", -BAR_GAP, 0)
     end
-    if window.favourites then window.favourites:SetShown(on) end
     PlaceSearch()
     PlaceFinder()
 end

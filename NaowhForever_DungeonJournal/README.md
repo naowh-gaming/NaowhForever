@@ -743,6 +743,9 @@ in the pull request it opens.
   the skull counter opens it as the panel beside the window.
 - A jump to an item on the dungeon page (a search, Where It Drops) picks the item's boss and
   scrolls that boss's page to the item: the loot of every boss is hidden while one is picked.
+- New Layout's title bar holds the title, a Back link, the tabs, the search, Favourites, Recent and Filters. With
+  long translations or every extra tab on there is no room for all of it, so Favourites and Recent go when the
+  search would be under `BAR_SEARCH_MIN` wide (`PlaceSearch`).
 - New Layout's paintings and boss faces are the game's Encounter Journal art. Forever has no
   Encounter Journal tables but its client holds the files, so nothing is shipped: the file IDs
   come from retail's JournalInstance and JournalEncounterCreature tables, and only files a Forever

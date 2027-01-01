@@ -5846,6 +5846,10 @@ do
     S.Set("favourites", true)
     local ends = {}
     function state.searchBox.SetPoint(_, point, to) ends[point] = to end
+    local left = 500
+    local function GetLeft() return left end
+    rawset(recent, "GetLeft", GetLeft)
+    rawset(button, "GetLeft", GetLeft)
     S.Set("newLayout", true)
     check("New Layout keeps Recent and Favourites on the title bar", recent:IsShown() and button:IsShown())
     check("the search ends at Favourites", ends.RIGHT == button)
@@ -5853,10 +5857,21 @@ do
     check("or at Recent without it", ends.RIGHT == recent and not button:IsShown())
     S.Set("favourites", true)
     check("and makes room again", ends.RIGHT == button and button:IsShown())
+    left = 400
+    S.Set("crafting", true)
+    check("with no room for the search they go, and it ends at Filters", not recent:IsShown() and not button:IsShown()
+        and ends.RIGHT ~= button and ends.RIGHT ~= recent)
+    left = 500
+    S.Set("crafting", false)
+    check("and come back once there is", recent:IsShown() and button:IsShown() and ends.RIGHT == button)
     button.scripts.OnClick(button)
     listed.scripts.OnClick(listed)
     check("a favourite opens its dungeon there too", J.DungeonPane.shown)
+    left = 400
     S.Set("newLayout", false)
+    check("the old layout always has them", recent:IsShown() and button:IsShown())
+    rawset(recent, "GetLeft", nil)
+    rawset(button, "GetLeft", nil)
     rawset(state.searchBox, "SetPoint", nil)
     _G.SetPortraitTextureFromCreatureDisplayID = portraits
     _G.RequestRaidInfo, _G.GetNumSavedInstances = nil, nil
