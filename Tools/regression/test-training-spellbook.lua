@@ -38,6 +38,12 @@ local METHODS = {
     end,
     CreateTexture = function(f) return Frame(f) end,
     GetWidth = function() return 0 end,
+    SetFrameStrata = function(f, strata) f.strata = strata end,
+    GetFrameStrata = function(f) return rawget(f, "strata") or "MEDIUM" end,
+    SetToplevel = function(f, on) f.toplevel = on end,
+    Raise = function(f) f.raised = true end,
+    RegisterEvent = function(f, event) f.events = rawget(f, "events") or {}; f.events[event] = true end,
+    UnregisterEvent = function(f, event) if rawget(f, "events") then f.events[event] = nil end end,
     GetStringWidth = function() return 0 end,
     GetUnboundedStringWidth = function() return 0 end,
 }
@@ -57,6 +63,7 @@ local timers, waiting, waypoint = {}, {}, nil
 local account = {}
 local followed
 local combat = false
+local underMouse
 
 local UI = {
     RefreshPage = NOTHING,
@@ -75,7 +82,8 @@ local gamepad = false
 local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,
     GamepadStandDown = function() return gamepad end,
     MEDIA = dofile("Tools/regression/core_media.lua"),
-    Shared = { Style = dofile("Tools/regression/shared_style.lua"), CharacterData = NOTHING },
+    Shared = { Style = dofile("Tools/regression/shared_style.lua"), CharacterData = NOTHING,
+        Parts = { WindowUnderMouse = function() return underMouse end } },
     THEME = setmetatable({}, { __index = function() return WHITE end }),
     UI = UI,
     Color = function(_, text) return tostring(text) end,
@@ -231,6 +239,19 @@ check("the book's show draws a frame later, from a timer", Ours() == nil and #ti
 RunTimers()
 local tab, panel = Ours()
 check("opening the book shows the tab and the panel", tab and tab:IsShown() and panel and panel:IsShown())
+check("on the book's own layer, so they go behind other windows with it", tab.strata == "MEDIUM"
+    and panel.strata == "MEDIUM" and tab.toplevel and panel.toplevel)
+check("and over what was there when it opened", tab.raised and panel.raised)
+local function Click(on)
+    underMouse, tab.raised, panel.raised = on, nil, nil
+    tab.scripts.OnEvent(tab, "GLOBAL_MOUSE_DOWN")
+    RunTimers()
+    return tab.raised and panel.raised
+end
+check("a click on the book brings them to the front with it", tab.events.GLOBAL_MOUSE_DOWN
+    and tab.events.GLOBAL_MOUSE_UP and Click(window))
+check("so does a click on the panel, and the book is left alone", Click(panel) and rawget(window, "raised") == nil)
+check("a click on another window does not", not Click(Frame()) and not Click(nil))
 check("the tab counts what you can train now", tab.text == "Trainable (2)")
 check("the panel lists now, then each of the next levels, without the rank the build skips, the rank that "
     .. "waits on it or later levels", Listed(panel) == "5143 2136 5144 1460")
@@ -252,9 +273,12 @@ check("and opens it again", panel:IsShown())
 
 CloseBook()
 check("closing the book hides both", not tab:IsShown() and not panel:IsShown())
+check("and clicks are no longer listened for", next(tab.events) == nil)
+window.strata = "HIGH"
 OpenBook()
 RunTimers()
 check("opening it again shows them", tab:IsShown() and panel:IsShown())
+check("on the layer it has now", tab.strata == "HIGH" and panel.strata == "HIGH")
 window.SpellBookFrame:Hide()
 check("the talents in the same window are not the book", not tab:IsShown() and not panel:IsShown())
 window.SpellBookFrame:Show()

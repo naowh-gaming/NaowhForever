@@ -371,8 +371,10 @@ local function ShowBack()
 end
 
 local function Lift(clicked)
-    if not (Market.PanelsOn() and ns.AuctionHouseShown()) or C_AddOns.IsAddOnLoaded(AUCTIONATOR) then return end
-    ah:Raise()
+    if not (Market.PanelsOn() and ns.AuctionHouseShown()) then return end
+    local auctionator = C_AddOns.IsAddOnLoaded(AUCTIONATOR)
+    if auctionator and not Market.Window.Covering() then return end
+    if not auctionator then ah:Raise() end
     if dock and dock:IsShown() then dock:Raise() end
     local window = Market.Window.Docked()
     if window then window:Raise() end
@@ -439,8 +441,8 @@ end
 
 function Activate()
     if not (Market.PanelsOn() and ah and ns.AuctionHouseShown()) then return end
-    Listen(not C_AddOns.IsAddOnLoaded(AUCTIONATOR))
     local cover = S.Get("fullWindow") and not stepped
+    Listen(cover or not C_AddOns.IsAddOnLoaded(AUCTIONATOR))
     local strata = HouseStrata(cover)
     if cover then return Cover() end
     Uncover()

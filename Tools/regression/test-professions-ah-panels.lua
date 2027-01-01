@@ -63,7 +63,7 @@ local raises = {}
 local function Side(right, shown)
     local f = Frame()
     function f:SetToplevel(on) self.toplevel = on end
-    function f:HookScript(name, fn) self[name] = fn end
+    function f:HookScript(name, handler) self[name] = handler end
     function f:SetFrameStrata(strata) self.strata = strata end
     function f:Raise() raises[#raises + 1] = self end
     f.shown, f.right = shown, right

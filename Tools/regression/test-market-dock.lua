@@ -645,8 +645,15 @@ do
     check("closing an adjacent panel leaves the house alone", writes == 0 and ah.strata == "LOW")
     settings.fullWindow = true
     ns.Apply()
+    ns.LiftAuctionSides = function() lifted = window.raised end
+    lifted, window.raised = nil, nil
+    Click(window)
+    check("under Full Window a click brings Professions' panels up over the window, and leaves the house alone",
+        lifted and not ah.raised and writes == 0)
+    ns.LiftAuctionSides = nil
     covering.aside()
     check("returning from Full Window keeps the Shopping dialog layer", writes == 0 and Dock.Shown())
+    check("and its clicks are left alone again", not clicks.events.GLOBAL_MOUSE_DOWN)
     ah:Close()
     marketOn = false
     ns.Apply()

@@ -171,6 +171,8 @@ NaowhForever_Market/
 - With Auctionator loaded, The Market leaves the auction house on its own layer and skips the paired
   click raises. Auctionator's Shopping confirmation and price rows share the auction house as an ancestor.
   Changing its layer can leave the rows over the confirmation buttons. Our dock follows the house's layer.
+  Under Full Window the clicks still raise The Market's window and Professions' panels, never the house: they share
+  `HIGH`, and the window would otherwise cover the panels where they overlap.
 - Otherwise, with the panel beside it, Blizzard's window is lifted to `HIGH` (`AH_STRATA`), the strata of The Market's
   and the Shopping List's free windows, so Shift + drag over unit frames and action bars keeps it on top. It
   gets its own strata back when The Market lets go of it, and under Full Window, which covers it one up.
@@ -189,7 +191,9 @@ NaowhForever_Market/
   press or release on any of the three (`GLOBAL_MOUSE_DOWN`, `GLOBAL_MOUSE_UP`, listened for only while the
   auction house is open) raises all three on the next frame, after the game's own raise of the one clicked.
   Professions' panels at the auction house (`ns.AuctionSides`) come up with them, last, and a click on one of
-  those raises the rest too. They change strata with the auction house (`ns.LayerAuctionSides`).
+  those raises the rest too. They change strata with the auction house (`ns.LayerAuctionSides`). Opening a page of
+  the full window from elsewhere (a bag item, Bag Worth) raises it with no click on it, so `Window.Open` brings
+  them up again itself.
 - Full Window fades Blizzard's window to alpha 0 rather than hiding it (hiding frames other Blizzard code lays
   out taints it), and The Market's window covers it from its top-left corner one strata up, at least its own
   size or Blizzard's window plus `BLIZZARD_TABS` (40) for the tabs under it, in its own scale, so nothing of
