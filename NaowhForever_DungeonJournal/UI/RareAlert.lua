@@ -156,11 +156,13 @@ local function SeeHidden(unit)
     if now - hiddenAt > HIDDEN_AGAIN and not StillSeen() then seen[HIDDEN] = nil end
     hiddenAt = now
     if unit ~= "mouseover" then hiddenUnits[unit] = true end
+    if unit == "target" then events:RegisterUnitEvent("UNIT_HEALTH", "target") end
 end
 
 local function LoseHidden(unit)
     if not hiddenUnits[unit] then return end
     hiddenUnits[unit] = nil
+    if unit == "target" then events:UnregisterEvent("UNIT_HEALTH") end
     hiddenAt = GetTime()
 end
 
@@ -235,6 +237,7 @@ local function Enter()
         return
     end
     for _, event in ipairs(DUNGEON_EVENTS) do events:UnregisterEvent(event) end
+    LoseHidden("target")
     wipe(hiddenUnits)
     End()
 end
@@ -248,8 +251,10 @@ local function OnEvent(_, event, unit)
         LoseHidden(unit)
         if unit == activeUnit then End() end
     elseif event == "PLAYER_TARGET_CHANGED" then
-        hiddenUnits.target = nil
+        LoseHidden("target")
         Check("target")
+    elseif event == "UNIT_HEALTH" then
+        if not Alive("target") then LoseHidden("target") end
     elseif event == "UPDATE_MOUSEOVER_UNIT" then
         Check("mouseover")
     else

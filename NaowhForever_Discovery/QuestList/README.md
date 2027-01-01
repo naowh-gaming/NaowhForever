@@ -428,7 +428,8 @@ quest and creature pages. Do not edit them by hand: change the tool and run it a
   game's rare mark alone brings the alert. The card draws the name without reading it, in all the room a
   name has as its width is secret too, and has no kill note, pin or targeting button. Such rares cannot be
   told apart: they alert again once none has been seen for `HIDDEN_AGAIN` (60 seconds), and one whose
-  nameplate is still up or that is your target counts as seen.
+  nameplate is still up or that is your target counts as seen until it dies (`UNIT_HEALTH`, listened to
+  only while a hidden rare is your target).
 - A hidden rare's card has the star, not its portrait: a model's `SetUnit` is
   `RequiresDeclassifiedUnitIdentity`, an error for a creature whose identity is secret.
 - The card's name is cleared (`ClearText`) before each new one: a font string stays secret after a secret text.

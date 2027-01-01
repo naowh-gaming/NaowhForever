@@ -1157,6 +1157,27 @@ do
     env.Advance(61)
     Hidden("nameplate8", "rare")
     Check(alert:IsShown(), "after a minute without one it alerts again")
+    env.Fire("NAME_PLATE_UNIT_REMOVED", "nameplate8")
+    env.Advance(61)
+    local sounds = env.sounds
+    local function Target(kind, dead)
+        units.target = { guid = SECRET, name = SECRET, kind = kind, level = 45, dead = dead }
+        env.Fire("PLAYER_TARGET_CHANGED")
+    end
+    Target("rareelite")
+    Check(env.sounds == sounds + 1, "a hidden rare with no nameplate alerts when you target it")
+    env.Advance(90)
+    Target("elite")
+    Check(not env.Listening("UNIT_HEALTH"), "only a targeted rare's health is watched")
+    Target("rareelite")
+    Check(env.sounds == sounds + 1, "swapping off it and back does not repeat it")
+    env.Advance(20)
+    env.Fire("UNIT_HEALTH", "target")
+    units.target.dead = true
+    env.Fire("UNIT_HEALTH", "target")
+    env.Advance(61)
+    Target("rareelite")
+    Check(env.sounds == sounds + 2, "one that died as your target is last seen then, not when you leave its corpse")
     units.nameplate9 = { guid = Guid(10644), name = "Mist Howler", kind = "rare", level = 22 }
     env.Fire("NAME_PLATE_UNIT_ADDED", "nameplate9")
     Check(alert.name.text == "Mist Howler" and alert.name.width == 78 and alert.pin.shown,

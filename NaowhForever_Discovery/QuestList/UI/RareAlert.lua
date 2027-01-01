@@ -276,6 +276,7 @@ end
 local function LoseHidden(unit)
     if not hiddenUnits[unit] then return end
     hiddenUnits[unit] = nil
+    if unit == "target" then events:UnregisterEvent("UNIT_HEALTH") end
     alerted[HIDDEN] = GetTime()
 end
 
@@ -285,6 +286,7 @@ local function CheckHidden(unit, kind)
     local due = not last or now - last > HIDDEN_AGAIN and not StillSeen()
     alerted[HIDDEN] = now
     if unit ~= "mouseover" then hiddenUnits[unit] = true end
+    if unit == "target" then events:RegisterUnitEvent("UNIT_HEALTH", "target") end
     if not due then return end
     local level = UnitLevel(unit)
     if R.IsSecret(level) then level = nil end
@@ -368,8 +370,10 @@ local function OnEvent(_, event, unit, onMinimap)
     elseif event == "NAME_PLATE_UNIT_REMOVED" then
         LoseHidden(unit)
     elseif event == "PLAYER_TARGET_CHANGED" then
-        hiddenUnits.target = nil
+        LoseHidden("target")
         Check("target")
+    elseif event == "UNIT_HEALTH" then
+        if not Hostile("target") then LoseHidden("target") end
     elseif event == "UPDATE_MOUSEOVER_UNIT" then
         Check("mouseover")
     elseif event == "VIGNETTE_MINIMAP_UPDATED" then

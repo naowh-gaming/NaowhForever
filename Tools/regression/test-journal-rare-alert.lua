@@ -35,6 +35,7 @@ function Frame:Fire(name, ...)
     for _, fn in ipairs(self.hooks[name] or {}) do fn(self, ...) end
 end
 function Frame:RegisterEvent(event) self.events[event] = true end
+function Frame:RegisterUnitEvent(event) self.events[event] = true end
 function Frame:UnregisterEvent(event) self.events[event] = nil end
 function Frame:UnregisterAllEvents() self.events = {} end
 function Frame:Show()
@@ -368,6 +369,35 @@ Case("a hidden rare's corpse does not count as seen", function()
     Hide(seen, "nameplate2", "rareelite")
     See(seen, Fire, "nameplate2", RARE)
     assert(seen.shows == 2)
+end)
+
+Case("a hidden rare you target with no nameplate does not alert again when you swap off it and back", function()
+    local seen, Fire, Events = Fixture()
+    Hide(seen, "target", "rareelite")
+    See(seen, Fire, "target", RARE)
+    seen.toast:Hide()
+    seen.now = seen.now + 90
+    Hide(seen, "target", "elite")
+    See(seen, Fire, "target", RARE)
+    assert(not Events().events.UNIT_HEALTH, "only a targeted rare's health is watched")
+    Hide(seen, "target", "rareelite")
+    See(seen, Fire, "target", RARE)
+    assert(seen.shows == 1)
+end)
+
+Case("a hidden rare that dies as your target is last seen then, not when you leave its corpse", function()
+    local seen, Fire = Fixture()
+    Hide(seen, "target", "rareelite")
+    See(seen, Fire, "target", RARE)
+    seen.toast:Hide()
+    seen.now = seen.now + 20
+    Fire("UNIT_HEALTH", "target")
+    seen.dead.target = true
+    Fire("UNIT_HEALTH", "target")
+    seen.now = seen.now + 61
+    seen.dead.target = nil
+    See(seen, Fire, "target", RARE)
+    assert(seen.shows == 2, "the next rare alerts")
 end)
 
 Case("targeting a hidden rare ends its alert, and a known one after it has its Target button", function()
