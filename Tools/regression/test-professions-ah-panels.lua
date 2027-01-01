@@ -1,5 +1,6 @@
 -- Run with Lua 5.1 from the repository root: the edge the Professions panels at the auction house sit
--- beside: Blizzard's auction house window, or The Market's while it covers it. And Search AH: it sends
+-- beside: Blizzard's auction house window, or The Market's while it covers it, and the layer they share
+-- with it. And Search AH: it sends
 -- the search itself and changes nothing on Blizzard's window.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
@@ -17,6 +18,7 @@ local ready, waiter, registered = true, nil, {}
 local covering = false
 local printed, sent, noted = {}, {}, {}
 local ahShown, marketOn = true, true
+local panelsOn, auctionator = true, false
 local ns = { Professions = { Settings = {}, Recipes = {} }, L = function(text) return text end,
     Print = function(text) printed[#printed + 1] = text end, AuctionHouseShown = function() return ahShown end }
 function ns.MarketAuctionWindow() if covering then return market end end
@@ -29,6 +31,7 @@ local env = setmetatable({ CreateFrame = function()
         return f
     end, UIParent = Frame(), AuctionHouseFrame = ah,
     AuctionHouseFrameDisplayMode = MODES,
+    C_AddOns = { IsAddOnLoaded = function(name) return auctionator and name == "Auctionator" end },
     C_AuctionHouse = { SendBrowseQuery = function(query) sent[#sent + 1] = query end,
         IsThrottledMessageSystemReady = function() return ready end },
     Enum = { AuctionHouseFilter = { PoorQuality = 3, CommonQuality = 4, UncommonQuality = 5, RareQuality = 6,
@@ -56,8 +59,13 @@ check("and back beside Blizzard's when The Market steps aside", edge.points[1][2
 ns.MarketAuctionWindow = nil
 check("without The Market, Blizzard's window", AH.Edge().points[1][2] == ah)
 
+local raises = {}
 local function Side(right, shown)
     local f = Frame()
+    function f:SetToplevel(on) self.toplevel = on end
+    function f:HookScript(name, fn) self[name] = fn end
+    function f:SetFrameStrata(strata) self.strata = strata end
+    function f:Raise() raises[#raises + 1] = self end
     f.shown, f.right = shown, right
     function f:IsShown() return self.shown end
     function f:GetRight() return self.right end
@@ -67,13 +75,43 @@ local function Side(right, shown)
 end
 check("with no panel beside the auction house, nothing reaches past it", ns.AuctionSideRight() == nil)
 local list, deals, away = Side(1500, true), Side(1700, false), Side(1900, true)
-list:SetPoint("TOPLEFT", AH.Edge(list), "TOPLEFT")
-deals:SetPoint("TOPLEFT", AH.Edge(deals), "TOPLEFT")
-away:SetPoint("TOPLEFT", AH.Edge(away), "TOPLEFT")
+for _, panel in ipairs({ list, deals, away }) do
+    AH.Side(panel)
+    panel:SetPoint("TOPLEFT", AH.Edge(), "TOPLEFT")
+end
 away:ClearAllPoints()
 away:SetPoint("CENTER", env.UIParent, "CENTER")
 check("the shown panels at the edge say how far right they reach, so a game window can open past them",
     ns.AuctionSideRight() == 1500)
+
+function ah:GetFrameStrata() return self.strata end
+ah.strata = "MEDIUM"
+list:OnShow()
+check("without The Market they open on our other windows' layer, so Bags and the profession window can come over "
+    .. "them and they over those", list.strata == "HIGH" and list.toplevel and raises[#raises] == list)
+ns.Market = { PanelsOn = function() return panelsOn end }
+list:OnShow()
+check("with it they open on the auction house's layer", list.strata == "MEDIUM")
+ah.strata = "HIGH"
+ns.LayerAuctionSides()
+check("and follow it when The Market lifts the auction house", list.strata == "HIGH" and deals.strata == "HIGH")
+ah.strata, panelsOn = "MEDIUM", false
+ns.AuctionWindowChanged()
+check("The Market's panels off: our other windows' layer", list.strata == "HIGH")
+panelsOn, auctionator = true, true
+ns.LayerAuctionSides()
+check("Auctionator keeps the auction house on Blizzard's layer, and they stay on ours", list.strata == "HIGH")
+auctionator = false
+deals.shown, raises = true, {}
+ns.LiftAuctionSides(deals)
+check("a lift raises the shown ones, the one clicked last", #raises == 3 and raises[3] == deals)
+raises = {}
+ns.LiftAuctionSides(ah)
+check("and it stays on top when the auction house is clicked", #raises == 3 and raises[3] == deals)
+deals.shown, raises = false, {}
+ns.LiftAuctionSides()
+check("a hidden one is left alone", #raises == 2 and raises[1] ~= deals and raises[2] ~= deals)
+ns.Market = nil
 
 local mode, alpha, token = MODES.Buy, 1, false
 local function Refuse(name) return function() error("Search AH calls " .. name .. " on Blizzard's window") end end

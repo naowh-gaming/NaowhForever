@@ -1,4 +1,4 @@
--- AuctionHouse.lua: whether the auction house is open, the edge its side panels sit beside, searching it for an item, and Shift- or Ctrl-click on an item.
+-- AuctionHouse.lua: whether the auction house is open, the edge its side panels sit beside and their layer, searching it for an item, and Shift- or Ctrl-click on an item.
 local ns = _G.NaowhForever
 
 local P = ns.Professions
@@ -11,28 +11,67 @@ local TEXT_CATEGORY = ns.L("Pick another category in Blizzard's window to see wh
 local FILTER = Enum.AuctionHouseFilter
 local ALL_QUALITIES = { FILTER.PoorQuality, FILTER.CommonQuality, FILTER.UncommonQuality, FILTER.RareQuality,
     FILTER.EpicQuality, FILTER.LegendaryQuality }
+local AUCTIONATOR = "Auctionator"
+local OWN_STRATA = "HIGH"
 
-local edge, pending, events
+local edge, pending, events, front
 local sides = {}
 
-local function PointEdge()
-    local window = ns.MarketAuctionWindow and ns.MarketAuctionWindow() or _G.AuctionHouseFrame
-    edge:ClearAllPoints()
-    edge:SetPoint("TOPLEFT", window, "TOPRIGHT")
+local function AuctionWindow()
+    return ns.MarketAuctionWindow and ns.MarketAuctionWindow() or _G.AuctionHouseFrame
 end
 
-local function Edge(panel)
+local function PointEdge()
+    edge:ClearAllPoints()
+    edge:SetPoint("TOPLEFT", AuctionWindow(), "TOPRIGHT")
+end
+
+local function MatchStrata(panel)
+    local market = ns.Market
+    local follow = market and market.PanelsOn() and not C_AddOns.IsAddOnLoaded(AUCTIONATOR)
+    panel:SetFrameStrata(follow and AuctionWindow():GetFrameStrata() or OWN_STRATA)
+end
+
+local function OnSideShow(panel)
+    MatchStrata(panel)
+    panel:Raise()
+end
+
+local function Side(panel)
+    sides[panel] = true
+    panel:SetToplevel(true)
+    panel:HookScript("OnShow", OnSideShow)
+end
+
+local function Edge()
     if not edge then
         edge = CreateFrame("Frame", nil, UIParent)
         edge:SetSize(1, 1)
     end
     PointEdge()
-    if panel then sides[panel] = true end
     return edge
+end
+
+function ns.AuctionSides()
+    return sides
+end
+
+function ns.LayerAuctionSides()
+    for panel in pairs(sides) do MatchStrata(panel) end
+end
+
+function ns.LiftAuctionSides(clicked)
+    if sides[clicked] then front = clicked end
+    for panel in pairs(sides) do
+        if panel ~= front and panel:IsShown() then panel:Raise() end
+    end
+    if front and front:IsShown() then front:Raise() end
 end
 
 function ns.AuctionWindowChanged()
     if edge then PointEdge() end
+    ns.LayerAuctionSides()
+    ns.LiftAuctionSides()
 end
 
 function ns.AuctionSideRight()
@@ -99,6 +138,7 @@ end
 P.AH = {
     Open = AuctionHouseOpen,
     Edge = Edge,
+    Side = Side,
     Search = SearchAuctionHouse,
     ModifiedClick = ModifiedClick,
 }

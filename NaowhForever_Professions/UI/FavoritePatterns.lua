@@ -442,12 +442,15 @@ Render = function()
     if not (On() and ns.AuctionHouseShown()) then return market and market:Hide() end
     local list = Patterns.List()
     if #list == 0 then return market and market:Hide() end
-    if not market then market = Popup.New(TEXT_TITLE) end
+    if not market then
+        market = Popup.New(TEXT_TITLE)
+        P.AH.Side(market)
+    end
     if market.dismissed then return end
     local scanned = ns.AuctionScanTime and ns.AuctionScanTime()
     if Manual() then RenderManual(list, scanned) else RenderAutomatic(list, scanned) end
     market:ClearAllPoints()
-    market:SetPoint("TOPLEFT", P.AH.Edge(market), "TOPLEFT", PANEL_GAP, 0)
+    market:SetPoint("TOPLEFT", P.AH.Edge(), "TOPLEFT", PANEL_GAP, 0)
     market:Show()
     if not Manual() or scanState == "scanning" then NextLookup() end
 end

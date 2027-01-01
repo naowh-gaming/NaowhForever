@@ -188,6 +188,8 @@ NaowhForever_Market/
   The Market's docked window come to the front together: the panel is toplevel like Blizzard's window, and a
   press or release on any of the three (`GLOBAL_MOUSE_DOWN`, `GLOBAL_MOUSE_UP`, listened for only while the
   auction house is open) raises all three on the next frame, after the game's own raise of the one clicked.
+  Professions' panels at the auction house (`ns.AuctionSides`) come up with them, last, and a click on one of
+  those raises the rest too. They change strata with the auction house (`ns.LayerAuctionSides`).
 - Full Window fades Blizzard's window to alpha 0 rather than hiding it (hiding frames other Blizzard code lays
   out taints it), and The Market's window covers it from its top-left corner one strata up, at least its own
   size or Blizzard's window plus `BLIZZARD_TABS` (40) for the tabs under it, in its own scale, so nothing of
@@ -1567,7 +1569,9 @@ In game, at an auctioneer, with The Market on:
     the panel goes; Farm shows as picked. The map, the zone list and the picked item's strip lay out without
     overlap; at 700 wide the strip drops its 14-day line. Price Graph and Reagents do the same: Price Graph's
     list, chart and Watch row with Stop Watching fit, Reagents' list and description fit beside its search.
-17. Search Favorites AH, Disenchant Deals and the Shopping List sit to the right of the docked window.
+17. Search Favorites AH, Disenchant Deals and the Shopping List sit to the right of the docked window. Drag Bags
+    or the profession window over one and it covers it; click the panel, or the auction house, and all of them
+    come back over it. With the spellbook open beside the auction house, a click brings either to the front.
 18. Clicking the picked tab again, or the window's X, closes it and the panel comes back; so does a Bag
     Worth row or Farm's Sell button, on Sell with that item. The window's own tabs move the picked tab.
 19. Dock Farm, leave the auctioneer and come back: the panel opens, not Farm. Away from it, `/market` opens

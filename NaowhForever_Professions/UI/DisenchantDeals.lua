@@ -414,7 +414,7 @@ Place = function()
     elseif favorite and favorite:IsVisible() then
         market:SetPoint("TOPLEFT", favorite, "BOTTOMLEFT", 0, -Style.SIDE_PANEL_GAP)
     else
-        market:SetPoint("TOPLEFT", P.AH.Edge(market), "TOPLEFT", Style.SIDE_PANEL_GAP, 0)
+        market:SetPoint("TOPLEFT", P.AH.Edge(), "TOPLEFT", Style.SIDE_PANEL_GAP, 0)
     end
 end
 
@@ -429,6 +429,7 @@ Render = function()
     if not (Deals.On() and AuctionHouseOpen()) then return market and market:Hide() end
     if not market then
         market = Popup.New(TEXT_TITLE)
+        P.AH.Side(market)
         market:HookScript("OnHide", MarketHidden)
         market.fold = ns.Button(market, "-", FOLD_SIZE, FOLD_SIZE, function()
             S.Set("disenchantDealsCollapsed", not S.Get("disenchantDealsCollapsed"))
