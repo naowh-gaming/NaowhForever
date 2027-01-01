@@ -405,8 +405,8 @@ do
     check("the settings page declares Your Card, On the Group Finder, Messages and Players", #state.cards == 4
         and state.pages["Group Finder/Settings"] ~= nil and state.cards[1].id == "card" and state.cards[2].id == "finder"
         and state.cards[3].id == "messages" and state.cards[4].id == "players")
-    check("four switches on the first, five on the second, the messages and their switches on the third, the warning on the fourth",
-        #state.cards[1].rows == 4 and #state.cards[2].rows == 5 and #state.cards[3].rows == 6
+    check("four switches on the first, six on the second, the messages and their switches on the third, the warning on the fourth",
+        #state.cards[1].rows == 4 and #state.cards[2].rows == 6 and #state.cards[3].rows == 6
         and #state.cards[4].rows == 1)
     check("Whisper on Invite starts off", state.defaults.inviteWhisper == false)
     check("the reply to whispers and the Avoid warning start off, from their switches in Core/Features.lua",
@@ -415,6 +415,9 @@ do
         and state.env.NaowhForever.FEATURES.groupFinder.warnAvoided == false)
     check("Search All Languages starts off, from its switch in Core/Features.lua", state.defaults.allLanguages == false
         and state.env.NaowhForever.FEATURES.groupFinder.allLanguages == false)
+    check("Say in Chat When Someone Applies starts off, from its switch in Core/Features.lua",
+        state.defaults.applyChat == false
+        and state.env.NaowhForever.FEATURES.groupFinder.applyChat == false)
     check("Set My Role starts off, from its switch in Core/Features.lua", state.defaults.autoRole == false
         and state.env.NaowhForever.FEATURES.groupFinder.autoRole == false)
     for _, card in ipairs(state.cards) do
@@ -737,12 +740,17 @@ do
     state.listed = true
     Comms.OnMessage("1 A 12 3 25 D - 201 - Deadmines 2,2 / Hi there", "Erin")
     local applicant = Comms.applicants[1]
+    check("without Say in Chat, chat says nothing", #state.printed == 0)
     check("an application is kept with its card and note", fired.applicant == applicant and applicant.note == "Hi there"
         and applicant.card.class == 3 and applicant.card.score == 201 and applicant.name == "Erin")
     check("and acknowledged with K", state.sent[#state.sent].text == "1 K 12" and state.sent[#state.sent].target == "Erin")
     Comms.OnMessage("1 X 12", "Erin")
     check("a withdrawal takes the applicant off", fired.withdrawn ~= nil and #Comms.applicants == 0)
+    state.S.Set("applyChat", true)
     Comms.OnMessage("1 A 13 3 25 D - - - - - -", "Finn")
+    check("with it, chat says who applied, as what", #state.printed == 1 and state.printed[1]:find(
+        "Finn applied to your group. Level 25 Class3, dps.", 1, true))
+    state.S.Set("applyChat", false)
     check("declining whispers D and takes the applicant off", Comms.Decline("finn") and #Comms.applicants == 0
         and state.sent[#state.sent].text == "1 D 13")
     check("withdrawing your application whispers X", Comms.Withdraw(id) and #Comms.sent == 0

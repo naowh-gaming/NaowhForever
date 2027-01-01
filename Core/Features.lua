@@ -483,6 +483,7 @@ ns.FEATURES = {
         autoRole = false,
         autoReply = false,
         warnAvoided = false,
+        applyChat = false,
         allLanguages = false,
     },
     account = {

@@ -14,6 +14,7 @@ local S = ns.UI.ModuleSettings("groupFinder", {
     shareBis = true,
     hideDeclined = false,
     applySound = false,
+    applyChat = F.applyChat,
     panelOpen = true,
     applyNote = "",
     applyRoles = 0,

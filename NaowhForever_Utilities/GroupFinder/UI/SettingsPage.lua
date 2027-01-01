@@ -54,6 +54,8 @@ page:Card({
           help = "Sets your group role to the one the leader invited you as." },
         { key = "applySound", label = "Sound When Someone Applies", toggle = true, needs = On, why = OFF,
           help = "Plays a sound when a player applies to your group." },
+        { key = "applyChat", label = "Say in Chat When Someone Applies", toggle = true, needs = On, why = OFF,
+          help = "Shows a line in your chat with who applied, their level, class and roles." },
         { key = "hideDeclined", label = "Dim Groups That Declined Me", toggle = true, needs = On, why = OFF,
           help = "Dims the groups that declined your application." },
     },

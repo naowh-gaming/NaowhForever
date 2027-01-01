@@ -1,4 +1,4 @@
--- Whispers.lua: whispering players from the Group Finder: Ask to Join to a group's leader, a line with an invite, the reply to whispers while you are listed, your loot rules posted to your group, and the whispers you receive kept as a list (ns.GroupFinder.Whispers).
+-- Whispers.lua: whispering players from the Group Finder: Ask to Join to a group's leader, a line with an invite, the reply to whispers while you are listed, your loot rules posted to your group, the whispers you receive kept as a list, and a line in your chat when someone applies (ns.GroupFinder.Whispers).
 local ns = _G.NaowhForever
 
 local GF = ns.GroupFinder
@@ -25,6 +25,8 @@ local TEXT_REPLY_LONG = ns.L("Group Finder: your auto-reply is longer than 255 l
 local TEXT_NO_LOOT = ns.L("Group Finder: write your loot rules first.")
 local TEXT_NO_GROUP = ns.L("Group Finder: you are not in a group, so there is no one to post the loot rules to.")
 local TEXT_LOOT_LONG = ns.L("Group Finder: your loot rules are longer than 255 letters, so they were not posted.")
+local TEXT_APPLIED = ns.L("Group Finder: %s applied to your group. Level %d %s, %s.")
+local TEXT_NO_ROLE = ns.L("no role picked")
 local TEXT_OR = ns.L(" or ")
 local TEXT_AND = ns.L(" and ")
 local TEXT_LIST = ns.L(", ")
@@ -45,9 +47,8 @@ local warnedLong = false
 local values, words, needs = {}, {}, {}
 local frame, on = nil, false
 
-local function Roles()
+local function Roles(roles)
     wipe(words)
-    local roles = Filter.MyRoles()
     for _, role in ipairs(ROLE_ORDER) do
         if Card.Has(roles, role) then words[#words + 1] = ROLE_WORD[role] end
     end
@@ -82,7 +83,7 @@ local function Fill(text, dungeon)
     values["%class%"] = className and lower(className) or ""
     values["%level%"] = tostring(UnitLevel("player"))
     values["%spec%"] = Spec()
-    values["%role%"] = Roles()
+    values["%role%"] = Roles(Filter.MyRoles())
     values["%score%"] = Score()
     values["%dungeon%"] = dungeon or ""
     values["%need%"] = Whispers.Needs()
@@ -263,6 +264,12 @@ S.OnChange(function(key)
     elseif key == "autoReply" or key == "replyMessage" or key == "lootRules" then
         ForgetReplies()
     end
+end)
+GF.Listen("newApplicant", function(record)
+    if not S.Get("applyChat") then return end
+    local card = record.card
+    ns.Print(TEXT_APPLIED:format(Ambiguate(record.name, "none"), card.level, GetClassInfo(card.class) or "",
+        card.roles > 0 and Roles(card.roles) or TEXT_NO_ROLE))
 end)
 GF.Listen("group", function()
     if nReplied > 0 and not Group.Listed() then ForgetReplies() end

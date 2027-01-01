@@ -66,7 +66,8 @@ Forever tab under the game's side tabs brings it back (`panelOpen`).
   card, note, the roles they offered (click one to invite them as it), Invite and Decline, then your
   party.
 - The footer: Set My Role When I Join and your applications (joined, declined, withdrawn, no answer)
-  beside Browse; Sound When Someone Applies beside your group.
+  beside Browse; Sound When Someone Applies beside your group. Say in Chat When Someone Applies, in the
+  settings, prints who it is with their level, class and roles, for when the window is closed.
 
 ## Advanced filter
 
@@ -97,7 +98,8 @@ NaowhForever_Utilities/GroupFinder/
   Filter.lua           which listings show bright: the filters and the advanced filter (GF.Filter)
   Roles.lua            your role set when you join a group (GF.Roles)
   Whispers.lua         Ask to Join, the whisper with an invite, the reply while listed, your loot rules
-                       posted to your group, and the whispers you receive (GF.Whispers)
+                       posted to your group, the whispers you receive, and the chat line when someone
+                       applies (GF.Whispers)
   Tally.lua            how this character's applications went (GF.Tally)
   Probe.lua            /nf groupfinder probe and /nf groupfinder ping <name>
   View/
@@ -364,6 +366,7 @@ kills.
 | `shareBis` | `true` | how many of your BiS items you have |
 | `hideDeclined` | `false` | dim the groups that declined you |
 | `applySound` | `false` | a sound when someone applies to your group |
+| `applyChat` | `false` | Say in Chat When Someone Applies, its switch in `Core/Features.lua` |
 | `panelOpen` | `true` | the panel beside the game's window |
 | `applyNote` | `""` | the note you apply with, kept |
 | `applyRoles` | `0` | the roles you apply as; 0 is the game's saved roles, none while the client has none to give (`C_LFGListRoles.GetRoles()` can return nil on Forever) |
