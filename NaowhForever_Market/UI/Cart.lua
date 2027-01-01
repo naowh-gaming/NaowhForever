@@ -27,7 +27,7 @@ local TEXT_STOCK = ns.L("Bags %d   Bank %d   Mail %d   Alts %d   Total %d")
 local TEXT_REVIEW, TEXT_LIMIT = ns.L("Review individually"), ns.L("Cap or stack limit")
 local STATES = { unknown = ns.L("unknown"), checking = ns.L("checking"), unsure = ns.L("unsure"), none = ns.L("none") }
 local TEXT_STATUS = ns.L("%d/%d for %s")
-local TEXT_OPEN = ns.L("Open")
+local TEXT_NO_LIMIT = ns.L("No limit")
 local TEXT_BELOW, TEXT_ABOVE = ns.L("%s below median"), ns.L("%s above median")
 local TEXT_BELOW_ON, TEXT_ABOVE_ON = ns.L("%s below median on %d items"), ns.L("%s above median on %d items")
 local TEXT_COMPARED = ns.L("Comparable quantities   %s vs %s median. Quote next prioritizes affordable savings.")
@@ -361,7 +361,7 @@ local function Draw(view)
         end
     end
     view:Add("metrics", "Priced commodities", ready .. "/" .. #ids, "Available total", Coins(total),
-        "Spent / budget", Coins(spent) .. " / " .. (budget and Coins(budget) or TEXT_OPEN))
+        "Spent / budget", Coins(spent) .. " / " .. (budget and Coins(budget) or TEXT_NO_LIMIT))
     local source = Restock.Source()
     if compared > 0 then
         source = source .. "   " .. (savings >= 0 and TEXT_BELOW_ON or TEXT_ABOVE_ON):format(Coins(math.abs(savings)), compared)
