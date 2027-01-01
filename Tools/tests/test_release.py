@@ -84,6 +84,16 @@ class ReleaseTest(unittest.TestCase):
             "    } },",
             "}", ""]))
 
+    def test_a_dash_never_starts_a_wrapped_line(self):
+        text = "x" * 92 + " word - the rest of it."
+        out = release.add_entries("## Unreleased\n", [("Fixed", text)])
+        self.assertEqual(release.unwrapped(release.section(out, "Unreleased"))[-1], "- " + text)
+
+    def test_in_game_notes_keep_nested_lines(self):
+        out = release.in_game_notes("## 1.0.0\n\n- New tools:\n  - One that\n    wraps.\n  - Two.\n")
+        self.assertEqual(out.split("\r\n")[3:6], [
+            '        "New tools:",', '        "One that wraps.",', '        "Two.",'])
+
     def test_in_game_notes(self):
         older = "".join(f"## 1.0.{n}\n- {n}.\n" for n in range(20, 0, -1))
         out = release.in_game_notes(

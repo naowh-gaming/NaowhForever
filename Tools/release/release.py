@@ -202,7 +202,7 @@ def in_game_notes(changelog):
     out = [*IN_GAME_HEAD]
     for version in [v for v in versions if VERSION.fullmatch(v)][:IN_GAME_RELEASES]:
         out.append(f'    {{ title = "{version}", lines = {{')
-        for line in unwrapped(section(plain, version)):
+        for line in map(str.strip, unwrapped(section(plain, version))):
             if line.startswith("### "):
                 out.append(f"        {{ group = {lua_text(line[4:])} }},")
             elif line.startswith("- "):
@@ -287,8 +287,11 @@ def add_entries(changelog, entries):
     for index, kind in enumerate(KINDS):
         items = []
         for _, text in filter(lambda entry: entry[0] == kind, entries):
-            items += textwrap.wrap(f"- {text}", width=100, subsequent_indent="  ",
-                                   break_long_words=False, break_on_hyphens=False)
+            # A wrapped line that starts with "- " would read as a list item of its own.
+            held = text.replace(" - ", "\u00a0- ")
+            items += [line.replace("\u00a0", " ") for line in
+                      textwrap.wrap(f"- {held}", width=100, subsequent_indent="  ",
+                                    break_long_words=False, break_on_hyphens=False)]
         if not items:
             continue
         end = next((i for i in range(start, len(lines)) if lines[i].startswith("## ")),
