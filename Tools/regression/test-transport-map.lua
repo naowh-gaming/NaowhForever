@@ -182,11 +182,11 @@ Check(Rides[OTHER] and math.abs(Rides[OTHER].at - (now - 20)) < 1e-3,
 Hear(Timing(OTHER_SHARD, now - 10, ns.TransportRoutes["The Purple Princess"].period, "The Purple Princess"), "PARTY")
 Check(Rides["The Purple Princess"], "a timing from a player on another shard is kept: the ships are the same")
 trusted[MATE] = false
-Hear(Timing(MATE, now - 10, 0, "The Moonspray"), "GUILD")
-Check(Rides["The Moonspray"] == nil, "a sender who is not who the message says is not believed")
+Hear(Timing(MATE, now - 10, 0, "The Lady Mehley"), "GUILD")
+Check(Rides["The Lady Mehley"] == nil, "a sender who is not who the message says is not believed")
 trusted[MATE] = true
-Hear(Timing(OWN, now - 10, 0, "The Moonspray"), "GUILD")
-Check(Rides["The Moonspray"] == nil, "your own message coming back is ignored")
+Hear(Timing(OWN, now - 10, 0, "The Lady Mehley"), "GUILD")
+Check(Rides["The Lady Mehley"] == nil, "your own message coming back is ignored")
 local MULGORE = "Zephras Isle - Mulgore"
 Hear(Timing(MATE, now - 10, 0, MULGORE), "GUILD")
 Check(Rides[MULGORE] == nil, "a retimed ship's timing from a version with its old times is ignored")
@@ -196,10 +196,15 @@ sent = {}
 Times.Ride(MULGORE, now - 5)
 Check(sent[1][2] == Timing(OWN, now - 5, 0, MULGORE .. " #2"), "and yours is sent the same way")
 Rides[MULGORE] = nil
+Hear(Timing(MATE, now - 10, 0, "The Moonspray #2"), "GUILD")
+Check(Rides["The Moonspray"] == nil, "a later retiming's ship is ignored under an earlier name")
+Hear(Timing(MATE, now - 10, 0, "The Moonspray #3"), "GUILD")
+Check(Rides["The Moonspray"], "and kept under its own")
+Rides["The Moonspray"] = nil
 Hear(Timing(MATE, now - 10, 0, "Nobody's Boat"), "GUILD")
-Event("CHAT_MSG_ADDON", "OtherAddon", Timing(MATE, now - 10, 0, "The Moonspray"), "GUILD", "Someone-Realm")
-Event("CHAT_MSG_ADDON", "NaowhShips", Timing(MATE, now - 10, 0, "The Moonspray"), "WHISPER", "Someone-Realm")
-Check(Rides["The Moonspray"] == nil, "other prefixes and whispers are ignored")
+Event("CHAT_MSG_ADDON", "OtherAddon", Timing(MATE, now - 10, 0, "The Lady Mehley"), "GUILD", "Someone-Realm")
+Event("CHAT_MSG_ADDON", "NaowhShips", Timing(MATE, now - 10, 0, "The Lady Mehley"), "WHISPER", "Someone-Realm")
+Check(Rides["The Lady Mehley"] == nil, "other prefixes and whispers are ignored")
 
 sent = {}
 Times.Ride(OTHER, now - 5)

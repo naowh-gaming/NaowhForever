@@ -16,7 +16,7 @@ local GUILD_ANSWER_GAP = 30
 local GUILD = "GUILD"
 local PLAYER = "player"
 local CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true, GUILD = true }
-local RETIMED_NAME = "%s #2"
+local RETIMED_NAME = "%s #%d"
 local EVENTS = { "CHAT_MSG_ADDON", "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UPDATE" }
 
 local events, own
@@ -25,7 +25,7 @@ local lastGuildAnswer
 local pending, answers = {}, {}
 local sentAs, heardAs = {}, {}
 for name in pairs(Routes) do
-    sentAs[name] = Times.Retimed[name] and RETIMED_NAME:format(name) or name
+    sentAs[name] = Times.Retimed[name] and RETIMED_NAME:format(name, Times.Retimed[name]) or name
     heardAs[sentAs[name]] = name
 end
 

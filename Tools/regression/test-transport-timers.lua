@@ -205,6 +205,12 @@ Check(account.transportRides.Other[SKYCUTTER] == nil and account.transportRides.
 Times.Ride(SKYCUTTER, 6000)
 Times.Prune(6010)
 Check(account.transportRides.Realm[SKYCUTTER], "only once: a new timing of it stays")
+local MOONSPRAY = "The Moonspray"
+account.transportRides.Other = { [SKYCUTTER] = { base = 5000, at = 5000 }, [MOONSPRAY] = { base = 5000, at = 5000 } }
+account.transportRidesRetimed = true
+Times.Prune(6000)
+Check(account.transportRides.Other[SKYCUTTER] and account.transportRides.Other[MOONSPRAY] == nil,
+    "after the first retiming only the ships of the later one are dropped")
 account.transportRides.Other, account.transportRides.Realm[SKYCUTTER] = nil, nil
 local BRAVERY = "The Bravery"
 local bravery = ns.TransportRoutes[BRAVERY]

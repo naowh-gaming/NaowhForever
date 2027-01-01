@@ -94,7 +94,7 @@ local function Sent(prefix, channel)
         if s[1] == prefix and s[3] == channel then return s[2] end
     end
 end
-local NAUTICUS_ASK = Known("1,2,3,4,6,7,8,E")
+local NAUTICUS_ASK = Known("1,2,3,4,6,8,E")
 Check(Sent("FTrans2", "GUILD") == "Q|5" and Sent("NauticSync", "GUILD") == NAUTICUS_ASK,
     "turned on while logged in, it asks the guild: " .. tostring(Sent("NauticSync", "GUILD")))
 Check(not Sent("FTrans2", "YELL"), "but not those nearby, away from a dock")
@@ -150,20 +150,20 @@ Check(Row(SHIP) and math.abs(Row(SHIP).at - expected) < 1e-3 and Row(SHIP).share
     "a ForeverTransport arrival at Undercity times the ship from its last cycle start before it was seen")
 
 -- NauticusClassic: KWN4 4 id:since,... hash, since in ms since a cycle start, plus the sender's lag.
-local MOON, BRAVERY = "The Moonspray", "The Bravery"
+local MEHLEY, BRAVERY = "The Lady Mehley", "The Bravery"
 local since = 123456789
-Fire("CHAT_MSG_ADDON", "NauticSync", "KWN4 4 7:" .. Crunch(since) .. " " .. Crunch(Hash("7:" .. Crunch(since)) + 1),
+Fire("CHAT_MSG_ADDON", "NauticSync", "KWN4 4 6:" .. Crunch(since) .. " " .. Crunch(Hash("6:" .. Crunch(since)) + 1),
     "YELL", "Someone")
-Check(Row(MOON) == nil, "a wrong hash is ignored")
+Check(Row(MEHLEY) == nil, "a wrong hash is ignored")
 Fire("CHAT_MSG_ADDON", "NauticSync", Known("5:" .. Crunch(since)), "GUILD", "Someone")
 Check(Row(BRAVERY) == nil, "the Bravery is ignored: the original NauticusClassic sends its two-dock cycle under that id")
-Fire("CHAT_MSG_ADDON", "NauticSync", Known("B:" .. Crunch(since) .. ",C:" .. Crunch(since) .. ",D:" .. Crunch(since)), "GUILD", "Someone")
+Fire("CHAT_MSG_ADDON", "NauticSync", Known("7:" .. Crunch(since) .. ",B:" .. Crunch(since) .. ",C:" .. Crunch(since) .. ",D:" .. Crunch(since)), "GUILD", "Someone")
 for name in pairs(ns.TransportTimes.Retimed) do
     Check(Routes[name] and Row(name) == nil, name .. " is ignored: its cycle start there comes from the old dock times")
 end
-Fire("CHAT_MSG_ADDON", "NauticSync", Known("7:" .. Crunch(since) .. ",E"), "YELL", "Someone")
-Check(Row(MOON) and math.abs(Row(MOON).at - (now - ((since + 50) / 1000) % Routes[MOON].period)) < 1e-6
-    and Row(MOON).shared, "a NauticusClassic timing of the Moonspray is kept as shared")
+Fire("CHAT_MSG_ADDON", "NauticSync", Known("6:" .. Crunch(since) .. ",E"), "YELL", "Someone")
+Check(Row(MEHLEY) and math.abs(Row(MEHLEY).at - (now - ((since + 50) / 1000) % Routes[MEHLEY].period)) < 1e-6
+    and Row(MEHLEY).shared, "a NauticusClassic timing of the Lady Mehley is kept as shared")
 Check(Row("Powderfuse Port - Steamwheedle Port") == nil, "a ship it was only asked about times nothing")
 
 ns.QoLSettings.Set("transportShare", false)

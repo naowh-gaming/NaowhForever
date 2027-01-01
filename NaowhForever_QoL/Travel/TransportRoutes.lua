@@ -81,18 +81,18 @@ ns.TransportRoutes = {
         { continent = 1, ax = -3314.7, ay = -5240.6, bx = -3230.6, by = -5259.5, at = 271.137, span = 2.999 },
         { continent = 1, ax = -3230.6, ay = -5259.5, bx = -3216.0, by = -5262.8, at = 274.136, span = 1.000 },
     } },
-    ["The Moonspray"] = { nauticus = 7, period = 316.102300, zones = { 1438, 1439 }, docks = {
+    ["The Moonspray"] = { nauticus = 7, period = 317.695161, zones = { 1438, 1439 }, docks = {
         { stop = "1438:Boat to Auberdine", place = "Rut'theran Village", arrive = 0.000, leave = 60.000 },
-        { stop = "1439:Boat to Rut'theran Village", place = "Auberdine", arrive = 164.465, leave = 224.465 },
+        { stop = "1439:Boat to Rut'theran Village", place = "Auberdine", arrive = 165.397, leave = 225.397 },
     }, triggers = {
-        { continent = 1, ax = 7659.5, ay = 751.6, bx = 7599.4, by = 743.7, at = 108.332, span = 2.000 },
-        { continent = 1, ax = 7599.4, ay = 743.7, bx = 7542.8, by = 729.9, at = 110.332, span = 2.000 },
-        { continent = 1, ax = 7542.8, ay = 729.9, bx = 7458.2, by = 701.4, at = 112.332, span = 2.999 },
-        { continent = 1, ax = 7458.2, ay = 701.4, bx = 7429.8, by = 690.9, at = 115.331, span = 1.000 },
-        { continent = 1, ax = 7221.9, ay = 1197.7, bx = 7278.6, by = 1222.7, at = 265.330, span = 2.000 },
-        { continent = 1, ax = 7278.6, ay = 1222.7, bx = 7335.8, by = 1246.6, at = 267.330, span = 2.000 },
-        { continent = 1, ax = 7335.8, ay = 1246.6, bx = 7392.1, by = 1268.6, at = 269.330, span = 2.000 },
-        { continent = 1, ax = 7392.1, ay = 1268.6, bx = 7446.0, by = 1288.1, at = 271.330, span = 2.000 },
+        { continent = 1, ax = 7659.5, ay = 751.6, bx = 7599.4, by = 743.7, at = 108.987, span = 2.038 },
+        { continent = 1, ax = 7599.4, ay = 743.7, bx = 7542.8, by = 729.9, at = 111.025, span = 1.934 },
+        { continent = 1, ax = 7542.8, ay = 729.9, bx = 7458.2, by = 701.4, at = 112.960, span = 2.937 },
+        { continent = 1, ax = 7458.2, ay = 701.4, bx = 7429.8, by = 690.9, at = 115.897, span = 1.031 },
+        { continent = 1, ax = 7221.9, ay = 1197.7, bx = 7278.6, by = 1222.7, at = 266.655, span = 2.096 },
+        { continent = 1, ax = 7278.6, ay = 1222.7, bx = 7335.8, by = 1246.6, at = 268.751, span = 2.056 },
+        { continent = 1, ax = 7335.8, ay = 1246.6, bx = 7392.1, by = 1268.6, at = 270.807, span = 2.009 },
+        { continent = 1, ax = 7392.1, ay = 1268.6, bx = 7446.0, by = 1288.1, at = 272.815, span = 1.909 },
     } },
     ["Feathermoon Ferry"] = { nauticus = 8, period = 317.045200, zones = { 1444 }, docks = {
         { stop = "1444:Boat to the Feralas coast", place = "Feathermoon Stronghold", arrive = 0.000, leave = 60.000 },
@@ -107,16 +107,16 @@ ns.TransportRoutes = {
         { continent = 1, ax = -5102.9, ay = 3663.8, bx = -5087.0, by = 3718.2, at = 248.230, span = 2.000 },
         { continent = 1, ax = -5087.0, ay = 3718.2, bx = -5063.1, by = 3776.9, at = 250.230, span = 2.000 },
     } },
-    ["Stormwind Harbor - Auberdine"] = { nauticus = 11, period = 247.071141, zones = { 1439, 1453 }, docks = {
+    ["Stormwind Harbor - Auberdine"] = { nauticus = 11, period = 247.932515, zones = { 1439, 1453 }, docks = {
         { stop = "1453:Boat to Auberdine", place = "Stormwind Harbor", arrive = 17.469, leave = 77.469 },
-        { stop = "1439:Boat to Stormwind Harbor", place = "Auberdine", arrive = 137.256, leave = 197.256 },
+        { stop = "1439:Boat to Stormwind Harbor", place = "Auberdine", arrive = 137.549, leave = 197.549 },
     }, triggers = {
-        { continent = 1, ax = 6665.4, ay = 939.6, bx = 6629.8, by = 932.0, at = 121.829, span = 2.576 },
-        { continent = 1, ax = 6629.8, ay = 932.0, bx = 6603.3, by = 931.2, at = 124.406, span = 2.240 },
-        { continent = 1, ax = 6603.3, ay = 931.2, bx = 6586.8, by = 931.9, at = 126.645, span = 1.700 },
-        { continent = 1, ax = 6452.2, ay = 1013.0, bx = 6431.9, by = 1044.8, at = 212.761, span = 2.256 },
-        { continent = 1, ax = 6431.9, ay = 1044.8, bx = 6412.1, by = 1085.8, at = 215.017, span = 2.380 },
-        { continent = 1, ax = 6412.1, ay = 1085.8, bx = 6399.9, by = 1135.2, at = 217.397, span = 2.400 },
+        { continent = 1, ax = 6665.4, ay = 939.6, bx = 6629.8, by = 932.0, at = 121.648, span = 2.473 },
+        { continent = 1, ax = 6629.8, ay = 932.0, bx = 6603.3, by = 931.2, at = 124.121, span = 2.192 },
+        { continent = 1, ax = 6603.3, ay = 931.2, bx = 6586.8, by = 931.9, at = 126.313, span = 1.659 },
+        { continent = 1, ax = 6452.2, ay = 1013.0, bx = 6431.9, by = 1044.8, at = 213.326, span = 2.276 },
+        { continent = 1, ax = 6431.9, ay = 1044.8, bx = 6412.1, by = 1085.8, at = 215.602, span = 2.402 },
+        { continent = 1, ax = 6412.1, ay = 1085.8, bx = 6399.9, by = 1135.2, at = 218.004, span = 2.350 },
     } },
     ["Zephras Isle - Mulgore"] = { nauticus = 12, period = 378.673255, zones = { 1412, 2521 }, docks = {
         { stop = "2521:Zeppelin to Mulgore", place = "Windshapers Dock", arrive = 0.000, leave = 60.000 },
