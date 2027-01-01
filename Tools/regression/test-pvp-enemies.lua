@@ -193,6 +193,10 @@ local function Fixture()
     function ns.ContextMenu(owner, generate)
         local menu = { owner = owner, buttons = {} }
         local root = { CreateTitle = function(_, title) menu.title = title end,
+            SetScrollMode = function() end, CreateDivider = function() end,
+            CreateCheckbox = function(_, text, is, fn, data)
+                menu.buttons[#menu.buttons + 1] = { text = text, is = is, fn = fn, data = data }
+            end,
             CreateButton = function(_, text, fn, data) menu.buttons[#menu.buttons + 1] = { text = text, fn = fn, data = data } end }
         generate(owner, root)
         s.menus[#s.menus + 1] = menu
@@ -560,13 +564,26 @@ do -- Kill on Sight
     s.Fire("NAME_PLATE_UNIT_ADDED", "nameplate6")
     Check(s.sounds[3] == 3175 and #s.printed == 1, "Kill on Sight Alert off: the plain alert instead")
 
-    -- Cleared from the settings card, after asking.
-    local clear = s.card.rows[3]
-    Check(clear.needs() == true, "the Clear button is there while someone is on the list")
-    clear.button()
+    -- Looked over from the settings card, and cleared after asking.
+    local edit = s.card.rows[3]
+    Check(edit.needs() == true, "Edit List is there while someone is on the list")
+    edit.button()
+    menu = s.menus[#s.menus]
+    local garrosh, zug, clear = menu.buttons[1], menu.buttons[2], menu.buttons[3]
+    Check(#menu.buttons == 3 and garrosh.text == "Garrosh" and zug.text == "Zug" and clear.text == "Clear"
+        and garrosh.is(garrosh.data) and zug.is(zug.data), "it names everyone on the list, by name, then Clear")
+    garrosh.fn(garrosh.data)
+    Check(s.account.pvpKillOnSight["Player-1-012"] == nil and not garrosh.is(garrosh.data),
+        "a click takes one off")
+    for _, enemy in ipairs(s.Enemies.list) do
+        Check(enemy.kill == (enemy.name == "Zug"), enemy.name .. " marked only while on the list")
+    end
+    garrosh.fn(garrosh.data)
+    Check(s.account.pvpKillOnSight["Player-1-012"] == "Garrosh" and garrosh.is(garrosh.data), "another puts them back")
+    clear.fn()
     Check(#s.confirms == 1 and s.confirms[1].text:find("2", 1, true), "it asks first, with how many")
     s.confirms[1].yes()
-    Check(s.Enemies.KillCount() == 0 and not clear.needs(), "cleared")
+    Check(s.Enemies.KillCount() == 0 and not edit.needs(), "cleared")
     for _, enemy in ipairs(s.Enemies.list) do Check(not enemy.kill, enemy.name .. " unmarked") end
 end
 

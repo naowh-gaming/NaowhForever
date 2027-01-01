@@ -171,8 +171,25 @@ end
 
 function Enemies.SetKill(enemy, on)
     Kills()[enemy.key] = on and enemy.name or nil
-    enemy.kill = on
+    local seen = byKey[enemy.key]
+    if seen then seen.kill = on end
     listener(nil)
+end
+
+function Enemies.IsKill(enemy)
+    return Kills()[enemy.key] ~= nil
+end
+
+local function ByName(a, b)
+    if a.name ~= b.name then return a.name < b.name end
+    return a.key < b.key
+end
+
+function Enemies.KillList()
+    local out = {}
+    for key, name in pairs(Kills()) do out[#out + 1] = { key = key, name = name } end
+    table.sort(out, ByName)
+    return out
 end
 
 function Enemies.KillCount()

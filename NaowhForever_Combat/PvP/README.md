@@ -283,7 +283,8 @@ Each crowd control ability and each debuff in the spell data has its own switch:
   on the same row would have left it open.
 - Kill on Sight is saved account-wide (`pvpKillOnSight` in the account settings, GUID to name),
   outside every profile, so a profile switch or a shared profile never carries it. It is set from
-  the list's own menu, not the game's unit menus.
+  the list's own menu, not the game's unit menus. Edit List on the settings page names everyone on it,
+  seen or not; a name clicked off stays in that menu until it closes, so a second click puts it back.
 - An enemy alerts once, then again only after `FORGET_AFTER` unseen (`lastSeen`, kept apart from
   the list): one dropped past `MAX_ENEMIES`, or emptied out by a loading screen, comes back quietly,
   so a crowd never replays the alerts. Their nameplate being up counts as seen. `lastSeen` is pruned
