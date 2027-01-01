@@ -219,6 +219,7 @@ function ns.ShowUnlockMode()
     local reopen = ns.StashOptionsWindow and ns.StashOptionsWindow() or false
     configActive = true
     UI.BeginMoverMode()
+    H.ResetHistory()
     reopenWindowOnExit = reopen
     local f = BuildConfigToolbar()
     f._guides._refreshValue()

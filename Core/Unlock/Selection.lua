@@ -230,8 +230,6 @@ function UI.BeginMoverMode()
         placement.keys:SetPropagateKeyboardInput(true)
     end
     UI.ClearMoverSelection()
-    H.ResetHistory()
-    H.PaintHistory()
     placement.keys:RegisterEvent("PLAYER_REGEN_DISABLED")
     placement.keys:RegisterEvent("PLAYER_REGEN_ENABLED")
     placement.keys:SetShown(not InCombatLockdown())

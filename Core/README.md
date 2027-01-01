@@ -423,7 +423,8 @@ HUD Editor
   goes back on leaving, so a module that hid its frame by alpha meanwhile stays hidden. A mover bound
   while it is on is faded at once, and one bound again under its label hands the fade over.
 - Before each change by hand the editor keeps every element's spot and anchor (50 steps); a run of
-  arrow nudges to one selection is one step. Loading a layout is a change like any other.
+  arrow nudges to one selection is one step. Loading a layout is a change like any other. The steps
+  last until the editor closes: a fight only takes its keys and its selection away.
 - A module's resize grip sizes from its own corner, so the anchor leaves the frame alone until
   the grip lets go.
 - On the Forever skin the toolbar, the Elements list and the movers wear Blizzard's Edit Mode look

@@ -828,6 +828,15 @@ Fire(toolbar._redo, "OnClick")
 Check(Near(Center(timer), afterDrag[1]) and Near(select(2, Center(timer)), afterDrag[2]), "Ctrl + Y and Redo make them again")
 Fire(tag.center, "OnClick")
 Check(Near(Center(timer), 960) and toolbar._redo.alpha < 1, "a new change clears Redo")
+combat = true
+Fire(keys, "OnEvent", "PLAYER_REGEN_DISABLED")
+Fire(toolbar._undo, "OnClick")
+Check(Near(Center(timer), 960), "Undo waits out a fight")
+combat = false
+Fire(keys, "OnEvent", "PLAYER_REGEN_ENABLED")
+Fire(toolbar._undo, "OnClick")
+Check(Near(Center(timer), afterDrag[1]) and toolbar._redo.alpha == 1, "a fight keeps the changes that can be undone")
+Fire(toolbar._redo, "OnClick")
 Fire(toolbar._revert, "OnClick")
 Check(Near(Center(timer), tx) and Near(select(2, Center(timer)), ty) and toolbar._undo.alpha < 1,
     "Revert puts back everything since the HUD Editor opened")
