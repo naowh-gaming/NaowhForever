@@ -598,7 +598,7 @@ local function OnCopyTsm()
 end
 
 local function BuildFooter()
-    clear = ns.Button(window, TEXT_CLEAR, CLEAR_W, CLEAR_H, Shopping.Clear)
+    clear = ns.Button(window, TEXT_CLEAR, CLEAR_W, CLEAR_H, Shopping.AskClear)
     clear:SetPoint("BOTTOMRIGHT", -INSET, FOOTER + PAD)
     ns.Tooltip(clear, TEXT_CLEAR, TIP_CLEAR_HELP)
     total = ns.Font(window, SUMMARY_SIZE, nil, T.muted)

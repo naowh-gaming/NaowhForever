@@ -30,7 +30,7 @@ local S = UI.ModuleSettings("qol", {
     autoGreed = F.autoGreed,
     lockboxSkill = F.lockboxSkill, openContainers = F.openContainers, openContainersFree = 3, questSellPrice = F.questSellPrice,
     questAccept = F.questAccept, questTurnIn = F.questTurnIn, questGossip = F.questGossip, questRewardPicks = F.questRewardPicks,
-    questSkipGrey = F.questSkipGrey, questSkipModifier = "ALT", questModifierMode = "SKIP",
+    questSkipGrey = F.questSkipGrey, questSkipRepeatable = F.questSkipRepeatable, questSkipModifier = "ALT", questModifierMode = "SKIP",
     gossipAuto = F.gossipAuto, gossipModifier = "ALT", gossipModifierMode = "SKIP",
     groupButtons = F.groupButtons, groupButtonsLayout = "stacked", groupButtonsWidth = 90, groupButtonsHeight = 24,
     groupButtonsFont = "", groupButtonsFontSize = 12, groupButtonsOutline = "NONE", groupButtonsBackground = "card",

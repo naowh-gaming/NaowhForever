@@ -173,10 +173,14 @@ local function ExportAll()
     ns.ShowCopyBox(TEXT_YOUR_MACROS, Sharing.Export(all))
 end
 
-local function NewMacro()
+local function StartNew()
     F.NewDraft()
     F.Render()
     if not F.Simple() then window.code:SetFocus() end
+end
+
+local function NewMacro()
+    F.Leave(StartNew)
 end
 
 local function Search()

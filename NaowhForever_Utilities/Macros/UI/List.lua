@@ -34,8 +34,12 @@ local function DragRow(row)
 end
 
 local function RowClick(row)
-    F.Open(row.macro)
-    F.Render()
+    local macro = row.macro
+    if macro.index == F.Current() then return end
+    F.Leave(function()
+        F.Open(macro)
+        F.Render()
+    end)
 end
 
 local function NewMacroRow(parent)

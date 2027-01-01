@@ -117,6 +117,8 @@ Each layer uses only the ones above it. `M.Forge` holds the tabs' shared state (
 - Icons once picked for a pack macro are still kept by macro name in the account settings, outside
   the profile, so a pack export never carries them; the Library and the pack hand-off use them over
   the pack's own.
+- Opening another macro or pressing New Macro with unsaved changes asks before they go (`F.Leave`), after text still
+  being typed is taken in. A new macro nobody touched, and a click on the macro already open, ask nothing.
 - My Macros edits the game's macros directly; there is no copy of them. The text is the only model:
   Build, Reads as, Simulate and Test it all read it through `M.Text`, and every Build control edits one
   line by parsing it, changing its clauses and writing it back with `Text.Build`, so a line keeps what

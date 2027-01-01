@@ -51,6 +51,7 @@ local TEXT_SAVE, TEXT_SAVED_STATE, TEXT_CREATE = ns.L("Save"), ns.L("Saved"), ns
 local TEXT_DRAG = ns.L("Drag the icon to an action bar")
 local TEXT_NOT_SAVED = ns.L("Not saved yet")
 local TEXT_UNSAVED = ns.L("Unsaved changes")
+local TEXT_DISCARD = ns.L("%s has unsaved changes. Discard them?")
 local TEXT_SHORTENED = ns.L("Shortened by %d bytes. It does the same.")
 local TEXT_SHORTEST = ns.L("It is as short as it safely gets.")
 local TEXT_NOTHING_TO_UNDO = ns.L("Nothing to undo.")
@@ -213,6 +214,15 @@ end
 
 local function Changed(draft)
     return draft.saved == nil or draft.saved ~= draft.body or draft.name ~= draft.savedName
+end
+
+local function Leave(go)
+    local focus = GetCurrentKeyBoardFocus()
+    if focus then focus:ClearFocus() end
+    local draft = F.draft
+    local untouched = not draft.index and draft.body == NEW_BODY and draft.name == TEXT_NEW_MACRO
+    if untouched or not Changed(draft) then return go() end
+    ns.Confirm(TEXT_DISCARD:format(draft.savedName or draft.name), go)
 end
 
 local function KindColor(kind)
@@ -516,4 +526,5 @@ local function BuildEditor(parent)
 end
 
 F.Code, F.SetBody, F.Open, F.NewDraft, F.Current, F.Simple = Code, SetBody, Open, NewDraft, Current, Simple
+F.Leave = Leave
 F.RenderEditor, F.BuildEditor = RenderEditor, BuildEditor

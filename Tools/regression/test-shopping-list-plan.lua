@@ -432,6 +432,25 @@ env.NaowhForever.Professions.CraftQueue = { Clear = function() queueClears = que
 SL.Clear()
 check("Clear also empties the enabled Crafting Queue", queueClears == 1)
 
+local queued, question, accept = { crafts = {}, prerequisites = {} }
+env.NaowhForever.Professions.CraftQueue.List = function() return queued end
+env.NaowhForever.Confirm = function(text, yes) question, accept = text, yes end
+SL.AddItem(ORE, 2)
+SL.AskClear()
+check("the Clear button asks nothing while the queue is empty", not question and next(SL.Manual()) == nil)
+queued.crafts[10] = { count = 1 }
+SL.AddItem(ORE, 2)
+queueClears = 0
+SL.AskClear()
+check("with something queued it asks first, and says the queue goes too",
+    question == "Clear the Shopping List? This empties the Crafting Queue too." and queueClears == 0
+    and SL.Manual()[ORE] == 2)
+accept()
+check("and yes empties both", queueClears == 1 and next(SL.Manual()) == nil)
+queued.crafts[10], queued.prerequisites[11], question = nil, { count = 1 }, nil
+SL.AskClear()
+check("a queue of parts alone counts", question ~= nil)
+
 local queueRemoved
 env.NaowhForever.Professions.CraftQueue.RemoveCraft = function(id) queueRemoved = id end
 SL.List()[20] = { name = "c20", count = 3, need = { [ORE] = 1 }, queueCount = 2, fromQueue = false }

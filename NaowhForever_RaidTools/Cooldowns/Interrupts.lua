@@ -12,7 +12,11 @@ local STEP_SECONDS = 4
 local SAMPLE = { count = 3, name = "Quillon", box = "nowBox", text = "nowText" }
 local BAR_WIDTH, BAR_HEIGHT, BAR_GAP, BAR_TEXT = 200, 24, 6, 14
 local CAST_EVENTS = { "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_STOP" }
-local PLATE_EVENTS = { "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED" }
+local SEEN_EVENTS = { "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED", "PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED",
+    "INSTANCE_ENCOUNTER_ENGAGE_UNIT" }
+local THE_BOSS = "boss1"
+local HELD_UNITS = { "focus", "target" }
+local CAN_ATTACK = 10
 local OPPOSITE = { TOP = "BOTTOM", BOTTOM = "TOP", LEFT = "RIGHT", RIGHT = "LEFT" }
 
 local TEXT_KICK = "Kick"
@@ -27,7 +31,7 @@ local TEXT_PRACTICE_EVENT = { UNIT_SPELLCAST_START = "cast started, kick %d (%s)
 
 local box, bar
 local rot
-local unit
+local wanted, unit
 local count = 1
 local watching, practicing = false, false
 local hideTimer
@@ -202,7 +206,7 @@ local events = CreateFrame("Frame")
 function Interrupts.Unit(r)
     local label = r.label and r.label:lower()
     if Cfg().watch == "My focus" or label == "focus" then return "focus" end
-    if label == "boss" then return "boss1" end
+    if label == "boss" then return THE_BOSS end
     local boss = label and label:match("^boss%s*(%d+)$")
     if boss then return "boss" .. boss end
     local add = label and label:match("^add%s*(%d+)$")
@@ -213,11 +217,45 @@ local function Unwatch()
     if not watching then return end
     watching, practicing = false, false
     for _, event in ipairs(CAST_EVENTS) do events:UnregisterEvent(event) end
-    for _, event in ipairs(PLATE_EVENTS) do events:UnregisterEvent(event) end
-    events:UnregisterEvent("INSTANCE_ENCOUNTER_ENGAGE_UNIT")
-    events:UnregisterEvent("PLAYER_FOCUS_CHANGED")
+    for _, event in ipairs(SEEN_EVENTS) do events:UnregisterEvent(event) end
     rot = nil
     HideBox()
+end
+
+local function Find(gone)
+    if wanted == "focus" or UnitExists(wanted) then return wanted end
+    if wanted ~= THE_BOSS then return "focus" end
+    local best, bestRank = wanted, 0
+    local function Look(token)
+        if not token or token == gone then return end
+        local rank = ns.RaidTools.Engine.BossRank(token)
+        if rank > 0 and UnitCanAttack("player", token) then rank = rank + CAN_ATTACK end
+        if rank > bestRank then best, bestRank = token, rank end
+    end
+    Look(unit)
+    for _, held in ipairs(HELD_UNITS) do
+        local plate = C_NamePlate.GetNamePlateForUnit(held)
+        Look(plate and plate.unitToken)
+    end
+    for _, plate in ipairs(C_NamePlate.GetNamePlates()) do Look(plate.unitToken) end
+    for _, held in ipairs(HELD_UNITS) do Look(held) end
+    return best
+end
+
+local function Follow(gone)
+    local found = Find(gone)
+    if found == unit then return false end
+    unit = found
+    if bar then bar:Hide() end
+    for _, event in ipairs(CAST_EVENTS) do
+        events:UnregisterEvent(event)
+        events:RegisterUnitEvent(event, unit)
+    end
+    return true
+end
+
+local function ShowSeen()
+    if UnitExists(unit) and UnitCanAttack("player", unit) then Show() else HideBox() end
 end
 
 local function Watch(practice)
@@ -225,12 +263,11 @@ local function Watch(practice)
     if not ns.RaidTools.On() or (not practice and not Cfg().enabled) then return false end
     rot = Interrupts.Rotation()
     if not rot then return false end
-    unit = practice and "focus" or Interrupts.Unit(rot)
+    wanted, unit = practice and "focus" or Interrupts.Unit(rot), nil
     watching, practicing, count = true, practice, 1
-    for _, event in ipairs(CAST_EVENTS) do events:RegisterUnitEvent(event, unit) end
-    for _, event in ipairs(PLATE_EVENTS) do events:RegisterEvent(event) end
-    events:RegisterEvent(unit == "focus" and "PLAYER_FOCUS_CHANGED" or "INSTANCE_ENCOUNTER_ENGAGE_UNIT")
-    if UnitExists(unit) and UnitCanAttack("player", unit) then Show() end
+    for _, event in ipairs(SEEN_EVENTS) do events:RegisterEvent(event) end
+    Follow()
+    ShowSeen()
     return true
 end
 
@@ -262,23 +299,34 @@ local function OnCastStart()
     end
 end
 
-events:SetScript("OnEvent", function(_, event)
+events:SetScript("OnEvent", function(_, event, token)
     if not ns.RaidTools.On() or (not practicing and not Cfg().enabled) then return Unwatch() end
     if not watching and event ~= "ENCOUNTER_START" then return end
     if event == "ENCOUNTER_START" then
-        if select(2, GetInstanceInfo()) == "raid" then Watch() end
+        if select(2, GetInstanceInfo()) ~= "raid" or not Watch() then return end
+        C_Timer.After(0, function()
+            if watching and Follow() then ShowSeen() end
+        end)
     elseif event == "ENCOUNTER_END" then
         if not practicing then Unwatch() end
     elseif event == "NAME_PLATE_UNIT_ADDED" or event == "NAME_PLATE_UNIT_REMOVED" then
-        if box and box:IsShown() then Place() end
-    elseif event == "PLAYER_FOCUS_CHANGED" then
-        if UnitExists(unit) and UnitCanAttack("player", unit) then Show() else HideBox() end
-    elseif event == "INSTANCE_ENCOUNTER_ENGAGE_UNIT" then
-        if not UnitExists(unit) then
-            Reset()
-        elseif UnitCanAttack("player", unit) then
-            Show()
+        if Follow(event == "NAME_PLATE_UNIT_REMOVED" and token) then
+            ShowSeen()
+        elseif box and box:IsShown() then
+            Place()
         end
+    elseif event == "PLAYER_TARGET_CHANGED" then
+        if Follow() then ShowSeen() end
+    elseif event == "PLAYER_FOCUS_CHANGED" then
+        if unit == "focus" then unit = nil end
+        if Follow() then
+            if wanted ~= THE_BOSS then count = 1 end
+            ShowSeen()
+        end
+    elseif event == "INSTANCE_ENCOUNTER_ENGAGE_UNIT" then
+        if unit == wanted and not UnitExists(unit) then Reset() end
+        Follow()
+        ShowSeen()
     elseif not UnitCanAttack("player", unit) then
         return
     elseif event == "UNIT_SPELLCAST_START" then

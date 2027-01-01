@@ -57,14 +57,14 @@ local TEXT_SHARED = "Buffs like Blessing of Protection or Innervate can't be tie
     .. "When several players have the spell, the list estimates who used it until a shared cooldown arrives."
 local TEXT_REQUESTS_WARNING = "In restricted areas any whisper brings up the popup, since the addon can't read the message."
 local TEXT_NOTE_TITLE = "Kick Block"
-local TEXT_NOTE_HELP = "Paste it from intstart to intend. Start a line with Boss1: to Boss5: or Focus: to say what it "
-    .. "kicks; lines without a label go in order, line 1 on Boss2. List a name twice for two kicks."
+local TEXT_NOTE_HELP = "Paste it from intstart to intend. Start a line with Boss1: to kick the boss. Any other line counts "
+    .. "casts on your focus: use one for adds, and for a fight with several bosses. List a name twice for two kicks."
 local TEXT_SAVE, TEXT_CANCEL = "Save", "Cancel"
 local TEXT_YOURS = "Line %s, counting casts on %s: %s"
 local TEXT_NOT_IN = "Your name is not in the kick block."
 local TEXT_FROM = "Sent by %s, %s ago."
 local TEXT_YOUR_LINE = "Your Line"
-local TEXT_FOCUS, TEXT_BOSS = "your focus", "Boss"
+local TEXT_FOCUS, TEXT_BOSS = "your focus", "the boss"
 
 local function SwitchWhy()
     if not RT.On() then return OFF_WHY end
@@ -248,8 +248,7 @@ local function NoteLines()
     local r = Interrupts.Rotation()
     local yours = TEXT_NOT_IN
     if r then
-        local unit = Interrupts.Unit(r)
-        local on = unit == "focus" and TEXT_FOCUS or TEXT_BOSS .. unit:sub(5)
+        local on = Interrupts.Unit(r) == "boss1" and TEXT_BOSS or TEXT_FOCUS
         yours = TEXT_YOURS:format(r.label or r.line, on, table.concat(r.names, " > "))
     end
     local lines = { { title = TEXT_YOUR_LINE, text = yours } }

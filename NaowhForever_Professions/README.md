@@ -844,6 +844,8 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
 - When every queued craft is blocked, the queue reads the game's unmet recipe requirements and names
   missing tools and locations, such as a Blacksmith Hammer or Forge. The generic material warning is
   used only when no recipe requirement explains the block.
+- Clear on the Shopping List empties the queue as well, whose materials would otherwise come straight back, so it asks
+  first while the queue holds anything (`Shopping.AskClear`).
 - The queue's Shopping List demand is derived: every finished craft and bag change during a run re-syncs
   it, so a crafted queue leaves nothing behind. A row's +/- on the Shopping List changes only your own
   count on top of the queue's, and X takes the row off, the queued craft included. The next entry is

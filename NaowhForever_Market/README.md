@@ -1354,7 +1354,8 @@ NaowhForever_Market/
   confirm is up asks again with the new total. Closing the confirm, leaving Sell, a refused purchase or
   `BUY_TIMEOUT` (15) seconds without a quote calls `CancelCommoditiesPurchase`, as Blizzard's dialog does when
   it hides. A purchase that succeeded, or one confirmed that the game has not yet answered, is never cancelled:
-  the server answers that with "Internal auction error".
+  the server answers that with "Internal auction error". It may still go through, so the head says it is not
+  confirmed yet and to check the mail, not that it failed.
 - The game sells a commodity cheapest first, so a row's Buy is for every item listed up to that row's price
   that is not yours (`Listings.Others`), and the tooltip says how many and about how much.
 - With more than one to buy, the row's Buy asks how many first (`ns.PromptText`, filled in with them all),
