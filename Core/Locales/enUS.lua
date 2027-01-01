@@ -2060,6 +2060,7 @@ L["Record a sighting"] = true
 L["Estimate out of date"] = true
 L["Left-click when it arrives"] = true
 L["Right-click when it leaves"] = true
+L["Off? Ctrl-click when it arrives, or Ctrl-right-click when it leaves."] = true
 L["Boat to Auberdine"] = true
 L["Boat to Booty Bay"] = true
 L["Boat to Feathermoon Stronghold"] = true

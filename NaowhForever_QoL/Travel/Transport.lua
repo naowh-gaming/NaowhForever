@@ -48,6 +48,7 @@ local TEXT_EXPIRED = ns.L("Estimate out of date")
 local TEXT_STALE = ns.L("Server clock changed; record a new sighting.")
 local TEXT_LEFT = ns.L("Left-click when it arrives")
 local TEXT_RIGHT = ns.L("Right-click when it leaves")
+local TEXT_AGAIN = ns.L("Off? Ctrl-click when it arrives, or Ctrl-right-click when it leaves.")
 local TEXT_DEPARTURE = ns.L("Departure:")
 local TEXT_ARRIVAL = ns.L("Arrival:")
 local TEXT_SECONDS = ns.L("%ds")
@@ -110,6 +111,12 @@ local function Place(dock)
     return zone and TEXT_PLACE:format(ns.L(dock.place), zone.name) or ns.L(dock.place)
 end
 
+local function ClickHints(timed)
+    if timed then return GameTooltip:AddLine(TEXT_AGAIN, HINT.r, HINT.g, HINT.b) end
+    GameTooltip:AddLine(TEXT_LEFT, HINT.r, HINT.g, HINT.b)
+    GameTooltip:AddLine(TEXT_RIGHT, HINT.r, HINT.g, HINT.b)
+end
+
 local function ShowRoute(pin, name)
     local now, timed = GetServerTime(), false
     GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
@@ -126,11 +133,8 @@ local function ShowRoute(pin, name)
             GameTooltip:AddLine(kind == "stale" and TEXT_STALE or TEXT_UNTIMED, HINT.r, HINT.g, HINT.b)
         end
     end
-    if not timed then
-        GameTooltip:AddLine(TEXT_RIDE, HINT.r, HINT.g, HINT.b)
-        GameTooltip:AddLine(TEXT_LEFT, HINT.r, HINT.g, HINT.b)
-        GameTooltip:AddLine(TEXT_RIGHT, HINT.r, HINT.g, HINT.b)
-    end
+    if not timed then GameTooltip:AddLine(TEXT_RIDE, HINT.r, HINT.g, HINT.b) end
+    ClickHints(timed)
     GameTooltip:Show()
 end
 
@@ -142,8 +146,7 @@ local function ShowTip(pin)
     GameTooltip:SetText(ns.L(routes[1]), 1, 1, 1)
     for i = 2, #routes do GameTooltip:AddLine(ns.L(routes[i]), 1, 1, 1) end
     GameTooltip:AddLine(Status(pin.key), T.accent.r, T.accent.g, T.accent.b)
-    GameTooltip:AddLine(TEXT_LEFT, HINT.r, HINT.g, HINT.b)
-    GameTooltip:AddLine(TEXT_RIGHT, HINT.r, HINT.g, HINT.b)
+    ClickHints(Times.Next(pin.key, GetServerTime()) ~= nil)
     GameTooltip:Show()
 end
 
@@ -336,7 +339,9 @@ local function OnLeave(pin)
 end
 
 local function OnClick(pin, button)
-    Times.Record(pin.key, button == LEFT_BUTTON and ARRIVAL or DEPARTURE, GetServerTime())
+    local now = GetServerTime()
+    if Times.Next(pin.key, now) and not IsControlKeyDown() then return end
+    Times.Record(pin.key, button == LEFT_BUTTON and ARRIVAL or DEPARTURE, now)
     ShowTip(pin)
 end
 

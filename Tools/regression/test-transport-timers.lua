@@ -311,6 +311,8 @@ end }
 _G.UnitOnTaxi = function() return taxi end
 _G.IsSwimming = function() return swimming end
 _G.GetTime = function() return clock end
+local ctrl = false
+_G.IsControlKeyDown = function() return ctrl end
 _G.UnitPosition = function() return playerWorld[1], playerWorld[2], 0, CONTINENT[playerMap] end
 _G.hooksecurefunc = function(target, key, fn)
     local original = target[key]
@@ -376,7 +378,7 @@ end
 local function PinFor(key)
     for _, pin in ipairs(Pins()) do if pin.key == key then return pin end end
 end
-local function TipStatus() return tip.lines[#tip.lines - 2] end
+local function TipStatus() return tip.lines[2] end
 
 playerMap, playerWorld = 1429, { 0, 0 }
 ns.QoLSettings.Set("transportTimers", true)
@@ -417,10 +419,16 @@ Check(TipStatus() == "Departs in ~1:00", "the tooltip redraws once a second, not
 pin.scripts.OnUpdate(pin, 0.5)
 local wait = math.ceil(harbor.period - 65)
 Check(TipStatus() == ("Arrives in ~%d:%02d"):format(math.floor(wait / 60), wait % 60), "counts to the next arrival")
+Check(tip.lines[#tip.lines] == "Off? Ctrl-click when it arrives, or Ctrl-right-click when it leaves.",
+    "once timed, the tooltip says how to correct it")
 pin.scripts.OnClick(pin, "RightButton")
+Check(account.transportSightings.Realm[HARBOR].kind == "arrival", "a plain click leaves a good time alone")
+ctrl = true
+pin.scripts.OnClick(pin, "RightButton")
+ctrl = false
 wait = math.ceil(harbor.period - 60)
 Check(TipStatus() == ("Arrives in ~%d:%02d"):format(math.floor(wait / 60), wait % 60),
-    "right click records a departure")
+    "Ctrl-right-click records a departure")
 pin.scripts.OnLeave(pin)
 Check(pin.scripts.OnUpdate == nil and not tip.shown, "leaving the pin stops the countdown")
 now = now + 7 * harbor.period
@@ -462,7 +470,7 @@ Check(tip.lines[1] == "The Thundercaller" and tip.lines[2] == "Orgrimmar, Durota
     and tip.lines[4] == "Undercity, Tirisfal Glades" and tip.lines[6] == "Ride it once to time it.",
     "an untimed ship names both docks and asks for a ride")
 org.scripts.OnClick(org, "LeftButton")
-Check(#tip.lines == 5 and tip.lines[3] == "Departure: 1m 00s" and tip.lines[5] == "Arrival: 3m 12s",
+Check(#tip.lines == 6 and tip.lines[3] == "Departure: 1m 00s" and tip.lines[5] == "Arrival: 3m 12s",
     "an arrival click at Orgrimmar times both docks: " .. table.concat(tip.lines, " | "))
 org.scripts.OnLeave(org)
 local gg = PinFor(GROMGOL)
