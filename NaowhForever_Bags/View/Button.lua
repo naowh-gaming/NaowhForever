@@ -148,13 +148,14 @@ local function Put(mark, key)
     if not Showing(mark) then return end
     local corner = S.Get(key)
     local spot, other = MARK_SPOTS[corner], taken[corner]
+    local under = other ~= nil and other == taken.raised
     mark:ClearAllPoints()
-    if other then
+    if other and not under then
         mark:SetPoint(spot[3], other, spot[4])
     else
         mark:SetPoint(corner, spot[1], spot[2])
     end
-    taken[corner] = mark
+    if under then taken.raised = nil else taken[corner] = mark end
 end
 
 local function PutBis(bis)
@@ -163,6 +164,7 @@ local function PutBis(bis)
     if S.Get("levelCorner") == "BOTTOMRIGHT" and S.Get("starCorner") == "BOTTOMLEFT" then
         if Showing(bis.level) then taken.BOTTOMRIGHT = bis.level end
         if Showing(bis.rank) then taken.BOTTOMLEFT = bis.rank end
+        taken.raised = bis.raised
     else
         Put(bis.level, "levelCorner")
         Put(bis.rank, "starCorner")

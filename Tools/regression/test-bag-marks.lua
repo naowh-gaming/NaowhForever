@@ -348,11 +348,11 @@ mark.rank.measured, mark.level.measured = 16, 15
 ns.Shared.ForeverNew.items[101] = nil
 paint(eHelm, data)
 check("on its 34px slot, a #4 and a 40 do not fit: the rank goes up a line, the level stays",
-    mark.rank.points.BOTTOMLEFT ~= nil and mark.rank.y == UP and mark.level.y == LINE)
+    mark.rank.points.BOTTOMLEFT ~= nil and mark.rank.y == UP and mark.level.y == LINE and mark.raised == mark.rank)
 ns.Shared.ForeverNew.items[101] = true
 paint(eHelm, data)
 check("Forever's mark in the top left: the level goes up instead, the rank stays",
-    mark.rank.y == LINE and mark.level.points.BOTTOMRIGHT ~= nil and mark.level.y == UP)
+    mark.rank.y == LINE and mark.level.points.BOTTOMRIGHT ~= nil and mark.level.y == UP and mark.raised == mark.level)
 eHelm.UpgradeIcon.shown = true
 paint(eHelm, data)
 check("Pawn's arrow beside the level: the rank goes up, the level stays by the arrow",
@@ -371,7 +371,8 @@ LEVELS.link1 = 30
 eHelm.BindTypeText.text = ""
 mark.rank.measured, mark.level.measured = 8, 15
 paint(eHelm, data)
-check("without the word the star fits: back on the bottom line", mark.rank.y == LINE and mark.level.y == LINE)
+check("without the word the star fits: back on the bottom line", mark.rank.y == LINE and mark.level.y == LINE
+    and mark.raised == nil)
 eHelm.width, mark.rank.measured, mark.level.measured = nil, nil, nil
 bagFrame.items[1].width = 34
 helm.rank.measured, helm.level.measured = 16, 15

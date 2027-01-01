@@ -353,6 +353,14 @@ do
         "the BiS List's own level and star stay as it placed them")
     assert(At(set.lock, "BOTTOMLEFT", theirs.rank, "TOPLEFT") and At(set.bind, "TOPLEFT", theirs.forever, "BOTTOMLEFT")
         and At(set.junk, "TOPRIGHT", theirs.up, "BOTTOMRIGHT"), "and ours make room for them")
+    theirs.raised, settings.lookCorner = theirs.rank, "BOTTOMLEFT"
+    Place(slot, "bisMarks", theirs)
+    assert(At(set.lock, "BOTTOMLEFT", 2, 2), "a star raised off the level leaves its corner to the padlock, not the slot above")
+    assert(At(set.look, "BOTTOMLEFT", theirs.rank, "TOPLEFT"), "only one fits under it")
+    theirs.raised, settings.lockCorner, settings.lookCorner = theirs.level, "BOTTOMRIGHT", "RIGHT"
+    Place(slot, "bisMarks", theirs)
+    assert(At(set.lock, "BOTTOMRIGHT", -2, 2), "so does a raised level")
+    theirs.raised = theirs.rank
     settings.levelCorner, settings.starCorner = "TOPRIGHT", "LEFT"
     settings.lockCorner = "LEFT"
     Place(slot, "bisMarks", theirs)

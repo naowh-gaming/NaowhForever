@@ -232,7 +232,8 @@ NaowhForever_Bags/
 - Bag Marks and the Junk Marker paint a frame after the window draws, so they hand their marks to `PlaceMarks` on that same
   frame, and `Arrange` places everyone's together. It always goes through them in the same order: a mark is only ever
   anchored to one before it, as the game refuses two regions anchored to each other. With the level and star in their usual
-  corners, Bag Marks' own placement stands, since it lifts one above the other on slots too narrow for both.
+  corners, Bag Marks' own placement stands, since it lifts one above the other on slots too narrow for both. The one
+  lifted (`raised`) leaves its corner free, so the next mark there goes under it: above it, it would leave the slot.
 - Under a Masque skin (`View/Skins.lua`) a button drops the rounded mask the game puts on its art and NF's slot color, which
   would show around a skin of another shape. The game resets an icon's crop with every new texture, so the skin's is
   kept and set again. Masque sizes its art once, so a button is skinned again only when Slot Size changes. What a skin

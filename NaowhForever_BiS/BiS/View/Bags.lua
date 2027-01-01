@@ -100,6 +100,7 @@ local function Place(set, width, bind, arrow)
     local line = set.rank:GetStringHeight()
     local topLeft = set.forever:IsShown() or (set.gearMark ~= nil and set.gearMark:IsShown())
     local liftLevel = not fits and topLeft and not bind and not arrow and not set.up:IsShown()
+    set.raised = not fits and (liftLevel and set.level or set.rank) or nil
     set.level:ClearAllPoints()
     if arrow then
         set.level:SetPoint("RIGHT", arrow, "LEFT")

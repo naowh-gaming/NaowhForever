@@ -346,7 +346,8 @@ your Second List: what Bag Space, Destroy Cheapest, the Scrap Marker and Disench
   the slot is too narrow for both (EllesmereUI's 34px slots fit a star but not a `#4` beside a `40`),
   one goes up a line, measured on every paint since the slot size and the texts change. The rank goes
   up, unless Forever's mark or the gear-set hanger holds the top left and no upgrade arrow holds the
-  top right: then the level does. A slot that small has no room for three rows. A level shows
+  top right: then the level does. The one that went up is the set's `raised`, which NF Bags' own marks
+  read. A slot that small has no room for three rows. A level shows
   on gear only, in its quality's colour (gold for common and poor) so it never reads as a stack count.
 - Other Specs on Tooltips (`bisTooltipSpecs`, off by default) adds a line of every other spec's rank
   for the item on its Pre-raid BiS (`preRaid` in `NaowhForever_BiSData/BiS.lua`, the level-60 lists' votes): the
