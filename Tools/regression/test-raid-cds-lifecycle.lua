@@ -127,6 +127,7 @@ end
 do
     local cfg = { enabled = true, note = "intstart\nBoss1: Anna\nintend", watch = "note" }
     local handlers, watch, handler, enabled, painted = {}, {}, nil, true, 0
+    local bosses, exists, plates, later = {}, {}, {}, nil
     local CD = {
         Ask = function(fn) return fn() end,
         Settings = function() return { interrupt = cfg } end,
@@ -137,18 +138,21 @@ do
         IsUnlocked = no,
     }
     local env = {
-        NaowhForever = { RaidTools = { Cooldowns = CD, On = function() return enabled end } },
+        NaowhForever = { RaidTools = { Cooldowns = CD, On = function() return enabled end,
+            Engine = { IsBoss = function(unit) return bosses[unit] == true end } } },
         CreateFrame = function()
             return {
                 RegisterEvent = function(_, e) watch[e] = true end,
-                RegisterUnitEvent = function(_, e) watch[e] = true end,
+                RegisterUnitEvent = function(_, e, unit) watch[e] = unit end,
                 UnregisterEvent = function(_, e) watch[e] = nil end,
                 SetScript = function(_, _, fn) handler = fn end,
             }
         end,
         C_InstanceEncounter = { IsEncounterInProgress = no },
+        C_NamePlate = { GetNamePlates = function() return plates end },
+        C_Timer = { After = function(_, fn) later = fn end },
         GetInstanceInfo = function() return "Place", "raid" end,
-        UnitExists = no,
+        UnitExists = function(unit) return exists[unit] == true end,
         UnitCanAttack = yes,
         UnitCastingDuration = yes,
         strtrim = function(s) return s:match("^%s*(.-)%s*$") end,
@@ -180,6 +184,36 @@ do
     assert(watch.UNIT_SPELLCAST_START)
     handler(nil, "ENCOUNTER_END")
     assert(not watch.UNIT_SPELLCAST_START)
+
+    -- Forever has no boss1: the boss is followed on the unit that shows it, every other line on the focus.
+    plates = { { unitToken = "nameplate1" }, { unitToken = "nameplate2" } }
+    exists = { nameplate1 = true, nameplate2 = true, target = true, focus = true }
+    handler(nil, "ENCOUNTER_START")
+    assert(watch.UNIT_SPELLCAST_START == "boss1", "no boss known at the pull")
+    bosses.nameplate2 = true
+    painted = 0
+    later()
+    assert(watch.UNIT_SPELLCAST_START == "nameplate2" and painted == 1, "the boss's nameplate is followed once known")
+    handler(nil, "UNIT_SPELLCAST_INTERRUPTED")
+    bosses.target = true
+    handler(nil, "NAME_PLATE_UNIT_ADDED", "nameplate3")
+    handler(nil, "PLAYER_TARGET_CHANGED")
+    assert(watch.UNIT_SPELLCAST_START == "nameplate2", "a second unit showing the boss changes nothing")
+    handler(nil, "NAME_PLATE_UNIT_REMOVED", "nameplate2")
+    assert(watch.UNIT_SPELLCAST_START == "target" and watch.UNIT_SPELLCAST_INTERRUPTED == "target",
+        "its nameplate gone, the target is used")
+    exists.boss1 = true
+    handler(nil, "INSTANCE_ENCOUNTER_ENGAGE_UNIT")
+    assert(watch.UNIT_SPELLCAST_START == "boss1", "a real boss unit wins")
+    handler(nil, "ENCOUNTER_END")
+    assert(not watch.PLAYER_TARGET_CHANGED and not watch.NAME_PLATE_UNIT_ADDED)
+    cfg.note = "intstart\nAnna\nintend"
+    handler(nil, "ENCOUNTER_START")
+    assert(watch.UNIT_SPELLCAST_START == "focus", "a line without a boss counts the focus's casts")
+    exists.boss2 = true
+    handler(nil, "INSTANCE_ENCOUNTER_ENGAGE_UNIT")
+    assert(watch.UNIT_SPELLCAST_START == "boss2")
+    handler(nil, "ENCOUNTER_END")
 end
 do
     local file = "NaowhForever_RaidTools/Cooldowns/RaidCDs.lua"

@@ -252,5 +252,8 @@ NaowhForever_RaidTools/
   cooldown is timed from the cooldown left.
 - A kick block line can start with a label ending in a colon (Boss1: to Boss5:, Focus:); names never
   contain one. Lines without one go in order from boss2. A name typed with a realm matches on the name.
+  Forever has no `boss1` to `boss5`, so Boss1 is the fight's boss by the reminders' own boss check, on a
+  nameplate, the target or the focus, and every other line counts casts on the player's focus. A boss unit is
+  still used where the game has one.
   The box times a cast from `UnitCastingDuration`, a duration object, since `UnitCastingInfo`'s times can
   be secret. Packed for sending, lines are joined by `/`, which no name can contain.
