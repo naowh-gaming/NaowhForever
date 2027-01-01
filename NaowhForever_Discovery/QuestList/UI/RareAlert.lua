@@ -10,6 +10,7 @@ local Sounds = Completo.Sounds
 local Card = Completo.AlertCard
 
 local AGAIN_AFTER = 300
+local HIDDEN, HIDDEN_AGAIN = "hidden", 60
 local FADE = 0.3
 local DEFAULT_Y = 260
 local PERCENT = C.PERCENT
@@ -29,7 +30,7 @@ local TEXT_CLOSE = ns.L("Right-click to close it.")
 
 local alert, holder, target
 local shownNpc, shownGuid
-local alerted = {}
+local alerted, hiddenUnits = {}, {}
 local events = CreateFrame("Frame")
 
 local RareAlert = {}
@@ -70,14 +71,16 @@ end
 
 local function TargetName()
     local seen = alert.seen
-    if alert.preview or not (seen and seen.name) then return nil end
+    if alert.preview or not seen or R.IsSecret(seen.name) or not seen.name then return nil end
     return (seen.name:gsub("%c", ""))
 end
 
 local function ShowTip()
     local soft = T.accentSoft
+    local name = alert.name:GetText()
+    if R.IsSecret(name) then name = nil end
     GameTooltip:SetOwner(alert, "ANCHOR_TOP")
-    GameTooltip:SetText(alert.name:GetText() or TEXT_RARE, 1, 1, 1)
+    GameTooltip:SetText(name or TEXT_RARE, 1, 1, 1)
     GameTooltip:AddLine(TEXT_CLOSE, soft.r, soft.g, soft.b)
     GameTooltip:Show()
 end
@@ -244,13 +247,11 @@ local function Retap(unit)
     Card.Paint(alert, seen)
 end
 
-local function RareGuid(unit)
+local function RareKind(unit)
     if not UnitExists(unit) then return nil end
     local kind = UnitClassification(unit)
     if R.IsSecret(kind) or not RARE[kind] then return nil end
-    local guid = UnitGUID(unit)
-    if R.IsSecret(guid) or not guid then return nil end
-    return guid, kind
+    return kind
 end
 
 local function Hostile(unit)
@@ -265,9 +266,38 @@ local function Follow(unit, npc, guid)
     if guid == shownGuid then Retap(unit) end
 end
 
+local function StillSeen()
+    for unit in pairs(hiddenUnits) do
+        if RareKind(unit) and Hostile(unit) then return true end
+    end
+    return false
+end
+
+local function LoseHidden(unit)
+    if not hiddenUnits[unit] then return end
+    hiddenUnits[unit] = nil
+    if unit == "target" then events:UnregisterEvent("UNIT_HEALTH") end
+    alerted[HIDDEN] = GetTime()
+end
+
+local function CheckHidden(unit, kind)
+    if not Hostile(unit) or ns.JournalRareHere and ns.JournalRareHere() then return end
+    local now, last = GetTime(), alerted[HIDDEN]
+    local due = not last or now - last > HIDDEN_AGAIN and not StillSeen()
+    alerted[HIDDEN] = now
+    if unit ~= "mouseover" then hiddenUnits[unit] = true end
+    if unit == "target" then events:RegisterUnitEvent("UNIT_HEALTH", "target") end
+    if not due then return end
+    local level = UnitLevel(unit)
+    if R.IsSecret(level) then level = nil end
+    ShowAlert({ name = UnitName(unit), level = level, elite = kind == "rareelite" })
+end
+
 local function Check(unit)
-    local guid, kind = RareGuid(unit)
-    if not guid then return end
+    local kind = RareKind(unit)
+    if not kind then return end
+    local guid = UnitGUID(unit)
+    if R.IsSecret(guid) then return CheckHidden(unit, kind) end
     local npc = R.NpcOf(guid)
     if not npc or not Hostile(unit) then return end
     if ns.JournalRareHere and ns.JournalRareHere(npc) then return end
@@ -337,8 +367,13 @@ local function OnEvent(_, event, unit, onMinimap)
         OnFlags(unit)
     elseif event == "NAME_PLATE_UNIT_ADDED" then
         Check(unit)
+    elseif event == "NAME_PLATE_UNIT_REMOVED" then
+        LoseHidden(unit)
     elseif event == "PLAYER_TARGET_CHANGED" then
+        LoseHidden("target")
         Check("target")
+    elseif event == "UNIT_HEALTH" then
+        if not Hostile("target") then LoseHidden("target") end
     elseif event == "UPDATE_MOUSEOVER_UNIT" then
         Check("mouseover")
     elseif event == "VIGNETTE_MINIMAP_UPDATED" then
@@ -365,6 +400,7 @@ local function Apply()
         return
     end
     events:RegisterEvent("NAME_PLATE_UNIT_ADDED")
+    events:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
     events:RegisterEvent("PLAYER_TARGET_CHANGED")
     events:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
     if C_VignetteInfo and C_VignetteInfo.GetVignetteInfo then

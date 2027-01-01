@@ -430,10 +430,19 @@ quest and creature pages. Do not edit them by hand: change the tool and run it a
 - Every unit value read for rares (GUID, dead, tapped, classification, name, level,
   loot links and sources, minimap marks) can be a secret value: each is checked with
   `issecretvalue` before it is compared or used, and a secret one is skipped.
+- In a dungeon a creature's GUID and name are secret (the Dungeon Journal's README, Why), so there the
+  game's rare mark alone brings the alert. The card draws the name without reading it, in all the room a
+  name has as its width is secret too, and has no kill note, pin or targeting button. Such rares cannot be
+  told apart: they alert again once none has been seen for `HIDDEN_AGAIN` (60 seconds), and one whose
+  nameplate is still up or that is your target counts as seen until it dies (`UNIT_HEALTH`, listened to
+  only while a hidden rare is your target).
+- A hidden rare's card has the star, not its portrait: a model's `SetUnit` is
+  `RequiresDeclassifiedUnitIdentity`, an error for a creature whose identity is secret.
+- The card's name is cleared (`ClearText`) before each new one: a font string stays secret after a secret text.
 - A rare's waypoint goes to the spawn spot or patrol dot nearest you while you are on its map,
   else to where it spawns most (its first spot).
 - Inside a dungeon, a rare the Dungeon Journal's Rare Alert covers there is left to it
-  (`ns.JournalRareHere`), so one rare never brings two alerts.
+  (`ns.JournalRareHere`, with no NPC ID for a hidden one), so one rare never brings two alerts.
 - Rare Alerts check a unit's classification first, before anything that makes a string, since
   every nameplate comes through. Any creature the game calls rare counts, in the data or not.
 - `AGAIN_AFTER` is 300: each rare alerts once in five minutes, not every time its nameplate comes

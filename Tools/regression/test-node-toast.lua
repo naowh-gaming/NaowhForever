@@ -11,6 +11,7 @@ local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
 
 local function Noop() end
+local SECRET = {}
 local timers = {}
 local frames = {}
 local boot, skillEvents
@@ -18,7 +19,7 @@ local locale = "enUS"
 
 local regionMethods = {
     SetText = function(r, text) r.text = text end,
-    GetStringHeight = function() return 14 end,
+    GetStringHeight = function(r) return r.text == SECRET and SECRET or 14 end,
     SetTexture = function(r, texture) r.texture = texture end,
     SetShown = function(r, on) r.shown = on and true or false end,
     Show = function(r) r.shown = true end,
@@ -108,6 +109,7 @@ local env = setmetatable({
     CreateColor = function(r, g, b, a) return { r = r, g = g, b = b, a = a } end,
     wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
     GetLocale = function() return locale end,
+    issecretvalue = function(v) return v == SECRET end,
     C_TooltipInfo = {},
     C_Timer = { After = function(seconds, fn) timers[#timers + 1] = { seconds = seconds, fn = fn } end },
     C_Item = { GetItemIconByID = function(id) return "item:" .. id end },
@@ -256,6 +258,9 @@ RunNext()
 local other = ns.Shared.Parts.Toast({ name = "OtherToast", width = 300, icons = 0, store = Store({}), posKey = "pos",
     buttons = {} })
 ns.Shared.Parts.FillToast(other, "Other", "Another toast.", {})
+local height = other.height
+ns.Shared.Parts.FillToast(other, SECRET, "Another toast.", {})
+check("a secret title is drawn at the last title's height", other.title.text == SECRET and other.height == height)
 banner:Show()
 skills.herb = 100
 SkillUp()

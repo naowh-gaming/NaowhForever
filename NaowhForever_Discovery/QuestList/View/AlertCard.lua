@@ -136,9 +136,11 @@ end
 
 local function PaintName(f, seen)
     local room = W - PAD * NAME_PADS - ICON - PIN_ROOM
+    f.name:ClearText()
     f.name:SetWidth(0)
     f.name:SetText(seen.name)
-    f.name:SetWidth(math.min(f.name:GetStringWidth() + 1, room))
+    local width = f.name:GetStringWidth()
+    f.name:SetWidth(R.IsSecret(width) and room or math.min(width + 1, room))
 end
 
 local function PaintSpot(f, seen)
