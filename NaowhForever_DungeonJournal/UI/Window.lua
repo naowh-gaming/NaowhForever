@@ -532,8 +532,10 @@ local function PlaceSearch()
     search:SetHeight(new and TAB_H or SEARCH_H)
     if not new then return end
     search:ClearAllPoints()
+    local favourites = window.favourites
     search:SetPoint("LEFT", window.tabBar, "RIGHT", BAR_SEARCH_GAP, 0)
-    search:SetPoint("RIGHT", window.filters, "LEFT", -BAR_SEARCH_GAP, 0)
+    search:SetPoint("RIGHT", favourites and favourites:IsShown() and favourites or window.recent, "LEFT",
+        -BAR_SEARCH_GAP, 0)
 end
 
 local function PlaceBar(new)
@@ -573,8 +575,7 @@ local function PlaceBar(new)
     end
     listFrame:SetPoint("BOTTOMLEFT", PAD, FOOTER + PAD)
     Parts.SetTabs(tabs, barTabs)
-    window.recent:SetShown(not new)
-    if window.favourites then window.favourites:SetShown(J.Favourites.On() and not new) end
+    window.recent:SetPoint("RIGHT", new and window.filters or window.listToggle, "LEFT", -BAR_GAP, 0)
     Filters.Paint()
     PlaceSearch()
     if shownTab then Parts.PaintTabs(tabs, finding and new and finding or shownTab) end
@@ -670,9 +671,7 @@ local function PlaceFavourites()
         window.favourites = J.FavouritesPanel.Button(window, ShowFavourite)
         window.favourites:SetPoint("RIGHT", window.recent, "LEFT", -BAR_GAP, 0)
     end
-    if window.favourites then
-        window.favourites:SetShown(on and not S.Get("newLayout"))
-    end
+    if window.favourites then window.favourites:SetShown(on) end
     PlaceSearch()
     PlaceFinder()
 end
@@ -686,7 +685,6 @@ local function BuildTitleBar()
     window.listToggle:SetScript("OnEnter", ToggleEnter)
     window.listToggle:SetPoint("RIGHT", window.filters, "LEFT", -BAR_GAP, 0)
     window.recent = J.Recent.Button(window, Select)
-    window.recent:SetPoint("RIGHT", window.listToggle, "LEFT", -BAR_GAP, 0)
     window.back = Parts.Link(window, BackClicked, true)
     window.back:SetPoint("LEFT", window.title, "RIGHT", BACK_GAP, -BACK_DROP)
     window.back:Hide()

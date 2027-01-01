@@ -5803,6 +5803,33 @@ do
     listed.scripts.OnClick(listed)
     check("a click opens its dungeon", rawget(Row(), "shown") ~= false)
 
+    local recent
+    for _, frame in ipairs(state.made) do
+        local icon = rawget(frame, "icon")
+        if type(icon) == "table" and rawget(icon, "texture") == J.Style.CLOCK and frame.scripts.OnClick then
+            recent = frame
+        end
+    end
+    local portraits = rawget(_G, "SetPortraitTextureFromCreatureDisplayID")
+    _G.RequestRaidInfo, _G.GetNumSavedInstances = function() end, function() return 0 end
+    _G.SetPortraitTextureFromCreatureDisplayID = function() end
+    local ends = {}
+    function state.searchBox.SetPoint(_, point, to) ends[point] = to end
+    S.Set("newLayout", true)
+    check("New Layout keeps Recent and Favourites on the title bar", recent:IsShown() and button:IsShown())
+    check("the search ends at Favourites", ends.RIGHT == button)
+    S.Set("favourites", false)
+    check("or at Recent without it", ends.RIGHT == recent and not button:IsShown())
+    S.Set("favourites", true)
+    check("and makes room again", ends.RIGHT == button and button:IsShown())
+    button.scripts.OnClick(button)
+    listed.scripts.OnClick(listed)
+    check("a favourite opens its dungeon there too", J.DungeonPane.shown)
+    S.Set("newLayout", false)
+    rawset(state.searchBox, "SetPoint", nil)
+    _G.SetPortraitTextureFromCreatureDisplayID = portraits
+    _G.RequestRaidInfo, _G.GetNumSavedInstances = nil, nil
+
     state.instance = { id = 36, name = "The Deadmines" }
     local printed = #state.printed
     listener.scripts.OnEvent(listener, "PLAYER_ENTERING_WORLD", false, false)

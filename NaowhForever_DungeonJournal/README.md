@@ -129,8 +129,8 @@ NaowhForever_DungeonJournal/
     Home.lua           New Layout's first page: every dungeon, or every raid on the Raids tab, as a card on its painting, grouped by your level
     FactionList.lua    the window's list on the Reputation and PvP tabs
     FactionHome.lua    New Layout's Reputation page: every faction as a card under its group
-    Recent.lua         Recent on the window's title bar, not in New Layout: this character's latest kills and loot
-    FavouritesPanel.lua Favourites on the window's title bar, not in New Layout: each favourite, where it drops, a tick once you have it
+    Recent.lua         Recent on the window's title bar: this character's latest kills and loot
+    FavouritesPanel.lua Favourites on the window's title bar: each favourite, where it drops, a tick once you have it
     FiltersMenu.lua    the title bar's Filters icon and its menu
     FactionSwitch.lua  the Alliance and Horde switch beside the search
     RunsPage.lua       the Runs tab: your runs by dungeon or best times, the character's totals, and the picked run's times, splits, loot and the rest
