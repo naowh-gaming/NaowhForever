@@ -4217,6 +4217,8 @@ L["Once you are max level, the quest tracker lists only the dungeon's quests in 
 L["Skip Cinematics"] = "동영상 건너뛰기"
 L["Skip Grey Quests"] = "회색 퀘스트 건너뛰기"
 L["Accept Quests and Pick Quests From NPCs leave grey quests for you to take by hand."] = "퀘스트 수락과 NPC 대화 선택지 자동 선택이 회색 퀘스트는 직접 받도록 남겨 둡니다."
+L["Skip Repeatable Quests"] = "반복 퀘스트 건너뛰기"
+L["Leaves repeatable quests, such as cloth donations, for you to open and hand in."] = "옷감 기부 같은 반복 퀘스트는 직접 열어 반납하도록 남겨 둡니다."
 L["Skip If Nothing Happened"] = "아무 일도 없으면 건너뛰기"
 L["Skip it, or lower the number of crafts.|r"] = "건너뛰거나 제작 횟수를 줄이세요.|r"
 L["Skip Loot Confirmations"] = "전리품 확인 건너뛰기"

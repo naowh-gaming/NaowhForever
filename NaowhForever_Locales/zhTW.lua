@@ -4219,6 +4219,8 @@ L["Once you are max level, the quest tracker lists only the dungeon's quests in 
 L["Skip Cinematics"] = "略過過場動畫"
 L["Skip Grey Quests"] = "略過灰色任務"
 L["Accept Quests and Pick Quests From NPCs leave grey quests for you to take by hand."] = "接受任務和從 NPC 選擇任務會略過灰色任務，留給你手動接取。"
+L["Skip Repeatable Quests"] = "略過可重複任務"
+L["Leaves repeatable quests, such as cloth donations, for you to open and hand in."] = "將可重複任務（例如捐獻布料）留給你自己開啟並交付。"
 L["Skip If Nothing Happened"] = "沒有收穫時略過"
 L["Skip it, or lower the number of crafts.|r"] = "略過它，或降低製作次數。|r"
 L["Skip Loot Confirmations"] = "略過拾取確認"

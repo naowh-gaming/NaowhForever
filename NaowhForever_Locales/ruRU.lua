@@ -4217,6 +4217,8 @@ L["Once you are max level, the quest tracker lists only the dungeon's quests in 
 L["Skip Cinematics"] = "Пропускать видеоролики"
 L["Skip Grey Quests"] = "Пропускать серые задания"
 L["Accept Quests and Pick Quests From NPCs leave grey quests for you to take by hand."] = "«Принимать задания» и «Выбирать задания у NPC» оставляют серые задания, чтобы вы брали их сами."
+L["Skip Repeatable Quests"] = "Пропускать повторяемые задания"
+L["Leaves repeatable quests, such as cloth donations, for you to open and hand in."] = "Оставляет повторяемые задания, например сдачу ткани, чтобы вы открывали и сдавали их сами."
 L["Skip If Nothing Happened"] = "Пропускать, если ничего не произошло"
 L["Skip it, or lower the number of crafts.|r"] = "Пропустите или уменьшите число изделий.|r"
 L["Skip Loot Confirmations"] = "Пропускать подтверждения добычи"

@@ -5,7 +5,7 @@ local S = ns.QoLSettings
 
 local CLASS = select(2, UnitClass("player"))
 local CHOICE_ITEM_ID = 6
-local QUEST_ID_ANSWER = 5
+local REPEATABLE_ANSWER, QUEST_ID_ANSWER = 3, 5
 local SKIP_HELD = { ALT = IsAltKeyDown, CTRL = IsControlKeyDown, SHIFT = IsShiftKeyDown }
 local AUTO_EVENTS = { "QUEST_DETAIL", "QUEST_ACCEPT_CONFIRM", "QUEST_PROGRESS", "QUEST_COMPLETE",
     "QUEST_GREETING", "GOSSIP_SHOW" }
@@ -175,17 +175,25 @@ local function DroppedOffer(index)
     return ns.DroppedForBreadcrumb and Dropped(select(QUEST_ID_ANSWER, GetAvailableQuestInfo(index)))
 end
 
+local function SkipsRepeatable()
+    return On("questTurnIn") and S.Get("questSkipRepeatable")
+end
+
 local function PickFromGreeting()
+    local skipRepeatable = SkipsRepeatable()
     if On("questTurnIn") then
         for i = 1, GetNumActiveQuests() do
             local _, isComplete = GetActiveTitle(i)
-            if isComplete then return SelectActiveQuest(i) end
+            if isComplete and not (skipRepeatable and C_QuestLog.IsRepeatableQuest(GetActiveQuestID(i))) then
+                return SelectActiveQuest(i)
+            end
         end
     end
     if On("questAccept") then
         local skipGrey = S.Get("questSkipGrey")
         for i = 1, GetNumAvailableQuests() do
-            if not (skipGrey and GetAvailableQuestInfo(i)) and not DroppedOffer(i) then
+            if not (skipGrey and GetAvailableQuestInfo(i)) and not DroppedOffer(i)
+                and not (skipRepeatable and select(REPEATABLE_ANSWER, GetAvailableQuestInfo(i))) then
                 return SelectAvailableQuest(i)
             end
         end
@@ -193,9 +201,11 @@ local function PickFromGreeting()
 end
 
 local function PickFromGossip()
+    local skipRepeatable = SkipsRepeatable()
     if On("questTurnIn") then
         for _, quest in ipairs(C_GossipInfo.GetActiveQuests()) do
-            if quest.isComplete and quest.questID then
+            if quest.isComplete and quest.questID
+                and not (skipRepeatable and C_QuestLog.IsRepeatableQuest(quest.questID)) then
                 return C_GossipInfo.SelectActiveQuest(quest.questID)
             end
         end
@@ -203,7 +213,8 @@ local function PickFromGossip()
     if On("questAccept") then
         local skipGrey = S.Get("questSkipGrey")
         for _, quest in ipairs(C_GossipInfo.GetAvailableQuests()) do
-            if quest.questID and not (skipGrey and quest.isTrivial) and not Dropped(quest.questID) then
+            if quest.questID and not (skipGrey and quest.isTrivial) and not Dropped(quest.questID)
+                and not (skipRepeatable and C_QuestLog.IsRepeatableQuest(quest.questID)) then
                 return C_GossipInfo.SelectAvailableQuest(quest.questID)
             end
         end
@@ -252,6 +263,10 @@ local function OnGossip()
     AutoGossip()
 end
 
+local function LeftRepeatable()
+    return SkipsRepeatable() and C_QuestLog.IsRepeatableQuest(GetQuestID())
+end
+
 local HANDLERS = {}
 
 function HANDLERS.QUEST_ACCEPTED(questID)
@@ -275,11 +290,11 @@ function HANDLERS.QUEST_ACCEPT_CONFIRM()
 end
 
 function HANDLERS.QUEST_PROGRESS()
-    if On("questTurnIn") and IsQuestCompletable() then CompleteQuest() end
+    if On("questTurnIn") and IsQuestCompletable() and not LeftRepeatable() then CompleteQuest() end
 end
 
 function HANDLERS.QUEST_COMPLETE()
-    if not On("questTurnIn") or (GetQuestMoneyToGet() or 0) > 0 then return end
+    if not On("questTurnIn") or (GetQuestMoneyToGet() or 0) > 0 or LeftRepeatable() then return end
     local choices = GetNumQuestChoices()
     local pick = choices > 1 and PickedChoice()
     if choices <= 1 or pick then GetQuestReward(pick or choices) end
@@ -357,6 +372,8 @@ page:Card({
               .. "or the first quest on offer. Works with the two options above." },
         { key = "questSkipGrey", label = "Skip Grey Quests", toggle = true, needs = "questAccept",
           help = "Accept Quests and Pick Quests From NPCs leave grey quests for you to take by hand." },
+        { key = "questSkipRepeatable", label = "Skip Repeatable Quests", toggle = true, needs = "questTurnIn",
+          help = "Leaves repeatable quests, such as cloth donations, for you to open and hand in." },
         { key = "questRewardPicks", label = "Saved Quest Rewards", toggle = true,
           needs = ns.GamepadFree, why = ns.GamepadWhy,
           help = "Alt-click a reward you can choose, in the quest log or at the quest giver, to save "

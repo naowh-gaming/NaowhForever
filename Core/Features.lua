@@ -34,6 +34,7 @@ ns.FEATURES = {
         questTurnIn = true,
         questGossip = true,
         questSkipGrey = false,
+        questSkipRepeatable = true,
         questRewardPicks = true,
         questShare = true,
         gossipAuto = false,

@@ -4217,6 +4217,8 @@ L["Once you are max level, the quest tracker lists only the dungeon's quests in 
 L["Skip Cinematics"] = "Salta filmati"
 L["Skip Grey Quests"] = "Salta missioni grigie"
 L["Accept Quests and Pick Quests From NPCs leave grey quests for you to take by hand."] = "Accetta missioni e Scegli le missioni dai PNG lasciano le missioni grigie, da prendere a mano."
+L["Skip Repeatable Quests"] = "Salta missioni ripetibili"
+L["Leaves repeatable quests, such as cloth donations, for you to open and hand in."] = "Lascia a te le missioni ripetibili, come le donazioni di stoffa, da aprire e consegnare a mano."
 L["Skip If Nothing Happened"] = "Salta se non è successo nulla"
 L["Skip it, or lower the number of crafts.|r"] = "Saltalo, o riduci il numero di creazioni.|r"
 L["Skip Loot Confirmations"] = "Salta conferme del bottino"

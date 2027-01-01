@@ -5384,6 +5384,8 @@ L["Once you are max level, the quest tracker lists only the dungeon's quests in 
 L["Skip Cinematics"] = true
 L["Skip Grey Quests"] = true
 L["Accept Quests and Pick Quests From NPCs leave grey quests for you to take by hand."] = true
+L["Skip Repeatable Quests"] = true
+L["Leaves repeatable quests, such as cloth donations, for you to open and hand in."] = true
 L["Skip If Nothing Happened"] = true
 L["Skip it, or lower the number of crafts.|r"] = true
 L["Skip Loot Confirmations"] = true
