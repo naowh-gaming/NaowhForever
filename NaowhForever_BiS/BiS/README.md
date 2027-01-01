@@ -371,7 +371,10 @@ your Second List: what Bag Space, Destroy Cheapest, the Scrap Marker and Disench
   `DRESSING_ROOM_STRATA`, and goes back to its own layer when either closes. Under the window, a
   Ctrl-click opened it out of sight, and its model cut holes in the paperdoll's: the game draws
   models by depth, whatever their frames' layers. `SetAllowOverlappedModels` is what the game's own
-  shop scenes set to draw over other models.
+  shop scenes set to draw over other models. The box that edits a custom set's name is a DIALOG one
+  that does not come to the front by itself, so it is lifted to `NAME_BOX_STRATA` along with it. The
+  Dressing Room is not put on the window's own layer: a click on the window brings it to the front,
+  and a second Ctrl-click does not show the Dressing Room again.
 - In Now, hovering a slot tries your BiS on the model, while its tooltip shows what you wear, as the
   icon does, with your picks under it.
 - Handing the screen to the Dungeon Journal or the world map (Run Next, a source) puts the window

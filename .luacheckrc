@@ -183,7 +183,7 @@ read_globals = {
     "UnitLevel", "UnitName", "UnitPower", "UnitPowerMax", "UnitPowerPercent", "UnitNameFromGUID", "UnitOnTaxi", "UnitPosition", "UnitRace", "UnitStat",
     "UnitSpellTargetClass", "UnitSpellTargetName",
     "UnitXP", "UnitXPMax", "UnregisterStateDriver",
-    "UpdateAddOnMemoryUsage", "UpdateContainerFrameAnchors", "UpdateUIPanelPositions", "WHITE_FONT_COLOR", "GRAY_FONT_COLOR", "wipe", "WorldFrame", "WorldMapFrame",
+    "UpdateAddOnMemoryUsage", "UpdateContainerFrameAnchors", "UpdateUIPanelPositions", "WHITE_FONT_COLOR", "GRAY_FONT_COLOR", "wipe", "WardrobeCustomSetEditFrame", "WorldFrame", "WorldMapFrame",
     "ZoneTextFrame",
     "ClickSendMailItemButton", "GetInboxHeaderInfo", "GetInboxItem", "GetInboxNumItems",
     "GetInboxInvoiceInfo", "GetInboxItemLink", "GetBuybackItemInfo", "AUCTION_SOLD_MAIL_SUBJECT",

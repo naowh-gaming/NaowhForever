@@ -68,11 +68,16 @@ function Frame(parent)
     return setmetatable({ scripts = {}, hooks = {}, events = {}, parent = parent }, META)
 end
 
+local function Layered(strata)
+    local frame = Frame()
+    frame.shown, frame.strata = false, strata
+    frame.GetFrameStrata = function(f) return f.strata end
+    frame.SetFrameStrata = function(f, to) f.strata = to end
+    return frame
+end
+
 local function DressingRoom()
-    local room = Frame()
-    room.shown, room.strata = false, "MEDIUM"
-    room.GetFrameStrata = function(f) return f.strata end
-    room.SetFrameStrata = function(f, strata) f.strata = strata end
+    local room = Layered("MEDIUM")
     room.ModelScene = { SetAllowOverlappedModels = function(f, allow) f.overlaps = allow end }
     return room
 end
@@ -90,7 +95,8 @@ local INVTYPE = { [1] = "INVTYPE_HEAD", [2] = "INVTYPE_NECK", [3] = "INVTYPE_SHO
     [18] = "INVTYPE_RANGEDRIGHT" }
 
 local function Fixture()
-    local state = { account = {}, printed = {}, worn = {}, frames = {}, timers = {}, dressingRoom = DressingRoom() }
+    local state = { account = {}, printed = {}, worn = {}, frames = {}, timers = {}, dressingRoom = DressingRoom(),
+        nameBox = Layered("DIALOG") }
     local values = { bis = true, bisTooltip = true, bisLootAlert = false, bisWindowAlpha = 1,
         bisAlertFor = "all", bisAlertChat = true, bisAlertBadge = true, bisToast = true,
         bisDropSound = "game:raidwarning", bisYoursSound = "game:epicloot", bisToastScale = 1, bisToastTime = 6, bisAutoAhead = 5,
@@ -306,6 +312,7 @@ local function Fixture()
         GameTooltip = Frame(),
         WorldMapFrame = Frame(),
         DressUpFrame = state.dressingRoom,
+        WardrobeCustomSetEditFrame = state.nameBox,
         GameTooltip_Hide = NOTHING,
         GameTooltip_SuppressAutomaticCompareItem = function(tip) tip.suppressAutomaticCompareItem = true end,
         UIParent = Frame(),
@@ -455,23 +462,25 @@ local doll = head:GetParent()
 
 -- The Dressing Room, which a Ctrl-click opens: over the window while both are open.
 local room = state.dressingRoom
-local function RoomIs(strata, overlaps)
+local function RoomIs(strata, overlaps, nameBox)
     return room.strata == strata and (room.ModelScene.overlaps or false) == overlaps
+        and state.nameBox.strata == nameBox
 end
-check("the Dressing Room keeps its layer while closed", RoomIs("MEDIUM", false))
+check("the Dressing Room keeps its layer while closed", RoomIs("MEDIUM", false, "DIALOG"))
 room:Show()
 room.hooks.OnShow(room)
-check("opened with the window up, it is lifted over it and its model drawn whole", RoomIs("DIALOG", true))
+check("opened with the window up, it is lifted over it, with the box that names a custom set over it",
+    RoomIs("DIALOG", true, "FULLSCREEN"))
 doll:Hide()
 doll.scripts.OnHide(doll)
-check("closing the window puts it back", RoomIs("MEDIUM", false))
+check("closing the window puts both back", RoomIs("MEDIUM", false, "DIALOG"))
 doll:Show()
 doll.scripts.OnShow(doll)
-check("opening the window with it up lifts it too", RoomIs("DIALOG", true))
+check("opening the window with it up lifts them too", RoomIs("DIALOG", true, "FULLSCREEN"))
 doll.scripts.OnShow(doll)
 room:Hide()
 room.hooks.OnHide(room)
-check("closing it puts it back on the layer it came from", RoomIs("MEDIUM", false))
+check("closing it puts both back on the layers they came from", RoomIs("MEDIUM", false, "DIALOG"))
 check("the spec and look tabs measure their names again once the font answers",
     doll:GetParent().specs.buttons[1].text.w > 1 and doll.looks.buttons[2].text.w > 1)
 -- One item worn, at 20; every BiS at 25: the Gear Score of each (its own test has the formula).
