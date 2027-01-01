@@ -59,13 +59,19 @@ local SUBZONES = {
     ["Halls of Destruction"] = "DireMaulNorth",
     ["Gordok's Seat"] = "DireMaulNorth",
 }
+local DOOR_RANGE, PORTAL_RANGE = 350, 25
+local WING_PORTALS = {
+    ScarletMonasteryGraveyard = { map = 1420, x = 84.80, y = 30.31 },
+    ScarletMonasteryLibrary = { map = 1420, x = 85.38, y = 32.46 },
+    ScarletMonasteryArmory = { map = 1420, x = 85.70, y = 31.85 },
+    ScarletMonasteryCathedral = { map = 1420, x = 85.29, y = 30.28 },
+}
 local SPLITS = { DireMaul = { english = "Dire Maul", into = { "DireMaulEast", "DireMaulWest", "DireMaulNorth" } } }
 local SPLIT_DONE_KEY = "journalSplitDone"
 local RECORD_STORES = { "journalRuns", "journalLoot" }
 local TRASH_KEY, PINS_KEY, BIS_KEY = "journalTrash", "journalMapPins", "bisLists"
 local ENTRANCE_KEY = "entrance"
 local WING_KEY = "journalWing"
-local DOOR_RANGE = 350
 local MOVED_WING = 1
 local TEXT_ADDON = "NaowhForever_DungeonJournalText"
 
@@ -350,10 +356,12 @@ local function InFront(key, list)
 end
 
 local function DoorWing(list)
-    local best, nearest = nil, DOOR_RANGE
+    local best
+    local nearest = WING_PORTALS[list[1].key] and PORTAL_RANGE or DOOR_RANGE
     local percent = J.C.PERCENT
     for _, dungeon in ipairs(list) do
-        for _, door in ipairs(dungeon.doors or { dungeon.entrance }) do
+        local portal = WING_PORTALS[dungeon.key]
+        for _, door in ipairs(not portal and dungeon.doors or { portal or dungeon.entrance }) do
             local c, pos = C_Map.GetWorldPosFromMapPos(door.map, CreateVector2D(door.x / percent, door.y / percent))
             if c == cameFrom.c then
                 local dx, dy = pos.x - cameFrom.x, pos.y - cameFrom.y
@@ -604,10 +612,10 @@ function J.Current()
         cameFrom = nil
     end
     local subzone = GetSubZoneText()
+    local room = SUBZONES[J.Names and J.Names.subzones[subzone] or subzone]
     local seen = J.CharacterData(WING_KEY)
-    local key = seen and seen[id] or WING_MAPS[C_Map.GetBestMapForUnit("player")]
-        or SUBZONES[J.Names and J.Names.subzones[subzone] or subzone]
-        or lastWing[id]
+    if room and seen and seen[id] then seen[id] = room end
+    local key = seen and seen[id] or WING_MAPS[C_Map.GetBestMapForUnit("player")] or room or lastWing[id]
     lastWing[id] = key
     if not key or list[1].key == key then return list end
     return InFront(key, list)

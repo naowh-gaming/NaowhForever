@@ -877,8 +877,8 @@ in the pull request it opens.
 - `J.OPTION_GROUPS` is the one list the Filters menu and the settings page are built from, so
   both offer the same switches in the same words, and either changes the other.
 - Dungeons sharing one instance (Scarlet Monastery's wings, Lower and Upper Blackrock Spire, Dire
-  Maul's East, West and North) are told apart first by the door you came in by, a boss you pull or a mob
-  you have met there, the latest of them (`Wings.lua`: a Scarlet Monastery boss or trash, or a Dire Maul
+  Maul's East, West and North) are told apart first by the door you came in by, a boss you pull, a mob
+  you have met there or, once one of those is known, a room with a name, the latest of them (`Wings.lua`: a Scarlet Monastery boss or trash, or a Dire Maul
   boss, in `Data/WingNpcs.lua`, pulled, seen on a nameplate, targeted or killed), then by the map you stand on (`WING_MAPS`, Scarlet Monastery's 302 to 305,
   Dire Maul's floors 235 to 240 by UiMapGroupMember), else by the subzone (`SUBZONES`), else by
   the one last told apart in that instance, forgotten when you leave; before any, the data's
@@ -903,8 +903,11 @@ in the pull request it opens.
   screen starts (`J.NoteDoor` on `LOADING_SCREEN_ENABLED`), as inside there is none to read, and the first
   `J.Current()` inside takes the wing whose `entrance` or `doors` spot is nearest. `DOOR_RANGE` (350 yards) is
   that wide because East has a third portal, 300 yards from the nearest door listed; each of Classic Era's six Dire Maul
-  portals is nearest to its own wing. Wings that share one spot (Scarlet Monastery's, Blackrock Spire's halves) tie,
-  and a tie names none. Being summoned in names none either, so the first boss pulled does, by its encounter
+  portals is nearest to its own wing. Scarlet Monastery's four doors stand 22 to 70 yards apart behind the one `entrance` its
+  map pin and waypoint use, so they are listed apart (`WING_PORTALS`) and count only within `PORTAL_RANGE` (25 yards):
+  from further off you were summoned in. They are Classic Era's portal triggers on Forever's map, as Forever's own table lists
+  none outside. Library and Armory are the closest at 23 yards, so a named room puts a wrong door right.
+  Blackrock Spire's halves share one door, so they tie, and a tie names none. Being summoned in names none either, so the first boss pulled does, by its encounter
   ID, which stays readable in there.
 - The wing is kept per character (`journalWing`: instance ID -> dungeon key), as a reload inside would otherwise
   move a run with no boss dead back to East. It is forgotten when a loading screen ends anywhere but in that
