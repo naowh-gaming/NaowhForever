@@ -222,8 +222,6 @@ local function Unwatch()
     HideBox()
 end
 
--- Forever has no boss1 to boss5, so Boss1 is the fight's boss wherever it is in sight, and any other line is the
--- player's focus. Nameplates go first: their unit stays on one mob when the player changes target.
 local function Find(gone)
     if wanted == "focus" or UnitExists(wanted) then return wanted end
     if wanted ~= THE_BOSS then return "focus" end
@@ -306,7 +304,6 @@ events:SetScript("OnEvent", function(_, event, token)
     if not watching and event ~= "ENCOUNTER_START" then return end
     if event == "ENCOUNTER_START" then
         if select(2, GetInstanceInfo()) ~= "raid" or not Watch() then return end
-        -- A frame later the reminders know which NPCs are this fight's bosses.
         C_Timer.After(0, function()
             if watching and Follow() then ShowSeen() end
         end)

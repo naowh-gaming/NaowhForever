@@ -74,7 +74,6 @@ local function BossesOf(encounterID)
     end
 end
 
--- How surely the unit is this fight's boss, 0 when it is none.
 function Engine.BossRank(unit)
     local guid = UnitGUID(unit)
     if Readable(guid) then
