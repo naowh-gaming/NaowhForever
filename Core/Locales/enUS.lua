@@ -8443,6 +8443,7 @@ L["The price is %s each. Confirm to buy."] = true
 L["The price went up to %s each. Confirm only if you still want it."] = true
 L["Bought %d."] = true
 L["The purchase did not go through."] = true
+L["Not confirmed yet. Check your mail."] = true
 L["Not enough is left at that price. Pick it again for new listings."] = true
 L["Listed"] = true
 L["Search by name or category, or pick from your Shopping List, and buy it."] = true

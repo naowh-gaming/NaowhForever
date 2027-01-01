@@ -169,13 +169,15 @@ Check("nor does a purchase the game refuses", pane.note.text == "The purchase di
 Check("and its quote is let go, as Blizzard's dialog does", t.purchases[#t.purchases].step == "cancel")
 BuyAll(lines[1])
 t.RunTimers()
-Check("nor one the game never answers", not t.M.Purchase.Busy())
+Check("nor one the game never answers", pane.note.text == "The purchase did not go through."
+    and not t.M.Purchase.Busy())
 BuyAll(lines[1])
 t.Fire("COMMODITY_PRICE_UPDATED", 480, 2400)
 t.confirms[#t.confirms].yes()
 t.RunTimers()
 Check("a confirmed purchase the game is slow to answer is let go but not cancelled", not t.M.Purchase.Busy()
     and t.purchases[#t.purchases].step == "confirm")
+Check("and the head says it is not confirmed, not that it failed", pane.note.text == "Not confirmed yet. Check your mail.")
 local started = #t.purchases
 lines[2].buy.click()
 local prompt = t.prompts[#t.prompts]

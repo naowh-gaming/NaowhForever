@@ -35,6 +35,7 @@ local TEXT_BUY_TOTAL_SHORT = ns.L("Total %s: more than you have")
 local TEXT_QUOTING = ns.L("Getting the price")
 local TEXT_BOUGHT = ns.L("Bought %d.")
 local TEXT_BUY_FAILED = ns.L("The purchase did not go through.")
+local TEXT_BUY_UNSURE = ns.L("Not confirmed yet. Check your mail.")
 local TEXT_NO_MONEY = ERR_NOT_ENOUGH_MONEY
 local TEXT_CANCEL_ASK = ns.L("Cancel %s? It costs %s, and the items come back by mail.")
 local TEXT_CANCEL_FREE = ns.L("Cancel %s? The items come back by mail.")
@@ -109,14 +110,16 @@ local function Quoted(itemID, count, total)
     asking = dimmer
 end
 
-local function Bought(ok, count)
+local function Bought(ok, count, unsure)
     local entry = pane.focus()
     CloseAsk()
     if ok then
         Listings.Again()
         if entry and pane.bought then pane.bought(entry, count) end
     end
-    if entry then return Note(entry, ok and TEXT_BOUGHT:format(count) or TEXT_BUY_FAILED) end
+    if entry then
+        return Note(entry, ok and TEXT_BOUGHT:format(count) or unsure and TEXT_BUY_UNSURE or TEXT_BUY_FAILED)
+    end
     redraw()
 end
 
