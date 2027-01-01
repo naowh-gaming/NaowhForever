@@ -92,6 +92,7 @@ local S = ns.UI.ModuleSettings("journal", {
     crafting = F.crafting,
     itemSets = F.itemSets,
     newLayout = F.newLayout,
+    bossBiomes = F.bossBiomes,
     runPanel = F.runPanel,
     runsTab = F.runsTab,
     undermineReals = F.undermineReals,

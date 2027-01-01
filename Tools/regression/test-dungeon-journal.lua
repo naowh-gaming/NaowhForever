@@ -2736,6 +2736,29 @@ do
     check("with its share button", rawget(tipRow.share, "shown") ~= false)
     check("a boss with a tip: the columns under it", lootTitle.top > tipRow.top + tipRow.h)
 
+    do
+        local function BiomeLine(pv)
+            return PageRow(pv, function(made)
+                local text = rawget(made, "text")
+                return type(text) == "table" and tostring(rawget(text, "text")):find("^Biomes: ") ~= nil
+            end)
+        end
+        local RAGEFIRE_AREA = 2437
+        ns.ZoneInfo = { AreaBiomeText = function(area) return area == RAGEFIRE_AREA and "Cavernous or Underground" or "" end }
+        pickRow.scripts.OnClick(pickRow)
+        check("no biomes while Boss Biomes is off", BiomeLine(pageView) == nil)
+        J.Settings.Set("bossBiomes", true)
+        pickRow.scripts.OnClick(pickRow)
+        local biomeLine = BiomeLine(pageView)
+        check("with it on, its dungeon's biomes under its name", biomeLine ~= nil and biomeLine.top > bossTitle.top
+            and biomeLine.top < lootTitle.top
+            and rawget(biomeLine.text, "text"):find("Cavernous or Underground", 1, true) ~= nil)
+        ns.ZoneInfo = nil
+        pickRow.scripts.OnClick(pickRow)
+        check("without the QoL addon there is no line, and no error", BiomeLine(pageView) == nil)
+        J.Settings.Set("bossBiomes", false)
+    end
+
     J.View.OpenBossLoot(pickRow.boss, ragefire)
     local stackedHeader = TitleRow("Bazzalan", false)
     check("the stacked page has its name on top", stackedHeader ~= nil)

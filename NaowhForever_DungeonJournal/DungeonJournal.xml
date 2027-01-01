@@ -58,6 +58,7 @@
     <Script file="Data\Dungeons\BarrowDeeps.lua"/>
     <Script file="Data\Dungeons\HyjalSummit.lua"/>
     <Script file="Data\Maps.lua"/>
+    <Script file="Data\Areas.lua"/>
     <Script file="Data\Factions\ArgentDawn.lua"/>
     <Script file="Data\Factions\ThoriumBrotherhood.lua"/>
     <Script file="Data\Factions\TimbermawHold.lua"/>

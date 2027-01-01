@@ -33,6 +33,13 @@ local function Plain(text)
     return Z.Plain(text) and type(text) == "string" and text ~= "" and text or nil
 end
 
+local function Listed()
+    for i, name in ipairs(ns.BiomeNames or EMPTY) do
+        if found[i] then list[#list + 1] = ns.L(name) end
+    end
+    return list
+end
+
 function Z.Biomes(zone, subzone)
     wipe(found)
     wipe(zones)
@@ -53,10 +60,18 @@ function Z.Biomes(zone, subzone)
             if zones[entry[1]] then Collect(entry) end
         end
     end
-    for i, name in ipairs(ns.BiomeNames or EMPTY) do
-        if found[i] then list[#list + 1] = ns.L(name) end
+    return Listed()
+end
+
+function Z.AreaBiomeText(area)
+    wipe(found)
+    wipe(list)
+    local entry = Areas()[area]
+    if entry then
+        Collect(entry)
+        if entry[1] ~= ZONE then Collect(Areas()[entry[1]]) end
     end
-    return list
+    return table.concat(Listed(), SEPARATOR)
 end
 
 function Z.BiomeText(zone, subzone)
