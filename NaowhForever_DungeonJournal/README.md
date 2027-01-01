@@ -668,7 +668,8 @@ in the pull request it opens.
   `"Ding,3,96,w,SHAMAN;Emmy,3,88,,DRUID"` (name, `Enum.EncounterLootDropRollState`, the roll, w
   on the winner, class). A kill's drops are one line per item: its link, a tab, its rolls;
   `given`, the items handed out under Master Loot, is kept the same way.
-- Kept per character too, `journalRuns`: up to `KEEP` (50) runs, oldest first, each `{ dungeon,
+- Kept per character too, `journalRuns`: the latest `KEEP` (50) runs and, beside them, the best finished run of
+  each dungeon and wing however old it is, since the best times are read from the runs; oldest first, each `{ dungeon,
   start, last, ended, leftAt, waiting, pulled, done, wing, partial, kills, copper, xp, deaths, trash, out, needWon,
   needLost, rolled, loot, team, entered, copy }`. `start` is when you came in and `pulled` the first pull; `waiting`
   is `true` until then, and the time counts from `pulled` (from `start` on runs kept before it). `kills` is encounter ID

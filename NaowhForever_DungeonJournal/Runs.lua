@@ -31,6 +31,8 @@ local goldPattern, silverPattern, copperPattern
 local lastXP, lastMax
 local pulled
 
+local Runs = { KEEP = KEEP }
+
 local function On()
     return S.Get("enabled") and S.Get("runPanel")
 end
@@ -117,11 +119,21 @@ local function Pull(now)
     Changed("stats")
 end
 
+local function DropOldest(mine)
+    local oldest, others = nil, 0
+    for i, run in ipairs(mine) do
+        if not Runs.IsBest(run) then
+            oldest, others = oldest or i, others + 1
+        end
+    end
+    if others >= KEEP then table.remove(mine, oldest) end
+end
+
 local function Begin(dungeon, start, partial, waiting)
     local mine = Mine(true)
     if not mine then return end
     if open and not open.ended then Close(open) end
-    if #mine >= KEEP then table.remove(mine, 1) end
+    DropOldest(mine)
     open = { dungeon = dungeon.key, start = start, last = start, entered = start, partial = partial or nil,
         waiting = waiting or nil, kills = {}, copper = 0, worth = 0, xp = 0, deaths = 0, trash = 0, out = 0, needWon = 0,
         needLost = 0, rolled = {}, loot = {} }
@@ -429,7 +441,6 @@ local function OnRun(here, login)
     Changed("run")
 end
 
-local Runs = { KEEP = KEEP }
 J.Runs = Runs
 
 function Runs.On()

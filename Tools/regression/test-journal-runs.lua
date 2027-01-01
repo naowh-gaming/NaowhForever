@@ -275,6 +275,17 @@ Case("a finished run clears its dungeon for good; an unfinished one does not", f
     assert(w.Runs.Cleared("Library"), "and stays cleared once that run is gone")
 end)
 
+Case("50 runs are kept, and the best of each dungeon and wing beside them", function()
+    local w = Fixture()
+    local runs = { { dungeon = "Library", done = 300, wing = 1, kills = {}, last = 1 },
+        { dungeon = "Library", done = 200, wing = 1, kills = {}, last = 2, partial = true } }
+    for i = 3, 52 do runs[i] = { dungeon = "Library", done = 300 + i, wing = 1, kills = {}, last = i } end
+    w.account.journalRuns = runs
+    w.Enter()
+    assert(#runs == 52 and runs[1].done == 300 and runs[2].last == 3, "the partial run went, the record stayed")
+    assert(w.Runs.BestTime("Library", 1) == 300, "the best time is still known")
+end)
+
 Case("a dungeon with wings is cleared once every wing with a numbered boss is finished", function()
     local w = Fixture()
     local wings = w.J.Get("Library").wings
