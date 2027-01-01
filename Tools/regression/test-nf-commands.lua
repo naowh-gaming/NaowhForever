@@ -8,6 +8,20 @@ local function Read(path)
     return s
 end
 
+local function EditDistance(a, b)
+    local row = {}
+    for j = 0, #b do row[j] = j end
+    for i = 1, #a do
+        local corner = row[0]
+        row[0] = i
+        for j = 1, #b do
+            local cost = a:byte(i) == b:byte(j) and 0 or 1
+            corner, row[j] = row[j], math.min(corner + cost, row[j] + 1, row[j - 1] + 1)
+        end
+    end
+    return row[#b]
+end
+
 local function Fixture(badges)
     local s = { printed = {}, opened = {}, barArgs = {}, abArgs = {}, toggled = 0, unlock = false, frames = {} }
     local ns = {
@@ -29,6 +43,7 @@ local function Fixture(badges)
         NaowhForever = ns,
         SlashCmdList = {},
         hash_SlashCmdList = {},
+        CalculateStringEditDistance = EditDistance,
         CreateFrame = function()
             local f = { events = {} }
             function f:RegisterEvent(e) self.events[e] = true end
@@ -113,14 +128,39 @@ do
     check("/nf junk opens the Junk List, and /nf scrap still does", junk == 2 and s.toggled == 0)
 
     nf("run")
-    check("/nf run without the Dungeon Journal loaded opens the window", s.toggled == 1)
+    check("/nf run without the Dungeon Journal loaded says it is switched off", s.toggled == 0
+        and s.printed[#s.printed] == "Dungeon Journal is switched off. Turn it on under Settings > Modules.")
     local runs = 0
     s.ns.ToggleRunPanel = function() runs = runs + 1 end
     nf("run")
-    check("/nf run shows or hides the Run Panel", runs == 1 and s.toggled == 1)
+    check("/nf run shows or hides the Run Panel", runs == 1 and s.toggled == 0)
 
-    nf("nonsense")
-    check("an unknown command still opens the window", s.toggled == 2)
+    nf("")
+    nf("  Settings ")
+    nf("options")
+    check("/nf alone, /nf settings and /nf options open the window", s.toggled == 3)
+    local function Said(msg)
+        local lines = #s.printed
+        nf(msg)
+        return #s.printed == lines + 1 and s.printed[#s.printed]
+    end
+    check("an unknown command says so and points to the list", Said("nonsense")
+        == "There is no command /nf nonsense. Type /nf help for the list.")
+    check("a typo gets the nearest command", Said("LockUots now")
+        == "There is no command /nf lockuots. Did you mean /nf lockouts?")
+    check("a module's command counts", Said("jurnal") == "There is no command /nf jurnal. Did you mean /nf journal?")
+    check("a short word must be closer", Said("abc") == "There is no command /nf abc. Did you mean /nf ab?"
+        and Said("zzz") == "There is no command /nf zzz. Type /nf help for the list.")
+    check("none of them opens the window", s.toggled == 3 and #s.opened == 0)
+    nf("journal")
+    nf("dj")
+    nf("gear")
+    check("a module's own command works after /nf", #s.opened == 3 and s.opened[1] == "journal"
+        and s.opened[2] == "journal" and s.opened[3] == "gear")
+    local sets = {}
+    s.ns.GearSetsCommand = function(text) sets[#sets + 1] = text end
+    nf("gear equip Fire Set")
+    check("with what follows it, as typed", #s.opened == 3 and sets[1] == "equip Fire Set")
 end
 
 do

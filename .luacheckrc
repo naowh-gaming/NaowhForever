@@ -82,7 +82,7 @@ read_globals = {
     "ClearCursor", "ClickTradeButton", "CloseQuest", "ColorPickerFrame", "CombatTextFont",
     "CombatTextFontOutline", "CompleteQuest", "ConfirmAcceptQuest", "ConfirmLootRoll", "ConfirmLootSlot",
     "Constants", "COPPER_AMOUNT", "CopyTable", "C_EditMode", "CreateAndInitFromMixin", "CreateAtlasMarkup", "CreateColor", "CreateFont",
-    "CreateFrame", "CreateFromMixins", "CreateMacro", "CreateVector2D", "CUSTOM_CLASS_COLORS",
+    "CalculateStringEditDistance", "CreateFrame", "CreateFromMixins", "CreateMacro", "CreateVector2D", "CUSTOM_CLASS_COLORS",
     "C_AddOns", "C_AuctionHouse", "C_BattleNet",
     "C_ChatInfo", "C_ClassColor", "C_ClassTalents", "C_Container",
     "C_CurrencyInfo", "C_CurveUtil", "C_CVar", "C_DamageMeter", "C_DurationUtil",

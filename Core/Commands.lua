@@ -18,6 +18,19 @@ local WINDOW_KEYS = { scrap = { "ToggleScrapList", "Junk List", "Quality of Life
     word = { "ToggleDailyWord", "Daily Word", "Quality of Life" },
     blocks = { "ToggleBlockDrop", "Block Drop", "Quality of Life" },
     efficiency = { "ToggleSpellEfficiencyReport", "Mana Efficiency", "Quality of Life" } }
+local COMMAND_OWNERS = {
+    ab = "Action Bars", trainer = "Training Planner", upgrades = "BiS List",
+    dungeon = "Dungeon Journal", run = "Dungeon Journal", sets = "Dungeon Journal",
+    disenchant = "Professions", profrank = "Professions", shopping = "Professions", skillup = "Professions",
+    prep = "Raid Tools", raidlist = "Raid Tools", raidshop = "Raid Tools", ready = "Raid Tools",
+    alts = "Quality of Life", blocks = "Quality of Life", characters = "Quality of Life",
+    efficiency = "Quality of Life", find = "Quality of Life", junk = "Quality of Life", lockouts = "Quality of Life",
+    quiz = "Quality of Life", ranks = "Quality of Life", scrap = "Quality of Life", windows = "Quality of Life",
+    word = "Quality of Life", xp = "Quality of Life",
+}
+local CORE_COMMANDS = { "help", "hud", "move", "perf", "settings", "setup", "way" }
+local SETTINGS_WORDS = { [""] = true, settings = true, options = true, config = true }
+local SHORT_WORD, SHORT_TYPOS, TYPOS = 3, 1, 2
 local TOTEM_PAGES, TOTEMS_PER_PAGE = 3, 4
 local TIP_TITLE = { r = 1, g = 0.82, b = 0 }
 local TIP_TEXT = { r = 1, g = 1, b = 1 }
@@ -25,6 +38,8 @@ local TEXT_BRAND = "Naowh Forever"
 local TEXT_CLICK = ns.L("Click to open settings.")
 local TEXT_SWITCHED_OFF = ns.L("%s is switched off. Turn it on under Settings > Modules.")
 local TEXT_OPEN = ns.L("Open %s")
+local TEXT_UNKNOWN = ns.L("There is no command /nf %s. Type /nf help for the list.")
+local TEXT_UNKNOWN_NEAR = ns.L("There is no command /nf %s. Did you mean /nf %s?")
 local TEXT_HELP_TITLE = ns.L("Commands:")
 local TEXT_HELP_MODULE = ns.L("%s%s: opens %s")
 local TEXT_HELP_ALIAS = ns.L("%s%s or %s%s: opens %s")
@@ -273,11 +288,47 @@ SLASH_NAOWHFOREVERQUESTLIST1 = "/nfquests"
 SLASH_NAOWHFOREVERQUESTLIST2 = "/nfcompleto"
 SlashCmdList.NAOWHFOREVERQUESTLIST = function() NaowhForever_ToggleCompleto() end
 
+local function RunModule(mod, msg)
+    local run = MODULE_ARGS[mod.command]
+    msg = strtrim(msg or "")
+    if run and msg ~= "" and ns[run] then return ns[run](msg) end
+    OpenModule(mod)
+end
+
+local function KnownCommands()
+    local names = {}
+    for _, name in ipairs(CORE_COMMANDS) do names[#names + 1] = name end
+    for name in pairs(COMMAND_OWNERS) do names[#names + 1] = name end
+    for _, mod in ipairs(MODULES) do names[#names + 1] = mod.command end
+    for _, window in ipairs(ns.Planning and ns.Planning.windows or {}) do names[#names + 1] = window.cmd end
+    table.sort(names)
+    return names
+end
+
+local function Nearest(cmd)
+    local best, least = nil, (#cmd <= SHORT_WORD and SHORT_TYPOS or TYPOS) + 1
+    for _, name in ipairs(KnownCommands()) do
+        local distance = CalculateStringEditDistance(cmd, name)
+        if distance < least then best, least = name, distance end
+    end
+    return best
+end
+
+local function OtherCommand(cmd, rest)
+    for _, mod in ipairs(MODULES) do
+        if mod.command and (cmd == mod.command or cmd == mod.alias) then return RunModule(mod, rest) end
+    end
+    if COMMAND_OWNERS[cmd] then return ns.Print(TEXT_SWITCHED_OFF:format(ns.L(COMMAND_OWNERS[cmd]))) end
+    local near = Nearest(cmd)
+    ns.Print(near and TEXT_UNKNOWN_NEAR:format(cmd, near) or TEXT_UNKNOWN:format(cmd))
+end
+
 SLASH_NAOWHFOREVER1 = "/naowh"
 SLASH_NAOWHFOREVER2 = "/nao"
 SLASH_NAOWHFOREVER3 = "/nf"
 SlashCmdList["NAOWHFOREVER"] = function(msg)
     local cmd, arg = strtrim(msg or ""):lower():match("^(%S*)%s*(.-)$")
+    if SETTINGS_WORDS[cmd] then return ns.ToggleOptionsWindow() end
     if ns.Planning and ns.Planning.Command(cmd, arg) then return end
     if cmd == "help" or cmd == "?" then
         PrintHelp()
@@ -360,7 +411,7 @@ SlashCmdList["NAOWHFOREVER"] = function(msg)
     elseif (cmd == "setup" or cmd == "welcome") and ns.ShowSetup then
         ns.ShowSetup()
     else
-        ns.ToggleOptionsWindow()
+        OtherCommand(cmd, strtrim(msg):match("^%S+%s*(.-)$"))
     end
 end
 
@@ -371,12 +422,7 @@ local function AddModuleCommand(mod)
     if mod.bare then slashes[#slashes + 1] = "/" .. mod.command end
     -- The game reads SLASH_<key>1, 2, ... and stops at the first missing number.
     for i, slash in ipairs(slashes) do _G["SLASH_" .. key .. i] = slash end
-    SlashCmdList[key] = function(msg)
-        local run = MODULE_ARGS[mod.command]
-        msg = strtrim(msg or "")
-        if run and msg ~= "" and ns[run] then return ns[run](msg) end
-        OpenModule(mod)
-    end
+    SlashCmdList[key] = function(msg) RunModule(mod, msg) end
 end
 
 for _, mod in ipairs(MODULES) do

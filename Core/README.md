@@ -569,6 +569,9 @@ Waypoints
   outside a dungeon or raid to inside one, so it is done wherever you walked in. Every game
   waypoint placed since, a Journeys step included, drops it, and a waypoint set since by hand is
   left alone. A Journeys route or TomTom's arrow does not carry it.
+- A word `/nf` does not know says so, with the nearest command when it is a letter or two off
+  (`CalculateStringEditDistance`, the game's own). A module's command works after `/nf` too (`/nf journal`), and one whose
+  module is switched off names that module (`COMMAND_OWNERS`).
 - `/nf way` takes a zone's name (any case, from `Places.Zone`, which knows the zones of the world you
   are in) or a `#mapID` before the coordinates, or `here` for where you stand. Several `/way` lines in
   one message become one route, and one bad line places none of them.
