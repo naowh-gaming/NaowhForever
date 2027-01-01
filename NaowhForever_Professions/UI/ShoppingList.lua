@@ -274,7 +274,7 @@ end
 
 local function OnClear()
     if run then return CancelRun() end
-    Shopping.Clear()
+    Shopping.AskClear()
 end
 
 local function OnRowEnter(self)

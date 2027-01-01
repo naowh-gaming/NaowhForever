@@ -523,6 +523,7 @@ L["Needs Crafting Queue"] = true
 L["A Gather tab in the Crafting Queue: where each missing material is, and how to get it."] = true
 L["Add an item above, or add a recipe to the Crafting Queue: what you need to buy lands here."] = true
 L["Empties the Shopping List and the Crafting Queue when it is enabled."] = true
+L["Clear the Shopping List? This empties the Crafting Queue too."] = true
 L["Manual Favorite Scans"] = true
 L["Needs Search Favorites AH"] = true
 L["Adds Scan, Pause and Resume controls instead of searching every favourite automatically."] = true

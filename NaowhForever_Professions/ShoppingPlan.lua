@@ -12,6 +12,7 @@ local SKILL_LINE_INDEX = C.SKILL_LINE_INDEX
 local NO_ITEM = 0
 local TEXT_ITEM = ns.L("item ")
 local TEXT_ADDED = ns.L("Shopping list: %s for %d %s (%s).")
+local TEXT_CLEAR_QUEUE = ns.L("Clear the Shopping List? This empties the Crafting Queue too.")
 local TEXT_CRAFT, TEXT_CRAFTS = ns.L("craft"), ns.L("crafts")
 local TEXT_PART = "%dx %s"
 local TEXT_ESTIMATE = ns.L("About %s at your last scan%s%s")
@@ -563,13 +564,26 @@ local function RemoveItem(item)
     Redraw()
 end
 
+local function EnabledQueue()
+    return P.Settings and P.Settings.Get("craftQueue") and P.CraftQueue
+end
+
 local function Clear()
-    local queue = P.Settings and P.Settings.Get("craftQueue") and P.CraftQueue
+    local queue = EnabledQueue()
     if queue then queue.Clear() end
     wipe(List())
     wipe(Manual())
     Trim()
     Redraw()
+end
+
+local function AskClear()
+    local queue = EnabledQueue()
+    local queued = queue and queue.List()
+    if queued and (next(queued.crafts) or next(queued.prerequisites)) then
+        return ns.Confirm(TEXT_CLEAR_QUEUE, Clear)
+    end
+    Clear()
 end
 
 Shopping.ItemName = ItemName
@@ -617,6 +631,7 @@ Shopping.Add = Add
 Shopping.Step = Step
 Shopping.Remove = Remove
 Shopping.Clear = Clear
+Shopping.AskClear = AskClear
 Shopping.Redraw = Redraw
 Shopping.OnChange = OnChange
 Shopping.ByName = ByName
