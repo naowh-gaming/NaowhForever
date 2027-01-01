@@ -39,6 +39,7 @@ local RESET_TIP, RESET_HINT = ns.L("Reset"), ns.L("Starts the session again from
 local ticker, clock, clockRate, unlocked
 local sessionStart, sessionXP = 0, 0
 local paused, pausedAt, pausedTotal = false, nil, 0
+local Session = {}
 local lastXP, lastXPMax
 local cur, anchor
 local history = { keys = {} }
@@ -801,6 +802,10 @@ local function History()
     return keys, levels, splits.reached
 end
 
+function Session.Time(now)
+    return now - sessionStart - pausedTotal - (paused and now - pausedAt or 0)
+end
+
 local function Update()
     if not ticker then return end
     if Hidden() then
@@ -808,7 +813,7 @@ local function Update()
         return
     end
     local now = GetTime()
-    local elapsed = now - sessionStart - pausedTotal - (paused and now - pausedAt or 0)
+    local elapsed = Session.Time(now)
     local rate = sessionXP / (math.max(elapsed, MINUTE) / HOUR)
     local ding
     if rate > 0 then
@@ -897,10 +902,27 @@ function ns.XPTickerCommand(arg)
     if run then run() else ns.Print("/naowh xp start, pause or reset") end
 end
 
+function Session.Save()
+    local mine = Splits()
+    if mine then mine.session = { time = Session.Time(GetTime()), xp = sessionXP, paused = paused } end
+end
+
+function Session.Load(isReload)
+    local mine = ticker and Splits()
+    local saved = mine and mine.session
+    if not saved then return end
+    mine.session = nil
+    if not isReload then return end
+    sessionStart, sessionXP = GetTime() - saved.time, saved.xp
+    if saved.paused then ns.PauseXPTicker() end
+    Update()
+end
+
 local events = CreateFrame("Frame")
 events:SetScript("OnEvent", function(_, event, arg1)
     if event == "PLAYER_LOGOUT" then
         if cur then cur.base = LevelTime() end
+        Session.Save()
         return
     end
     if event == "PLAYER_XP_UPDATE" then
@@ -987,7 +1009,12 @@ end)
 
 local boot = CreateFrame("Frame")
 boot:RegisterEvent("PLAYER_LOGIN")
-boot:SetScript("OnEvent", Apply)
+boot:RegisterEvent("PLAYER_ENTERING_WORLD")
+boot:SetScript("OnEvent", function(self, event, _, isReload)
+    if event == "PLAYER_LOGIN" then return Apply() end
+    self:UnregisterEvent(event)
+    Session.Load(isReload)
+end)
 
 local Group = ns.Shared.Settings.Group
 local STAGE_H, STAGE_MARGIN, TEXT_ROOM = 210, St.STAGE_MARGIN, 44

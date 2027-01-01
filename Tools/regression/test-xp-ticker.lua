@@ -15,7 +15,8 @@
 -- taken over once by the one whose level fits, kept in place, and a GUID not known yet at login.
 -- Then played time through Shared.Played (the row, the muted /played request, the levels reached
 -- saved from it) and Compare Characters (the gap to each character on the account, the mark
--- against the fastest, the tooltip's list, and no garbage per update).
+-- against the fastest, the tooltip's list, and no garbage per update). Then a session kept over a
+-- reload, paused or running, and a new one on a login.
 local GAME_FLAGS = { [""] = true, OUTLINE = true, THICKOUTLINE = true, MONOCHROME = true }
 local Load = dofile("Tools/regression/load_files.lua")
 
@@ -126,7 +127,7 @@ local function TipRight(left)
     end
 end
 
-local function Boot(account, settings, who)
+local function Boot(account, settings, who, isReload)
     for i = #created, 1, -1 do created[i] = nil end
     if who then guid, level = who.guid, who.level else guid, level = MAIN, 20 end
     now, tick, menu, menuOpen = 1000, nil, nil, false
@@ -204,6 +205,9 @@ local function Boot(account, settings, who)
     for i = first, #created do
         local f = created[i]
         if f.events.PLAYER_LOGIN then f.scripts.OnEvent(f, "PLAYER_LOGIN") end
+        if f.events.PLAYER_ENTERING_WORLD then
+            f.scripts.OnEvent(f, "PLAYER_ENTERING_WORLD", not isReload, isReload == true)
+        end
     end
     local ticker
     for _, f in ipairs(created) do
@@ -1243,6 +1247,41 @@ do
     check("the menu has Show Played at Ding", items["Show Played at Ding"])
     items["Show Played at Ding"].set(items["Show Played at Ding"].data)
     check("and turns it back on", s.S.Get("xpTickerSplitPlayed") == true)
+end
+
+do
+    local s = Boot()
+    local function Earn(amount)
+        xp = xp + amount
+        s.events.scripts.OnEvent(s.events, "PLAYER_XP_UPDATE")
+    end
+    local function Restart(isReload)
+        s.events.scripts.OnEvent(s.events, "PLAYER_LOGOUT")
+        s = Boot(s.account, nil, nil, isReload)
+    end
+    now = now + 1800
+    Earn(100)
+    Restart(true)
+    check("a reload keeps the XP and the time", s.ticker.rate.text == "200" and s.ticker.time.value.text == "30:00")
+    now = now + 1800
+    Earn(100)
+    check("and counts on from there", s.ticker.rate.text == "200" and s.ticker.time.value.text == "1:00:00")
+    s.ns.PauseXPTicker()
+    now = now + 600
+    Restart(true)
+    now = now + 600
+    Earn(50)
+    check("a paused session stays paused over a reload", s.ticker.paused == true
+        and s.ticker.time.value.text == "1:00:00" and s.ticker.rate.text == "200")
+    s.ns.StartXPTicker()
+    now = now + 60
+    tick()
+    check("and carries on from where it was paused", s.ticker.time.value.text == "1:01:00")
+    Restart(false)
+    check("a login starts a new session", s.ticker.time.value.text == "0:00")
+    now = now + 5
+    s = Boot(s.account, nil, nil, true)
+    check("which an older reload does not bring back", s.ticker.time.value.text == "0:00")
 end
 
 do
