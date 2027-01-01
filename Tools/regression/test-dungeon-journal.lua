@@ -269,7 +269,7 @@ local function fixture(settings, noBis, language)
         BisListIsEmpty = function() return false end,
         OpenOptionsWindow = function(page) state.optionsOpened = page end,
         OpenBisWindow = function() state.bisOpened = true end,
-        SetButtonText = function() end,
+        SetButtonText = function(button, text) button.label = text end,
         Tooltip = function() end,
         NewEditBox = function(parent) return Frame(state, parent) end,
         ThemeTint = function() return WHITE end,
@@ -3718,6 +3718,21 @@ do
         if rawget(made, "glow") and boss and rawget(made, "shown") ~= false then onWorld[boss.name] = true end
     end
     check("with its bosses", onWorld["Bazil Thredd"] and onWorld["Dextren Ward"])
+    state.mapToggle = nil
+    for _, button in ipairs(state.buttons) do
+        if button:GetParent() == state.worldMap then state.mapToggle = button end
+    end
+    check("the world map offers a switch back to its own map",
+        state.mapToggle and state.mapToggle.label == "World Map")
+    state.mapToggle.onClick()
+    check("the switch shows the entrance zone and hides the Journal map",
+        state.mapOpened == stockade.entrance.map and overlay.shown == false
+        and state.mapToggle.label == "Dungeon Journal")
+    J.ShowMapOnWorldMap(stockade)
+    check("a Journal redraw keeps the world map selected", overlay.shown == false)
+    state.mapToggle.onClick()
+    check("the switch restores the Journal map", overlay.shown ~= false
+        and state.mapToggle.label == "World Map")
     do
         local stockadeView = PinFor("Bazil Thredd").view
         check("Stockade also uses the local picture over the world map",
@@ -3757,12 +3772,15 @@ do
     state.mapOpened = nil
     overlay.scripts.OnMouseUp(overlay, "RightButton")
     check("a right-click goes up to its zone", state.mapOpened == stockade.entrance.map
-        and rawget(overlay, "shown") == false)
+        and rawget(overlay, "shown") == false and state.mapToggle.label == "Dungeon Journal")
     J.ShowMapOnWorldMap(stockade)
+    state.mapToggle.onClick()
+    check("the switch brings the Journal map back after right-click", overlay.shown ~= false)
     state.mapOpened, state.combat = nil, true
     overlay.scripts.OnMouseUp(overlay, "RightButton")
     check("in combat it only steps aside", state.mapOpened == nil and rawget(overlay, "shown") == false)
     state.combat = false
+    state.mapToggle.onClick()
     do
         -- OpenMap switches the map under its stitched view by itself.
         local world = state.worldMap
@@ -3781,6 +3799,7 @@ do
         check("outside that dungeon, another map still puts it away", overlay.shown == false)
         ns.Shared.OpenMap.On, world.GetMapID, state.instance = on, mapID, was
     end
+    J.ShowMapOnWorldMap(nil)
     local bfd = J.Get("BlackfathomDeeps")
     J.ShowMapOnWorldMap(bfd)
     local floorText, up
@@ -3793,6 +3812,12 @@ do
     check("Blackfathom Deeps opens on its first floor, with a switch", floorText ~= nil and up ~= nil)
     up.onClick()
     check("the switch goes to its second floor", floorText.text == "Moonshrine Sanctum")
+    state.mapToggle.onClick()
+    check("switching to the world map keeps the selected dungeon floor",
+        overlay.shown == false and state.mapOpened == bfd.entrance.map)
+    state.mapToggle.onClick()
+    check("switching back restores the selected dungeon floor",
+        overlay.shown ~= false and floorText.text == "Moonshrine Sanctum")
     J.ShowMapOnWorldMap(bfd)
     check("and drawn again for a boss's page, it stays there", floorText.text == "Moonshrine Sanctum")
     J.ShowMapOnWorldMap(nil)

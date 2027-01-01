@@ -15,6 +15,8 @@ in (time, gold, XP, trash and each boss against your best run), and its Runs tab
 have done. Speedrun Splits times a raid from Start, each boss kill against your best. Off by default: players turn it
 on in the Dungeon Journal settings page. It works without the BiS List: your BiS is marked only
 while that is on, and the Journal offers to turn it on where it would show.
+Inside a dungeon, a button on the world map switches between the Journal's dungeon map and the map
+beneath it.
 
 This module is the addon's reference for how a module is laid out and written (see
 [`.github/STYLE.md`](../.github/STYLE.md)). Its folder holds everything that is only its own,
