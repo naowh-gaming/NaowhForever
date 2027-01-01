@@ -844,7 +844,7 @@ do
     check("a subzone not known keeps the wing you were last in",
         J.Current()[1].key == "ScarletMonasteryCathedral")
     state.instance = nil
-    J.Current()
+    J.ForgetWing()
     state.instance = { id = 189, name = "Scarlet Monastery" }
     check("and after leaving, a subzone not known: the first wing",
         J.Current()[1].key == "ScarletMonasteryGraveyard")
@@ -859,7 +859,6 @@ do
     check("and wins over the map", J.Current()[1].key == "ScarletMonasteryLibrary")
     check("so does a boss", J.SawNpc(3976) and J.Current()[1].key == "ScarletMonasteryCathedral")
     state.instance = nil
-    J.Current()
     J.ForgetWing()
     state.instance = { id = 189, name = "Scarlet Monastery" }
     check("and after leaving it is forgotten", J.Current()[1].key == "ScarletMonasteryGraveyard")
@@ -887,7 +886,6 @@ do
     end
     check("Dire Maul's wing mobs are the Journal's bosses, each in its wing", matched and listed == 0)
     state.instance = nil
-    J.Current()
     J.ForgetWing()
     state.subzone, state.standingOn = nil, nil
     check("each wing's quests: the Library's books", #J.Get("ScarletMonasteryLibrary").quests.quests == 5
@@ -1404,6 +1402,19 @@ do
     j.state.subzone = ""
     j.Fire("ZONE_CHANGED")
     check("and the next room with no name keeps it", j.Wing() == "ScarletMonasteryArmory")
+    local again = Journey(j.state.account)
+    again.state.instance = SCARLET
+    again.Fire("PLAYER_ENTERING_WORLD", false, true)
+    check("through a reload too", again.Wing() == "ScarletMonasteryArmory" and again.Run() == "ScarletMonasteryArmory")
+    j.Fire("ENCOUNTER_START", 450, "High Inquisitor Whitemane", 1, 5)
+    j.state.subzone = "Training Grounds"
+    check("a boss pulled wins over a room", j.Wing() == "ScarletMonasteryCathedral")
+    j.state.subzone = ""
+    j.Leave()
+    j.state.standingOn = 305
+    j.Enter(SCARLET, 84.80, 30.31)
+    check("and the map read inside over the door, as for a summon beside one", j.Wing() == "ScarletMonasteryCathedral")
+    j.state.standingOn = nil
     j.Leave()
     j.Enter({ id = 229, name = "Blackrock Spire" }, 41.1, 95.3)
     check("Blackrock Spire's halves share one door, so it names none", j.Wing() == "LowerBlackrockSpire")

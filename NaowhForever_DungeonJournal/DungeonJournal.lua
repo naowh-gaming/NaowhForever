@@ -71,7 +71,7 @@ local SPLIT_DONE_KEY = "journalSplitDone"
 local RECORD_STORES = { "journalRuns", "journalLoot" }
 local TRASH_KEY, PINS_KEY, BIS_KEY = "journalTrash", "journalMapPins", "bisLists"
 local ENTRANCE_KEY = "entrance"
-local WING_KEY = "journalWing"
+local WING_KEY, LAST_WING_KEY = "journalWing", "journalLastWing"
 local MOVED_WING = 1
 local TEXT_ADDON = "NaowhForever_DungeonJournalText"
 
@@ -230,7 +230,6 @@ local byMap, byName
 local factions = { reputation = {}, pvp = {} }
 local byZone, byBattleground
 local inFront = {}
-local lastWing = {}
 local cameFrom
 local EMPTY = {}
 local zoneNamed = {}
@@ -377,9 +376,9 @@ local function DoorWing(list)
     return best
 end
 
-local function KeepWing(id, key)
-    local seen = J.CharacterData(WING_KEY, true)
-    if seen then seen[id] = key end
+local function KeepWing(store, id, key)
+    local kept = J.CharacterData(store, true)
+    if kept then kept[id] = key end
 end
 
 local function ZoneHere()
@@ -598,25 +597,22 @@ end
 
 function J.Current()
     local inInstance, kind = IsInInstance()
-    if not (inInstance and (kind == "party" or kind == "raid")) then
-        wipe(lastWing)
-        return
-    end
+    if not (inInstance and (kind == "party" or kind == "raid")) then return end
     Joined()
     local name, _, _, _, _, _, _, id = GetInstanceInfo()
     local list = byMap[id] or byName[name]
     if not list or not list[2] then return list end
     if cameFrom then
         local door = DoorWing(list)
-        if door then KeepWing(id, door) end
+        if door then KeepWing(WING_PORTALS[door] and LAST_WING_KEY or WING_KEY, id, door) end
         cameFrom = nil
     end
     local subzone = GetSubZoneText()
-    local room = SUBZONES[J.Names and J.Names.subzones[subzone] or subzone]
-    local seen = J.CharacterData(WING_KEY)
-    if room and seen and seen[id] then seen[id] = room end
-    local key = seen and seen[id] or WING_MAPS[C_Map.GetBestMapForUnit("player")] or room or lastWing[id]
-    lastWing[id] = key
+    local seen, last = J.CharacterData(WING_KEY) or EMPTY, J.CharacterData(LAST_WING_KEY) or EMPTY
+    local key = seen[id] or WING_MAPS[C_Map.GetBestMapForUnit("player")]
+        or SUBZONES[J.Names and J.Names.subzones[subzone] or subzone]
+        or last[id]
+    if key ~= last[id] then KeepWing(LAST_WING_KEY, id, key) end
     if not key or list[1].key == key then return list end
     return InFront(key, list)
 end
@@ -627,9 +623,10 @@ function J.NoteDoor()
 end
 
 function J.ForgetWing(except)
-    for _, wings in ipairs({ lastWing, J.CharacterData(WING_KEY) }) do
-        for id in pairs(wings) do
-            if id ~= except then wings[id] = nil end
+    for _, store in ipairs({ WING_KEY, LAST_WING_KEY }) do
+        local kept = J.CharacterData(store) or EMPTY
+        for id in pairs(kept) do
+            if id ~= except then kept[id] = nil end
         end
     end
 end
@@ -638,7 +635,7 @@ function J.SawNpc(npc)
     local id = select(INSTANCE_ID, GetInstanceInfo())
     local dungeon = byKey[J.WingNpcs[npc]]
     if not dungeon or dungeon.instance ~= id then return false end
-    KeepWing(id, dungeon.key)
+    KeepWing(WING_KEY, id, dungeon.key)
     return true
 end
 

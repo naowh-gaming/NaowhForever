@@ -877,11 +877,11 @@ in the pull request it opens.
 - `J.OPTION_GROUPS` is the one list the Filters menu and the settings page are built from, so
   both offer the same switches in the same words, and either changes the other.
 - Dungeons sharing one instance (Scarlet Monastery's wings, Lower and Upper Blackrock Spire, Dire
-  Maul's East, West and North) are told apart first by the door you came in by, a boss you pull, a mob
-  you have met there or, once one of those is known, a room with a name, the latest of them (`Wings.lua`: a Scarlet Monastery boss or trash, or a Dire Maul
+  Maul's East, West and North) are told apart first by the door you came in by, a boss you pull or a mob
+  you have met there, the latest of them (`Wings.lua`: a Scarlet Monastery boss or trash, or a Dire Maul
   boss, in `Data/WingNpcs.lua`, pulled, seen on a nameplate, targeted or killed), then by the map you stand on (`WING_MAPS`, Scarlet Monastery's 302 to 305,
   Dire Maul's floors 235 to 240 by UiMapGroupMember), else by the subzone (`SUBZONES`), else by
-  the one last told apart in that instance, forgotten when you leave; before any, the data's
+  the one last told apart in that instance (in Scarlet Monastery the door to begin with), forgotten when you leave; before any, the data's
   order, the first first. Many rooms have no subzone in WMOAreaTable, so the subzone alone put the
   Cathedral on the Graveyard. Blackrock Spire's halves share one map, so only subzones tell them
   apart: Hordemar City and Hall of Blackhand are left out, as the way into Upper runs through
@@ -906,10 +906,12 @@ in the pull request it opens.
   portals is nearest to its own wing. Scarlet Monastery's four doors stand 22 to 70 yards apart behind the one `entrance` its
   map pin and waypoint use, so they are listed apart (`WING_PORTALS`) and count only within `PORTAL_RANGE` (25 yards):
   from further off you were summoned in. They are Classic Era's portal triggers on Forever's map, as Forever's own table lists
-  none outside. Library and Armory are the closest at 23 yards, so a named room puts a wrong door right.
+  none outside. Library and Armory are 23 yards apart and a summon can find you beside another wing's door, so that door is only
+  the first guess: a mob, a boss, the map or a named room wins over it.
   Blackrock Spire's halves share one door, so they tie, and a tie names none. Being summoned in names none either, so the first boss pulled does, by its encounter
   ID, which stays readable in there.
-- The wing is kept per character (`journalWing`: instance ID -> dungeon key), as a reload inside would otherwise
+- The wing is kept per character (`journalWing`, and `journalLastWing` for the one last told apart: instance ID -> dungeon
+  key), as a reload inside would otherwise
   move a run with no boss dead back to East. It is forgotten when a loading screen ends anywhere but in that
   instance, and when the Journal is turned off, as it then misses you leaving; not whenever `J.Current()` finds you
   outside, as that is also asked while the addon loads.
