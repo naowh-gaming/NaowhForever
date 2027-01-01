@@ -7594,6 +7594,7 @@ L["Saved"] = true
 L["Drag the icon to an action bar"] = true
 L["Not saved yet"] = true
 L["Unsaved changes"] = true
+L["%s has unsaved changes. Discard them?"] = true
 L["Shortened by %d bytes. It does the same."] = true
 L["It is as short as it safely gets."] = true
 L["Nothing to undo."] = true

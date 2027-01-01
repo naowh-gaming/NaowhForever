@@ -197,7 +197,7 @@ local ns = { GamepadStandDown = function() return false end, L = dofile("Tools/r
     UIScale = function() return 1 end,
     AccountSettings = function() return account end,
     Print = function(m) printed[#printed + 1] = m end,
-    Confirm = function(text, yes) account.lastConfirm = text; yes() end,
+    Confirm = function(text, yes) account.lastConfirm = text; if not account.refuse then yes() end end,
     ShowCopyBox = function(_, text) account.lastCopy = text end,
     StashOptionsWindow = NOTHING, OpenOptionsWindow = NOTHING, Apply = NOTHING,
     DB = function() return { utilityReminders = { classMacros = packMacros } } end,
@@ -207,8 +207,10 @@ local ns = { GamepadStandDown = function() return false end, L = dofile("Tools/r
 local lastPrompt
 local vault = {}
 ns.PromptText = function(_, _, _, accept) lastPrompt = accept end
+local focused
 local env = setmetatable({
     NaowhForever = ns,
+    GetCurrentKeyBoardFocus = function() return focused end,
     UIParent = {},
     GameTooltip = Frame(),
     GameTooltip_Hide = NOTHING,
@@ -427,7 +429,14 @@ check("a macro in the same shape reads back into the form", simple.aim.bar.shown
     and simple.kind.bar.shown == "enemy" and simple.fall.bar.shown == "target"
     and simple.spell.box:GetText() == "Linen Bandage" and Says():find("^Uses Linen Bandage on your focus%."))
 
+account.refuse = true
 Click(Row("Sheep"))
+check("leaving a macro that was never saved asks first", account.lastConfirm == "New Macro has unsaved changes. Discard them?"
+    and window.name:GetText() == "New Macro" and Body():find("Linen Bandage", 1, true))
+account.refuse, account.lastConfirm = nil, nil
+Click(Row("Sheep"))
+check("and yes opens the other one", account.lastConfirm ~= nil)
+account.lastConfirm = nil
 check("a macro Simple cannot show says so, with the way to Advanced", window.name:GetText() == "Sheep"
     and simple.tooBig:IsShown() and simple.advanced:IsShown() and not simple.spell:IsShown())
 Click(simple.advanced)
@@ -498,6 +507,27 @@ check("Save writes the game macro", store.character[1].body == "#showtooltip Pol
 
 Click(window.list.new)
 check("New Macro starts a fresh draft", window.name:GetText() == "New Macro" and editor.saveLabel.text == "Create")
+check("and asks nothing after a save", account.lastConfirm == nil)
+Click(Row("Sheep"))
+check("nor does leaving a new macro nobody touched", account.lastConfirm == nil and window.name:GetText() == "Sheep")
+local saved = Body()
+account.refuse = true
+ns.Macros.Forge.SetBody(saved .. "\n/startattack", true)
+Click(Row("Sheep"))
+check("clicking the macro that is open keeps its changes", account.lastConfirm == nil and Body() ~= saved)
+Click(window.list.new)
+check("New Macro asks before it drops changes to a saved macro",
+    account.lastConfirm == "Sheep has unsaved changes. Discard them?" and Body() ~= saved)
+account.lastConfirm = nil
+Click(editor.undo)
+focused = { ClearFocus = function()
+    focused = nil
+    ns.Macros.Forge.SetBody(saved .. "\n/stopcasting", true)
+end }
+Click(window.list.new)
+check("text still being typed counts", account.lastConfirm ~= nil and focused == nil)
+account.refuse, account.lastConfirm = nil, nil
+Click(window.list.new)
 local spellBox = builder.spell
 spellBox.scripts.OnEditFocusGained(spellBox)
 local popup = ns.Macros.Forge.spellPopup
