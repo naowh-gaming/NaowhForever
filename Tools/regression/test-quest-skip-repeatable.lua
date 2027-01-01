@@ -145,6 +145,12 @@ Fire("GOSSIP_SHOW")
 check("on: an NPC with only a repeatable quest is left alone", #calls == 0)
 Fire("QUEST_GREETING")
 check("on: and so is a greeting", #calls == 0)
+repeatableIDs = {}
+availableQuests = { { questID = 11, repeatable = true }, { questID = 12 } }
+activeQuests = { { questID = 13, isComplete = true, repeatable = true } }
+Fire("GOSSIP_SHOW")
+check("on: a quest not loaded yet goes by the flag in the NPC's list", Only("GossipAvailable") == 12)
+repeatableIDs, activeQuests, availableQuests = { [11] = true }, {}, { { questID = 11 } }
 
 settings.questTurnIn = false
 Fire("GOSSIP_SHOW")

@@ -200,12 +200,16 @@ local function PickFromGreeting()
     end
 end
 
+local function Repeatable(quest)
+    return quest.repeatable or C_QuestLog.IsRepeatableQuest(quest.questID)
+end
+
 local function PickFromGossip()
     local skipRepeatable = SkipsRepeatable()
     if On("questTurnIn") then
         for _, quest in ipairs(C_GossipInfo.GetActiveQuests()) do
             if quest.isComplete and quest.questID
-                and not (skipRepeatable and C_QuestLog.IsRepeatableQuest(quest.questID)) then
+                and not (skipRepeatable and Repeatable(quest)) then
                 return C_GossipInfo.SelectActiveQuest(quest.questID)
             end
         end
@@ -214,7 +218,7 @@ local function PickFromGossip()
         local skipGrey = S.Get("questSkipGrey")
         for _, quest in ipairs(C_GossipInfo.GetAvailableQuests()) do
             if quest.questID and not (skipGrey and quest.isTrivial) and not Dropped(quest.questID)
-                and not (skipRepeatable and C_QuestLog.IsRepeatableQuest(quest.questID)) then
+                and not (skipRepeatable and Repeatable(quest)) then
                 return C_GossipInfo.SelectAvailableQuest(quest.questID)
             end
         end
