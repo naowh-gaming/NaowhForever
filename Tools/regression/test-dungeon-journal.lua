@@ -3763,6 +3763,24 @@ do
     overlay.scripts.OnMouseUp(overlay, "RightButton")
     check("in combat it only steps aside", state.mapOpened == nil and rawget(overlay, "shown") == false)
     state.combat = false
+    do
+        -- OpenMap switches the map under its stitched view by itself.
+        local world = state.worldMap
+        local on, mapID = ns.Shared.OpenMap.On, rawget(world, "GetMapID")
+        local id, was = 1, state.instance
+        world.GetMapID = function() return id end
+        ns.Shared.OpenMap.On = function() return true end
+        state.instance = { id = 34, name = "The Stockade" }
+        J.ShowMapOnWorldMap(stockade)
+        id = 2
+        J.WorldMapChanged()
+        check("with OpenMap, its map switch keeps the map of the dungeon you're in", overlay.shown ~= false)
+        state.instance = nil
+        id = 3
+        J.WorldMapChanged()
+        check("outside that dungeon, another map still puts it away", overlay.shown == false)
+        ns.Shared.OpenMap.On, world.GetMapID, state.instance = on, mapID, was
+    end
     local bfd = J.Get("BlackfathomDeeps")
     J.ShowMapOnWorldMap(bfd)
     local floorText, up

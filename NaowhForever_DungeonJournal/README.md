@@ -1408,6 +1408,9 @@ in the pull request it opens.
   and so do item names that arrive while it is shut (never in combat), so an open finds it ready.
 - Its scroll bar hides with the panel when the map shuts; that hide is not taken as the page
   losing its bar, or the next open fits the width again and draws the whole page.
+- With OpenMap, the dungeon's map sits above OpenMap's own dungeon view, which would otherwise
+  cover it. Inside that dungeon it also stays through map changes, since OpenMap switches the map
+  under its stitched view by itself; a right-click still puts it away.
 - The dungeon's map over the world map keeps its pins between opens too, since each boss pin's
   portrait is made from its model: an open draws them again only for another floor or map size,
   a quest change, a kill, a new run, a setting, a profile or pin placing. The loading screen draws

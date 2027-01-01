@@ -10,6 +10,7 @@ local St = J.Style
 local TEXT_SIZE, BLACK = St.TEXT_SIZE, St.OVERLAY_RGB
 
 local OVERLAY_LEVEL = 50
+local OPENMAP_LEVEL, OPENMAP_LEVEL_MAX = 8900, 9900
 local BAR_LEVEL = 20
 local HINT_PAD = 10
 local BAR_H = 28
@@ -85,7 +86,9 @@ local function BuildOverlay()
     local picture = type(map.ScrollContainer) == "table" and map.ScrollContainer or map
     overlay = CreateFrame("Frame", nil, map)
     overlay:SetAllPoints(picture)
-    overlay:SetFrameLevel(picture:GetFrameLevel() + OVERLAY_LEVEL)
+    local level = picture:GetFrameLevel()
+    overlay:SetFrameLevel(ns.Shared.OpenMap.Loaded() and math.min(level + OPENMAP_LEVEL, OPENMAP_LEVEL_MAX)
+        or level + OVERLAY_LEVEL)
     overlay:EnableMouse(true)
     overlay:EnableMouseWheel(true)
     overlay:SetScript("OnMouseUp", OverlayClicked)
@@ -140,8 +143,18 @@ function J.PrewarmMapOnWorldMap(dungeon)
     overlayView:Draw()
 end
 
+local function InShownDungeon()
+    for _, dungeon in ipairs(J.Current() or {}) do
+        if dungeon == overlayView.dungeon then return true end
+    end
+    return false
+end
+
 function J.WorldMapChanged()
-    if overlay and overlay:IsShown() and WorldMapFrame:GetMapID() ~= overlay.mapID then overlay:Hide() end
+    if overlay and overlay:IsShown() and WorldMapFrame:GetMapID() ~= overlay.mapID
+        and not (ns.Shared.OpenMap.On() and InShownDungeon()) then
+        overlay:Hide()
+    end
 end
 
 function J.DungeonMapAway()
