@@ -23,8 +23,10 @@ local GATED = {
     ["CharacterPanel/UI/SettingsPage.lua"] = true,
     ["InspectPanel/UI/SettingsPage.lua"] = true,
     ["Core/Pages/Credits.lua"] = true,
-    ["Core/Pages/PatchNotes.lua"] = true,
+    ["Core/Pages/ReleaseNotes.lua"] = true,
 }
+-- Written from CHANGELOG.md by every release, so it has those words only when one of the releases does.
+local GENERATED = { ["Core/Pages/ReleaseNotes.lua"] = true }
 -- The same words meaning something else: the patrons of a dungeon's bar, and the badges card's ID,
 -- which places it in the options and is never shown.
 local UNRELATED = {
@@ -133,7 +135,7 @@ for _, path in ipairs(TOC_LUA) do
 end
 check("the TOC's files were scanned", scanned > 100)
 for path in pairs(GATED) do
-    check(path .. " still has words to gate (else drop it from GATED)", hitFiles[path])
+    check(path .. " still has words to gate (else drop it from GATED)", hitFiles[path] or GENERATED[path])
 end
 
 -------------------------------------------------------------------------------
@@ -226,7 +228,10 @@ local function Shown(flag)
     }, { __index = _G })
     Load({ Located("Core/Badges/Confirm.lua"), Located("Core/Badges/Badges.lua"), Located("CharacterPanel/UI/SettingsPage.lua"),
         Located("InspectPanel/UI/SettingsPage.lua"),
-        Located("Core/Pages/Credits.lua"), Located("Core/Pages/PatchNotes.lua") }, env)
+        Located("Core/Pages/Credits.lua"), Located("Core/Pages/ReleaseNotes.lua") }, env)
+    local newest = ns.RELEASE_NOTES[1].lines
+    newest[#newest + 1] = { supporters = "Badges: thank you to every patron." }
+    Load({ "Core/Pages/PatchNotes.lua" }, env)
     ns.BuildCreditsPage({ GetWidth = function() return 800 end }, 0)
     for _, link in ipairs(ns.LINKS) do
         texts[#texts + 1] = link[1]

@@ -2,6 +2,7 @@
 
     python Tools/release/release.py prepare [--bump patch|minor|major] [--beta | --no-beta]
                                     [--version V]
+    python Tools/release/release.py in-game
     python Tools/release/release.py notes <tag>
     python Tools/release/release.py start-next
     python Tools/release/release.py pending
@@ -12,13 +13,16 @@
 
 prepare: each pull request merged since the newest tag adds the lines under "## Changelog" in
 its description to "## Unreleased" (one that edited CHANGELOG.md itself is skipped), then
-"## Unreleased" in CHANGELOG.md becomes "## <version>", the in-game notes' "Unreleased"
-entry (Core/Pages/PatchNotes.lua) takes the version as its title, and every TOC's
+"## Unreleased" in CHANGELOG.md becomes "## <version>", the in-game notes
+(Core/Pages/ReleaseNotes.lua) are written from it as in-game does, and every TOC's
 "## Version" (the module addons' too) and ns.CODE_BUILD are set to it; prints the version. The version is the newest tag bumped
 (patch: 0.5.16-beta -> 0.5.17-beta, minor: -> 0.6.0-beta, major: -> 1.0.0-beta), with
 "-beta" added (--beta), dropped (--no-beta) or kept as the tag has it; --version overrides
 all that. Versions before 1.0.0 must be betas or alphas. Everything is checked before
 any file is written, and each file keeps its line endings.
+
+in-game: the newest releases' lines in CHANGELOG.md as Core/Pages/ReleaseNotes.lua, which the
+Patch Notes page shows. prepare does this; run it after editing a released section by hand.
 
 notes: the tag's CHANGELOG.md section for players, then every commit since the previous
 tag, grouped by Conventional Commit type.
@@ -54,12 +58,13 @@ import re
 import subprocess
 import sys
 import textwrap
+import unicodedata
 from pathlib import Path
 
 TOC = "NaowhForever.toc"
 CORE = "Core/Core.lua"
 CHANGELOG = "CHANGELOG.md"
-PATCH_NOTES = "Core/Pages/PatchNotes.lua"
+RELEASE_NOTES = "Core/Pages/ReleaseNotes.lua"
 
 VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.]+)?")
 TYPES = "feat|fix|perf|refactor|docs|test|ci|build|chore|revert"
@@ -81,6 +86,19 @@ FAQ_LINE = "Questions? See the [Naowh Forever FAQ](https://naowh.gg/faq/forever)
 DISCORD_LIMIT, DISCORD_COLOR = 4096, 10181046
 # The server's "Naowh Forever Addon" role, pinged once per release.
 DISCORD_ROLE = "1566588361194610938"
+# The releases the Patch Notes page shows.
+IN_GAME_RELEASES = 10
+IN_GAME_HEAD = (
+    "-- ReleaseNotes.lua: the newest releases' notes for the Patch Notes page, written from CHANGELOG.md by "
+    "Tools/release/release.py. Do not edit.",
+    "_G.NaowhForever.RELEASE_NOTES = {",
+)
+# Shown in game only while the supporter badges are (ns.FEATURE_BADGES).
+SUPPORTERS = re.compile(r"patreon|patron|support|badge", re.IGNORECASE)
+MARKDOWN = re.compile(r"`|\*\*|\[([^]]*)\]\([^)]*\)")
+# Addon files are ASCII; accents are dropped, and these have no plain letter of their own.
+PLAIN = str.maketrans({"\u2192": ">", "\u2013": "-", "\u2014": "-", "\u2018": "'", "\u2019": "'",
+                       "\u201c": '"', "\u201d": '"', "\u2026": "..."})
 # A hard-wrapped list item's next line: indented, and not a new item.
 CONTINUED = re.compile(r" +[^ -]")
 
@@ -158,6 +176,40 @@ def section(text, heading):
         return None
     end = next((i for i in range(start, len(lines)) if lines[i].startswith("## ")), len(lines))
     return lines[start:end]
+
+
+def unwrapped(lines):
+    """The lines with each hard-wrapped list item on one."""
+    joined = []
+    for line in lines:
+        if CONTINUED.match(line) and joined:
+            joined[-1] += " " + line.strip()
+        else:
+            joined.append(line)
+    return joined
+
+
+def lua_text(text):
+    text = MARKDOWN.sub(r"\1", text).translate(PLAIN)
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"').replace("|", "||") + '"'
+
+
+def in_game_notes(changelog):
+    """The newest releases' changelog lines as the Lua table the Patch Notes page reads."""
+    plain = changelog.replace("\r", "")
+    versions = [line[3:].strip() for line in plain.splitlines() if line.startswith("## ")]
+    out = [*IN_GAME_HEAD]
+    for version in [v for v in versions if VERSION.fullmatch(v)][:IN_GAME_RELEASES]:
+        out.append(f'    {{ title = "{version}", lines = {{')
+        for line in unwrapped(section(plain, version)):
+            if line.startswith("### "):
+                out.append(f"        {{ group = {lua_text(line[4:])} }},")
+            elif line.startswith("- "):
+                text = lua_text(line[2:])
+                out.append(f"        {{ supporters = {text} }}," if SUPPORTERS.search(text) else f"        {text},")
+        out.append("    } },")
+    return "\r\n".join([*out, "}", ""])
 
 
 def replace_line(text, pattern, replacement, missing):
@@ -355,20 +407,10 @@ def prepare(root, version=None, bump="patch", beta=None, fetch_body=pr_body):
                            f"not '## {first}'")
 
     versioned = stamped(root, version)
-    # The in-game notes name the coming release "Unreleased" until it has a version, as the
-    # changelog does; a release without in-game notes leaves the file as it is.
-    patch_notes = None
-    if (Path(root) / PATCH_NOTES).exists():
-        text = read(root, PATCH_NOTES)
-        renamed, count = re.subn(r'\{ title = "Unreleased"', f'{{ title = "{version}"', text, count=1)
-        if count:
-            patch_notes = renamed
-
     write(root, CHANGELOG, changelog)
+    write(root, RELEASE_NOTES, in_game_notes(changelog))
     for name, text in versioned.items():
         write(root, name, text)
-    if patch_notes is not None:
-        write(root, PATCH_NOTES, patch_notes)
     return version
 
 
@@ -421,14 +463,7 @@ def discord_payloads(changelog, tag, limit=DISCORD_LIMIT, footer=FAQ_LINE):
     lines = section(changelog.replace("\r", ""), tag)
     if lines is None:
         raise ReleaseError(f"no '## {tag}' section in {CHANGELOG}")
-    joined = []
-    for line in lines:
-        if line.startswith("### "):
-            line = f"**{line[4:]}**"
-        elif CONTINUED.match(line) and joined:
-            joined[-1] += " " + line.strip()
-            continue
-        joined.append(line)
+    joined = [f"**{line[4:]}**" if line.startswith("### ") else line for line in unwrapped(lines)]
     blocks, block = [], []
     for line in joined + [""]:
         if line.strip():
@@ -519,6 +554,7 @@ def main(argv=None):
     prepare_args.add_argument("--bump", choices=("patch", "minor", "major"), default="patch")
     prepare_args.add_argument("--beta", action=argparse.BooleanOptionalAction, default=None)
     prepare_args.add_argument("--version")
+    commands.add_parser("in-game")
     commands.add_parser("notes").add_argument("tag")
     commands.add_parser("discord").add_argument("tag")
     commands.add_parser("start-next")
@@ -532,6 +568,8 @@ def main(argv=None):
     try:
         if args.command == "prepare":
             print(prepare(".", args.version, args.bump, args.beta))
+        elif args.command == "in-game":
+            write(".", RELEASE_NOTES, in_game_notes(read(".", CHANGELOG)))
         elif args.command == "notes":
             print(notes(".", args.tag))
         elif args.command == "discord":

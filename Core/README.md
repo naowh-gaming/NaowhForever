@@ -69,7 +69,8 @@ Core/
   AlertStack.lua       the Alerts group: alerts stacked under one Unlock Mode mover (ns.AlertStack)
 
   Pages.xml                         the pages that load after the Badges
-  Pages/PatchNotes.lua Patch Notes, each build's notes as a card
+  Pages/PatchNotes.lua Patch Notes, each release's notes as a card
+  Pages/ReleaseNotes.lua the newest releases' notes, written from CHANGELOG.md by the release (Tools/release/release.py)
   Pages/Credits.lua    Credits
   Onboarding/Setup.lua the onboarding's engine: each module's item, the picks (a profile, a skin, the modules)
                                     and their defaults, the summary's plan, Apply and Restore, a new character's profile

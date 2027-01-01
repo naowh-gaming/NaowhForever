@@ -25,7 +25,8 @@ class ReleaseTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
         self.git("init", "-q")
-        self.files({release.CHANGELOG: CHANGELOG, release.TOC: TOC, release.CORE: CORE})
+        self.files({release.CHANGELOG: CHANGELOG, release.TOC: TOC, release.CORE: CORE,
+                    release.RELEASE_NOTES: "notes"})
         self.commit("chore(release): 0.5.16-beta")
         self.tag("0.5.16-beta")
 
@@ -57,6 +58,7 @@ class ReleaseTest(unittest.TestCase):
 
     def assertUnchanged(self):
         self.assertEqual(self.read(release.CHANGELOG), CHANGELOG)
+        self.assertEqual(self.read(release.RELEASE_NOTES), "notes")
         self.assertEqual(self.read(release.TOC), TOC)
         self.assertEqual(self.read(release.CORE), CORE)
 
@@ -69,19 +71,35 @@ class ReleaseTest(unittest.TestCase):
                          TOC.replace("## Version: 0.5.16-beta", "## Version: 0.5.17-beta"))
         self.assertEqual(self.read(release.CORE), CORE.replace("0.5.16-beta", "0.5.17-beta"))
 
-    def test_in_game_notes_take_the_version(self):
-        notes = ('local NOTES = {\r\n    { title = "Unreleased", lines = { "New." } },\r\n'
-                 '    { title = "0.5.16-beta", lines = { "Old." } },\r\n}\r\n')
-        self.files({release.PATCH_NOTES: notes})
-        self.assertEqual(release.prepare(self.root), "0.5.17-beta")
-        self.assertEqual(self.read(release.PATCH_NOTES),
-                         notes.replace('{ title = "Unreleased"', '{ title = "0.5.17-beta"'))
-
-    def test_in_game_notes_without_unreleased_are_left_alone(self):
-        notes = 'local NOTES = {\r\n    { title = "0.5.16-beta", lines = { "Old." } },\r\n}\r\n'
-        self.files({release.PATCH_NOTES: notes})
+    def test_prepare_writes_the_in_game_notes(self):
         release.prepare(self.root)
-        self.assertEqual(self.read(release.PATCH_NOTES), notes)
+        self.assertEqual(self.read(release.RELEASE_NOTES), "\r\n".join([
+            *release.IN_GAME_HEAD,
+            '    { title = "0.5.17-beta", lines = {',
+            '        { group = "Fixed" },',
+            '        "A fix.",',
+            "    } },",
+            '    { title = "0.5.16-beta", lines = {',
+            '        "Old.",',
+            "    } },",
+            "}", ""]))
+
+    def test_in_game_notes(self):
+        older = "".join(f"## 1.0.{n}\n- {n}.\n" for n in range(20, 0, -1))
+        out = release.in_game_notes(
+            "# Changelog\n\n## Unreleased\n\n- Not yet.\n\n## 1.1.0\n\n**Hello!**\n\n### Added\n"
+            '- Maps: a "long" line that\n  wraps, `/reload` and [a link](https://example.com).\n'
+            "- Map \u2192 Pins: C:\\x | \u00dcber.\n- Supporter badges.\n" + older)
+        self.assertEqual(out.split("\r\n")[2:8], [
+            '    { title = "1.1.0", lines = {',
+            '        { group = "Added" },',
+            '        "Maps: a \\"long\\" line that wraps, /reload and a link.",',
+            '        "Map > Pins: C:\\\\x || Uber.",',
+            '        { supporters = "Supporter badges." },',
+            "    } },"])
+        self.assertEqual(out.count("{ title = "), release.IN_GAME_RELEASES)
+        self.assertNotIn("Not yet", out)
+        self.assertNotIn("Hello", out)
 
     def test_given_version(self):
         self.assertEqual(release.prepare(self.root, "0.6.0-beta"), "0.6.0-beta")
