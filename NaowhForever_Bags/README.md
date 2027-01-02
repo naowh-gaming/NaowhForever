@@ -78,7 +78,9 @@ Section controls where the item appears in a grouped view. Existing locks start 
 - **Search Your Bags** is a key you can set, on the settings page or in the game's Key Bindings: it opens your bags if they are
   closed and puts the cursor in the search box, with the last search selected to type over.
 - **Bank View** (off by default) gives the bank its own grouping, columns and section layout, and a By Type button in its
-  title. Each one follows the bags' until you change it for the bank. Sections and their rules are shared as before.
+  title. Each one follows the bags' until you change it for the bank. The bank also gets its own By Type sections, which
+  start as a copy of your bags': right-click a title in the bank to add or change one there. Switched off, the bank
+  shows your bags' sections again, and its own are kept for when you switch it back on.
 - **Masque Skins** (off by default) lets Masque skin the items in the bag, bank and guild bank windows, under Naowh Forever in
   its own options. It takes the place of Square Icons. Turning it off asks for a reload.
 - **Mark Corners** puts each mark in the corner or on the side you pick: item level, BoE, junk coin, padlock, looks, and the
@@ -114,7 +116,8 @@ NaowhForever_Bags/
                           (Bags.Checks)
     Groups.lua            the groups By Type sections sit in, and which section is in which (Bags.Groups)
     Splits.lua            a By Type section shown as a part per kind, gear slot or quality (Bags.Splits)
-    Categories.lua        the sections: built-in, your own by search rule, pins; order, names, folds (Bags.Categories)
+    Categories.lua        the sections: built-in, your own by search rule, pins; order, names, folds; one set for both
+                          windows, or one each (Bags.Categories)
     Sections.lua          your own By Bag sections, one set for the bags and one for the bank: order, rules, pins,
                           folds, Ignore Sort (Bags.Sections)
     Rule.lua              a section's rule as conditions you pick: read from its text, written back to it, put in
@@ -323,6 +326,13 @@ NaowhForever_Bags/
   stack, for the same reason.
   Built-in sections show only with items in them; your own show even when empty, as "Name (0)", so you can
   still edit or delete them; Hide Empty Sections changes that.
+- While Separate From Your Bags is on, the bank's By Type settings are in `catBank`, under the same names
+  (`catBank.catOrder` and so on). `B.SplitTypes` makes it once, as a copy of your bags', when the switch goes on, and at
+  login or a profile change for a profile that had it on before the bank had its own. It is made then and not at the
+  first visit to the bank, or a section you add to your bags on the way there would be in the copy.
+  `B.Categories`, `B.Groups` and `B.Splits` are the bags' set. `Categories.For(kind)` gives the set a window shows, with
+  its `Groups` and `Splits`; ask for it at each draw, click or menu, as the switch or the profile can change in between.
+  Show New Section stays the bags' alone, as nothing is new in the bank.
 - Hide Empty Sections (`hideEmpty`) only ever hides your own sections, never a built-in one, and nothing about it is
   saved per section. The strip of titles (`View/Tray.lua`) is outside the window, above it, or below or beside it
   when there is no room, because putting the titles back among the items would move every tile as you pick one up. It is

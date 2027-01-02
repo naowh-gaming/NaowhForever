@@ -14,7 +14,7 @@ local KEEP = {
     qol = { "questRewards", "bagSpaceIgnore", "destroyCheapestIgnore", "watchListItems", "consumableBarItems",
         "consumableBarItemFlags", "consumableBarDeclined", "lootRollBarsEuiWas" },
     bags = { "catOrder", "catHidden", "catFolded", "catNames", "catCustom", "catPins", "catBreak", "catSpots",
-        "catChecks", "catGroups", "catGroup", "catSplit", "bagSections", "bagPins", "bagChecks" },
+        "catChecks", "catGroups", "catGroup", "catSplit", "catBank", "bagSections", "bagPins", "bagChecks" },
     professions = { "shopFavorites", "craftFavorites" },
     auraBuffs = { "campHiddenBonuses" },
     unlockMode = { "layouts" },

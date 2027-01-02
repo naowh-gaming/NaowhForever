@@ -52,6 +52,9 @@ local S = ns.UI.ModuleSettings("bags", {
 ns.BagsSettings = S
 
 local BANK_KEYS = { categories = "bankCategories", columns = "bankColumns", layout = "bankLayout" }
+local BANK_TYPES = "catBank"
+local TYPE_KEYS = { "catOrder", "catHidden", "catFolded", "catNames", "catCustom", "catPins", "catBreak", "catSpots",
+    "catChecks", "catGroups", "catGroup", "catSplit" }
 
 local B = { Settings = S }
 ns.Bags = B
@@ -72,6 +75,35 @@ function B.ViewSetting(kind, key)
     return S.Get(key)
 end
 
+function B.TypeDB(kind)
+    if kind ~= "bank" then return S.DB() end
+    local own = S.Raw(BANK_TYPES)
+    return type(own) == "table" and own or nil
+end
+
+function B.TypeKind(kind)
+    return kind == "bank" and S.Get("bankView") and B.TypeDB(kind) and "bank" or "bags"
+end
+
+function B.SplitTypes()
+    if not S.Get("bankView") or B.TypeDB("bank") then return end
+    local own = {}
+    for _, key in ipairs(TYPE_KEYS) do
+        local saved = S.Raw(key)
+        if type(saved) == "table" then own[key] = CopyTable(saved) end
+    end
+    S.DB()[BANK_TYPES] = own
+end
+
+function B.Bind(functions, kind)
+    return setmetatable({}, { __index = function(store, name)
+        local fn = functions[name]
+        if type(fn) ~= "function" then return fn end
+        store[name] = function(...) return fn(kind, ...) end
+        return store[name]
+    end })
+end
+
 function B.Table(key)
     local t = S.Raw(key)
     if type(t) ~= "table" then
@@ -83,4 +115,14 @@ end
 
 function B.Changed(key)
     S.Set(key, S.Raw(key))
+end
+
+function B.TypeTable(kind, key)
+    local db = B.TypeDB(kind)
+    if type(db[key]) ~= "table" then db[key] = {} end
+    return db[key]
+end
+
+function B.TypeChanged(kind, key)
+    B.Changed(kind == "bank" and BANK_TYPES or key)
 end

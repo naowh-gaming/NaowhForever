@@ -9,7 +9,7 @@
 -- under it is new, which clears what that title shows. And a title's menu moves everything under it, with the real
 -- mover: only that section, part or group, to whatever is open, asking before it sells and never selling a gear set's
 -- items. And Category Size sizes the titles: no title covers another or an item at any size, in any layout, and at
--- the default nothing moves.
+-- the default nothing moves. And with the bank's sections its own, its titles, menus, drops and folds are the bank's.
 -- Run from the repo root: lua Tools/regression/test-bags-groups.lua
 local checks = 0
 local function Check(label, ok) assert(ok, label); checks = checks + 1 end
@@ -98,7 +98,13 @@ local ns = {
         SetLink = function(link, text) link.text = text end } },
 }
 local KINDS = { ["7:9"] = "Herb", ["7:7"] = "Metal & Stone", ["0:1"] = "Potion" }
+local function Copy(t)
+    local out = {}
+    for k, v in pairs(t) do out[k] = type(v) == "table" and Copy(v) or v end
+    return out
+end
 local env = setmetatable({
+    CopyTable = Copy,
     _G = { NaowhForever = ns, INVTYPE_CHEST = "Chest", INVTYPE_ROBE = "Chest", INVTYPE_HEAD = "Head",
         ITEM_QUALITY1_DESC = "Common", ITEM_QUALITY2_DESC = "Uncommon" },
     wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
@@ -657,5 +663,50 @@ Check("the title being dragged stays lit", Head("group:" .. group).text.color ==
 Head("group:" .. group).scripts.OnDragStop(Head("group:" .. group))
 Check("until it is let go", Head("group:" .. group).text.color == "1,0,0.5")
 values.categoryColor = nil
+
+local bags, bankView = view, Layout.New(New(), "bank")
+for _, button in ipairs(bag) do Cat.Pin(button.facts.id, nil) end
+B.Settings.Set("bankView", true)
+local Bank = Cat.For("bank")
+local vault = Bank.Add("Vault", "type:consumable | type:trade")
+local function Show(v)
+    view = v
+    Draw("rows")
+end
+Show(bankView)
+Check("the bank draws its own section", Head(vault) and Head(vault).text.text == "Vault" and not Head("trade")
+    and potion.cat == vault and potion.facts.category == "vault")
+local opened = {}
+B.RuleEditor.Type = function(kind, id) opened[#opened + 1] = kind .. ":" .. tostring(id) end
+local rows = Menu(vault, Head(vault))
+rows["Edit Section..."].click()
+rows["New Section..."].click()
+Check("its menu edits the bank's and adds to them", table.concat(opened, ",") == "bank:" .. vault .. ",bank:nil")
+rows["Split Up"].rows["By Quality"].click()
+rows["Group"].rows["New Group..."].click()
+prompts[#prompts]("Stores")
+Check("splits and groups them", Bank.Splits.Of(vault) == "quality" and Bank.Groups.Name(Bank.Groups.Of(vault)) == "Stores")
+Show(bankView)
+local garage = Head("group:" .. Bank.Groups.Of(vault))
+Check("the group's title shows there", garage and garage.text.text == "Stores")
+garage.store.Fold(garage)
+Check("and folds there only", Bank.Folded(Bank.Groups.Of(vault)) and not Cat.Folded(Bank.Groups.Of(vault)))
+garage.store.Fold(garage)
+garage.store.Menu(garage)
+menus[#menus].rows["Ungroup"].click()
+Show(bankView)
+local gearHead = Head("gear")
+gearHead.store.Pin(gearHead, potion.facts.id)
+Check("an item dropped on the bank's title is pinned in the bank", Bank.PinOf(potion.facts.id) == "gear"
+    and Cat.PinOf(potion.facts.id) == nil)
+Show(bags)
+Check("your bags still draw theirs", not (Head(vault) and Head(vault).text.text == "Vault") and potion.cat ~= vault
+    and potion.cat ~= "gear")
+rows = Menu("consumable")
+rows["New Section..."].click()
+Check("and their menu is theirs", opened[#opened] == "bags:nil")
+B.Settings.Set("bankView", false)
+Show(bankView)
+Check("with the switch off the bank draws your bags' again", not (Head(vault) and Head(vault).text.text == "Vault"))
 
 print(("PASS bags groups: %d checks"):format(checks))

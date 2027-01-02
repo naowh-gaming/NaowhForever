@@ -10,7 +10,6 @@ local C = B.C
 local T = ns.THEME
 local St = ns.Shared.Style
 local Grid, Button, Items, Categories, Sections = B.Grid, B.Button, B.Items, B.Categories, B.Sections
-local Groups, Splits = B.Groups, B.Splits
 local Sorter, Haul = B.Sorter, B.Haul
 
 local LABEL_RISE = 2
@@ -58,7 +57,7 @@ local views = {}
 local kept, joined, spill, loose = {}, {}, {}, {}
 local fixed = {}
 local homes, stood, unlocked, tiles, lost, bare = {}, {}, {}, {}, {}, {}
-local dragging, stale, keys, questLast
+local dragging, stale, keys, questLast, types
 
 local Layout = {}
 B.Layout = Layout
@@ -94,29 +93,34 @@ local function BagsOf(pouch)
 end
 
 local function DropOn(header, target)
-    Categories.DropOn(header.cat, target.cat)
+    Categories.For(header.kind).DropOn(header.cat, target.cat)
+end
+
+local function FoldType(header, key)
+    local own = Categories.For(header.kind)
+    own.SetFolded(key, not own.Folded(key))
 end
 
 local STORES = {
     categories = {
         moves = BY_TYPE,
         Name = function(header)
-            local name = Categories.Name(header.cat)
+            local name = Categories.For(header.kind).Name(header.cat)
             return header.part and PART:format(name, header.part) or name
         end,
-        Pin = function(header, itemID) Categories.Pin(itemID, header.cat) end,
-        Fold = function(header) Categories.SetFolded(header.key, not Categories.Folded(header.key)) end,
+        Pin = function(header, itemID) Categories.For(header.kind).Pin(itemID, header.cat) end,
+        Fold = function(header) FoldType(header, header.key) end,
         Menu = function(header) if B.SectionMenu then B.SectionMenu(header, header.cat) end end,
         Move = DropOn,
         Tip = TEXT_SECTION_TIP,
         Note = function() return nil end,
-        Rule = function(header) return Categories.Rule(header.cat) end,
+        Rule = function(header) return Categories.For(header.kind).Rule(header.cat) end,
     },
     groups = {
         moves = BY_TYPE,
-        Name = function(header) return Groups.Name(header.cat) end,
+        Name = function(header) return Categories.For(header.kind).Groups.Name(header.cat) end,
         Drop = function() end,
-        Fold = function(header) Categories.SetFolded(header.cat, not Categories.Folded(header.cat)) end,
+        Fold = function(header) FoldType(header, header.cat) end,
         Menu = function(header) if B.GroupMenu then B.GroupMenu(header, header.cat) end end,
         Move = DropOn,
         Tip = TEXT_GROUP_TIP,
@@ -397,7 +401,7 @@ local function Dropped(from, to)
     if v ~= to.view then return end
     v.dropFrom, v.dropTo, v.dropID, v.dropSent, v.dropNear = from, to, f.id, nil, together
     if B.Lock.Pinned(f.id) and from.cat and from.cat == to.cat and from.part == to.part and to.spot then
-        Categories.SetSpot(f.id, to.spot)
+        Categories.For(v.kind).SetSpot(f.id, to.spot)
     elseif from.cat and from.cat ~= to.cat and Sections.PinOf(v.kind, f.id) == from.cat then
         v.from, v.to, v.moving = from, to, f.id
         Sections.Pin(v.kind, f.id, nil)
@@ -630,8 +634,8 @@ local function Watch(v, mode, bag, only)
     if mode == BY_BAG then
         for _, section in ipairs(Sections.Ordered(v.kind)) do Known(v, section.id) end
     else
-        for _, cat in ipairs(Categories.Ordered()) do
-            if Categories.IsCustom(cat.id) and not Categories.Hidden(cat.id) then Known(v, cat.id) end
+        for _, cat in ipairs(types.Ordered()) do
+            if types.IsCustom(cat.id) and not types.Hidden(cat.id) then Known(v, cat.id) end
         end
     end
     v.knownAt = v.stamp
@@ -691,7 +695,7 @@ Layout.Closed = Unwatch
 
 function Layout.Out(v)
     local list = {}
-    for _, section in ipairs(v.mode == BY_BAG and Sections.Ordered(v.kind) or Categories.Ordered()) do
+    for _, section in ipairs(v.mode == BY_BAG and Sections.Ordered(v.kind) or Categories.For(v.kind).Ordered()) do
         if v.out[section.id] then list[#list + 1] = section.id end
     end
     return list
@@ -1198,8 +1202,8 @@ local function Gather(v, bags, only, drawn)
                     local f = Items.Fresh(button.facts)
                     f.category = nil
                     MarkArrived(v, f)
-                    local id = Categories.Of(f)
-                    f.category = Categories.Name(id):lower()
+                    local id = types.Of(f)
+                    f.category = types.Name(id):lower()
                     local list = Group(v, id)
                     list[#list + 1] = button
                     moving = moving or button.busy
@@ -1319,7 +1323,7 @@ end
 
 local function SpotOf(button)
     local f = button.facts
-    return B.Lock.Pinned(f.id) and Categories.Spot(f.id)
+    return B.Lock.Pinned(f.id) and types.Spot(f.id)
 end
 
 local function BySpot(a, b)
@@ -1367,7 +1371,7 @@ local function ClearLink(header, fresh)
 end
 
 local function Box(key, list, max, wide)
-    if #list == 0 or Categories.Folded(key) then return math.min(max, C.MIN_SECTION), 0 end
+    if #list == 0 or types.Folded(key) then return math.min(max, C.MIN_SECTION), 0 end
     local w = math.min(wide and math.max(#list, C.MIN_SECTION) or #list, max)
     return w, Grid.Height(math.ceil(#list / w))
 end
@@ -1386,7 +1390,7 @@ local function Kinds(list)
 end
 
 local function Title(key, text, list)
-    if Count(list) == 0 or Categories.Folded(key) then return FOLDED:format(text, Kinds(list)) end
+    if Count(list) == 0 or types.Folded(key) then return FOLDED:format(text, Kinds(list)) end
     return text
 end
 
@@ -1499,7 +1503,7 @@ local function ListOf(v, cat)
     local id = cat.id
     local list = Group(v, id)
     if #list == 0 and v.places[id] then return list end
-    local own = Categories.IsCustom(id) and not Categories.Hidden(id)
+    local own = types.IsCustom(id) and not types.Hidden(id)
     if own then return Shows(v, id, #list) and list or nil end
     return #list > 0 and list or nil
 end
@@ -1515,14 +1519,14 @@ local function PutSection(pen, cat)
     if not list then return end
     if Combines(pen, id) then Combine(v, list) end
     if v.holds then Reseat(v, id, list) end
-    local newRow = Categories.Breaks(id)
-    if #list == 0 or Categories.Folded(id) or not Splits.Of(id) then
-        Put(pen, id, id, Categories.Name(id), list, newRow)
+    local newRow = types.Breaks(id)
+    if #list == 0 or types.Folded(id) or not types.Splits.Of(id) then
+        Put(pen, id, id, types.Name(id), list, newRow)
         if v.holds then Remember(v, id, list, 0) end
         return
     end
     local n = 0
-    for i, part in ipairs(Splits.Parts(id, list)) do
+    for i, part in ipairs(types.Splits.Parts(id, list)) do
         Put(pen, part.key, id, part.name, part.list, newRow and i == 1, part.name)
         if v.holds then n = Remember(v, id, part.list, n, part) end
     end
@@ -1540,14 +1544,14 @@ end
 
 local function PutGroup(pen, block)
     local v, id = pen.v, block.id
-    local count, shown, folded = 0, false, Categories.Folded(id)
+    local count, shown, folded = 0, false, types.Folded(id)
     for _, cat in ipairs(block.sections) do
         local list = ListOf(v, cat)
         if list and folded and Combines(pen, cat.id) then Combine(v, list) end
         count, shown = count + (list and Kinds(list) or 0), shown or list ~= nil
     end
     if not shown then return end
-    local name, y = Groups.Name(id), Below(pen)
+    local name, y = types.Groups.Name(id), Below(pen)
     local header = Header(v, KEY_GROUP .. id, folded and FOLDED:format(name, count) or name, v.pad, y,
         Grid.Width(pen.columns), id, STORES.groups)
     Line(header, header.text:GetUnboundedStringWidth() + LINE_GAP)
@@ -1558,6 +1562,7 @@ local function PutGroup(pen, block)
 end
 
 function Layout.Categories(v, bags, columns, top, only, drawn, combine)
+    types = Categories.For(v.kind)
     Track(v, bags, only)
     Hold(v, bags, only)
     Watch(v, BY_TYPE, bags[1], only)
@@ -1566,7 +1571,7 @@ function Layout.Categories(v, bags, columns, top, only, drawn, combine)
     keys = SECTION_ORDERS[S.Get("sortOrder")] or SECTION_ORDERS.type
     local pen = { v = v, columns = columns, mode = B.ViewSetting(v.kind, "layout"), combine = combine, at = {}, cols = { tops = {} } }
     StartAt(pen, top)
-    for _, block in ipairs(Categories.Blocks()) do
+    for _, block in ipairs(types.Blocks()) do
         if block.group then
             PutGroup(pen, block)
         elseif ListOf(v, block.sections[1]) then

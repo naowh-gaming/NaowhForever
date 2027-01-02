@@ -24,7 +24,7 @@ local LISTS = {
     qol = { "destroyCheapestIgnore", "watchListItems", "consumableBarItems", "consumableBarItemFlags",
         "consumableBarDeclined" },
     bags = { "catOrder", "catHidden", "catFolded", "catNames", "catCustom", "catPins", "catBreak", "catSpots",
-        "bagSections", "bagPins" },
+        "catBank", "bagSections", "bagPins" },
     professions = { "shopFavorites", "craftFavorites" },
 }
 local sv = {

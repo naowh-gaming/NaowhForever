@@ -11,7 +11,7 @@ local function noop() end
 local values = { categories = true, combineStacks = false, foldEmpty = true, splitSets = false, reagentSection = true }
 local opened, root = {}, nil
 local shared, own = {}, { type = {}, bags = { "b1", "b2" } }
-local itemMenu
+local itemMenu, apart
 
 local function Row(kind, text, isOn, click)
     local row = { kind = kind, text = text, isOn = isOn, click = click }
@@ -46,15 +46,17 @@ local Root = {
 }
 local B = {
     Settings = { Get = function(key) return values[key] end, Set = function(key, value) values[key] = value end },
-    Categories = {}, Sections = {}, Groups = { List = function() return {} end, Of = noop },
-    Splits = { ORDER = {}, Of = noop },
-    Share = { Sections = function(kind) return own[kind or "type"] end,
-        Copy = function(kind, ids) shared[#shared + 1] = (kind or "type") .. #ids end,
-        Paste = function(kind) shared[#shared + 1] = "paste " .. (kind or "type") end },
-    RuleEditor = { Type = function(id) opened[#opened + 1] = "type:" .. tostring(id) end,
+    Categories = { kind = "type", Groups = { List = function() return {} end, Of = noop }, Splits = { ORDER = {}, Of = noop } },
+    Sections = { For = function(kind) return { kind = kind } end },
+    TypeKind = function(kind) return apart and kind or "bags" end,
+    Share = { Sections = function(store) return own[store.kind] end,
+        Copy = function(store, ids) shared[#shared + 1] = store.kind .. #ids end,
+        Paste = function(store) shared[#shared + 1] = "paste " .. store.kind end },
+    RuleEditor = { Type = function(kind, id) opened[#opened + 1] = "type " .. kind .. ":" .. tostring(id) end,
         Bag = function(kind, id) opened[#opened + 1] = kind .. ":" .. tostring(id) end },
     Lock = {}, Button = { OnMenu = function(fn) itemMenu = fn end },
 }
+function B.Categories.For() return B.Categories end
 function B.ViewSetting(kind, key)
     if kind == "bank" and values.bank then return values.bank[key] end
     return values[key]
@@ -74,7 +76,7 @@ end
 
 local rows = Open()
 rows["New Section..."].click()
-check("New Section opens a new By Type section there", #opened == 1 and opened[1] == "type:nil")
+check("New Section opens a new By Type section there", #opened == 1 and opened[1] == "type bags:nil")
 check("sharing waits until you have made a section", rows["Share Sections..."].enabled == false)
 rows["Import Sections..."].click()
 check("importing adds to the view you are in", shared[1] == "paste type")
@@ -147,7 +149,7 @@ one["Move Up"].click()
 one["Delete Section"].click()
 check("under its name, with nothing to unpin", one["Name c2"] and one["Unpin 0 Items"] == nil and one["Group"]
     and one["Clear New Items"] == nil)
-check("and can be edited, renamed, moved and deleted there", opened[#opened] == "type:c2"
+check("and can be edited, renamed, moved and deleted there", opened[#opened] == "type bags:c2"
     and table.concat(did, ", ") == "rename c2 Better, by c2 -1, remove c2")
 check("with nothing in it there is nothing to move", one["Move All"] == nil and one["Hide (items go to the next section)"])
 values.categories, did = false, {}
@@ -176,6 +178,16 @@ root = {}
 B.ViewOptions(Root, { kind = "bags" })
 check("and are listed while your bags are By Type", List("Empty Bank Sections")["Name b9"]
     and List("Empty Sections")["Name c1"].rows["Hide (items go to the next section)"])
+values.bank = { categories = true }
+root = {}
+B.ViewOptions(Root, { kind = "bags" })
+check("both By Type, one list has them all", not List("Empty Bank Sections"))
+apart, root = true, {}
+B.ViewOptions(Root, { kind = "bags" })
+check("unless the bank has sections of its own, which are edited as its own", List("Empty Bank Sections")["Name b9"])
+List("Empty Bank Sections")["Name b9"].rows["Edit Section..."].click()
+check("in the bank", opened[#opened] == "type bank:b9")
+apart = false
 values.categories, values.bank = false, nil
 root = {}
 B.ViewOptions(Root, { kind = "bags" })
@@ -199,7 +211,7 @@ B.BankWindow.View = noop
 root = {}
 B.ViewOptions(Root, { kind = "bags" })
 check("a closed bank lists none", List("Empty Sections") and not List("Empty Bank Sections"))
-values.hideEmpty, values.categories, opened = false, true, { "type:nil" }
+values.hideEmpty, values.categories, opened = false, true, { "type bags:nil" }
 
 local typed = rows["Combine Stacks"] ~= nil
 values.categories = false

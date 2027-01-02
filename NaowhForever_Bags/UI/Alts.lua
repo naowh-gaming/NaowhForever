@@ -132,18 +132,19 @@ local function Facts(entries)
     return list
 end
 
-local function Sections(list, top, where)
+local function Sections(list, top, where, kind)
+    local types = Categories.For(kind)
     local groups, step = {}, B.Grid.Step()
     local columns = math.max(1, math.floor((content:GetWidth() - 2 * C.PAD + S.Get("spacing")) / step))
     for _, f in ipairs(list) do
-        local id = Categories.Of(f)
+        local id = types.Of(f)
         groups[id] = groups[id] or {}
         table.insert(groups[id], f)
     end
-    for _, cat in ipairs(Categories.Ordered()) do
+    for _, cat in ipairs(types.Ordered()) do
         local group = groups[cat.id]
         if group then
-            Header(Categories.Name(cat.id), C.PAD, top)
+            Header(types.Name(cat.id), C.PAD, top)
             top = top + C.LABEL_H
             for i, f in ipairs(group) do
                 local col, row = (i - 1) % columns, math.floor((i - 1) / columns)
@@ -192,7 +193,7 @@ local function ShowOne()
         return top
     end
     local slots = current and current.slots
-    return Sections(Facts(Entries(slots and slots[place], {})), top)
+    return Sections(Facts(Entries(slots and slots[place], {})), top, nil, place)
 end
 
 local function ShowAll()
@@ -209,7 +210,7 @@ local function ShowAll()
                     local at = rec.at and rec.at["slots." .. p.key]
                     local where = TEXT_FOUND:format(Label(rec), p.text, Ago(at))
                     Header(where, C.PAD, top)
-                    top = Sections(hits, top + C.LABEL_H, where)
+                    top = Sections(hits, top + C.LABEL_H, where, p.key)
                 end
             end
         end

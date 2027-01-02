@@ -578,17 +578,17 @@ end
 
 local BAGS = { bags = B.Window.Bags, bank = B.BankWindow.Bags }
 
-function Editor.Type(section)
-    Open(B.Categories, TypeBags, section)
+function Editor.Type(kind, section)
+    Open(B.Categories.For(kind), B.TypeKind("bank") == "bank" and BAGS[kind] or TypeBags, section)
 end
 
 function Editor.Bag(kind, section)
     Open(B.Sections.For(kind), BAGS[kind], section)
 end
 
-S.OnChange(function()
+S.OnChange(function(key)
     if not (window and window:IsShown()) then return end
-    if id and not store.Exists(id) then return window:Hide() end
+    if key == "bankView" or id and not store.Exists(id) then return window:Hide() end
     at = CheckPlace()
     Refresh()
 end)

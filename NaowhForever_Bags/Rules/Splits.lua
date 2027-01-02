@@ -1,11 +1,10 @@
--- Splits.lua: a By Type section shown as smaller ones, a part for each kind of item, gear slot or quality in it (Bags.Splits).
+-- Splits.lua: a By Type section shown as smaller ones, a part for each kind of item, gear slot or quality in it, for each window (Bags.Splits).
 local ns = _G.NaowhForever
 
 local GetItemClassInfo = C_Item.GetItemClassInfo
 local GetItemSubClassInfo = C_Item.GetItemSubClassInfo
 
 local B = ns.Bags
-local S = B.Settings
 
 local SPLITS, FOLDED = "catSplit", "catFolded"
 local KIND_STEP = 100
@@ -43,39 +42,44 @@ local MODES = {
 }
 
 local Splits = { ORDER = { "kind", "slot", "quality" } }
-B.Splits = Splits
+local stores = { bags = B.Bind(Splits, "bags"), bank = B.Bind(Splits, "bank") }
+B.Splits = stores.bags
 
-function Splits.Is(mode)
+function Splits.For(_, kind)
+    return stores[kind]
+end
+
+function Splits.Is(_, mode)
     return MODES[mode] ~= nil
 end
 
-function Splits.Of(section)
-    local splits = S.Raw(SPLITS)
+function Splits.Of(kind, section)
+    local splits = B.TypeDB(kind)[SPLITS]
     local mode = type(splits) == "table" and splits[section]
-    return Splits.Is(mode) and mode or nil
+    return MODES[mode] and mode or nil
 end
 
-function Splits.Forget(section)
-    B.Table(SPLITS)[section] = nil
-    local folded, first = B.Table(FOLDED), PART_KEY:format(section, "")
+function Splits.Forget(kind, section)
+    B.TypeTable(kind, SPLITS)[section] = nil
+    local folded, first = B.TypeTable(kind, FOLDED), PART_KEY:format(section, "")
     for key in pairs(folded) do
         if key:sub(1, #first) == first then folded[key] = nil end
     end
 end
 
-function Splits.Set(section, mode)
-    if mode == Splits.Of(section) then return end
-    Splits.Forget(section)
-    B.Table(SPLITS)[section] = mode
-    B.Changed(SPLITS)
+function Splits.Set(kind, section, mode)
+    if mode == Splits.Of(kind, section) then return end
+    Splits.Forget(kind, section)
+    B.TypeTable(kind, SPLITS)[section] = mode
+    B.TypeChanged(kind, SPLITS)
 end
 
-function Splits.Key(section, f)
-    return PART_KEY:format(section, MODES[Splits.Of(section)].At(f))
+function Splits.Key(kind, section, f)
+    return PART_KEY:format(section, MODES[Splits.Of(kind, section)].At(f))
 end
 
-function Splits.Parts(section, buttons)
-    local mode = MODES[Splits.Of(section)]
+function Splits.Parts(kind, section, buttons)
+    local mode = MODES[Splits.Of(kind, section)]
     local parts, byAt = {}, {}
     for _, button in ipairs(buttons) do
         local at = button.gap and button.at or mode.At(button.facts)

@@ -176,7 +176,7 @@ page:Card({
     id = "bankView", name = "Bank View", order = 11,
     rows = {
         { key = "bankView", label = "Separate From Your Bags", toggle = true, needs = Enabled, why = OFF,
-          help = "Your bank gets its own view and By Type button, following your bags until you change it." },
+          help = "Your bank gets its own view and sections, starting out the same as your bags." },
         { key = "bankCategories", label = "Group by Type", toggle = true, needs = BankApart, why = WhyNotApart,
           get = GetBankGroups, set = SetBankGroups },
         { key = "bankColumns", label = "Columns", slider = { B.C.MIN_COLUMNS, B.C.MAX_COLUMNS, 1 }, needs = BankApart,
