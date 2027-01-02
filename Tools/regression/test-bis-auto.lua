@@ -512,6 +512,12 @@ Case("a set's ring takes the place of the weaker ring", function()
     assert(Rings(picks) == "10,12" and picks[1][1] + picks[16][1] == 26, "the ring costs 1, the head or the weapon 2")
 end)
 
+Case("your best ring is a piece that costs nothing, and the other takes the weaker slot", function()
+    local m = SetFixture({ Set({ 2, 10, 12 }, Bonus(2, 5)) })
+    local picks = m.Auto.Build(m.spec)
+    assert(Rings(picks) == "10,12" and picks[1][1] == 1, "the second ring costs 1, the head 2")
+end)
+
 Case("a bonus that is no stats picks nothing", function()
     local m = SetFixture({ Set({ 2, 12 }, Bonus(2)) })
     local picks = m.Auto.Build(m.spec)
@@ -542,6 +548,62 @@ Case("a slot you changed yourself counts as a piece of its set", function()
     end
     assert(Filled(2) == "10,12", "one piece kept, the ring completes it")
     assert(Filled(3) == "10,11", "your head is no piece, and one ring is no bonus")
+end)
+
+Case("a ring you keep is no piece for the other ring slot", function()
+    local function Filled(slot, id, set)
+        local o = { list = { auto = true, slots = { [slot] = id }, extra = {}, kept = { [slot] = true } } }
+        SetFixture({ set }, o).Auto.Fill(o.list)
+        return o.list.slots
+    end
+    local slots = Filled(11, 10, Set({ 10, 12 }, Bonus(2, 50)))
+    assert(slots[11] == 10 and slots[12] == 12, "the set's other ring: " .. slots[12])
+    slots = Filled(12, 10, Set({ 2, 10 }, Bonus(2, 50)))
+    assert(slots[12] == 10 and slots[11] == 11 and slots[1] == 2, "its head, and the best ring left: " .. slots[11])
+    slots = Filled(12, 12, Set({ 12, 13 }, Bonus(2, 50)))
+    assert(slots[11] == 10, "no second piece to be had: " .. slots[11])
+end)
+
+Case("with one ring kept, a set's ring is priced against the other slot's best", function()
+    local o = { list = { auto = true, slots = { [11] = 13 }, extra = {}, kept = { [11] = true } } }
+    local m = SetFixture({ Set({ 2, 12, 20 }, Bonus(2, 4.5)) }, o)
+    m.spec.slots[16] = { 20, 24 }
+    m.worth[20], m.worth[24] = 3, 5
+    m.Auto.Fill(o.list)
+    local slots = o.list.slots
+    assert(slots[1] == 2 and slots[16] == 20 and slots[12] == 10, "the head and the weapon cost 4, the ring 3 more")
+end)
+
+-- Beside SetFixture's: a one-hander (3) and an off hand (4) under a two-hander (12).
+local function TwoHandFixture(set, o)
+    local m = SetFixture({ set }, o)
+    m.spec.slots[16], m.spec.slots[17] = { 20, 21 }, { 22 }
+    m.worth[20], m.worth[21], m.worth[22] = 3, 12, 4
+    return m
+end
+
+Case("under a two-hander, a set's off hand takes no place of its other pieces", function()
+    local m = TwoHandFixture(Set({ 2, 12, 22 }, Bonus(2, 5)))
+    local picks = m.Auto.Build(m.spec)
+    assert(picks[1][1] == 2 and Rings(picks) == "10,12" and picks[16][1] == 21, "head and ring: " .. picks[1][1])
+    m = TwoHandFixture(Set({ 2, 12, 20, 22 }, Bonus(3, 50)))
+    picks = m.Auto.Build(m.spec)
+    assert(picks[16][1] == 20 and picks[17][1] == 22, "both weapons where the bonus pays for them")
+    m = TwoHandFixture(Set({ 2, 22 }, Bonus(2, 10)))
+    picks = m.Auto.Build(m.spec)
+    assert(picks[1][1] == 2 and picks[16][1] == 20 and picks[17][1] == 22, "the off hand beside the best one-hander")
+    local o = { list = { auto = true, slots = { [16] = 21 }, extra = {}, kept = { [16] = true } } }
+    TwoHandFixture(Set({ 2, 12, 22 }, Bonus(2, 5)), o).Auto.Fill(o.list)
+    local slots = o.list.slots
+    assert(slots[1] == 2 and (slots[11] == 12 or slots[12] == 12), "a two-hander you keep: no off hand to offer")
+end)
+
+Case("an off hand you keep is no piece while a two-hander is the pick", function()
+    local o = { list = { auto = true, slots = { [17] = 22 }, extra = {}, kept = { [17] = true } } }
+    local m = TwoHandFixture(Set({ 2, 12, 22 }, Bonus(2, 5)), o)
+    m.Auto.Fill(o.list)
+    local slots = o.list.slots
+    assert(slots[16] == 21 and slots[1] == 2 and (slots[11] == 12 or slots[12] == 12), "head and ring: " .. slots[1])
 end)
 
 Case("a set you wear stays while it is worth more than the best single pieces", function()

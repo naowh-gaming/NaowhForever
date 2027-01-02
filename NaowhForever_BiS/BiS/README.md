@@ -189,7 +189,10 @@ your Second List: what Bag Space, Destroy Cheapest, the Scrap Marker and Disench
   choice, or the second set would break the first. Procs and changes to abilities are not counted, so a set
   worn for those has to be put on the list by hand. Hit is fitted while the picks go past the cap with or
   without the sets: a set that only swaps hit away would otherwise end the search early. A slot you changed
-  yourself counts as a piece.
+  yourself counts as a piece. A weapon is priced by the best pair without it less the best pair with it, as
+  an off hand can cost you a two-hander.
+- The Gear Score card's stats count the set bonuses your list completes and breaks too (`AddBonuses`), or a set
+  Auto BiS picked for its bonus would read as a loss.
 - An item's level (`R.ReqLevel`) is the level you can first take a quest that rewards it when that is
   higher than its own: many classic quest rewards need no level (Thrash Blade, from a level 45
   Maraudon quest), so the Auto list picked them for low-level characters.

@@ -7,8 +7,10 @@ local SW = ns.StatWeights
 local Items = ns.Shared.Items
 
 local EMPTY = {}
+local SKILLS_CHANGED = "SKILL_LINES_CHANGED"
 
 local setOf
+local ranks, watcher
 local worn, wornStats = {}, {}
 local moved, change = {}, {}
 
@@ -17,6 +19,25 @@ local function Index()
     for set, data in pairs(ns.StatWeightSets) do
         for i = 1, #data.items do setOf[data.items[i]] = set end
     end
+end
+
+local function ForgetRanks() ranks = nil end
+
+local function Rank(skill)
+    if SW.Planned() then return 0 end
+    if not watcher then
+        watcher = CreateFrame("Frame")
+        watcher:SetScript("OnEvent", ForgetRanks)
+        watcher:RegisterEvent(SKILLS_CHANGED)
+    end
+    if not ranks then
+        ranks = {}
+        for _, index in pairs({ GetProfessions() }) do
+            local _, _, rank, _, _, _, line = GetProfessionInfo(index)
+            ranks[line] = rank
+        end
+    end
+    return ranks[skill] or 0
 end
 
 local function AddStats(out, stats, by)
@@ -32,7 +53,9 @@ function Sets.Of(itemID)
 end
 
 function Sets.Bonuses(set)
-    return ns.StatWeightSets[set].bonuses
+    local data = ns.StatWeightSets[set]
+    if data.skill and Rank(data.skill) < data.rank then return EMPTY end
+    return data.bonuses
 end
 
 function Sets.Count(counts, itemID, by)

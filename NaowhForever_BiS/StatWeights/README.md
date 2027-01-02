@@ -135,7 +135,10 @@ StatWeights/
   an item is. Weights say nothing about a proc or an ability, and a guess would rank gear by it, so such a
   bonus is marked `more` and the tooltip says it is left out. Resistance, health every 5 sec and stats
   against one kind of creature have no weight on an item either, so a bonus of those alone is neither
-  counted nor mentioned.
+  counted nor mentioned. A bonus's attack power is weighed as an item's is, by `ap` alone.
+- Four Zul'Gurub sets work only at 300 in a profession (Bloodvine Garb: Tailoring), so without it they give
+  nothing. Your ranks are read again on `SKILL_LINES_CHANGED`; another character's are not kept, so planning
+  for one counts none of these sets.
 - A bonus counts only when the swap itself completes or breaks it: a first piece that is weaker than what
   you wear shows no percent, even if the whole set would be an upgrade. Auto BiS weighs whole sets.
 - Your gear's hit and your talents' are read with your power, while your stats are not secret; a
@@ -178,7 +181,8 @@ StatWeights/
   items offered together do not pair with each other, and a second copy of the item hovered is not
   its partner. The pair's hit is counted against one cap together (the partner in the off hand sets the
   dual-wield cap). Partners are ranked by their own worth, so when the best adds nothing past the cap
-  the next best is tried, and one that adds no more than `SAME` is left off the line.
+  the next best is tried, and one that adds no more than `SAME` is left off the line. The other weapon of the
+  item's own set is tried as well, as its bonus can beat a better weapon; the best pair of the three is shown.
 - The bank can be read only while it is open, so a bank partner comes from the Market's copy of it
   (`Market.Bank.Items`), read only when the Market is loaded and its Include Bank is on; without it
   only your bags count. That copy has item IDs alone, so a random-stat item there is weighed without

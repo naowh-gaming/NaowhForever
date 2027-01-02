@@ -33,6 +33,7 @@ local base, worths, scores, ranked, chosen, current = {}, {}, {}, {}, {}, {}
 local hits, ownHits, hitPrice = {}, {}, {}
 local setPieces, setOrder, keptPieces = {}, {}, {}
 local held, tried, piece, cost, cheapest = {}, {}, {}, {}, {}
+local alone = {}
 local pieces, bonus, pastCap = {}, {}, {}
 local keeper, offHand
 local scoredKey, scoredWeights, scoredTop, scoredDualWield, poolWaiting
@@ -176,8 +177,9 @@ local function FindSets(weights)
         if Kept(slot) then
             Sets.Count(keptPieces, KeptUsable(slot), 1)
         else
+            local beside = KeptUsable(AFTER[slot] or BEFORE[slot])
             for id in pairs(worths[slot]) do
-                local set = Sets.Of(id)
+                local set = id ~= beside and Sets.Of(id)
                 if set then
                     setPieces[set] = setPieces[set] or {}
                     setPieces[set][slot] = setPieces[set][slot] or {}
@@ -218,10 +220,19 @@ local function PairWeapons()
     for _, id in ipairs(main) do
         local other = off[1] == id and off[2] or off[1]
         if kept then other = yours end
+        alone[id] = byID[id]
         if other and not Items.IsTwoHand(id) then byID[id] = byID[id] + (offScores[other] or 0) end
     end
     sortBy = byID
     table.sort(main, ByScore)
+end
+
+local function MainBeside(off)
+    local best
+    for _, id in ipairs(ranked[MAIN_HAND]) do
+        if id ~= off and not Items.IsTwoHand(id) and (not best or alone[id] > alone[best]) then best = id end
+    end
+    return best
 end
 
 local function Take(order, skip, out, first)
@@ -246,7 +257,9 @@ local function Fill()
             else
                 paired = KeptUsable(BEFORE[slot])
             end
-            chosen[slot] = Take(ranked[slot], paired, chosen[slot] or {}, tried[slot])
+            local first = tried[slot]
+            if slot == MAIN_HAND and not first and tried[OFF_HAND] then first = MainBeside(tried[OFF_HAND]) end
+            chosen[slot] = Take(ranked[slot], paired, chosen[slot] or {}, first)
         end
     end
     local main = chosen[MAIN_HAND][1]
@@ -287,6 +300,17 @@ local function ByCost(a, b)
     return a < b
 end
 
+local function Cost(slot, id)
+    local byID, other = scores[slot], PAIR[slot]
+    if slot == OFF_HAND and not Kept(MAIN_HAND) then
+        local mains = scores[MAIN_HAND]
+        return (mains[ranked[MAIN_HAND][1]] or 0) - (alone[MainBeside(id)] or 0) - byID[id]
+    end
+    local first = AFTER[slot] or slot
+    if other and not Kept(other) and piece[first] ~= chosen[first][1] then slot = other end
+    return (byID[chosen[slot][1]] or 0) - byID[id]
+end
+
 local function PricePieces(set)
     wipe(piece)
     wipe(cheapest)
@@ -299,8 +323,8 @@ local function PricePieces(set)
             end
         end
         if best then
-            local gone = chosen[PAIR[slot] or slot][1]
-            piece[slot], cost[slot] = best, (byID[gone] or 0) - byID[best]
+            piece[slot] = best
+            cost[slot] = Cost(slot, best)
             cheapest[#cheapest + 1] = slot
         end
     end
@@ -314,8 +338,10 @@ local function TrySet(set, weights, worth)
     end
     Fill()
     PricePieces(set)
+    local kept = keptPieces[set] or 0
+    if not chosen[OFF_HAND][1] and Sets.Of(KeptUsable(OFF_HAND)) == set then kept = kept - 1 end
     for _, step in ipairs(Sets.Bonuses(set)) do
-        local need = step.pieces - (keptPieces[set] or 0)
+        local need = step.pieces - kept
         if step.stats and need > 0 and need <= #cheapest then
             for i = 1, need do tried[cheapest[i]] = piece[cheapest[i]] end
             Fill()
@@ -395,7 +421,9 @@ B.Auto = Auto
 
 function Auto.Build(spec, list)
     local weights = SW.For(spec.key)
-    keeper, offHand = list, spec.slots[OFF_HAND] and #spec.slots[OFF_HAND] > 0
+    keeper = list
+    local main = KeptUsable(MAIN_HAND)
+    offHand = spec.slots[OFF_HAND] and #spec.slots[OFF_HAND] > 0 and not (main and Items.IsTwoHand(main))
     if not weights then
         waiting = false
         return Listen()

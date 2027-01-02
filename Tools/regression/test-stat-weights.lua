@@ -124,6 +124,7 @@ local function Fixture(class)
                 return infos
             end,
         },
+        GetProfessions = NOTHING,
         issecretvalue = function() return false end,
         wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
         CreateAtlasMarkup = function() return "^" end,
@@ -810,6 +811,8 @@ local SETS = {
     [1] = { items = { 1, 3, 4 }, bonuses = { { pieces = 2, stats = { ap = 40, agi = 6 } }, { pieces = 3, more = true } } },
     [2] = { items = { 5, 7, 8 }, bonuses = { { pieces = 2, stats = { ap = 500 } } } },
     [3] = { items = { 31, 33 }, bonuses = { { pieces = 2, stats = { hit = 2, shit = 2 } } } },
+    [4] = { skill = 197, rank = 300, items = { 2, 32 }, bonuses = { { pieces = 2, stats = { ap = 40 }, more = true } } },
+    [5] = { items = { 14, 15 }, bonuses = { { pieces = 2, more = true } } },
 }
 do
     local ns, state = Fixture("ROGUE")
@@ -839,6 +842,15 @@ do
     local gain, partner = SW.BestGain(7, "item:7", w, SW.Power(w))
     check("and the pair from your bags brings its bonus", partner == "item:8"
         and math.abs(gain - 100 * ((20 + 7.5 - 40) * w.dps + 500 * w.ap) / SW.Power(w)) < 1e-6)
+    state.bags = { 8, 14, 15 }
+    for _, watcher in ipairs(state.watchers) do
+        if watcher.events.BAG_UPDATE then watcher.onEvent(watcher, "BAG_UPDATE") end
+    end
+    gain, partner = SW.BestGain(7, "item:7", w, SW.Power(w))
+    check("its set's other weapon is the partner, though two hit harder", partner == "item:8"
+        and math.abs(gain - 100 * ((20 + 7.5 - 40) * w.dps + 500 * w.ap) / SW.Power(w)) < 1e-6)
+    local _, other, _, uncounted = SW.BestGain(14, "item:14", w, SW.Power(w))
+    check("a pair that completes a bonus that is no stats says so", other == "item:15" and uncounted == true)
     -- Set 3's 2% hit, on top of its gloves' 1%, with 6% from talents under the 8% cap.
     state.worn, state.bags, state.dualWield, state.talentHit = { [6] = 33 }, {}, false, 6
     check("a bonus's hit counts up to the cap with the item's", Expect(2 * w.hit, 31, 10))
@@ -856,6 +868,34 @@ do
     check("against one with it, its hit is there",
         math.abs(SW.Gain(9, 10, w, power) - 100 * (w.sta - 2 * w.hit) / power) < 1e-6)
     SW.WeighAgainst(nil)
+end
+do
+    local ns, state, env = Fixture("ROGUE")
+    local SW = ns.StatWeights
+    ns.StatWeightSets = SETS
+    local w = SW.For("combat-rogue")
+    local skills = {}
+    env.GetProfessions = function() return skills[1] and 1, nil, skills[2] and 2 end
+    env.GetProfessionInfo = function(i) return "name", 1, skills[i].rank, 300, 1, 0, skills[i].line end
+    local function LearnTo(...)
+        skills = { ... }
+        for _, watcher in ipairs(state.watchers) do
+            if watcher.events.SKILL_LINES_CHANGED then watcher.onEvent(watcher, "SKILL_LINES_CHANGED") end
+        end
+    end
+    state.worn = { [6] = 32 }
+    local function Counts()
+        local gain, _, uncounted = SW.Gain(2, 10, w, SW.Power(w))
+        return math.abs(gain - 100 * 50 * w.ap / SW.Power(w)) < 1e-6 and uncounted == true,
+            math.abs(gain - 100 * 10 * w.ap / SW.Power(w)) < 1e-6 and not uncounted
+    end
+    check("a set that needs a profession gives nothing without it", select(2, Counts()))
+    LearnTo({ line = 164, rank = 300 }, { line = 197, rank = 299 })
+    check("nor below the rank it needs", select(2, Counts()))
+    LearnTo({ line = 164, rank = 300 }, { line = 197, rank = 300 })
+    check("at that rank it does", (Counts()))
+    SW.Planned = function() return {} end
+    check("another character's professions are not known: nothing", #SW.Sets.Bonuses(4) == 0)
 end
 
 -------------------------------------------------------------------------------

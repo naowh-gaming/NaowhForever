@@ -8,11 +8,12 @@ local B = ns.BiS
 local Items = ns.Shared.Items
 local NaowhScore = ns.NaowhScore
 local Stats = ns.StatWeights.Stats
+local Sets = ns.StatWeights.Sets
 
 local OFF_HAND = B.C.OFF_HAND
 local TWO_HAND = "INVTYPE_2HWEAPON"
 local PER_PERCENT = ns.StatWeights.PER_PERCENT
-local ENCHANT_KEYS = {
+local STAT_KEYS = {
     str = "ITEM_MOD_STRENGTH_SHORT", agi = "ITEM_MOD_AGILITY_SHORT", sta = "ITEM_MOD_STAMINA_SHORT",
     int = "ITEM_MOD_INTELLECT_SHORT", spi = "ITEM_MOD_SPIRIT_SHORT", ap = "ITEM_MOD_ATTACK_POWER_SHORT",
     rap = "ITEM_MOD_RANGED_ATTACK_POWER_SHORT", spell = "ITEM_MOD_SPELL_POWER_SHORT",
@@ -23,9 +24,11 @@ local ENCHANT_KEYS = {
     fire = "ITEM_MOD_FIRE_DAMAGE_DONE_SHORT", frost = "ITEM_MOD_FROST_DAMAGE_DONE_SHORT",
     shadow = "ITEM_MOD_SHADOW_DAMAGE_DONE_SHORT", nature = "ITEM_MOD_NATURE_DAMAGE_DONE_SHORT",
     arcane = "ITEM_MOD_ARCANE_DAMAGE_DONE_SHORT", holy = "ITEM_MOD_HOLY_DAMAGE_DONE_SHORT",
+    exp = "ITEM_MOD_EXPERTISE_RATING_SHORT", pierce = "ITEM_MOD_SPELL_PENETRATION_SHORT",
 }
 
 local readList
+local pieces, bonus = {}, {}
 
 local function Add(into, stats, sign)
     if not stats then return end
@@ -43,16 +46,35 @@ local function ReadBis(slot)
     return level or 0, level and quality, equipLoc == TWO_HAND
 end
 
-local function AddEnchant(into, spell, sign)
-    local stats = spell and ns.BiSEnchants[spell].stats
-    if not stats then return end
+local function AddKeyed(into, stats, sign)
     for stat, value in pairs(stats) do
-        local key = ENCHANT_KEYS[stat]
+        local key = STAT_KEYS[stat]
         if stat == "heal" and stats.spell then value = value - stats.spell end
         if key and value ~= 0 and not (stat == "scrit" and stats.crit) then
             into[key] = (into[key] or 0) + value * (PER_PERCENT[key] or 1) * sign
         end
     end
+end
+
+local function AddEnchant(into, spell, sign)
+    local stats = spell and ns.BiSEnchants[spell].stats
+    if stats then AddKeyed(into, stats, sign) end
+end
+
+local function AddBonuses(stats, list, idle)
+    wipe(pieces)
+    for _, gear in ipairs(Items.GEAR_SLOTS) do
+        local slot = gear[1]
+        local id = list.slots[slot]
+        if slot == OFF_HAND and idle then
+            id = nil
+        elseif not id and list.slots[Items.PAIR[slot]] ~= Items.WornID(slot) then
+            id = Items.WornID(slot)
+        end
+        Sets.Count(pieces, id, 1)
+    end
+    AddKeyed(stats, Sets.Stats(pieces, bonus), 1)
+    AddKeyed(stats, Sets.Worn(), -1)
 end
 
 local function AddEnchants(stats, list, idle)
@@ -96,6 +118,7 @@ function G.Read(list, out)
             waiting = AddSlot(stats, slot, id) or waiting
         end
     end
+    AddBonuses(stats, list, idle)
     if B.Settings.Get("bisPlannedEnchants") then waiting = AddEnchants(stats, list, idle) or waiting end
     local planned = ns.StatWeights.Planned()
     local now, nowDone
