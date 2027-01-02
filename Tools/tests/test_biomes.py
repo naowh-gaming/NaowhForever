@@ -22,10 +22,15 @@ TABLES = {
                                  {"SpellID": 3, "RequiredAreasID": 30}],
     # Group 10 (Swamp) is the zone 100; group 20 (Haunted) is its subzone 101, which holds 102.
     "AreaGroupMember": [{"AreaGroupID": 10, "AreaID": 100}, {"AreaGroupID": 20, "AreaID": 101},
-                        {"AreaGroupID": 30, "AreaID": 200}],
-    "AreaTable": [{"ID": 100, "ParentAreaID": 0}, {"ID": 101, "ParentAreaID": 100},
-                  {"ID": 102, "ParentAreaID": 101}, {"ID": 103, "ParentAreaID": 100},
-                  {"ID": 200, "ParentAreaID": 0}],
+                        {"AreaGroupID": 30, "AreaID": 200}, {"AreaGroupID": 10, "AreaID": 300}],
+    "AreaTable": [{"ID": 100, "ParentAreaID": 0, "ContinentID": 1}, {"ID": 101, "ParentAreaID": 100, "ContinentID": 1},
+                  {"ID": 102, "ParentAreaID": 101, "ContinentID": 1}, {"ID": 103, "ParentAreaID": 100, "ContinentID": 1},
+                  {"ID": 200, "ParentAreaID": 0, "ContinentID": 1}, {"ID": 300, "ParentAreaID": 0, "ContinentID": 7},
+                  {"ID": 301, "ParentAreaID": 0, "ContinentID": 7}],
+    # 1 is a continent; 5 names its area, 6 names one without biomes, 7 names none and 8 has none.
+    "Map": [{"ID": 1, "InstanceType": 0, "AreaTableID": 100}, {"ID": 5, "InstanceType": 1, "AreaTableID": 100},
+            {"ID": 6, "InstanceType": 1, "AreaTableID": 200}, {"ID": 7, "InstanceType": 2, "AreaTableID": 0},
+            {"ID": 8, "InstanceType": 1, "AreaTableID": 0}],
 }
 
 
@@ -56,6 +61,16 @@ class Build(unittest.TestCase):
         self.assertEqual(entries[101], (100, [1]))
         self.assertEqual(entries[102], (100, [1]))
         self.assertNotIn(103, entries)
+
+    def test_an_instance_has_the_area_its_map_names_or_the_zone_on_it(self):
+        _, entries, _ = biomes.Build(self.folder)
+        self.assertEqual(biomes.Instances(self.folder, entries), {5: 100, 7: 300})
+
+    def test_an_instance_with_two_zones_to_pick_from_stops_the_build(self):
+        _, entries, _ = biomes.Build(self.folder)
+        entries[301] = (0, [1])
+        with self.assertRaises(SystemExit):
+            biomes.Instances(self.folder, entries)
 
 
 if __name__ == "__main__":

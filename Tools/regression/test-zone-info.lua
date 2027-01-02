@@ -84,7 +84,7 @@ local function Fixture(runtime)
         return text
     end
     ns.L = function(text) return text end
-    ns.BiomeNames, ns.BiomeAreas = biomeNames, biomeAreas
+    ns.BiomeNames, ns.BiomeAreas, ns.BiomeInstances = biomeNames, biomeAreas, { [3052] = 70 }
     ns.TownName = function(npc) return npc[4] end
     ns.Apply, ns.ShowUnlockMode, ns.HideUnlockMode = function() end, function() end, function() end
     ns.UIScale = function() return state.uiScale or 1 end
@@ -117,7 +117,8 @@ local function Fixture(runtime)
         UnitFactionGroup = function() return "Alliance" end,
         GetSubZoneText = function() return state.subzone or "Sentinel Hill" end,
         GetRealZoneText = function() return state.zone or "Westfall" end,
-        IsInInstance = function() return state.instance == true end,
+        IsInInstance = function() return state.instance ~= nil end,
+        GetInstanceInfo = function() return "Barrow Deeps Raid", "raid", 1, "", 20, 0, false, state.instance end,
         C_PvP = { GetZonePVPInfo = function() return "friendly" end },
         GetProfessions = function() return state.secretSkill and secret or 1, nil, nil, state.secretFish and secret or 2 end,
         GetProfessionInfo = function(index)
@@ -311,12 +312,15 @@ do
     S.Set("zoneInfo", true)
     S.Set("zoneInfo", false)
     Check(label.shown and label.text.value == "Snowy", "independent of Zone Info toggles")
-    f.instance, f.zone, f.currentMap, f.subzone = true, "The Barrow Deeps", 999, "Shimmering Cavern"
+    f.instance, f.zone, f.currentMap, f.subzone = 3052, "Barrow Deeps Raid", 999, "Shimmering Cavern"
     f.Event("PLAYER_ENTERING_WORLD")
-    Check(label.shown and label.text.value == "Snowy, Wasteland", "a raid has no map, so its name is read with the room's")
+    Check(label.shown and label.text.value == "Snowy, Wasteland", "a raid's area is found by its instance ID, whatever the game calls it, and joined with the room's")
     f.subzone = ""
     f.Event("ZONE_CHANGED_INDOORS")
     Check(label.text.value == "Wasteland", "between rooms only the raid's own biome counts")
+    f.instance, f.zone, f.currentMap = 13, "Westfall", 1
+    f.Event("PLAYER_ENTERING_WORLD")
+    Check(not label.shown, "an instance without biomes shows none, not those of the zone outside")
     f.instance, f.zone, f.currentMap, f.subzone = nil, nil, 2, "Sentinel Hill"
     f.Event("PLAYER_ENTERING_WORLD")
     Check(label.text.value == "Snowy", "outside again the zone's map is read")

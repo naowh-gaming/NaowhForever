@@ -74,7 +74,8 @@ NaowhForever_QoL/
     ZoneLevelsData.lua  each zone's level range (ns.ZoneLevels), generated
     FishingLevelsData.lua  each zone's Fishing skill range (ns.FishingLevels)
     ZoneLevels.lua      Zone Levels and Fishing Levels on the world map
-    BiomesData.lua      each area's biomes and the zone it lies in (ns.BiomeNames, ns.BiomeAreas), generated
+    BiomesData.lua      each area's biomes and the zone it lies in (ns.BiomeNames, ns.BiomeAreas), and each instance's
+                        area (ns.BiomeInstances), generated
     ZoneInfo/           BiomeText.lua (standalone biome label),
                         Model.lua (zone details), Biomes.lua (the biomes a zone or spot counts as), View.lua
                         (panels), Runtime.lua (map and HUD lifecycle), SettingsPage.lua (Map & Pins card),
@@ -2861,7 +2862,8 @@ NaowhForever_QoL/
 - Map & Travel > World Map > Biome Text shows the current zone and subzone's combined biomes
   without starting Zone Info or its map provider. Move the label in the HUD Editor. It stays hidden
   where no biome applies and refreshes after combat if you changed areas during a fight. Forever has no
-  maps for raids and dungeons, so inside one the zone is `GetRealZoneText`, and the room the subzone.
+  maps for raids and dungeons, so inside one the zone is the instance's area (`ns.BiomeInstances`, by instance
+  ID), and the room the subzone. Not by name: some have two, such as the map Deadmines and its area The Deadmines.
 
 - QoL > Map & Pins > Zone Info adds a compact map hover and a pinned details panel.
   Apply beside Recommended Details enables the master switch and dungeon, fishing, travel and biome content; the HUD and
@@ -2893,8 +2895,9 @@ NaowhForever_QoL/
 - Biomes have no API: a biome item's effect is a spell that only works in an area group
   (SpellCastingRequirements.RequiredAreasID, listed in AreaGroupMember), and its description names the
   biome. `Tools/build/biomes.py` turns those tables into `BiomesData.lua`: each area's biomes and the zone it
-  lies in. Strongholds and Cities is named in the script (area group 9326): the one spell limited to that group
-  has no description. The game checks an area and the areas above it, so where you stand counts as your zone's biomes
+  lies in, and each instance's area: the one its Map row names, or the one zone with biomes on its map.
+  Strongholds and Cities is named in the script (area group 9326): the one spell limited to that group has no
+  description. The game checks an area and the areas above it, so where you stand counts as your zone's biomes
   joined with your subzone's (Booty Bay adds its own to Stranglethorn's); a subzone inside a subzone is
   written with the biomes of every subzone above it. The current zone is read by its map's name, as the
   panel's title is, not by `GetRealZoneText`, which names the city or instance you are in. A subzone is matched by name only

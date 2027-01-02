@@ -4,6 +4,7 @@ local Z, S = ns.ZoneInfo, ns.QoLSettings
 local PAGE, CARD = "QoL/Map & Pins", "QoL/Map & Pins:biomeText"
 local LABEL = "Biome Text"
 local MIN_WIDTH, PADDING = 120, 12
+local INSTANCE_ID = 8
 local EVENTS = { "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS",
     "PLAYER_REGEN_ENABLED" }
 local frame, current
@@ -20,7 +21,10 @@ local function Paint()
 end
 
 local function ZoneName()
-    if IsInInstance() then return GetRealZoneText() end
+    if IsInInstance() then
+        local area = ns.BiomeInstances[select(INSTANCE_ID, GetInstanceInfo())]
+        return area and C_Map.GetAreaInfo(area)
+    end
     local mapID = Z.ZoneMap(C_Map.GetBestMapForUnit("player"))
     local info = mapID and Z.MapInfo(mapID)
     return info and info.name
