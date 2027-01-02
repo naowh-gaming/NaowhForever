@@ -56,13 +56,7 @@ local function KeepChecks(kind)
 end
 
 function Sections.For(kind)
-    if not stores[kind] then
-        stores[kind] = setmetatable({}, { __index = function(store, name)
-            local fn = Sections[name]
-            store[name] = function(...) return fn(kind, ...) end
-            return store[name]
-        end })
-    end
+    stores[kind] = stores[kind] or B.Bind(Sections, kind)
     return stores[kind]
 end
 

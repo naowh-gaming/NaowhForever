@@ -3,7 +3,7 @@ local ns = _G.NaowhForever
 
 local B = ns.Bags
 local C = B.C
-local Categories, Groups, Splits, Rule = B.Categories, B.Groups, B.Splits, B.Rule
+local Splits, Rule = B.Splits, B.Rule
 local Shared = ns.Shared
 local Search = Shared.Search
 
@@ -72,29 +72,25 @@ local function Swap(text, names)
     return Search.Write(node), words
 end
 
-local function Store(kind)
-    return kind and B.Sections.For(kind) or Categories
-end
-
-function Share.Sections(kind, group)
+function Share.Sections(store, group)
     local ids = {}
-    for _, section in ipairs(Store(kind).Ordered()) do
-        if section.rule and (not group or Groups.Of(section.id) == group) then ids[#ids + 1] = section.id end
+    for _, section in ipairs(store.Ordered()) do
+        if section.rule and (not group or store.Groups.Of(section.id) == group) then ids[#ids + 1] = section.id end
     end
     return ids
 end
 
-function Share.Code(kind, ids)
+function Share.Code(store, ids)
     if not toID then ReadNames() end
-    local store, rows, groups, groupAt = Store(kind), {}, {}, {}
+    local rows, groups, groupAt = {}, {}, {}
     for i, id in ipairs(ids) do
-        local group = not kind and Groups.Of(id)
+        local group = store.Groups and store.Groups.Of(id)
         if group and not groupAt[group] then
-            groups[#groups + 1] = Groups.Name(group)
+            groups[#groups + 1] = store.Groups.Name(group)
             groupAt[group] = #groups
         end
         rows[i] = { n = store.Name(id), r = (Swap(store.Rule(id), toID)), c = store.CheckAt(id), g = group and groupAt[group] or nil,
-            p = not kind and Splits.Of(id) or nil }
+            p = store.Splits and store.Splits.Of(id) or nil }
     end
     return Shared.Encode.String(PREFIX, { v = VERSION, l = GetLocale(), s = rows, g = groups })
 end
@@ -135,9 +131,9 @@ local function Plain(rule)
     return node and Search.Write(node) or rule
 end
 
-function Share.Missing(kind, sections)
+function Share.Missing(store, sections)
     local have, missing = {}, { words = sections.words }
-    for _, section in ipairs(Store(kind).Ordered()) do
+    for _, section in ipairs(store.Ordered()) do
         if section.rule then have[section.name .. "\n" .. Plain(section.rule)] = true end
     end
     for _, section in ipairs(sections) do
@@ -146,17 +142,17 @@ function Share.Missing(kind, sections)
     return missing
 end
 
-local function GroupNamed(name)
-    for _, group in ipairs(Groups.List()) do
+local function GroupNamed(groups, name)
+    for _, group in ipairs(groups.List()) do
         if group.name == name then return group.id end
     end
-    return Groups.New(name)
+    return groups.New(name)
 end
 
-function Share.Add(kind, sections)
-    local store, byCheck = Store(kind), {}
+function Share.Add(store, sections)
+    local groups, byCheck = store.Groups, {}
     for i = 1, #sections do
-        local section = sections[kind and i or #sections + 1 - i]
+        local section = sections[groups and #sections + 1 - i or i]
         section.id = store.Add(section.name, section.rule)
         if section.rule ~= "" then byCheck[#byCheck + 1] = section end
     end
@@ -166,10 +162,10 @@ function Share.Add(kind, sections)
         return a.at < b.at
     end)
     for i, section in ipairs(byCheck) do store.SetCheck(section.id, i) end
-    if kind then return end
+    if not groups then return end
     for _, section in ipairs(sections) do
-        if section.group then Categories.SetGroup(section.id, GroupNamed(section.group)) end
-        if section.split then Splits.Set(section.id, section.split) end
+        if section.group then store.SetGroup(section.id, GroupNamed(groups, section.group)) end
+        if section.split then store.Splits.Set(section.id, section.split) end
     end
 end
 
@@ -180,25 +176,25 @@ local function Names(sections)
     return #sections > NAMES_SHOWN and TEXT_MORE:format(text, #sections - NAMES_SHOWN) or text
 end
 
-function Share.Copy(kind, ids)
-    local shown, code = {}, Share.Code(kind, ids)
+function Share.Copy(store, ids)
+    local shown, code = {}, Share.Code(store, ids)
     if not Share.Read(code) then return ns.Print(TEXT_TOO_MUCH) end
-    for i, id in ipairs(ids) do shown[i] = { name = Store(kind).Name(id) } end
+    for i, id in ipairs(ids) do shown[i] = { name = store.Name(id) } end
     Shared.Parts.CodeModal({ title = TEXT_COPY, line = TEXT_COPY_LINE, code = code, copy = true,
         summary = Names(shown), closeText = TEXT_CLOSE })
 end
 
-local function Import(kind, text)
+local function Import(store, text)
     local sections, problem = Share.Read(text)
     if not sections then return ns.Print(problem) end
-    local missing = Share.Missing(kind, sections)
+    local missing = Share.Missing(store, sections)
     if #missing == 0 then return ns.Print(TEXT_HAVE) end
     local ask = #missing == 1 and TEXT_ASK_ONE:format(missing[1].name) or TEXT_ASK:format(#missing, Names(missing))
     if missing.words then ask = ask .. "\n" .. TEXT_WORDS end
-    ns.Confirm(ask, function() Share.Add(kind, missing) end, nil, TEXT_IMPORT, ns.L("Cancel"))
+    ns.Confirm(ask, function() Share.Add(store, missing) end, nil, TEXT_IMPORT, ns.L("Cancel"))
 end
 
-function Share.Paste(kind)
+function Share.Paste(store)
     Shared.Parts.CodeModal({ title = TEXT_PASTE, line = TEXT_PASTE_LINE, acceptText = TEXT_IMPORT, maxLetters = LIMITS.maxChars,
-        onAccept = function(text) Import(kind, text) end })
+        onAccept = function(text) Import(store, text) end })
 end

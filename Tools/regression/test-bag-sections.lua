@@ -67,6 +67,11 @@ function Frame:SetAlpha(alpha) self.alpha = alpha end
 function Frame:GetFrameLevel() return 1 end
 function Frame:GetUnboundedStringWidth() return 0 end
 local function NewFrame() return setmetatable({}, Frame) end
+local function Copy(t)
+    local out = {}
+    for k, v in pairs(t) do out[k] = type(v) == "table" and Copy(v) or v end
+    return out
+end
 
 local values, listeners, account, charData = {}, {}, {}, {}
 local ticker, frame
@@ -99,6 +104,7 @@ local ns = {
 }
 local env = setmetatable({
     _G = { NaowhForever = ns },
+    CopyTable = Copy,
     GameTooltip = { SetOwner = function(self, owner) self.owner, self.shown = owner, false end,
         SetText = function(self, text) self.text = text end, AddLine = function() end,
         Show = function(self) self.shown = self.owner ~= nil end, Hide = function(self) self.owner, self.shown = nil, false end },
@@ -1141,6 +1147,30 @@ do
     values.categories = false
     B.BankWindow.Relayout()
     Check("off again, Account sits by Sort", not flip.shown and buttonsBy["Account"].relative == sortTitle)
+end
+-- The bank's own By Type sections with Hide Empty Sections: the switch brings the other set in, not new sections.
+do
+    local bank, tray = B.BankWindow.View(), B.Tray
+    B.Tray = { Update = function() end }
+    values.categories, values.hideEmpty = true, true
+    B.Settings.Set("bankView", true)
+    local own = B.Categories.For("bank").Add("Spare", "nothing like this")
+    local function Shown()
+        local header = bank.headers[own]
+        return header ~= nil and header:IsShown()
+    end
+    Check("one just made in the bank shows while empty", Shown())
+    Layout.Closed(bank)
+    B.BankWindow.Relayout()
+    Check("and is hidden when the bank opens again", not Shown())
+    B.Settings.Set("bankView", false)
+    Check("with the switch off the bank hasn't got it", not B.Categories.Exists(own))
+    B.Settings.Set("bankView", true)
+    Check("back on, it isn't taken for a new one", B.Categories.For("bank").Exists(own) and not Shown())
+    for _, key in ipairs({ "hideEmpty", "bankView", "catBank" }) do values[key] = nil end
+    values.categories, B.Tray = false, tray
+    B.Categories.SetsChanged()
+    B.BankWindow.Relayout()
 end
 values.fillTopDown = true
 local sort = buttonsBy["Sort"]

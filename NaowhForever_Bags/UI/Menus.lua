@@ -4,7 +4,7 @@ local ns = _G.NaowhForever
 local B = ns.Bags
 local S = B.Settings
 local Categories, Sections, Lock, Button = B.Categories, B.Sections, B.Lock, B.Button
-local Groups, Splits, Share, Mover = B.Groups, B.Splits, B.Share, B.Mover
+local Share, Mover = B.Share, B.Mover
 
 local NAME_LETTERS = 40
 local SET_SECTION = "^set:"
@@ -90,25 +90,25 @@ local TEXT_HIDE_EMPTY = ns.L("Hide Empty Sections")
 local TEXT_HIDE_EMPTY_TIP = ns.L("The sections you made stay out of sight until something goes in them.")
 local TEXT_EMPTY, TEXT_EMPTY_BANK = ns.L("Empty Sections"), ns.L("Empty Bank Sections")
 
-local function Hidden(root)
+local function Hidden(root, types)
     local menu
-    for _, cat in ipairs(Categories.Ordered()) do
-        if Categories.Hidden(cat.id) then
+    for _, cat in ipairs(types.Ordered()) do
+        if types.Hidden(cat.id) then
             menu = menu or root:CreateButton(TEXT_SHOW)
             local id = cat.id
-            menu:CreateButton(Categories.Name(id), function() Categories.SetHidden(id, false) end)
+            menu:CreateButton(types.Name(id), function() types.SetHidden(id, false) end)
         end
     end
 end
 
-local function Moves(root, id)
-    root:CreateButton(TEXT_TOP, function() Categories.MoveTo(id, 1) end)
-    root:CreateButton(TEXT_UP, function() Categories.MoveBy(id, -1) end)
-    root:CreateButton(TEXT_DOWN, function() Categories.MoveBy(id, 1) end)
-    root:CreateButton(TEXT_BOTTOM, function() Categories.MoveTo(id, #Categories.Ordered()) end)
+local function Moves(root, types, id)
+    root:CreateButton(TEXT_TOP, function() types.MoveTo(id, 1) end)
+    root:CreateButton(TEXT_UP, function() types.MoveBy(id, -1) end)
+    root:CreateButton(TEXT_DOWN, function() types.MoveBy(id, 1) end)
+    root:CreateButton(TEXT_BOTTOM, function() types.MoveTo(id, #types.Ordered()) end)
     root:CreateDivider()
-    root:CreateCheckbox(TEXT_FOLD, function() return Categories.Folded(id) end,
-        function() Categories.SetFolded(id, not Categories.Folded(id)) end)
+    root:CreateCheckbox(TEXT_FOLD, function() return types.Folded(id) end,
+        function() types.SetFolded(id, not types.Folded(id)) end)
 end
 
 local function SellAll(name, bags, test)
@@ -135,30 +135,30 @@ local function MoveAll(root, owner, name, holds, part)
     root:CreateDivider()
 end
 
-local function GroupPick(root, id)
-    local menu = root:CreateButton(TEXT_GROUP)
-    menu:CreateRadio(TEXT_NO_GROUP, function() return Groups.Of(id) == nil end, function() Categories.SetGroup(id, nil) end)
-    for _, group in ipairs(Groups.List()) do
+local function GroupPick(root, types, id)
+    local menu, groups = root:CreateButton(TEXT_GROUP), types.Groups
+    menu:CreateRadio(TEXT_NO_GROUP, function() return groups.Of(id) == nil end, function() types.SetGroup(id, nil) end)
+    for _, group in ipairs(groups.List()) do
         local to = group.id
-        menu:CreateRadio(group.name, function() return Groups.Of(id) == to end, function() Categories.SetGroup(id, to) end)
+        menu:CreateRadio(group.name, function() return groups.Of(id) == to end, function() types.SetGroup(id, to) end)
     end
     menu:CreateDivider()
     menu:CreateButton(TEXT_NEW_GROUP, function()
-        ns.PromptText(TEXT_NEW_GROUP_ASK, "", NAME_LETTERS, function(name) Categories.NewGroup(name, id) end)
+        ns.PromptText(TEXT_NEW_GROUP_ASK, "", NAME_LETTERS, function(name) types.NewGroup(name, id) end)
     end)
 end
 
-local function SplitPick(root, id)
-    local menu = root:CreateButton(TEXT_SPLIT)
-    menu:CreateRadio(TEXT_NO_SPLIT, function() return Splits.Of(id) == nil end, function() Splits.Set(id, nil) end)
-    for _, mode in ipairs(Splits.ORDER) do
-        menu:CreateRadio(SPLIT_NAMES[mode], function() return Splits.Of(id) == mode end, function() Splits.Set(id, mode) end)
+local function SplitPick(root, types, id)
+    local menu, splits = root:CreateButton(TEXT_SPLIT), types.Splits
+    menu:CreateRadio(TEXT_NO_SPLIT, function() return splits.Of(id) == nil end, function() splits.Set(id, nil) end)
+    for _, mode in ipairs(splits.ORDER) do
+        menu:CreateRadio(SPLIT_NAMES[mode], function() return splits.Of(id) == mode end, function() splits.Set(id, mode) end)
     end
 end
 
-local function ShareRow(root, text, kind, group)
-    local ids = Share.Sections(kind, group)
-    local row = root:CreateButton(text, function() Share.Copy(kind, ids) end)
+local function ShareRow(root, text, store, group)
+    local ids = Share.Sections(store, group)
+    local row = root:CreateButton(text, function() Share.Copy(store, ids) end)
     row:SetEnabled(#ids > 0)
     row:SetTooltip(function(tip)
         tip:SetText(text)
@@ -167,62 +167,67 @@ local function ShareRow(root, text, kind, group)
 end
 
 function B.GroupMenu(owner, id)
+    local types = Categories.For(owner.view.kind)
+    local groups = types.Groups
     ns.ContextMenu(owner, function(_, root)
-        root:CreateTitle(Groups.Name(id))
-        MoveAll(root, owner, Groups.Name(id), function(f) return Groups.Of(Categories.Under(f)) == id end)
-        Moves(root, id)
+        root:CreateTitle(groups.Name(id))
+        MoveAll(root, owner, groups.Name(id), function(f) return groups.Of(types.Under(f)) == id end)
+        Moves(root, types, id)
         root:CreateButton(TEXT_RENAME, function()
-            ns.PromptText(TEXT_RENAME_GROUP_ASK, Groups.Name(id), NAME_LETTERS, function(name) Groups.Rename(id, name) end)
+            ns.PromptText(TEXT_RENAME_GROUP_ASK, groups.Name(id), NAME_LETTERS, function(name) groups.Rename(id, name) end)
         end)
-        ShareRow(root, TEXT_SHARE, nil, id)
-        root:CreateButton(TEXT_UNGROUP, function() Groups.Remove(id) end)
+        ShareRow(root, TEXT_SHARE, types, id)
+        root:CreateButton(TEXT_UNGROUP, function() groups.Remove(id) end)
     end)
 end
 
-local function UnderTitle(id, key)
+local function UnderTitle(types, id, key)
     return function(f)
-        return Categories.Under(f) == id and (key == nil or Splits.Of(id) ~= nil and Splits.Key(id, f) == key)
+        return types.Under(f) == id and (key == nil or types.Splits.Of(id) ~= nil and types.Splits.Key(id, f) == key)
     end
 end
 
 local function TypeRows(root, owner, id, view)
-    root:CreateTitle(Categories.Name(id))
-    MoveAll(root, owner, Categories.Name(id), UnderTitle(id, owner.part and owner.key), owner.part)
+    local types = Categories.For(view.kind)
+    root:CreateTitle(types.Name(id))
+    MoveAll(root, owner, types.Name(id), UnderTitle(types, id, owner.part and owner.key), owner.part)
     if id == "new" then
         root:CreateButton(TEXT_CLEAR_NEW, function() B.News.Clear(owner.view.bags, owner.fresh) end)
             :SetEnabled(owner.fresh ~= nil)
     end
-    Moves(root, id)
-    GroupPick(root, id)
-    SplitPick(root, id)
-    if B.ViewSetting(view and view.kind, "layout") == "flow" then
-        root:CreateCheckbox(TEXT_BREAK, function() return Categories.Breaks(id) end,
-            function() Categories.SetBreak(id, not Categories.Breaks(id)) end)
+    Moves(root, types, id)
+    GroupPick(root, types, id)
+    SplitPick(root, types, id)
+    if B.ViewSetting(view.kind, "layout") == "flow" then
+        root:CreateCheckbox(TEXT_BREAK, function() return types.Breaks(id) end,
+            function() types.SetBreak(id, not types.Breaks(id)) end)
     end
-    if id ~= "other" then root:CreateButton(TEXT_HIDE, function() Categories.SetHidden(id, true) end) end
+    if id ~= "other" then root:CreateButton(TEXT_HIDE, function() types.SetHidden(id, true) end) end
     root:CreateButton(TEXT_RENAME, function()
-        ns.PromptText(TEXT_RENAME_ASK, Categories.Name(id), NAME_LETTERS, function(name)
-            Categories.Rename(id, name)
+        ns.PromptText(TEXT_RENAME_ASK, types.Name(id), NAME_LETTERS, function(name)
+            types.Rename(id, name)
         end)
     end)
-    local pins = Categories.Pins(id)
-    if pins > 0 then root:CreateButton(TEXT_UNPIN:format(pins), function() Categories.ClearPins(id) end) end
-    if not Categories.IsCustom(id) then return end
-    root:CreateButton(TEXT_RULE, function() B.RuleEditor.Type(id) end)
-    root:CreateButton(TEXT_SHARE, function() Share.Copy(nil, { id }) end)
+    local pins = types.Pins(id)
+    if pins > 0 then root:CreateButton(TEXT_UNPIN:format(pins), function() types.ClearPins(id) end) end
+    if not types.IsCustom(id) then return end
+    root:CreateButton(TEXT_RULE, function() B.RuleEditor.Type(view.kind, id) end)
+    root:CreateButton(TEXT_SHARE, function() Share.Copy(types, { id }) end)
     root:CreateButton(TEXT_DELETE, function()
-        ns.Confirm(TEXT_DELETE_ASK:format(Categories.Name(id)), function() Categories.Remove(id) end)
+        ns.Confirm(TEXT_DELETE_ASK:format(types.Name(id)), function() types.Remove(id) end)
     end)
 end
 
 function B.SectionMenu(owner, id)
+    local kind = owner.view.kind
+    local types = Categories.For(kind)
     ns.ContextMenu(owner, function(_, root)
         TypeRows(root, owner, id, owner.view)
         root:CreateDivider()
-        root:CreateButton(TEXT_NEW_DOTS, function() B.RuleEditor.Type() end)
-        root:CreateButton(TEXT_PASTE, function() Share.Paste() end)
-        Hidden(root)
-        root:CreateButton(TEXT_RESET, function() ns.Confirm(TEXT_RESET_ASK, Categories.Reset) end)
+        root:CreateButton(TEXT_NEW_DOTS, function() B.RuleEditor.Type(kind) end)
+        root:CreateButton(TEXT_PASTE, function() Share.Paste(types) end)
+        Hidden(root, types)
+        root:CreateButton(TEXT_RESET, function() ns.Confirm(TEXT_RESET_ASK, types.Reset) end)
     end)
 end
 
@@ -267,7 +272,7 @@ local function BagRows(root, owner, kind, id)
         end)
     end)
     root:CreateButton(TEXT_RULE, function() B.RuleEditor.Bag(kind, id) end)
-    root:CreateButton(TEXT_SHARE, function() Share.Copy(kind, { id }) end)
+    root:CreateButton(TEXT_SHARE, function() Share.Copy(Sections.For(kind), { id }) end)
     local pins = Sections.Pins(kind, id)
     if pins > 0 then root:CreateButton(TEXT_UNPIN:format(pins), function() Sections.ClearPins(kind, id) end) end
     root:CreateButton(TEXT_DELETE, function()
@@ -280,7 +285,7 @@ function B.BagSectionMenu(owner, kind, id)
         BagRows(root, owner, kind, id)
         root:CreateDivider()
         root:CreateButton(TEXT_NEW_DOTS, function() B.RuleEditor.Bag(kind) end)
-        root:CreateButton(TEXT_PASTE, function() Share.Paste(kind) end)
+        root:CreateButton(TEXT_PASTE, function() Share.Paste(Sections.For(kind)) end)
     end)
 end
 
@@ -319,7 +324,7 @@ local function EmptyOnes(root, text, v)
         if kind then
             BagRows(menu:CreateButton(Sections.Name(kind, id)), NO_TITLE, kind, id)
         else
-            TypeRows(menu:CreateButton(Categories.Name(id)), NO_TITLE, id, v)
+            TypeRows(menu:CreateButton(Categories.For(v.kind).Name(id)), NO_TITLE, id, v)
         end
     end
 end
@@ -328,14 +333,15 @@ function B.ViewOptions(root, view)
     local grouped = S.Get("categories")
     local warlock = select(2, UnitClass("player")) == "WARLOCK"
     root:CreateButton(TEXT_NEW_DOTS, function()
-        if grouped then B.RuleEditor.Type() else B.RuleEditor.Bag("bags") end
+        if grouped then B.RuleEditor.Type("bags") else B.RuleEditor.Bag("bags") end
     end)
-    local kind = not grouped and "bags" or nil
-    ShareRow(root, TEXT_SHARE_ALL, kind)
-    root:CreateButton(TEXT_PASTE, function() Share.Paste(kind) end)
+    local store = grouped and Categories or Sections.For("bags")
+    ShareRow(root, TEXT_SHARE_ALL, store)
+    root:CreateButton(TEXT_PASTE, function() Share.Paste(store) end)
     if S.Get("hideEmpty") then
         EmptyOnes(root, TEXT_EMPTY, view)
-        local bank = (kind or not B.ViewSetting("bank", "categories")) and B.BankWindow.View()
+        local apart = not grouped or not B.ViewSetting("bank", "categories") or B.TypeKind("bank") == "bank"
+        local bank = apart and B.BankWindow.View()
         if bank then EmptyOnes(root, TEXT_EMPTY_BANK, bank) end
     end
     root:CreateDivider()
@@ -363,24 +369,24 @@ function B.HeaderOptions(root)
     for _, button in ipairs(HEADER_BUTTONS) do Toggle(menu, button.text, button.key) end
 end
 
-local function CategoryPick(root, f)
+local function CategoryPick(root, f, types)
     local pin = root:CreateButton(TEXT_PIN)
-    for _, cat in ipairs(Categories.Ordered()) do
-        if not Categories.Hidden(cat.id) then
+    for _, cat in ipairs(types.Ordered()) do
+        if not types.Hidden(cat.id) then
             local id = cat.id
-            pin:CreateRadio(Categories.Name(id), function() return Categories.PinOf(f.id) == id end,
-                function() Categories.Pin(f.id, id) end)
+            pin:CreateRadio(types.Name(id), function() return types.PinOf(f.id) == id end,
+                function() types.Pin(f.id, id) end)
         end
     end
     pin:CreateDivider()
     pin:CreateButton(TEXT_NEW, function()
         ns.PromptText(TEXT_NEW_ASK, "", NAME_LETTERS, function(name)
             name = name and name:match("^%s*(.-)%s*$") or ""
-            if name ~= "" then Categories.Pin(f.id, Categories.Add(name, "")) end
+            if name ~= "" then types.Pin(f.id, types.Add(name, "")) end
         end)
     end)
-    if Categories.PinOf(f.id) then
-        root:CreateButton(TEXT_UNPIN_ONE, function() Categories.Pin(f.id, nil) end)
+    if types.PinOf(f.id) then
+        root:CreateButton(TEXT_UNPIN_ONE, function() types.Pin(f.id, nil) end)
     end
 end
 
@@ -407,15 +413,16 @@ local function SectionPick(root, f, kind)
     end
 end
 
-local function Why(root, button, f, kind)
+local function Why(root, button, f, kind, typed)
     local id = button.cat
-    local store = kind and Sections.For(kind) or Categories
-    if not (id and store.Exists(id)) then return end
+    if not id then return end
+    local store = typed and Categories.For(kind) or Sections.For(kind)
+    if not store.Exists(id) then return end
     local pinned, rule = store.PinOf(f.id) == id, store.Rule(id)
     local reason = pinned and TEXT_WHY_PIN or rule and TEXT_WHY_RULE or WHY[id]
         or id:find(SET_SECTION) and TEXT_WHY_SET or TEXT_WHY_TYPE
     local row = root:CreateButton(TEXT_WHY:format(store.Name(id), reason), function()
-        if kind then B.RuleEditor.Bag(kind, id) else B.RuleEditor.Type(id) end
+        if typed then B.RuleEditor.Type(kind, id) else B.RuleEditor.Bag(kind, id) end
     end)
     row:SetEnabled(rule ~= nil and not pinned)
 end
@@ -428,7 +435,7 @@ local function ItemMenu(button)
     local kind = not typed and shown
     ns.ContextMenu(button, function(_, root)
         root:CreateTitle(f.link or "")
-        Why(root, button, f, kind)
+        Why(root, button, f, shown, typed)
         local id = f.id
         if f.new then root:CreateButton(TEXT_NOT_NEW, function() B.News.Clear(button.view.bags, { [id] = true }) end) end
         root:CreateCheckbox(TEXT_PROTECT, function() return Lock.Is(id) end,
@@ -443,7 +450,7 @@ local function ItemMenu(button)
         if kind then
             SectionPick(root, f, kind)
         elseif typed then
-            CategoryPick(root, f)
+            CategoryPick(root, f, Categories.For(shown))
         end
         Junk(root, f, bag, slot)
     end)

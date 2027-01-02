@@ -69,7 +69,7 @@ end
 
 local me = Client(ENGLISH)
 local Cat, Share = me.B.Categories, me.B.Share
-Check("nothing of your own, nothing to share", #Share.Sections() == 0)
+Check("nothing of your own, nothing to share", #Share.Sections(Cat) == 0)
 local plain = Cat.Add("Leftovers", "type:trade")
 local herbs = Cat.Add("Herbs", 'type="trade goods > herb"')
 local chests = Cat.Add("Chests & Heads", 'slot=chest | slot=head & ilvl:20-40')
@@ -78,26 +78,26 @@ Cat.SetCheck(plain, 1)
 Cat.NewGroup("Mats", herbs)
 Cat.SetGroup(plain, me.B.Groups.Of(herbs))
 me.B.Splits.Set(chests, "quality")
-local ids = Share.Sections()
+local ids = Share.Sections(Cat)
 Check("every section you made", #ids == 4)
-Check("or only a group's", #Share.Sections(nil, me.B.Groups.Of(herbs)) == 2)
-local code = Share.Code(nil, ids)
+Check("or only a group's", #Share.Sections(Cat, me.B.Groups.Of(herbs)) == 2)
+local code = Share.Code(Cat, ids)
 Check("a code is one plain word", code:find("^NFBAGS1:%S+$") ~= nil)
 
-Share.Copy(nil, ids)
+Share.Copy(Cat, ids)
 Check("Copy shows it with what is in it", me.modal.opts.copy and me.modal.opts.code == code
     and me.modal.opts.summary:find("Herbs", 1, true))
-Share.Paste()
+Share.Paste(Cat)
 me.modal.opts.onAccept(code)
 Check("your own code has nothing new for you", #me.asked == 0 and me.said[1]:find("already have", 1, true))
 
 local friend = Client(ENGLISH)
 local theirs = friend.B.Categories.Add("Food", "type:consumable")
-friend.B.Share.Paste()
+friend.B.Share.Paste(friend.B.Categories)
 friend.modal.opts.onAccept("  " .. code .. "\n")
 local ask = friend.asked[1]
 Check("they are asked first, by name", ask and ask.text:find("Add 4 sections", 1, true) and ask.text:find("Herbs", 1, true)
-    and not ask.text:find("another language", 1, true) and #friend.B.Share.Sections() == 1)
+    and not ask.text:find("another language", 1, true) and #friend.B.Share.Sections(friend.B.Categories) == 1)
 ask.yes()
 local FCat = friend.B.Categories
 local function Named(cat, name)
@@ -107,7 +107,7 @@ local function Named(cat, name)
 end
 local names, theirNames = {}, {}
 for _, id in ipairs(ids) do names[#names + 1] = Cat.Name(id) end
-for _, id in ipairs(friend.B.Share.Sections()) do theirNames[#theirNames + 1] = FCat.Name(id) end
+for _, id in ipairs(friend.B.Share.Sections(friend.B.Categories)) do theirNames[#theirNames + 1] = FCat.Name(id) end
 Check("the sections arrive in the order they show, above theirs",
     table.concat(theirNames, ",") == table.concat(names, ",") .. ",Food")
 Check("with their rules", FCat.Rule(Named(FCat, "Herbs")) == 'type="trade goods > herb"'
@@ -118,12 +118,12 @@ local group = friend.B.Groups.Of((Named(FCat, "Herbs")))
 Check("in the same group", group and friend.B.Groups.Name(group) == "Mats"
     and friend.B.Groups.Of((Named(FCat, "Leftovers"))) == group and #friend.B.Groups.List() == 1)
 Check("and split the same way", friend.B.Splits.Of((Named(FCat, "Chests & Heads"))) == "quality")
-friend.B.Share.Paste()
+friend.B.Share.Paste(friend.B.Categories)
 friend.modal.opts.onAccept(code)
-Check("a second paste adds nothing", #friend.asked == 1 and #friend.B.Share.Sections() == 5)
+Check("a second paste adds nothing", #friend.asked == 1 and #friend.B.Share.Sections(friend.B.Categories) == 5)
 
 local german = Client(GERMAN)
-german.B.Share.Paste()
+german.B.Share.Paste(german.B.Categories)
 german.modal.opts.onAccept(code)
 Check("another language is told its words may need changing", german.asked[1].text:find("another language", 1, true))
 german.asked[1].yes()
@@ -134,31 +134,31 @@ Check("so is a type typed as a plain word, and a name stays", GCat.Rule((Named(G
     == 'name:"naowh" | (stoff & price>1g)')
 Check("and it takes the reader's items", GCat.Of({ id = 1, type = "handwerkswaren", subtype = "kraeuter", classID = 7 })
     == (Named(GCat, "Herbs")))
-local onlyTypes = Share.Read(Share.Code(nil, { herbs }))
-Check("a code with no words says nothing about them", #onlyTypes == 1 and not german.B.Share.Read(Share.Code(nil, { herbs })).words)
+local onlyTypes = Share.Read(Share.Code(Cat, { herbs }))
+Check("a code with no words says nothing about them", #onlyTypes == 1 and not german.B.Share.Read(Share.Code(Cat, { herbs })).words)
 
 local bagged = me.B.Sections.Add("bags", "Potions", "type:potion")
 me.B.Sections.Add("bags", "Second", "price>1s")
-local bagCode = Share.Code("bags", Share.Sections("bags"))
-friend.B.Share.Paste("bank")
+local bagCode = Share.Code(me.B.Sections.For("bags"), Share.Sections(me.B.Sections.For("bags")))
+friend.B.Share.Paste(friend.B.Sections.For("bank"))
 friend.modal.opts.onAccept(bagCode)
 friend.asked[2].yes()
 local bank = friend.B.Sections.Ordered("bank")
 Check("By Bag sections go into the window you paste them in", #bank == 2 and bank[1].name == "Potions" and bank[2].name == "Second"
     and #friend.B.Sections.Ordered("bags") == 0 and me.B.Sections.CheckAt("bags", bagged) == 1
     and friend.B.Sections.CheckAt("bank", bank[1].id) == 1)
-friend.B.Share.Paste()
+friend.B.Share.Paste(friend.B.Categories)
 friend.modal.opts.onAccept(bagCode)
 Check("or into By Type", friend.asked[3].text:find("Potions", 1, true))
 
 local Encode = me.ns.Shared.Encode
-local before = #friend.B.Share.Sections()
+local before = #friend.B.Share.Sections(friend.B.Categories)
 local function Bad(label, text)
     local asked, said = #friend.asked, #friend.said
     friend.modal.opts.onAccept(text)
-    Check(label, #friend.asked == asked and #friend.said == said + 1 and #friend.B.Share.Sections() == before)
+    Check(label, #friend.asked == asked and #friend.said == said + 1 and #friend.B.Share.Sections(friend.B.Categories) == before)
 end
-friend.B.Share.Paste()
+friend.B.Share.Paste(friend.B.Categories)
 Bad("a cut code", code:sub(1, #code - 6))
 Bad("some other text", "hello")
 Bad("another kind of code", "NFPROFILE1:" .. code:sub(9))
@@ -179,7 +179,7 @@ local crafted = friend.B.Share.Read(Encode.String("NFBAGS1:", { v = 1, l = "enUS
 Check("a crafted name is shown as text", crafted[1].name:find("^||T") and crafted[1].group:find("^||c"))
 Check("an unknown type, split or group is dropped", crafted[1].split == nil and crafted[1].rule:find("#99999:4", 1, true)
     and crafted[2].group == nil and crafted[2].split == "kind")
-friend.B.Share.Add(nil, crafted)
+friend.B.Share.Add(FCat, crafted)
 Check("and a rule it can't read holds nothing", FCat.Of({ id = 5, name = "x", type = "consumable", classID = 0 }) == theirs)
 
 local writer, reader = Client(ENGLISH), Client(ENGLISH)
@@ -187,9 +187,9 @@ local long = ("\208\182"):rep(990)
 writer.B.Categories.Add("Typo", "gear & ilvll>40")
 writer.B.Categories.Add("Gear", "gear")
 writer.B.Categories.Add("Long", "name:" .. long)
-local odd = writer.B.Share.Code(nil, writer.B.Share.Sections())
+local odd = writer.B.Share.Code(writer.B.Categories, writer.B.Share.Sections(writer.B.Categories))
 reader.B.Categories.Add("Typo", "gear")
-reader.B.Share.Paste()
+reader.B.Share.Paste(reader.B.Categories)
 reader.modal.opts.onAccept(odd)
 reader.asked[1].yes()
 local RCat = reader.B.Categories
@@ -200,7 +200,7 @@ Check("and arrives as it was, still holding nothing", typo.name == "Typo" and ty
     and RCat.Of({ id = 6, name = "axe", type = "weapon", gear = true, classID = 2 }) ~= typo.id)
 Check("the longest rule the editor takes arrives whole, in any alphabet", RCat.Ordered()[1].rule:find(long, 1, true))
 for i = 1, 200 do writer.B.Categories.Add("More " .. i, "junk") end
-writer.B.Share.Copy(nil, writer.B.Share.Sections())
+writer.B.Share.Copy(writer.B.Categories, writer.B.Share.Sections(writer.B.Categories))
 Check("more than a code can carry is said up front, not to whoever pastes it", writer.modal.opts == nil
     and writer.said[1]:find("too much for one code", 1, true))
 

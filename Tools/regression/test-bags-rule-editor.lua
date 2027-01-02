@@ -224,7 +224,7 @@ local function Row(n)
         count = row.count.text }
 end
 
-Editor.Type()
+Editor.Type("bags")
 Check("New Section opens the window with an empty condition", window.shown and window.title.text == "New Section")
 local name, rule = unpack(Of(boxes, window))
 local create = Button("Create")
@@ -245,7 +245,7 @@ Check("Create makes the section", not window.shown and Cat.Name(herbs) == "Herbs
     and Cat.Of(herb) == herbs and Cat.Of(bar) == "trade")
 Check("and the bags stop lighting it", B.trial == nil)
 
-Editor.Type()
+Editor.Type("bags")
 local examples = Button("Start From...")
 examples.scripts.OnClick(examples)
 menus[#menus].rows["Metal & Stone"].click()
@@ -257,7 +257,7 @@ create.click()
 local every = Cat.Ordered()[1].id
 Check("a new section is checked first", Cat.Of(herb) == every and Cat.Of(bar) == every)
 
-Editor.Type(every)
+Editor.Type("bags", every)
 Check("editing shows its name and rule", window.title.text == "Edit Section" and name.text == "Everything"
     and rule.text == "type:trade" and Button("Save") == create)
 name:Type("Mats")
@@ -265,7 +265,7 @@ create.click()
 Check("Save renames and leaves the rest", Cat.Name(every) == "Mats" and Cat.Rule(every) == "type:trade"
     and Cat.CheckAt(every) == 1)
 
-Editor.Type(every)
+Editor.Type("bags", every)
 local one = Row(1)
 Check("the rule shows as a condition", one.frame.shown and one.field._get() == "type" and one.how._get() == "has"
     and one.words.text == "trade" and one.count.text == "2")
@@ -297,7 +297,7 @@ Check("a rule with brackets stays as text", not Row(1).frame.shown and not match
 place._set(2)
 window:Hide()
 Check("closing it changes nothing", Cat.Rule(every) == "type:trade" and B.trial == nil and Cat.CheckAt(every) == 1)
-Editor.Type(every)
+Editor.Type("bags", every)
 Check("it can be checked after another section", place._get() == 1 and #place._order == 2
     and place._values[2] == "After Herbs")
 place._set(2)
@@ -305,7 +305,7 @@ create.click()
 Check("which then takes its items first", Cat.CheckAt(every) == 2 and Cat.Of(herb) == herbs and Cat.Of(bar) == every)
 local extra = Cat.Add("Extra", "price>1")
 Cat.SetCheck(extra, 2)
-Editor.Type(every)
+Editor.Type("bags", every)
 Check("a place can be after a section in the middle", place._get() == 3 and place.shows == "After Extra")
 Cat.Remove(extra)
 Check("one deleted meanwhile leaves the place where it was", place._get() == 2 and place.shows == "After Herbs")
@@ -318,7 +318,7 @@ Cat.Remove(first)
 Check("and goes back to its own when that one is gone", place._get() == 2 and place.shows == "After Herbs")
 Cat.Remove(every)
 Check("deleting the section closes its editor", not window.shown)
-Editor.Type(herbs)
+Editor.Type("bags", herbs)
 local open = window.shown
 applied()
 Check("so does a change of profile, where the same id is another section", open and not window.shown)
@@ -335,6 +335,20 @@ create.click()
 local pricey = Sec.Ordered("bags")[2].id
 Check("a new By Bag section is checked first too, and shows last", Sec.Of("bags", potion) == pricey
     and Sec.CheckAt("bags", pricey) == 1 and not Sec.Any("bank"))
+
+values.bankView, values.catBank = true, { catCustom = {} }
+Editor.Type("bank")
+name:Type("Vault")
+rule:Type("type:potion")
+create.click()
+local Bank = Cat.For("bank")
+local vault = Bank.Of(potion)
+Check("a section made from the bank is the bank's", Bank.Name(vault) == "Vault" and Cat.Of(potion) ~= vault)
+Editor.Type("bank", vault)
+Check("and its editor shows it", name.text == "Vault" and window.shown)
+B.Settings.Set("bankView", false)
+Check("turning the bank's own view off closes it", not window.shown)
+values.bankView, values.catBank = nil, nil
 
 local function Menu(f, cat, kind)
     values.categories = kind == nil

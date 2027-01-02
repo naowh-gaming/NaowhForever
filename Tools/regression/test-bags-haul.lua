@@ -115,7 +115,8 @@ B.Categories = {
     Blocks = function() return { { id = "all", sections = { { id = "all" } } } } end,
     Folded = function() return false end, IsCustom = function() return false end, Breaks = function() return false end,
 }
-B.Splits = { Of = function() end }
+B.Categories.Splits = { Of = function() end }
+function B.Categories.For() return B.Categories end
 local env = setmetatable({
     _G = { NaowhForever = ns },
     wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
