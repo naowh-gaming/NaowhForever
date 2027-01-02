@@ -75,18 +75,21 @@ function B.ViewSetting(kind, key)
     return S.Get(key)
 end
 
-function B.TypeDB(kind)
-    if kind ~= "bank" then return S.DB() end
+local function BankTypes()
     local own = S.Raw(BANK_TYPES)
     return type(own) == "table" and own or nil
 end
 
+function B.TypeDB(kind)
+    return kind == "bank" and BankTypes() or S.DB()
+end
+
 function B.TypeKind(kind)
-    return kind == "bank" and S.Get("bankView") and B.TypeDB(kind) and "bank" or "bags"
+    return kind == "bank" and S.Get("bankView") and BankTypes() and "bank" or "bags"
 end
 
 function B.SplitTypes()
-    if not S.Get("bankView") or B.TypeDB("bank") then return end
+    if not S.Get("bankView") or BankTypes() then return end
     local own = {}
     for _, key in ipairs(TYPE_KEYS) do
         local saved = S.Raw(key)
@@ -124,5 +127,5 @@ function B.TypeTable(kind, key)
 end
 
 function B.TypeChanged(kind, key)
-    B.Changed(kind == "bank" and BANK_TYPES or key)
+    B.Changed(kind == "bank" and BankTypes() and BANK_TYPES or key)
 end

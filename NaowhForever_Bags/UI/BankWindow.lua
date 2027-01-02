@@ -606,6 +606,7 @@ end
 
 S.OnChange(function(key)
     if key == "scale" and window then window:SetScale(ns.UIScale(window) * S.Get("scale")) end
+    if key == "bankView" and view then Layout.Closed(view) end
     if key ~= "enabled" and key ~= "bank" and key ~= "scale" and key ~= "dock" then Bank.Relayout() end
 end)
 B.Lock.OnChange(Bank.Relayout)

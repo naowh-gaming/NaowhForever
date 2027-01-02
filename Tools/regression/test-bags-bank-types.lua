@@ -3,7 +3,8 @@
 -- set and nothing more is saved; on, the bank starts with a copy of your bags' sections, pins, groups, splits and order;
 -- from then on a change in one window never reaches the other; the bank's are kept while the switch is off and come back
 -- with it; a profile that had the switch on already gets its copy once; a locked item's spot goes from both when it
--- unlocks; gear sets reach both; and a section can be sent from one window to the other as a code.
+-- unlocks; gear sets reach both; a section can be sent from one window to the other as a code; and a bank question
+-- answered after a change to a profile without the bank's own sections changes the ones both windows show.
 -- Run from the repo root: lua Tools/regression/test-bags-bank-types.lua
 strmatch = string.match
 dofile("Libs/LibStub/LibStub.lua")
@@ -175,5 +176,20 @@ Cat.SetsChanged()
 Check("a broken copy is never read", Cat.For("bank") == Cat)
 B.SplitTypes()
 Check("and is made again", type(values.catBank) == "table" and Cat.For("bank") ~= Cat)
+
+values = {}
+Cat.SetsChanged()
+changed = {}
+local cloth = Bank.Add("Cloth", "type:cloth")
+Bank.Rename(cloth, "Linen")
+Bank.NewGroup("Mats", cloth)
+Bank.Splits.Set("trade", "quality")
+Check("without its own, an answer meant for the bank reaches the set both show", Cat.For("bank") == Cat
+    and Cat.Name(cloth) == "Linen" and Cat.Groups.Name(Cat.Groups.Of(cloth)) == "Mats"
+    and Cat.Splits.Of("trade") == "quality" and values.catBank == nil)
+for _, key in ipairs(changed) do Check("and is told as your bags': " .. key, key ~= "catBank") end
+Bank.Remove(cloth)
+Bank.Reset()
+Check("Delete and Reset too", not Cat.Exists(cloth) and #Cat.Groups.List() == 0 and Cat.Splits.Of("trade") == nil)
 
 print(("PASS bags bank types: %d checks"):format(checks))

@@ -47,8 +47,7 @@ for kind, store in pairs(stores) do store.Groups, store.Splits = Groups.For(kind
 B.Categories = stores.bags
 
 local function Map(kind, key)
-    local db = B.TypeDB(kind)
-    local t = db and db[key]
+    local t = B.TypeDB(kind)[key]
     return type(t) == "table" and t or nil
 end
 

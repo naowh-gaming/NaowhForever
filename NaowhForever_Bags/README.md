@@ -332,6 +332,8 @@ NaowhForever_Bags/
   first visit to the bank, or a section you add to your bags on the way there would be in the copy.
   `B.Categories`, `B.Groups` and `B.Splits` are the bags' set. `Categories.For(kind)` gives the set a window shows, with
   its `Groups` and `Splits`; ask for it at each draw, click or menu, as the switch or the profile can change in between.
+  The bank's set falls back to the bags' in a profile without a `catBank`, so a question left open over a profile change
+  still has one to change.
   Show New Section stays the bags' alone, as nothing is new in the bank.
 - Hide Empty Sections (`hideEmpty`) only ever hides your own sections, never a built-in one, and nothing about it is
   saved per section. The strip of titles (`View/Tray.lua`) is outside the window, above it, or below or beside it

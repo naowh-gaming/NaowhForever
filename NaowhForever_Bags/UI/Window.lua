@@ -76,7 +76,7 @@ local RELAYOUT_KEYS = { compactHeader = true, showCharacters = true, showView = 
     markLock = true, markLook = true, markUnusable = true, levelCorner = true, boundCorner = true, junkCorner = true,
     lockCorner = true, lookCorner = true, starCorner = true, upgradeCorner = true, quickActions = true, catOrder = true, catHidden = true, catFolded = true, catNames = true, catCustom = true,
     bankView = true, bankCategories = true, bankLayout = true, catPins = true, catBreak = true, catSpots = true, sortOrder = true, questLast = true, bagSections = true, bagPins = true,
-    catChecks = true, bagChecks = true, catGroups = true, catGroup = true, catSplit = true }
+    catChecks = true, bagChecks = true, catGroups = true, catGroup = true, catSplit = true, catBank = true }
 local RESIZE_KEYS = { squareIcons = true, font = true, stackSize = true, markSize = true, cooldownSize = true,
     slotSize = true, spacing = true }
 local REAGENT_LIST, KEYRING_LIST = { C.REAGENT_BAG }, { C.KEYRING }

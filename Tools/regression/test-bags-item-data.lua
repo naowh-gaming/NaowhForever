@@ -208,10 +208,11 @@ settles, draws = 0, 0
 B.Window.Refresh()
 NextFrame()
 check("a redraw alone leaves the gaps of Hold Places", settles == 0 and draws == 1)
-for i, close in ipairs({ function() changed("holdPlaces") end, newsChanged, B.Window.Relayout }) do
+for i, close in ipairs({ function() changed("holdPlaces") end, function() changed("catBank") end, newsChanged,
+    B.Window.Relayout }) do
     close()
     NextFrame()
-    check("a setting, Clear beside New and a finished move close them", settles == i and draws == i + 1)
+    check("a setting, a change to the bank's sections, Clear beside New and a finished move close them", settles == i and draws == i + 1)
 end
 
 local window = B.Window.Frame()
