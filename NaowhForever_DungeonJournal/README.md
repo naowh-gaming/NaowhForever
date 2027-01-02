@@ -15,8 +15,6 @@ in (time, gold, XP, trash and each boss against your best run), and its Runs tab
 have done. Speedrun Splits times a raid from Start, each boss kill against your best. Off by default: players turn it
 on in the Dungeon Journal settings page. It works without the BiS List: your BiS is marked only
 while that is on, and the Journal offers to turn it on where it would show.
-Inside a dungeon, a button on the world map switches between the Journal's dungeon map and the map
-beneath it.
 
 This module is the addon's reference for how a module is laid out and written (see
 [`.github/STYLE.md`](../.github/STYLE.md)). Its folder holds everything that is only its own,
@@ -1412,7 +1410,8 @@ in the pull request it opens.
   losing its bar, or the next open fits the width again and draws the whole page.
 - With OpenMap, the dungeon's map sits above OpenMap's own dungeon view, which would otherwise
   cover it. Inside that dungeon it also stays through map changes, since OpenMap switches the map
-  under its stitched view by itself; a right-click still puts it away.
+  under its stitched view by itself; a right-click still puts it away, and opening that dungeon
+  on OpenMap brings it back.
 - The dungeon's map over the world map keeps its pins between opens too, since each boss pin's
   portrait is made from its model: an open draws them again only for another floor or map size,
   a quest change, a kill, a new run, a setting, a profile or pin placing. The loading screen draws

@@ -16,39 +16,31 @@ local HINT_PAD = 10
 local BAR_H = 28
 local BAR_ALPHA = 0.55
 local MIN_SCALE = 0.1
-local MAP_TOGGLE_W, MAP_TOGGLE_H = 112, 20
+local INSTANCE_ID_RETURN = 8
 
 local TEXT_UP = ns.L("Right-click: ")
-local TEXT_WORLD_MAP = ns.L("World Map")
-local TEXT_DUNGEON_JOURNAL = ns.L("Dungeon Journal")
 
-local overlay, overlayView, mapToggle
-local showDungeonMap = true
+local overlay, overlayView
 local fresh = false
 local drawnFloor, drawnScale, drawnQuests
+local openMapWatch
 
-local function PaintToggle()
-    if mapToggle then
-        ns.SetButtonText(mapToggle, showDungeonMap and TEXT_WORLD_MAP or TEXT_DUNGEON_JOURNAL)
+-- OpenMap's own dungeon map is a frame its API does not report, made only when it first shows, so it
+-- is looked for each frame while ours is away.
+local function WatchOpenMapView()
+    local view = OpenMapDungeonView
+    local inst = view and view:IsShown() and view.inst
+    if inst and IsInInstance() and inst[1] == select(INSTANCE_ID_RETURN, GetInstanceInfo()) then
+        J.ReturnToDungeonMap()
     end
 end
 
 local function UpToZone()
-    showDungeonMap = false
     overlay:Hide()
-    PaintToggle()
+    if OpenMapDungeonView then OpenMapDungeonView:Hide() end
+    if openMapWatch then openMapWatch:Show() end
     local entrance = overlayView.dungeon.entrance
     if entrance then ns.Shared.Places.ShowMap(entrance.map) end
-end
-
-local function ToggleMap()
-    if showDungeonMap then
-        UpToZone()
-    elseif overlayView then
-        showDungeonMap = true
-        PaintToggle()
-        J.ShowMapOnWorldMap(overlayView.dungeon)
-    end
 end
 
 local function OverlayClicked(_, button)
@@ -119,10 +111,11 @@ local function BuildOverlay()
     local bar = BuildBar()
     overlayView = Map.NewView(overlay, bar, false)
     bar:SetFrameLevel(overlayView.canvas:GetFrameLevel() + BAR_LEVEL)
-    mapToggle = ns.Button(map, TEXT_WORLD_MAP, MAP_TOGGLE_W, MAP_TOGGLE_H, ToggleMap)
-    mapToggle:SetPoint("TOPRIGHT", picture, "TOPRIGHT", -HINT_PAD - 32, -HINT_PAD)
-    mapToggle:SetFrameLevel(bar:GetFrameLevel() + 1)
-    mapToggle:Hide()
+    if ns.Shared.OpenMap.Loaded() then
+        openMapWatch = CreateFrame("Frame", nil, map)
+        openMapWatch:Hide()
+        openMapWatch:SetScript("OnUpdate", WatchOpenMapView)
+    end
     overlay:SetScript("OnHide", OverlayHidden)
     overlayView.onRightClick = UpToZone
     overlayView.onDraw = Drawn
@@ -134,18 +127,12 @@ end
 
 local function OnSettingChanged(key)
     Stale()
-    if key == "enabled" and not S.Get("enabled") then
-        showDungeonMap = true
-        if overlay then overlay:Hide() end
-        if mapToggle then mapToggle:Hide() end
-    end
+    if key == "enabled" and not S.Get("enabled") and overlay then overlay:Hide() end
 end
 
 function J.ShowMapOnWorldMap(dungeon)
     if not (dungeon and J.Maps[dungeon.key]) then
-        showDungeonMap = true
         if overlay then overlay:Hide() end
-        if mapToggle then mapToggle:Hide() end
         return
     end
     if not overlay then BuildOverlay() end
@@ -157,13 +144,8 @@ function J.ShowMapOnWorldMap(dungeon)
     overlayView.picked = keep
     if floor and overlayView:FloorAt(floor) then overlayView.floor = floor end
     overlay.hint:SetText(dungeon.entrance and dungeon.zone and (TEXT_UP .. dungeon.zone) or "")
-    mapToggle:Show()
-    PaintToggle()
-    if not showDungeonMap then
-        overlay:Hide()
-        return
-    end
     overlay:Show()
+    if openMapWatch then openMapWatch:Hide() end
     overlay.mapID = WorldMapFrame:GetMapID()
     Fit()
     if reopened and Kept(dungeon) then return end
@@ -191,9 +173,8 @@ end
 function J.WorldMapChanged()
     if overlay and overlay:IsShown() and WorldMapFrame:GetMapID() ~= overlay.mapID
         and not (ns.Shared.OpenMap.On() and InShownDungeon()) then
-        showDungeonMap = false
-        PaintToggle()
         overlay:Hide()
+        if openMapWatch then openMapWatch:Show() end
     end
 end
 
