@@ -54,7 +54,7 @@ function Z.Biomes(zone, subzone)
             Collect(entry)
         end
     end
-    if subzone and subzone ~= zone then
+    if subzone then
         for _, id in ipairs(index[subzone] or EMPTY) do
             local entry = areas[id]
             if zones[entry[1]] then Collect(entry) end
