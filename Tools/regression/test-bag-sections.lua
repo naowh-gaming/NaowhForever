@@ -906,9 +906,10 @@ end
 local bankWindow, bankSearch, bankArrow
 local bankBars = {}
 local buttonsBy = {}
-ns.Button = function(_, text, _, _, click)
+ns.Button = function(_, text, w, _, click)
     local b = Part()
-    buttonsBy[text], b.click = b, click
+    buttonsBy[text], b.click, b.shown = b, click, true
+    function b.GetWidth() return math.max(w, 7 * #text) end
     return b
 end
 ns.Tooltip = function(button, _, body) button.tip = body end
@@ -1141,6 +1142,27 @@ do
     values.categories = false
     B.BankWindow.Relayout()
     Check("off again, Account sits by Sort", not flip.shown and buttonsBy["Account"].relative == sortTitle)
+end
+do
+    local width
+    bankWindow.SetSize = function(_, w) width = w end
+    local function Fits(...)
+        local need = 2 * C.BAG_PAD - C.BAR_GAP
+        for _, text in ipairs({ ... }) do need = need + buttonsBy[text]:GetWidth() + C.BAR_GAP end
+        B.BankWindow.Relayout()
+        return width == need
+    end
+    Check("the bank is wide enough for its buttons at their real width",
+        Fits("Withdraw Quest Items", "Withdraw Matches", "Deposit Trade Goods", "Top Up Bank"))
+    ns.BankGroups = { On = function() return true end }
+    Check("and for Bank by Group",
+        Fits("Withdraw Quest Items", "Withdraw Matches", "Deposit Trade Goods", "Top Up Bank", "Bank by Group"))
+    ns.BankGroups = nil
+    values.columns = 24
+    B.BankWindow.Relayout()
+    Check("more columns still set the width", width == B.Grid.Width(24) + 2 * C.BAG_PAD)
+    values.columns, bankWindow.SetSize = nil, nil
+    B.BankWindow.Relayout()
 end
 values.fillTopDown = true
 local sort = buttonsBy["Sort"]

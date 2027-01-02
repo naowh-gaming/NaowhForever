@@ -53,7 +53,7 @@ local LOOK_EVENT = "^TRANSMOG"
 local CURSOR = "CURSOR_CHANGED"
 
 local window, content, events, bar, sortButton, viewButton, typeButton, view, listener
-local actions, withdraw, quests, trade, topUp, groups, search, buy
+local actions, tools, withdraw, quests, trade, topUp, groups, search, buy
 local summary, arrow, expanded
 local own = {}
 local bankOpen, closing, bankType = false, false, CHARACTER
@@ -139,6 +139,14 @@ local function Painted()
     Layout.Leave(view)
 end
 
+local function ToolsWidth()
+    local width = -C.BAR_GAP
+    for _, tool in ipairs(tools) do
+        if tool:IsShown() then width = width + tool:GetWidth() + C.BAR_GAP end
+    end
+    return width
+end
+
 local function Draw(drawn)
     local columns = Columns()
     local top = PAD
@@ -159,17 +167,16 @@ local function Draw(drawn)
     end
     Layout.Done(view)
     local character, grouped = bankType == CHARACTER, ns.BankGroups ~= nil and ns.BankGroups.On()
-    local tools = 3 + (character and 1 or 0) + (grouped and 1 or 0)
+    topUp:SetShown(character)
+    groups:SetShown(grouped)
+    groups:SetPoint("LEFT", character and topUp or trade, "RIGHT", C.BAR_GAP, 0)
     local width = math.max(Grid.Width(columns), BagBar.Width(bags) + C.BAR_ARROW_W + C.BAR_SLOT + PAD + C.SEARCH_MIN_W,
-        tools * (ACTION_W + C.BAR_GAP)) + 2 * PAD
+        ToolsWidth()) + 2 * PAD
     content:SetSize(width, top + PAD)
     window:SetSize(width, HEADER + ROW_H + top + PAD + C.TOOL_H + FOOTER)
     Layout.Dim(view)
     PaintBar()
     B.Window.UpdateMatches(withdraw)
-    topUp:SetShown(character)
-    groups:SetShown(grouped)
-    groups:SetPoint("LEFT", character and topUp or trade, "RIGHT", C.BAR_GAP, 0)
     Painted()
 end
 
@@ -484,6 +491,7 @@ local function BuildTools()
     topUp:SetPoint("LEFT", trade, "RIGHT", C.BAR_GAP, 0)
     ns.Tooltip(topUp, TEXT_TOP_UP, TopUpTip)
     groups = ns.Button(actions, TEXT_GROUPS, ACTION_W, BUTTON_H, Groups)
+    tools = { quests, withdraw, trade, topUp, groups }
 end
 
 local function Build()
