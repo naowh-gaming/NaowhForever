@@ -9915,6 +9915,7 @@ L["Next rank, skill %d (has %d)"] = true
 L["Spec"] = true
 L["Picks the set's spec, shows or hides your helm and cloak with it, or takes its items from the bank."] = true
 L["%s against %s"] = true
+L["Set bonus not counted"] = true
 L["Needs Bag Marks"] = true
 L["Gear Set Marks"] = true
 L["A hanger on bag items that are in one of your gear sets."] = true

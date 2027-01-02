@@ -9,12 +9,14 @@ local R = B.Rankings
 local L = B.Lists
 local Items = ns.Shared.Items
 local SW = ns.StatWeights
+local Sets = SW.Sets
 local S = B.Settings
 
 local MAIN_HAND, OFF_HAND = C.MAIN_HAND, C.OFF_HAND
 local PICKS = 3
 local REFRESH_DELAY = 0.5
 local HIT_STEPS = 7
+local SAME = 1e-9
 local PAIR = Items.PAIR
 local AFTER = { [12] = 11, [14] = 13, [OFF_HAND] = MAIN_HAND }
 local BEFORE = { [11] = 12, [13] = 14, [MAIN_HAND] = OFF_HAND }
@@ -29,6 +31,9 @@ local NONE = {}
 local pool, pending = {}, {}
 local base, worths, scores, ranked, chosen, current = {}, {}, {}, {}, {}, {}
 local hits, ownHits, hitPrice = {}, {}, {}
+local setPieces, setOrder, keptPieces = {}, {}, {}
+local held, tried, piece, cost, cheapest = {}, {}, {}, {}, {}
+local pieces, bonus, pastCap = {}, {}, {}
 local keeper, offHand
 local scoredKey, scoredWeights, scoredTop, scoredDualWield, poolWaiting
 local simRank = {}
@@ -153,6 +158,40 @@ local function WeighKept(weights)
     end
 end
 
+local function Useful(set, weights)
+    local slots = keptPieces[set] or 0
+    for _ in pairs(setPieces[set]) do slots = slots + 1 end
+    for _, step in ipairs(Sets.Bonuses(set)) do
+        if step.stats and slots >= step.pieces and Sets.Worth(step.stats, weights) > 0 then return true end
+    end
+    return false
+end
+
+local function FindSets(weights)
+    wipe(setPieces)
+    wipe(setOrder)
+    wipe(keptPieces)
+    for _, gear in ipairs(Items.GEAR_SLOTS) do
+        local slot = gear[1]
+        if Kept(slot) then
+            Sets.Count(keptPieces, KeptUsable(slot), 1)
+        else
+            for id in pairs(worths[slot]) do
+                local set = Sets.Of(id)
+                if set then
+                    setPieces[set] = setPieces[set] or {}
+                    setPieces[set][slot] = setPieces[set][slot] or {}
+                    table.insert(setPieces[set][slot], id)
+                end
+            end
+        end
+    end
+    for set in pairs(setPieces) do
+        if Useful(set, weights) then setOrder[#setOrder + 1] = set end
+    end
+    table.sort(setOrder)
+end
+
 local function Hit(id, kind)
     local hit = ownHits[id] or hits[id]
     return hit and hit[kind] or 0
@@ -185,18 +224,17 @@ local function PairWeapons()
     table.sort(main, ByScore)
 end
 
-local function Take(order, skip, out)
+local function Take(order, skip, out, first)
     wipe(out)
+    out[1] = first
     for i = 1, #order do
-        if order[i] ~= skip then out[#out + 1] = order[i] end
         if #out == PICKS then break end
+        if order[i] ~= skip and order[i] ~= first then out[#out + 1] = order[i] end
     end
     return out
 end
 
-local function Choose(weights)
-    for _, gear in ipairs(Items.GEAR_SLOTS) do Rank(gear[1], weights) end
-    PairWeapons()
+local function Fill()
     for _, gear in ipairs(Items.GEAR_SLOTS) do
         local slot = gear[1]
         if Kept(slot) then
@@ -208,21 +246,28 @@ local function Choose(weights)
             else
                 paired = KeptUsable(BEFORE[slot])
             end
-            chosen[slot] = Take(ranked[slot], paired, chosen[slot] or {})
+            chosen[slot] = Take(ranked[slot], paired, chosen[slot] or {}, tried[slot])
         end
     end
     local main = chosen[MAIN_HAND][1]
     if main and Items.IsTwoHand(main) or Kept(OFF_HAND) and not KeptUsable(OFF_HAND) then wipe(chosen[OFF_HAND]) end
+    wipe(pieces)
+    for _, gear in ipairs(Items.GEAR_SLOTS) do Sets.Count(pieces, chosen[gear[1]][1], 1) end
+    Sets.Stats(pieces, bonus)
 end
 
 local function HitPastCap(kind)
-    local hit = 0
+    local hit = bonus[kind] or 0
     for _, gear in ipairs(Items.GEAR_SLOTS) do hit = hit + Hit(chosen[gear[1]][1], kind) end
     return math.max(hit - SW.HitRoom(kind, chosen[OFF_HAND][1]), 0)
 end
 
-local function SetWorth(weights)
-    local worth = 0
+local function NotePastCap()
+    for _, kind in ipairs(SW.HIT_KINDS) do pastCap[kind] = math.max(pastCap[kind] or 0, HitPastCap(kind)) end
+end
+
+local function ChosenWorth(weights)
+    local worth = Sets.Worth(bonus, weights)
     for _, gear in ipairs(Items.GEAR_SLOTS) do
         local slot = gear[1]
         worth = worth + (worths[slot][chosen[slot][1]] or 0)
@@ -231,16 +276,89 @@ local function SetWorth(weights)
     return worth
 end
 
+local function Copy(from, into)
+    wipe(into)
+    for slot, id in pairs(from) do into[slot] = id end
+end
+
+local function ByCost(a, b)
+    if (tried[a] == nil) ~= (tried[b] == nil) then return tried[a] == nil end
+    if cost[a] ~= cost[b] then return cost[a] < cost[b] end
+    return a < b
+end
+
+local function PricePieces(set)
+    wipe(piece)
+    wipe(cheapest)
+    for _, gear in ipairs(Items.GEAR_SLOTS) do
+        local slot = gear[1]
+        local byID, best = scores[slot], nil
+        for _, id in ipairs(setPieces[set][slot] or NONE) do
+            if id ~= piece[AFTER[slot]] and (not best or byID[id] > byID[best] or byID[id] == byID[best] and id < best) then
+                best = id
+            end
+        end
+        if best then
+            local gone = chosen[PAIR[slot] or slot][1]
+            piece[slot], cost[slot] = best, (byID[gone] or 0) - byID[best]
+            cheapest[#cheapest + 1] = slot
+        end
+    end
+    table.sort(cheapest, ByCost)
+end
+
+local function TrySet(set, weights, worth)
+    Copy(held, tried)
+    for slot, id in pairs(held) do
+        if Sets.Of(id) == set then tried[slot] = nil end
+    end
+    Fill()
+    PricePieces(set)
+    for _, step in ipairs(Sets.Bonuses(set)) do
+        local need = step.pieces - (keptPieces[set] or 0)
+        if step.stats and need > 0 and need <= #cheapest then
+            for i = 1, need do tried[cheapest[i]] = piece[cheapest[i]] end
+            Fill()
+            local now = ChosenWorth(weights)
+            if now > worth + SAME then
+                worth = now
+                Copy(tried, held)
+            end
+        end
+    end
+    return worth
+end
+
+local function Choose(weights)
+    for _, gear in ipairs(Items.GEAR_SLOTS) do Rank(gear[1], weights) end
+    PairWeapons()
+    wipe(held)
+    wipe(tried)
+    wipe(pastCap)
+    Fill()
+    NotePastCap()
+    local worth, before = ChosenWorth(weights), nil
+    while #setOrder > 0 and worth ~= before do
+        before = worth
+        for _, set in ipairs(setOrder) do worth = TrySet(set, weights, worth) end
+    end
+    if #setOrder > 0 then
+        Copy(held, tried)
+        Fill()
+        NotePastCap()
+    end
+end
+
 local function FitHit(kind, weights)
-    if (weights[kind] or 0) == 0 or HitPastCap(kind) == 0 then return end
-    local low, high, best, bestWorth = 0, 1, 1, SetWorth(weights)
+    if (weights[kind] or 0) == 0 or pastCap[kind] == 0 then return end
+    local low, high, best, bestWorth = 0, 1, 1, ChosenWorth(weights)
     for _ = 1, HIT_STEPS do
         local price = (low + high) / 2
         hitPrice[kind] = price
         Choose(weights)
-        local worth = SetWorth(weights)
+        local worth = ChosenWorth(weights)
         if worth > bestWorth then best, bestWorth = price, worth end
-        if HitPastCap(kind) > 0 then high = price else low = price end
+        if pastCap[kind] > 0 then high = price else low = price end
     end
     hitPrice[kind] = best
     Choose(weights)
@@ -296,6 +414,7 @@ function Auto.Build(spec, list)
     wipe(hitPrice)
     for _, gear in ipairs(Items.GEAR_SLOTS) do Weigh(gear[1], weights) end
     WeighKept(weights)
+    FindSets(weights)
     Choose(weights)
     for _, kind in ipairs(SW.HIT_KINDS) do FitHit(kind, weights) end
     Listen()

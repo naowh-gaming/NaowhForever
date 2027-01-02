@@ -1,8 +1,8 @@
 -- Stat Weights: every spec's own defaults (anchored at 1, in range, a caster's spell hit read off
 -- Forever's shared hit rating), your changes kept apart from them and through new ones, sharing
 -- them as a line, how much stronger an item makes you over what you wear (rings against the
--- weaker one, a two-hander against both hands), the tooltip line (installed only once the
--- module is on), and its window.
+-- weaker one, a two-hander against both hands, a set bonus gained or broken), the tooltip line
+-- (installed only once the module is on), and its window.
 local Load = dofile("Tools/regression/load_files.lua")
 local TocFiles = dofile("Tools/regression/toc_files.lua")
 
@@ -804,6 +804,61 @@ do
 end
 
 -------------------------------------------------------------------------------
+--  A set bonus counts when it is stats: what a swap completes, and what it breaks
+-------------------------------------------------------------------------------
+local SETS = {
+    [1] = { items = { 1, 3, 4 }, bonuses = { { pieces = 2, stats = { ap = 40, agi = 6 } }, { pieces = 3, more = true } } },
+    [2] = { items = { 5, 7, 8 }, bonuses = { { pieces = 2, stats = { ap = 500 } } } },
+    [3] = { items = { 31, 33 }, bonuses = { { pieces = 2, stats = { hit = 2, shit = 2 } } } },
+}
+do
+    local ns, state = Fixture("ROGUE")
+    local SW = ns.StatWeights
+    ns.StatWeightSets = SETS
+    local w = SW.For("combat-rogue")
+    local bonus = 40 * w.ap + 6 * w.agi
+    local function Expect(worth, id, slot, also)
+        return math.abs(SW.Gain(id, slot, w, SW.Power(w), also) - 100 * worth / SW.Power(w)) < 1e-6
+    end
+    local function Uncounted(id, slot) return select(3, SW.Gain(id, slot, w, SW.Power(w))) end
+    state.worn = { [12] = 5 }
+    check("a first piece: its own stats", Expect(10 * w.agi, 1, 10) and not Uncounted(1, 10))
+    state.worn = { [11] = 4, [12] = 5 }
+    check("the piece that completes a bonus: the bonus too", Expect(10 * w.agi + bonus, 1, 10) and not Uncounted(1, 10))
+    state.worn[10] = 1
+    check("a better item that breaks it: less the bonus", Expect(10 * w.ap - 10 * w.agi - bonus, 2, 10))
+    check("a piece for a piece: no change to it", Expect(-3 * w.agi, 3, 11))
+    check("a bonus that is no stats is not counted, and said so", Expect(3 * w.agi, 3, 12) and Uncounted(3, 12) == true)
+    check("your worth counts a worn bonus, its Agility with your own",
+        math.abs(SW.Power(w) - (50 * (w.str + w.agi + w.sta) + 40 * w.ap)) < 1e-6)
+    state.worn = { [16] = 7, [17] = 8 }
+    check("a two-hander breaks a pair of weapons", Expect((40 - 20 - 7.5) * w.dps - 500 * w.ap, 6, 16, 17))
+    state.worn[11] = 5
+    check("and takes both off the count: of three pieces, one is left", Expect((40 - 20 - 7.5) * w.dps - 500 * w.ap, 6, 16, 17))
+    state.worn, state.bags, state.dualWield = { [16] = 6 }, { 8 }, true
+    local gain, partner = SW.BestGain(7, "item:7", w, SW.Power(w))
+    check("and the pair from your bags brings its bonus", partner == "item:8"
+        and math.abs(gain - 100 * ((20 + 7.5 - 40) * w.dps + 500 * w.ap) / SW.Power(w)) < 1e-6)
+    -- Set 3's 2% hit, on top of its gloves' 1%, with 6% from talents under the 8% cap.
+    state.worn, state.bags, state.dualWield, state.talentHit = { [6] = 33 }, {}, false, 6
+    check("a bonus's hit counts up to the cap with the item's", Expect(2 * w.hit, 31, 10))
+    state.worn[10], state.setHit = 31, 2
+    check("breaking it costs what drops under the cap", Expect(w.sta - 2 * w.hit, 9, 10))
+    check("a worn set's hit is gear's, so it takes none of the room", SW.HitRoom("hit") == 2)
+    local power = SW.Power(w)
+    SW.WeighAgainst({ [6] = "item:33" })
+    check("against a gear set without the bonus, its hit is gone",
+        math.abs(SW.Gain(30, 10, w, power) - 100 * 2 * w.hit / power) < 1e-6)
+    SW.WeighAgainst(nil)
+    state.worn, state.setHit = {}, nil
+    power = SW.Power(w)
+    SW.WeighAgainst({ [6] = "item:33", [10] = "item:31" })
+    check("against one with it, its hit is there",
+        math.abs(SW.Gain(9, 10, w, power) - 100 * (w.sta - 2 * w.hit) / power) < 1e-6)
+    SW.WeighAgainst(nil)
+end
+
+-------------------------------------------------------------------------------
 --  The tooltip line
 -------------------------------------------------------------------------------
 do
@@ -870,6 +925,43 @@ do
     S.Set("allSpecs", false)
     S.Set("enabled", false)
     check("the module off, no line", #Lines(1) == 0)
+end
+
+do
+    local ns, state = Fixture("ROGUE")
+    ns.StatWeightSets = SETS
+    ns.StatWeightSettings.Set("enabled", true)
+    local function Lines(id)
+        local tip = { lines = {} }
+        function tip.AddLine(self, text) self.lines[#self.lines + 1] = text end
+        function tip.IsForbidden() return false end
+        state.postCalls[1](tip, { id = id })
+        return tip.lines
+    end
+    state.worn = { [10] = 1, [11] = 4, [12] = 5 }
+    local lines = Lines(3)
+    check("a set bonus that is no stats: a line under the upgrade says it is not counted", #lines == 2
+        and lines[1]:find("Assassination", 1, true) and lines[2] == "Set bonus not counted")
+    ns.StatWeightSettings.Set("allSpecs", true)
+    lines = Lines(3)
+    check("said once, under every spec's line", #lines == 4 and lines[3]:find("Subtlety", 1, true)
+        and lines[4] == "Set bonus not counted")
+    state.worn[10] = 2
+    check("nothing to say with the bonus out of reach", #Lines(3) == 3)
+    ns.StatWeightSettings.Set("allSpecs", false)
+    ns.GearSets = {
+        On = function() return true end,
+        SpecGear = function(key, gear)
+            if key ~= "combat-rogue" then return nil end
+            gear[10], gear[11], gear[12] = "item:1", "item:4", "item:5"
+            return gear, "Swords"
+        end,
+    }
+    lines = Lines(3)
+    check("said when only another spec's gear set reaches it", #lines == 3
+        and lines[2]:find("Combat against Swords", 1, true) and lines[3] == "Set bonus not counted")
+    ns.GearSets, state.worn[10], state.worn[12] = nil, 1, 3
+    check("nor on what is no upgrade", #Lines(5) == 0)
 end
 
 do

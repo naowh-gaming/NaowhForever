@@ -11142,6 +11142,7 @@ L["Next rank, skill %d (has %d)"] = "Следующий ранг, навык %d 
 L["Spec"] = "Специализация"
 L["Picks the set's spec, shows or hides your helm and cloak with it, or takes its items from the bank."] = "Выбирает специализацию комплекта, показывает или скрывает с ним шлем и плащ или забирает его предметы из банка."
 L["%s against %s"] = "%s против %s"
+L["Set bonus not counted"] = "Бонус комплекта не учтён"
 L["Needs Bag Marks"] = "Нужны «Пометки в сумках»"
 L["Gear Set Marks"] = "Пометки комплектов"
 L["A hanger on bag items that are in one of your gear sets."] = "Вешалка на предметах в сумках, входящих в один из ваших комплектов экипировки."

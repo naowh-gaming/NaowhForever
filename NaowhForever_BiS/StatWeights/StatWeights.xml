@@ -2,7 +2,9 @@
     <!-- StatWeights.xml: Stat Weights' files, in load order. -->
     <Script file="Data\Defaults.lua"/>
     <Script file="Data\IntPerCrit.lua"/>
+    <Script file="Data\SetBonuses.lua"/>
     <Script file="StatWeights.lua"/>
+    <Script file="Sets.lua"/>
     <Script file="Worth.lua"/>
     <Script file="Healer.lua"/>
     <Script file="Plan.lua"/>

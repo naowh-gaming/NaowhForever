@@ -177,12 +177,19 @@ your Second List: what Bag Space, Destroy Cheapest, the Scrap Marker and Disench
   then MythicSim's sim order (the spec's `trinkets`), and those neither ranks after them by weights:
   weights give an on-use or proc trinket next to nothing.
 - Hit past the cap counts for nothing over the Auto list's whole set, by the same caps as the upgrade
-  percent (`SW.HitRoom`: what your talents, race, set bonuses and enchants leave). When the picks go past
+  percent (`SW.HitRoom`: what your talents, race and enchants leave). When the picks go past
   it, hit's weight is halved toward the price where they just fit (`FitHit`, `HIT_STEPS`), and the set
   worth the most with only the hit that counts is kept: within half a percent of the best set found for
   every spec at 60. The backups are ranked at that price too. Hit and spell hit are fitted apart. A slot you
   changed yourself counts with your item's hit. Filled while your stats are secret, the list goes by the hit
   last read and is filled again when that lifts (`ADDON_RESTRICTION_STATE_CHANGED`).
+- A set's bonus counts when it is plain stats (`SW.Sets`), for the whole list: each set is tried at each of
+  its bonuses, on top of the sets already in, in the slots where its pieces cost least, and stays only when
+  the list is worth more with it (`TrySet`), until no set adds anything. Slots another set holds are its last
+  choice, or the second set would break the first. Procs and changes to abilities are not counted, so a set
+  worn for those has to be put on the list by hand. Hit is fitted while the picks go past the cap with or
+  without the sets: a set that only swaps hit away would otherwise end the search early. A slot you changed
+  yourself counts as a piece.
 - An item's level (`R.ReqLevel`) is the level you can first take a quest that rewards it when that is
   higher than its own: many classic quest rewards need no level (Thrash Blade, from a level 45
   Maraudon quest), so the Auto list picked them for low-level characters.
