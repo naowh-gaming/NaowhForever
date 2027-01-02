@@ -4,7 +4,7 @@ local ns = _G.NaowhForever
 local Market = ns.Market
 local C = Market.C
 
-local WARNING = "AUCTION_HOUSE_POST_WARNING"
+local POPUPS = { "AUCTION_HOUSE_POST_WARNING", "AUCTION_HOUSE_POST_ERROR" }
 local EVENTS = { "AUCTION_HOUSE_AUCTION_CREATED", "AUCTION_MULTISELL_UPDATE", "AUCTION_MULTISELL_FAILURE",
     "AUCTION_HOUSE_POST_ERROR" }
 local COMMODITY_RESULTS = { "COMMODITY_SEARCH_RESULTS_UPDATED" }
@@ -13,7 +13,7 @@ local ITEM_RESULTS = { "ITEM_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_ADDED
 local sent = {}
 local waiting = false
 local confirm
-local events, warningHooked, itemHooked
+local events, itemHooked
 local quiet, quietItem, quietEvents
 local gen = 0
 
@@ -37,7 +37,15 @@ local function Wait()
     C_Timer.After(C.POST_TIMEOUT, function() TimedOut(postGen) end)
 end
 
-local function Confirm()
+local function WithoutPopups(call, ...)
+    local ah = _G.AuctionHouseFrame
+    for _, event in ipairs(POPUPS) do ah:UnregisterEvent(event) end
+    local needsConfirm = call(...)
+    for _, event in ipairs(POPUPS) do ah:RegisterEvent(event) end
+    return needsConfirm
+end
+
+function Post.Confirm()
     local args = confirm
     if not args then return end
     confirm = nil
@@ -46,23 +54,19 @@ local function Confirm()
         return Done(false)
     end
     if args.commodity then
-        C_AuctionHouse.ConfirmPostCommodity(args.location, args.duration, args.quantity, args.price)
+        WithoutPopups(C_AuctionHouse.ConfirmPostCommodity, args.location, args.duration, args.quantity, args.price)
     else
-        C_AuctionHouse.ConfirmPostItem(args.location, args.duration, args.quantity, args.bid, args.price)
+        WithoutPopups(C_AuctionHouse.ConfirmPostItem, args.location, args.duration, args.quantity, args.bid, args.price)
     end
-    Wait()
+    if waiting then Wait() end
 end
 
-local function WarningClosed()
+function Post.Asking()
+    return confirm ~= nil
+end
+
+function Post.Drop()
     if confirm then Done(false) end
-end
-
-local function HookWarning()
-    if warningHooked then return end
-    warningHooked = true
-    local dialog = StaticPopupDialogs[WARNING]
-    hooksecurefunc(dialog, "OnAccept", Confirm)
-    hooksecurefunc(dialog, "OnHide", WarningClosed)
 end
 
 local function OnEvent(_, event, created, total)
@@ -142,22 +146,23 @@ function Post.Send(entry, quantity, price, duration, bid)
     if not valid then return false end
     local guid = C_Item.GetItemGUID and C_Item.GetItemGUID(location)
     if C_Item.GetItemGUID and not guid then return false end
-    local needsConfirm
-    if entry.commodity then
-        needsConfirm = C_AuctionHouse.PostCommodity(location, duration, quantity, price)
-    else
-        needsConfirm = C_AuctionHouse.PostItem(location, duration, quantity, bid, price)
-    end
     sent.key, sent.quantity, sent.price = entry.key, quantity, price
     sent.itemID, sent.duration = entry.itemID, duration
     sent.multisell = not entry.commodity and quantity > 1
-    QuietBlizzardItem(entry)
     waiting = true
+    local needsConfirm
+    if entry.commodity then
+        needsConfirm = WithoutPopups(C_AuctionHouse.PostCommodity, location, duration, quantity, price)
+    else
+        needsConfirm = WithoutPopups(C_AuctionHouse.PostItem, location, duration, quantity, bid, price)
+    end
+    if not waiting then return true end
+    QuietBlizzardItem(entry)
     if needsConfirm then
         confirm = { commodity = entry.commodity, location = location, duration = duration, quantity = quantity,
             price = price, bid = bid, bag = bag, slot = slot, guid = guid, count = count,
             link = entry.link, itemID = entry.itemID }
-        HookWarning()
+        if Post.onAsk then Post.onAsk() end
     else
         Wait()
     end

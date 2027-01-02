@@ -552,12 +552,7 @@ local function Send(entry, count, price, startBid)
     Page.Draw()
 end
 
-local function AskClosed()
-    asking = nil
-end
-
 local function PostAsked()
-    asking = nil
     local entry = Market.Bags.Get(ask.key)
     if not (entry and Post.Ready() and ask.count <= entry.count and Sell.Duration() == ask.duration) then
         return Page.Draw()
@@ -565,11 +560,27 @@ local function PostAsked()
     Send(entry, ask.count, ask.price, ask.bid)
 end
 
+local function Ask(question, yes, closed)
+    ask.yes = function()
+        asking = nil
+        yes()
+    end
+    local _, dimmer = ns.Confirm(question, ask.yes, function()
+        asking = nil
+        if closed then closed() end
+    end, TEXT_POST_ANYWAY, TEXT_CANCEL, true)
+    asking = dimmer
+end
+
 local function AcceptAsk()
     local dimmer = asking
     dimmer.onClose = nil
-    PostAsked()
+    ask.yes()
     dimmer:Hide()
+end
+
+function Page.GameAsk()
+    if Post.Asking() then Ask(CONFIRM_AUCTION_POSTING_TEXT, Post.Confirm, Post.Drop) end
 end
 
 local function Idle() end
@@ -594,9 +605,7 @@ local function DoPost()
     ask.key, ask.count, ask.price, ask.bid = entry.key, count, price, startBid
     local question = warning and ns.L("%s. Post %s at %s each?"):format(warning, ItemName(entry), Coins(price))
         or ASKS[risk]:format(ItemName(entry), Coins(price), Coins(ref))
-    local _, dimmer = ns.Confirm(question, PostAsked, AskClosed,
-        TEXT_POST_ANYWAY, TEXT_CANCEL, true)
-    asking = dimmer
+    Ask(question, PostAsked)
 end
 
 local function Skip()
@@ -617,6 +626,7 @@ end
 
 local function Posted(key, count, price, ok, itemID, duration)
     if not ok then
+        if asking then asking:Hide() end
         failed = true
         return Page.Draw()
     end
@@ -879,6 +889,7 @@ function Page.Build(parent)
     page.chart:Hide()
     page:HookScript("OnSizeChanged", Page.Fit)
     Post.onDone = Posted
+    Post.onAsk = function() C_Timer.After(NEXT_FRAME, Page.GameAsk) end
     events = CreateFrame("Frame")
     events:SetScript("OnEvent", OnEvent)
 end

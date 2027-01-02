@@ -82,8 +82,16 @@ local function Setup(opts)
         for _, fn in ipairs(pending) do fn() end
     end
 
-    local dialog = { OnAccept = Noop, OnHide = Noop }
-    t.dialog = dialog
+    local house = { events = { AUCTION_HOUSE_POST_WARNING = true, AUCTION_HOUSE_POST_ERROR = true } }
+    function house:RegisterEvent(event) self.events[event] = true end
+    function house:UnregisterEvent(event) self.events[event] = nil end
+    t.popups = {}
+    local function Answer()
+        local event = t.refuses and "AUCTION_HOUSE_POST_ERROR" or t.needsConfirm and "AUCTION_HOUSE_POST_WARNING"
+        if not event then return end
+        if house.events[event] then t.popups[#t.popups + 1] = event end
+        t.Fire(event)
+    end
     local values = {}
     local ns = { LoadOnFirstUse = function() end,
         RealmName = function() return "Realm" end,
@@ -175,18 +183,22 @@ local function Setup(opts)
             GetItemSearchResultInfo = function(key, i) return results.item[key.itemID][i] end,
             PostCommodity = function(loc, duration, quantity, price)
                 t.posts[#t.posts + 1] = { kind = "commodity", loc = loc, duration = duration, quantity = quantity, price = price }
+                Answer()
                 return t.needsConfirm
             end,
             PostItem = function(loc, duration, quantity, bid, price)
                 t.posts[#t.posts + 1] = { kind = "item", loc = loc, duration = duration, quantity = quantity, bid = bid,
                     price = price }
+                Answer()
                 return t.needsConfirm
             end,
             ConfirmPostCommodity = function(loc, duration, quantity, price)
                 t.confirms[#t.confirms + 1] = { loc = loc, duration = duration, quantity = quantity, price = price }
+                if t.refuses then Answer() end
             end,
             ConfirmPostItem = function(loc, duration, quantity, bid, price)
                 t.confirms[#t.confirms + 1] = { loc = loc, duration = duration, quantity = quantity, bid = bid, price = price }
+                if t.refuses then Answer() end
             end,
             CalculateCommodityDeposit = function(_, duration, quantity) return 15 * quantity * duration end,
             CalculateItemDeposit = function(_, duration, quantity) return 101 * quantity * duration end,
@@ -242,12 +254,7 @@ local function Setup(opts)
         UnitFullName = function() return "Me", "Taps" end,
         UnitClass = function() return "Mage", "MAGE" end,
         CreateFrame = function() return setmetatable({}, { __index = frameMethods }) end,
-        StaticPopupDialogs = { AUCTION_HOUSE_POST_WARNING = dialog },
-        AuctionHouseFrame = {
-            CommoditiesSellFrame = SellFrame(t, "heldCommodity", "COMMODITY_SEARCH_RESULTS_UPDATED"),
-            ItemSellFrame = SellFrame(t, "heldItem", "ITEM_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_ADDED"),
-            SetPostItem = Noop,
-        },
+        AuctionHouseFrame = house,
         hooksecurefunc = function(target, name, fn)
             local original = target[name]
             target[name] = function(...) original(...) fn(...) end
@@ -259,6 +266,9 @@ local function Setup(opts)
             return false
         end,
     }, { __index = _G })
+    house.CommoditiesSellFrame = SellFrame(t, "heldCommodity", "COMMODITY_SEARCH_RESULTS_UPDATED")
+    house.ItemSellFrame = SellFrame(t, "heldItem", "ITEM_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_ADDED")
+    house.SetPostItem = Noop
     env._G = env
     env.NaowhForever = ns
     Load(FILES, env)
