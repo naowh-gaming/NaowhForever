@@ -800,7 +800,7 @@ local function Heading(fs, text, y)
 end
 
 function RunPanel.DrawRares(run, y, from)
-    local rares = J.RunRares.Of(J.Get(run.dungeon))
+    local rares = J.RunRares.Of(run)
     if #rares == 0 then return y end
     y = Heading(panel.raresHead, J.RunRares.TITLE, y + BLOCK_GAP)
     return RunPanel.DrawFaces(run, rares, from, y)

@@ -349,6 +349,11 @@ Case("no skull in a raid without lead or assist", function()
     assert(not Cover().attributes.macrotext:find("/tm", 1, true))
 end)
 
+Case("the macro targets a name with no translation without its brackets", function()
+    local _, _, _, _, _, ns = Fixture()
+    assert(ns.Journal.RareMacro("[Fel Steed]"):find("/targetexact Fel Steed\n", 1, true))
+end)
+
 Case("combat: the button waits and the toast says so", function()
     local seen, Fire, _, _, Cover = Fixture()
     See(seen, Fire, "nameplate1", RARE)

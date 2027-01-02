@@ -4,6 +4,7 @@ local ns = _G.NaowhForever
 local T = ns.THEME
 local J = ns.Journal
 local S = J.Settings
+local Runs = J.Runs
 
 local COVER_LIFT = 1
 
@@ -13,7 +14,7 @@ local TEXT_LOOT = ns.L("Right-click to show its loot.")
 local TEXT_COMBAT = ns.L("Leave combat to target it from here.")
 
 local rares = {}
-local cover, face
+local cover, face, waiter
 
 local RunRares = { TITLE = ns.L("Rares"), NO_FACE = "Interface\\Icons\\INV_Misc_QuestionMark" }
 J.RunRares = RunRares
@@ -42,7 +43,7 @@ end
 local function Build()
     cover = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate")
     cover:RegisterForClicks("AnyUp", "AnyDown")
-    cover:SetAttribute("type1", "macro")
+    cover:SetAttribute("*type1", "macro")
     cover:SetScript("PostClick", Clicked)
     cover:SetScript("OnLeave", Leave)
     cover:SetScript("OnShow", Shown)
@@ -51,14 +52,27 @@ local function Build()
     cover:Hide()
 end
 
+local function CombatEnded(self)
+    self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+    if face:IsMouseMotionFocus() then face:GetScript("OnEnter")(face) end
+end
+
+local function WaitForCombat()
+    if not waiter then
+        waiter = CreateFrame("Frame")
+        waiter:SetScript("OnEvent", CombatEnded)
+    end
+    waiter:RegisterEvent("PLAYER_REGEN_ENABLED")
+end
+
 RunRares.Hide = Hide
 
-function RunRares.Of(dungeon)
+function RunRares.Of(run)
     wipe(rares)
     if not S.Get("runRares") then return rares end
-    for _, wing in ipairs(dungeon.wings) do
+    for _, wing in ipairs(J.Get(run.dungeon).wings) do
         for _, boss in ipairs(wing.bosses) do
-            if boss.rare then rares[#rares + 1] = boss end
+            if boss.rare and not (boss.encounters and Runs.DeadBefore(run, boss)) then rares[#rares + 1] = boss end
         end
     end
     return rares
@@ -76,11 +90,11 @@ function RunRares.AddTip()
 end
 
 function RunRares.Cover(over)
-    if InCombatLockdown() then return end
-    if not cover then Build() end
     face = over
+    if InCombatLockdown() then return WaitForCombat() end
+    if not cover then Build() end
     local scale = over:GetEffectiveScale() / UIParent:GetEffectiveScale()
-    cover:SetAttribute("macrotext1", J.RareMacro(over.boss.name))
+    cover:SetAttribute("*macrotext1", J.RareMacro(over.boss.name))
     cover:ClearAllPoints()
     cover:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", over:GetLeft() * scale, over:GetBottom() * scale)
     cover:SetSize(over:GetWidth() * scale, over:GetHeight() * scale)

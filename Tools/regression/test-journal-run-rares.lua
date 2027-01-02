@@ -1,6 +1,7 @@
 -- Run with Lua 5.1 from the repository root: the Run Panel's rares (NaowhForever_DungeonJournal/UI/RunRares.lua).
 -- Off, none are listed; on, the dungeon's rares are. Pointing at one lays a single secure button over it that
--- targets it by name; it is made and moved only out of combat, and goes when combat starts or the mouse leaves.
+-- targets it by name; it is made and moved only out of combat, goes when combat starts or the mouse leaves, and
+-- comes back when combat ends over a rare still pointed at.
 local count = 0
 local function Case(name, fn) fn(); count = count + 1; print("PASS " .. name) end
 
@@ -13,6 +14,7 @@ function Frame:RegisterEvent(event) self.events[event] = true end
 function Frame:UnregisterEvent(event) self.events[event] = nil end
 function Frame:IsShown() return self.shown end
 function Frame:IsMouseOver() return self.hovered end
+function Frame:IsMouseMotionFocus() return self.hovered end
 function Frame:RegisterForClicks(...) self.clicks = { ... } end
 function Frame:GetEffectiveScale() return self.scale end
 function Frame:GetLeft() return 10 end
@@ -23,7 +25,7 @@ function Frame:GetFrameLevel() return 5 end
 function Frame:GetFrameStrata() return "MEDIUM" end
 
 local function Fixture(on)
-    local w = { secure = {}, combat = false, lines = {}, left = {}, clicked = {} }
+    local w = { secure = {}, plain = {}, combat = false, lines = {}, left = {}, clicked = {}, entered = {}, before = {} }
     local function Guard(frame)
         assert(not (frame.template and w.combat), "a secure button is touched in combat")
     end
@@ -53,10 +55,13 @@ local function Fixture(on)
     w.azshir = { npc = 2, name = "Azshir the Sleepless", rare = true }
     w.champion = { npc = 3, name = "Fallen Champion", rare = true }
     w.dungeon = { wings = { { bosses = { w.boss, w.azshir, { name = "Trash", trash = true } } }, { bosses = { w.champion } } } }
+    w.run = { dungeon = "Graveyard", kills = {} }
     local ns = { L = dofile("Tools/regression/locale_stub.lua").L,
         THEME = { muted = {}, accentSoft = {} },
         Journal = {
             Settings = { Get = function(key) return key == "runRares" and on end },
+            Get = function(key) return key == "Graveyard" and w.dungeon end,
+            Runs = { DeadBefore = function(run, boss) return not run.kills[boss.encounters[1]] and w.before[boss] end },
             RareMacro = function(name) return "/targetexact " .. name end,
         },
     }
@@ -64,9 +69,10 @@ local function Fixture(on)
         _G = { NaowhForever = ns },
         wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
         CreateFrame = function(_, _, _, template)
-            assert(not w.combat, "a secure button is made in combat")
+            assert(not (template and w.combat), "a secure button is made in combat")
             local frame = NewFrame(template)
-            w.secure[#w.secure + 1] = frame
+            local made = template and w.secure or w.plain
+            made[#made + 1] = frame
             return frame
         end,
         UIParent = NewFrame(),
@@ -80,6 +86,7 @@ local function Fixture(on)
     function w.Face(boss)
         local face = NewFrame()
         face.boss = boss
+        face.scripts.OnEnter = function(f) w.entered[#w.entered + 1] = f end
         face.scripts.OnLeave = function(f) w.left[#w.left + 1] = f end
         face.scripts.OnClick = function(f, button) w.clicked[#w.clicked + 1] = { f, button } end
         return face
@@ -89,17 +96,27 @@ end
 
 Case("off, no rare is listed and nothing is made", function()
     local w = Fixture(false)
-    assert(#w.R.Of(w.dungeon) == 0 and #w.secure == 0)
+    assert(#w.R.Of(w.run) == 0 and #w.secure == 0)
     w.R.Hide()
     assert(not w.R.Covers(w.Face(w.azshir)) and #w.secure == 0, "drawing and leaving make nothing")
 end)
 
 Case("on, the rares of every wing are listed, and no boss or trash is", function()
     local w = Fixture(true)
-    local rares = w.R.Of(w.dungeon)
+    local rares = w.R.Of(w.run)
     assert(#rares == 2 and rares[1] == w.azshir and rares[2] == w.champion)
-    assert(#w.R.Of(w.dungeon) == 2, "listed again, not added to")
+    assert(#w.R.Of(w.run) == 2, "listed again, not added to")
     assert(#w.secure == 0, "listing makes no secure button")
+end)
+
+Case("a rare killed before this run is left out, and one killed in it stays", function()
+    local w = Fixture(true)
+    w.azshir.encounters = { 555 }
+    w.before[w.azshir] = true
+    local rares = w.R.Of(w.run)
+    assert(#rares == 1 and rares[1] == w.champion, "dead since the run before it")
+    w.run.kills[555] = 90
+    assert(#w.R.Of(w.run) == 2, "killed in this one, it is listed for its check")
 end)
 
 Case("pointing at a rare lays the secure button over its face", function()
@@ -108,15 +125,16 @@ Case("pointing at a rare lays the secure button over its face", function()
     face.scale = 2
     w.R.Cover(face)
     local cover = w.secure[1]
-    assert(cover.template == "SecureActionButtonTemplate" and cover.attributes.type1 == "macro")
-    assert(cover.attributes.macrotext1 == "/targetexact Azshir the Sleepless", "targets the rare by name")
-    assert(cover.attributes.type == nil and cover.attributes.type2 == nil, "a right-click runs nothing secure")
+    assert(cover.template == "SecureActionButtonTemplate" and cover.attributes["*type1"] == "macro",
+        "a left-click with any modifier held")
+    assert(cover.attributes["*macrotext1"] == "/targetexact Azshir the Sleepless", "targets the rare by name")
+    for name in pairs(cover.attributes) do assert(name:find("1$"), "no other button runs anything secure") end
     assert(cover.shown and cover.point[1] == "BOTTOMLEFT" and cover.point[4] == 20 and cover.point[5] == 540
         and cover.w == 80 and cover.h == 80, "at the face's place and size on screen")
     assert(cover.level == 6 and w.R.Covers(face), "above the face")
     local other = w.Face(w.champion)
     w.R.Cover(other)
-    assert(#w.secure == 1 and cover.attributes.macrotext1 == "/targetexact Fallen Champion", "one button for every rare")
+    assert(#w.secure == 1 and cover.attributes["*macrotext1"] == "/targetexact Fallen Champion", "one button for every rare")
     assert(w.R.Covers(other) and not w.R.Covers(face))
 end)
 
@@ -148,6 +166,24 @@ Case("combat hides the button before the lockdown, and none is made or moved in 
     fresh.combat = true
     fresh.R.Cover(fresh.Face(fresh.azshir))
     assert(#fresh.secure == 0, "none made in combat")
+end)
+
+Case("combat ending over a rare still pointed at points at it again, once", function()
+    local w = Fixture(true)
+    local face = w.Face(w.azshir)
+    w.combat = true
+    w.R.Cover(face)
+    w.R.Cover(face)
+    local waiter = w.plain[1]
+    assert(#w.plain == 1 and waiter.events.PLAYER_REGEN_ENABLED, "waits for combat to end")
+    w.combat = false
+    waiter.scripts.OnEvent(waiter, "PLAYER_REGEN_ENABLED")
+    assert(#w.entered == 1 and w.entered[1] == face and not next(waiter.events))
+    w.combat = true
+    w.R.Cover(face)
+    face.hovered, w.combat = false, false
+    waiter.scripts.OnEvent(waiter, "PLAYER_REGEN_ENABLED")
+    assert(#w.entered == 1 and not next(waiter.events), "not one the mouse has left")
 end)
 
 Case("a right-click on the button is the face's, once; a left-click is the macro's alone", function()

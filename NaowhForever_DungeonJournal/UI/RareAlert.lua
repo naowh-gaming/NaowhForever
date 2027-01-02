@@ -21,6 +21,7 @@ local SKULL = 8
 local TARGET_MACRO = "/cleartarget\n/targetexact %s"
 local SKULL_MACRO = TARGET_MACRO .. "\n/tm [exists] !" .. SKULL
 local CONTROL = "%c"
+local UNTRANSLATED = "^%[(.+)%]$"
 local NAMEPLATE = "^nameplate"
 local TOAST_NAME = "NaowhForeverJournalRareToast"
 local POS_KEY = "rareAlertPos"
@@ -46,7 +47,7 @@ local function CanMark()
 end
 
 function J.RareMacro(name)
-    return (CanMark() and SKULL_MACRO or TARGET_MACRO):format(name)
+    return (CanMark() and SKULL_MACRO or TARGET_MACRO):format((name:gsub(UNTRANSLATED, "%1")))
 end
 
 local function Silence()

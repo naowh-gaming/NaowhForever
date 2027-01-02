@@ -1258,12 +1258,17 @@ in the pull request it opens.
   compact panel. Whether one is up cannot be known: the game hides which creature a unit is inside a
   dungeon. So a click tries to target it by name, with Rare Alert's macro (`J.RareMacro`), and no
   target means it is not up or too far away. Only a rare the game runs as an encounter (Skul, Miner
-  Johnson) gets the killed check.
+  Johnson) gets the killed check, and is left out, as a boss is, once a new run starts for the
+  dungeon's other side. The name has to be the client's own, so a new rare needs its
+  `Data/Names/<code>.lua` entries: without them a click never finds it on that client. Wowhead puts
+  a name it has no translation for in brackets, which a macro would read as a condition, so
+  `J.RareMacro` takes them off.
 - Targeting needs a secure button, and one inside the panel would stop it moving, scrolling, resizing
   or hiding in combat. So each face is an ordinary button, and one secure button, a child of UIParent
   placed by screen position, is laid over the face you point at. It goes when the mouse leaves, the
   panel scrolls, hides or draws again, and at `PLAYER_REGEN_DISABLED`, before the lockdown. In combat
-  a left-click on a rare does nothing, so a try at targeting does not open the Journal mid-fight.
+  a left-click on a rare does nothing, so a try at targeting does not open the Journal mid-fight;
+  when combat ends the button is laid over the face still pointed at.
 - `RunPanel.lua` is at Lua's limit of 200 locals in a file, so `DrawFaces` and `DrawRares` are on
   `J.RunPanel` and the rares' texts are in `RunRares.lua`.
 - Lock Window (`runLocked`) only stops the panel being dragged; it is not in Unlock Mode, so nothing else moves it.
