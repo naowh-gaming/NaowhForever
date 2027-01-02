@@ -120,6 +120,7 @@ ns.FEATURES = {
         foodBar = false,
         consumableBar = false,
         bagSpace = false,
+        soulShards = false,
         destroyCheapest = false,
         scrapMarker = false,
         bankMarker = false,

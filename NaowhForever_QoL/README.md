@@ -154,6 +154,7 @@ NaowhForever_QoL/
     AuctionPrices.lua   Auction Prices (ns.AuctionPrice, ns.AuctionListed, ns.AuctionOtherPrice, ns.AuctionAge, ns.AuctionScanSummary, ns.AuctionScan), from your scans (fast, or page by page), the listings you see (ns.AuctionSeen) or the release's prices, Scan on Opening, Waylaid Crate Prices, Craftsman's Writ Prices, Sold by Vendors
     AuctionSeen.lua     Auction Prices kept as you go: the browse list, an item's listings and your own posts, read as the game sends them
     FoodBar.lua         the Food & Drink Bar (its food and potion lists are Shared/Game/Consumables.lua)
+    SoulShards.lua      The Soul Shards Button (QoL): a small button that deletes one Soul Shard past the number Bag Space keeps
     BagSpace.lua        Bag Space (ns.BagSpaceRescan; ns.BagSpace for its ignore list)
     DestroyCheapest.lua the bags-full offer, the state the scan, the popup and the delete share (ns.DestroyCheapest)
     DestroyCheapestScan.lua which bag and loot items are safe to offer, and what they are worth
@@ -1413,6 +1414,28 @@ NaowhForever_QoL/
   totems sell for nothing and are never offered anyway. Tiif asked for this after nearly
   deleting a Mining Pick. Enchanting materials (trade goods subclass 12: dusts, essences, shards,
   Nexus Crystals, rods and wizard oils) are kept too, after a row filled with nothing else.
+- The Soul Shards Button (a card on Bags & Junk, off to start) is the other way to delete the Soul Shards Bag Space
+  offers, added after Bag Space's own Extra Soul Shards First. It keeps no number of its own: it uses Bag Space's Soul
+  Shards to Keep (`bagSpaceShardsKeep`), and the card has a row for that same setting, free of the Extra Soul Shards
+  First switch, so the number can be set here without it. It is a small bar made with `ItemBar.Frame`, so it has a
+  mover in the HUD Editor and is placed with `ItemBar.Put`, low on the screen to start. It shows the shard icon and
+  how many shards can go (`Past`): the plain-bag shards past the number, the Soul Bags counted first, so twelve in a
+  Soul Bag with ten to keep and two in the plain bags is two, not four. It is hidden until one is past the number,
+  unless Only When Past the Number is off, and always shown while the HUD Editor is open. A left click deletes the
+  last one past the number (`LastExtra`): the slot is read at the click, the shard put on the cursor and
+  `DeleteCursorItem` called in that same click, as Bag Space's Ctrl-click does, so the game sees a real click. It says
+  why when it does nothing (combat, something on the cursor, a vendor, bank, mail or trade window open, Soul Shard on
+  Bag Space's Ignore List or protected in Bags (`ns.ItemLocked`), none past the number), and if the game keeps the
+  shard on the cursor or opens a confirmation it closes the dialog, puts the shard back and says which of the two it
+  was. Its events (`BAG_UPDATE_DELAYED`, `PLAYER_ENTERING_WORLD`) are registered only while it is on, and a changed
+  number in Bag Space redraws it.
+- The key binding (Delete Extra Soul Shard, unbound to start, a row in the card) is the same click without the
+  button: `NAOWHFOREVER_SOULSHARDS_DELETE` in Bindings.xml calls `NaowhForever_DeleteSoulShard`, which does nothing
+  while the feature is off, and its name and a "switched off" stand-in live in `Core/Commands.lua`, as Bag Space's
+  key does. One press is one `Click`, with the same checks and the same put-back as the button: if the game refuses
+  the delete from a key press, the shard is put back and the same two lines say which.
+- There is no delete by itself, on purpose. The game lets an addon delete an item only inside a real click on the
+  item, one item for each, so the delete is a click on the button (or a press of its key), or Bag Space's Ctrl-click.
 - An item's worth is its vendor price, or its auction price when higher (the last Scan Prices,
   else TradeSkillMaster), so an item worth listing sorts behind ones only a vendor wants.
   Anything an unfinished quest in your log still asks for goes last, matched by item name from
