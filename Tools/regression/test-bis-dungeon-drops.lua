@@ -67,14 +67,19 @@ end
 local function Fixture(class, level, sources, journal, dualWield)
     local list = Dungeons()
     local settings = { bisPvP = true }
-    local ns = { LoadOnFirstUse = function() end, L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower, BiSData = { sources = sources or {}, specs = {} }, BiSLeveling = { specs = {}, sources = {} }, BiSCrafts = {}, BiSClassQuests = {}, BiSWorldDrops = {}, BiSQuestLevels = {}, BiSSpots = {}, BiSOtherSide = {}, BiSSellerSide = {}, QoLSettings = { Get = function(key) return settings[key] end },
+    local ns = { LoadOnFirstUse = function() end, L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower, BiSData = { sources = sources or {}, sideSources = {}, specs = {} }, BiSLeveling = { specs = {}, sources = {} }, BiSCrafts = {}, BiSClassQuests = {}, BiSWorldDrops = {}, BiSQuestLevels = {}, BiSSpots = {}, BiSOtherSide = {}, BiSSellerSide = {}, QoLSettings = { Get = function(key) return settings[key] end },
         Journal = journal ~= false and { Items = FACTS, Dungeons = function() return list end } or nil }
     local env = Env(ns, class, level, dualWield)
-    ns.StatWeights = dofile("Tools/regression/plan_stub.lua")(env)
+    local planned = {}
+    ns.StatWeights = dofile("Tools/regression/plan_stub.lua")(env, { OnPlan = function(fn) planned[#planned + 1] = fn end })
     Load(RULES, env)
     ns.Shared.ItemFacts = FACTS
     local R = ns.BiS.Rankings
-    return { Usable = R.Usable, DungeonDrops = R.DungeonDrops, R = R, ns = ns, settings = settings, env = env }
+    return { Usable = R.Usable, DungeonDrops = R.DungeonDrops, R = R, ns = ns, settings = settings, env = env,
+        PlanFor = function(faction)
+            ns.StatWeights.Faction = function() return faction end
+            for _, fn in ipairs(planned) do fn() end
+        end }
 end
 
 local count = 0
@@ -555,25 +560,54 @@ Case("a reward of a quest on each side opens your side's", function()
     end
 end)
 
-Case("the shipped lists hide no reward that each side has its own quest for", function()
-    local ns = { Journal = {} }
-    Load({ "NaowhForever_BiSData/BiS.lua", "NaowhForever_DungeonJournal/Data/BiSQuests.lua" },
-        setmetatable({ _G = { NaowhForever = ns } }, { __index = _G }))
-    local sides = {}
-    for _, quest in ipairs(ns.Journal.BiSQuestData.quests) do
-        for _, id in ipairs(ns.Journal.BiSQuestRewards[quest[1]]) do
+Case("planning for a character of the other side opens and names their quest", function()
+    local f = Fixture("MAGE", 30, { [41] = "Ours" .. SEP .. "Quest (Alliance)" })
+    local ns = f.ns
+    ns.BiSData.sideSources = { Alliance = {}, Horde = { [41] = "Theirs" .. SEP .. "Quest (Horde)" } }
+    ns.Journal.BiSQuestData = { quests = { { 501, "Ours", 60, "A" }, { 502, "Theirs", 60, "H" } } }
+    ns.Journal.BiSQuestRewards = { [501] = { 41 }, [502] = { 41 } }
+    assert(ns.BiSSource(41) == "Ours" .. SEP .. "Quest (Alliance)" and not f.R.OtherSide(41))
+    assert(select(2, ns.BiS.Sources.Of(41)) == 501)
+    f.PlanFor("Horde")
+    assert(ns.BiSSource(41) == "Theirs" .. SEP .. "Quest (Horde)" and not f.R.OtherSide(41))
+    assert(select(2, ns.BiS.Sources.Of(41)) == 502)
+end)
+
+Case("the shipped lists name each side its own quest for a reward, the one a click opens", function()
+    local f = Fixture("MAGE", 60, nil, false)
+    local ns, R = f.ns, f.R
+    ns.Journal = {}
+    Load({ "NaowhForever_BiSData/BiS.lua", "NaowhForever_BiS/BiS/Data/Spots.lua", "NaowhForever_DungeonJournal/Data/BiSQuests.lua" }, f.env)
+    local J = ns.Journal
+    local names, sides = {}, {}
+    for _, quest in ipairs(J.BiSQuestData.quests) do
+        names[quest[1]] = quest[2]
+        for _, id in ipairs(J.BiSQuestRewards[quest[1]]) do
             sides[id] = sides[id] or {}
             sides[id][quest[4]] = true
         end
     end
-    local hidden = {}
-    for id, side in pairs(sides) do
-        local source = ns.BiSData.sources[id]
-        if side.A and side.H and source and source:find("Quest %(%a+%)$") then hidden[#hidden + 1] = id end
+    for _, faction in ipairs({ "Alliance", "Horde" }) do
+        f.PlanFor(faction)
+        local hidden, misnamed, checked = {}, {}, 0
+        for id, side in pairs(sides) do
+            if side.A and side.H and ns.BiSData.sources[id] then
+                if R.OtherSide(id) then hidden[#hidden + 1] = id end
+                local place, name = R.Place(ns.BiSSource(id))
+                if place == "Quest (" .. faction .. ")" then
+                    local kind, quest = ns.BiS.Sources.Of(id)
+                    checked = checked + 1
+                    if kind ~= "quest" or names[quest] ~= name then misnamed[#misnamed + 1] = id end
+                end
+            end
+        end
+        table.sort(hidden)
+        table.sort(misnamed)
+        assert(#hidden == 0, "hidden from the " .. faction .. ": " .. table.concat(hidden, ", "))
+        assert(#misnamed == 0, "not the quest the " .. faction .. " opens: " .. table.concat(misnamed, ", "))
+        assert(checked > 20, checked)
+        assert(ns.BiSSource(13965) == (faction == "Horde" and "For The Horde!" or "General Drakkisath's Demise") .. SEP .. "Quest (" .. faction .. ")")
     end
-    table.sort(hidden)
-    assert(#hidden == 0, "one side's only: " .. table.concat(hidden, ", "))
-    assert(ns.BiSData.sources[13965] == "General Drakkisath's Demise / For The Horde!" .. SEP .. "Quest")
 end)
 
 print(("%d cases passed"):format(count))

@@ -91,6 +91,12 @@ local function Recipe(spell, name)
     end
 end
 
+ns.StatWeights.OnPlan(function()
+    factionOf = nil
+    wipe(kinds)
+    wipe(targets)
+end)
+
 local Sources = {}
 B.Sources = Sources
 

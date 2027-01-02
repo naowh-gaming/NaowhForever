@@ -289,8 +289,9 @@ your Second List: what Bag Space, Destroy Cheapest, the Scrap Marker and Disench
 - The route travels in the version 4 string as an extra field: older versions import the list and
   ignore it.
 - A quest for your own side says only "Quest": the list gives you no quest of the other's. A reward each
-  side has its own quest for (Blackhand's Breadth) names both, the Alliance's first, and is for both sides
-  (`name_both_sides` in `Tools/build/bis_data.py`); a click opens your side's.
+  side has its own quest for (Blackhand's Breadth) names your side's, the one a click opens
+  (`BiSData.sideSources`, by `name_both_sides` in `Tools/build/bis_data.py`), so the Route and Run Next keep
+  one step per quest. Planning for a character of the other side names theirs.
 - A piece one faction's vendor sells and the other's sells too (Mokvar and Deliana, Forever's
   Dungeon Set 2) names your side's vendor and where they stand (`ns.BiSOtherSide`, `R.Spot`).
   Those two sell only to players on their Tier 0.5 quests, so `Data/QuestLevels.lua` gives what they

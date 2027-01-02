@@ -231,6 +231,11 @@ local function OtherSide(itemID)
     return seller and seller[itemID]
 end
 
+local function OwnQuest(itemID)
+    local quests = ns.BiSData.sideSources[SW.Faction()]
+    return quests and quests[itemID]
+end
+
 local function FactionSide(itemID)
     if not factionSide then
         local J = ns.Journal
@@ -474,8 +479,9 @@ end
 
 function ns.BiSSource(itemID)
     local craft, quest, other = ns.BiSCrafts[itemID], ns.BiSClassQuests[itemID], OtherSide(itemID)
-    return Drops()[itemID] or other and other.source or ns.BiSData.sources[itemID] or ns.BiSLeveling.sources[itemID]
-        or craft and craft[FACT_SOURCE] or quest and quest[FACT_SOURCE] or ns.BiSWorldDrops[itemID] and WORLD_DROP
+    return Drops()[itemID] or other and other.source or OwnQuest(itemID) or ns.BiSData.sources[itemID]
+        or ns.BiSLeveling.sources[itemID] or craft and craft[FACT_SOURCE] or quest and quest[FACT_SOURCE]
+        or ns.BiSWorldDrops[itemID] and WORLD_DROP
 end
 
 function R.Spot(itemID)

@@ -36,7 +36,7 @@ local function Fixture(saved, char, worn, carried)
     ns.THEME = { accent = {}, muted = {}, panel = {}, line = {} }
     ns.UI = { RefreshPage = function() end }
     ns.Confirm = function(_, yes) yes() end
-    ns.BiSData = { specs = SPECS, sources = {} }
+    ns.BiSData = { specs = SPECS, sources = {}, sideSources = {} }
     ns.BiSLeveling = { levels = { 30, 40 }, specs = {}, sources = {} }
     ns.BiSCrafts = {}
     ns.BiSClassQuests = {}
