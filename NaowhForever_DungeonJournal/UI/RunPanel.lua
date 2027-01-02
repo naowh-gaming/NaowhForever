@@ -378,6 +378,7 @@ end
 local function BossEnter(row)
     row.hover:Show()
     local boss = row.boss
+    if boss.rare then J.RunRares.Cover(row) end
     if not Parts.Tip(row, "ANCHOR_LEFT") then return end
     GameTooltip:SetText(boss.name, 1, 1, 1)
     local tip = J.Tip(boss)
@@ -409,11 +410,16 @@ local function BossEnter(row)
     end
     if not any then GameTooltip:AddLine(TEXT_NOTHING, T.muted.r, T.muted.g, T.muted.b) end
     if J.Reals.Done(boss) then GameTooltip:AddLine(TEXT_REAL.done, T.muted.r, T.muted.g, T.muted.b) end
-    GameTooltip:AddLine(TEXT_CLICK_BOSS, T.accentSoft.r, T.accentSoft.g, T.accentSoft.b)
+    if boss.rare then
+        J.RunRares.AddTip()
+    else
+        GameTooltip:AddLine(TEXT_CLICK_BOSS, T.accentSoft.r, T.accentSoft.g, T.accentSoft.b)
+    end
     GameTooltip:Show()
 end
 
 local function BossLeave(row)
+    if J.RunRares.Covers(row) then return end
     row.hover:Hide()
     GameTooltip:Hide()
 end
@@ -427,7 +433,7 @@ local function BossClick(row, button)
         J.View.OpenBossLoot(row.boss, dungeon)
         return
     end
-    J.OpenBossPage(dungeon, row.boss)
+    if not row.boss.rare then J.OpenBossPage(dungeon, row.boss) end
 end
 
 local function Tag(row, i)
@@ -620,6 +626,7 @@ local function HideAll()
     for _, list in ipairs({ rows, faces, splits, loots }) do
         for _, part in ipairs(list) do part:Hide() end
     end
+    J.RunRares.Hide()
 end
 
 local function Redraw()
@@ -655,6 +662,7 @@ local function DrawFull(run)
     drawn.trashY = y
     y = Trash(run, y)
     y = BossRows(run, y)
+    y = RunPanel.DrawRares(run, y - BLOCK_GAP, 0) + BLOCK_GAP
     y = Footer(run, y) + BLOCK_GAP
     panel.finish:SetPoint("TOPLEFT", 0, -y)
     panel.finish:SetPoint("RIGHT")
@@ -691,25 +699,25 @@ local function Face(i)
     return face
 end
 
-local function DrawCompact(run)
+function RunPanel.DrawFaces(run, list, from, y)
     local next = NextBoss(run)
     local step = STRIP_FACE + STRIP_GAP
-    panel:SetTrackerWidth(STRIP_COLS * step - STRIP_GAP + St.PANEL_PAD * 2)
-    local y = PlaceCells(0, 2) + BLOCK_GAP
-    CompactStats(run)
     local icon
     if J.Reals.On() then icon = select(3, J.Reals.Count()) end
-    for i, boss in ipairs(bosses) do
-        local face = Face(i)
+    for i, boss in ipairs(list) do
+        local face = Face(from + i)
         local killed = Runs.Split(run, boss) ~= nil
         face.boss = boss
-        VP.SetBossFace(face.texture, boss, true)
+        if not VP.SetBossFace(face.texture, boss, true) then
+            face.texture:SetTexture(J.RunRares.NO_FACE)
+            face.texture:Show()
+        end
         face.texture:SetDesaturated(killed)
         local shade = killed and DIM or 1
         face.texture:SetVertexColor(shade, shade, shade)
         face.tick:SetShown(killed)
-        local mark = panel.drawn.marks[i]
-        if icon and (mark.real or mark.realDone) then
+        local mark = not boss.rare and panel.drawn.marks[i]
+        if icon and mark and (mark.real or mark.realDone) then
             if not face.real then
                 face.real = face:CreateTexture(nil, "OVERLAY")
                 face.real:SetSize(TICK, TICK)
@@ -721,13 +729,22 @@ local function DrawCompact(run)
         elseif face.real then
             face.real:Hide()
         end
-        local ring = boss == next and T.accent or not killed and (MissingBis(boss) or QuestFor(boss)) and St.BIS_RGB or T.grey
+        local ring = boss == next and T.accent or not killed and (MissingBis(boss) or QuestFor(boss)) and St.BIS_RGB
+            or boss.rare and St.RARE_RGB or T.grey
         SetRing(face.ring, ring)
         face:ClearAllPoints()
         face:SetPoint("TOPLEFT", (i - 1) % STRIP_COLS * step, -(y + math.floor((i - 1) / STRIP_COLS) * step))
         face:Show()
     end
-    return y + math.ceil(#bosses / STRIP_COLS) * step - STRIP_GAP
+    return y + math.ceil(#list / STRIP_COLS) * step - STRIP_GAP
+end
+
+local function DrawCompact(run)
+    panel:SetTrackerWidth(STRIP_COLS * (STRIP_FACE + STRIP_GAP) - STRIP_GAP + St.PANEL_PAD * 2)
+    local y = PlaceCells(0, 2) + BLOCK_GAP
+    CompactStats(run)
+    y = RunPanel.DrawFaces(run, bosses, 0, y)
+    return RunPanel.DrawRares(run, y, #bosses)
 end
 
 local function Split(i)
@@ -780,6 +797,13 @@ local function Heading(fs, text, y)
     fs:SetPoint("TOPLEFT", 0, -y)
     fs:Show()
     return y + LABEL_SIZE + LINE_GAP * 2
+end
+
+function RunPanel.DrawRares(run, y, from)
+    local rares = J.RunRares.Of(J.Get(run.dungeon))
+    if #rares == 0 then return y end
+    y = Heading(panel.raresHead, J.RunRares.TITLE, y + BLOCK_GAP)
+    return RunPanel.DrawFaces(run, rares, from, y)
 end
 
 local function DrawSplits(run, y)
@@ -937,6 +961,7 @@ local function Regions()
     panel.best = Keep(Parts.Pill(body, PILL_SIZE, St.HAVE_RGB))
     panel.splitsHead = Keep(Text(LABEL_SIZE, T.muted))
     panel.lootHead = Keep(Text(LABEL_SIZE, T.muted))
+    panel.raresHead = Keep(Text(LABEL_SIZE, T.muted))
     panel.noLoot = Keep(Text(SUB_SIZE, T.muted))
     panel.noLoot:SetText(TEXT_NOTHING_GOT)
     panel.open = Keep(ns.Button(body, TEXT_OPEN, 1, ACTION_H, OpenRun))
@@ -964,6 +989,8 @@ local function Build()
     panel.compact = Parts.IconButton(panel, ToggleCompact, ns.Shared.Style.ARROW, 0, TEXT_COMPACT)
     panel.compact:SetPoint("RIGHT", panel.close, "LEFT", -BUTTON_GAP, 0)
     panel:SetScript("OnHide", StopTicker)
+    panel:HookScript("OnHide", J.RunRares.Hide)
+    panel.scroll:HookScript("OnVerticalScroll", J.RunRares.Hide)
     Regions()
     panel:Hide()
 end
@@ -1005,7 +1032,7 @@ local function OnSettingChanged(key)
     elseif key == "runScale" then
         panel:SetScale(Scale())
         panel:Place()
-    elseif (key == "runCompact" or key == "undermineReals" or key == "favourites" or key == "runSharing")
+    elseif (key == "runCompact" or key == "runRares" or key == "undermineReals" or key == "favourites" or key == "runSharing")
         and shown and panel:IsShown() then
         Draw(shown)
     end

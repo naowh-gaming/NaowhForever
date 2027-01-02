@@ -230,6 +230,7 @@ ns.FEATURES = {
         pvpGuide = false,
         partyQuests = false,
         pickUpRoute = false,
+        runRares = false,
         runSharing = false,
         runSync = false,
         speedrunSplits = false,

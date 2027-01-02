@@ -45,6 +45,10 @@ local function CanMark()
     return not IsInRaid() or UnitIsGroupLeader("player") or UnitIsGroupAssistant("player")
 end
 
+function J.RareMacro(name)
+    return (CanMark() and SKULL_MACRO or TARGET_MACRO):format(name)
+end
+
 local function Silence()
     if timer then timer:Cancel() end
     timer = nil
@@ -94,8 +98,7 @@ local function PlaceCover()
     if not cover then BuildCover() end
     local button = toast.buttons[1]
     local scale = button:GetEffectiveScale() / UIParent:GetEffectiveScale()
-    local macro = CanMark() and SKULL_MACRO or TARGET_MACRO
-    cover:SetAttribute("macrotext", macro:format(activeName))
+    cover:SetAttribute("macrotext", J.RareMacro(activeName))
     cover:ClearAllPoints()
     cover:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", button:GetLeft() * scale, button:GetBottom() * scale)
     cover:SetSize(button:GetWidth() * scale, button:GetHeight() * scale)

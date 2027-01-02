@@ -96,6 +96,7 @@ local S = ns.UI.ModuleSettings("journal", {
     runPanel = F.runPanel,
     runsTab = F.runsTab,
     undermineReals = F.undermineReals,
+    runRares = F.runRares,
     runSharing = F.runSharing,
     runSync = F.runSync,
     speedrunSplits = F.speedrunSplits,

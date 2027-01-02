@@ -345,6 +345,8 @@ local function DeclareJournal()
         summary = OpacitySummary("runAlpha"),
         rows = {
             { key = "runCompact", label = "Compact", toggle = true, help = "Shows the run on one line." },
+            { key = "runRares", label = "Rares", toggle = true, help = "Lists the dungeon's rares under its bosses.",
+              search = "rare spawn target mark skull" },
             { key = "runLocked", label = "Lock Window", toggle = true, help = "The Run Panel cannot be dragged." },
             { key = "runAlpha", label = "Opacity", slider = OPACITY_RANGE, unit = "%", scale = TO_FRACTION,
               help = "How solid the Run Panel is." },
