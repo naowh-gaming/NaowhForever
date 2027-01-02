@@ -2744,6 +2744,7 @@ do
             end)
         end
         local RAGEFIRE_AREA = 2437
+        ns.BiomeInstances = { [ragefire.instance] = RAGEFIRE_AREA }
         ns.ZoneInfo = { AreaBiomeText = function(area) return area == RAGEFIRE_AREA and "Cavernous or Underground" or "" end }
         pickRow.scripts.OnClick(pickRow)
         check("no biomes while Boss Biomes is off", BiomeLine(pageView) == nil)
@@ -2753,7 +2754,7 @@ do
         check("with it on, its dungeon's biomes under its name", biomeLine ~= nil and biomeLine.top > bossTitle.top
             and biomeLine.top < lootTitle.top
             and rawget(biomeLine.text, "text"):find("Cavernous or Underground", 1, true) ~= nil)
-        ns.ZoneInfo = nil
+        ns.ZoneInfo, ns.BiomeInstances = nil, nil
         pickRow.scripts.OnClick(pickRow)
         check("without the QoL addon there is no line, and no error", BiomeLine(pageView) == nil)
         J.Settings.Set("bossBiomes", false)

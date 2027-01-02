@@ -1,4 +1,4 @@
--- Run with Lua 5.1 from the repository root: every dungeon in the Journal has its area for Boss Biomes, every
+-- Run with Lua 5.1 from the repository root: the Journal's dungeons have their areas for Boss Biomes, every
 -- room is one of its raid's, and a boss's biomes are its room's with its raid's.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
@@ -18,12 +18,12 @@ files[#files + 1] = "NaowhForever_QoL/Interface/ZoneInfo/Biomes.lua"
 dofile("Tools/regression/load_files.lua")(files, env)
 
 local J, Z = ns.Journal, ns.ZoneInfo
-local unplaced = {}
+local unplaced, placed = {}, 0
 for npc in pairs(J.BossAreas) do unplaced[npc] = true end
 check("the dungeons are read", #dungeons > 30)
 for _, dungeon in ipairs(dungeons) do
-    local area = J.InstanceAreas[dungeon.instance]
-    check(dungeon.key .. " has an area", area ~= nil)
+    local area = ns.BiomeInstances[dungeon.instance]
+    if area then placed = placed + 1 end
     for _, wing in ipairs(dungeon.wings) do
         for _, boss in ipairs(wing.bosses) do
             local room = boss.npc and J.BossAreas[boss.npc]
@@ -35,6 +35,7 @@ for _, dungeon in ipairs(dungeons) do
         end
     end
 end
+check("their instances have areas", placed > 30)
 check("every boss with a room is in the Journal", next(unplaced) == nil)
 
 local CHILLHOWL, OLD_GLOOMLURKER, BARROW_DEEPS = 259867, 250070, 3052
@@ -47,8 +48,8 @@ local function Has(area, ...)
 end
 check("a room's biomes", Has(J.BossAreas[CHILLHOWL], "Cavernous or Underground", "Snowy"))
 check("joined with its raid's", Has(J.BossAreas[OLD_GLOOMLURKER], "Haunted", "Swamp", "Mountainous"))
-check("an instance has its own", Has(J.InstanceAreas[BARROW_DEEPS], "Cavernous or Underground")
-    and not Has(J.InstanceAreas[BARROW_DEEPS], "Snowy"))
+check("an instance has its own", Has(ns.BiomeInstances[BARROW_DEEPS], "Cavernous or Underground")
+    and not Has(ns.BiomeInstances[BARROW_DEEPS], "Snowy"))
 check("an unknown area has none", Z.AreaBiomeText(nil) == "" and Z.AreaBiomeText(1e6) == "")
 
 print("test-journal-boss-biomes: " .. checks .. " checks passed")

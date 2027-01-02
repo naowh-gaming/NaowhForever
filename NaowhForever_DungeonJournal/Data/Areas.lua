@@ -1,39 +1,5 @@
--- Areas.lua: each instance's area in the client's tables, and the room of a raid boss whose room has biomes of its own, by hand.
+-- Areas.lua: the room of a raid boss whose room has biomes of its own, as its area in the client's tables, by hand.
 local J = _G.NaowhForever.Journal
-
-J.InstanceAreas = {
-    [33] = 209,
-    [34] = 717,
-    [36] = 1581,
-    [43] = 718,
-    [47] = 491,
-    [48] = 719,
-    [70] = 1337,
-    [90] = 721,
-    [109] = 1477,
-    [129] = 722,
-    [189] = 796,
-    [209] = 1176,
-    [229] = 1583,
-    [230] = 1584,
-    [249] = 2159,
-    [289] = 2057,
-    [329] = 2017,
-    [349] = 2100,
-    [389] = 2437,
-    [429] = 2557,
-    [2959] = 16544,
-    [2970] = 16550,
-    [2974] = 16554,
-    [2981] = 16597,
-    [2994] = 16620,
-    [2998] = 16732,
-    [2999] = 16611,
-    [3001] = 16667,
-    [3039] = 16842,
-    [3052] = 16871,
-    [3065] = 16919,
-}
 
 J.BossAreas = {
     [259867] = 17179,

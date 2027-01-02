@@ -37,8 +37,9 @@ end
 
 function ViewMixin:DrawBiomes(boss, dungeon)
     local zoneInfo = ns.ZoneInfo
-    if not (zoneInfo and dungeon and S.Get("bossBiomes")) or boss.trash then return end
-    local biomes = zoneInfo.AreaBiomeText(J.BossAreas[boss.npc] or J.InstanceAreas[dungeon.instance])
+    local areas = ns.BiomeInstances
+    if not (zoneInfo and areas and dungeon and S.Get("bossBiomes")) or boss.trash then return end
+    local biomes = zoneInfo.AreaBiomeText(J.BossAreas[boss.npc] or areas[dungeon.instance])
     if biomes ~= "" then self:Note(TEXT_BIOMES:format(ns.Color("fg", biomes))) end
 end
 
