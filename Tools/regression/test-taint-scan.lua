@@ -29,6 +29,8 @@ local FRAME_ALLOWED = {
         calls = { ["UIWidgetTopCenterContainerFrame:ClearAllPoints"] = 1, ["UIWidgetTopCenterContainerFrame:SetPoint"] = 1 } },
     ["NaowhForever_BiS/CharacterPanel/Badge.lua"] = { why = "places the tooltip it owns",
         calls = { ["GameTooltip:ClearAllPoints"] = 1, ["GameTooltip:SetPoint"] = 1 } },
+    ["NaowhForever_Market/Post.lua"] = { why = "the two events that open Blizzard's post popups, off for the length of our own post call and back on after it",
+        calls = { ["AuctionHouseFrame:UnregisterEvent"] = 1, ["AuctionHouseFrame:RegisterEvent"] = 1 } },
     ["NaowhForever_Professions/UI/RecipeList.lua"] = { why = "places the tooltip it owns beside the window",
         calls = { ["GameTooltip:ClearAllPoints"] = 1, ["GameTooltip:SetPoint"] = 2 } },
     ["NaowhForever_QoL/Travel/Flight.lua"] = { why = "faded leave button, out of combat only",

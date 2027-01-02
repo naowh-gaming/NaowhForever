@@ -61,7 +61,7 @@ read_globals = {
     "AcceptQuest", "ActionBarButtonEventsFrame", "ActionStatus", "AlertFrame", "Ambiguate",
     "AnchorUtil", "ATTACHMENTS_MAX_RECEIVE", "AuctionCategories", "AuctionHouseFrameDisplayMode", "AUCTION_DURATION_ONE", "AUCTION_DURATION_TWO", "AUCTION_DURATION_THREE",
     "AUCTION_HOUSE_SELL_FRAME_ERROR_BUYOUT", "AUCTION_HOUSE_DROPDOWN_SET_FAVORITE", "AUCTION_HOUSE_DROPDOWN_REMOVE_FAVORITE",
-    "AUCTION_HOUSE_FAVORITES_MAXED_TOOLTIP", "GameTooltip_AddErrorLine",
+    "AUCTION_HOUSE_FAVORITES_MAXED_TOOLTIP", "CONFIRM_AUCTION_POSTING_TEXT", "GameTooltip_AddErrorLine",
     "AuraContainerSortDirection", "AuraContainerSortMethod", "AuraUtil", "BACKPACK_CONTAINER",
     "bit", "BNET_CLIENT_WOW", "BNGetInfo", "BNGetNumFriends", "BreakUpLargeNumbers", "BuyMerchantItem", "BuyTrainerService",
     "canaccessallvalues", "canaccessvalue", "CancelDuel", "CanDualWield", "CanInspect", "CanLootUnit", "CanMerchantRepair",

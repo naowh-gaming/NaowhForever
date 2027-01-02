@@ -199,7 +199,7 @@ t.needsConfirm = true
 t.post.click()
 Check("PostItem takes the bid before the buyout", #t.posts == 1 and t.posts[1].bid == 2000 and t.posts[1].price == 2999
     and t.posts[1].quantity == 2)
-t.dialog.OnAccept(t.dialog, nil)
+t.M.Post.Confirm()
 local confirmed = t.confirms[#t.confirms]
 Check("and the game's confirm is answered with the same bid", confirmed.bid == 2000 and confirmed.price == 2999)
 t.needsConfirm = false

@@ -1,6 +1,7 @@
 -- Run with Lua 5.1 from the repository root: The Market asks before a bad post. A price that makes no more than a
 -- vendor pays after the cut, or one set by hand far under the going price, opens the house confirm instead of
--- posting; its accept is the click (or Enter, with Post With Keys) that posts, while the confirm is still up.
+-- posting; its accept is the click (or Enter, with Post With Keys) that posts, while the confirm is still up. A post
+-- the game itself wants confirmed asks in the same confirm a frame later, and never opens Blizzard's popup.
 
 local checks = 0
 local function Check(label, value) assert(value, label); checks = checks + 1 end
@@ -146,5 +147,66 @@ t.Fire("BAG_UPDATE_DELAYED")
 t.RunTimers()
 t.confirms[3].yes()
 Check("an item gone from your bags since is not posted", #t.posts == 1)
+
+t = Page.Setup({ bags = { [0] = { Stack(2770, 20) } }, status = { [2770] = COMMODITY }, scan = { [2770] = 5000 },
+    vendor = { [2770] = 5 } })
+M, Sell = t.M, t.M.Sell
+M.Settings.Set("undercut", "step")
+t.needsConfirm = true
+local function Asks()
+    local found = {}
+    for _, c in ipairs(t.confirms) do if c.dimmer then found[#found + 1] = c end end
+    return found
+end
+local function Confirmed() return #t.confirms - #Asks() end
+
+t.page.Show()
+List(2770, 5000)
+t.post.click()
+t.RunTimers()
+Check("a post the game warns about asks in our own confirm, in the game's words", #t.posts == 1 and #Asks() == 1
+    and Asks()[1].text == "The game's own warning" and Asks()[1].yesText == "Post Anyway")
+Check("and Blizzard's popup stays shut", #t.popups == 0)
+t.post.click()
+Check("Post does nothing more while it asks", #t.posts == 1 and #Asks() == 1)
+Asks()[1].no()
+Check("Cancel confirms nothing and frees the post line", Confirmed() == 0 and M.Post.Ready())
+t.post.click()
+t.RunTimers()
+Asks()[2].yes()
+Check("Post Anyway confirms it with the game", Confirmed() == 1 and M.Post.Waiting())
+t.Fire("AUCTION_HOUSE_AUCTION_CREATED", 4)
+Check("and the auction made answers it", M.Post.Ready())
+
+M.Settings.Set("postKeys", true)
+Sell.Pick(2770)
+List(2770, 5000)
+Sell.SetPrice(2770, 1000)
+t.Key("SPACE")
+Check("a bad price is asked about first", #Asks() == 3 and Asks()[3].text:find("cheapest listing") and #t.posts == 2)
+t.Key("ENTER")
+Check("the game's question waits until that confirm has closed", #t.posts == 3 and #Asks() == 3
+    and not Asks()[3].dimmer.shown)
+t.RunTimers()
+Check("and then opens", #Asks() == 4 and Asks()[4].dimmer.shown and Asks()[4].text == "The game's own warning")
+Check("Enter accepts that one too", t.Key("ENTER") and Confirmed() == 2 and not Asks()[4].dimmer.shown)
+t.Fire("AUCTION_HOUSE_AUCTION_CREATED", 5)
+
+Sell.SetPrice(2770, 4999)
+t.post.click()
+t.RunTimers()
+t.Fire("AUCTION_HOUSE_POST_ERROR")
+Check("a post the game refuses while it asks closes the question", #Asks() == 5 and not Asks()[5].dimmer.shown
+    and Confirmed() == 2 and M.Post.Ready())
+t.post.click()
+t.RunTimers()
+t.page.Hide()
+Check("so does leaving Sell, with nothing posted", #Asks() == 6 and not Asks()[6].dimmer.shown and Confirmed() == 2)
+t.page.Show()
+List(2770, 5000)
+t.post.click()
+t.page.Hide()
+t.RunTimers()
+Check("leaving before it opens asks nothing", #Asks() == 6 and Confirmed() == 2)
 
 print("market sell ask: " .. checks .. " checks passed")

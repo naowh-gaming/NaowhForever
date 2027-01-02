@@ -340,6 +340,12 @@ NaowhForever_Market/
   auction house long closed (Terraztar, 2026-12-29). Traced in Blizzard's source, not yet reproduced in game.
   Hooks after those methods are fine.
   `Tools/regression/test-taint-scan.lua` refuses the calls.
+- Posting can reach the same place. The game raises `AUCTION_HOUSE_POST_WARNING` and `AUCTION_HOUSE_POST_ERROR`
+  inside the post call, so Blizzard's window would open its popup as The Market. Closing the auction house with
+  that popup up has `StaticPopup_Hide` read it on the way to `CloseAllBags`. So both events are off
+  `AuctionHouseFrame` while The Market calls `PostItem`, `PostCommodity` or their confirms, and back on straight
+  after: a post from Blizzard's own Sell tab still gets Blizzard's popups. Traced in Blizzard's source after a
+  player on 3.7.0 still had bag items blocked (2027-01-01), not yet reproduced in game.
 - So a left-click on an Up Next row only picks it on the panel. It used to go to `SetPostItem` as well, which showed
   the item in Blizzard's Sell tab beside the panel (Robin asked for that).
 - Blizzard's Sell tab doesn't watch the bags. Once The Market posts from the stack it holds, its quantity
@@ -378,11 +384,11 @@ NaowhForever_Market/
   own `AUCTION_DURATION_ONE` to `_THREE` as Blizzard's sell frame does. On Forever they read 2, 8 and
   24 Hours, not retail's 12, 24 and 48. Until you pick one it is the default of Blizzard's own
   `auctionHouseDurationDropdown` CVar (2, 8 Hours, on Forever).
-- When the game asks to confirm a post (`needsConfirmation`), it shows Blizzard's own
-  `AUCTION_HOUSE_POST_WARNING`, whose Accept confirms only Blizzard's pending post. The Market hooks
-  that dialog's OnAccept with `hooksecurefunc`: the hook runs inside the same click, so it can confirm
-  ours. Closing the dialog without Accept counts as not posted, and so does `AUCTION_HOUSE_POST_ERROR` while
-  it waits: the confirm has no timeout, so an error left unanswered would hold Posting.
+- When the game asks to confirm a post (`needsConfirmation`), Sell asks in its own confirm with the game's text,
+  `CONFIRM_AUCTION_POSTING_TEXT`. Post Anyway confirms inside that click. It opens a frame after the post,
+  because every confirm is the same window and the bad post one closes right after its Post Anyway. Cancel or
+  leaving Sell counts as not posted, and so does `AUCTION_HOUSE_POST_ERROR` while it waits: the confirm has no
+  timeout, so an error left unanswered would hold Posting.
 - A commodity searches with `SendSearchQuery` sorted by price, an item by buyout then bid, as
   Blizzard's sell frame does; equipment searches with `SendSellSearchQuery` and its item level and
   suffix cleared, so similar items compare.
@@ -900,7 +906,7 @@ NaowhForever_Market/
   Blizzard's window and The Market's both count. A post counts only once the game makes it: a commodity's whole
   quantity on `AUCTION_HOUSE_AUCTION_CREATED`, an item put up several at once (one auction each) by each
   `AUCTION_MULTISELL_UPDATE`, nothing after `AUCTION_HOUSE_POST_ERROR` or `AUCTION_MULTISELL_FAILURE`. Only the
-  latest call waits: a post waiting on Blizzard's warning is replaced by the next one. A count, not a row a post, so
+  latest call waits: a post waiting on the game's warning is replaced by the next one. A count, not a row a post, so
   posting all day never crowds the Ledger's rows; at most `LEDGER_POSTED_ITEMS` (1000) items are kept per character,
   the one posted longest ago going first, checked only when an item gets its first count. Posts are counted from
   this version on and are not dated, so Items' Posted is every post kept, whatever the range.
@@ -2033,7 +2039,7 @@ Craft Costs on tooltips:
 Resale and sell rate, with Record Gold on:
 
 177. Post a commodity from Blizzard's window and another from Sell, an item several at once, and one through
-     Blizzard's warning: Ledger, Items lists each with Posted counting every item made. Decline the warning:
+     the game's warning: Ledger, Items lists each with Posted counting every item made. Decline the warning:
      Posted does not change.
 178. Buy a stack of an item at the auction house, post it higher and let part sell, part expire, and cancel the
      rest. After taking the mail: Items reads Bought and Avg Buy, Sold and Avg Sell after the cut, the profit in
@@ -2123,3 +2129,9 @@ Resale and sell rate, with Record Gold on:
 198. With tabs in two rows, open TSM's tab and press Switch to Default UI: the rows come back as they were. Turn on Full
      Window, step aside with its Blizzard button and go back: nothing shows or takes a click under the window. Use
      a bag item after closing the auction house: it is used, and nothing asks to disable The Market.
+199. Post a commodity from Sell far under its usual price, so the game asks about it: The Market's own confirm asks,
+     with the game's text, and Blizzard's popup does not open. Cancel: nothing is posted and Post works again. Post
+     Anyway, then Enter with Post With Keys on: each posts once, at the price and count you set. Post again and close
+     the auction house with the question up, by its X and by Escape in Full Window: nothing is posted. Then open your
+     bank, close it and use food or a potion from the bags: it is used, and nothing asks to disable The Market. Post
+     the same from Blizzard's own Sell tab: Blizzard's popup asks, and its buttons work. No Lua error.

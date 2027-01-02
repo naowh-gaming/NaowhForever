@@ -276,28 +276,33 @@ Check("Next skips what a vendor should have", M.Sell.Focus().key == 5555)
 t.needsConfirm = true
 t.heldCommodity = t.env.ItemLocation:CreateFromBagAndSlot(0, 2)
 blizzard.quantity = 20
-Check("a post the game wants confirmed waits", M.Post.Send(M.Sell.Focus(), 2, 9, 1) and #done == 1
-    and t.hooks[#t.hooks - 1] == "OnAccept")
+local asked = 0
+M.Post.onAsk = function() asked = asked + 1 end
+Check("a post the game wants confirmed waits, and the page is told to ask", M.Post.Send(M.Sell.Focus(), 2, 9, 1)
+    and #done == 1 and asked == 1 and M.Post.Asking())
+Check("Blizzard's own warning never opens from our post", #t.popups == 0)
+local heard = t.env.AuctionHouseFrame.events
+Check("but its window still hears a post made there", heard.AUCTION_HOUSE_POST_WARNING and heard.AUCTION_HOUSE_POST_ERROR)
 Check("a different item held in Blizzard's Sell tab is left alone", blizzard.quantity == 20
     and blizzard.events.COMMODITY_SEARCH_RESULTS_UPDATED)
 t.Fire("AUCTION_HOUSE_AUCTION_CREATED", 78)
 Check("nothing counts before it is confirmed", #done == 1)
-t.dialog.OnAccept(t.dialog, nil)
-Check("the game's own Accept confirms ours, with the same arguments", #t.confirms == 1 and t.confirms[1].quantity == 2
-    and t.confirms[1].price == 9)
-t.dialog.OnHide(t.dialog, nil)
-Check("closing the confirmed warning is not a cancel", #done == 1)
+M.Post.Confirm()
+Check("a yes confirms it, with the same arguments", #t.confirms == 1 and t.confirms[1].quantity == 2
+    and t.confirms[1].price == 9 and not M.Post.Asking())
+M.Post.Drop()
+Check("a confirmed post cannot be dropped", #done == 1)
 t.Fire("AUCTION_HOUSE_AUCTION_CREATED", 79)
 Check("then the auction made answers it", #done == 2 and done[2].ok)
 M.Post.Send(M.Sell.Focus(), 2, 9, 1)
-t.dialog.OnHide(t.dialog, nil)
-Check("a warning closed without Accept is not posted", #done == 3 and not done[3].ok and #t.confirms == 1)
+M.Post.Drop()
+Check("a no is not posted", #done == 3 and not done[3].ok and #t.confirms == 1)
 M.Post.Send(M.Sell.Focus(), 2, 9, 1)
 t.Fire("AUCTION_HOUSE_POST_ERROR")
 Check("a post the game refuses before it is confirmed frees the post line", #done == 4 and not done[4].ok
     and M.Post.Ready())
-t.dialog.OnAccept(t.dialog, nil)
-Check("and a late Accept confirms nothing", #t.confirms == 1)
+M.Post.Confirm()
+Check("and a late yes confirms nothing", #t.confirms == 1)
 for _, change in ipairs({ "replace", "split", "lock", "guid" }) do
     local held = t.bags[0][3]
     local guid = "first"
@@ -307,12 +312,23 @@ for _, change in ipairs({ "replace", "split", "lock", "guid" }) do
     elseif change == "split" then t.bags[0][3] = Stack(5555, 1)
     elseif change == "lock" then t.ns.ItemLocked = function() return true end
     else guid = "replacement" end
-    t.dialog.OnAccept(t.dialog, nil)
-    Check("warning cancels after " .. change, #t.confirms == 1 and M.Post.Ready() and not done[#done].ok)
+    M.Post.Confirm()
+    Check("the yes cancels after " .. change, #t.confirms == 1 and M.Post.Ready() and not done[#done].ok)
     t.bags[0][3], t.ns.ItemLocked, t.env.C_Item.GetItemGUID = held, nil, nil
     table.remove(done)
 end
+M.Post.Send(M.Sell.Focus(), 2, 9, 1)
+t.refuses = true
+M.Post.Confirm()
+Check("a yes the game refuses on the spot frees the post line", #t.confirms == 2 and not done[#done].ok and M.Post.Ready())
+table.remove(done)
+t.RunTimers()
 t.needsConfirm = false
+M.Post.Send(M.Sell.Focus(), 2, 9, 1)
+Check("so does a post it refuses on the spot, with no popup from Blizzard", #done == 5 and not done[5].ok
+    and M.Post.Ready() and #t.popups == 0)
+table.remove(done)
+t.refuses = false
 M.Post.Send(M.Sell.Focus(), 2, 9, 1)
 t.RunTimers()
 Check("no answer at all frees the post line", #done == 5 and not done[5].ok and M.Post.Ready())
