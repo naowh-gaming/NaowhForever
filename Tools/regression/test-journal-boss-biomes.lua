@@ -18,12 +18,12 @@ files[#files + 1] = "NaowhForever_QoL/Interface/ZoneInfo/Biomes.lua"
 dofile("Tools/regression/load_files.lua")(files, env)
 
 local J, Z = ns.Journal, ns.ZoneInfo
-local unplaced, placed = {}, 0
+local unplaced = {}
 for npc in pairs(J.BossAreas) do unplaced[npc] = true end
 check("the dungeons are read", #dungeons > 30)
 for _, dungeon in ipairs(dungeons) do
     local area = ns.BiomeInstances[dungeon.instance]
-    if area then placed = placed + 1 end
+    check(dungeon.key .. " has biomes", area and Z.AreaBiomeText(area) ~= "")
     for _, wing in ipairs(dungeon.wings) do
         for _, boss in ipairs(wing.bosses) do
             local room = boss.npc and J.BossAreas[boss.npc]
@@ -35,7 +35,6 @@ for _, dungeon in ipairs(dungeons) do
         end
     end
 end
-check("their instances have areas", placed > 30)
 check("every boss with a room is in the Journal", next(unplaced) == nil)
 
 local CHILLHOWL, OLD_GLOOMLURKER, BARROW_DEEPS = 259867, 250070, 3052
