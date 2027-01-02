@@ -3933,6 +3933,24 @@ do
     overlay.scripts.OnMouseUp(overlay, "RightButton")
     check("in combat it only steps aside", state.mapOpened == nil and rawget(overlay, "shown") == false)
     state.combat = false
+    do
+        -- OpenMap switches the map under its stitched view by itself.
+        local world = state.worldMap
+        local on, mapID = ns.Shared.OpenMap.On, rawget(world, "GetMapID")
+        local id, was = 1, state.instance
+        world.GetMapID = function() return id end
+        ns.Shared.OpenMap.On = function() return true end
+        state.instance = { id = 34, name = "The Stockade" }
+        J.ShowMapOnWorldMap(stockade)
+        id = 2
+        J.WorldMapChanged()
+        check("with OpenMap, its map switch keeps the map of the dungeon you're in", overlay.shown ~= false)
+        state.instance = nil
+        id = 3
+        J.WorldMapChanged()
+        check("outside that dungeon, another map still puts it away", overlay.shown == false)
+        ns.Shared.OpenMap.On, world.GetMapID, state.instance = on, mapID, was
+    end
     local bfd = J.Get("BlackfathomDeeps")
     J.ShowMapOnWorldMap(bfd)
     local floorText, up
@@ -4049,6 +4067,50 @@ local function FactionOf(J, key)
             if faction.key == key then return faction end
         end
     end
+end
+
+-------------------------------------------------------------------------------
+--  A dungeon map put away comes back: from an entrance pin or the panel's Map link, and with
+--  OpenMap when it shows the dungeon you're in
+-------------------------------------------------------------------------------
+do
+    local ns, state = fixture({ enabled = true })
+    local J, map = ns.Journal, state.worldMap
+    ns.Shared.OpenMap.Loaded = function() return true end
+    ns.Apply()
+    state.instance = { id = 34, name = "The Stockade" }
+    map.shown = true
+    state.hooked.OnShow(map)
+    local overlay, panelView
+    for _, made in ipairs(state.made) do
+        if made.scripts.OnMouseWheel then overlay = made end
+        if rawget(made, "keepHidden") then panelView = made end
+    end
+    overlay.scripts.OnMouseUp(overlay, "RightButton")
+    J.ShowDungeonBesideMap(J.Get("RagefireChasm"))
+    check("an entrance pin brings a dungeon map back", overlay.shown ~= false)
+    overlay.scripts.OnMouseUp(overlay, "RightButton")
+    J.OpenDungeonMap(J.Get("RagefireChasm"), panelView)
+    check("the panel's Map link brings it back", overlay.shown ~= false)
+
+    overlay.scripts.OnMouseUp(overlay, "RightButton")
+    local watch
+    for _, made in ipairs(state.made) do
+        if made.scripts.OnUpdate and made:GetParent() == map then watch = made end
+    end
+    check("a map put away watches for OpenMap's", watch ~= nil and watch.shown ~= false)
+    -- OpenMap makes its view only when first shown, here after ours went away.
+    local view = { inst = { 36 } }
+    function view:IsShown() return not self.hidden end
+    function view:Hide() self.hidden = true end
+    state.env.OpenMapDungeonView = view
+    watch.scripts.OnUpdate(watch)
+    check("OpenMap showing another dungeon leaves ours away", rawget(overlay, "shown") == false)
+    view.inst = { 34 }
+    watch.scripts.OnUpdate(watch)
+    check("OpenMap showing the dungeon you're in brings ours back", overlay.shown ~= false and watch.shown == false)
+    overlay.scripts.OnMouseUp(overlay, "RightButton")
+    check("a right-click puts OpenMap's away with ours", view.hidden)
 end
 
 -------------------------------------------------------------------------------

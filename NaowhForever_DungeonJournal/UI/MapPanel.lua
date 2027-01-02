@@ -360,6 +360,12 @@ local function SettingChanged(key)
     end
 end
 
+function J.ReturnToDungeonMap()
+    if not (panel and panel:IsShown() and J.DungeonMapAway()) then return end
+    chosen, shownBoss = nil, nil
+    Refresh()
+end
+
 function J.ShowDungeonBesideMap(dungeon, with)
     if not (dungeon and S.Get("enabled") and S.Get("mapPanel") and not ns.GamepadStandDown()) then return end
     if not (WorldMapFrame and WorldMapFrame:IsShown()) then return end

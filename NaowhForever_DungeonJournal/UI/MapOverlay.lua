@@ -10,20 +10,35 @@ local St = J.Style
 local TEXT_SIZE, BLACK = St.TEXT_SIZE, St.OVERLAY_RGB
 
 local OVERLAY_LEVEL = 50
+local OPENMAP_LEVEL, OPENMAP_LEVEL_MAX = 8900, 9900
 local BAR_LEVEL = 20
 local HINT_PAD = 10
 local BAR_H = 28
 local BAR_ALPHA = 0.55
 local MIN_SCALE = 0.1
+local INSTANCE_ID_RETURN = 8
 
 local TEXT_UP = ns.L("Right-click: ")
 
 local overlay, overlayView
 local fresh = false
 local drawnFloor, drawnScale, drawnQuests
+local openMapWatch
+
+-- OpenMap's own dungeon map is a frame its API does not report, made only when it first shows, so it
+-- is looked for each frame while ours is away.
+local function WatchOpenMapView()
+    local view = OpenMapDungeonView
+    local inst = view and view:IsShown() and view.inst
+    if inst and IsInInstance() and inst[1] == select(INSTANCE_ID_RETURN, GetInstanceInfo()) then
+        J.ReturnToDungeonMap()
+    end
+end
 
 local function UpToZone()
     overlay:Hide()
+    if OpenMapDungeonView then OpenMapDungeonView:Hide() end
+    if openMapWatch then openMapWatch:Show() end
     local entrance = overlayView.dungeon.entrance
     if entrance then ns.Shared.Places.ShowMap(entrance.map) end
 end
@@ -85,7 +100,9 @@ local function BuildOverlay()
     local picture = type(map.ScrollContainer) == "table" and map.ScrollContainer or map
     overlay = CreateFrame("Frame", nil, map)
     overlay:SetAllPoints(picture)
-    overlay:SetFrameLevel(picture:GetFrameLevel() + OVERLAY_LEVEL)
+    local level = picture:GetFrameLevel()
+    overlay:SetFrameLevel(ns.Shared.OpenMap.Loaded() and math.min(level + OPENMAP_LEVEL, OPENMAP_LEVEL_MAX)
+        or level + OVERLAY_LEVEL)
     overlay:EnableMouse(true)
     overlay:EnableMouseWheel(true)
     overlay:SetScript("OnMouseUp", OverlayClicked)
@@ -94,6 +111,11 @@ local function BuildOverlay()
     local bar = BuildBar()
     overlayView = Map.NewView(overlay, bar, false)
     bar:SetFrameLevel(overlayView.canvas:GetFrameLevel() + BAR_LEVEL)
+    if ns.Shared.OpenMap.Loaded() then
+        openMapWatch = CreateFrame("Frame", nil, map)
+        openMapWatch:Hide()
+        openMapWatch:SetScript("OnUpdate", WatchOpenMapView)
+    end
     overlay:SetScript("OnHide", OverlayHidden)
     overlayView.onRightClick = UpToZone
     overlayView.onDraw = Drawn
@@ -123,6 +145,7 @@ function J.ShowMapOnWorldMap(dungeon)
     if floor and overlayView:FloorAt(floor) then overlayView.floor = floor end
     overlay.hint:SetText(dungeon.entrance and dungeon.zone and (TEXT_UP .. dungeon.zone) or "")
     overlay:Show()
+    if openMapWatch then openMapWatch:Hide() end
     overlay.mapID = WorldMapFrame:GetMapID()
     Fit()
     if reopened and Kept(dungeon) then return end
@@ -140,8 +163,19 @@ function J.PrewarmMapOnWorldMap(dungeon)
     overlayView:Draw()
 end
 
+local function InShownDungeon()
+    for _, dungeon in ipairs(J.Current() or {}) do
+        if dungeon == overlayView.dungeon then return true end
+    end
+    return false
+end
+
 function J.WorldMapChanged()
-    if overlay and overlay:IsShown() and WorldMapFrame:GetMapID() ~= overlay.mapID then overlay:Hide() end
+    if overlay and overlay:IsShown() and WorldMapFrame:GetMapID() ~= overlay.mapID
+        and not (ns.Shared.OpenMap.On() and InShownDungeon()) then
+        overlay:Hide()
+        if openMapWatch then openMapWatch:Show() end
+    end
 end
 
 function J.DungeonMapAway()
