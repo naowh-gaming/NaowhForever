@@ -18,6 +18,7 @@
     <Script file="UI\GlowRows.lua"/>
     <Script file="UI\CampBag.lua"/>
     <Script file="UI\Campfire.lua"/>
+    <Script file="UI\CampTips.lua"/>
     <Script file="UI\CampfireCards.lua"/>
     <Script file="UI\LowHealth.lua"/>
     <Script file="UI\LowHealthCard.lua"/>

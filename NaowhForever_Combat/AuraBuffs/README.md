@@ -59,6 +59,8 @@ defaults come from `ns.FEATURES.auraBuffs`.
 - **Camp Nearby:** the same bar drawn bare (no backdrop, edge or line), larger by its own scale,
   sized to what it says and stacked in the Alerts group (`ns.AlertStack`), with the camp's time
   left inline after a dot while it still runs.
+- **Camp Tooltips** (off by default): hovering an object at a campfire (a Camp Chair, an Anvil) lists what it
+  gives at your level, and the class buff that keeps it from working.
 - **Low Health:** the best healing item in your bags, with a LOW HEALTH warning, while your health
   is under the threshold. With no healing item it stays hidden, unless Show When Out is on.
 
@@ -90,7 +92,8 @@ NaowhForever_Combat/AuraBuffs/
     GlowRows.lua               the glow type, color and pixel look rows a card adds (A.GlowRows)
     CampBag.lua                the Sleeping Bag beside the campfire or where it was moved, a secure button (A.CampBag)
     Campfire.lua               the Campfire reminder and the Camp Nearby alert on screen
-    CampfireCards.lua          the Campfire and Camp Nearby cards, with their editable previews
+    CampTips.lua               Camp Tooltips on the objects around a campfire
+    CampfireCards.lua          the Campfire, Camp Nearby and Camp Tooltips cards, with their editable previews
     LowHealth.lua              the Low Health icon on screen
     LowHealthCard.lua          the Low Health card
     BuffMenu.lua               the carried items a buff reminder offers, as secure buttons
@@ -652,6 +655,20 @@ NaowhForever_Combat/AuraBuffs/
   unread. First Aid Kit's line is the exception in German (Sanitaetskasten, its spell Verbandtasche)
   and Traditional Chinese, so those two names are among its aliases, as byte escapes. French puts a
   no-break space before the colon, which `%s` does not match (`LINE.NO_BREAK`).
+- Camp Tooltips go by the object's ID (`D.OBJECTS`) when its tooltip gives one: the world is full of plain Anvils.
+  With none, its name decides, only at a campfire and out of combat, where auras can be read. The names are those of
+  the spells that place them (`D.PLACED_BY`), in the client's language. A banner known by name does not say whose it is.
+- `D.OBJECT_NAMES` has the names that are not a spell's: the Camp Chair's object is called Chair, and the First Aid Kit
+  is worded differently in Camp Benefits in German and Traditional Chinese. Chair in other languages is the plain
+  word, not seen in those clients; a wrong one only leaves the tooltip as it was. They are in every client language at
+  once, as the language picked in Settings can differ from the client's. The IDs are what each camp item's spell places (its summon effects, wago.tools
+  build 1.60.1.71619). A better object counts as the one it is placed over, as its spell text says. The Rock
+  Garden, Greenhouse and Seed Hybridizer also place a creature (`D.CREATURES`).
+- The amounts by level (`steps`: from this level, these amounts) are the `$PL` brackets in those spells'
+  descriptions. They are kept as data because a description loads late and words its numbers differently per language.
+- A class buff wins over the camp buff even at a lower rank: the camp buff drops to 0 and comes back when the class
+  buff ends (Blizzard's hotfix of 2026-12-18). The Camp Chair's text names only Moonkin Aura, but a hotfix made
+  Leader of the Pack count too. A Faction Banner only works for its own faction.
 - The Round countdown and ring use `SetCooldownFromExpirationTime` with the aura's deadline and
   full duration. A buff that was already running before login can have a negative reconstructed
   start, so it is not handed to the cooldown's start-time setter. Missing, zero or expired
@@ -746,6 +763,7 @@ NaowhForever_Combat/AuraBuffs/
 - `lua Tools/regression/test-buff-reminders.lua`: which reminders show, the item menu, the card.
 - `lua Tools/regression/test-campfire-simple.lua`: both Campfire looks, the reader, Camp Nearby,
   the Sleeping Bag beside either look or moved in the HUD Editor, and the cards' previews.
+- `lua Tools/regression/test-camp-tips.lua`: Camp Tooltips, every object at every level.
 - `lua Tools/regression/test-icon-look.lua`: Low Health's text.
 - `lua Tools/regression/test-robin-final.lua`: the Round campfire.
 - `lua Tools/regression/test-combat-perf.lua`: the buff reminders' cost in a raid.

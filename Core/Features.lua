@@ -391,6 +391,7 @@ ns.FEATURES = {
         professionCooldowns = false,
         campfire = true,
         campNearbyAlert = true,
+        campTips = false,
         lowHealth = true,
     },
     threatMeter = {
