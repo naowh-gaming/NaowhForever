@@ -370,25 +370,29 @@ local function ShowBack()
     back:Show()
 end
 
-local function Lift()
-    if not (Market.PanelsOn() and ns.AuctionHouseShown()) or C_AddOns.IsAddOnLoaded(AUCTIONATOR) then return end
-    ah:Raise()
+local function Lift(clicked)
+    if not (Market.PanelsOn() and ns.AuctionHouseShown()) then return end
+    local auctionator = C_AddOns.IsAddOnLoaded(AUCTIONATOR)
+    if auctionator and not Market.Window.Covering() then return end
+    if not auctionator then ah:Raise() end
     if dock and dock:IsShown() then dock:Raise() end
     local window = Market.Window.Docked()
     if window then window:Raise() end
+    if ns.LiftAuctionSides then ns.LiftAuctionSides(clicked) end
 end
 
 local function Ours(frame)
     local window = Market.Window.Docked()
+    local sides = ns.AuctionSides and ns.AuctionSides()
     while frame do
-        if frame == ah or frame == dock or frame == window then return true end
+        if frame == ah or frame == dock or frame == window or sides and sides[frame] then return frame end
         frame = frame:GetParent()
     end
-    return false
 end
 
 local function OnClick()
-    if Ours(GetMouseFoci()[1]) then C_Timer.After(NEXT_FRAME, Lift) end
+    local clicked = Ours(GetMouseFoci()[1])
+    if clicked then C_Timer.After(NEXT_FRAME, function() Lift(clicked) end) end
 end
 
 local function Beside()
@@ -437,8 +441,8 @@ end
 
 function Activate()
     if not (Market.PanelsOn() and ah and ns.AuctionHouseShown()) then return end
-    Listen(not C_AddOns.IsAddOnLoaded(AUCTIONATOR))
     local cover = S.Get("fullWindow") and not stepped
+    Listen(cover or not C_AddOns.IsAddOnLoaded(AUCTIONATOR))
     local strata = HouseStrata(cover)
     if cover then return Cover() end
     Uncover()
@@ -506,6 +510,7 @@ function Dock.Place()
     if dock then dock:SetFrameStrata(strata) end
     local window = Market.Window.Docked()
     if window then window:SetFrameStrata(strata) end
+    if ns.LayerAuctionSides then ns.LayerAuctionSides() end
     local beside = Beside()
     if not beside then return end
     if not watched[beside] then

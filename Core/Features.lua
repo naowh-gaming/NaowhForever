@@ -224,6 +224,7 @@ ns.FEATURES = {
         runPanel = true,
         runsTab = true,
         newLayout = true,
+        bossBiomes = false,
         showBreadcrumbs = false,
         undermineReals = false,
         pvpGuide = false,
@@ -390,6 +391,7 @@ ns.FEATURES = {
         professionCooldowns = false,
         campfire = true,
         campNearbyAlert = true,
+        campTips = false,
         lowHealth = true,
     },
     threatMeter = {

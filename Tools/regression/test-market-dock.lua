@@ -286,6 +286,20 @@ Click(panel)
 check("and a click on the panel brings Blizzard's window up with it", ah.raised and panel.raised)
 Click(Frame())
 check("a click on another window leaves them", not ah.raised and not panel.raised)
+local deals, dealsButton, lifted = Frame(), Frame(), nil
+dealsButton.parent = deals
+ns.AuctionSides = function() return { [deals] = true } end
+ns.LiftAuctionSides = function(clicked) lifted = { clicked = clicked, after = ah.raised and panel.raised } end
+Click(dealsButton)
+check("a click in a Professions panel beside the auction house brings them all up, that panel last", ah.raised
+    and panel.raised and lifted and lifted.clicked == deals and lifted.after)
+lifted = nil
+Click(ahPart)
+check("and a click on the auction house brings the Professions panels up too", lifted and lifted.clicked == ah)
+lifted = nil
+Click(Frame())
+check("but not a click on another window", lifted == nil)
+ns.AuctionSides, ns.LiftAuctionSides = nil, nil
 
 -- A Blizzard window the panel manager opens beside the auction house: the character pane, the spellbook.
 panel.left, panel.right, panel.top, panel.bottom = 804, 1184, 700, 100
@@ -313,9 +327,13 @@ local function Beside(width, relativePoint)
 end
 function screen:GetEffectiveScale() return 1 end
 beside = Beside(384, "TOPLEFT")
+local layered
+ns.LayerAuctionSides = function() layered = ah.strata end
 Dock.Place()
+ns.LayerAuctionSides = nil
 check("with a Blizzard window beside it, the auction house and the panel go back to Blizzard's strata, so "
     .. "whichever is clicked comes to the front", ah.strata == "MEDIUM" and panel.strata == "MEDIUM")
+check("and the Professions panels are told once the auction house has changed", layered == "MEDIUM")
 check("and the window Blizzard put over the panel moves to its right, at the same height", beside.point[4] == 1188
     and beside.point[5] == -104 and beside.point[1] == "TOPLEFT" and beside.point[3] == "TOPLEFT")
 ns.AuctionSideRight = function() return 1500 end
@@ -627,8 +645,15 @@ do
     check("closing an adjacent panel leaves the house alone", writes == 0 and ah.strata == "LOW")
     settings.fullWindow = true
     ns.Apply()
+    ns.LiftAuctionSides = function() lifted = window.raised end
+    lifted, window.raised = nil, nil
+    Click(window)
+    check("under Full Window a click brings Professions' panels up over the window, and leaves the house alone",
+        lifted and not ah.raised and writes == 0)
+    ns.LiftAuctionSides = nil
     covering.aside()
     check("returning from Full Window keeps the Shopping dialog layer", writes == 0 and Dock.Shown())
+    check("and its clicks are left alone again", not clicks.events.GLOBAL_MOUSE_DOWN)
     ah:Close()
     marketOn = false
     ns.Apply()

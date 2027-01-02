@@ -321,7 +321,7 @@ end
 local function Build()
     panel = CreateFrame("Frame", nil, UIParent)
     panel:SetSize(Style.POPUP_W, START_H)
-    panel:SetFrameStrata("DIALOG")
+    P.AH.Side(panel)
     panel:EnableMouse(true)
     panel:SetClampedToScreen(true)
     ns.DialogSurface(panel, T.bg, Style.WINDOW_ALPHA)
@@ -361,7 +361,7 @@ function ns.ShoppingListPlace()
     elseif market and market:IsVisible() then
         panel:SetPoint("TOPLEFT", market, "BOTTOMLEFT", 0, -PANEL_GAP)
     elseif ah then
-        panel:SetPoint("TOPLEFT", P.AH.Edge(panel), "TOPLEFT", AH_GAP, 0)
+        panel:SetPoint("TOPLEFT", P.AH.Edge(), "TOPLEFT", AH_GAP, 0)
     end
 end
 

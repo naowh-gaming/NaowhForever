@@ -8,6 +8,7 @@ scales on the BiS List's title bar), and only their changes are kept, for the ac
   BiS and on Run Next use these weights (yours where you changed them).
 - **On (Upgrades on Tooltips):** a line on the tooltip of gear that is an upgrade for your spec,
   in its name: "Fire: (arrow) +9% upgrade", and under it what the item is weighed against.
+  "Set bonus not counted" under it when the swap gains or breaks a set bonus the percent leaves out.
   Nothing on gear that is not one, nor on gear you cannot wear (any armor up to your class's heaviest
   at your level counts: a druid's cloth does, mail does not; `Items.ClassCanWear`). A ring or trinket is weighed against the weaker of the two
   you wear, a two-hander against both hands. While you hold a two-hander, a one-hander or an
@@ -76,7 +77,8 @@ The percent is the item's weighted stats minus what you wear there, over what yo
 worth now (your five stats as the game sums them, the rest from your gear; a weapon's damage
 per second counts too, the off hand's at half, a hunter's ranged weapon's instead). Hit counts
 only up to the hit cap, your talents' and race's hit included: 8% for attacks (27% with a weapon
-in each hand), 17% for spells. The BiS List's Gear Score card shows only the hit that counts, and
+in each hand), 17% for spells. A set bonus the swap completes or breaks counts when it is plain stats
+(attack power, hit, healing); a proc or a change to an ability does not. The BiS List's Gear Score card shows only the hit that counts, and
 Auto BiS stops adding hit there. An
 estimate: it orders upgrades, it does not promise a number on a meter.
 
@@ -87,8 +89,10 @@ StatWeights/
   StatWeights.xml      what loads, in order (the addon's BiS.xml includes it)
   Data/Defaults.lua    each spec's default weights (ns.StatWeightDefaults)
   Data/IntPerCrit.lua  a healer class's Intellect per 1% spell crit, by level (ns.StatWeightIntPerCrit)
+  Data/SetBonuses.lua  every item set's pieces and its bonuses as stats (ns.StatWeightSets)
   StatWeights.lua      its settings, the stats and the game's keys for them, specs, your talents' spec,
                        your changes and weight profiles (ns.StatWeights)
+  Sets.lua             what a count of set pieces gives, and what a swap gives or breaks (SW.Sets)
   Worth.lua            an item's stats and worth, your power, the gain and best gain (SW.Gain, SW.BestGain)
   Healer.lua           Healer Mana: a healer's Intellect and Spirit from its own mana (SW.Healer)
   Plan.lua             Plan for Other Characters: each character's gear, level, spec and stats, its owned
@@ -109,6 +113,7 @@ StatWeights/
 | A spec's default weights | `Data/Defaults.lua` (its role's, then the spec's own) |
 | A stat players can weigh | `STATS` and `GAME_KEYS` in `StatWeights.lua`, and its group in `UI/Window.lua` |
 | The tooltip line | `Tooltip.lua` |
+| A set bonus's stats | `python Tools/build/item_sets.py`; which of a spell's effects are stats is `bonus_stats` there |
 
 ## Why
 
@@ -122,9 +127,20 @@ StatWeights/
   MythicSim's sim uses; `DUAL_WIELD_HIT_CAP` (27%) is where a second weapon's white swings stop
   missing. Your hit now is the character sheet's (`GetCombatRatingBonus` plus `GetHitModifier`,
   `GetSpellHitModifier`, the numbers MythicSim's export reads as your talents' hit; a hunter's
-  ranged, `GetRangedHitModifier`), so set bonuses and enchants fill the cap too and gear past it is worth nothing. Above 8%
+  ranged, `GetRangedHitModifier`), so set bonuses and enchants fill the cap too and gear past it is worth nothing.
+  A worn set's hit goes with your gear's, as another outfit would not have it (`SW.HitRoom`). Above 8%
   with two weapons hit keeps its full weight to 27%, as the weight was simmed with; a hunter's
   melee weapons don't raise it, and a two-hander for both hands is weighed against 8%.
+- Set bonuses are the game's own spells read as stats, so a bonus is worth its stats times your weights, as
+  an item is. Weights say nothing about a proc or an ability, and a guess would rank gear by it, so such a
+  bonus is marked `more` and the tooltip says it is left out. Resistance, health every 5 sec and stats
+  against one kind of creature have no weight on an item either, so a bonus of those alone is neither
+  counted nor mentioned. A bonus's attack power is weighed as an item's is, by `ap` alone.
+- Four Zul'Gurub sets work only at 300 in a profession (Bloodvine Garb: Tailoring), so without it they give
+  nothing. Your ranks are read again on `SKILL_LINES_CHANGED`; another character's are not kept, so planning
+  for one counts none of these sets.
+- A bonus counts only when the swap itself completes or breaks it: a first piece that is weaker than what
+  you wear shows no percent, even if the whole set would be an upgrade. Auto BiS weighs whole sets.
 - Your gear's hit and your talents' are read with your power, while your stats are not secret; a
   gain in combat counts against the hit last read.
 - A weapon's damage per second counts whole in the main hand, half in the off hand, and a hunter's
@@ -165,7 +181,8 @@ StatWeights/
   items offered together do not pair with each other, and a second copy of the item hovered is not
   its partner. The pair's hit is counted against one cap together (the partner in the off hand sets the
   dual-wield cap). Partners are ranked by their own worth, so when the best adds nothing past the cap
-  the next best is tried, and one that adds no more than `SAME` is left off the line.
+  the next best is tried, and one that adds no more than `SAME` is left off the line. The other weapon of the
+  item's own set is tried as well, as its bonus can beat a better weapon; the best pair of the three is shown.
 - The bank can be read only while it is open, so a bank partner comes from the Market's copy of it
   (`Market.Bank.Items`), read only when the Market is loaded and its Include Bank is on; without it
   only your bags count. That copy has item IDs alone, so a random-stat item there is weighed without
@@ -277,7 +294,7 @@ StatWeights/
 ## Checking
 
 - `lua Tools/regression/test-stat-weights.lua`: the defaults (every spec, its anchor, ranges,
-  ratings), your changes and new defaults, weight profiles, Pawn scales out and in, sharing, the gain math, the hit cap, a pair against a two-hander
+  ratings), your changes and new defaults, weight profiles, Pawn scales out and in, sharing, the gain math, the hit cap, set bonuses, a pair against a two-hander
   and its one read of your bags, the tooltip line and its
   hook only once on, a spec's line against its gear set, the window, Healer Mana, a healer's measured export and Mana Upgrades.
 

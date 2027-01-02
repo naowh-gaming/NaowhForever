@@ -9,6 +9,7 @@ local UpgradeLine = ns.Shared.Parts.UpgradeLine
 local TEXT_MANA = ns.L("% mana|r")
 local TEXT_FOR = ns.L("%s for %s")
 local TEXT_AGAINST = ns.L("%s against %s")
+local TEXT_UNCOUNTED = ns.L("Set bonus not counted")
 
 local installed = false
 local setGear = {}
@@ -44,9 +45,10 @@ local function SpecLine(tooltip, id, link, spec, gear, setName)
     local weights = SW.For(spec.key)
     local power = SW.Power(weights)
     if gear then SW.WeighAgainst(gear) end
-    local best, partner, inBank = SW.BestGain(id, link, weights, power)
+    local best, partner, inBank, uncounted = SW.BestGain(id, link, weights, power)
     if gear then SW.WeighAgainst(nil) end
     if best then tooltip:AddLine(UpgradeLine(best, SpecName(spec, setName), nil, partner, inBank)) end
+    return uncounted
 end
 
 local function OnItem(tooltip, data)
@@ -57,15 +59,16 @@ local function OnItem(tooltip, data)
     local spec = key and SW.Spec(key)
     if not spec then return end
     local link = TooltipLink(tooltip)
-    SpecLine(tooltip, id, link, spec, SetGear(key))
+    local uncounted = SpecLine(tooltip, id, link, spec, SetGear(key))
     ManaLine(tooltip, id, link, spec)
     local all = S.Get("allSpecs")
     for _, other in ipairs(SW.ClassSpecs()) do
         if other.key ~= key then
             local gear, setName = SetGear(other.key)
-            if all or gear then SpecLine(tooltip, id, link, other, gear, setName) end
+            if (all or gear) and SpecLine(tooltip, id, link, other, gear, setName) then uncounted = true end
         end
     end
+    if uncounted then tooltip:AddLine(ns.Color("muted", TEXT_UNCOUNTED)) end
 end
 
 local function Install()

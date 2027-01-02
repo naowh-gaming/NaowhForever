@@ -64,6 +64,7 @@ NaowhForever_DungeonJournal/
     RankRequirements.lua the line a rank vendor shows on an item you need a rank for, in each language, generated
     Dungeons/*.lua     one per dungeon, generated
     Maps.lua           each dungeon's map art, where its bosses stand, and the quest givers and objects inside it, by hand
+    Areas.lua          the area ID of a raid boss's room, where the room has its own biomes, by hand
     Factions/*.lua     one per faction with rewards, generated
     Tips.lua           Naowh's tips, by hand
     Abilities.lua      each boss's abilities as spell IDs, generated
@@ -185,6 +186,7 @@ calls are on `ns`.
 | Whether a dungeon is open, where the game's tables say otherwise | `"open": true` or `false` on the dungeon in `Tools/data/journal_bosses.json` |
 | A quest giver, hand-in or quest object inside a dungeon | `quests` in `Data/Maps.lua` (see Data formats), then place it like a boss |
 | Where a boss or quest pin stands on its dungeon's map | `/nf mappins` in game, drag the pins (one on another floor waits along the top, a right-click takes one off its floor), Copy, and paste the line into `Data/Maps.lua`. `/nf mapcheck` says which map art and floors the client has |
+| The biomes a boss is fought in (Boss Biomes) | a raid boss's room: its AreaTable ID under the boss's NPC ID in `Data/Areas.lua`. Each instance's area and each area's biomes are QoL's `BiomesData.lua`, generated |
 | A dungeon's map | `Data/Maps.lua`: its art folder (`Interface\WorldMap\<art>`) and floor count, as `/nf mapcheck` finds them, the order you walk its floors in, and the addon's own picture of a floor the art lacks (`Media/Maps`, a TGA or PNG turned into BLP by `Tools/media/compress_maps.py`); with none, Map says "Coming soon" |
 | A key binding | `Bindings.xml` and its `BINDING_NAME_...` line (Open Dungeon Journal is in `UI/Window.lua`, Boss Loot at Cursor in `UI/Popup.lua`, Show or Hide Run Panel in `UI/RunPanel.lua`) |
 | An icon's drawing | its function in `Tools/media/make_media.py`, then run it (writes `Core/Media/*.tga`) |
@@ -1102,6 +1104,13 @@ in the pull request it opens.
 - A rare's card is edged in `RARE_RGB`, silver as the game marks a rare, its RARE tag is silver,
   and with Boss Portraits on its face has a silver ring (Shared's `RING`). The pinned and next
   boss's accent edge comes first.
+- Boss Biomes (`bossBiomes`, off by default) reads the biomes through Zone Info (`Z.AreaBiomeText`), and a
+  dungeon's area from `ns.BiomeInstances`, so it needs the QoL addon and says so without it. A boss counts as its
+  room's biomes and its raid's, the same rule as Zone Info's, so The Barrow Deeps' own Cavernous or Underground is
+  on every boss there. The client does not say where a boss stands: the rooms in `J.BossAreas` are facts from
+  Warcraft Tavern's raid guides, and the prison wing's two rooms and the last floor's two are also on Santiago
+  Reyes's maps. Hyjal Summit's Rootspire has no area of its own, so its bosses have the raid's. A raid's trash
+  shows none, since it stands in every room.
 - Dungeon Art (`dungeonArt`, on by default) is the game's own loading screen for the dungeon: its
   instance's `LoadingScreenID` in the Map table, then that row's `MainImageFileDataID` in
   LoadingScreens (build 1.60.1.70938, through wago.tools), each checked to be in the Forever client's

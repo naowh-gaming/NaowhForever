@@ -20,6 +20,7 @@ local TEXT_LOOT = "Loot"
 local TEXT_QUESTS = "Quests"
 local TEXT_ABILITIES = "Abilities"
 local TEXT_SUMMON = ns.L("Summon")
+local TEXT_BIOMES = ns.L("%s: %s"):format(ns.L("Biomes"), "%s")
 
 local EMPTY = {}
 
@@ -34,6 +35,14 @@ local function MakeToggle(view, key)
     end
 end
 
+function ViewMixin:DrawBiomes(boss, dungeon)
+    local zoneInfo = ns.ZoneInfo
+    local areas = ns.BiomeInstances
+    if not (zoneInfo and areas and dungeon and S.Get("bossBiomes")) or boss.trash then return end
+    local biomes = zoneInfo.AreaBiomeText(J.BossAreas[boss.npc] or areas[dungeon.instance])
+    if biomes ~= "" then self:Note(TEXT_BIOMES:format(ns.Color("fg", biomes))) end
+end
+
 function ViewMixin:DrawBossLoot(boss, dungeon)
     self.bossPage = false
     self:Begin(dungeon, boss)
@@ -46,6 +55,7 @@ function ViewMixin:DrawBossLoot(boss, dungeon)
     else
         self:DrawBossName(boss)
     end
+    self:DrawBiomes(boss, dungeon)
     self:DrawSummons(boss, SECTION_SPACE)
     if tip and not new and self:OpenDetailCard(TEXT_TIP) then
         self:Add("tip", boss, tip)
@@ -81,6 +91,7 @@ function ViewMixin:DrawBossPageRows(boss, dungeon)
     self.abilitiesDrawn = false
     self.dense, self.tightTitles = true, true
     self:Add("bossTitle", boss)
+    self:DrawBiomes(boss, dungeon)
     local tip = self.showTips and J.Tip(boss)
     if tip then self:DrawTipCard(boss, tip) end
     self:DrawSummons(boss, PAGE_GAP)
@@ -109,6 +120,7 @@ function ViewMixin:DrawBossInfo(boss, dungeon)
     self.dense, self.tightTitles = true, true
     self.abilityLines = ROOMY_LINES
     self:Add("bossBust", boss)
+    self:DrawBiomes(boss, dungeon)
     self:DrawSummons(boss, PAGE_GAP)
     local quests = self:BossQuests(boss)
     if quests then

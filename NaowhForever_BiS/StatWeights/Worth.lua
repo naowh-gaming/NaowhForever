@@ -8,6 +8,7 @@ local GetItemInfo, GetItemInfoInstant = C_Item.GetItemInfo, C_Item.GetItemInfoIn
 local SW = ns.StatWeights
 local S = SW.Settings
 local Items = ns.Shared.Items
+local Sets = SW.Sets
 local GAME_KEYS, PER_PERCENT = SW.GAME_KEYS, SW.PER_PERCENT
 
 local MAIN_HAND, OFF_HAND = 16, 17
@@ -49,7 +50,7 @@ local forgetter, bagsWatched
 local early = setmetatable({}, { __mode = "k" })
 local facts = {}
 local judgeWeights, judgePower, judgedAt
-local noPartners = { [MAIN_HAND] = {}, [OFF_HAND] = {} }
+local noPartners = { [MAIN_HAND] = { ofSet = {} }, [OFF_HAND] = { ofSet = {} } }
 
 local function Forget(self, event)
     wipe(partners)
@@ -158,7 +159,8 @@ end
 local function ReadHit()
     local planned = SW.Planned()
     if not planned and C_Secrets.ShouldUnitStatsBeSecret() then return end
-    hitGear[HIT], hitGear[SPELL_HIT] = 0, 0
+    local bonus = Sets.Worn()
+    for _, kind in ipairs(HIT_KINDS) do hitGear[kind] = bonus[kind] or 0 end
     for _, slot in ipairs(GEAR_SLOTS) do
         local link = Items.WornLink(slot)
         local stats = link and Stats(link)
@@ -175,10 +177,11 @@ end
 
 function SW.WeighAgainst(gear)
     Items.PlanFor(gear)
+    local bonus = gear and Sets.Worn()
     for _, kind in ipairs(HIT_KINDS) do
         if gear then
             hitWorn[kind] = hitNow[kind]
-            local hit = 0
+            local hit = bonus[kind] or 0
             for _, slot in ipairs(GEAR_SLOTS) do hit = hit + WornHit(slot, kind) end
             hitNow[kind] = hitNow[kind] + hit - hitGear[kind]
         else
@@ -187,7 +190,7 @@ function SW.WeighAgainst(gear)
     end
 end
 
-local function HitBeyondCap(weights, stats, item, slot, also, partner, partnerStats)
+local function HitBeyondCap(weights, stats, item, slot, also, partner, partnerStats, change)
     local off = Items.WornID(OFF_HAND)
     local offAfter = off
     if slot == OFF_HAND then
@@ -203,6 +206,7 @@ local function HitBeyondCap(weights, stats, item, slot, also, partner, partnerSt
         if weight ~= 0 then
             local delta = HitOf(stats, kind) - WornHit(slot, kind) - WornHit(also, kind)
             if partnerStats then delta = delta + HitOf(partnerStats, kind) end
+            if change then delta = delta + (change[kind] or 0) end
             local counted = CountedHit(hitNow[kind], delta, HitCap(kind, off), HitCap(kind, offAfter))
             fix = fix + weight * (counted - delta)
         end
@@ -219,6 +223,13 @@ local function Offer(hand, id, link, worth, inBank)
     end
 end
 
+local function OfferSet(ofSet, id, link, worth, inBank)
+    local set = Sets.Of(id)
+    if set and not (ofSet[set] and ofSet[set].worth >= worth) then
+        ofSet[set] = { id = id, link = link, worth = worth, inBank = inBank }
+    end
+end
+
 local function OfferItem(found, id, link, weights, dualWield, inBank)
     local slots = id and Items.SlotsFor(id)
     if not (slots and OTHER_HAND[slots[1]]) or Items.IsTwoHand(id) then return end
@@ -232,7 +243,9 @@ local function OfferItem(found, id, link, weights, dualWield, inBank)
     for i = 1, #slots do
         local slot = slots[i]
         if dualWield or not NeedsDualWield(id, slot) then
-            Offer(found[slot], id, link, Worth(stats, weights, DpsShare(slot)), inBank)
+            local worth = Worth(stats, weights, DpsShare(slot))
+            Offer(found[slot], id, link, worth, inBank)
+            OfferSet(found[slot].ofSet, id, link, worth, inBank)
         end
     end
 end
@@ -250,7 +263,7 @@ local function Partners(weights)
     local bankItems, bankBound, bankSeen
     if bank then bankItems, bankBound, bankSeen = bank.Items() end
     if found and found.dualWield == dualWield and found.bankSeen == bankSeen then return found end
-    found = { [MAIN_HAND] = {}, [OFF_HAND] = {}, dualWield = dualWield, bankSeen = bankSeen }
+    found = { [MAIN_HAND] = { ofSet = {} }, [OFF_HAND] = { ofSet = {} }, dualWield = dualWield, bankSeen = bankSeen }
     for bag = 0, NUM_BAG_SLOTS do
         for bagSlot = 1, C_Container.GetContainerNumSlots(bag) do
             local id = C_Container.GetContainerItemID(bag, bagSlot)
@@ -271,19 +284,25 @@ end
 
 local function Paired(gain, item, slot, weights, power, also, link, worth)
     if not (worth and worth > 0) then return nil end
-    local paired = SW.Gain(item, slot, weights, power, also, link)
-    if paired and paired > gain + SAME then return paired end
+    local paired, _, uncounted = SW.Gain(item, slot, weights, power, also, link)
+    if paired and paired > gain + SAME then return paired, uncounted end
 end
 
-local function WithPartner(gain, item, id, slot, weights, power, also)
+local function WithPartner(gain, uncounted, item, id, slot, weights, power, also)
     local hand = Partners(weights)[OTHER_HAND[slot]]
+    local mate = hand.ofSet[Sets.Of(id)]
+    local with, inBank, paired, more
     if hand.id ~= id then
-        local paired = Paired(gain, item, slot, weights, power, also, hand.link, hand.worth)
-        if paired then return paired, hand.link, hand.inBank end
+        paired, more = Paired(gain, item, slot, weights, power, also, hand.link, hand.worth)
+        if paired then gain, uncounted, with, inBank = paired, more, hand.link, hand.inBank end
     end
-    local paired = Paired(gain, item, slot, weights, power, also, hand.nextLink, hand.nextWorth)
-    if paired then return paired, hand.nextLink, hand.nextInBank end
-    return gain
+    paired, more = Paired(gain, item, slot, weights, power, also, hand.nextLink, hand.nextWorth)
+    if paired then gain, uncounted, with, inBank = paired, more, hand.nextLink, hand.nextInBank end
+    if mate and mate.id ~= id then
+        paired, more = Paired(gain, item, slot, weights, power, also, mate.link, mate.worth)
+        if paired then gain, uncounted, with, inBank = paired, more, mate.link, mate.inBank end
+    end
+    return gain, uncounted, with, inBank
 end
 
 function SW.OwnHit()
@@ -339,6 +358,7 @@ function SW.Power(weights)
         local stats = link and Stats(link)
         if stats then power = power + Worth(stats, weights, DpsShare(slot), true) end
     end
+    power = power + Sets.Worth(Sets.Worn(), weights, PRIMARY_KEY)
     ReadHit()
     local off = Items.WornID(OFF_HAND)
     for _, kind in ipairs(HIT_KINDS) do
@@ -360,12 +380,14 @@ function SW.Gain(item, slot, weights, power, also, partner)
     if also then other = WornWorth(also, weights) end
     local partnerStats = partner and Stats(partner)
     if not (stats and worn and other) or (partner and not partnerStats) then return nil end
+    local change, uncounted = Sets.Change(item, slot, also, partner)
     local worth = Worth(stats, weights, DpsShare(slot))
-        + HitBeyondCap(weights, stats, item, slot, also, partner, partnerStats)
+        + HitBeyondCap(weights, stats, item, slot, also, partner, partnerStats, change)
+    if change then worth = worth + Sets.Worth(change, weights) end
     if partnerStats then worth = worth + Worth(partnerStats, weights, DpsShare(OTHER_HAND[slot])) end
     local base = power
     if S.Get("itemPercent") and worn + other > 0 then base = worn + other end
-    return PERCENT * (worth - worn - other) / base, base
+    return PERCENT * (worth - worn - other) / base, base, uncounted
 end
 
 function SW.CountHit(stats, weights)
@@ -404,7 +426,7 @@ function SW.BestGain(id, link, weights, power)
     local twoHand = Items.IsTwoHand(id)
     local main = Items.WornID(MAIN_HAND)
     local wornTwoHand = main ~= nil and Items.IsTwoHand(main)
-    local best, bestBase, partner, partnerInBank
+    local best, bestBase, partner, partnerInBank, uncounted
     for i = 1, #slots do
         local slot = slots[i]
         local also
@@ -413,17 +435,17 @@ function SW.BestGain(id, link, weights, power)
         elseif slot == OFF_HAND and wornTwoHand then
             also = MAIN_HAND
         end
-        local gain, base = SW.Gain(link or id, slot, weights, power, also)
+        local gain, base, more = SW.Gain(link or id, slot, weights, power, also)
         local with, inBank
         if gain and wornTwoHand and not twoHand and OTHER_HAND[slot] then
-            gain, with, inBank = WithPartner(gain, link or id, id, slot, weights, power, also)
+            gain, more, with, inBank = WithPartner(gain, more, link or id, id, slot, weights, power, also)
         end
         if gain and (not best or gain * base > best * bestBase) then
-            best, bestBase, partner, partnerInBank = gain, base, with, inBank
+            best, bestBase, partner, partnerInBank, uncounted = gain, base, with, inBank, more
         end
     end
     if not (best and best >= MIN_GAIN) then return nil end
-    return best, partner, partnerInBank
+    return best, partner, partnerInBank, uncounted
 end
 
 function SW.FillsEmpty(id, link)

@@ -267,6 +267,12 @@ check("Sell is the panel's page, moved here and not built again", Pages.sell.sho
     and Pages.sell.builds == 1 and Pages.sell.parent.parent ~= panelBody)
 bars["Scan Prices"].click()
 check("Scan Prices scans", scans == 1)
+window.raised = nil
+local lifted
+ns.LiftAuctionSides = function() lifted = window.raised end
+Window.Open("sell")
+check("opened on a page from Bags, it brings Professions' panels up over it", lifted)
+ns.LiftAuctionSides = nil
 ns.AuctionScanProgress = function(target)
     check("the progress fill uses the full window scan button", target == bars["Scan Prices"])
     return 50, "Scanning 50%", "1000 / 2000 listings"
@@ -297,8 +303,12 @@ check("its Blizzard button asks for Blizzard's window", asides == 1)
 Window.Uncover()
 check("put away for Blizzard's window, it does not close the auction house", closes == 1 and not window.shown
     and not Window.Covering() and not Pages.sell.shown)
+lifted = nil
+ns.LiftAuctionSides = function() lifted = true end
 Window.Open()
+ns.LiftAuctionSides = nil
 check("opened free afterwards, it is on one of its own pages", Pages.farm.shown and tabBars[1].painted == "farm")
+check("and comes up over Professions' panels", not lifted)
 window:Hide()
 
 Window.Cover(ah, function() asides = asides + 1 end, 0)

@@ -254,6 +254,7 @@ local function WindowUnderMouse()
     local focus = GetMouseFoci()[1]
     if focus and not focus:IsForbidden() then return TopFrame(focus) end
 end
+Parts.WindowUnderMouse = WindowUnderMouse
 
 local function GoesBack(link)
     local when = backWhen[link]

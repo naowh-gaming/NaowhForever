@@ -1,4 +1,4 @@
--- CampfireCards.lua: the Campfire and Camp Nearby cards on the AuraBuffs/Settings page, with their editable previews.
+-- CampfireCards.lua: the Campfire, Camp Nearby and Camp Tooltips cards on the AuraBuffs/Settings page, with their editable previews.
 local ns = _G.NaowhForever
 
 local A = ns.AuraBuffs
@@ -24,7 +24,7 @@ local EDGE_HIT, HIDDEN_ALPHA, DRAG_FACTOR = 8, 0.35, 2
 local WIDTH_RANGE, TEXT_RANGE, HEIGHT_RANGE = { 200, 480, 5 }, { BAR.TEXT_MIN, 16, 1 }, { 20, 36, 1 }
 local MINUTES_RANGE, ICON_RANGE, BUFF_TEXT_RANGE = { 1, 59, 1 }, { 24, 110, 1 }, { 8, 28, 1 }
 local TO_FRACTION = St.PERCENT_SCALE
-local ORDER_CAMPFIRE, ORDER_NEARBY = 20, 30
+local ORDER_CAMPFIRE, ORDER_NEARBY, ORDER_TIPS = 20, 30, 35
 local SAMPLE_BUFFS = ns.L("+Rested\n+Crit")
 local SIMPLE_HINT = ns.L("Drag the right edge for width. Wheel: text size (Shift: height). Click a bonus or the time "
     .. "to show or hide it. Right-click for more.")
@@ -466,4 +466,10 @@ alertCard = page:Card({
         Settings.Look("campAlert", { text = true, background = "card", keys = { FontSize = false },
             needs = CampOn, why = NEEDS_CAMP }),
     },
+})
+
+page:Card({
+    id = "campTips", name = "Camp Tooltips", order = ORDER_TIPS, switch = "campTips",
+    help = "Hover an object at a campfire to see what it gives you and which class buff overrides it.",
+    search = "campfire tooltip buff stats tent chair lute banner",
 })

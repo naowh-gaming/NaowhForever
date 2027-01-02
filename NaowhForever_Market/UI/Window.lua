@@ -311,6 +311,7 @@ function Window.Open(page)
     end
     Present(page)
     window:Raise()
+    if covering and ns.LiftAuctionSides then ns.LiftAuctionSides() end
 end
 
 function Window.DockTo(ah, page, gap, onPick, onClose)

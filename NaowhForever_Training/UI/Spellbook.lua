@@ -2,6 +2,7 @@
 local ns = _G.NaowhForever
 
 local T = ns.THEME
+local Parts = ns.Shared.Parts
 
 local Training = ns.Training
 local S = Training.Settings
@@ -10,6 +11,7 @@ local Rows = Training.Rows
 
 local LEVEL = Training.C.ENTRY_LEVEL
 local BOOK_ADDON = "Blizzard_PlayerSpells"
+local CLICKS = { "GLOBAL_MOUSE_DOWN", "GLOBAL_MOUSE_UP" }
 local TAB_W, TAB_H = 150, 26
 local TAB_X, TAB_Y = 22, 2
 local PANEL_W, PANEL_PAD, PANEL_GAP = 400, 10, 8
@@ -44,10 +46,27 @@ local function On()
     return Training.On() and S.Get("spellbook") and not ns.GamepadStandDown()
 end
 
+local function Listen(on)
+    for _, event in ipairs(CLICKS) do
+        if on then tab:RegisterEvent(event) else tab:UnregisterEvent(event) end
+    end
+end
+
 local function HideAll()
     if not tab then return end
+    Listen(false)
     tab:Hide()
     panel:Hide()
+end
+
+local function Lift()
+    if tab:IsShown() then tab:Raise() end
+    if panel:IsShown() then panel:Raise() end
+end
+
+local function OnClick()
+    local window = Parts.WindowUnderMouse()
+    if window and (window == PlayerSpellsFrame or window == tab or window == panel) then C_Timer.After(0, Lift) end
 end
 
 local function Toggle()
@@ -65,7 +84,6 @@ end
 local function BuildPanel(book)
     panel = CreateFrame("Frame", nil, UIParent)
     panel:SetWidth(PANEL_W)
-    panel:SetFrameStrata("DIALOG")
     panel:EnableMouse(true)
     panel:SetClampedToScreen(true)
     panel:SetPoint("TOPLEFT", book, "TOPRIGHT", PANEL_GAP, 0)
@@ -115,11 +133,16 @@ end
 
 local function Build(book)
     tab = ns.Button(UIParent, TEXT_TAB, TAB_W, TAB_H, Toggle)
-    tab:SetFrameStrata("DIALOG")
     tab:SetPoint("TOPLEFT", book, "BOTTOMLEFT", TAB_X, TAB_Y)
     ns.Tooltip(tab, TEXT_TAB, TEXT_TAB_TIP)
+    tab:SetScript("OnEvent", OnClick)
     BuildPanel(book)
     BuildFooter()
+    for _, part in ipairs({ tab, panel }) do
+        part:SetToplevel(true)
+        part:Hide()
+        part:HookScript("OnShow", part.Raise)
+    end
 end
 
 local function AddHeader(y, title, entries)
@@ -202,6 +225,10 @@ local function Render()
     if not tab then Build(book) end
     local plan = Training.Plan()
     ns.SetButtonText(tab, #plan.now > 0 and TEXT_TAB_COUNT:format(#plan.now) or TEXT_TAB)
+    local strata = book:GetFrameStrata()
+    tab:SetFrameStrata(strata)
+    panel:SetFrameStrata(strata)
+    Listen(true)
     tab:Show()
     if not S.Get("spellbookOpen") then return panel:Hide() end
     Fill(plan)

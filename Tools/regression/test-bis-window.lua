@@ -333,6 +333,8 @@ local function Fixture()
     Load(files, env)
     ns.ContextMenu = NOTHING
     ns.Shared.ItemFacts = {}
+    ns.StatWeightSets = {}
+    state.equip = equip
     for _, spec in ipairs(ns.BiSData.specs) do
         for slot, ids in pairs(spec.slots) do
             for _, id in ipairs(ids) do equip[id] = equip[id] or INVTYPE[slot] end
@@ -796,6 +798,36 @@ check("the pick's data not in yet: the card waits and the enchant worn stays",
 state.unloaded, state.enchants = nil, nil
 E.PlanBest()
 S.Set("bisPlannedEnchants", false)
+end
+
+-------------------------------------------------------------------------------
+--  Set bonuses in the Gear Score's stats: what your list completes and breaks
+-------------------------------------------------------------------------------
+do
+local own, mine = Fixture()
+local equip = mine.equip
+equip[1], equip[3], equip[11], equip[21] = "INVTYPE_HEAD", "INVTYPE_SHOULDER", "INVTYPE_FINGER", "INVTYPE_2HWEAPON"
+equip[16], equip[17], equip[18] = "INVTYPE_WEAPONMAINHAND", "INVTYPE_HOLDABLE", "INVTYPE_HOLDABLE"
+own.StatWeightSets = {
+    { items = { 1, 3, 11, 18 }, bonuses = { { pieces = 2,
+        stats = { ap = 40, heal = 44, spell = 15, hit = 2, shit = 2, exp = 1.2, pierce = 10 } } } },
+    { items = { 16, 17 }, bonuses = { { pieces = 2, stats = { ap = 50 } } } },
+}
+local function Bonus(slots, worn, key)
+    mine.worn = worn
+    return own.BiS.Gains.Read({ slots = slots }, { stats = {} }).stats["ITEM_MOD_" .. (key or "ATTACK_POWER") .. "_SHORT"] or 0
+end
+check("a bonus your list completes is in the stats", Bonus({ [1] = 1, [3] = 3 }, {}) == 40)
+check("its healing beside its spell damage, and its percents as rating",
+    Bonus({ [1] = 1, [3] = 3 }, {}, "SPELL_HEALING_DONE") == 29 and Bonus({ [1] = 1, [3] = 3 }, {}, "SPELL_POWER") == 15
+    and Bonus({ [1] = 1, [3] = 3 }, {}, "HIT_RATING") == 20 and Bonus({ [1] = 1, [3] = 3 }, {}, "EXPERTISE_RATING") == 12
+    and Bonus({ [1] = 1, [3] = 3 }, {}, "SPELL_PENETRATION") == 10)
+check("one you wear already adds nothing", Bonus({ [1] = 1, [3] = 3 }, { [1] = 1, [3] = 3 }) == 0)
+check("one your list breaks is taken off", Bonus({ [1] = 2, [3] = 3 }, { [1] = 1, [3] = 3 }) == -40)
+check("a slot with no pick keeps what you wear", Bonus({ [1] = 1 }, { [3] = 3 }) == 40)
+check("a ring you wear in the other slot is one piece", Bonus({ [11] = 11 }, { [12] = 11 }) == 0)
+check("a two-hander on the list breaks the pair you wear", Bonus({ [16] = 21, [17] = 17 }, { [16] = 16, [17] = 17 }) == -50)
+check("and the off hand beside it is no piece", Bonus({ [1] = 1, [16] = 21, [17] = 18 }, {}) == 0)
 end
 
 -------------------------------------------------------------------------------

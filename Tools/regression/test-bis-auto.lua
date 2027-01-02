@@ -3,7 +3,8 @@
 -- the best off hand beside it; Ring 2 skips Ring 1's pick; an item not loaded yet is asked for and
 -- waited on; a kept slot is never refilled; a gear change ranks against the pool already scored;
 -- learning or dropping a profession scores the pool again while Hide Gear Needing Other Professions is on;
--- hit past the cap counts for nothing over the whole set, talents' hit included.
+-- hit past the cap counts for nothing over the whole set, talents' hit included; a set's bonus counts
+-- when it is stats, so its pieces are picked where the bonus is worth more than what they replace.
 local Load = dofile("Tools/regression/load_files.lua")
 local FILES = { "NaowhForever_BiS/BiS/BiS.lua", "NaowhForever_BiS/BiS/Constants.lua", "NaowhForever_BiS/BiS/Auto.lua" }
 
@@ -41,7 +42,8 @@ local function Fixture(o)
         C_Secrets = { ShouldUnitStatsBeSecret = function() return o.secret == true end },
         GetInventoryItemID = function(_, slot) return (o.worn or {})[slot] end,
         GetInventoryItemLink = function(_, slot) return (o.worn or {})[slot] and "worn:" .. o.worn[slot] end,
-        C_Item = { RequestLoadItemDataByID = function(id) requested[id] = true end },
+        C_Item = { RequestLoadItemDataByID = function(id) requested[id] = true end,
+            GetItemInfoInstant = function(id) return id end },
         C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end },
         CreateFrame = function()
             local f = frames[1] and { events = {} } or frame
@@ -92,9 +94,10 @@ local function Fixture(o)
         OnPlan = function(fn) o.onPlan = fn end,
     }
     dofile("Tools/regression/plan_stub.lua")(env, ns.StatWeights)
-    Load({ FILES[3] }, env)
+    ns.StatWeightSets = o.sets or {}
+    Load({ "NaowhForever_BiS/StatWeights/Sets.lua", FILES[3] }, env)
     return { Auto = B.Auto, list = list, spec = spec, requested = requested, B = B, timers = timers, frame = frame,
-        frames = frames, weights = o.weights }
+        frames = frames, weights = o.weights, worth = o.worth }
 end
 
 local count = 0
@@ -473,6 +476,176 @@ Case("filled while your stats are secret, the list is filled again once that lif
     m.frame.script(m.frame, "ADDON_RESTRICTION_STATE_CHANGED")
     m.timers[2]()
     assert(o.list.slots[1] == 1 and not m.frame.events.ADDON_RESTRICTION_STATE_CHANGED, "then no longer listened for")
+end)
+
+local function Set(items, ...) return { items = items, bonuses = { ... } } end
+local function Bonus(pieces, str) return { pieces = pieces, stats = str and { str = str }, more = not str or nil } end
+
+-- Heads 1 (10) and 2 (8), rings 10 (8), 11 (6) and 12 (5).
+local function SetFixture(sets, o)
+    o = o or {}
+    o.sets = sets
+    o.ranked = { [1] = { 1, 2 }, [11] = { 10, 11, 12 }, [12] = { 10, 11, 12 } }
+    o.worth = { [1] = 10, [2] = 8, [3] = 9, [10] = 8, [11] = 6, [12] = 5 }
+    return Fixture(o)
+end
+
+local function Rings(picks)
+    return math.min(picks[11][1], picks[12][1]) .. "," .. math.max(picks[11][1], picks[12][1])
+end
+
+Case("a set is picked when its bonus is worth more than what its pieces replace", function()
+    local m = SetFixture({ Set({ 2, 12 }, Bonus(2, 4)) })
+    local picks = m.Auto.Build(m.spec)
+    assert(Join(picks[1]) == "2,1", "the pieces first, the best without them as the backup: " .. Join(picks[1]))
+    assert(Rings(picks) == "10,12", Rings(picks))
+    m = SetFixture({ Set({ 2, 12 }, Bonus(2, 2)) })
+    picks = m.Auto.Build(m.spec)
+    assert(Join(picks[1]) == "1,2" and Rings(picks) == "10,11", "it costs 3 and gives 2")
+end)
+
+Case("a set's ring takes the place of the weaker ring", function()
+    local m = SetFixture({ Set({ 2, 12, 20 }, Bonus(2, 3.5)) })
+    m.spec.slots[16] = { 20, 24 }
+    m.worth[20], m.worth[24] = 3, 5
+    local picks = m.Auto.Build(m.spec)
+    assert(Rings(picks) == "10,12" and picks[1][1] + picks[16][1] == 26, "the ring costs 1, the head or the weapon 2")
+end)
+
+Case("your best ring is a piece that costs nothing, and the other takes the weaker slot", function()
+    local m = SetFixture({ Set({ 2, 10, 12 }, Bonus(2, 5)) })
+    local picks = m.Auto.Build(m.spec)
+    assert(Rings(picks) == "10,12" and picks[1][1] == 1, "the second ring costs 1, the head 2")
+end)
+
+Case("a bonus that is no stats picks nothing", function()
+    local m = SetFixture({ Set({ 2, 12 }, Bonus(2)) })
+    local picks = m.Auto.Build(m.spec)
+    assert(Join(picks[1]) == "1,2" and Rings(picks) == "10,11")
+end)
+
+Case("a later bonus is reached past one that does not pay on its own", function()
+    local m = SetFixture({ Set({ 2, 11, 12 }, Bonus(2, 1), Bonus(3, 9)) })
+    local picks = m.Auto.Build(m.spec)
+    assert(picks[1][1] == 2 and Rings(picks) == "11,12", "both rings are its pieces")
+end)
+
+Case("two sets are worn together, the second not in the first's slots", function()
+    local m = Fixture({ sets = { Set({ 2, 11 }, Bonus(2, 5)), Set({ 3, 31, 20 }, Bonus(2, 5)) },
+        ranked = { [1] = { 1, 2, 3 }, [11] = { 10, 11 }, [12] = { 10, 11 }, [13] = { 30, 31, 32 }, [16] = { 24, 20 } },
+        worth = { [1] = 10, [2] = 8, [3] = 9.5, [10] = 8, [11] = 6, [30] = 9, [32] = 8, [31] = 7, [24] = 5, [20] = 4 } })
+    local picks = m.Auto.Build(m.spec)
+    assert(picks[1][1] == 2 and Rings(picks) == "10,11", "the first set: " .. picks[1][1])
+    assert(picks[16][1] == 20 and (picks[13][1] == 31 or picks[14][1] == 31), "the second beside it")
+end)
+
+Case("a slot you changed yourself counts as a piece of its set", function()
+    local sets = { Set({ 2, 12 }, Bonus(2, 4)) }
+    local function Filled(head)
+        local o = { list = { auto = true, slots = { [1] = head }, extra = {}, kept = { [1] = true } } }
+        SetFixture(sets, o).Auto.Fill(o.list)
+        return math.min(o.list.slots[11], o.list.slots[12]) .. "," .. math.max(o.list.slots[11], o.list.slots[12])
+    end
+    assert(Filled(2) == "10,12", "one piece kept, the ring completes it")
+    assert(Filled(3) == "10,11", "your head is no piece, and one ring is no bonus")
+end)
+
+Case("a ring you keep is no piece for the other ring slot", function()
+    local function Filled(slot, id, set)
+        local o = { list = { auto = true, slots = { [slot] = id }, extra = {}, kept = { [slot] = true } } }
+        SetFixture({ set }, o).Auto.Fill(o.list)
+        return o.list.slots
+    end
+    local slots = Filled(11, 10, Set({ 10, 12 }, Bonus(2, 50)))
+    assert(slots[11] == 10 and slots[12] == 12, "the set's other ring: " .. slots[12])
+    slots = Filled(12, 10, Set({ 2, 10 }, Bonus(2, 50)))
+    assert(slots[12] == 10 and slots[11] == 11 and slots[1] == 2, "its head, and the best ring left: " .. slots[11])
+    slots = Filled(12, 12, Set({ 12, 13 }, Bonus(2, 50)))
+    assert(slots[11] == 10, "no second piece to be had: " .. slots[11])
+end)
+
+Case("with one ring kept, a set's ring is priced against the other slot's best", function()
+    local o = { list = { auto = true, slots = { [11] = 13 }, extra = {}, kept = { [11] = true } } }
+    local m = SetFixture({ Set({ 2, 12, 20 }, Bonus(2, 4.5)) }, o)
+    m.spec.slots[16] = { 20, 24 }
+    m.worth[20], m.worth[24] = 3, 5
+    m.Auto.Fill(o.list)
+    local slots = o.list.slots
+    assert(slots[1] == 2 and slots[16] == 20 and slots[12] == 10, "the head and the weapon cost 4, the ring 3 more")
+end)
+
+-- Beside SetFixture's: a one-hander (3) and an off hand (4) under a two-hander (12).
+local function TwoHandFixture(set, o)
+    local m = SetFixture({ set }, o)
+    m.spec.slots[16], m.spec.slots[17] = { 20, 21 }, { 22 }
+    m.worth[20], m.worth[21], m.worth[22] = 3, 12, 4
+    return m
+end
+
+Case("under a two-hander, a set's off hand takes no place of its other pieces", function()
+    local m = TwoHandFixture(Set({ 2, 12, 22 }, Bonus(2, 5)))
+    local picks = m.Auto.Build(m.spec)
+    assert(picks[1][1] == 2 and Rings(picks) == "10,12" and picks[16][1] == 21, "head and ring: " .. picks[1][1])
+    m = TwoHandFixture(Set({ 2, 12, 20, 22 }, Bonus(3, 50)))
+    picks = m.Auto.Build(m.spec)
+    assert(picks[16][1] == 20 and picks[17][1] == 22, "both weapons where the bonus pays for them")
+    m = TwoHandFixture(Set({ 2, 22 }, Bonus(2, 10)))
+    picks = m.Auto.Build(m.spec)
+    assert(picks[1][1] == 2 and picks[16][1] == 20 and picks[17][1] == 22, "the off hand beside the best one-hander")
+    local o = { list = { auto = true, slots = { [16] = 21 }, extra = {}, kept = { [16] = true } } }
+    TwoHandFixture(Set({ 2, 12, 22 }, Bonus(2, 5)), o).Auto.Fill(o.list)
+    local slots = o.list.slots
+    assert(slots[1] == 2 and (slots[11] == 12 or slots[12] == 12), "a two-hander you keep: no off hand to offer")
+end)
+
+Case("an off hand you keep is no piece while a two-hander is the pick", function()
+    local o = { list = { auto = true, slots = { [17] = 22 }, extra = {}, kept = { [17] = true } } }
+    local m = TwoHandFixture(Set({ 2, 12, 22 }, Bonus(2, 5)), o)
+    m.Auto.Fill(o.list)
+    local slots = o.list.slots
+    assert(slots[16] == 21 and slots[1] == 2 and (slots[11] == 12 or slots[12] == 12), "head and ring: " .. slots[1])
+end)
+
+Case("a set you wear stays while it is worth more than the best single pieces", function()
+    local o = { worn = { [1] = 3, [11] = 13 } }
+    local m = SetFixture({ Set({ 3, 13 }, Bonus(2, 4)) }, o)
+    o.worth[13] = 5
+    local picks = m.Auto.Build(m.spec)
+    assert(picks[1][1] == 3 and Rings(picks) == "10,13", Rings(picks))
+    o.worn = nil
+    picks = m.Auto.Build(m.spec)
+    assert(picks[1][1] == 1 and Rings(picks) == "10,11", "taken off: gone from the picks")
+end)
+
+Case("a pair of weapons counts its bonus against a two-hander", function()
+    local function Main(bonus)
+        local m = Fixture({ sets = { Set({ 20, 24 }, Bonus(2, bonus)) }, ranked = { [16] = { 20, 21, 24 }, [17] = { 20, 24 } },
+            worth = { [20] = 5, [24] = 4, [21] = 12 } })
+        local picks = m.Auto.Build(m.spec)
+        return picks[16][1], picks[17][1]
+    end
+    assert(Main(2) == 21, "9 and a bonus of 2 against 12")
+    local main, off = Main(4)
+    assert(main + off == 44, "9 and a bonus of 4")
+end)
+
+Case("a set's hit fills the cap, and only what fits under it counts", function()
+    local function Head(room)
+        local m = SetFixture({ { items = { 2, 12 }, bonuses = { { pieces = 2, stats = { hit = 3 } } } } },
+            { room = room, weights = { str = 1, hit = 2 } })
+        return m.Auto.Build(m.spec)[1][1]
+    end
+    assert(Head(3) == 2, "3% is worth 6 and costs 3")
+    assert(Head(1) == 1, "only 1% of it fits")
+end)
+
+Case("past the hit cap, a set that only swaps hit away does not end the search", function()
+    local o = { room = 5, sets = { Set({ 1, 13 }, Bonus(2, 1)) } }
+    local m = HitFixture(o)
+    table.insert(o.ranked[11], 13)
+    o.worth[13] = 1
+    local picks = m.Auto.Build(m.spec)
+    assert(picks[1][1] == 1 and Rings(picks) == "10,11", Rings(picks))
 end)
 
 Case("a spec whose ranking has no off hand gets none, worn or not", function()
