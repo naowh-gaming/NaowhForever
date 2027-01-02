@@ -2905,7 +2905,7 @@ NaowhForever_QoL/
   Barrow Deeps does. Names come from `C_Map.GetAreaInfo`, read once
   on first use, so every client language matches. Another zone on the map shows its own biomes, without a
   subzone. Like the rest of the HUD, the current zone's biomes are read outside combat and keep their last
-  value in it. The HUD grows a line for them, and the map text gives them one line, as it does Travel.
+  value in it. The HUD grows by the lines they need, and the map text gives them one line, as it does Travel.
 - Gathering reuses Glimmer's node definitions and compressed location data. It decodes only
   when the gathering tab is requested outside combat and indexes unique node names per map.
   Glimmer itself need not be enabled and none of its switches change. A waypoint is a known

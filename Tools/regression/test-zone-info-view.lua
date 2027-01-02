@@ -140,7 +140,10 @@ local loose = false
 for _, line in ipairs(summaryText.lines) do if line.shown and line.text == "Wasteland" then loose = true end end
 Check(not loose, "not a line each")
 Z.PaintHUD(hud, 1436, true)
-Check(hud.biome.text == "Forest and Grassland, Wasteland" and hud.h == 102 + 16, "the HUD grows a line for its biomes")
+Check(hud.biome.text == "Forest and Grassland, Wasteland" and hud.h == 102 + 5 + 12, "the HUD grows a line for its biomes")
+hud.biome.GetStringHeight = function() return 23.5 end
+Z.PaintHUD(hud, 1436, true)
+Check(hud.biome.w == 280 - 14 * 2 and hud.h == 102 + 5 + 24, "and two for a list too long for one")
 S.Set("zoneInfoBiomes", false)
 Z.PaintHUD(hud, 1436, true)
 Check(hud.biome.text == "" and hud.h == 102, "and back without them")
